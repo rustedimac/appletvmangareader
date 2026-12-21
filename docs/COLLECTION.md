@@ -328,7 +328,10 @@ never saved, so guests leave no history or stats behind.
     calendar's week order) and by part of the day (Morning from 5,
     Afternoon from 12, Evening from 17, Night from 22; a sitting counts
     where it began), as bars against the longest; side by side on Apple TV
-    and iPad, one over the other on iPhone. Under them tiles for the
+    and iPad, one over the other on iPhone. Under them Weekday by Hour
+    (`StatsHourGrid`, `ReadingPatterns.hours`): a row per weekday, a cell
+    per hour, shaded in the calendar's steps against the busiest hour, a
+    sitting's time spread over the hours it spanned. Then tiles for the
     sittings: how many, the average, the longest with its date, and pages
     a minute. It names no series, so it counts all of the range's reading.
     Drawn only when the `statsPatterns` gate (`GatedFeature`) is open,

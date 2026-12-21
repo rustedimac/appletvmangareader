@@ -12,7 +12,7 @@ struct StatsPatterns: View {
     #endif
 
     var body: some View {
-        Group {
+        VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.l)) {
             if sideBySide {
                 HStack(alignment: .top, spacing: StatsMetrics.gap) {
                     StatsBarList(title: "Days of the Week", bars: patterns.weekdays, identifier: "stats.weekdays")
@@ -24,6 +24,7 @@ struct StatsPatterns: View {
                     StatsBarList(title: "Time of Day", bars: patterns.dayParts, identifier: "stats.dayParts")
                 }
             }
+            StatsHourGrid(patterns: patterns)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("stats.patterns")
@@ -35,6 +36,90 @@ struct StatsPatterns: View {
         #else
         return true
         #endif
+    }
+}
+
+/// Weekday by Hour: a row per weekday, a cell per hour, shaded in the
+/// calendar's steps against the busiest hour (`ReadingPatterns.hours`).
+/// Draws nothing with no sittings. Plain: nothing takes focus on Apple TV.
+struct StatsHourGrid: View {
+    let patterns: ReadingPatterns
+
+    var body: some View {
+        let busiest = patterns.hours.joined().max() ?? 0
+        if busiest > 0, patterns.hours.count == patterns.weekdays.count {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text("Weekday by Hour")
+                    .font(AppFont.ui(.callout, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: Self.gap) {
+                    ForEach(Array(patterns.weekdays.enumerated()), id: \.element.id) { row, day in
+                        HStack(spacing: Self.gap) {
+                            Text(Self.shortName(day))
+                                .font(AppFont.ui(.caption))
+                                .foregroundStyle(.secondary)
+                                .frame(width: Self.labelWidth, alignment: .leading)
+                            ForEach(0..<24, id: \.self) { hour in
+                                RoundedRectangle(cornerRadius: Radius.small)
+                                    .fill(Self.fill(patterns.hours[row][hour], busiest: busiest))
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: Self.cellHeight)
+                            }
+                        }
+                    }
+                    HStack(spacing: Self.gap) {
+                        Color.clear.frame(width: Self.labelWidth, height: 1)
+                        ForEach(0..<24, id: \.self) { hour in
+                            Text(hour % 6 == 0 ? Self.hourName(hour) : "")
+                                .font(AppFont.ui(.caption2))
+                                .foregroundStyle(.secondary)
+                                .fixedSize()
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                }
+                .padding(StatsMetrics.tilePadding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .cardBackground()
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(accessibilitySummary(busiest: busiest))
+            }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("stats.weekdayHours")
+        }
+    }
+
+    private static let gap: CGFloat = platformValue(tv: 4, touch: 2)
+    private static let cellHeight: CGFloat = platformValue(tv: 22, touch: 14)
+    private static let labelWidth: CGFloat = platformValue(tv: 64, touch: 34)
+
+    private static func fill(_ seconds: Double, busiest: Double) -> Color {
+        guard seconds > 0 else { return Color.primary.opacity(0.06) }
+        let level = Int((seconds / busiest * Double(ReadingCalendar.levels)).rounded(.up))
+        return Color.accentColor.opacity(StatsShade.opacity(level))
+    }
+
+    /// "Mon" for "weekday.2", in the device's language.
+    private static func shortName(_ day: PatternBar) -> String {
+        let symbols = Calendar.current.shortStandaloneWeekdaySymbols
+        guard let n = Int(day.id.split(separator: ".").last ?? ""), symbols.indices.contains(n - 1) else { return "" }
+        return symbols[n - 1]
+    }
+
+    private static func hourName(_ hour: Int) -> String {
+        guard let date = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: Date()) else { return "" }
+        return date.formatted(.dateTime.hour())
+    }
+
+    private func accessibilitySummary(busiest: Double) -> String {
+        for (row, day) in patterns.weekdays.enumerated() {
+            if let hour = patterns.hours[row].firstIndex(of: busiest) {
+                return "Weekday by Hour. Most reading: \(day.name), \(Self.hourName(hour))"
+            }
+        }
+        return "Weekday by Hour"
     }
 }
 

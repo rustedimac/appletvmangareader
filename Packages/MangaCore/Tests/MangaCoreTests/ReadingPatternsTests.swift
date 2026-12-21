@@ -37,6 +37,19 @@ final class ReadingPatternsTests: XCTestCase {
         XCTAssertFalse(p.isEmpty)
     }
 
+    /// Weekday by Hour: each sitting's time is spread over the hours it spanned.
+    func testWeekdayByHourSpreadsSittings() {
+        var log = ReadingActivity(deviceID: "tv")
+        log.add(ReadingDay(seconds: 2400, pages: 40, chapters: 1), series: "a", at: date(7, 8, 20), calendar: calendar)
+        log.add(ReadingDay(seconds: 600, pages: 20, chapters: 1), series: "a", at: date(9, 13), calendar: calendar)
+        let p = log.patterns(log.days(from: date(7, 0), through: date(13, 0), calendar: calendar), calendar: calendar)
+        XCTAssertEqual(p.hours.count, 7)
+        XCTAssertEqual(p.hours[0][7], 1200, "Monday 7:40 to 8:00")
+        XCTAssertEqual(p.hours[0][8], 1200, "Monday 8:00 to 8:20")
+        XCTAssertEqual(p.hours[2][12], 600, "Wednesday 12:50 to 13:00")
+        XCTAssertEqual(p.hours.joined().reduce(0, +), 3000)
+    }
+
     func testNoReadingIsEmpty() {
         let log = ReadingActivity(deviceID: "tv")
         let p = log.patterns(log.days(from: date(7, 0), through: date(13, 0), calendar: calendar), calendar: calendar)
