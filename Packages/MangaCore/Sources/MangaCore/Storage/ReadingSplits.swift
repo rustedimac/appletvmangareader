@@ -28,15 +28,22 @@ public struct ReadingSplits: Hashable, Sendable {
     /// Manga and comics only: Paged, and Vertical for sittings that
     /// scrolled the vertical (webtoon) reader (`ReadingSession.metres`).
     public var modes: [PatternBar]
+    /// By the series' language as its server gives it (Kavita, Komga);
+    /// series whose language isn't known count in no bar.
+    public var languages: [PatternBar]
 
-    public init(formats: [PatternBar], servers: [PatternBar], authors: [PatternBar], modes: [PatternBar] = []) {
+    public init(formats: [PatternBar], servers: [PatternBar], authors: [PatternBar], modes: [PatternBar] = [],
+                languages: [PatternBar] = []) {
         self.formats = formats
         self.servers = servers
         self.authors = authors
         self.modes = modes
+        self.languages = languages
     }
 
-    public var isEmpty: Bool { formats.isEmpty && servers.isEmpty && authors.isEmpty && modes.isEmpty }
+    public var isEmpty: Bool {
+        formats.isEmpty && servers.isEmpty && authors.isEmpty && modes.isEmpty && languages.isEmpty
+    }
 }
 
 public extension ContentFormat {
@@ -73,11 +80,12 @@ public extension AppState {
     }
 
     /// The reading from `first` through `last` (local days; nil = no
-    /// bound) by format, by server, by author and, for manga and comics,
-    /// by reading mode.
+    /// bound) by format, by server, by author, by language and, for manga
+    /// and comics, by reading mode.
     func readingSplits(profile: UUID, gates: [UUID: SeriesGate], from first: Date? = nil,
                        through last: Date? = nil, calendar: Calendar = .current) -> ReadingSplits {
-        var formats: [String: Double] = [:], servers: [String: Double] = [:], authors: [String: Double] = [:]
+        var formats: [String: Double] = [:], servers: [String: Double] = [:], authors: [String: Double] = [:],
+            languages: [String: Double] = [:]
         for entry in readingBreakdown(profile: profile, gates: gates, from: first, through: last, calendar: calendar).series
         where entry.reading.seconds > 0 {
             // A removed server's reading stays in the totals, in no split.
@@ -86,6 +94,9 @@ public extension AppState {
             servers[server.name, default: 0] += entry.reading.seconds
             for author in Set(entry.series.authors ?? []) where !author.isEmpty {
                 authors[author, default: 0] += entry.reading.seconds
+            }
+            if let code = seriesLanguages?[entry.series.ref.storageKey], let name = SeriesFacts.languageName(code) {
+                languages[name, default: 0] += entry.reading.seconds
             }
         }
         // Paged or vertical is known per sitting, not per series: a sitting
@@ -113,6 +124,7 @@ public extension AppState {
                 .map { PatternBar(id: "\(prefix).\($0.key)", name: $0.key, seconds: $0.value) }
         }
         return ReadingSplits(formats: bars(formats, "format"), servers: bars(servers, "server"),
-                             authors: bars(authors, "author"), modes: bars(modes, "mode"))
+                             authors: bars(authors, "author"), modes: bars(modes, "mode"),
+                             languages: bars(languages, "language"))
     }
 }
