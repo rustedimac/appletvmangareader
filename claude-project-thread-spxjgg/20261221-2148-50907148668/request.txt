@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: BookTypographyUITests/testBookStyleForThisSeries BookTypographyUITests/testVerticalBookWithoutPublisherStyles BookTypographyUITests/testBookStyleDefaults
+Commit: 6ca0ea18dcbdff2007efc19ce7844f8766f33002
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50907148668
+Tests passed: yes
