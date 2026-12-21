@@ -50,7 +50,6 @@ struct AutoDownloadOfferSheet: View {
         .slideUpSheet([.height(height)])
         // iPad: a form sheet as tall as its content (detents are iPhone's).
         .presentationSizing(.form.fitted(horizontal: false, vertical: true))
-        .accessibilityIdentifier("autoDownloadOffer")
     }
 }
 
