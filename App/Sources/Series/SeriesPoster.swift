@@ -623,20 +623,26 @@ struct SeriesShelf: View {
         VStack(alignment: .leading, spacing: 8) {
             ShelfHeader(title: title, identifier: identifier ?? title, onSeeAll: onSeeAll)
             ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: density.spacingPoints) {
+                // The lead (Apple TV's wide Continue Reading card) sits
+                // outside the lazy stack: a lazy stack takes its height from
+                // its first cell, and the shorter card left the posters'
+                // titles hanging under the row, over the row below.
+                HStack(alignment: .top, spacing: density.spacingPoints) {
                     lead
-                    ForEach(series) { item in
-                        SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
-                                     onRemoveFromContinueReading: onRemove == nil ? nil : { onRemove?(item) },
-                                     focus: focus, captionOverride: caption?(item))
+                    LazyHStack(alignment: .top, spacing: density.spacingPoints) {
+                        ForEach(series) { item in
+                            SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
+                                         onRemoveFromContinueReading: onRemove == nil ? nil : { onRemove?(item) },
+                                         focus: focus, captionOverride: caption?(item))
+                        }
+                        #if os(tvOS)
+                        if let onSeeAll {
+                            let width = density.points(largeCanvas: isLargeCanvas)
+                            SeeAllPosterTile(title: title, identifier: identifier ?? title,
+                                             width: width, height: width * 1.5, action: onSeeAll)
+                        }
+                        #endif
                     }
-                    #if os(tvOS)
-                    if let onSeeAll {
-                        let width = density.points(largeCanvas: isLargeCanvas)
-                        SeeAllPosterTile(title: title, identifier: identifier ?? title,
-                                         width: width, height: width * 1.5, action: onSeeAll)
-                    }
-                    #endif
                 }
                 // Lazy stacks can keep cells at their old size; rebuild.
                 .id("\(density)|\(width)")

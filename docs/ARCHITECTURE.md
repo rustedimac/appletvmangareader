@@ -752,6 +752,11 @@ hold the accessors.
   button (Apple TV) under Continue Reading that opens Collection > Stats
   through `ShortcutRouter`; nothing for a guest, while Show Stats is off,
   or with no parts. A Home row kind, so Customize Home hides or moves it.
+  In a recap's season a second chip opens the recap page: Stats and Home
+  both take the recaps on offer from `StatsYearRoute.offered` (season,
+  gates, reading in those days); Home shows one (`homePick`) and sends
+  `ShortcutCommand.Action.recap`, whose `CollectionRequest.recap` Collection
+  pushes after it opens Stats.
 - **Up to Date.** Series detail calls `AppModel.noteSeriesDetail`: a series
   with every chapter read joins the row (newest first, at most 30), and
   leaves it when detail shows an unread chapter or a Home feed lists it with

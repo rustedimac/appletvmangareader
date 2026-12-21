@@ -771,13 +771,23 @@ final class LibraryBrowsingUITests: XCTestCase {
     /// Home's At a Glance row (HOM-16): one focusable line, at most half
     /// the Continue Reading card's height, that opens Stats.
     func testHomeGlanceRow() {
-        launch(["-demoContinueReading", "-demoHistory", "-demoGoals"])
+        launch(["-demoContinueReading", "-demoHistory", "-demoGoals", "-yearInReview"])
         let glance = app.buttons["home.glance"]
         XCTAssertTrue(glance.waitForExistence(timeout: 15), "No At a Glance row on Home:\n\(app.debugDescription)")
         let card = app.buttons.matching(NSPredicate(format: "identifier MATCHES 'continueCard\\\\.[0-9]+'")).firstMatch
         XCTAssertTrue(card.exists, "No Continue Reading card")
         XCTAssertLessThanOrEqual(glance.frame.height, card.frame.height / 2, "Taller than half a card")
         XCTAssertGreaterThan(glance.frame.minY, card.frame.maxY, "Should sit under Continue Reading")
+        // Under the posters' titles too, not just the shorter wide card.
+        let captions = app.descendants(matching: .any)["shelfRow.continueReading"].staticTexts.allElementsBoundByIndex
+        // Cells the lazy row hasn't laid out report an infinite frame.
+        let captionsEnd = captions.map(\.frame).filter { !$0.isInfinite && !$0.isNull }.map(\.maxY).max() ?? 0
+        XCTAssertGreaterThan(glance.frame.minY, captionsEnd, "Over the Continue Reading posters' titles")
+        // In a recap's season the recap sits beside it.
+        let recap = app.buttons["home.recap"]
+        XCTAssertTrue(recap.exists, "No recap beside At a Glance")
+        XCTAssertEqual(recap.frame.midY, glance.frame.midY, accuracy: 2, "The recap is off the glance's line")
+        XCTAssertTrue(moveFocus(to: recap), "The recap never took focus")
         XCTAssertTrue(moveFocus(to: glance), "At a Glance never took focus")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "tv-home-glance"

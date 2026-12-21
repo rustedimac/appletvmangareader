@@ -256,6 +256,7 @@ struct CollectionView: View {
         section = request.section
         leaveHiddenSection()
         path = NavigationPath()
+        if let recap = request.recap, section == .stats { path.append(recap) }
     }
 
     @Environment(NavigationReset.self) private var navigationReset: NavigationReset?

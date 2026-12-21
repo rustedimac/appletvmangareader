@@ -8,23 +8,54 @@ import MangaCore
 /// chapters to 500", within 10%). A chip on iPhone and iPad, which
 /// scrolls sideways rather than cut its text when the line is too long for
 /// the screen, and a focus button on Apple TV, like the app's other
-/// one-line controls. It opens Collection > Stats.
+/// one-line controls. It opens Collection > Stats. In a recap's season
+/// a second chip beside it ("2026 in Review", `StatsYearRoute.homePick`)
+/// opens that recap page, with the same gates as on Stats.
 /// Nothing for a guest, while Show Stats is off, or with nothing to show.
 struct HomeGlanceRow: View {
     @Environment(AppModel.self) private var model
     @Environment(\.featureAccess) private var featureAccess
 
     var body: some View {
-        if let glance {
+        let glance = glance, recap = recap
+        if glance != nil || recap != nil {
             #if os(iOS)
             ScrollView(.horizontal, showsIndicators: false) {
-                button(glance).fixedSize()
+                chips(glance, recap).fixedSize()
             }
             .scrollClipDisabled()
             #else
-            button(glance)
+            chips(glance, recap)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .tvFocusSection()
             #endif
         }
+    }
+
+    private func chips(_ glance: HomeGlance?, _ recap: StatsYearRoute?) -> some View {
+        // The gap of the library's chip strip.
+        HStack(spacing: platformValue(tv: 24, touch: Space.s)) {
+            if let glance { button(glance) }
+            if let recap { recapButton(recap) }
+        }
+    }
+
+    private func recapButton(_ route: StatsYearRoute) -> some View {
+        Button {
+            ShortcutRouter.shared.send(.recap(route))
+        } label: {
+            Label(route.title, panelImage: "calendar")
+                .lineLimit(1) // full-text: a short title, and the iPhone line scrolls sideways
+            #if os(iOS)
+                .chipFace()
+            #endif
+        }
+        #if os(iOS)
+        .buttonStyle(.plain)
+        .contentShape(MinTargetShape())
+        #endif
+        .accessibilityHint("Opens the recap")
+        .accessibilityIdentifier("home.recap")
     }
 
     private func button(_ glance: HomeGlance) -> some View {
@@ -50,13 +81,15 @@ struct HomeGlanceRow: View {
         .accessibilityLabel("At a Glance, \(glance.parts.joined(separator: ", "))")
         .accessibilityHint("Opens Stats")
         .accessibilityIdentifier("home.glance")
-        .frame(maxWidth: .infinity, alignment: .leading)
-        #if os(tvOS)
-        .tvFocusSection()
-        #endif
     }
 
-    /// Nil when the row shows nothing.
+    /// The recap in season, when Stats is shown to this profile.
+    private var recap: StatsYearRoute? {
+        guard !model.isGuest, !model.statsPreferences.hidesSection else { return nil }
+        return StatsYearRoute.homePick(StatsYearRoute.offered(model: model, featureAccess: featureAccess))
+    }
+
+    /// Nil when the glance chip shows nothing.
     private var glance: HomeGlance? {
         guard !model.isGuest, !model.statsPreferences.hidesSection else { return nil }
         let glance = model.state.homeGlance(profile: model.activeProfile.id,

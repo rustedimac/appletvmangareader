@@ -61,6 +61,8 @@ struct ShortcutCommand: Equatable {
         case link(DeepLink)
         /// "Who's reading?"
         case pickProfile
+        /// A recap page on Collection > Stats (Home's At a Glance row).
+        case recap(StatsYearRoute)
     }
 
     let id = UUID()
@@ -116,5 +118,7 @@ extension AppModel {
 /// for the same section, so asking again goes back to its top screen.
 struct CollectionRequest: Equatable {
     let section: CollectionSection
+    /// A recap page to open on Stats.
+    var recap: StatsYearRoute?
     let id = UUID()
 }
