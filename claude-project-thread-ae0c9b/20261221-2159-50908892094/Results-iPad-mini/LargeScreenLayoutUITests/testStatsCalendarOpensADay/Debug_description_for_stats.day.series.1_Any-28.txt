@@ -1,0 +1,4 @@
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  ↪︎Find: Descendants matching type Any
+    ↪︎Find: Elements matching predicate '"stats.day.series.1" IN identifiers'

@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: FavoritesShuffleUITests AuthorSortUITests CollectionLookUITests LargeScreenLayoutUITests SearchFlowUITests/testBrowseGenresOpensAGenreWithSortAndFilter LookupUITests/testWordListTagsAndStatus
+Commit: b74430f97c10eeda011df685d4e4e3b8a8d86b9b
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50908892094
+Tests passed: no (exit 65)
