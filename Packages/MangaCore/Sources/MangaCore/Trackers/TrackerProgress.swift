@@ -35,21 +35,11 @@ public enum TrackerProgress {
         public var volume: Double?
     }
 
+    /// Read with the Folder file-name rules (`FolderChapterName`), the
+    /// app's one chapter-number parser.
     public static func numbers(inTitle title: String) -> Numbers {
-        let t = title.lowercased()
-        var result = Numbers()
-        result.volume = firstNumber(in: t, after: ["volume", "vol.", "vol ", "v."])
-            ?? firstNumber(in: t, between: "第", and: ["巻"])
-            ?? firstNumber(in: t, between: "", and: ["권"])
-        result.chapter = firstNumber(in: t, after: ["chapter", "ch.", "ch ", "chap.", "episode", "ep.", "#"])
-            ?? firstNumber(in: t, between: "第", and: ["話", "话", "章"])
-            ?? firstNumber(in: t, between: "", and: ["화", "話"])
-        // A title that is only a number ("12", "12.5") is a chapter.
-        if result.chapter == nil, result.volume == nil,
-           let n = Double(t.trimmingCharacters(in: .whitespaces)), n >= 0 {
-            result.chapter = n
-        }
-        return result
+        let name = FolderChapterName(title, trailingNumber: false)
+        return Numbers(chapter: name.chapter, volume: name.volume)
     }
 
     /// Highest finished chapter and volume. Chapters 10.5 counts as 10
@@ -97,59 +87,6 @@ public enum TrackerProgress {
         return next == current ? nil : next
     }
 
-    // MARK: Parsing
-
-    private static func firstNumber(in text: String, after markers: [String]) -> Double? {
-        for marker in markers {
-            var search = text.startIndex..<text.endIndex
-            while let r = text.range(of: marker, range: search) {
-                // A whole word: "much 5" has no chapter in it.
-                let startsWord = r.lowerBound == text.startIndex || !text[text.index(before: r.lowerBound)].isLetter
-                if startsWord, let n = leadingNumber(text[r.upperBound...]) { return n }
-                search = r.upperBound..<text.endIndex
-            }
-        }
-        return nil
-    }
-
-    /// A number written as prefix+number+suffix ("第12話"); an empty prefix
-    /// takes the number right before the suffix ("12화").
-    private static func firstNumber(in text: String, between prefix: String, and suffixes: [String]) -> Double? {
-        for suffix in suffixes {
-            guard let r = text.range(of: suffix) else { continue }
-            let before = text[..<r.lowerBound]
-            let digits = before.reversed().prefix { $0.isNumber || $0 == "." }
-            guard !digits.isEmpty else { continue }
-            let start = before.index(before.endIndex, offsetBy: -digits.count)
-            if !prefix.isEmpty, !before[..<start].hasSuffix(prefix) { continue }
-            if let n = Double(String(digits.reversed())) ?? Self.fullWidth(String(digits.reversed())) { return n }
-        }
-        return nil
-    }
-
-    private static func leadingNumber(_ s: Substring) -> Double? {
-        let trimmed = s.drop { $0 == " " || $0 == "." || $0 == ":" || $0 == "-" }
-        var digits = ""
-        for ch in trimmed {
-            if ch.isNumber { digits.append(ch) }
-            else if ch == ".", !digits.isEmpty, !digits.contains(".") { digits.append(ch) }
-            else { break }
-        }
-        while digits.hasSuffix(".") { digits.removeLast() }
-        guard !digits.isEmpty else { return nil }
-        return Double(digits) ?? fullWidth(digits)
-    }
-
-    /// "１２" (full-width digits) as 12.
-    private static func fullWidth(_ s: String) -> Double? {
-        let mapped = String(s.unicodeScalars.map { scalar -> Character in
-            if (0xFF10...0xFF19).contains(scalar.value), let ascii = Unicode.Scalar(scalar.value - 0xFF10 + 0x30) {
-                return Character(ascii)
-            }
-            return Character(scalar)
-        })
-        return Double(mapped)
-    }
 }
 
 /// Tracker entries named by a server's own metadata: Kavita and Komga keep

@@ -28,6 +28,11 @@ struct RootView: View {
     /// profile's Home loads behind the splash as usual.
     @State private var launchConnecting = LaunchSplashPolicy.isEnabled
     private var shortcuts: ShortcutRouter { .shared }
+    #if os(iOS)
+    private static let historyPath = "\(HistoryPrivacyPage.title) > "
+    #else
+    private static let historyPath = ""
+    #endif
 
     var body: some View {
         content
@@ -74,6 +79,14 @@ struct RootView: View {
                 // Never stuck: at most every server's timeout and a moment.
                 try? await Task.sleep(for: LaunchSplashPolicy.limit(serverTimeout: model.homeServerTimeout))
                 if !Task.isCancelled { splashPending = false }
+            }
+            // Saved data too big for the device (or unencodable): say so
+            // and how to make room, once per launch.
+            .alert("Couldn't Save Your Changes", isPresented: Binding(get: { model.showsSaveFailure },
+                                                                    set: { model.showsSaveFailure = $0 })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("This device didn't keep your latest changes, most likely because the app's saved data has grown too big. To make room, back up in Settings > iCloud Sync and Backup, then clear old reading in Settings > \(Self.historyPath)Clear History & Stats.")
             }
             .fullScreenCover(item: $link) { route in
                 DeepLinkHost(route: route)
