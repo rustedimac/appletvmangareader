@@ -337,9 +337,11 @@ final class BookmarksUITests: XCTestCase {
         let hours = element("stats.weekdayHours")
         XCTAssertTrue(hours.exists && hours.frame.maxY <= app.frame.maxY, "Weekday by Hour should scroll into view")
         attachScreenshot("stats-weekday-hours")
+        // Back from down the page first returns to the top, then to Stats.
+        remote.press(.menu)
+        if !element("stats.more.achievements").waitForExistence(timeout: 4) { remote.press(.menu) }
 
         // Achievements (FAV-27): the demo's reading passes the first hour.
-        remote.press(.menu)
         XCTAssertTrue(element("stats.more.achievements").waitForExistence(timeout: 10), "Back didn't return to Stats")
         choose(element("stats.more.achievements"))
         let time = element("stats.achievement.timeRead")
