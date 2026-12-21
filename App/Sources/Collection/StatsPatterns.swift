@@ -70,12 +70,21 @@ struct StatsHourGrid: View {
                     }
                     HStack(spacing: Self.gap) {
                         Color.clear.frame(width: Self.labelWidth, height: 1)
+                        // A label overlays its column so it can't widen it:
+                        // every column stays as wide as the cells above.
                         ForEach(0..<24, id: \.self) { hour in
-                            Text(hour % 6 == 0 ? Self.hourName(hour) : "")
+                            Text(" ")
                                 .font(AppFont.ui(.caption2))
-                                .foregroundStyle(.secondary)
-                                .fixedSize()
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .hidden()
+                                .frame(maxWidth: .infinity)
+                                .overlay(alignment: .topLeading) {
+                                    if hour % 6 == 0 {
+                                        Text(Self.hourName(hour))
+                                            .font(AppFont.ui(.caption2))
+                                            .foregroundStyle(.secondary)
+                                            .fixedSize()
+                                    }
+                                }
                         }
                     }
                 }

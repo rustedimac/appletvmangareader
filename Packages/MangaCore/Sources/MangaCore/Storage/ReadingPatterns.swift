@@ -73,13 +73,14 @@ public extension ReadingActivity {
             }
         }
         for day in days {
-            byWeekday[(calendar.component(.weekday, from: day.day) - 1 + 7) % 7] += day.reading.seconds
+            let weekday = (calendar.component(.weekday, from: day.day) - 1 + 7) % 7
+            byWeekday[weekday] += day.reading.seconds
             for sitting in sessions(on: day.key) where sitting.seconds > 0 {
                 count += 1
                 seconds += sitting.seconds
                 pages += sitting.pages
                 byPart[DayPart(minuteOfDay: sitting.start), default: 0] += sitting.seconds
-                spread(sitting, weekday: (calendar.component(.weekday, from: day.day) - 1 + 7) % 7)
+                spread(sitting, weekday: weekday)
                 if sitting.seconds > (longest?.seconds ?? 0) { longest = (sitting.seconds, day.day) }
             }
         }
