@@ -46,7 +46,7 @@ extension AppModel {
     /// that is every series (fail closed).
     func savedSeriesDetail(_ ref: SeriesRef, after error: Error) -> SeriesDetail? {
         guard let downloads, OfflineFallback.allowsSavedCopy(after: error),
-              let saved = downloads.savedSeries(ref),
+              let saved = downloads.savedSeries(ref) ?? (keepsSeriesPage(ref) ? downloads.store.page(ref) : nil),
               !state.hidesServer(ref.serverID, from: activeProfile.id),
               contentLevel(of: saved.summary) != .hidden else { return nil }
         let profile = activeProfile.id
@@ -66,7 +66,24 @@ extension AppModel {
     func noteServerSeriesDetail(_ detail: SeriesDetail) {
         guard let downloads else { return }
         downloads.noteSavedCopy(detail.summary.ref, shown: false)
-        if downloads.keepsSavedCopy(of: detail.summary.ref) { downloads.store.saveSeries(detail) }
+        if downloads.keepsSavedCopy(of: detail.summary.ref) {
+            downloads.store.saveSeries(detail)
+        } else if keepsSeriesPage(detail.summary.ref) {
+            downloads.store.savePage(detail)
+        }
+    }
+
+    /// A favorite or a listed series keeps its page for offline, with no
+    /// chapter downloaded (John 2026-12-21).
+    func keepsSeriesPage(_ ref: SeriesRef) -> Bool {
+        isFavorite(ref) || !state.readingListIDs(containing: ref, profile: activeProfile.id).isEmpty
+    }
+
+    /// Fetches a series just favorited or listed, so its page is saved
+    /// for offline (`noteServerSeriesDetail`) before the network goes.
+    func saveSeriesPage(_ ref: SeriesRef) {
+        guard downloads != nil else { return }
+        Task { _ = try? await seriesDetail(ref) }
     }
 
     /// `-downloadsDemo`: the demo servers stop answering, as if switched

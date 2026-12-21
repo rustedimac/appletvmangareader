@@ -258,6 +258,7 @@ final class DownloadManager {
         let gone = store.mutate { $0.removeServer(id) }
         for key in gone { running.removeValue(forKey: key)?.cancel() }
         store.deleteFiles(gone)
+        store.removePages(server: id)
         refresh()
         pump()
     }
