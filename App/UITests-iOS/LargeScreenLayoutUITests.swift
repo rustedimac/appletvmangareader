@@ -680,7 +680,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         sleep(1)
         XCTAssertFalse(any["history.1"].exists, "History still lists series 1")
         keep("clear-history-after")
-        any["collection.section.stats"].tap()
+        any["collection.stats"].tap()
         let read = any["stats.range.time"]
         XCTAssertTrue(read.waitForExistence(timeout: 8), "No Time Read tile:\n\(app.debugDescription)")
         XCTAssertFalse(read.label.contains("0 min"), "Reading time was cleared too: \(read.label)")

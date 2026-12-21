@@ -57,6 +57,7 @@ enum PanelSymbol {
         "books.vertical.fill": "panel.library",
         "building.columns": "panel.free-library",
         "building.columns.fill": "panel.free-library",
+        "camera": "panel.camera",
         "character.book.closed": "panel.dictionary",
         "chart.line.uptrend.xyaxis": "panel.stats",
         "checklist": "panel.checklist",
