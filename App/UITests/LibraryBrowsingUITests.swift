@@ -778,6 +778,10 @@ final class LibraryBrowsingUITests: XCTestCase {
         XCTAssertTrue(card.exists, "No Continue Reading card")
         XCTAssertLessThanOrEqual(glance.frame.height, card.frame.height / 2, "Taller than half a card")
         XCTAssertGreaterThan(glance.frame.minY, card.frame.maxY, "Should sit under Continue Reading")
+        // Under the posters' titles too, not just the shorter wide card.
+        let captions = app.descendants(matching: .any)["shelfRow.continueReading"].staticTexts.allElementsBoundByIndex
+        let captionsEnd = captions.map(\.frame.maxY).max() ?? 0
+        XCTAssertGreaterThan(glance.frame.minY, captionsEnd, "Over the Continue Reading posters' titles")
         // In a recap's season the recap sits beside it.
         let recap = app.buttons["home.recap"]
         XCTAssertTrue(recap.exists, "No recap beside At a Glance")
