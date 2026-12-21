@@ -193,6 +193,8 @@ private struct SeriesDetailContent: View {
         case favorite
         case sort
         case more
+        /// Chapter Layout, on the Chapters line.
+        case layout
         /// The Release menu ("All Releases") on the Chapters line.
         case release
         case bookmark(String)
@@ -201,6 +203,8 @@ private struct SeriesDetailContent: View {
     #if os(tvOS)
     /// The bookmark card that last had focus, for Left from All Releases.
     @State private var lastBookmark: String?
+    /// The header item focus came to the cover from, for Right back to it.
+    @State private var coverReturn: Field?
     #endif
 
     var body: some View {
@@ -217,8 +221,9 @@ private struct SeriesDetailContent: View {
         #endif
         .defaultFocus($focus, .primary)
         #if os(tvOS)
-        .onChange(of: focus) { _, now in
+        .onChange(of: focus) { old, now in
             if case .bookmark(let id) = now { lastBookmark = id }
+            if now == .cover, let old, isHeaderField(old) { coverReturn = old }
         }
         #endif
         .navigationDestination(item: $query) { SeriesQueryView(query: $0) }
@@ -227,23 +232,14 @@ private struct SeriesDetailContent: View {
         // The heart beside the "…" menu, in the top bar (John, 2026-12-04:
         // Favorite and Tracking as buttons on the page were redundant).
         .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                // While selecting: Select All and Done in their place.
-                if chapterSelection.isActive {
-                    SelectionBarButtons(session: chapterSelection)
-                } else {
+            if !chapterSelection.isActive {
+                ToolbarItemGroup(placement: .primaryAction) {
                     favoriteButton
                     moreMenu
                 }
             }
-            if chapterSelection.isActive {
-                ToolbarItem(placement: .principal) {
-                    Text(chapterSelection.title)
-                        .font(AppFont.ui(.headline))
-                        .accessibilityIdentifier("select.title")
-                }
-            }
         }
+        .selectionTopBar(chapterSelection)
         .modifier(ChapterSelectionBar(session: chapterSelection, detail: detail,
                                       isOffline: model.downloads?.isShowingSavedCopy(series.ref) ?? false,
                                       mark: { markSelected($0, read: $1) }))
@@ -544,6 +540,9 @@ private struct SeriesDetailContent: View {
         }
         .buttonStyle(.card)
         .focused($focus, equals: .cover)
+        // Right goes back to where Left came from (Right alone found the
+        // server line, whatever was left of the cover).
+        .onMoveCommand { if $0 == .right { focus = coverReturn ?? (hasContinue ? .primary : .title) } }
         .accessibilityLabel("Cover of \(summary.title)")
         .accessibilityHint("Shows the cover larger")
         .accessibilityIdentifier("series.cover")
@@ -675,6 +674,8 @@ private struct SeriesDetailContent: View {
     private var aboutBlock: some View {
         lookupChips
         synopsisBlock
+            // Down is Continue, the row's start (it found Favorite).
+            .onMoveCommand { if $0 == .down, hasContinue { focus = .primary } }
     }
     #endif
 
@@ -996,6 +997,7 @@ private struct SeriesDetailContent: View {
             }
             #if os(tvOS)
             .focused($focus, equals: .sort)
+            .onMoveCommand { chapterLineMove($0, from: .sort) }
             #else
             .buttonStyle(.borderless)
             #endif
@@ -1112,19 +1114,7 @@ private struct SeriesDetailContent: View {
             }
             #if os(tvOS)
             .focused($focus, equals: .release)
-            .onMoveCommand { direction in
-                switch direction {
-                // Left: the bookmarks, when the series has any (nothing
-                // is to the left on the Chapters line). Up: More, the
-                // button above, not the bookmarks (John, 2026-12-08).
-                case .left:
-                    if let id = lastBookmark ?? model.bookmarks(for: series.ref).first?.id { focus = .bookmark(id) }
-                case .up:
-                    focus = .more
-                default:
-                    break
-                }
-            }
+            .onMoveCommand { chapterLineMove($0, from: .release) }
             #endif
             .accessibilityLabel("Release")
             .accessibilityValue(picked ?? "All Releases")
@@ -1218,6 +1208,15 @@ private struct SeriesDetailContent: View {
                     chapterLayoutSwitch
                     sortArrow
                 }
+                // Its own row for focus, page wide: Up from any chapter
+                // row or grid tile and Down from the row above stop here
+                // (the grid's tiles went past it to Continue).
+                .tvFocusSection()
+                #if os(tvOS)
+                // From the bookmarks or the cover: its first button, not
+                // the one tvOS remembers.
+                .defaultFocus($focus, chapterLineEntry(all), priority: .userInitiated)
+                #endif
                 let showsGroups = all.showsChapterGroups
                 let showsGrid = model.browsePreferences.chapterLayout(for: series.ref) == .grid
                 if let sections = volumeSections(chapters) {
@@ -1307,6 +1306,9 @@ private struct SeriesDetailContent: View {
         }
         #if os(iOS)
         .buttonStyle(.borderless)
+        #else
+        .focused($focus, equals: .layout)
+        .onMoveCommand { chapterLineMove($0, from: .layout) }
         #endif
         .accessibilityLabel("Show Chapters as \(next.title)")
         .accessibilityValue(layout.title)
@@ -1584,8 +1586,8 @@ private struct SeriesDetailContent: View {
     /// when the series has one.
     private func rightFromLastBookmark(_ detail: SeriesDetail) -> (() -> Void)? {
         #if os(tvOS)
-        guard !detail.releaseGroups.isEmpty else { return nil }
-        return { focus = .release }
+        guard let first = chapterLineStart(detail) else { return nil }
+        return { focus = first }
         #else
         return nil
         #endif
@@ -1605,16 +1607,65 @@ private struct SeriesDetailContent: View {
 
     /// Where focus lands moving Down from the buttons into the bookmarks
     /// and chapters (John, 2026-12-08): Continue and Favorite go to the
-    /// first bookmark, More to All Releases. Nil: the
-    /// nearest item, as tvOS picks.
+    /// first bookmark (else the Chapters line's first button), More to the
+    /// Chapters line's first button. Nil: the nearest item, as tvOS picks.
     private func lowerEntry(_ detail: SeriesDetail) -> Field? {
         switch focus {
         case .primary, .favorite:
-            return model.bookmarks(for: series.ref).first.map { .bookmark($0.id) }
+            // Else the Chapters line's first button: tvOS picked the
+            // order arrow at the far right, the nearest below.
+            return model.bookmarks(for: series.ref).first.map { .bookmark($0.id) } ?? chapterLineStart(detail)
         case .more:
-            return detail.releaseGroups.isEmpty ? nil : .release
+            return chapterLineStart(detail)
         default:
             return nil
+        }
+    }
+
+    /// The Chapters line's first button: All Releases, or Chapter Layout.
+    /// Nil when the page has no chapters (no line).
+    private func chapterLineStart(_ detail: SeriesDetail) -> Field? {
+        if !detail.releaseGroups.isEmpty { return .release }
+        return shown(detail).chapters.isEmpty ? nil : .layout
+    }
+
+    /// Where focus lands entering the Chapters line from the bookmarks or
+    /// the cover. Nil (from the chapters below): as tvOS picks.
+    private func chapterLineEntry(_ detail: SeriesDetail) -> Field? {
+        switch focus {
+        case .bookmark, .cover: return chapterLineStart(detail)
+        default: return nil
+        }
+    }
+
+    /// The Chapters line's buttons: Up is More, the button above, not the
+    /// bookmarks (John, 2026-12-08); Left from the first is the bookmarks,
+    /// when the series has any.
+    /// `from`: the button the press came from (`focus` may already hold
+    /// where tvOS moved).
+    private func chapterLineMove(_ direction: MoveCommandDirection, from: Field) {
+        switch direction {
+        case .up:
+            focus = .more
+        case .left where from == detail.flatMap(chapterLineStart):
+            if let id = lastBookmark ?? model.bookmarks(for: series.ref).first?.id { focus = .bookmark(id) }
+        // Down from the order arrow: the first chapter row, not its "…"
+        // under the arrow (a grid's tiles are found as they are).
+        case .down where from == .sort && model.browsePreferences.chapterLayout(for: series.ref) != .grid:
+            // After tvOS's own move, which would land on the "…".
+            if let first = detail.map(shown)?.displayChapters(newestFirst: newestFirst).first {
+                DispatchQueue.main.async { chapterFocus = first.id }
+            }
+        default:
+            break
+        }
+    }
+
+    /// The header's own items (the cover's Right goes back to one).
+    private func isHeaderField(_ field: Field) -> Bool {
+        switch field {
+        case .bookmark, .release, .layout, .sort, .cover: return false
+        default: return true
         }
     }
 
@@ -1622,7 +1673,7 @@ private struct SeriesDetailContent: View {
     /// Releases, Continue from a bookmark. Nil: the nearest item.
     private var headerEntry: Field? {
         switch focus {
-        case .release: return .more
+        case .release, .layout, .sort: return .more
         case .bookmark: return hasContinue ? .primary : nil
         default: return nil
         }

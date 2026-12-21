@@ -180,6 +180,9 @@ struct CollectionView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, Space.s)
                     .iPadReadingScrollColumn()
+                    // The pills aren't a page: the room for the On Deck bar
+                    // under them pushed the pages down by its height.
+                    .outsideTabMenu()
             }
             ScrollViewReader { proxy in
                 ScrollView(.horizontal) {
