@@ -369,7 +369,8 @@ final class BookPageBarUITests: XCTestCase {
         element("book.highlight.color.green").tap()
         wait(element("book.highlight.color.green"), "isSelected == true")
         shot("pdf-highlight-card-\(appearance)")
-        pdfPage.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
+        // High on the page: on a landscape iPhone the card covers its lower half.
+        pdfPage.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
         wait(card, "exists == false")
         wait(element("reader.chrome.pageNumber"), "label == '1 / 6'")
         shot("pdf-highlight-mark-\(appearance)")
