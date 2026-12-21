@@ -308,6 +308,8 @@ enum SavedFormats {
         "profileData.*.bookHighlights[].series.ref.seriesID", "profileData.*.bookHighlights[].chapterID",
         "profileData.*.bookHighlights[].section", "profileData.*.bookHighlights[].start",
         "profileData.*.bookHighlights[].end",
+        // A Picture Preset is its id; without it the preset is skipped.
+        "profileData.*.picturePresets[].id",
         "profileData.*.browse.caughtUp[].series", "profileData.*.browse.caughtUp[].series.ref",
         "profileData.*.browse.caughtUp[].series.ref.serverID", "profileData.*.browse.caughtUp[].series.ref.seriesID",
         "profileData.*.progress.*.series.ref", "profileData.*.progress.*.series.ref.serverID",
