@@ -779,6 +779,10 @@ final class LibraryBrowsingUITests: XCTestCase {
         XCTAssertLessThanOrEqual(glance.frame.height, card.frame.height / 2, "Taller than half a card")
         XCTAssertGreaterThan(glance.frame.minY, card.frame.maxY, "Should sit under Continue Reading")
         XCTAssertTrue(moveFocus(to: glance), "At a Glance never took focus")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "tv-home-glance"
+        shot.lifetime = .keepAlways
+        add(shot)
         remote.press(.select)
         XCTAssertTrue(app.descendants(matching: .any)["stats.goals.daily"].waitForExistence(timeout: 10),
                       "At a Glance didn't open Stats")
