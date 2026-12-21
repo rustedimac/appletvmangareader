@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: BrowseBarUITests/testChooseLibrariesLinksToContentFilters
+Commit: 4270ef8d1c8619b94e2016abec070ce721639c18
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50902302353
+Tests passed: yes

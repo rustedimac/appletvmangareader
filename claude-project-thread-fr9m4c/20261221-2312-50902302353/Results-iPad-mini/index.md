@@ -1,0 +1,12 @@
+8 attachments
+
+
+## BrowseBarUITests/testChooseLibrariesLinksToContentFilters
+- [Choose_Libraries_dark_landscape.png](BrowseBarUITests/testChooseLibrariesLinksToContentFilters/Choose_Libraries_dark_landscape.png)
+- [Choose_Libraries_dark_portrait.png](BrowseBarUITests/testChooseLibrariesLinksToContentFilters/Choose_Libraries_dark_portrait.png)
+- [Choose_Libraries_light_landscape.png](BrowseBarUITests/testChooseLibrariesLinksToContentFilters/Choose_Libraries_light_landscape.png)
+- [Choose_Libraries_light_portrait.png](BrowseBarUITests/testChooseLibrariesLinksToContentFilters/Choose_Libraries_light_portrait.png)
+- [Content_Filters_dark_landscape.png](BrowseBarUITests/testChooseLibrariesLinksToContentFilters/Content_Filters_dark_landscape.png)
+- [Content_Filters_dark_portrait.png](BrowseBarUITests/testChooseLibrariesLinksToContentFilters/Content_Filters_dark_portrait.png)
+- [Content_Filters_light_landscape.png](BrowseBarUITests/testChooseLibrariesLinksToContentFilters/Content_Filters_light_landscape.png)
+- [Content_Filters_light_portrait.png](BrowseBarUITests/testChooseLibrariesLinksToContentFilters/Content_Filters_light_portrait.png)
