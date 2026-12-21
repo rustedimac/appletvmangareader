@@ -26,10 +26,9 @@ public struct HomeGlance: Hashable, Sendable {
             self.step = step
         }
 
-        /// Only the ladders reading today moves: time, chapters and pages.
-        /// Days in a Row is the longest run, which the streak part already
-        /// covers, and Series Finished needs the series list.
-        static let ladders: [Achievement] = [.timeRead, .chapters, .pages]
+        // Only the ladders reading today moves: time, chapters and pages.
+        // Days in a Row is the longest run, which the streak part already
+        // covers, and Series Finished needs the series list.
 
         public var text: String {
             switch achievement {
@@ -47,14 +46,16 @@ public struct HomeGlance: Hashable, Sendable {
             }
         }
 
-        /// The ladder closest to its next step, once it is within 10% of it.
-        static func closest(in ladders: [AchievementProgress]) -> Nudge? {
-            ladders.filter { Self.ladders.contains($0.achievement) }
-                .compactMap { p -> (Nudge, Double)? in
-                    guard let next = p.next, p.value >= next * 0.9 else { return nil }
-                    return (Nudge(achievement: p.achievement, left: next - p.value, step: next), p.value / next)
-                }
-                .max { $0.1 < $1.1 }?.0
+        /// The ladder closest to its next step, once it is within 10% of it,
+        /// from the log's all-time total (what the ladders count).
+        static func closest(to total: ReadingDay) -> Nudge? {
+            let values: [(Achievement, Double)] = [(.timeRead, total.seconds), (.chapters, Double(total.chapters)),
+                                                   (.pages, Double(total.pages))]
+            return values.compactMap { achievement, value -> (Nudge, Double)? in
+                guard let next = achievement.steps.first(where: { value < $0 }), value >= next * 0.9 else { return nil }
+                return (Nudge(achievement: achievement, left: next - value, step: next), value / next)
+            }
+            .max { $0.1 < $1.1 }?.0
         }
     }
 
@@ -92,8 +93,6 @@ public extension AppState {
         return HomeGlance(daily: includesGoal ? dailyGoalProgress(profile: profile, now: now, calendar: calendar) : nil,
                           todayMinutes: Int(seconds / 60),
                           streak: activity?.streak(today: now, calendar: calendar) ?? 0,
-                          nudge: includesNudge && activity != nil
-                              ? HomeGlance.Nudge.closest(in: achievements(profile: profile, seriesFinished: 0, calendar: calendar))
-                              : nil)
+                          nudge: includesNudge ? activity.flatMap { HomeGlance.Nudge.closest(to: $0.total) } : nil)
     }
 }
