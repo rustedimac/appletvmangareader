@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: TapZonesUITests/testOverlaySitsUnderTheBars
+Commit: dc54d51a329e0f1e64a01b40bc3c14da4032cebd
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50824892006
+Tests passed: yes
