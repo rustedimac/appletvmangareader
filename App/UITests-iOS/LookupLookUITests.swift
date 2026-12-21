@@ -68,8 +68,13 @@ final class LookupLookUITests: XCTestCase {
             snapshot("lookup-\(tag)-large")
             app.terminate()
 
+            // Launched upright, then turned: an iPhone launched in landscape
+            // can open the Collection pager on another section's page, so
+            // Word List's rows never load.
+            XCUIDevice.shared.orientation = .portrait
             launch(["-uiTestingTab", "wordList"], appearance)
             XCTAssertTrue(element("wordList.rows").waitForExistence(slow: 15), "No Word List rows")
+            XCUIDevice.shared.orientation = orientation
             sleep(1)
             snapshot("wordlist-\(tag)")
             // In a landscape iPhone the rows start below the filters.
