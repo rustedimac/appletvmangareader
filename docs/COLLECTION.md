@@ -356,7 +356,13 @@ never saved, so guests leave no history or stats behind.
     `seriesStates`, its own page behind More Stats): Reading, Paused (not
     read for 90 days) and Finished (every chapter read, so a caught-up
     series that still publishes counts until a new chapter arrives) tiles
-    at the top, each only when it counts a series; under Genres and Tags
+    at the top, each only when it counts a series; under them This Week vs
+    Last Week (`AppState.weekOverWeek`): up to five series whose time
+    changed most between this calendar week so far and the same days of
+    last week (a change
+    under a minute isn't listed), as Most Read rows with both weeks' time
+    and the change, above the range tabs since it doesn't follow them;
+    under Genres and Tags
     the range's time by format (with more than one read), paged or
     vertical (manga and comics, when both were read: a sitting that
     scrolled the vertical reader, `ReadingSession.metres`, counts as
