@@ -316,6 +316,11 @@ struct PagedReaderView: View {
         .onChange(of: viewport.isZoomed && !onKomaPage, initial: true) { _, zoomed in
             session.noteZoom(zoomed)
         }
+        #if os(iOS)
+        // A controller's A (hold to zoom in, press to zoom out), B and Esc.
+        .onAppear { session.zoomPage = { zoomsIn in zoomsIn ? zoomIn() : setZoom(1) } }
+        .onDisappear { session.zoomPage = nil }
+        #endif
         #if os(tvOS)
         // An image size or crop arriving reshapes the spread: stay on the half.
         .onChange(of: currentCanvas) { _, _ in
