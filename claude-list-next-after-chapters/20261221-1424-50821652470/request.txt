@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: ReaderChapterCardUITests/testListMovingOnAfterAChapterOffersKeepReading
+Commit: 3bcae81ad9290474d7774e400f1c19de356d02f0
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50821652470
+Tests passed: yes
