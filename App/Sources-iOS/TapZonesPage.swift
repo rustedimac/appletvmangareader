@@ -76,7 +76,6 @@ struct TapZonesPage: View {
                     previewPane(height: min(geo.size.height * 0.62, 560))
                         .frame(width: geo.size.width * 0.4)
                     ScrollView { controls.padding(.vertical, Space.l) }
-                        .accessibilityIdentifier("tapZones.controls")
                 }
                 .padding(.top, Space.l)
                 .screenMargins()
@@ -87,7 +86,6 @@ struct TapZonesPage: View {
                         .screenMargins()
                     Divider()
                     ScrollView { controls.padding(.vertical, Space.l).screenMargins() }
-                        .accessibilityIdentifier("tapZones.controls")
                 }
             }
         }

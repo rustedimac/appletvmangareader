@@ -157,14 +157,28 @@ final class TapZonesUITests: XCTestCase {
     /// half-height options sheet shows only the first rows).
     private func tapChoice(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
         let target = element(id)
-        let controls = app.scrollViews["tapZones.controls"].firstMatch
-        // Drag the controls only, toward the target: never down past the
-        // top, which would pull the reader's sheet closed.
+        // The choices sit between the line under Preview as and the bottom
+        // of the options panel (or the screen in Settings). Drag only there,
+        // and down only when the target is above that band, so a drag never
+        // pulls the reader's sheet closed.
+        let panel = element("reader.options.panel").firstMatch
+        let top = element("tapZones.preview.note").frame.maxY + 8
+        let area = (panel.exists ? panel : window).frame
+        let bottom = area.maxY - 8
+        let origin = window.coordinate(withNormalizedOffset: .zero)
+        func point(_ fraction: CGFloat) -> XCUICoordinate {
+            origin.withOffset(CGVector(dx: area.midX, dy: top + (bottom - top) * fraction))
+        }
         for _ in 0..<6 where !(target.exists && target.isHittable) {
-            let down = target.exists && target.frame.minY < controls.frame.minY
-            let (from, to): (CGFloat, CGFloat) = down ? (0.3, 0.7) : (0.7, 0.3)
-            controls.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
-                .press(forDuration: 0.05, thenDragTo: controls.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
+            if target.exists, target.frame.minY > top, target.frame.maxY < bottom, target.frame.maxX > area.maxX {
+                // A layout card past the right edge: slide the cards along.
+                let y = target.frame.midY
+                origin.withOffset(CGVector(dx: area.maxX - 40, dy: y))
+                    .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: area.minX + 60, dy: y)))
+                continue
+            }
+            let down = target.exists && target.frame.maxY <= top
+            point(down ? 0.25 : 0.75).press(forDuration: 0.05, thenDragTo: point(down ? 0.75 : 0.25))
         }
         XCTAssertTrue(target.isHittable, "\(id) isn't on screen:\n\(app.debugDescription)", file: file, line: line)
         target.tap()
