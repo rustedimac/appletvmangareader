@@ -612,6 +612,8 @@ def run(argv, kind="test"):
                             "cmd": " ".join(cmd), "queued": time.time(), "started": None, "v": 2, "lane": kind, "dds": dds,
                             "sims": [u.upper() for u in sims]})
 
+    child = []  # the running command, once it has a slot
+
     def leave(*_):
         shutdown(sims)
         with Queue() as q:
@@ -631,6 +633,24 @@ def run(argv, kind="test"):
                 shutil.rmtree(dd, ignore_errors=True)
 
     def on_signal(sig, _):
+        # Stop the command first (xcodebuild under hang_guard, in this
+        # process group), so it can't keep driving the simulator after the
+        # job is gone. On 2026-12-21 a cancelled runner job left its
+        # xcodebuild running with no slot, a third booted simulator past
+        # the limit of 2, about 5 GB of memory more.
+        signal.signal(sig, signal.SIG_IGN)
+        try:
+            os.killpg(os.getpgrp(), sig)
+        except OSError:
+            pass
+        if child:
+            try:
+                child[0].wait(20)
+            except subprocess.TimeoutExpired:
+                try:
+                    child[0].kill()
+                except OSError:
+                    pass
         leave()
         sys.exit(128 + sig)
 
@@ -679,7 +699,8 @@ def run(argv, kind="test"):
             return 3
     print(f"mac_slot: #{ticket} running", file=sys.stderr, flush=True)
     try:
-        code = subprocess.call(cmd)
+        child.append(subprocess.Popen(cmd))
+        code = child[0].wait()
     finally:
         leave()
     return code
