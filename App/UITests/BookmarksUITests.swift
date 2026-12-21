@@ -312,6 +312,7 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertLessThan(element("stats.genres").frame.maxY, authors.frame.minY, "Authors should be under Genres")
         XCTAssertFalse(element("stats.formats").exists, "Formats shows with one format")
         XCTAssertFalse(element("stats.servers").exists, "Servers shows with one server")
+        XCTAssertFalse(element("stats.modes").exists, "Paged or Vertical shows with paged reading only")
         attachScreenshot("stats-what-you-read")
 
         remote.press(.menu)

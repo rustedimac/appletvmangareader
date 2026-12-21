@@ -42,6 +42,23 @@ final class ReadingSplitsTests: XCTestCase {
         XCTAssertEqual(splits.authors.map(\.seconds), [3000, 1800])
     }
 
+    /// A sitting that scrolled the vertical reader was vertical; books,
+    /// and sittings from before metres were kept, are in neither bar.
+    func testSplitsPagedAndVertical() {
+        let manga = series("1"), webtoon = series("2"), book = series("3", format: .epub)
+        read(manga, minutes: 30)
+        read(webtoon, minutes: 5)
+        state.recordReading(ReadingDay(seconds: 20 * 60, pages: 40, chapters: 1), series: webtoon.ref, profile: me,
+                            at: now.addingTimeInterval(3 * 3600), metres: 12)
+        read(book, minutes: 50)
+        // Before metres were kept: in neither bar.
+        let before = ReadingActivity.date(fromDayKey: "2026-12-10")!.addingTimeInterval(12 * 3600)
+        state.recordReading(ReadingDay(seconds: 600, pages: 10, chapters: 0), series: manga.ref, profile: me, at: before)
+        let splits = state.readingSplits(profile: me, gates: [:])
+        XCTAssertEqual(splits.modes.map(\.name), ["Paged", "Vertical"])
+        XCTAssertEqual(splits.modes.map(\.seconds), [2100, 1200])
+    }
+
     func testAHiddenServersReadingIsInNoSplit() {
         read(series("1"), minutes: 30)
         read(series("2", on: attic), minutes: 20)
