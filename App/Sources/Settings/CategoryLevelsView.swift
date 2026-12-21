@@ -116,16 +116,15 @@ struct CategoryLevelsView: View {
 
     private var footer: String {
         let who = server.isShared ? "every profile" : (model.state.profiles.first { $0.id == server.onlyForProfileID }?.name ?? "this profile")
-        let locked = ContentSettingsView.lockedFooterNote
-        return "Applies to \(who). Not on Home: its series stay off \(ContentSettingsView.offHomePlaces) and show everywhere else. Blurred: the same, with blurred covers.\(locked) Hidden: gone everywhere, and its genres leave the lists in \(ContentSettingsView.title). New \(noun) start Visible."
+        return "Applies to \(who). \(ContentSettingsView.levelFootnote)"
     }
 
     private var adultFooter: String {
-        "Everything in these \(noun) counts as rated X18+, whatever its own rating: a profile's age limit hides or blurs it, and it never shows on the Top Shelf, whoever is reading. Use it for \(noun) of adult books that have no age rating."
+        "Counts as X18+ for age limits and never shows on the Top Shelf. Use it for adult \(noun) without age ratings."
     }
 
     private var untrackedFooter: String {
-        "Reading on this server, or only in the \(noun) you switch on, isn't counted in Stats or History, never marks a chapter read unless you mark it, doesn't send progress to the server and stays out of Continue Reading. The page you're on is still kept on this device."
+        "Reading here isn't counted, synced or marked read, and stays out of History and Continue Reading. Your page is still kept on this device."
     }
 
     private func load() async {

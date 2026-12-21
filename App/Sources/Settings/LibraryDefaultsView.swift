@@ -48,7 +48,7 @@ struct LibraryDefaultsView: View {
             } header: {
                 SettingsHeader("Shelf Direction")
             } footer: {
-                SettingsFooter("Right to left puts the first series at the top right, the way manga shelves read.")
+                SettingsFooter("Right to left starts each shelf at the top right, like manga.")
             }
 
             Section {
@@ -59,10 +59,10 @@ struct LibraryDefaultsView: View {
                     Button("Reset", role: .destructive) { model.updateLibraryDefaults { $0 = .default } }
                     Button("Cancel", role: .cancel) {}
                 } message: {
-                    Text("A library's own Sort & View choices stay as they are.")
+                    Text("A library's own Sort & View choices win over these. Filters need Kavita, Komga or Suwayomi.")
                 }
             } footer: {
-                SettingsFooter("A library's own Sort & View choices override these. Filters apply on Kavita, Komga and Suwayomi; genres are picked per library.")
+                SettingsFooter("A library's own Sort & View choices win over these. Filters need Kavita, Komga or Suwayomi.")
             }
         }
         .settingsPage("Library Defaults", systemImage: "square.grid.3x3")

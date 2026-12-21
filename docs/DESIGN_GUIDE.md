@@ -736,7 +736,13 @@ the server editor and category picker) uses the tvOS Settings layout:
 - Row icons go through `Label`; `SettingsPage` applies `.settingsRow`, which
   puts the icon in a 52 pt column with 24 pt before the text, so icon rows
   and avatar rows line up.
-- Footers explain consequences in one or two short sentences.
+- Footers explain consequences in one or two short sentences, at most 180
+  characters (`check_tv_text_size.py`, `long-footer`). Say only what the
+  rows' names don't; never go through the rows one by one (John,
+  2026-12-21).
+- On iPhone and iPad a pushed page ends above its bottom fade
+  (`pushedPageEndFade`), so the last footer is fully readable when the page
+  is scrolled to its end.
 - Order inside a form: what it is (name, type) → how to reach it (address,
   login) → options → actions. Destructive actions last, in their own section,
   with `role: .destructive` and a confirmation dialog.

@@ -185,7 +185,7 @@ struct ServerEditorView: View {
                 }
                 .accessibilityIdentifier("serverEditor.phoneSetup")
             } footer: {
-                SettingsFooter("Or scan a code with your phone and type the address and login there instead of with the remote.")
+                SettingsFooter("Type the address and login on your phone instead.")
             }
             #endif
 
@@ -212,7 +212,7 @@ struct ServerEditorView: View {
                 } header: {
                     SettingsHeader("Other Addresses")
                 } footer: {
-                    SettingsFooter("For when the first address doesn't answer, such as a remote or reverse-proxy address for when you're away from home. The app uses the first one that answers, in this order. Clear an address to remove it.")
+                    SettingsFooter("Tried in order when the first doesn't answer, such as an address for away from home. Clear one to remove it.")
                 }
             }
 
@@ -246,7 +246,7 @@ struct ServerEditorView: View {
                         set: { model.setServerTurnedOff(!$0, editing) }))
                         .accessibilityIdentifier("serverEditor.turnedOn")
                 } footer: {
-                    SettingsFooter("Turn off to hide this server's series without removing the server.")
+                    SettingsFooter("Hides this server's series without removing the server.")
                 }
             }
 
@@ -348,18 +348,18 @@ struct ServerEditorView: View {
                 return "Signed in as \(user). Each profile can sign in as its own Kavita user."
             }
             return draft.kavitaMethod == .password
-                ? "Sign in as an existing Kavita user. Progress, read state and Continue Reading follow that user. The password isn't saved; the app keeps an \"\(KavitaClient.authKeyName)\" auth key, which you can revoke in Kavita."
+                ? "Progress follows this Kavita user. The password isn't saved; the app keeps an \"\(KavitaClient.authKeyName)\" auth key you can revoke in Kavita."
                 : "Each profile can sign in as its own Kavita user."
         case .komga:
             return draft.komgaMethod == .apiKey
-                ? "Make an API key in Komga → Account Settings → API Keys. Each profile can use its own Komga user."
+                ? "Make a key in Komga → Account Settings → API Keys."
                 : "The email and password you sign in to Komga with. Each profile can use its own Komga user."
         case .suwayomi:
-            return "Leave these empty unless your Suwayomi server has a login turned on (basic auth or a login page). Suwayomi has no API keys."
+            return "Only needed if your Suwayomi server has a login turned on."
         case .opds:
-            return "Only needed if the catalog asks for a login. Works with Calibre-Web, Ubooquity, Codex, Stump and other OPDS servers; only the host is needed for the usual catalog paths."
+            return "Only needed if the catalog asks for a login."
         case .calibre:
-            return "Only needed if the content server requires a username and password (Calibre → Preferences → Sharing over the net)."
+            return "Only needed if Calibre's content server requires a login."
         case .folder:
             return "The account that can read this share on the NAS or computer. Leave empty for a guest share."
         case .freeLibrary:
@@ -392,15 +392,15 @@ struct ServerEditorView: View {
         let name = model.activeProfile.name
         var text: String
         if onlyForMe {
-            text = "Only \(name) sees this server. Nobody else on this \(Platform.deviceName) can open or remove it, and it's removed with \(name)'s profile."
+            text = "Only \(name) can see it. It's removed with \(name)'s profile."
             if editing?.isShared == true {
                 text += " Everyone else loses it when you save."
             }
         } else {
-            text = "Everyone using this \(Platform.deviceName) sees this server and can sign in with their own login."
+            text = "Everyone on this \(Platform.deviceName) sees it, with their own login."
         }
         if editing != nil {
-            text += " Turn off \"Show for \(name)\" to hide it from \(name) only. Each user picks their own servers and \(draft.kind.categoryNoun.lowercased())."
+            text += " Turn off \"Show for \(name)\" to hide it from \(name) only."
         }
         return text
     }
@@ -414,14 +414,14 @@ struct ServerEditorView: View {
         case .opds:
             return "OPDS catalogs can't store reading progress, so it's kept on this \(Platform.deviceName)."
         case .calibre:
-            return "Calibre keeps reading positions for its own viewer only, so progress is kept on this \(Platform.deviceName)."
+            return "Calibre can't store it, so progress is kept on this \(Platform.deviceName)."
         case .folder:
             return "Plain folders can't store reading progress, so it's kept on this \(Platform.deviceName)."
         case .suwayomi:
             guard picksProgressOwner else {
-                return "Suwayomi keeps one reading progress for the whole server, shared by everyone who reads from it."
+                return "Suwayomi keeps one progress for the whole server, so only one profile syncs. Others keep theirs in the app."
             }
-            return "Suwayomi keeps one reading progress for the whole server, so one profile syncs with it. Everyone else keeps their own progress in the app and doesn't see that profile's."
+            return "Suwayomi keeps one progress for the whole server, so only one profile syncs. Others keep theirs in the app."
         case .freeLibrary:
             return "The Free Library keeps progress on this \(Platform.deviceName)."
         }
@@ -523,7 +523,7 @@ struct ServerEditorView: View {
         if draft.isLocalFolder {
             return "Each folder in it becomes a library or a series. Progress is kept on this \(Platform.deviceName)."
         }
-        return "Pick a folder of books in Files: on this \(Platform.deviceName), in iCloud Drive, on a USB drive, or on a computer or NAS you've connected in Files (Browse → ⋯ → Connect to Server). Or type a network address below: smb:// for SMB, or a WebDAV address."
+        return "Pick a folder in Files, a USB drive or a connected NAS. Or type an smb:// or WebDAV address below."
     }
     #endif
 

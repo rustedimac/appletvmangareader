@@ -28,13 +28,17 @@ enum TabScreenMetrics {
 
 private struct PushedPageEndFade: ViewModifier {
     func body(content: Content) -> some View {
-        content.overlay(alignment: .bottom) {
-            LinearGradient(colors: [PageGround.grouped.opacity(0), PageGround.grouped],
-                           startPoint: .top, endPoint: .bottom)
-                .frame(height: TabScreenMetrics.endFade)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
+        content
+            // The page ends above the fade, so its last line (usually a
+            // footer) is never left half faded when scrolled to the end.
+            .safeAreaPadding(.bottom, TabScreenMetrics.endFade)
+            .overlay(alignment: .bottom) {
+                LinearGradient(colors: [PageGround.grouped.opacity(0), PageGround.grouped],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(height: TabScreenMetrics.endFade)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
     }
 }
 
