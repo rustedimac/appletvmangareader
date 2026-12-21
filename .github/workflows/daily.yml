@@ -22,11 +22,13 @@ name: Daily full run
 # runs a sample: one class per piece, to check the plumbing.
 on:
   schedule:
-    # 1 PM in New York is 17:00 UTC in summer and 18:00 UTC in winter; the
-    # plan job goes only for the line that is 1 PM there, however late
-    # GitHub starts it.
-    - cron: "5 17 * * *"
-    - cron: "5 18 * * *"
+    # Every hour from 17:05 to 03:05 UTC (1 PM ET in summer to 10 PM ET in
+    # winter). The plan job lets the first line that fires at or after 1 PM
+    # in New York go and skips the rest, so one dropped or late cron run
+    # can't cost the day: on 2026-12-21 GitHub never fired either of the
+    # two old lines.
+    - cron: "5 17-23 * * *"
+    - cron: "5 0-3 * * *"
   workflow_dispatch:
   pull_request:
     paths:
@@ -57,33 +59,36 @@ jobs:
       tvos: ${{ steps.pieces.outputs.tvos }}
       ios: ${{ steps.pieces.outputs.ios }}
     steps:
-      # GitHub starts scheduled runs late, often by 3 to 7 hours, so this goes
-      # by the schedule line that fired, not the clock: until 2026-12-21 it
-      # wanted the clock to read 1 PM and skipped every run for a week. A
-      # scheduled run also skips when a daily run already passed on this
-      # commit (main hasn't changed since); a red or cancelled one doesn't
-      # count.
+      # A scheduled run goes once per New York day, from 1 PM on: the first
+      # schedule line that fires then. It skips when a daily run (scheduled
+      # or by hand, on main) already went today, or one already passed on
+      # this commit (main hasn't changed). GitHub starts scheduled runs
+      # late or not at all, hence the hourly lines.
       - id: when
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           go=true
           if [ "${{ github.event_name }}" = "schedule" ]; then
-            want="5 18 * * *"
-            [ "$(TZ=America/New_York date +%z)" = "-0400" ] && want="5 17 * * *"
-            if [ "${{ github.event.schedule }}" != "$want" ]; then
-              echo "This is the other schedule line; \"$want\" is 1 PM in New York today."
+            went() {  # did run $1 test anything (its builds didn't skip)?
+              gh api "repos/$GITHUB_REPOSITORY/actions/runs/$1/jobs?per_page=100" \
+                --jq '.jobs[] | select(.name | startswith("Build the")) | .conclusion' | grep -qvx skipped
+            }
+            h=$(TZ=America/New_York date +%-H)
+            since=$(date -u -d "$(TZ=America/New_York date +%Y-%m-%d) 13:00 $(TZ=America/New_York date +%Z)" +%Y-%m-%dT%H:%M:%SZ)
+            if [ "$h" -lt 13 ]; then
+              echo "It's ${h}:00 in New York; the daily run starts from 1 PM."
               go=false
             else
-              runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/daily.yml/runs?event=schedule&head_sha=$GITHUB_SHA&per_page=20" \
-                --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID and .conclusion == \"success\") | .id")
-              for id in $runs; do
-                if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" \
-                    --jq '.jobs[] | select(.name | startswith("Build the")) | .conclusion' | grep -qvx skipped; then
-                  echo "Run $id already tested $GITHUB_SHA; main hasn't changed."
-                  go=false
-                  break
-                fi
+              for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/daily.yml/runs?branch=main&created=%3E%3D$since&per_page=50" \
+                  --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID and (.event == \"schedule\" or .event == \"workflow_dispatch\")) | .id"); do
+                if went "$id"; then echo "Run $id already went today."; go=false; break; fi
+              done
+            fi
+            if [ "$go" = true ]; then
+              for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/daily.yml/runs?head_sha=$GITHUB_SHA&status=success&per_page=20" \
+                  --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID and .event != \"pull_request\") | .id"); do
+                if went "$id"; then echo "Run $id already passed on $GITHUB_SHA; main hasn't changed."; go=false; break; fi
               done
             fi
           fi
