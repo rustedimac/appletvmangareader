@@ -63,6 +63,8 @@ struct IOSMainTabs: View {
 
     var body: some View {
         tabs
+            // One presenter for the whole tab view, not one per tab.
+            .autoDownloadOffer(model)
             .environment(\.horizontalSizeClass, .compact)
             .environment(\.usesIPadTabMenu, usesMenu)
             .environment(\.selectionChrome, selectionChrome)
@@ -377,7 +379,6 @@ private struct TabScreen<Content: View>: View {
             // stacks above it with the menu's own gap, like the
             // slow-servers note.
             .undoBar(clearance: undoClearance)
-            .autoDownloadOffer(model)
     }
 
     /// How far above the safe area's bottom the Undo notice sits: over the

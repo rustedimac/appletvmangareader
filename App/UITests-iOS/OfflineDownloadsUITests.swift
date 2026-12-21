@@ -27,6 +27,14 @@ final class OfflineDownloadsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["series.title"].waitForExistence(slow: 10), "No series page")
     }
 
+    /// iPhone tab bar or the iPad menu's button.
+    private func tab(_ title: String) {
+        let inBar = app.tabBars.buttons[title]
+        let button = app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
+        _ = inBar.waitForExistence(slow: 5) || button.exists
+        if inBar.exists { inBar.tap() } else { button.tap() }
+    }
+
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
 
     /// A menu item by identifier, or by title: iOS 27 menus don't always
@@ -160,6 +168,10 @@ final class OfflineDownloadsUITests: XCTestCase {
         // UI_APPEARANCE=dark (TEST_RUNNER_UI_APPEARANCE) for the Dark look.
         let appearance = ProcessInfo.processInfo.environment["UI_APPEARANCE"]
         launch(["-uiTestingAutoDownloadOffer"] + (appearance.map { ["-uiTestingAppearance", $0] } ?? []))
+        // Visit another tab and come back (the series page stays): the
+        // sheet has one presenter for every tab.
+        tab("Collection")
+        tab("Home")
         let favorite = app.buttons["series.favorite"]
         XCTAssertTrue(favorite.waitForExistence(slow: 10))
         favorite.tap()
