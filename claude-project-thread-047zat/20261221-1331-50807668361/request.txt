@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: ReaderPictureScrubberUITests/testSplitWidePagesRightToLeft
+Commit: 21ae5eeac412cefa052fccf2a0235bfa9cf01012
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50807668361
+Tests passed: yes
