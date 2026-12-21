@@ -356,7 +356,9 @@ never saved, so guests leave no history or stats behind.
     `seriesStates`, its own page behind More Stats): Reading, Paused (not
     read for 90 days) and Finished (every chapter read, so a caught-up
     series that still publishes counts until a new chapter arrives) tiles
-    at the top, each only when it counts a series; under them This Week vs
+    at the top, each only when it counts a series and each opening its
+    series last read first (`StatsStateView`, `AppState.seriesByState`;
+    they take focus on Apple TV); under them This Week vs
     Last Week (`AppState.weekOverWeek`): up to five series whose time
     changed most between this calendar week so far and the same days of
     last week (a change

@@ -136,5 +136,9 @@ final class ReadingSplitsTests: XCTestCase {
         let states = state.seriesStates(profile: me, gates: [:], now: now)
         XCTAssertEqual(states, SeriesStates(reading: 1, paused: 1, finished: 1))
         XCTAssertEqual(states.total, 3)
+        read(series("reading2"), minutes: 5, daysAgo: 1)
+        let lists = state.seriesByState(profile: me, gates: [:], now: now)
+        XCTAssertEqual(lists[.reading]?.map(\.series.ref.seriesID), ["reading2", "reading"], "last read first")
+        XCTAssertEqual(lists[.finished]?.map(\.series.ref.seriesID), ["done"])
     }
 }

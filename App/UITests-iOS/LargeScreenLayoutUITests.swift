@@ -852,6 +852,13 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertEqual(compare.frame.minX, ranges.frame.minX, accuracy: 1, "This Week vs Last Week off the leading line")
         XCTAssertLessThan(compare.frame.maxY, ranges.frame.minY, "This Week vs Last Week should sit above the range tabs")
         keep("stats-week-compare")
+        // The Reading tile lists its series, last read first.
+        app.buttons["stats.reading"].tap()
+        XCTAssertTrue(any["stats.state.reading"].waitForExistence(slow: 8), "Reading didn't open its list")
+        XCTAssertTrue(any["stats.state.series.1"].waitForExistence(slow: 5), "Series 1 (read today) isn't under Reading")
+        keep("stats-state-reading")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(authors.waitForExistence(slow: 8), "Back didn't return to What You Read")
         // Up until the list is in the upper half, for the screenshots.
         for _ in 0..<8 where authors.frame.minY > app.frame.height / 2 { app.swipeUp() }
         keep("stats-what-you-read-portrait")
