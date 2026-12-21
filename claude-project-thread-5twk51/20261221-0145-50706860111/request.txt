@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: BookPageBarUITests/testPDFHighlight BookPageBarUITests/testPDFHighlightDarkLandscape
+Commit: f8174903d0be72dc249ef39cc0386180eeb08501
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50706860111
+Tests passed: yes
