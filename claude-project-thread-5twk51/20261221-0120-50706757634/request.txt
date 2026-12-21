@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: BookPageBarUITests/testPDFHighlight BookPageBarUITests/testPDFHighlightDarkLandscape
+Commit: 575611f67ae393f9571924bd2d40d9d4b1848d3b
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50706757634
+Tests passed: yes
