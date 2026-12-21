@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: LookupLookUITests/testSettingsTint HomeLibraryLookUITests/testHomeAndLibraryPortrait SeriesLookUITests/testSeriesPagePortrait
+Commit: 7af1d765a358893371f0e6410f424623b1f3dca7
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50708393359
+Tests passed: yes
