@@ -53,51 +53,58 @@ struct StatsHourGrid: View {
                     .font(AppFont.ui(.callout, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
-                VStack(alignment: .leading, spacing: Self.gap) {
-                    ForEach(Array(patterns.weekdays.enumerated()), id: \.element.id) { row, day in
-                        HStack(spacing: Self.gap) {
-                            Text(Self.shortName(day))
-                                .font(AppFont.ui(.caption))
-                                .foregroundStyle(.secondary)
-                                .frame(width: Self.labelWidth, alignment: .leading)
-                            ForEach(0..<24, id: \.self) { hour in
-                                RoundedRectangle(cornerRadius: Radius.small)
-                                    .fill(Self.fill(patterns.hours[row][hour], busiest: busiest))
-                                    .frame(maxWidth: .infinity)
-                                    .frame(height: Self.cellHeight)
-                            }
-                        }
-                    }
-                    HStack(spacing: Self.gap) {
-                        Color.clear.frame(width: Self.labelWidth, height: 1)
-                        // A label overlays its column so it can't widen it:
-                        // every column stays as wide as the cells above.
-                        ForEach(0..<24, id: \.self) { hour in
-                            Text(" ")
-                                .font(AppFont.ui(.caption2))
-                                .hidden()
-                                .frame(maxWidth: .infinity)
-                                .overlay(alignment: .topLeading) {
-                                    if hour % 6 == 0 {
-                                        Text(Self.hourName(hour))
-                                            .font(AppFont.ui(.caption2))
-                                            .foregroundStyle(.secondary)
-                                            .fixedSize()
-                                    }
-                                }
-                        }
-                    }
-                }
-                .padding(StatsMetrics.tilePadding)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .cardBackground()
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(accessibilitySummary(busiest: busiest))
+                // Apple TV: the card takes focus, so Down from the range
+                // tabs scrolls it (and the tiles under it) into view.
+                TVFocusLift { grid(busiest: busiest) }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("stats.weekdayHours")
         }
+    }
+
+    private func grid(busiest: Double) -> some View {
+        VStack(alignment: .leading, spacing: Self.gap) {
+            ForEach(Array(patterns.weekdays.enumerated()), id: \.element.id) { row, day in
+                HStack(spacing: Self.gap) {
+                    Text(Self.shortName(day))
+                        .font(AppFont.ui(.caption))
+                        .foregroundStyle(.secondary)
+                        .frame(width: Self.labelWidth, alignment: .leading)
+                    ForEach(0..<24, id: \.self) { hour in
+                        RoundedRectangle(cornerRadius: Radius.small)
+                            .fill(Self.fill(patterns.hours[row][hour], busiest: busiest))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: Self.cellHeight)
+                    }
+                }
+            }
+            HStack(spacing: Self.gap) {
+                Color.clear.frame(width: Self.labelWidth, height: 1)
+                // A label overlays its column so it can't widen it:
+                // every column stays as wide as the cells above.
+                ForEach(0..<24, id: \.self) { hour in
+                    Text(" ")
+                        .font(AppFont.ui(.caption2))
+                        .hidden()
+                        .frame(maxWidth: .infinity)
+                        .overlay(alignment: .topLeading) {
+                            if hour % 6 == 0 {
+                                Text(Self.hourName(hour))
+                                    .font(AppFont.ui(.caption2))
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize()
+                            }
+                        }
+                }
+            }
+        }
+        .padding(StatsMetrics.tilePadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardBackground()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilitySummary(busiest: busiest))
+        .accessibilityIdentifier("stats.weekdayHours.grid")
     }
 
     private static let gap: CGFloat = platformValue(tv: 4, touch: 2)

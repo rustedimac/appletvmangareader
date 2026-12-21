@@ -328,12 +328,12 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertEqual(weekdays.frame.minY, dayParts.frame.minY, accuracy: 1, "Time of Day should sit beside Days of the Week")
         XCTAssertTrue(element("stats.pattern.morning").exists, "No Morning bar")
         attachScreenshot("stats-patterns")
-        // The tiles take focus, so Down scrolls Weekday by Hour (which can't) into view.
-        for _ in 0..<3 where !focused.identifier.hasPrefix("stats.patterns.") {
+        // The grid takes focus, so Down scrolls it into view.
+        for _ in 0..<3 where focused.identifier != "stats.weekdayHours.grid" {
             remote.press(.down)
             Thread.sleep(forTimeInterval: 0.6)
         }
-        XCTAssertTrue(focused.identifier.hasPrefix("stats.patterns."), "No tile took focus. Focus: \(focusedDescription())")
+        XCTAssertEqual(focused.identifier, "stats.weekdayHours.grid", "Weekday by Hour took no focus. Focus: \(focusedDescription())")
         let hours = element("stats.weekdayHours")
         XCTAssertTrue(hours.exists && hours.frame.maxY <= app.frame.maxY, "Weekday by Hour should scroll into view")
         attachScreenshot("stats-weekday-hours")
