@@ -265,7 +265,7 @@ struct BookReaderView: View {
             }
             if let session {
                 ReaderPanelSlot(panel: session.openHighlight.map {
-                    AnyView(BookHighlightCard(session: session, highlight: $0).id($0.id))
+                    AnyView(BookHighlightCard(highlight: $0) { session.openHighlightID = nil }.id($0.id))
                 })
                 .frame(maxHeight: .infinity, alignment: .bottom)
             }

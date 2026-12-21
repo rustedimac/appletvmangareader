@@ -657,6 +657,33 @@ words are read with CoreGraphics' content-stream scanner.
   (iPhone/iPad) and `ReaderMenuUITests.testPDFHasASearchTab` (Apple TV) on
   the demo PDF (`-readerDemoPDF 1`, "lighthouse" on pages 4 and 6).
 
+## PDF highlights
+
+On iPhone and iPad the words of a PDF page with real text are picked from
+the PDF itself (docs/LOOKUP.md, "PDF text"); the pick's menu also offers
+**Highlight** (`ReaderPageMenu`, `PDFTextSelection`).
+
+- Highlight marks the picked words in the colour used last in the chapter
+  (yellow at first) and opens the book reader's highlight card above the
+  bottom bar (`BookHighlightCard`: colours, Add a Note, Copy, Remove with
+  Undo); a tap off the card closes it and keeps the note.
+- A highlight is a `BookHighlight` like a book's: `section` is the PDF
+  page and `start..<end` the characters in that page's text
+  (`PDFPage.string`), so it stays on its words at any zoom, crop,
+  orientation or page layout. It's saved per profile and listed in
+  Collection > Bookmarks, which opens the PDF on its page.
+- The page draws its highlights under the words like a marker pen
+  (`LookupPageOverlay`, from `LookupSession.pdfMarks`, which the PDF's
+  lines fill whenever a highlight is added, recoloured or removed), in
+  the paged and vertical readers, Look Up on or off.
+- Holding words inside a highlight offers **Edit Highlight**, which opens
+  its card; that's how a PDF highlight is recoloured, noted or removed.
+- Only PDFs with words on the device (the same as picking text). They
+  stay in the app: no server keeps PDF highlights. Apple TV (no PDFKit)
+  doesn't draw them; Collection > Bookmarks lists them there too.
+- Tests: iOS `BookPageBarUITests.testPDFHighlight`,
+  `testPDFHighlightDarkLandscape` (demo PDF, `-readerDemoPDF 1`).
+
 ## Downloaded books (OPDS, Calibre, Komga EPUBs)
 
 Servers that only hand out the whole file (OPDS catalogs such as

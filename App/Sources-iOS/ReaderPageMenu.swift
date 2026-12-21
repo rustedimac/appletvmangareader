@@ -42,6 +42,8 @@ private struct ReaderPageMenu: ViewModifier {
     @State private var press: Press?
     /// Text picked on a PDF page.
     @State private var pdf = PDFTextSelection()
+    /// The PDF highlight whose card (colour, note) is open.
+    @State private var openHighlight: UUID?
 
     /// One hold's state, shared with its task (a class, so the task sees a
     /// lift that happens while it reads).
@@ -122,16 +124,91 @@ private struct ReaderPageMenu: ViewModifier {
                     PDFTextHoldLayer(session: session, selection: pdf, canHold: canHold) { lookupSpot(at: $0) }
                 }
             }
-            .task(id: session.chapter.id) { if session.chapter.format == .pdf { await pdf.prepare(session) } }
+            // The PDF opens with the chapter; its highlights are found on
+            // their pages again whenever one is added, recoloured or removed.
+            .task(id: PDFMarksKey(chapter: session.chapter.id, pages: session.pages.count, highlights: pdfHighlights)) {
+                guard session.chapter.format == .pdf else { return }
+                await pdf.prepare(session)
+                session.lookup.pdfMarks = pdf.marks(pdfHighlights, in: session)
+            }
             // Outside the gestures above, so a tap on its menu isn't a touch off the pick.
             .overlay {
-                if session.chapter.format == .pdf { PDFSelectionOverlay(selection: pdf) }
+                if session.chapter.format == .pdf {
+                    PDFSelectionOverlay(selection: pdf,
+                                        highlightTitle: pdf.picked.flatMap(highlight(around:)) == nil
+                                            ? "Highlight" : "Edit Highlight",
+                                        onHighlight: { highlight($0) })
+                    highlightCard
+                }
             }
+            .animation(.easeOut(duration: 0.2), value: openHighlight)
             .onChange(of: session.currentPage) { pdf.clear() }
-            .onChange(of: session.chapter.id) { pdf.clear() }
+            .onChange(of: session.chapter.id) {
+                pdf.clear()
+                openHighlight = nil
+            }
             // The pick sits at fixed screen places: anything that moves the page drops it.
             .onChange(of: session.isZoomed) { pdf.clear() }
             .onGeometryChange(for: CGSize.self, of: { $0.size }) { _ in pdf.clear() }
+    }
+
+    // MARK: PDF highlights (docs/BOOKS-AND-PDF.md, "PDF highlights")
+
+    private struct PDFMarksKey: Equatable {
+        var chapter: String
+        var pages: Int
+        var highlights: [BookHighlight]
+    }
+
+    /// This PDF chapter's highlights: a highlight's `section` is the PDF
+    /// page and `start..<end` its characters in the page's text.
+    private var pdfHighlights: [BookHighlight] {
+        guard session.chapter.format == .pdf else { return [] }
+        return session.model.bookHighlights(for: session.series.ref, chapterID: session.chapter.id)
+    }
+
+    /// The highlight the picked words are inside, if any.
+    private func highlight(around picked: PDFTextSelection.Picked) -> BookHighlight? {
+        pdfHighlights.first {
+            $0.section == picked.page && $0.start <= picked.range.lowerBound && picked.range.upperBound <= $0.end
+        }
+    }
+
+    /// Highlight in the pick's menu: marks the words in the colour used last
+    /// in the chapter (yellow at first) and opens the card; Edit Highlight
+    /// opens the card of the highlight they're in.
+    private func highlight(_ picked: PDFTextSelection.Picked) {
+        if let existing = highlight(around: picked) {
+            openHighlight = existing.id
+            return
+        }
+        let color = pdfHighlights.max { $0.createdAt < $1.createdAt }?.color ?? .yellow
+        let new = BookHighlight(series: session.series, chapterID: session.chapter.id, chapterTitle: session.chapter.title,
+                                section: picked.page, start: picked.range.lowerBound, end: picked.range.upperBound,
+                                text: picked.text, color: color)
+        session.model.setBookHighlight(new)
+        openHighlight = new.id
+    }
+
+    /// The open highlight's card above the bottom bar, as in the book reader;
+    /// a tap anywhere else closes it (the note is kept).
+    @ViewBuilder
+    private var highlightCard: some View {
+        let open = pdfHighlights.first { $0.id == openHighlight }
+        if open != nil {
+            Color.clear
+                .contentShape(Rectangle())
+                .ignoresSafeArea()
+                .onTapGesture { openHighlight = nil }
+                .accessibilityHidden(true)
+        }
+        ReaderPanelSlot(panel: open.map { highlight in
+            AnyView(BookHighlightCard(highlight: highlight) { openHighlight = nil }.id(highlight.id))
+        })
+        // The page runs under the bars here: keep clear of the bottom bar
+        // and the home indicator (the window's, kept when the pick began).
+        .padding(.bottom, pdf.safeArea.bottom + Space.xs + ReaderBarMetrics.height)
+        .frame(maxHeight: .infinity, alignment: .bottom)
     }
 
     /// While ink is being drawn, the page's own gestures stay out of the way.

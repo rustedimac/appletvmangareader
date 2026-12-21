@@ -72,6 +72,9 @@ final class LookupSession {
     /// address). Without VoiceOver nothing is read ahead: a hold reads the
     /// part of the page under the finger (`read(at:)`).
     private(set) var texts: [String: PageText] = [:]
+    /// A PDF chapter's highlights by page address, where their lines are
+    /// on the page (`PDFTextSelection.marks`); the page draws them.
+    var pdfMarks: [String: [PDFHighlightMark]] = [:]
     private(set) var selection: Selection?
     private(set) var card: LookupCard? {
         didSet {
