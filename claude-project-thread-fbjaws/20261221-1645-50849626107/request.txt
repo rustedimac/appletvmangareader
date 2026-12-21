@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: ListsUITests/testAddingToAListOffersFavorites ListsSettingsUITests/testListsSettingsInLightAndDark
+Commit: 1a7693b46448bbd3ee2c0b72b691aba4bf396143
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50849626107
+Tests passed: yes
