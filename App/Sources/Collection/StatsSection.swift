@@ -202,7 +202,7 @@ struct StatsSection: View {
             }
         case .whatYouRead:
             if featureAccess.isUnlocked(.statsBreakdowns) {
-                tileGrid(tiles(model.seriesStates), prefix: "stats")
+                stateTiles(model.seriesStates)
                 weekCompare(model.weekOverWeek)
             }
             rangeTabs
@@ -567,6 +567,24 @@ struct StatsSection: View {
         }
     }
 
+    /// Reading, Paused and Finished, each only when it counts a series;
+    /// picking one lists its series (`StatsStateView`).
+    private func stateTiles(_ s: SeriesStates) -> some View {
+        let counts: [(SeriesState, Int)] = [(.reading, s.reading), (.paused, s.paused), (.finished, s.finished)]
+        return LazyVGrid(columns: [GridItem(.adaptive(minimum: StatsMetrics.tileMinWidth), spacing: StatsMetrics.gap,
+                                            alignment: .leading)],
+                         alignment: .leading, spacing: StatsMetrics.gap) {
+            ForEach(counts.filter { $0.1 > 0 }, id: \.0) { state, count in
+                Button { path.append(StatsStateRoute(state: state)) } label: {
+                    StatTile(value: count.formatted(), label: state.title)
+                }
+                .buttonStyle(StatsTileButtonStyle())
+                .accessibilityIdentifier("stats.\(state.rawValue)")
+            }
+        }
+        .tvFocusSection()
+    }
+
     /// What is true now, whatever range is open.
     private func tiles(_ s: ReadingStats) -> [Tile] {
         [
@@ -578,13 +596,6 @@ struct StatsSection: View {
             Tile(id: "favorites", value: s.favorites.formatted(), label: "Favorites"),
             Tile(id: "bookmarks", value: s.bookmarks.formatted(), label: "Bookmarks"),
         ]
-    }
-
-    /// Where the series read stand now; a kind with none has no tile.
-    private func tiles(_ s: SeriesStates) -> [Tile] {
-        [("reading", s.reading, "Reading"), ("paused", s.paused, "Paused"), ("finished", s.finished, "Finished")]
-            .filter { $0.1 > 0 }
-            .map { Tile(id: $0.0, value: $0.1.formatted(), label: $0.2) }
     }
 
     /// The open range of the reading log.
@@ -737,6 +748,28 @@ struct StatTile: View {
         .padding(StatsMetrics.tilePadding)
         .cardBackground(radius: Radius.inner)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A tile that opens something: lifts while focused on Apple TV (like
+/// `TVFocusLift`), dims while pressed on iPhone and iPad.
+struct StatsTileButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Lifted(configuration: configuration)
+    }
+
+    private struct Lifted: View {
+        let configuration: Configuration
+        @Environment(\.isFocused) private var isFocused
+
+        var body: some View {
+            configuration.label
+                .opacity(configuration.isPressed ? 0.6 : 1)
+                .scaleEffect(isFocused ? 1.04 : 1)
+                .shadow(color: .black.opacity(isFocused ? 0.3 : 0), radius: 12, y: 6)
+                .animation(.easeOut(duration: 0.15), value: isFocused)
+                .contentShape(Rectangle())
+        }
     }
 }
 

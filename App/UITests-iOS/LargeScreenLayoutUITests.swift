@@ -859,6 +859,21 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertEqual(compare.frame.minX, ranges.frame.minX, accuracy: 1, "This Week vs Last Week off the leading line")
         XCTAssertLessThan(compare.frame.maxY, ranges.frame.minY, "This Week vs Last Week should sit above the range tabs")
         keep("stats-week-compare")
+        // The Reading tile lists its series, last read first.
+        app.buttons["stats.reading"].tap()
+        XCTAssertTrue(any["stats.state.reading"].waitForExistence(slow: 8), "Reading didn't open its list")
+        let rows = any.matching(NSPredicate(format: "identifier BEGINSWITH 'stats.state.series.'"))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(slow: 5), "No series under Reading")
+        keep("stats-state-reading")
+        // % Read puts series 4 (6 of 7 chapters) over series 1 (3 of 4).
+        let first = any["stats.state.series.1"], fourth = any["stats.state.series.4"]
+        XCTAssertLessThan(first.frame.minY, fourth.frame.minY, "The list should start last read first")
+        app.buttons["stats.state.order.percentRead"].tap()
+        for _ in 0..<10 where fourth.frame.minY > first.frame.minY { Thread.sleep(forTimeInterval: 0.5) }
+        XCTAssertLessThan(fourth.frame.minY, first.frame.minY, "% Read didn't sort most read first")
+        keep("stats-state-percent-read")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(authors.waitForExistence(slow: 8), "Back didn't return to What You Read")
         // Up until the list is in the upper half, for the screenshots.
         for _ in 0..<8 where authors.frame.minY > app.frame.height / 2 { app.swipeUp() }
         keep("stats-what-you-read-portrait")
