@@ -232,23 +232,14 @@ private struct SeriesDetailContent: View {
         // The heart beside the "…" menu, in the top bar (John, 2026-12-04:
         // Favorite and Tracking as buttons on the page were redundant).
         .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                // While selecting: Select All and Done in their place.
-                if chapterSelection.isActive {
-                    SelectionBarButtons(session: chapterSelection)
-                } else {
+            if !chapterSelection.isActive {
+                ToolbarItemGroup(placement: .primaryAction) {
                     favoriteButton
                     moreMenu
                 }
             }
-            if chapterSelection.isActive {
-                ToolbarItem(placement: .principal) {
-                    Text(chapterSelection.title)
-                        .font(AppFont.ui(.headline))
-                        .accessibilityIdentifier("select.title")
-                }
-            }
         }
+        .selectionTopBar(chapterSelection)
         .modifier(ChapterSelectionBar(session: chapterSelection, detail: detail,
                                       isOffline: model.downloads?.isShowingSavedCopy(series.ref) ?? false,
                                       mark: { markSelected($0, read: $1) }))

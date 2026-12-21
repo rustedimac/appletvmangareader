@@ -221,12 +221,18 @@ enum SelectionMetrics {
 }
 
 extension View {
-    /// A picked cover's ring, in the tint, inside its rounded corners.
-    func selectionRing(_ isSelected: Bool) -> some View {
-        overlay {
+    /// A picked cover's ring, in the tint, inside its rounded corners: the
+    /// top `coverHeight` points of the cell it's on. Put it on the cell,
+    /// outside the long-press menu's view: inside, the menu's preview
+    /// still held the cover as Select closed the menu, and its mask cut
+    /// the ring (John, 2026-12-20).
+    func selectionRing(_ isSelected: Bool, coverHeight: CGFloat) -> some View {
+        overlay(alignment: .top) {
             if isSelected {
                 RoundedRectangle(cornerRadius: Radius.cover)
                     .strokeBorder(AppColor.tintFill, lineWidth: SelectionMetrics.ring)
+                    .frame(height: coverHeight)
+                    .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
         }
@@ -315,23 +321,42 @@ struct SelectMenuItem: View {
     }
 }
 
-/// The top bar's buttons while selecting: Select All (Deselect All once
-/// everything is picked) and Done.
-struct SelectionBarButtons<Item: Identifiable>: View {
-    let session: SelectionSession<Item>
+#if os(iOS)
+/// Whether a page under this view is selecting: a close button of the
+/// page's host (a linked series page's ✕) steps aside for Select All too.
+struct SelectingKey: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
 
-    var body: some View {
-        HStack(spacing: Space.xs) {
-            Button(session.allSelected ? "Deselect All" : "Select All") {
-                if session.allSelected { session.deselectAll() } else { session.selectAll() }
+extension View {
+    /// While `session` selects, the top bar is Select All (Deselect All
+    /// once everything is picked), the count and Done, each on its own,
+    /// as in Files and Mail; the back button steps aside for Select All.
+    /// The three in one trailing group were cramped (John, 2026-12-20).
+    func selectionTopBar<Item: Identifiable>(_ session: SelectionSession<Item>) -> some View {
+        navigationBarBackButtonHidden(session.isActive)
+            .preference(key: SelectingKey.self, value: session.isActive)
+            .toolbar {
+                if session.isActive {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button(session.allSelected ? "Deselect All" : "Select All") {
+                            if session.allSelected { session.deselectAll() } else { session.selectAll() }
+                        }
+                        .accessibilityIdentifier("select.all")
+                    }
+                    ToolbarItem(placement: .principal) {
+                        Text(session.title)
+                            .font(AppFont.ui(.headline))
+                            .accessibilityIdentifier("select.title")
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Done") { session.end() } // save-button-ok: ends selecting, as in Photos and Files; nothing to save
+                            .fontWeight(.semibold)
+                            .accessibilityIdentifier("select.done")
+                    }
+                }
             }
-            .accessibilityIdentifier("select.all")
-            Button("Done") { session.end() } // save-button-ok: ends selecting, as in Photos and Files; nothing to save
-                .fontWeight(.semibold)
-                .accessibilityIdentifier("select.done")
-        }
-        // Text buttons, not the bar's icon style.
-        .buttonStyle(.borderless)
-        .fixedSize()
     }
 }
+#endif
