@@ -86,7 +86,7 @@ final class PicturePresetUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(slow: 3), "No name field:\n\(prompt.debugDescription)")
         field.tap()
         field.typeText("Bedtime")
-        prompt.buttons["Add"].tap()
+        prompt.buttons["Add"].firstMatch.tap()
         // The saved preset matches the picture, so the row names it.
         let row = app.buttons["reader.menu.picture.preset"]
         let named = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'Bedtime'"), object: row)
