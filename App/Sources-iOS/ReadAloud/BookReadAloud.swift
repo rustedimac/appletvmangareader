@@ -75,7 +75,8 @@ final class BookReadAloud: ReadAloudPlaying {
     /// on play, reading picks up at the same sentence, else at the place.
     @ObservationIgnored private var pausedAt: BookPosition?
     @ObservationIgnored private var lastRecordedSection: Int?
-    /// The reader's visit it goes on from (`ReadingVisit`).
+    /// The reader's visit it goes on from, or its own when started without
+    /// the reader (`ReadingVisit`).
     @ObservationIgnored private var visit = ReadingVisit()
     @ObservationIgnored private var remoteReady = false
     /// Bumped by every start and pause, so a load that finishes after
@@ -159,6 +160,7 @@ final class BookReadAloud: ReadAloudPlaying {
         stopSpeaking()
         reader?.clearReadAloud()
         self.book = book
+        visit = reader?.visit ?? ReadingVisit()
         pausedAt = nil
         lastRecordedSection = section
         run += 1
