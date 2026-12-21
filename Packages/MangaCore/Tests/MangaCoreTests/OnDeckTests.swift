@@ -92,6 +92,9 @@ final class OnDeckTests: XCTestCase {
                                         pageCount: 30), "Vol. 3 · Ch. 20")
         XCTAssertEqual(OnDeckLabel.make(chapter: chapter("Volume 2", number: 14), chapterCount: 40, page: 0, pageCount: 30),
                        "Vol. 2 · Ch. 14")
+        // The same numbers trackers and Folder servers read.
+        XCTAssertEqual(OnDeckLabel.make(chapter: chapter("第12話"), chapterCount: 40, page: 0, pageCount: 30), "Chapter 12")
+        XCTAssertEqual(OnDeckLabel.make(chapter: chapter("제5화"), chapterCount: 40, page: 0, pageCount: 30), "Chapter 5")
     }
 
     func testVolumesWithoutChapterNumbers() {
@@ -119,6 +122,9 @@ final class OnDeckTests: XCTestCase {
         XCTAssertEqual(OnDeckLabel.make(chapter: chapter("Special"), chapterCount: 20, page: 0, pageCount: 10),
                        "Special")
         XCTAssertEqual(OnDeckLabel.make(chapter: chapter("Extra 2"), chapterCount: 20, page: 0, pageCount: 10), "Extra 2")
+        XCTAssertEqual(OnDeckLabel.make(chapter: chapter("Level 99"), chapterCount: 20, page: 0, pageCount: 10), "Level 99")
+        XCTAssertEqual(OnDeckLabel.make(chapter: chapter("12화 번외편"), chapterCount: 20, page: 0, pageCount: 10),
+                       "12화 번외편")
     }
 
     func testAuthorLineKeepsTwoDistinctNames() {

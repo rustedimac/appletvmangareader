@@ -27,6 +27,9 @@ final class TrackerProgressTests: XCTestCase {
         // A word that merely ends in "ch" isn't a chapter marker.
         XCTAssertNil(n("How Much 5 Costs").chapter)
         XCTAssertEqual(n("Prologue"), .init(chapter: nil, volume: nil))
+        // A number after other words isn't the chapter; kanji numbers are.
+        XCTAssertNil(n("Level 99").chapter)
+        XCTAssertEqual(n("第三話").chapter, 3)
     }
 
     func testTargetIsTheHighestFinishedWholeChapter() {
