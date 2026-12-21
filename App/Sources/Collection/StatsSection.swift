@@ -637,7 +637,7 @@ struct StatTile: View {
         // Tiles in a row share the tallest one's height (the Streak tile with its dots).
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(StatsMetrics.tilePadding)
-        .cardBackground()
+        .cardBackground(radius: Radius.inner)
         .accessibilityElement(children: .combine)
     }
 }
