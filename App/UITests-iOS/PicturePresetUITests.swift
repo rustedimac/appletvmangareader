@@ -105,31 +105,30 @@ final class PicturePresetUITests: XCTestCase {
         for appearance in ["light", "dark"] {
             for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
                 XCUIDevice.shared.orientation = orientation
-                let tag = "\(appearance)-\(orientation == .portrait ? "portrait" : "landscape")"
                 launch(["-uiTestingAppearance", appearance])
                 openOptions()
                 scrollTo(element("reader.menu.picture.reset"))
-                attach("picture-group-\(tag)")
-
-                app.terminate()
-                app.launchArguments = ["-uiTesting", "-uiTestingAppearance", appearance]
-                app.launch()
-                let tab = app.tabBars.buttons["Settings"].exists ? app.tabBars.buttons["Settings"] : app.buttons["Settings"].firstMatch
-                XCTAssertTrue(tab.waitForExistence(slow: 10), "No Settings tab")
-                tab.tap()
-                let readerDefaults = element("settings.readerDefaults")
-                XCTAssertTrue(readerDefaults.waitForExistence(slow: 10))
-                readerDefaults.tap()
-                let row = element("readerDefaults.picturePresets")
-                for _ in 0..<12 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
-                attach("defaults-picture-\(tag)")
-                row.tap()
-                XCTAssertTrue(element("picturePresets.builtin-night").waitForExistence(slow: 5))
-                attach("presets-page-\(tag)")
+                attach("picture-group-\(appearance)-\(orientation == .portrait ? "portrait" : "landscape")")
                 app.terminate()
             }
+            // Settings in portrait: a swipe in a landscape window scrolls sideways.
+            XCUIDevice.shared.orientation = .portrait
+            app.launchArguments = ["-uiTesting", "-uiTestingAppearance", appearance]
+            app.launch()
+            let tab = app.tabBars.buttons["Settings"].exists ? app.tabBars.buttons["Settings"] : app.buttons["Settings"].firstMatch
+            XCTAssertTrue(tab.waitForExistence(slow: 10), "No Settings tab")
+            tab.tap()
+            let readerDefaults = element("settings.readerDefaults")
+            XCTAssertTrue(readerDefaults.waitForExistence(slow: 10))
+            readerDefaults.tap()
+            let row = element("readerDefaults.picturePresets")
+            for _ in 0..<20 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
+            attach("defaults-picture-\(appearance)")
+            row.tap()
+            XCTAssertTrue(element("picturePresets.builtin-night").waitForExistence(slow: 5))
+            attach("presets-page-\(appearance)")
+            app.terminate()
         }
-        XCUIDevice.shared.orientation = .portrait
     }
 
     func testLockedGateHidesPresets() {
