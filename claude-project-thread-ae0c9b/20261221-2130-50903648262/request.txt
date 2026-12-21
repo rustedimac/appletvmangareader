@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: FavoritesShuffleUITests AuthorSortUITests CollectionLookUITests SearchFlowUITests/testBrowseGenresOpensAGenreWithSortAndFilter
+Commit: 1a769950860a6fa25daf16c458dbec0b3f284256
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50903648262
+Tests passed: yes
