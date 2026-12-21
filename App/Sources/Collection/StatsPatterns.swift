@@ -178,8 +178,13 @@ struct StatsSplits: View {
                 StatsBarList(title: "Servers", bars: splits.servers, identifier: "stats.servers", rowPrefix: "stats.split")
             }
             if splits.libraries.count > 1 {
-                StatsBarList(title: "Libraries", bars: splits.libraries, identifier: "stats.libraries",
-                             rowPrefix: "stats.split")
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    StatsBarList(title: "Libraries", bars: splits.libraries, identifier: "stats.libraries",
+                                 rowPrefix: "stats.split")
+                    Text("A series in more than one category counts in each.")
+                        .font(AppFont.ui(.caption))
+                        .foregroundStyle(.secondary)
+                }
             }
             if splits.languages.count > 1 {
                 StatsBarList(title: "Languages", bars: splits.languages, identifier: "stats.languages",
