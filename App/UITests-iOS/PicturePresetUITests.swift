@@ -124,7 +124,7 @@ final class PicturePresetUITests: XCTestCase {
                 for _ in 0..<12 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
                 attach("defaults-picture-\(tag)")
                 row.tap()
-                XCTAssertTrue(element("picturePresets.Night").waitForExistence(slow: 5))
+                XCTAssertTrue(element("picturePresets.builtin-night").waitForExistence(slow: 5))
                 attach("presets-page-\(tag)")
                 app.terminate()
             }

@@ -70,7 +70,7 @@ public extension AppState {
         }
     }
 
-    /// Puts the profile's own presets back as `presets` (delete and its Undo).
+    /// Sets the profile's own presets to `presets` (Delete Preset); starters are left out.
     mutating func setPicturePresets(_ presets: [PicturePreset], profile: UUID) {
         mutateData(profile) { $0.picturePresets = presets.filter { !$0.isBuiltIn } }
     }

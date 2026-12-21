@@ -58,7 +58,7 @@ struct PicturePresetsPage: View {
                             if preset.id == selected?.id { Image(panelName: "checkmark").checkMarkStyle(true) }
                         }
                     }
-                    .accessibilityIdentifier("picturePresets.\(preset.name)")
+                    .accessibilityIdentifier("picturePresets.\(preset.id)")
                     .accessibilityAddTraits(preset.id == selected?.id ? .isSelected : [])
                     .contextMenu {
                         if !preset.isBuiltIn {
@@ -130,6 +130,9 @@ struct CompareButton: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityHint("Shows the page without picture changes while held.")
         .accessibilityIdentifier("reader.menu.picture.compare")
+        // Released off screen (the options close, the group folds, a
+        // rotation) never reports the let-go, so end it here too.
+        .onDisappear { session.comparesOriginal = false }
     }
 }
 
