@@ -34,7 +34,8 @@ struct UndoBar: View {
                         .contentShape(Rectangle())
                         .accessibilityIdentifier("undo.button")
                 }
-                .padding(.leading, Space.l)
+                // Clear of the capsule's curve with two lines of text.
+                .padding(.leading, Space.xl)
                 .padding(.trailing, Space.s)
                 .padding(.vertical, Space.xxs)
                 .frame(maxWidth: 480)
