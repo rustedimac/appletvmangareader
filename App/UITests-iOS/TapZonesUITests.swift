@@ -151,6 +151,23 @@ final class TapZonesUITests: XCTestCase {
         XCTAssertEqual(element("reader.tapZones.area.0").label, "Menu")
     }
 
+    /// The zones draw under the bars, which stay on top and clear (John,
+    /// 2026-12-21). Screenshots in Light and Dark for a look.
+    func testOverlaySitsUnderTheBars() {
+        for appearance in ["light", "dark"] {
+            launch(["-tapZoneOverlay", "-readerTapZones", "lShape", "-uiTestingAppearance", appearance])
+            XCTAssertTrue(element("reader.tapZones.overlay").waitForExistence(slow: 5), "No tap zone overlay")
+            let close = element("reader.chrome.close")
+            XCTAssertTrue(close.waitForExistence(slow: 5), "No bars at first open")
+            XCTAssertTrue(close.isHittable, "The overlay covers the bars")
+            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            shot.name = "Tap zones, \(appearance)"
+            shot.lifetime = .keepAlways
+            add(shot)
+            app.terminate()
+        }
+    }
+
     /// A tap while the zones show only puts them away, at once: on a Next
     /// zone it doesn't turn the page, and the bars stay as they were
     /// (John, 2026-11-30). The next tap works as usual.
