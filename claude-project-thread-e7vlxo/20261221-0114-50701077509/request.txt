@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: LookupLookUITests
+Commit: 7513663ecee45950c8377a4e8084be9c8620ec4d
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50701077509
+Tests passed: no (exit 65)
