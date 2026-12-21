@@ -193,7 +193,8 @@ final class OfflineDownloadsUITests: XCTestCase {
         menu.name = "auto-download-menu"
         menu.lifetime = .keepAlways
         add(menu)
-        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        // Left edge: on iPhone landscape the menu covers the right side.
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
         XCTAssertTrue(autoNew.waitForNonExistence(timeout: 5), "The menu stayed open")
 
         // Asked once: favoriting again doesn't ask.
