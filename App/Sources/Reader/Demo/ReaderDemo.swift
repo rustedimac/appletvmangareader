@@ -40,6 +40,8 @@ import MangaCore
 /// - `-readerDemoLatency <ms>`: page lists and pages arrive after this delay
 /// - `-readerDemoUpNext <title>`: as a list's Start Reading, a series by
 ///   that name comes after the last chapter (`ReaderUpNext`)
+/// - `-readerDemoMoveOnAfter <n>`: with `-readerDemoUpNext`, the list moves
+///   on after every n chapters (`ListMoveOn`)
 /// - `-readerDemoCover` presents the reader in a full-screen cover, as the
 ///   app does, over an "Open Reader" button
 /// - `-readerDemoDownload <seconds>`: chapter 1 is a PDF whose 120 MB file
@@ -83,7 +85,8 @@ enum ReaderDemo {
         @State private var ready = false
         @State private var coverOpen = false
         /// `-readerDemoUpNext <title>`: the series opened after the last
-        /// chapter, as a list's Start Reading does.
+        /// chapter, as a list's Start Reading does; with
+        /// `-readerDemoMoveOnAfter <n>`, after every n chapters.
         @State private var upNextOpened: SeriesSummary?
 
         private var upNext: ReaderUpNext? {
@@ -91,7 +94,8 @@ enum ReaderDemo {
             var next = DemoMangaServer.series
             next.ref = SeriesRef(serverID: next.ref.serverID, seriesID: next.ref.seriesID + "-next")
             next.title = title
-            return ReaderUpNext(next: { next }, open: { upNextOpened = $0 })
+            return ReaderUpNext(next: { next }, open: { upNextOpened = $0 },
+                                moveOnAfter: UserDefaults.standard.integer(forKey: "readerDemoMoveOnAfter"))
         }
 
         private static var inCover: Bool { ProcessInfo.processInfo.arguments.contains("-readerDemoCover") }

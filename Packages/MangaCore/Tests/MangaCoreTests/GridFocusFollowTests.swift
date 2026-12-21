@@ -14,9 +14,18 @@ final class GridFocusFollowTests: XCTestCase {
         XCTAssertEqual(target(11, 12), .center(index: 12))
     }
 
-    func testUpAcrossAndJumpsDoNothing() {
-        XCTAssertNil(target(8, 2), "Up: the rows above are already built")
+    func testUpOneRowCentresTheFocusedRow() {
+        XCTAssertEqual(target(26, 20), .center(index: 20))
+        XCTAssertEqual(target(18, 12), .center(index: 12))
+        // Onto the second row: the first row to the top edge.
+        XCTAssertEqual(target(15, 9), .top(index: 3))
+        // Onto the first row: the system scrolls to it.
+        XCTAssertNil(target(8, 2))
+    }
+
+    func testAcrossAndJumpsDoNothing() {
         XCTAssertNil(target(8, 9), "Across")
+        XCTAssertNil(target(30, 2), "More than one row up: a jump")
         XCTAssertNil(target(2, 20), "More than one row: an A–Z jump or Fast Scroll scrolls itself")
         XCTAssertNil(target(nil, 8), "The first focus in the grid")
     }

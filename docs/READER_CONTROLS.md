@@ -61,6 +61,12 @@ Sources read: `main` at dd285e2, plus the branches of the open reader PRs
 **Conflict:** #17 and #45 both claim the click. Whichever merges second must
 choose (section 6, decision D2).
 
+**End card in a list that moves on after a number of chapters** (2026-12-21,
+`ReaderSession.selectPressed`): where the card names the list's next series
+before the series' last chapter, a click of Select keeps reading this series
+(opens the next chapter) instead of showing the bars; turning past the card
+opens the next series.
+
 ### 1.3 Vertical (webtoon) reader
 
 Handled in UIKit (`WebtoonStripController.handlePress`, own pan recognizer).

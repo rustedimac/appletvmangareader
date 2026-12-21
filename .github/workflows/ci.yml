@@ -145,6 +145,8 @@ jobs:
       - run: python3 tools/check_brand_assets.py
       # Every test class is named in docs/TESTING_GUIDE.md; check IDs unique.
       - run: python3 tools/check_testing_guide.py
+      # Every docs page is in docs/README.md, links resolve, no reversed-rule wording (tools/check_docs.py).
+      - run: python3 tools/check_docs.py
       # Icons draw through the Panel router, never an SF Symbol directly (tools/check_panel_icons.py).
       - run: python3 tools/check_panel_icons.py
       # How Korean meanings find their JMdict words (tools/learner-dict/build.py).
@@ -247,6 +249,9 @@ jobs:
           base=HEAD^1; git cat-file -e HEAD^1 2>/dev/null || base=HEAD
           only=$(python3 tools/select_ui_tests.py $base)
           echo "only=$only" >> "$GITHUB_OUTPUT"
+          # Merges to main build only (John 2026-12-21, CI write audit): the
+          # PR ran these tests, and the daily full run tests every merge.
+          if [ "${{ github.event_name }}" = "push" ]; then echo "build_only=true" >> "$GITHUB_OUTPUT"; fi
       - name: Select Xcode
         if: runner.environment == 'github-hosted'
         # The xcode-27 image (every GitHub-hosted run since 2026-12-06): its
@@ -307,6 +312,10 @@ jobs:
             | grep --line-buffered -E "error:|\*\* (BUILD|TEST)"
           status=${PIPESTATUS[0]}
           if [ $status -ne 0 ]; then tail -80 build/build.log; exit $status; fi
+          if [ "${{ steps.tests.outputs.build_only }}" = "true" ]; then
+            echo "Merge to main: built; the daily full run tests it."
+            exit 0
+          fi
           wait $sims_pid
           set -e
           UDID=$(python3 -c '
@@ -449,6 +458,8 @@ jobs:
           base=HEAD^1; git cat-file -e HEAD^1 2>/dev/null || base=HEAD
           only=$(python3 tools/select_ui_tests.py --ios $base)
           echo "only=$only" >> "$GITHUB_OUTPUT"
+          # Merges build only (see the tvOS job).
+          if [ "${{ github.event_name }}" = "push" ]; then echo "build_only=true" >> "$GITHUB_OUTPUT"; fi
           ipad=""
           for c in $(grep -vE '^(#|$)' tools/ios_ipad_ui_tests.txt); do
             if git diff --name-only $base HEAD | grep -qx "App/UITests-iOS/$c.swift"; then
@@ -509,6 +520,10 @@ jobs:
             | grep --line-buffered -E "error:|\*\* (BUILD|TEST)"
           status=${PIPESTATUS[0]}
           if [ $status -ne 0 ]; then tail -80 build/ios-build.log; exit $status; fi
+          if [ "${{ steps.tests.outputs.build_only }}" = "true" ]; then
+            echo "Merge to main: built; the daily full run tests it."
+            exit 0
+          fi
           wait $sims_pid
           set -e
           # Mac: a dedicated
@@ -709,6 +724,6 @@ jobs:
               groups: ['MangaCore unit tests', 'tvOS app build and UI tests', 'iOS app build and smoke tests'],
               failed: process.env.FAILED === 'true',
               ran: process.env.RAN === 'true',
-              what: 'Smoke check of a merge',
+              what: 'Build check of a merge',
               tests: false,
             });

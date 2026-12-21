@@ -305,10 +305,14 @@ public struct ReadingList: Codable, Hashable, Identifiable, Sendable {
     /// Whether Start Reading passes over finished series; nil follows the
     /// profile's default (`ReadingLists.skipsFinished`).
     public var skipsFinished: Bool?
+    /// When reading moves on to the next series: 0 after the series' last
+    /// chapter, a number after that many chapters; nil follows the
+    /// profile's default (`ReadingLists.moveOnAfter`).
+    public var moveOnAfter: Int?
 
     public init(id: UUID = UUID(), name: String, items: [ReadingListItem] = [], sort: ReadingListSort? = nil,
                 order: Int = 0, createdAt: Date = Date(), modifiedAt: Date? = nil, rules: SmartListRules? = nil,
-                skipsFinished: Bool? = nil) {
+                skipsFinished: Bool? = nil, moveOnAfter: Int? = nil) {
         self.id = id
         self.name = name
         self.items = rules == nil ? items : []
@@ -318,12 +322,14 @@ public struct ReadingList: Codable, Hashable, Identifiable, Sendable {
         self.modifiedAt = modifiedAt
         self.rules = rules
         self.skipsFinished = skipsFinished
+        self.moveOnAfter = moveOnAfter.map(ListMoveOn.clamped)
     }
 
     /// Whether the list draws its series from Favorites by rules.
     public var isSmart: Bool { rules != nil }
 
-    private enum CodingKeys: String, CodingKey { case id, name, items, sort, order, createdAt, modifiedAt, rules, skipsFinished }
+    private enum CodingKeys: String, CodingKey { case id, name, items, sort, order, createdAt, modifiedAt, rules, skipsFinished,
+                                           moveOnAfter }
 
     /// Only the id is needed: anything else missing or unreadable costs
     /// that field, and an unreadable item costs that item.
@@ -338,6 +344,7 @@ public struct ReadingList: Codable, Hashable, Identifiable, Sendable {
         modifiedAt = c.tolerant(.modifiedAt)
         rules = c.tolerant(.rules)
         skipsFinished = c.tolerant(.skipsFinished)
+        moveOnAfter = (c.tolerant(.moveOnAfter) as Int?).map(ListMoveOn.clamped)
     }
 
     /// Whether the series was put in this list by hand (always false for a
@@ -369,22 +376,27 @@ public struct ReadingLists: Codable, Hashable, Sendable {
     /// Whether Start Reading passes over finished series in lists that
     /// don't say; nil is on.
     public var skipsFinished: Bool?
+    /// When reading moves on to the next series in lists that don't say
+    /// (`ReadingList.moveOnAfter`); nil is after the last chapter.
+    public var moveOnAfter: Int?
 
     public init(lists: [ReadingList] = [], series: [String: SeriesSummary] = [:], defaultSort: ReadingListSort? = nil,
-                skipsFinished: Bool? = nil) {
+                skipsFinished: Bool? = nil, moveOnAfter: Int? = nil) {
         self.lists = lists
         self.series = series
         self.defaultSort = defaultSort
         self.skipsFinished = skipsFinished
+        self.moveOnAfter = moveOnAfter.map(ListMoveOn.clamped)
         normalize()
     }
 
     /// Start Reading passes over finished series unless the profile says.
     public static let skipsFinishedByDefault = true
 
-    public var isEmpty: Bool { lists.isEmpty && series.isEmpty && defaultSort == nil && skipsFinished == nil }
+    public var isEmpty: Bool { lists.isEmpty && series.isEmpty && defaultSort == nil && skipsFinished == nil
+        && moveOnAfter == nil }
 
-    private enum CodingKeys: String, CodingKey { case lists, series, defaultSort, skipsFinished }
+    private enum CodingKeys: String, CodingKey { case lists, series, defaultSort, skipsFinished, moveOnAfter }
 
     /// A list or series this build can't read costs that one, never the rest.
     public init(from decoder: Decoder) throws {
@@ -393,6 +405,7 @@ public struct ReadingLists: Codable, Hashable, Sendable {
         series = c.tolerantDictionary(.series)
         defaultSort = c.tolerant(.defaultSort)
         skipsFinished = c.tolerant(.skipsFinished)
+        moveOnAfter = (c.tolerant(.moveOnAfter) as Int?).map(ListMoveOn.clamped)
         lists.sort(by: ReadingLists.inOrder)
     }
 
@@ -402,6 +415,7 @@ public struct ReadingLists: Codable, Hashable, Sendable {
         if !series.isEmpty { try c.encode(series, forKey: .series) }
         try c.encodeIfPresent(defaultSort, forKey: .defaultSort)
         try c.encodeIfPresent(skipsFinished, forKey: .skipsFinished)
+        try c.encodeIfPresent(moveOnAfter, forKey: .moveOnAfter)
     }
 
     public func list(_ id: UUID) -> ReadingList? {
@@ -521,6 +535,19 @@ public extension AppState {
     /// list's own choice, else the profile's default.
     func readingListSkipsFinished(_ id: UUID, profile: UUID) -> Bool {
         readingList(id, profile: profile)?.skipsFinished ?? readingListDefaultSkipsFinished(profile: profile)
+    }
+
+    /// When reading moves on to the next series in lists that don't say:
+    /// 0 after the last chapter (the built-in default), else after that
+    /// many chapters.
+    func readingListDefaultMoveOnAfter(profile: UUID) -> Int {
+        profileData[profile.uuidString]?.readingLists?.moveOnAfter ?? ListMoveOn.afterLastChapter
+    }
+
+    /// When reading this list moves on to its next series: the list's own
+    /// choice, else the profile's default (`ListMoveOn`).
+    func readingListMoveOnAfter(_ id: UUID, profile: UUID) -> Int {
+        readingList(id, profile: profile)?.moveOnAfter ?? readingListDefaultMoveOnAfter(profile: profile)
     }
 
     /// The series Start Reading opens from `sorted` (the list's series in
@@ -850,6 +877,24 @@ public extension AppState {
         }
     }
 
+    /// Sets when reading this list moves on to its next series (0 after
+    /// the last chapter, else after that many chapters); nil goes back to
+    /// the profile's default.
+    mutating func setReadingListMoveOnAfter(_ chapters: Int?, list id: UUID, profile: UUID, now: Date = Date()) {
+        let chapters = chapters.map(ListMoveOn.clamped)
+        guard let list = readingList(id, profile: profile), list.moveOnAfter != chapters else { return }
+        mutateList(id, profile, now: now) { $0.moveOnAfter = chapters }
+    }
+
+    /// Sets when reading moves on to the next series in lists that don't
+    /// say; after the last chapter (the built-in default) clears it.
+    mutating func setReadingListDefaultMoveOnAfter(_ chapters: Int, profile: UUID) {
+        let chapters = ListMoveOn.clamped(chapters)
+        mutateReadingLists(profile, now: nil) {
+            $0.moveOnAfter = chapters == ListMoveOn.afterLastChapter ? nil : chapters
+        }
+    }
+
     // MARK: Helpers
 
     private mutating func mutateReadingLists(_ profile: UUID, now: Date?, _ change: (inout ReadingLists) -> Void) {
@@ -882,6 +927,43 @@ public extension AppState {
                 lists.lists[i].modifiedAt = now
             }
             data.readingLists = lists
+        }
+    }
+}
+
+/// When reading a list (Start Reading) moves on from a series to the
+/// list's next one (John, 2026-12-21): after the series' last chapter, or
+/// after a number of chapters, with the chance to keep reading the series.
+/// Saved as a number of chapters, 0 meaning after the last one.
+public enum ListMoveOn {
+    /// Moves on only after the series' last chapter.
+    public static let afterLastChapter = 0
+    /// The most chapters a list can ask for before moving on.
+    public static let maximum = 50
+    /// The counts the pickers offer.
+    public static let choices = [1, 2, 3, 4, 5, 10, 20]
+
+    /// A saved count within 0...`maximum` (a negative one reads as after
+    /// the last chapter).
+    public static func clamped(_ chapters: Int) -> Int {
+        min(max(chapters, afterLastChapter), maximum)
+    }
+
+    /// Whether, reading from the chapter at `start` (the one the list
+    /// opened, index in reading order), the chapter at `index` is where the
+    /// list moves on: every `chapters`-th one read. Never for 0 (after the
+    /// last chapter, which needs no count), nor before `start`.
+    public static func movesOn(after index: Int, start: Int, chapters: Int) -> Bool {
+        guard chapters > afterLastChapter, index >= start else { return false }
+        return (index - start + 1) % chapters == 0
+    }
+
+    /// "After Last Chapter", "After 1 Chapter", "After 3 Chapters".
+    public static func label(_ chapters: Int) -> String {
+        switch chapters {
+        case afterLastChapter: return "After Last Chapter"
+        case 1: return "After 1 Chapter"
+        default: return "After \(chapters) Chapters"
         }
     }
 }
