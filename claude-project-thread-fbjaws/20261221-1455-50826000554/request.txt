@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: ListsUITests/testAddingToAListOffersFavorites ListsSettingsUITests/testListsSettingsInLightAndDark
+Commit: 2d10f73a1ebeb9239a0c7b1020958c9533c379b7
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50826000554
+Tests passed: no (exit 65)
