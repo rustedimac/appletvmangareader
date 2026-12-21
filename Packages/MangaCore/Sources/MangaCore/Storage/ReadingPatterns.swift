@@ -47,6 +47,10 @@ public struct ReadingPatterns: Hashable, Sendable {
     public var longestSittingDay: Date?
     /// Pages a minute over the sittings; nil with no timed pages.
     public var pagesPerMinute: Double?
+    /// Seven rows in `weekdays` order, 24 hours each: the sittings' time,
+    /// spread over the hours each one spanned (a day's sittings stay in
+    /// it, `ReadingActivity.add`).
+    public var hours: [[Double]] = []
 
     public var isEmpty: Bool { sittings == 0 && weekdays.allSatisfy { $0.seconds == 0 } }
 }
@@ -59,20 +63,31 @@ public extension ReadingActivity {
         var count = 0, pages = 0
         var seconds = 0.0
         var longest: (seconds: Double, day: Date)?
+        var byHour = [[Double]](repeating: [Double](repeating: 0, count: 24), count: 7)
+        func spread(_ sitting: ReadingSession, weekday: Int) {
+            let start = min(sitting.start, sitting.end), end = sitting.end
+            guard end > start else { byHour[weekday][start / 60] += sitting.seconds; return }
+            for hour in (start / 60)...((end - 1) / 60) {
+                let minutes = min(end, (hour + 1) * 60) - max(start, hour * 60)
+                byHour[weekday][hour] += sitting.seconds * Double(minutes) / Double(end - start)
+            }
+        }
         for day in days {
-            byWeekday[(calendar.component(.weekday, from: day.day) - 1 + 7) % 7] += day.reading.seconds
+            let weekday = (calendar.component(.weekday, from: day.day) - 1 + 7) % 7
+            byWeekday[weekday] += day.reading.seconds
             for sitting in sessions(on: day.key) where sitting.seconds > 0 {
                 count += 1
                 seconds += sitting.seconds
                 pages += sitting.pages
                 byPart[DayPart(minuteOfDay: sitting.start), default: 0] += sitting.seconds
+                spread(sitting, weekday: weekday)
                 if sitting.seconds > (longest?.seconds ?? 0) { longest = (sitting.seconds, day.day) }
             }
         }
         let names = calendar.standaloneWeekdaySymbols
         let shift = (calendar.firstWeekday - 1 + 7) % 7
         let order = names.count == 7 ? Array(0..<7).map { ($0 + shift) % 7 } : []
-        return ReadingPatterns(
+        var patterns = ReadingPatterns(
             weekdays: order.map { PatternBar(id: "weekday.\($0 + 1)", name: names[$0], seconds: byWeekday[$0]) },
             dayParts: DayPart.allCases.map { PatternBar(id: $0.rawValue, name: $0.title, seconds: byPart[$0] ?? 0) },
             sittings: count,
@@ -80,6 +95,8 @@ public extension ReadingActivity {
             longestSitting: longest?.seconds ?? 0,
             longestSittingDay: longest?.day,
             pagesPerMinute: seconds > 0 && pages > 0 ? Double(pages) / (seconds / 60) : nil)
+        patterns.hours = order.map { byHour[$0] }
+        return patterns
     }
 }
 

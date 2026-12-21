@@ -20,22 +20,27 @@ public struct DownloadPreferences: Codable, Hashable, Sendable {
     public var autoDownloadNew: Bool?
     /// Per-series On/Off, keyed by `SeriesRef.storageKey`.
     public var autoDownloadNewOverrides: [String: Bool]
+    /// The "Download new chapters of your favorites automatically?" sheet
+    /// was shown (first favorite while Auto-Download was off). Nil: not yet.
+    public var autoDownloadOffered: Bool?
 
     public init(removeAfterReading: RemoveAfterReading? = nil,
                 removeAfterReadingOverrides: [String: RemoveAfterReading] = [:],
                 keepNextUnread: Int? = nil, keepNextUnreadOverrides: [String: Int] = [:],
-                autoDownloadNew: Bool? = nil, autoDownloadNewOverrides: [String: Bool] = [:]) {
+                autoDownloadNew: Bool? = nil, autoDownloadNewOverrides: [String: Bool] = [:],
+                autoDownloadOffered: Bool? = nil) {
         self.removeAfterReading = removeAfterReading
         self.removeAfterReadingOverrides = removeAfterReadingOverrides
         self.keepNextUnread = keepNextUnread
         self.keepNextUnreadOverrides = keepNextUnreadOverrides
         self.autoDownloadNew = autoDownloadNew
         self.autoDownloadNewOverrides = autoDownloadNewOverrides
+        self.autoDownloadOffered = autoDownloadOffered
     }
 
     enum CodingKeys: String, CodingKey {
         case removeAfterReading, removeAfterReadingOverrides, keepNextUnread, keepNextUnreadOverrides
-        case autoDownloadNew, autoDownloadNewOverrides
+        case autoDownloadNew, autoDownloadNewOverrides, autoDownloadOffered
     }
 
     /// Tolerant (docs/UPGRADE_SAFETY.md): a value from a newer build reads
@@ -51,6 +56,7 @@ public struct DownloadPreferences: Codable, Hashable, Sendable {
             .mapValues(KeepNextUnread.nearest)
         autoDownloadNew = c.tolerant(.autoDownloadNew)
         autoDownloadNewOverrides = c.tolerantDictionary(.autoDownloadNewOverrides)
+        autoDownloadOffered = c.tolerant(.autoDownloadOffered)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -65,11 +71,13 @@ public struct DownloadPreferences: Codable, Hashable, Sendable {
         if !autoDownloadNewOverrides.isEmpty {
             try c.encode(autoDownloadNewOverrides, forKey: .autoDownloadNewOverrides)
         }
+        try c.encodeIfPresent(autoDownloadOffered, forKey: .autoDownloadOffered)
     }
 
     public var isEmpty: Bool {
         removeAfterReading == nil && removeAfterReadingOverrides.isEmpty && keepNextUnread == nil
             && keepNextUnreadOverrides.isEmpty && autoDownloadNew == nil && autoDownloadNewOverrides.isEmpty
+            && autoDownloadOffered == nil
     }
 }
 

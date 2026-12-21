@@ -472,18 +472,20 @@ extension View {
     /// on a dimmed screen (John, 2026-12-14, Collection > Stats). Apple TV
     /// has no card color (its rows are focus platters) and keeps that
     /// tint, the one the section tabs' track uses.
-    func cardBackground() -> some View {
-        modifier(CardBackground())
+    /// Tiles in a grid pass `Radius.inner` (DESIGN_GUIDE §5).
+    func cardBackground(radius: CGFloat = Radius.card) -> some View {
+        modifier(CardBackground(radius: radius))
     }
 }
 
 private struct CardBackground: ViewModifier {
+    let radius: CGFloat
     #if os(iOS)
     @Environment(\.isGroupedPage) private var isGroupedPage
     #endif
 
     func body(content: Content) -> some View {
-        content.background(color, in: RoundedRectangle(cornerRadius: Radius.card))
+        content.background(color, in: RoundedRectangle(cornerRadius: radius))
     }
 
     private var color: Color {

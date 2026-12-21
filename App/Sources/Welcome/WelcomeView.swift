@@ -300,7 +300,7 @@ private struct WelcomeEmblem: View {
         ZStack {
             ForEach(0..<3) { i in
                 let step = CGFloat(i - 1)
-                RoundedRectangle(cornerRadius: Radius.card)
+                RoundedRectangle(cornerRadius: Radius.inner)
                     .fill(Color.accentColor.opacity(0.35 + 0.3 * Double(i)))
                     .frame(width: width, height: height)
                     .overlay {

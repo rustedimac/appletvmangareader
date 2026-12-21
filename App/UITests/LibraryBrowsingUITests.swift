@@ -39,7 +39,7 @@ final class LibraryBrowsingUITests: XCTestCase {
     private func moveFocus(to element: XCUIElement, maxPresses: Int = 40,
                            file: StaticString = #filePath, line: UInt = #line) -> Bool {
         XCTAssertTrue(element.waitForExistence(timeout: 10), "\(element) doesn't exist", file: file, line: line)
-        var last: CGRect?
+        var last: (id: String, frame: CGRect)?
         var stuck = 0
         for _ in 0..<maxPresses {
             Thread.sleep(forTimeInterval: 0.3)
@@ -49,9 +49,12 @@ final class LibraryBrowsingUITests: XCTestCase {
             let a = current.frame, b = element.frame
             // A row below the visible part of a List can report a stale
             // frame level with the focused row, so sideways presses go
-            // nowhere. When focus hasn't moved, scroll down instead.
-            stuck = a == last ? stuck + 1 : 0
-            last = a
+            // nowhere. When focus hasn't moved, scroll down instead. Same
+            // poster, not just the same frame: an Apple TV grid centres
+            // each row Up or Down reaches, so a new poster can sit where
+            // the last one was (`GridFocusFollow`).
+            stuck = last?.id == current.identifier && last?.frame == a ? stuck + 1 : 0
+            last = (current.identifier, a)
             // A List row that isn't on screen yet reports an empty frame;
             // keep scrolling down to it.
             if b.width == 0 || b.height == 0 { remote.press(.down) }

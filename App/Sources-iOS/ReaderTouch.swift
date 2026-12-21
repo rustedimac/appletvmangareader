@@ -746,7 +746,8 @@ private struct PageThumbnail: View {
                 .font(AppFont.numbers(.caption, weight: .semibold))
         }
         .padding(Space.xs)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Radius.card))
+        // Concentric with the thumbnail inside (DESIGN_GUIDE §5).
+        .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small + Space.xs, style: .continuous))
         .accessibilityIdentifier("reader.chrome.thumbnail")
         .task(id: index) {
             image = nil

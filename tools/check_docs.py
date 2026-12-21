@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Keep the docs from drifting (docs/README.md, "Docs index").
+
+Fails when a docs/*.md page has no row in docs/README.md, when a relative
+.md link in the docs, README.md or CLAUDE.md points at a file that isn't
+there, or when a doc still uses wording for a rule that was reversed
+(STALE below: add a line when a rule changes).
+"""
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+DOCS = ROOT / "docs"
+INDEX = DOCS / "README.md"
+
+# Old wording -> the rule now. Matched case-insensitively.
+STALE = {
+    "4 at once": "the Mac queue runs as many as ~/Developer/Agentic/_ci/slots says (3)",
+    "features check": "the Features check moved to rustedimac/ato-reader-marketing (PR #357)",
+    "features.csv": "the feature list lives in rustedimac/ato-reader-marketing (PR #357)",
+    "a goes forward like enter": "a controller's A is the click on iPhone and iPad too, as on Apple TV (CONTROLS.md)",
+}
+LINK = re.compile(r"\]\(([^)#\s]+\.md)(?:#[^)]*)?\)")
+
+
+def main() -> int:
+    errors = []
+    index = INDEX.read_text(encoding="utf-8")
+    pages = sorted(DOCS.glob("*.md"))
+    for page in pages:
+        if page != INDEX and f"]({page.name})" not in index:
+            errors.append(f"docs/{page.name} has no row in docs/README.md")
+
+    for path in pages + [ROOT / "README.md", ROOT / "CLAUDE.md"]:
+        text = path.read_text(encoding="utf-8")
+        rel = path.relative_to(ROOT)
+        for lineno, line in enumerate(text.splitlines(), 1):
+            for target in LINK.findall(line):
+                if "://" not in target and not (path.parent / target).exists():
+                    errors.append(f"{rel}:{lineno}: link to missing {target}")
+            low = line.lower()
+            for old, now in STALE.items():
+                if old in low:
+                    errors.append(f"{rel}:{lineno}: '{old}' is stale: {now}")
+
+    for e in errors:
+        print(e)
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

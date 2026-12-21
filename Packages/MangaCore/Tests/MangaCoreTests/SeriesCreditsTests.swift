@@ -14,10 +14,10 @@ final class SeriesCreditsTests: XCTestCase {
         XCTAssertEqual(detail(authors: ["A", "a", " "]).credits, [SeriesCredit(role: nil, names: ["A"])])
         XCTAssertEqual(detail(authors: []).credits, [])
         XCTAssertEqual(detail(authors: ["A", "B"], writers: ["A"], artists: ["B"]).credits,
-                       [SeriesCredit(role: "Writer", names: ["A"]), SeriesCredit(role: "Artist", names: ["B"])])
+                       [SeriesCredit(role: .writer, names: ["A"]), SeriesCredit(role: .artist, names: ["B"])])
         XCTAssertEqual(detail(authors: ["A"], writers: ["A"], artists: ["a"]).credits,
-                       [SeriesCredit(role: "Writer & Artist", names: ["A"])])
+                       [SeriesCredit(role: nil, names: ["A"])])
         XCTAssertEqual(detail(authors: ["B"], writers: [], artists: ["B"]).credits,
-                       [SeriesCredit(role: "Artist", names: ["B"])])
+                       [SeriesCredit(role: .artist, names: ["B"])])
     }
 }

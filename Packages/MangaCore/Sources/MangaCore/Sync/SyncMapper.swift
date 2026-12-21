@@ -435,6 +435,26 @@ public enum SyncMapper {
                        d.readingLists = lists.isEmpty ? nil : lists
                    }
                }),
+        domain(.readingListMoveOnAfter, order: 21, Int.self,
+               values: { state in state.profileData.compactMapValues { $0.readingLists?.moveOnAfter } },
+               apply: { state, id, value, _ in
+                   guard let profile = UUID(uuidString: id) else { return }
+                   data(&state, profile) { d in
+                       var lists = d.readingLists ?? ReadingLists()
+                       lists.moveOnAfter = value.map(ListMoveOn.clamped)
+                       d.readingLists = lists.isEmpty ? nil : lists
+                   }
+               }),
+        domain(.readingListOffersFavorites, order: 22, Bool.self,
+               values: { state in state.profileData.compactMapValues { $0.readingLists?.offersFavorites } },
+               apply: { state, id, value, _ in
+                   guard let profile = UUID(uuidString: id) else { return }
+                   data(&state, profile) { d in
+                       var lists = d.readingLists ?? ReadingLists()
+                       lists.offersFavorites = value
+                       d.readingLists = lists.isEmpty ? nil : lists
+                   }
+               }),
     ]
 
     static let byKind: [SyncKind: Domain] = Dictionary(uniqueKeysWithValues: domains.map { ($0.kind, $0) })
@@ -507,6 +527,8 @@ struct SyncedReadingList: Codable, Equatable {
     var rules: SmartListRules?
     /// Start Reading passes over finished series (nil: the default).
     var skipsFinished: Bool?
+    /// When reading moves on to the next series (nil: the default).
+    var moveOnAfter: Int?
 
     init(_ list: ReadingList, series: [String: SeriesSummary]) {
         name = list.name
@@ -521,6 +543,7 @@ struct SyncedReadingList: Codable, Equatable {
         modifiedAt = list.modifiedAt
         rules = list.rules
         skipsFinished = list.skipsFinished
+        moveOnAfter = list.moveOnAfter
     }
 
     func list(id: UUID) -> ReadingList {
@@ -529,7 +552,7 @@ struct SyncedReadingList: Codable, Equatable {
         return ReadingList(id: id, name: ReadingList.cleanName(name) ?? ReadingList.untitledName,
                            items: unique.map { ReadingListItem(ref: $0.series.ref, addedAt: $0.addedAt) },
                            sort: sort, order: order, createdAt: createdAt, modifiedAt: modifiedAt, rules: rules,
-                           skipsFinished: skipsFinished)
+                           skipsFinished: skipsFinished, moveOnAfter: moveOnAfter)
     }
 }
 

@@ -176,7 +176,7 @@ private struct BookSliderLabel: View {
         .frame(height: Self.height)
         // The height is fixed; the largest text sizes would clip.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Radius.card))
+        .infoPlate(in: RoundedRectangle(cornerRadius: Radius.group, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("book.bar.sliderLabel")
     }

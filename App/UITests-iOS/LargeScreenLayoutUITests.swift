@@ -165,8 +165,9 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertEqual(tags.count, shown)
     }
 
-    /// The location line under the title is a link to that server's
-    /// library page, opened on the series' library (John, 2026-12-05).
+    /// The location line under the title shows only the server until
+    /// tapped (John, 2026-12-21), then is a link to that server's library
+    /// page, opened on the series' library (John, 2026-12-05).
     func testSeriesLocationOpensItsLibrary() {
         launch(["-demoServers"])
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
@@ -175,6 +176,9 @@ final class LargeScreenLayoutUITests: XCTestCase {
         let location = app.buttons["series.location"]
         XCTAssertTrue(location.waitForExistence(slow: 10), "The location isn't a button:\n\(app.debugDescription)")
         XCTAssertTrue(location.label.hasPrefix("Demo "), location.label)
+        XCTAssertFalse(location.label.contains("·"), "Starts with only the server: \(location.label)")
+        location.tap()
+        XCTAssertTrue(location.label.contains("·"), "Tap didn't show the library: \(location.label)")
         location.tap()
         let library = app.buttons["category.all"]
         XCTAssertTrue(library.waitForExistence(slow: 10), "The location didn't open the library:\n\(app.debugDescription)")
@@ -820,6 +824,10 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertLessThan(ranges.frame.maxY, weekdays.frame.minY, "Days of the Week should be under the range tabs")
         XCTAssertTrue(any["stats.dayParts"].exists, "No Time of Day")
         XCTAssertTrue(any["stats.pattern.morning"].exists, "No Morning bar")
+        let hours = any["stats.weekdayHours"]
+        XCTAssertTrue(hours.exists, "No Weekday by Hour")
+        XCTAssertEqual(hours.frame.minX, ranges.frame.minX, accuracy: 1, "Weekday by Hour off the leading line")
+        XCTAssertLessThan(any["stats.dayParts"].frame.maxY, hours.frame.minY, "Weekday by Hour should be under the lists")
         // Up until the lists are in the upper half, for the screenshots.
         for _ in 0..<8 where weekdays.frame.minY > app.frame.height / 2 { app.swipeUp() }
         keep("stats-patterns-portrait")
@@ -828,6 +836,10 @@ final class LargeScreenLayoutUITests: XCTestCase {
         for _ in 0..<8 where weekdays.frame.minY > app.frame.height / 2 { app.swipeUp() }
         keep("stats-patterns-landscape")
         XCUIDevice.shared.orientation = .portrait
+        sleep(2)
+        // Weekday by Hour whole on screen, for its hour labels.
+        for _ in 0..<8 where hours.frame.maxY > app.frame.height * 0.75 { app.swipeUp() }
+        keep("stats-weekday-hours")
     }
 
     /// What You Read (FAV-14, FAV-26), behind More Stats: Authors under
@@ -841,6 +853,12 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(authors.waitForExistence(slow: 8), "No Authors on What You Read:\n\(app.debugDescription)")
         XCTAssertEqual(authors.frame.minX, genres.frame.minX, accuracy: 1, "Authors off Genres' leading line")
         XCTAssertLessThan(genres.frame.maxY, authors.frame.minY, "Authors should be under Genres")
+        // This Week vs Last Week (today's reading is always this week's).
+        let compare = any["stats.weekCompare"], ranges = any["stats.ranges"]
+        XCTAssertTrue(compare.exists, "No This Week vs Last Week")
+        XCTAssertEqual(compare.frame.minX, ranges.frame.minX, accuracy: 1, "This Week vs Last Week off the leading line")
+        XCTAssertLessThan(compare.frame.maxY, ranges.frame.minY, "This Week vs Last Week should sit above the range tabs")
+        keep("stats-week-compare")
         // Up until the list is in the upper half, for the screenshots.
         for _ in 0..<8 where authors.frame.minY > app.frame.height / 2 { app.swipeUp() }
         keep("stats-what-you-read-portrait")

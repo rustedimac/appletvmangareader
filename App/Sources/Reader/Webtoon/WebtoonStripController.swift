@@ -447,10 +447,17 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
                 let index = strip.index(of: before) ?? 0
                 let previousChapter = index > 0 ? strip.segments[index - 1].chapter : nil
                 let nextChapter = strip.segment(before)?.chapter
+                // Where the list moves on after the chapter above (after
+                // its number of chapters): offer the next series here;
+                // scrolling on keeps reading this one.
+                let finishedIndex = previousChapter.flatMap { p in session.chapters.firstIndex { $0.id == p.id } }
                 view.configure(finished: previousChapter?.title, next: nextChapter?.title ?? "",
                                releaseNote: previousChapter.flatMap {
                                    ReleaseHandoff.note(from: $0, to: nextChapter, picked: session.releaseGroup)
-                               })
+                               },
+                               nextSeries: finishedIndex.flatMap { session.upNextSeries(after: $0) }?.title) { [weak self] in
+                    self?.session.openUpNext(after: finishedIndex)
+                }
                 view.frame = CGRect(x: 0, y: points(item.y), width: viewport.width, height: points(item.height))
             case .end:
                 wantsEnd = true

@@ -153,6 +153,34 @@ public final class DownloadStore: @unchecked Sendable {
         return (try? Data(contentsOf: url)).flatMap { try? JSONDecoder.downloads.decode(SeriesDetail.self, from: $0) }
     }
 
+    // MARK: Favorites and lists
+
+    /// Series pages kept for Favorites and lists, so they open offline with
+    /// no chapter downloaded (John 2026-12-21):
+    /// `SeriesPages/<serverID>/<hash seriesID>.json`, beside `Downloads`
+    /// (whose orphan sweep would remove them).
+    func pageFile(_ ref: SeriesRef) -> URL {
+        directory.deletingLastPathComponent().appendingPathComponent("SeriesPages", isDirectory: true)
+            .appendingPathComponent(ref.serverID.uuidString, isDirectory: true)
+            .appendingPathComponent(MD5.hex(ref.seriesID) + ".json")
+    }
+
+    public func savePage(_ detail: SeriesDetail) {
+        let url = pageFile(detail.summary.ref)
+        try? fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        Self.excludeFromBackup(url.deletingLastPathComponent().deletingLastPathComponent())
+        if let data = try? JSONEncoder.downloads.encode(detail) { try? data.write(to: url, options: .atomic) }
+    }
+
+    /// A server was removed: its saved pages go too.
+    public func removePages(server: UUID) {
+        try? fm.removeItem(at: pageFile(SeriesRef(serverID: server, seriesID: "")).deletingLastPathComponent())
+    }
+
+    public func page(_ ref: SeriesRef) -> SeriesDetail? {
+        (try? Data(contentsOf: pageFile(ref))).flatMap { try? JSONDecoder.downloads.decode(SeriesDetail.self, from: $0) }
+    }
+
     // MARK: Pages
 
     /// File name for a page: its 1-based number and the image type the

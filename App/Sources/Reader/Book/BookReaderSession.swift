@@ -513,7 +513,7 @@ final class BookReaderSession {
         case .jumpChapter(let forward): Task { await goToChapter(forward: forward) }
         case .turnPage(let side): Task { await turn(toward: side) }
         case .toggleBookmark: toggleBookmark()
-        case .togglePlay, .toggleHUD: break
+        case .togglePlay, .toggleHUD, .click, .zoomIn: break
         }
     }
 

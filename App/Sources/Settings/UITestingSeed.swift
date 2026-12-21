@@ -20,6 +20,10 @@ import MangaCore
 /// - `-uiTestingSeed onlyMe`: "Test Kavita" for "Me" only, and "Test Suwayomi"
 ///   for all users, turned off for "Me".
 /// - `-uiTestingTab settings`: start on the Settings tab.
+/// - `-uiTestingAutoDownloadOffer`: favoriting asks to auto-download new
+///   chapters, as outside tests (`AutoDownloadOfferSheet`).
+/// - `-uiTestingListFavoriteOffer`: adding a series that isn't a favorite
+///   to a list asks "Also Add to Favorites?", as outside tests.
 /// - `-uiTestingNavigationResetDelay 2`: tabs return to their top screen
 ///   after 2 s out of sight instead of 10 (`NavigationReset`).
 /// - `-homePerServer`: Home rows per server instead of merged (the default).
