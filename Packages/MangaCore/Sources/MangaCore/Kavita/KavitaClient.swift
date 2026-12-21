@@ -221,9 +221,21 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
         let genres = (group.genres ?? []).filter { SearchMatch.genreMatches($0.label, query: trimmed) }.map(\.id)
         let tags = (group.tags ?? []).filter { SearchMatch.genreMatches($0.label, query: trimmed) }.map(\.id)
         let F = KavitaFilterV2.Field.self
-        async let byPeople = seriesMatching(people.isEmpty ? [] : [(F.writers, people), (F.penciller, people)])
+        // Writers and pencillers apart, so `writer:` and `artist:` can
+        // tell them apart (the matched names stand in for the full lists).
+        async let byWriters = seriesMatching(people.isEmpty ? [] : [(F.writers, people)])
+        async let byArtists = seriesMatching(people.isEmpty ? [] : [(F.penciller, people)])
         async let byGenre = seriesMatching([(F.genres, genres), (KavitaFilterV2.Field.tags, tags)].filter { !$0.1.isEmpty })
-        return SearchMatch.merge(titles, try await byPeople, try await byGenre).scoped(to: categoryScope)
+        let writers = try await byWriters, artists = try await byArtists
+        let names = (group.persons ?? []).map(\.label)
+        let wrote = Set(writers.map(\.ref)), drew = Set(artists.map(\.ref))
+        return SearchMatch.merge(titles, writers, artists, try await byGenre).map { series in
+            guard wrote.contains(series.ref) || drew.contains(series.ref) else { return series }
+            var s = series
+            s.writers = wrote.contains(s.ref) ? names : []
+            s.artists = drew.contains(s.ref) ? names : []
+            return s
+        }.scoped(to: categoryScope)
     }
 
     /// Up to `searchPageSize` series matching any of the statements (field

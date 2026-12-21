@@ -170,7 +170,8 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
         let books = try await booksTask.content
         let library = await libraryTask
         let ref = ref(series.id)
-        let authors = Self.uniqueAuthors(series.booksMetadata?.authors ?? books.flatMap { $0.metadata?.authors ?? [] })
+        let people = series.booksMetadata?.authors ?? books.flatMap { $0.metadata?.authors ?? [] }
+        let authors = Self.uniqueAuthors(people)
         let synopsis = [series.metadata?.summary, series.booksMetadata?.summary]
             .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
             .first { !$0.isEmpty }
@@ -193,6 +194,7 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
         detail.language = series.metadata?.language
         detail.ageRating = Self.ageRating(years: series.metadata?.ageRating)
         detail.webLinks = (series.metadata?.links ?? []).compactMap { $0.url.flatMap(URL.init(string:)) }
+        (detail.writers, detail.artists) = Self.roles(people)
         return detail
     }
 
@@ -260,6 +262,7 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
                               chapterCount: dto.booksCount, countUnit: .book)
         // Series listings carry the books' authors.
         s.authors = dto.booksMetadata.map { Self.uniqueAuthors($0.authors ?? []) }
+        (s.writers, s.artists) = Self.roles(dto.booksMetadata?.authors ?? [])
         s.serverAddedAt = dto.created
         s.serverReadingStyle = ServerReadingStyle.komga(dto.metadata?.readingDirection)
         return s
@@ -332,6 +335,14 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
         let ordered = authors.filter { $0.role?.lowercased() == "writer" } + authors.filter { $0.role?.lowercased() != "writer" }
         var seen = Set<String>()
         return ordered.map(\.name).filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
+    }
+
+    /// Writers and artists (pencillers) apart, or nils when no artist is
+    /// named (`SeriesDetail.credits`).
+    static func roles(_ people: [KomgaAuthorDTO]) -> ([String]?, [String]?) {
+        let artists = uniqueAuthors(people.filter { ["penciller", "artist"].contains($0.role?.lowercased()) })
+        guard !artists.isEmpty else { return (nil, nil) }
+        return (uniqueAuthors(people.filter { $0.role?.lowercased() == "writer" }), artists)
     }
 
     /// Komga lower-cases genres; show "sci-fi" as "Sci-Fi".

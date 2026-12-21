@@ -93,6 +93,8 @@ private struct SeriesDetailContent: View {
     /// Where in the meta line the last tap landed, so the author choices
     /// point at the name that was tapped, not the middle of the page.
     @State private var metaTap: CGPoint?
+    /// The server line shows the library and source too (iPhone and iPad).
+    @State private var showsPlacement = false
     /// Where the title was tapped (its x places the choices).
     @State private var titleTap: CGPoint?
     #endif
@@ -616,7 +618,7 @@ private struct SeriesDetailContent: View {
             // Text has no frame of its own, so the choices hang off a
             // point-sized anchor where the finger landed (the start of
             // the line when VoiceOver opens the link).
-            Text(line)
+            line
                 .foregroundStyle(metaStyle)
                 .fixedSize(horizontal: false, vertical: true)
                 .environment(\.openURL, OpenURLAction(handler: handleLookup))
@@ -648,11 +650,21 @@ private struct SeriesDetailContent: View {
             // instead of cutting off (John, 2026-11-29).
             // A link to that server's library page, opened on the library
             // the series is in (John, 2026-12-05). Back returns here.
+            #if os(iOS)
+            // Just the server, small, until tapped: the whole line on
+            // every series took too much room (John, 2026-12-21).
+            let collapsed = !showsPlacement && location != server.name
+            #else
+            let collapsed = false
+            #endif
             Button {
+                #if os(iOS)
+                if collapsed { withAnimation(.smooth(duration: 0.3)) { showsPlacement = true }; return }
+                #endif
                 let route = ServerLibraryRoute(serverID: server.id, category: placement?.categories.first)
                 if let openServerLibrary { openServerLibrary(route) } else { libraryPage = route }
             } label: {
-                Label(MetaLine.wrapping(location), panelImage: server.kind.symbolName)
+                Label(MetaLine.wrapping(collapsed ? server.name : location), panelImage: server.kind.symbolName)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -660,12 +672,13 @@ private struct SeriesDetailContent: View {
             // In the tint, like the author links on the line above.
             .buttonStyle(.plain)
             .foregroundStyle(.tint)
+            .font(AppFont.ui(.footnote))
             #else
             .buttonStyle(LookupTextStyle(color: metaStyle))
             .focused($focus, equals: .location)
             #endif
-            .accessibilityLabel(location)
-            .accessibilityHint("Opens this library")
+            .accessibilityLabel(collapsed ? server.name : location)
+            .accessibilityHint(collapsed ? "Shows the library and source" : "Opens this library")
             .accessibilityIdentifier("series.location")
         }
     }
@@ -710,15 +723,25 @@ private struct SeriesDetailContent: View {
     }
 
     #if os(iOS)
-    /// "Writer A · Artist B" (or the authors with no role), then
-    /// `metaDetails`, with each name a link to search for them. A role
+    /// Pencil "Writer A" · paintbrush "Artist B" (no icons when one
+    /// person did both or the server doesn't say), then `metaDetails`,
+    /// with each name a link to search for them. Icons, not words:
+    /// "Writer & Artist" took too much room (John, 2026-12-21). An icon
     /// stays on the line of its first name.
-    private var metaText: AttributedString? {
+    private var metaText: Text? {
         guard let detail else { return nil }
         var out = AttributedString()
+        var line = Text("")
+        var started = false
+        func flush() { line = Text("\(line)\(out)"); out = AttributedString() }
         for credit in detail.credits {
-            if !out.characters.isEmpty { out += AttributedString(MetaLine.separator) }
-            if let role = credit.role { out += AttributedString(MetaLine.whole(role) + MetaLine.noBreakSpace) }
+            if started { out += AttributedString(MetaLine.separator) }
+            started = true
+            if let role = credit.role {
+                flush()
+                line = Text("\(line)\(Text(Image(systemName: role.symbol)).accessibilityLabel(Text(role.title)))") // system-symbol: no Panel paintbrush; the pair stays one style
+                out += AttributedString(MetaLine.noBreakSpace)
+            }
             for (index, name) in credit.names.enumerated() {
                 if index > 0 { out += AttributedString(", ") }
                 var run = AttributedString(name)
@@ -727,10 +750,13 @@ private struct SeriesDetailContent: View {
             }
         }
         for part in metaDetails(detail) {
-            if !out.characters.isEmpty { out += AttributedString(MetaLine.separator) }
+            if started { out += AttributedString(MetaLine.separator) }
+            started = true
             out += AttributedString(part)
         }
-        return out.characters.isEmpty ? nil : out
+        guard started else { return nil }
+        flush()
+        return line
     }
 
     private static let lookupScheme = "atoreader-lookup"
@@ -810,8 +836,14 @@ private struct SeriesDetailContent: View {
             FlowLayout(spacing: 0, lineSpacing: 0) {
                 ForEach(Array(credits.enumerated()), id: \.offset) { group, credit in
                     if group > 0 { metaDot.padding(.leading, Space.xxs) }
-                    // "Writer", "Artist": plain text before the names.
-                    if let role = credit.role { metaText(role).padding(.trailing, Space.xs) }
+                    // Pencil, paintbrush: icons before the names.
+                    if let role = credit.role {
+                        Image(systemName: role.symbol) // system-symbol: no Panel paintbrush; the pair stays one style
+                            .foregroundStyle(metaStyle)
+                            .frame(minHeight: Size.minTarget)
+                            .padding(.trailing, Space.xs)
+                            .accessibilityHidden(true) // each name's button says its role
+                    }
                     ForEach(Array(credit.names.enumerated()), id: \.offset) { index, name in
                         // The comma rides inside the name's button, so the
                         // platter never covers it half-way.
@@ -820,7 +852,7 @@ private struct SeriesDetailContent: View {
                         }
                         .buttonStyle(LookupTextStyle(color: .accentColor, inline: true))
                         .focused($focus, equals: .author("\(group) \(name)"))
-                        .accessibilityLabel(credit.role.map { "\($0) \(name)" } ?? name)
+                        .accessibilityLabel(credit.role.map { "\($0.title) \(name)" } ?? name)
                         .accessibilityHint("Shows this author's series")
                         .accessibilityIdentifier("series.author.\(name)")
                     }

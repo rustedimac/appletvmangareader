@@ -165,8 +165,9 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertEqual(tags.count, shown)
     }
 
-    /// The location line under the title is a link to that server's
-    /// library page, opened on the series' library (John, 2026-12-05).
+    /// The location line under the title shows only the server until
+    /// tapped (John, 2026-12-21), then is a link to that server's library
+    /// page, opened on the series' library (John, 2026-12-05).
     func testSeriesLocationOpensItsLibrary() {
         launch(["-demoServers"])
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
@@ -175,6 +176,9 @@ final class LargeScreenLayoutUITests: XCTestCase {
         let location = app.buttons["series.location"]
         XCTAssertTrue(location.waitForExistence(slow: 10), "The location isn't a button:\n\(app.debugDescription)")
         XCTAssertTrue(location.label.hasPrefix("Demo "), location.label)
+        XCTAssertFalse(location.label.contains("·"), "Starts with only the server: \(location.label)")
+        location.tap()
+        XCTAssertTrue(location.label.contains("·"), "Tap didn't show the library: \(location.label)")
         location.tap()
         let library = app.buttons["category.all"]
         XCTAssertTrue(library.waitForExistence(slow: 10), "The location didn't open the library:\n\(app.debugDescription)")

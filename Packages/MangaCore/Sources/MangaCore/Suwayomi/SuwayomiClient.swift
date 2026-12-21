@@ -483,6 +483,10 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
                               coverURL: resolve(m.thumbnailUrl), unreadCount: m.unreadCount,
                               categoryIDs: Self.categoryIDs(m.categories))
         s.authors = m.authors
+        if let artist = m.artist?.trimmingCharacters(in: .whitespacesAndNewlines), !artist.isEmpty {
+            s.writers = [m.author].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+            s.artists = [artist]
+        }
         return s
     }
 

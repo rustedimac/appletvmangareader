@@ -86,11 +86,13 @@ final class KavitaSearchTests: XCTestCase {
         mock.on("POST", "api/Series/v2", body: #"[{"id":7,"name":"Paper Moons","libraryId":1},{"id":8,"name":"Quiet Tides","libraryId":1}]"#)
         let found = try await client().search("오오하나 소라")
         XCTAssertEqual(found.map(\.title), ["Paper Moons", "Quiet Tides"])
-        let body = jsonBody(mock.lastRequest(containing: "api/Series/v2"))
-        let statements = try XCTUnwrap(body["statements"] as? [[String: Any]])
-        XCTAssertEqual(statements.compactMap { $0["field"] as? Int }.sorted(), [16, 17], "penciller or writer")
+        // Writers and pencillers asked apart, so search can tell the roles apart.
+        let statements = mock.requests.filter { $0.url?.path.hasSuffix("api/Series/v2") == true }
+            .flatMap { (jsonBody($0)["statements"] as? [[String: Any]]) ?? [] }
+        XCTAssertEqual(statements.compactMap { $0["field"] as? Int }.sorted(), [16, 17], "penciller and writer")
         XCTAssertEqual(statements.compactMap { $0["value"] as? String }, ["41", "41"])
-        XCTAssertEqual(body["combination"] as? Int, 0, "any of them")
+        XCTAssertEqual(found.first?.writers, ["오오하나 소라"])
+        XCTAssertEqual(found.first?.artists, ["오오하나 소라"])
         let query = try XCTUnwrap(mock.lastRequest(containing: "api/Search/search")?.url?.absoluteString)
         XCTAssertTrue(query.contains("queryString=%EC%98%A4"), "the name goes to Kavita as typed: \(query)")
     }
@@ -128,10 +130,12 @@ final class KavitaSearchTests: XCTestCase {
 }
 
 private extension MockTransport {
-    /// FilterV2 answers: people statements (field 17) get `people`, genre
+    /// FilterV2 answers: writer statements (field 17) get `people`, artist
+    /// ones (16) none, genre
     /// and tag statements (18, 6) get `genres`.
     func routesPeopleAndGenres(people: String, genres: String) {
         onBody("POST", "api/Series/v2", bodyContains: "\"field\":17", body: people)
+        onBody("POST", "api/Series/v2", bodyContains: "\"field\":16", body: "[]")
         onBody("POST", "api/Series/v2", bodyContains: "\"field\":18", body: genres)
     }
 }
@@ -159,6 +163,8 @@ final class SuwayomiSearchTests: XCTestCase {
         mock.onGraphQL("{genre: {includesInsensitive", body: #"{"data":{"mangas":{"nodes":[]}}}"#)
         let found = try await client().search("오오하나 소라")
         XCTAssertEqual(found.map(\.title), ["Paper Moons", "Quiet Tides"], "author and artist, by title")
+        XCTAssertEqual(found.first?.artists, ["오오하나 소라"], "roles kept for artist:")
+        XCTAssertNil(found.last?.artists, "no artist named: roles unknown")
         let author = (jsonBody(mock.lastRequest(containing: "{author: {includesInsensitive"))["query"] as? String) ?? ""
         XCTAssertTrue(author.contains("{or: [{author: {includesInsensitive: $q}}, {artist: {includesInsensitive: $q}}]}"), author)
         XCTAssertTrue(author.contains("author artist genre"), author)

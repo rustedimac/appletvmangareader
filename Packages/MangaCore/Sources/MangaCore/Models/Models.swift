@@ -263,6 +263,12 @@ public struct SeriesSummary: Codable, Hashable, Identifiable, Sendable {
     /// the server knows the series has none. Shown under the poster title
     /// and used by the Author sort (`AuthorOrder`).
     public var authors: [String]? = nil
+    /// The writers and artists apart, when the listing names an artist
+    /// (Suwayomi, Komga, the demo server), for Search's `writer:` and
+    /// `artist:` and its role labels. Nil when the listing doesn't say.
+    /// Never saved (not in `CodingKeys`).
+    public var writers: [String]? = nil
+    public var artists: [String]? = nil
     /// When the series was added to its server, when the listing says
     /// (Kavita `created`, Suwayomi `inLibraryAt`, Komga `created`, Calibre's
     /// first book). The Newly Added sort of Favorites and Lists.
