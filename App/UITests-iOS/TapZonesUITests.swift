@@ -157,13 +157,14 @@ final class TapZonesUITests: XCTestCase {
     /// half-height options sheet shows only the first rows).
     private func tapChoice(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
         let target = element(id)
-        let panel = element("reader.options.panel").firstMatch
-        let area = panel.exists ? panel : window
-        // Up first (choices below), then down (cards scrolled away above).
-        for step in 0..<8 where !(target.exists && target.isHittable) {
-            let (from, to): (CGFloat, CGFloat) = step < 4 ? (0.92, 0.78) : (0.78, 0.92)
-            area.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
-                .press(forDuration: 0.05, thenDragTo: area.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
+        let controls = app.scrollViews["tapZones.controls"].firstMatch
+        // Drag the controls only, toward the target: never down past the
+        // top, which would pull the reader's sheet closed.
+        for _ in 0..<6 where !(target.exists && target.isHittable) {
+            let down = target.exists && target.frame.minY < controls.frame.minY
+            let (from, to): (CGFloat, CGFloat) = down ? (0.3, 0.7) : (0.7, 0.3)
+            controls.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+                .press(forDuration: 0.05, thenDragTo: controls.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
         }
         XCTAssertTrue(target.isHittable, "\(id) isn't on screen:\n\(app.debugDescription)", file: file, line: line)
         target.tap()
