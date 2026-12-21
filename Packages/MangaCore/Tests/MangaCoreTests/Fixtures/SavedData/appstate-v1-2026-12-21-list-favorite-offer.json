@@ -545,6 +545,7 @@
           "key": "title"
         },
         "skipsFinished": false,
+        "moveOnAfter": 5,
         "offersFavorites": false,
         "lists": [
           {
@@ -581,7 +582,8 @@
               "key": "random",
               "seed": 8675309
             },
-            "skipsFinished": true
+            "skipsFinished": true,
+            "moveOnAfter": 2
           },
           {
             "createdAt": 786200400,

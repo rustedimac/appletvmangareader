@@ -584,6 +584,7 @@ final class AppModel {
         // A new favorite records its chapters now (when it auto-downloads),
         // so the next ones download; an old one forgets them.
         if favorite {
+            saveSeriesPage(series.ref)
             offerAutoDownloadIfDue()
             Task { await checkFavoritesForNewChapters() }
         } else {

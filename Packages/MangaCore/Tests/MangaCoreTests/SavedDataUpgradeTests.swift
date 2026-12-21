@@ -305,8 +305,12 @@ enum SavedFormats {
         // Adds `autoDownloadOffered` to download settings (the first-favorite
         // Auto-Download offer). Built on the four-koma-merged fixture.
         "appstate-v1-2026-12-21-auto-download-offer",
+        // Adds `moveOnAfter` to reading lists and the profile's lists
+        // default (move on to the next series after a number of chapters).
+        // Built on the auto-download-offer fixture.
+        "appstate-v1-2026-12-21-list-move-on",
         // Adds `offersFavorites` to lists (Don't Ask Again on "Also Add to
-        // Favorites?"). Built on the auto-download-offer fixture.
+        // Favorites?"). Built on the list-move-on fixture.
         "appstate-v1-2026-12-21-list-favorite-offer",
     ]
     static var newestAppState: String { appStateFixtures.last! }
@@ -865,6 +869,22 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertTrue(state.readingListSkipsFinished(rainy.id, profile: me))
         let other = try XCTUnwrap(lists.first { $0.name != "Rainy Day Rereads" })
         XCTAssertFalse(state.readingListSkipsFinished(other.id, profile: me), "follows the profile's default")
+    }
+
+    /// When a list moves on to its next series (Settings > Lists and a
+    /// list's own) comes back after a restart; older data moves on after
+    /// the last chapter.
+    func testListMoveOnSurvivesARestart() throws {
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-auto-download-offer"))
+        XCTAssertEqual(old.readingListDefaultMoveOnAfter(profile: me), ListMoveOn.afterLastChapter)
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-list-move-on"))
+        XCTAssertEqual(state.readingListDefaultMoveOnAfter(profile: me), 5)
+        let lists = state.readingLists(profile: me)
+        let rainy = try XCTUnwrap(lists.first { $0.name == "Rainy Day Rereads" })
+        XCTAssertEqual(state.readingListMoveOnAfter(rainy.id, profile: me), 2)
+        let other = try XCTUnwrap(lists.first { $0.name != "Rainy Day Rereads" })
+        XCTAssertEqual(state.readingListMoveOnAfter(other.id, profile: me), 5, "follows the profile's default")
     }
 
     /// Don't Ask Again on "Also Add to Favorites?" stays after a restart.

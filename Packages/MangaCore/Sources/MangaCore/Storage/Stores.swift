@@ -185,7 +185,7 @@ public extension SecretStore {
     }
 }
 
-/// A login that couldn't be stored on this Apple TV.
+/// A login that couldn't be stored on this device.
 public struct CredentialSaveError: LocalizedError, Equatable, Sendable {
     /// The Keychain's `OSStatus`, when known.
     public var status: Int32?
@@ -194,7 +194,7 @@ public struct CredentialSaveError: LocalizedError, Equatable, Sendable {
 
     public var errorDescription: String? {
         let code = status.map { " (Keychain error \($0))" } ?? ""
-        return "The login couldn't be saved on this Apple TV\(code). Try again, or restart the app."
+        return "The login couldn't be saved on this \(DeviceName.current)\(code). Try again, or restart the app."
     }
 }
 

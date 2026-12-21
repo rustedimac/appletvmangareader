@@ -549,6 +549,12 @@ struct ListsSettingsSection: View {
             Toggle("Start Reading Skips Finished Series",
                    isOn: Binding(get: { model.listDefaultSkipsFinished }, set: { model.setListDefaultSkipsFinished($0) }))
                 .accessibilityIdentifier("settings.lists.skipsFinished")
+            SettingsPicker("Move to Next Series", selection: Binding(get: { model.listDefaultMoveOnAfter },
+                                                                     set: { model.setListDefaultMoveOnAfter($0) }),
+                           options: [ListMoveOn.afterLastChapter] + ListMoveOn.choices, systemImage: "forward.end") {
+                ListMoveOn.label($0)
+            }
+            .accessibilityIdentifier("settings.lists.moveOnAfter")
         } header: {
             SettingsHeader("Lists")
         } footer: {

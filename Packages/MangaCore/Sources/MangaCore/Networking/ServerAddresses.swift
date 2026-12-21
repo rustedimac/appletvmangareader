@@ -268,13 +268,13 @@ public enum ConnectionErrorText {
     static func text(for code: URLError.Code) -> String? {
         switch code {
         case .cannotFindHost, .dnsLookupFailed:
-            return "That address couldn't be found. Check the spelling, or that the Apple TV is on the same network as the server."
+            return "That address couldn't be found. Check the spelling, or that the \(DeviceName.current) is on the same network as the server."
         case .cannotConnectToHost:
             return "Nothing answered at that address. Check the port number and that the server is running."
         case .timedOut:
-            return "The server took too long to answer. Check that it's running and reachable from the Apple TV."
+            return "The server took too long to answer. Check that it's running and reachable from the \(DeviceName.current)."
         case .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff:
-            return "This Apple TV isn't connected to a network."
+            return "This \(DeviceName.current) isn't connected to a network."
         case .networkConnectionLost:
             return "The connection to the server dropped. Try again."
         case .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasBadDate,

@@ -585,12 +585,14 @@ private struct SeriesDetailContent: View {
             // can't draw), as the Look mockup's series page. title2, not
             // the mockup's 28 pt: beside a 120 pt cover on an iPhone the
             // larger size cut "Ember Chronicles 1" to one line.
-            // Every header line wraps in full, never "…" (John,
-            // 2026-12-20); fixed vertically so a tight proposal can't cut
-            // it either (it cut "1 of 27 read" on some series).
+            // A very long title stops at three lines with "…"; the tap's
+            // choices show it whole (John, 2026-12-21: the other way round
+            // before). Fixed vertically so a tight proposal can't cut it
+            // shorter than that.
             Text(summary.title)
                 .font(AppFont.title(.title2, for: summary.title))
                 .multilineTextAlignment(.leading)
+                .lineLimit(3) // full-text: tap shows the whole title above Search in App
                 .fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(.plain)
@@ -607,8 +609,8 @@ private struct SeriesDetailContent: View {
         }
         .accessibilityHint("Search for this title")
         .accessibilityIdentifier("series.title")
-        // No long-press menu: the title is never cut now, and a menu here
-        // lifted the whole header, so the description couldn't be selected.
+        // No long-press menu: a menu here lifted the whole header, so the
+        // description couldn't be selected. The tap shows the whole title.
         if let line = metaText {
             // The author names are links (`handleLookup`). A link inside
             // Text has no frame of its own, so the choices hang off a
@@ -2130,10 +2132,12 @@ private struct LookupChoices: ViewModifier {
         ) {
             if let item = lookup {
                 VStack(spacing: Space.s) {
-                    Text(Self.header(item.text))
+                    // The whole title or name: the header may cut it.
+                    Text(item.text)
                         .font(AppFont.ui(.body))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.bottom, Space.xs)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("series.lookup.title")
@@ -2158,14 +2162,6 @@ private struct LookupChoices: ViewModifier {
         .buttonBorderShape(.capsule)
         .controlSize(.large)
         .tint(.primary)
-    }
-
-    /// A long title as the header makes the popover too tall to fit under
-    /// the title in iPhone landscape, so iOS turns it sideways over the page.
-    static func header(_ text: String) -> String {
-        let limit = 40
-        guard text.count > limit else { return text }
-        return String(text.prefix(limit - 1)).trimmingCharacters(in: .whitespaces) + "…"
     }
 }
 #endif

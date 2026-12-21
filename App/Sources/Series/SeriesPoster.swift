@@ -825,10 +825,6 @@ struct SeriesGrid: View {
     var showsPlace = false
     /// The library's own layout; nil uses the profile's.
     var display: GridDensity? = nil
-    /// Apple TV: the scroll view the grid is in. When set, an Up or Down
-    /// press scrolls on so the rows beyond the focused one are built
-    /// (`GridFocusFollower`).
-    var scrollProxy: ScrollViewProxy? = nil
     /// Blank posters after the loaded ones, so the grid is as long as the
     /// whole library before every page has come (`PosterSlot`). `onShow`
     /// gets their places too, counted on from the last series.
@@ -842,6 +838,9 @@ struct SeriesGrid: View {
     @AppStorage(GridFocusRecording.defaultsKey) private var recordsFocus = false
     /// The posters the lazy grid has built, for that log.
     @State private var built = GridBuiltItems()
+    /// Focus in a grid whose page doesn't pass `focus`, so every grid
+    /// follows focus (`GridFocusFollower`).
+    @FocusState private var ownFocus: SeriesRef?
     #endif
 
     var body: some View {
@@ -855,6 +854,17 @@ struct SeriesGrid: View {
     }
 
     @ViewBuilder private func grid(_ density: GridDensity) -> some View {
+        #if os(tvOS)
+        // An Up or Down press scrolls on so the rows beyond the focused one
+        // are built (`GridFocusFollower`).
+        ScrollViewReader { proxy in grid(density, focus: focus ?? $ownFocus, proxy: proxy) }
+        #else
+        grid(density, focus: focus, proxy: nil)
+        #endif
+    }
+
+    @ViewBuilder private func grid(_ density: GridDensity, focus: FocusState<SeriesRef?>.Binding?,
+                                   proxy: ScrollViewProxy?) -> some View {
         let fit = PosterGridMetrics.fit(available: available, minimum: density.points(largeCanvas: isLargeCanvas),
                                         spacing: density.spacingPoints)
         LazyVGrid(columns: fit.columns, alignment: .leading, spacing: density.spacingPoints + 8) {
@@ -895,8 +905,8 @@ struct SeriesGrid: View {
             if let focus, recordsFocus || GridFocusRecording.isOn {
                 GridFocusRecorder(focus: focus, series: series, columns: fit.columns.count, built: built)
             }
-            if let focus, let scrollProxy {
-                GridFocusFollower(focus: focus, series: series, columns: fit.columns.count, proxy: scrollProxy)
+            if let focus, let proxy {
+                GridFocusFollower(focus: focus, series: series, columns: fit.columns.count, proxy: proxy)
             }
             // `-frameTimingLog`: when focus reaches which poster, for
             // ScrollFeelUITests (docs/MEASURING.md).
