@@ -50,9 +50,8 @@ public enum BooksLibrary {
 
     /// Shown on the Books screen in Settings.
     public static let about = """
-        Books you open in \(AppName.written) from another app are copied here: EPUB, PDF and comic \
-        archives (CBZ, CBR, CB7). The originals stay where they were. Books stay on this device and \
-        don't show in the Files app.
+        EPUB, PDF and comic files you open in \(AppName.written) from other apps. They're copied to \
+        this device; the originals stay where they were.
         """
 }
 
