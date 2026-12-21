@@ -241,7 +241,7 @@ struct WordListSection: View {
     private var emptyKindMessage: String {
         if showsRecent {
             return LookupRecents.isOn ? "Words you look up while reading show here."
-                : "Keep Recently Looked Up is off (Settings > Default Reader Settings > Japanese Look Up)."
+                : "Keep Recently Looked Up is off (Settings > Default Reader Settings > All Readers > Japanese Look Up)."
         }
         if openPlaylist != nil { return "Nothing here yet. Add words from a row\u{2019}s \u{22EF} menu > Add to Playlist." }
         return kind == .phrase ? "No saved phrases yet." : "No saved words yet."

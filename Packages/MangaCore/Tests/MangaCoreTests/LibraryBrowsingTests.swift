@@ -572,6 +572,17 @@ final class BrowsePreferencesTests: XCTestCase {
         XCTAssertEqual(state.readerSettings(for: pdf, profile: p).mode, .paged)
         XCTAssertEqual(state.readerSettings(for: pdf, profile: p).direction, .leftToRight)
 
+        // What every page reader shares follows the profile default.
+        state.setDefaultReaderSettings(ReaderSettings(background: .black, lookUpLanguage: "de"), profile: p)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).lookUpLanguage, "de")
+        // Set as Default on a PDF leaves manga's pages alone.
+        state.setDefaultReaderSettings(state.readerSettings(for: pdf, profile: p).with(\.fit, .width).with(\.lookUpLanguage, "fr"),
+                                       from: pdf, profile: p)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).fit, .width)
+        XCTAssertEqual(state.readerSettings(for: manga, profile: p).fit, .screen)
+        XCTAssertEqual(state.readerSettings(for: manga, profile: p).background, .black)
+        XCTAssertEqual(state.readerSettings(for: manga, profile: p).lookUpLanguage, "fr")
+
         var tankobon = pdf
         tankobon.serverReadingStyle = .rightToLeft
         XCTAssertEqual(state.readerSettings(for: tankobon, profile: p).direction, .rightToLeft,

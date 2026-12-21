@@ -55,7 +55,7 @@ iPhone and iPad (Look Up isn't on Apple TV).
   Speak, Copy and Go to Series. Above the rows: the count and **Clear**,
   which empties it at once with Undo.
 - **Keep Recently Looked Up** (Settings > Default Reader Settings >
-  Japanese Look Up, on by default, one setting for the device): off stops
+  All Readers > Japanese Look Up, on by default, one setting for the device): off stops
   adding words and keeps what is there until it's cleared.
 - Kept per profile in `Application Support/WordList/Recent/<profile>.json`
   (`FileWordListStore.recentRoot()`), never in backups or sync; deleting

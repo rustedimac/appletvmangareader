@@ -1095,6 +1095,29 @@ final class AppModel {
         update { $0.setDefaultReaderSettings(settings, profile: profile) }
     }
 
+    /// The active profile's default for PDFs.
+    var pdfReaderSettings: ReaderSettings { state.pdfReaderSettings(profile: activeProfile.id) }
+
+    func setPDFReaderSettings(_ settings: ReaderSettings) {
+        let profile = activeProfile.id
+        update { $0.setPDFReaderSettings(settings, profile: profile) }
+    }
+
+    /// Both defaults together, for Reset and Undo.
+    var readerDefaults: ReaderDefaults {
+        get { state.readerDefaults(profile: activeProfile.id) }
+        set {
+            let profile = activeProfile.id
+            update { $0.setReaderDefaults(newValue, profile: profile) }
+        }
+    }
+
+    /// Set as Default while reading `series`.
+    func setDefaultReaderSettings(_ settings: ReaderSettings, from series: SeriesSummary) {
+        let profile = activeProfile.id
+        update { $0.setDefaultReaderSettings(settings, from: series, profile: profile) }
+    }
+
     // MARK: Content filter
 
     /// What the active profile may see on a server (`AppState.contentFilter(profile:server:)`):

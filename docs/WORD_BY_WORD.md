@@ -23,7 +23,7 @@ set speed. It works in EPUB and text books on iPhone and iPad.
   (and the speed in use); − and + on iPad step by 25. The menu's "Default"
   resets the series. A speed changed
   here is kept for the series (`BookSettings.seriesWordsPerMinute`); the
-  default is Settings > Default Reader Settings > Word by Word Speed (300).
+  default is Settings > Default Reader Settings > Books > Word by Word Speed (300).
 - **Pictures:** reading pauses on a picture and shows it; Play goes on.
 - **End:** at the chapter's end it closes and the reader shows the end
   card. Close leaves the reader on the page of the last sentence shown.

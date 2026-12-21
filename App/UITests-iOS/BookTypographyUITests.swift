@@ -190,6 +190,7 @@ final class BookTypographyUITests: XCTestCase {
             let row = app.buttons["settings.readerDefaults"]
             XCTAssertTrue(row.waitForExistence(timeout: 20), "No Default Reader Settings row")
             row.tap()
+            element("readerDefaults.books").tap()
             let last = element("readerDefaults.bookHyphenation")
             for _ in 0..<8 where !last.isHittable { app.swipeUp(velocity: .slow) }
             XCTAssertTrue(last.isHittable, "No Books section")
@@ -204,6 +205,42 @@ final class BookTypographyUITests: XCTestCase {
         theme.tap()
         app.buttons["Gray"].firstMatch.tap()
         XCTAssertTrue(element("readerDefaults.bookDarkTheme").waitForNonExistence(timeout: 5))
+    }
+
+    /// Default Reader Settings' four pages, and a PDF default that leaves
+    /// manga's alone.
+    func testPDFDefaultIsItsOwn() {
+        for appearance in ["light", "dark"] {
+            app = XCUIApplication()
+            app.launchArguments = ["-uiTesting", "-demoServers", "-uiTestingTab", "settings", "-uiTestingAppearance", appearance]
+            app.launch()
+            let row = app.buttons["settings.readerDefaults"]
+            XCTAssertTrue(row.waitForExistence(timeout: 20), "No Default Reader Settings row")
+            row.tap()
+            XCTAssertTrue(element("readerDefaults.pdf").waitForExistence(timeout: 5))
+            eachOrientation { shot("defaults-hub-\(appearance)") }
+            for page in ["allReaders", "manga", "books", "pdf"] {
+                element("readerDefaults.\(page)").tap()
+                sleep(1)
+                eachOrientation { shot("defaults-\(page)-\(appearance)") }
+                if page != "pdf" { app.navigationBars.buttons.element(boundBy: 0).tap() }
+            }
+        }
+        let direction = element("readerDefaults.direction")
+        XCTAssertTrue(direction.label.contains("Left to Right") || (direction.value as? String)?.contains("Left to Right") == true,
+                      "PDFs start left to right: \(direction.label)")
+        XCTAssertFalse(element("readerDefaults.fourKoma").exists)
+        let background = element("readerDefaults.background")
+        for _ in 0..<4 where !background.isHittable { app.swipeUp(velocity: .slow) }
+        background.tap()
+        app.buttons["White"].firstMatch.tap()
+        sleep(1)
+        shot("defaults-pdf-white")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        element("readerDefaults.manga").tap()
+        for _ in 0..<4 where !background.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertFalse(background.label.contains("White") || (background.value as? String)?.contains("White") == true,
+                       "Manga's background followed the PDF default")
     }
 
     /// Japanese runs words together, so there's no Word Spacing row;

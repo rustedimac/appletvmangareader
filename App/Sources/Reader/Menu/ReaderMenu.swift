@@ -28,7 +28,7 @@ struct ReaderMenu: View {
     @FocusState private var focus: String?
     /// iPhone and iPad: the default that Set as Default replaced, while its
     /// Undo shows in place of the buttons.
-    @State private var replacedDefault: ReaderSettings?
+    @State private var replacedDefault: ReaderDefaults?
     /// Apple TV: Set as Default waits for OK.
     @State private var confirmsMakeDefault = false
     /// The groups that are open under the everyday rows (`ReaderMenuGroup`
@@ -415,8 +415,8 @@ struct ReaderMenu: View {
                 Divider().padding(.vertical, Space.s)
                 defaultsSection
                     // Apple TV only (iPhone and iPad offer Undo instead).
-                    .alert("Use these settings for every series?", isPresented: $confirmsMakeDefault) {
-                        Button("Set as Default") { model.setMenuDefaultReaderSettings(settings) }
+                    .alert("Use these settings for every \(defaultScope)?", isPresented: $confirmsMakeDefault) {
+                        Button("Set as Default") { model.setDefaultReaderSettings(settings, from: session.series) }
                             .accessibilityIdentifier("reader.menu.makeDefault.confirm")
                         Button("Cancel", role: .cancel) {}
                     } message: {
@@ -984,6 +984,9 @@ struct ReaderMenu: View {
         }
     }
 
+    /// What Set as Default reaches: PDFs have a default of their own.
+    private var defaultScope: String { session.series.format == .pdf ? "PDF" : "series" }
+
     /// Set as Default: iPhone and iPad save it and offer Undo in place;
     /// Apple TV asks first.
     private func makeDefault() {
@@ -991,8 +994,8 @@ struct ReaderMenu: View {
             confirmsMakeDefault = true
             return
         }
-        let previous = model.menuDefaultReaderSettings
-        model.setMenuDefaultReaderSettings(settings)
+        let previous = model.readerDefaults
+        model.setDefaultReaderSettings(settings, from: session.series)
         replacedDefault = previous
         Task { @MainActor in
             try? await Task.sleep(for: UndoCenter.duration)
@@ -1014,12 +1017,12 @@ struct ReaderMenu: View {
                 // of its own, so it can be taken back right here, where the
                 // finger already is (audit 2026-12-04).
                 HStack(spacing: Space.s) {
-                    Text("Now the default for every series")
+                    Text("Now the default for every \(defaultScope)")
                         .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Button("Undo") {
-                        model.setMenuDefaultReaderSettings(replaced)
+                        model.readerDefaults = replaced
                         replacedDefault = nil
                     }
                         .font(AppFont.ui(.callout))
@@ -1497,11 +1500,6 @@ extension AppModel {
     /// their own.
     var menuDefaultReaderSettings: ReaderSettings {
         (state.profileData[activeProfile.id.uuidString]?.defaultReaderSettings ?? .default).normalizedPairing
-    }
-
-    func setMenuDefaultReaderSettings(_ settings: ReaderSettings) {
-        let profile = activeProfile.id
-        update { $0.setDefaultReaderSettings(settings, profile: profile) }
     }
 }
 

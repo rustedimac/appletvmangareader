@@ -1377,6 +1377,10 @@ then the drawer, and focus goes back to Sort & View.
   default for the profile, on the matching settings screen: reader settings
   in Default Reader Settings, library sort, grid order and filters in Library
   Defaults (linked from Settings, Customize Home and every Sort & View).
+- Manga and PDFs each have a default for how pages open
+  (`AppState.pdfReaderSettings(profile:)`): until a PDF setting is changed,
+  PDFs follow manga's, left to right. Everything else in `ReaderSettings` is
+  shared, on All Readers. Set as Default on a PDF sets the PDF default.
 - The narrower value only overrides, one setting at a time: a series saves
   only the settings changed for it (`ReaderSettingsOverride`, never a full
   copy), so changing the global default changes every series that didn't

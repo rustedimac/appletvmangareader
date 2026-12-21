@@ -19,7 +19,7 @@ Tests: docs/TESTING_GUIDE.md section 3.13.
 - **Always there, no mode** (John, 2026-12-01). A hold on Japanese text
   opens Look Up at any time; there is nothing to turn on, no button on the
   page and no marks on the bubbles. **Hold Text to Look Up** (last row of
-  the reader options, and Settings > Default Reader Settings > Japanese
+  the reader options, and Settings > Default Reader Settings > All Readers > Japanese
   Look Up for every series) is on by default (`ReaderSettings.lookUp`,
   saved as `holdLookUp`; the old off-by-default `lookUp` switch from
   2026-11-30 builds is not read).
@@ -37,7 +37,7 @@ Tests: docs/TESTING_GUIDE.md section 3.13.
   nothing (John, 2026-11-30; holds never bookmark since 2026-12-02).
 - **Hold a bubble.** Taps always do what the tap zones say (turn the
   page, show the bars), on text too. A finger held still on a bubble for
-  0.5 s (Settings > Default Reader Settings > Japanese Look Up > Hold
+  0.5 s (Settings > Default Reader Settings > All Readers > Japanese Look Up > Hold
   Time: 0.4 to 1.0 s, `LookupHold`; 0.8 s before 2026-12-05, saved 1.2
   and 1.6 s become 1.0 s) fills the bubble in once its text is read, and
   the panel opens at the word under the finger as soon as both the hold
@@ -213,7 +213,7 @@ rotation) and asks PDFKit for the word there.
 
 Everything in the panel can be in another language than English (John,
 2026-11-30): **Translate Into** in Settings > Default Reader Settings >
-Japanese Look Up is the default (Device Language unless changed: the
+All Readers > Japanese Look Up is the default (Device Language unless changed: the
 first preferred language that isn't Japanese, else English), and the
 language button beside Translate Sentence changes it, and the pick sticks
 until the next one (John, 2026-12-03): it becomes the default and the open
@@ -247,7 +247,7 @@ Words without a level stay grey. Colour is never the only cue: VoiceOver
 reads the level as the chip's value, and the ⓘ at the end of the row
 explains the colours, the dashed outline, and where the levels come from.
 
-**Word Chip Colors** (Settings > Default Reader Settings > Japanese Look Up >
+**Word Chip Colors** (Settings > Default Reader Settings > All Readers > Japanese Look Up >
 Word Chip Colors, a page that shows sample chips under each choice; one
 setting for the whole app; John, 2026-12-07) picks what the tint means: Part of
 Speech (the default since 2026-12-07; `LookupWordKind`, from the
@@ -291,7 +291,7 @@ Speak opens the Voice page, which says how to download one and has an
 Read & Speak > Voices has no public link). Look Up picks the best installed
 Japanese voice (Premium, then Enhanced, then default) unless one is chosen
 (the same pick as Read Aloud's Japanese voice, docs/READ_ALOUD.md)
-in Settings > Default Reader Settings > Japanese Look Up > **Voice**, which
+in Settings > Default Reader Settings > All Readers > Japanese Look Up > **Voice**, which
 also sets the speaking rate, plays a sample, and says how to download a
 better voice when only the default one is installed (there is no public
 link straight into that Settings page). One setting for the app
@@ -356,7 +356,7 @@ on the device:
 
 3. **Apple Intelligence** (`ModelPick`, `OnDeviceSensePicker`; iOS 26 on a
    device with Apple Intelligence turned on; Settings > Default Reader
-   Settings > Japanese Look Up > Apple Intelligence, one setting
+   Settings > All Readers > Japanese Look Up > Apple Intelligence, one setting
    for the whole app, off by default, hidden on other devices; John,
    2026-12-07: an extra for those who want it, everything else works
    without it). The model gets
@@ -397,7 +397,7 @@ translation that matches some of them keeps only those ("hot": 暑い and 熱い
 
 The app downloads one SQLite file (about 20 MB, 65 MB installed) the first
 time Look Up needs it, and checks for a newer one once a month while Look Up
-is in use. Settings > Default Reader Settings > Japanese Look Up >
+is in use. Settings > Default Reader Settings > All Readers > Japanese Look Up >
 Dictionary shows it, deletes it, and links to **Dictionary Sources**, the
 credits screen the licences ask for.
 

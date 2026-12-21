@@ -225,7 +225,7 @@ Suwayomi goes through the image readers; format labels don't apply.
     (`TimeLeft.bookScreensLeft`). Reading time for Stats is recorded
     elsewhere.
   - Direction: books turn left to right unless Settings > Default Reader
-    Settings > Book Direction says otherwise (`BookSettings.direction`);
+    Settings > Books > Book Direction says otherwise (`BookSettings.direction`);
     the reader's Direction row sets it for one series
     (`seriesDirections`), and Default goes back. Automatic turns right to
     left only for a Japanese book (series Language, `dc:language`, or its
@@ -350,7 +350,7 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   page count (strip length over screen size), the page of every `id`
   (Contents entries) and of every picture (Images).
 - **Vertical writing** (Book Writing, `BookWriting`). Settings > Default
-  Reader Settings > Book Writing (Automatic default, Horizontal, Vertical)
+  Reader Settings > Books > Book Writing (Automatic default, Horizontal, Vertical)
   and the reader's Writing row for one series (`seriesWritings`; Default
   goes back). Automatic sets a section vertically when the book reads as
   Japanese and the section's own style is `vertical-rl` (on `html`,

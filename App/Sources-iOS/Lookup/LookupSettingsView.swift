@@ -2,7 +2,7 @@ import AVFoundation
 import SwiftUI
 import MangaCore
 
-/// Settings > Default Reader Settings > Japanese Look Up > Dictionary
+/// Settings > Default Reader Settings > All Readers > Japanese Look Up > Dictionary
 /// (docs/LOOKUP.md): the dictionary on this device and the credits its
 /// licences ask for.
 struct LookupSettingsView: View {
@@ -138,7 +138,7 @@ struct LookupSourcesView: View {
     }
 }
 
-/// Settings > Default Reader Settings > Japanese Look Up > Voice: which
+/// Settings > Default Reader Settings > All Readers > Japanese Look Up > Voice: which
 /// installed Japanese voice Speak uses, and how fast (docs/LOOKUP.md,
 /// "Voices"). One setting for the whole app.
 struct LookupVoiceSettingsView: View {
@@ -215,7 +215,7 @@ struct LookupVoiceSettingsView: View {
     }
 }
 
-/// Settings > Default Reader Settings > Japanese Look Up > Word Chip Colors
+/// Settings > Default Reader Settings > All Readers > Japanese Look Up > Word Chip Colors
 /// (Look mockup, John 2026-12-07): each colouring with sample chips under
 /// it, so you see what you pick. A tap applies it at once.
 struct LookupChipColorsPage: View {

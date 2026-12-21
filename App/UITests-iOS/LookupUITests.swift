@@ -994,7 +994,7 @@ final class LookupUITests: XCTestCase {
 
     // MARK: Settings
 
-    /// Settings > Default Reader Settings > Japanese Look Up: the switch,
+    /// Settings > Default Reader Settings > All Readers > Japanese Look Up: the switch,
     /// the language, hold and voice rows, the dictionary page and the
     /// credits the dictionary's licences ask for.
     func testSettingsShowTheDictionaryAndItsSources() {
@@ -1007,6 +1007,7 @@ final class LookupUITests: XCTestCase {
         let readerDefaults = element("settings.readerDefaults")
         XCTAssertTrue(readerDefaults.waitForExistence(slow: 10), "No Default Reader Settings row")
         readerDefaults.tap()
+        element("readerDefaults.allReaders").tap()
         // Each row is checked as it comes on screen, top to bottom: the form
         // drops rows that scroll away, so the switch can be gone by the time
         // the Dictionary row shows (the form grew a row above it).
@@ -1036,7 +1037,7 @@ final class LookupUITests: XCTestCase {
         }
     }
 
-    /// Settings > Default Reader Settings > Japanese Look Up > Word Chip
+    /// Settings > Default Reader Settings > All Readers > Japanese Look Up > Word Chip
     /// Colors (Look mockup): three choices with sample chips; a tap picks one
     /// at once and the row behind says it. Shot in both orientations, Light
     /// and Dark.
@@ -1056,6 +1057,7 @@ final class LookupUITests: XCTestCase {
                 let readerDefaults = element("settings.readerDefaults")
                 XCTAssertTrue(readerDefaults.waitForExistence(slow: 10), "No Default Reader Settings row")
                 readerDefaults.tap()
+                element("readerDefaults.allReaders").tap()
                 let row = element("readerDefaults.lookUpChipColors")
                 XCTAssertTrue(row.scrolledIntoView(in: app, swipes: 10), "No Word Chip Colors row")
                 row.tap()

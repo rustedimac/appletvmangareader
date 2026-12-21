@@ -1,5 +1,16 @@
 import Foundation
 
+/// A profile's default for manga, and for PDFs once it has its own.
+public struct ReaderDefaults: Equatable, Sendable {
+    public var main: ReaderSettings
+    public var pdf: ReaderSettings?
+
+    public init(main: ReaderSettings = ReaderSettings.default.normalizedPairing, pdf: ReaderSettings? = nil) {
+        self.main = main
+        self.pdf = pdf
+    }
+}
+
 /// Per-profile browsing preferences (`BrowsePreferences`): Home layout,
 /// per-library sort / reading style / grid order, poster size, Continue
 /// Reading dismissals and the Up to Date row.
@@ -30,7 +41,8 @@ public extension AppState {
     func defaultReaderSettings(for series: SeriesSummary, profile: UUID) -> ReaderSettings {
         let data = profileData[profile.uuidString]
         let pdf = series.format == .pdf ? data?.pdfReaderSettings : nil
-        var base = (pdf ?? data?.defaultReaderSettings ?? .default).normalizedPairing
+        let main = data?.defaultReaderSettings ?? .default
+        var base = (pdf.map(main.withPages(of:)) ?? main).normalizedPairing
         guard let style = browse(profile: profile).readingStyle(for: series) else {
             if let serverStyle = ServerReadingStyle.style(for: series) {
                 return ServerReadingStyle.apply(serverStyle, to: base,
@@ -46,14 +58,38 @@ public extension AppState {
     /// changes one, its Default Reader Settings read left to right.
     func pdfReaderSettings(profile: UUID) -> ReaderSettings {
         let data = profileData[profile.uuidString]
-        return (data?.pdfReaderSettings
-            ?? (data?.defaultReaderSettings ?? .default).with(\.direction, .leftToRight)).normalizedPairing
+        let main = data?.defaultReaderSettings ?? .default
+        return (data?.pdfReaderSettings.map(main.withPages(of:)) ?? main.with(\.direction, .leftToRight)).normalizedPairing
     }
 
-    /// From here on PDFs keep their own settings, whatever happens to the
-    /// profile default.
+    /// From here on PDFs keep their own page settings, whatever happens to
+    /// the profile default. The settings every page reader shares (taps,
+    /// zoom, Look Up) still come from it.
     mutating func setPDFReaderSettings(_ settings: ReaderSettings, profile: UUID) {
         mutateData(profile) { $0.pdfReaderSettings = settings.normalizedPairing }
+    }
+
+    /// The profile's manga and PDF defaults, to put back or reset together.
+    func readerDefaults(profile: UUID) -> ReaderDefaults {
+        let data = profileData[profile.uuidString]
+        return ReaderDefaults(main: (data?.defaultReaderSettings ?? .default).normalizedPairing, pdf: data?.pdfReaderSettings)
+    }
+
+    mutating func setReaderDefaults(_ defaults: ReaderDefaults, profile: UUID) {
+        mutateData(profile) {
+            $0.defaultReaderSettings = defaults.main.normalizedPairing
+            $0.pdfReaderSettings = defaults.pdf
+        }
+    }
+
+    /// Set as Default in the reader: `settings` for every series of this
+    /// one's kind. From a PDF, the page settings go to the PDF default and
+    /// the shared ones to every reader; manga's pages stay as they are.
+    mutating func setDefaultReaderSettings(_ settings: ReaderSettings, from series: SeriesSummary, profile: UUID) {
+        guard series.format == .pdf else { return setDefaultReaderSettings(settings, profile: profile) }
+        let main = profileData[profile.uuidString]?.defaultReaderSettings ?? .default
+        setPDFReaderSettings(settings, profile: profile)
+        setDefaultReaderSettings(settings.withPages(of: main), profile: profile)
     }
 
     /// The series' own settings on top of its library default: settings

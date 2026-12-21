@@ -124,6 +124,7 @@ final class PicturePresetUITests: XCTestCase {
             let readerDefaults = element("settings.readerDefaults")
             XCTAssertTrue(readerDefaults.waitForExistence(slow: 10))
             readerDefaults.tap()
+            element("readerDefaults.manga").tap()
             let row = element("readerDefaults.picturePresets")
             for _ in 0..<20 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
             attach("defaults-picture-\(appearance)")
