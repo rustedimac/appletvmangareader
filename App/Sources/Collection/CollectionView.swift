@@ -239,6 +239,8 @@ struct CollectionView: View {
     private func page(_ s: CollectionSection) -> some View {
         if s == .downloads {
             DownloadsSection()
+                // The pager's scrollDisabled would reach the list too.
+                .environment(\.isScrollEnabled, true)
         } else {
             ScrollView(.vertical) {
                 content(s).frame(maxWidth: .infinity)
@@ -422,7 +424,7 @@ struct CollectionView: View {
             #endif
         case .history: HistorySection(path: $path)
         case .stats: StatsSection(path: $path)
-        case .downloads: FavoritesSection() // a page of its own on iPhone and iPad (`page`); not on Apple TV
+        case .downloads: EmptyView() // a page of its own on iPhone and iPad (`page`); not on Apple TV
         }
     }
 }
