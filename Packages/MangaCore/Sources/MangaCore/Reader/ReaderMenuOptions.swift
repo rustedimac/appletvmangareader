@@ -225,7 +225,10 @@ public enum ReaderMenuOptions {
             items = [.mode, .layout, .direction]
             if settings.layout != .single { items.append(.firstPageAlone) }
             items += [.fit, .cropBorders, .zoom, .keepZoom, .naturalScrolling]
-            if settings.layout != .double { items.append(.splitWidePages) }
+            if settings.layout != .double {
+                items += [.splitWidePages, .fourKoma]
+                if settings.fourKoma != .off { items.append(.komaView) }
+            }
             items.append(.background)
         case .webtoon:
             items = [.mode, .webtoonWidth, .autoScroll, .background]

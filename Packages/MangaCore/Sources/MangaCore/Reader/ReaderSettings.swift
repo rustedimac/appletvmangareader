@@ -230,6 +230,9 @@ public enum TapZoneInvert: String, Codable, CaseIterable, Sendable, Identifiable
 public enum KomaView: String, Codable, CaseIterable, Sendable, Identifiable {
     case strip
     case pair
+    /// Apple TV, experimental: a strip's pairs side by side
+    /// (`KomaZoom.columns`).
+    case sideBySide
 
     public var id: String { rawValue }
 
@@ -237,8 +240,15 @@ public enum KomaView: String, Codable, CaseIterable, Sendable, Identifiable {
         switch self {
         case .strip: return "Whole Strip"
         case .pair: return "Two Panels"
+        case .sideBySide: return "Side by Side (Experimental)"
         }
     }
+
+    /// iPad: Whole Strip or Two Panels. Apple TV has no Whole Strip (a strip
+    /// fit to the screen's height is no bigger than the page), so there the
+    /// default reads Two Panels.
+    public static func choices(tv: Bool) -> [KomaView] { tv ? [.strip, .sideBySide] : [.strip, .pair] }
+    public func title(tv: Bool) -> String { tv && self == .strip ? KomaView.pair.title : title }
 }
 
 /// When 4-koma pages are read two panels at a time (John, 2026-12-20):
@@ -487,8 +497,8 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// controls are hidden (`ChapterProgressStrip`). On by default.
     /// Ignored on Apple TV for now.
     public var showsProgressStrip: Bool
-    /// iPhone and iPad paged reader, Single Page: read 4-koma pages two
-    /// panels at a time (`KomaZoom`). Ignored on Apple TV for now.
+    /// Paged reader, Single Page: read 4-koma pages two panels at a time
+    /// (`KomaZoom`).
     public var fourKoma: FourKoma
     /// iPad: a whole strip or two panels at a time.
     public var komaView: KomaView

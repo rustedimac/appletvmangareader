@@ -515,8 +515,8 @@ struct ReaderMenu: View {
              .pencilDraws, .pageTimerBorder, .fourKoma:
             pickerRow(.setting(item))
         case .komaView:
-            // iPad, with 4-koma on for this series.
-            if Platform.isPad, session.komaIsOn { pickerRow(.setting(item)) }
+            // iPad and Apple TV, with 4-koma on for this series.
+            if Platform.isPad || Platform.isTV, session.komaIsOn { pickerRow(.setting(item)) }
         case .doubleTapZoom:
             pickerRow(.setting(item))
             PanelFootnote(settings.doubleTapZoom.detail, leading: MenuMetrics.footnoteLeading).helpTextSpacing()
@@ -689,8 +689,8 @@ struct ReaderMenu: View {
                 return spec(item, FourKoma.seriesChoices.map { ($0, $0.rawValue, $0.title) },
                             selected: session.komaIsOn ? FourKoma.on : .off) { set(\.fourKoma, $0) }
             case .komaView:
-                return spec(item, KomaView.allCases.map { ($0, $0.rawValue, $0.title) },
-                            selected: settings.komaView) { set(\.komaView, $0) }
+                return spec(item, KomaView.choices(tv: Platform.isTV).map { ($0, $0.rawValue, $0.title(tv: Platform.isTV)) },
+                            selected: Platform.isTV && settings.komaView == .pair ? .strip : settings.komaView) { set(\.komaView, $0) }
             case .pageTimerBorder:
                 return spec(item, PageTimerBorder.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.pageTimerBorder,

@@ -290,6 +290,8 @@ enum SavedFormats {
         // Adds `komaView` to reader settings (4-Koma View, iPad). Built on
         // the four-koma fixture, so the newest covers everything.
         "appstate-v1-2026-12-20-koma-view",
+        // A series with 4-Koma View Side by Side (Apple TV, experimental).
+        "appstate-v1-2026-12-20-koma-side-by-side",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 

@@ -833,9 +833,9 @@ final class ReaderSession {
 
     /// 4-koma (John, 2026-12-19): read 4-koma pages two panels at a time,
     /// per the 4-Koma Panels setting. Single Page layout in the paged
-    /// reader, iPhone and iPad. `-reader4koma 1` turns it on everywhere.
+    /// reader, every device. `-reader4koma 1` turns it on everywhere.
     var detectsKoma: Bool {
-        komaIsOn && !Platform.isTV && settings.mode == .paged && layoutSettings.layout == .single
+        komaIsOn && settings.mode == .paged && layoutSettings.layout == .single
     }
     var komaIsOn: Bool { komaSwitch || settings.fourKoma.isOn(tagged: seriesHasKomaTag) }
     /// The series has a 4-Koma genre or tag on its server (`FourKoma.isTag`).

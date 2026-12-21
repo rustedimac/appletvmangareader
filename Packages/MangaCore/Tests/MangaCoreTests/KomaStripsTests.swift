@@ -119,6 +119,13 @@ final class KomaStripsTests: XCTestCase {
         XCTAssertEqual(KomaZoom.wholeStrips([.zero] + views), [.zero, CropInsets(left: 0.5)])
     }
 
+    func testColumnsGroupEachStripsPairs() {
+        let a1 = CropInsets(bottom: 0.5, right: 0.5), a2 = CropInsets(top: 0.5, right: 0.5)
+        let b1 = CropInsets(left: 0.5, bottom: 0.5), b2 = CropInsets(top: 0.5, left: 0.5)
+        XCTAssertEqual(KomaZoom.columns([.zero, a1, a2, b1, b2]), [[a1, a2], [b1, b2]])
+        XCTAssertEqual(KomaZoom.columns([b1]), [[b1]])
+    }
+
     func testMapCellsFillWhatTheViewShows() {
         let pairs = [CropInsets.zero, CropInsets(bottom: 0.5, right: 0.5), CropInsets(top: 0.5, right: 0.5),
                      CropInsets(left: 0.5, bottom: 0.5), CropInsets(top: 0.5, left: 0.5)]
@@ -141,8 +148,8 @@ final class KomaStripsTests: XCTestCase {
         XCTAssertFalse(FourKoma.off.isOn(tagged: true))
         // A series turned on by hand keeps its own value.
         XCTAssertTrue(ReaderMenuItem.fourKoma.differs(ReaderSettings(fourKoma: .on), from: .default))
-        // iPhone and iPad only, and not with two pages side by side.
-        XCTAssertFalse(ReaderMenuOptions.items(for: ReaderSettings(layout: .single)).contains(.fourKoma))
+        // Every device (Apple TV too), but not with two pages side by side.
+        XCTAssertTrue(ReaderMenuOptions.items(for: ReaderSettings(layout: .single)).contains(.fourKoma))
         XCTAssertFalse(ReaderMenuOptions.items(for: ReaderSettings(layout: .double), touch: true).contains(.fourKoma))
     }
 

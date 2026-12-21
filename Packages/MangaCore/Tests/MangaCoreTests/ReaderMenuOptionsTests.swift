@@ -12,7 +12,7 @@ final class ReaderMenuOptionsTests: XCTestCase {
 
         let single = ReaderMenuOptions.plan(for: ReaderSettings(mode: .paged, layout: .single))
         XCTAssertEqual(single.everyday, [.mode, .layout, .direction, .fit])
-        XCTAssertEqual(single.groups[0].items, [.cropBorders, .splitWidePages, .background, .directionCue,
+        XCTAssertEqual(single.groups[0].items, [.cropBorders, .splitWidePages, .fourKoma, .komaView, .background, .directionCue,
                                                  .pageTimerBorder])
 
         let touch = ReaderMenuOptions.plan(for: ReaderSettings(mode: .paged, layout: .single), touch: true)
@@ -61,7 +61,7 @@ final class ReaderMenuOptionsTests: XCTestCase {
         let s = ReaderSettings(mode: .paged, layout: .single)
         XCTAssertEqual(ReaderMenuOptions.items(for: s),
                        [.mode, .layout, .direction, .fit, .cropBorders, .zoom, .keepZoom, .naturalScrolling,
-                        .splitWidePages,
+                        .splitWidePages, .fourKoma, .komaView,
                         .background, .directionCue, .pageTimerBorder])
     }
 

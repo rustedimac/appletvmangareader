@@ -355,6 +355,23 @@ public enum KomaZoom {
         }
     }
 
+    /// Apple TV Side by Side (experimental, John 2026-12-20): each strip's
+    /// pairs, one per column, strips in reading order. A pair shows two
+    /// panels stacked, so a strip's two pairs side by side read down one
+    /// column, then the next. Two columns always beat a row of four on a
+    /// 16:9 screen: a strip would have to be nine times taller than wide.
+    public static func columns(_ views: [CropInsets]) -> [[CropInsets]] {
+        var strips: [[CropInsets]] = []
+        for v in views where v != .zero {
+            if let last = strips.last?.last, last.left == v.left, last.right == v.right {
+                strips[strips.count - 1].append(v)
+            } else {
+                strips.append([v])
+            }
+        }
+        return strips
+    }
+
     /// The same page as one view per strip (all four panels), for a big
     /// screen. A whole-page view stays first.
     public static func wholeStrips(_ views: [CropInsets]) -> [CropInsets] {
