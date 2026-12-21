@@ -152,6 +152,23 @@ final class TapZonesUITests: XCTestCase {
         XCTAssertEqual(element("reader.tapZones.area.0").label, "Menu")
     }
 
+    /// Taps a choice on the Tap Zones page, first scrolling the choices
+    /// under the pinned diagram until it's in view (the iPhone's
+    /// half-height options sheet shows only the first rows).
+    private func tapChoice(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
+        let target = element(id)
+        let panel = element("reader.options.panel").firstMatch
+        let area = panel.exists ? panel : window
+        // Up first (choices below), then down (cards scrolled away above).
+        for step in 0..<8 where !(target.exists && target.isHittable) {
+            let (from, to): (CGFloat, CGFloat) = step < 4 ? (0.92, 0.78) : (0.78, 0.92)
+            area.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+                .press(forDuration: 0.05, thenDragTo: area.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
+        }
+        XCTAssertTrue(target.isHittable, "\(id) isn't on screen:\n\(app.debugDescription)", file: file, line: line)
+        target.tap()
+    }
+
     private func labels(_ count: Int) -> [String] {
         (0..<count).map { element("tapZones.diagram.area.\($0)").label }
     }
@@ -196,19 +213,17 @@ final class TapZonesUITests: XCTestCase {
         sleep(1)
         XCTAssertEqual(element("tapZones.diagram.area.0").label, "Menu")
         XCTAssertEqual(element("tapZones.series").label, "This series uses its own tap zones.")
-        element("tapZones.invert.vertical").tap()
+        tapChoice("tapZones.invert.vertical")
         sleep(1)
         XCTAssertNotEqual(element("tapZones.diagram.area.0").label, "Menu", "Invert didn't redraw the diagram")
         shoot("Tap Zones page, Kindle inverted")
         // Edge is the same mirrored left to right: Horizontal greys out.
-        element("tapZones.layout.edge").tap()
+        tapChoice("tapZones.layout.edge")
         XCTAssertFalse(element("tapZones.invert.horizontal").isEnabled, "Horizontal should be greyed out for Edge")
         // Disabled: nothing to invert.
-        element("tapZones.layout.disabled").tap()
+        tapChoice("tapZones.layout.disabled")
         XCTAssertTrue(element("tapZones.invert.none").waitForNonExistence(timeout: 3), "Invert should go for Disabled")
-        let useDefault = element("tapZones.useDefault")
-        XCTAssertTrue(useDefault.isHittable, "No Use Default:\n\(app.debugDescription)")
-        useDefault.tap()
+        tapChoice("tapZones.useDefault")
         XCTAssertEqual(element("tapZones.series").label, "This series follows Default Reader Settings.")
     }
 
@@ -330,8 +345,8 @@ final class TapZonesUITests: XCTestCase {
         XCTAssertFalse(element("tapZones.invert.vertical").isEnabled, "Vertical does nothing with Right and Left")
         XCTAssertFalse(element("tapZones.invert.both").isEnabled, "Both is Horizontal with Right and Left")
         XCTAssertFalse(element("tapZones.layout.default").exists, "Default is the same as Right and Left")
-        horizontal.tap()
-        element("tapZones.layout.edge").tap()
+        tapChoice("tapZones.invert.horizontal")
+        tapChoice("tapZones.layout.edge")
         XCTAssertTrue(element("tapZones.invert.none").isSelected, "Edge should drop Horizontal")
         XCTAssertTrue(element("tapZones.invert.vertical").isEnabled)
         XCTAssertFalse(horizontal.isEnabled, "Horizontal does nothing with Edge")
