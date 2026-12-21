@@ -557,6 +557,7 @@ struct StatsSection: View {
                 .accessibilityIdentifier("stats.\(state.rawValue)")
             }
         }
+        .tvFocusSection()
     }
 
     /// What is true now, whatever range is open.
