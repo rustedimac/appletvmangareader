@@ -317,9 +317,13 @@ final class BookmarksUITests: XCTestCase {
         let english = element("stats.split.language.English"), korean = element("stats.split.language.Korean")
         XCTAssertTrue(english.exists, "No English under Languages:\n\(app.debugDescription)")
         XCTAssertLessThan(english.frame.minY, korean.frame.minY, "Languages aren't most time first")
+        XCTAssertTrue(element("stats.weekCompare").exists, "No This Week vs Last Week")
         attachScreenshot("stats-what-you-read")
 
+        // The range tabs sit under This Week vs Last Week, so the page is
+        // scrolled: the first Back returns to the top, the next to Stats.
         remote.press(.menu)
+        if !element("stats.more.patterns").waitForExistence(timeout: 4) { remote.press(.menu) }
         XCTAssertTrue(element("stats.more.patterns").waitForExistence(timeout: 10), "Back didn't return to Stats")
         choose(element("stats.more.patterns"))
         XCTAssertTrue(element("stats.page.patterns").waitForExistence(timeout: 10), "Reading Patterns didn't open")
