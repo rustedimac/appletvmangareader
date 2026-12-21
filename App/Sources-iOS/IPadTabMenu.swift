@@ -40,7 +40,7 @@ struct IPadTabMenu: View {
     private var group: some View {
         HStack(spacing: 0) { ForEach(items) { item in button(item) } }
         .padding(IPadTabMenuMetrics.inset)
-        .glassChrome(in: RoundedRectangle(cornerRadius: IPadTabMenuMetrics.groupRadius, style: .continuous))
+        .glassChrome(in: Capsule())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ipadMenu.tabs")
     }
@@ -69,8 +69,7 @@ struct IPadTabMenu: View {
             .frame(width: IPadTabMenuMetrics.itemWidth, height: IPadTabMenuMetrics.itemHeight)
             .background {
                 if selected {
-                    RoundedRectangle(cornerRadius: IPadTabMenuMetrics.itemRadius, style: .continuous)
-                        .fill(Color.primary.opacity(0.1))
+                    Capsule().fill(Color.primary.opacity(0.1))
                 }
             }
             .contentShape(Rectangle())
@@ -115,12 +114,11 @@ enum IPadTabMenuMetrics {
     /// A tab: symbol over its name.
     static let itemWidth: CGFloat = 84
     static let itemHeight: CGFloat = 56
-    static let itemRadius: CGFloat = 18
     static let iconSize: CGFloat = 20
     static let iconGap: CGFloat = 3
-    /// Between the tabs and the group's edge.
+    /// Between the tabs and the group's edge; the selected tab's capsule
+    /// is concentric with the group's (DESIGN_GUIDE §5).
     static let inset: CGFloat = 4
-    static let groupRadius: CGFloat = itemRadius + inset
     /// The Search circle: as tall as the tab group.
     static let searchSize: CGFloat = itemHeight + 2 * inset
     /// Between the tab group and the Search circle.
