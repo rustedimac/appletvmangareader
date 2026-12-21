@@ -233,7 +233,11 @@ jobs:
     # On GitHub the limit leaves room for a slow VM and for jobs queued past
     # its 5 runners (#503); hangs still stop after 15 silent minutes
     # (tools/hang_guard.py).
-    timeout-minutes: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.tvos_where == 'mac') && 60 || 150 }}
+    # On the Mac the limit also covers the wait for a simulator slot, which
+    # isn't stuck time: with 2 slots (John's trial, 2026-12-21) PR 709's and
+    # 711's iOS jobs waited behind 6 others and hit the old 60 while still
+    # queued, ending "cancelled". Hangs are tools/hang_guard.py's job.
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v7
         with:
@@ -433,7 +437,8 @@ jobs:
     # (PR #421, 2026-12-13), so GitHub gets 120. Hangs still stop after
     # 15 silent minutes (tools/hang_guard.py).
     # 180 on GitHub: room for a slow VM and a wait past its 5 runners.
-    timeout-minutes: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.ios_where == 'mac') && 60 || 180 }}
+    # Mac: 150, since the limit covers the slot wait (see the tvOS job).
+    timeout-minutes: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.ios_where == 'mac') && 150 || 180 }}
     # Merges: only the newest merge's iOS job waits (John 2026-12-06,
     # mac-main-ios like mac-main-tvos). A running suite finishes; a newer merge replaces an
     # older waiting one, since it contains its changes. On 2026-12-05, 20
