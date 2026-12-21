@@ -19,7 +19,7 @@ struct StatsCalendar: View {
         StatsBlockColumns(minWidth: StatsMetrics.blockMinWidth, maxWidth: StatsMetrics.blockMaxWidth,
                           spacing: StatsMetrics.blockGap) {
             ForEach(blocks) { block in
-                VStack(alignment: .leading, spacing: Space.xs) {
+                VStack(alignment: .leading, spacing: StatsMetrics.monthGap) {
                     if let month = block.month {
                         Text(month.formatted(.dateTime.month(.wide).year()))
                             .font(AppFont.ui(.callout, weight: .semibold))

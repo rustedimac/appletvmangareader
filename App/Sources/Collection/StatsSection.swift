@@ -835,6 +835,9 @@ enum StatsMetrics {
     static let blockMaxWidth: CGFloat = platformValue(tv: 580, touch: 364)
     /// Between two blocks.
     static let blockGap: CGFloat = platformValue(tv: Space.l, touch: Space.xl)
+    /// Between a month's name and its weekday letters (John, 2026-12-21:
+    /// more air than between the rows of days, less than between months).
+    static let monthGap: CGFloat = Space.m
     /// Series listed under Most Read.
     static let mostReadCount = 5
     /// Names listed under Genres and under Tags.
