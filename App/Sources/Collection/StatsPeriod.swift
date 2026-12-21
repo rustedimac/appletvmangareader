@@ -155,9 +155,9 @@ struct StatsPeriodArrow: View {
         Button(action: action) {
             Image(panelName: glyph)
                 .font(AppFont.ui(.callout, weight: .semibold))
-                .foregroundStyle(enabled ? AppColor.accentText : AppColor.tertiaryLabel)
+                .foregroundStyle(enabled ? AppColor.accentText : Color(uiColor: .tertiaryLabel))
                 .frame(width: StatsPeriodMetrics.arrow, height: StatsPeriodMetrics.arrow)
-                .background(AppColor.fill, in: Circle())
+                .background(Color(uiColor: .tertiarySystemFill), in: Circle())
                 .frame(width: Size.minTarget, height: Size.minTarget)
                 .contentShape(Rectangle())
         }
@@ -248,7 +248,7 @@ struct StatsMonthGrid: View {
                     .fill(read ? (picked ? AppColor.onTintFill : AppColor.progressOnPage) : .clear)
                     .frame(width: StatsPeriodMetrics.dot, height: StatsPeriodMetrics.dot)
             }
-            .foregroundStyle(picked ? AppColor.onTintFill : (open ? AppColor.label : AppColor.tertiaryLabel))
+            .foregroundStyle(picked ? AppColor.onTintFill : (open ? Color(uiColor: .label) : Color(uiColor: .tertiaryLabel)))
             .frame(maxWidth: .infinity, minHeight: StatsPeriodMetrics.cellHeight)
             .background(picked ? AppColor.tintFill : .clear,
                         in: RoundedRectangle(cornerRadius: StatsPeriodMetrics.cellRadius, style: .continuous))
