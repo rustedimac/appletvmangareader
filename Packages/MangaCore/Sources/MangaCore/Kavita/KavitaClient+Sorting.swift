@@ -12,7 +12,7 @@ extension KavitaClient {
     }
 
     /// Kavita filters on the server too (FilterV2 statements, combined with And).
-    public var libraryFilterSupport: LibraryFilterSupport { LibraryFilterSupport.all.union([.publishers, .formats]) }
+    public var libraryFilterSupport: LibraryFilterSupport { LibraryFilterSupport.all.union([.publishers, .formats, .missingNames]) }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter libraryFilter: LibraryFilter) async throws -> Paged<SeriesSummary> {
@@ -134,6 +134,9 @@ extension KavitaClient {
         if !publisherIDs.isEmpty {
             out.append(.init(comparison: C.contains, field: F.publisher,
                              value: publisherIDs.map(String.init).joined(separator: ",")))
+        }
+        for kind in filter.missing.sorted(by: { $0.rawValue < $1.rawValue }) {
+            out.append(.init(comparison: C.isEmpty, field: kind == .genre ? F.genres : F.tags, value: ""))
         }
         let formats = filter.formats.flatMap(\.kavitaValues).sorted()
         if !formats.isEmpty {

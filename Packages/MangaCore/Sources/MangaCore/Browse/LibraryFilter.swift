@@ -118,6 +118,9 @@ public struct LibraryFilterSupport: OptionSet, Hashable, Sendable {
     /// Browse > Format (Kavita).
     public static let formats = LibraryFilterSupport(rawValue: 1 << 4)
 
+    /// Search's `no:genre` and `no:tag` (Kavita, Komga, Suwayomi).
+    public static let missingNames = LibraryFilterSupport(rawValue: 1 << 5)
+
     public static let all: LibraryFilterSupport = [.status, .readProgress, .genres]
 }
 
@@ -133,6 +136,10 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
     /// Browse pages only (Publishers, Format); never saved.
     public var publishers: Set<String> = []
     public var formats: Set<ContentFormat> = []
+    /// Search's `no:genre` and `no:tag`: series without any; never saved.
+    public var missing: Set<NameKind> = []
+
+    public enum NameKind: String, CaseIterable, Sendable { case genre, tag }
 
     public static let empty = LibraryFilter()
 
@@ -165,6 +172,7 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
 
     public var isEmpty: Bool {
         statuses.isEmpty && readProgress == .any && genres.isEmpty && publishers.isEmpty && formats.isEmpty
+            && missing.isEmpty
     }
 
     /// A stable string for this filter, for view identity and `.task(id:)`.
@@ -173,7 +181,7 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
         let genre = genres.map(Self.fold).sorted().joined(separator: ",")
         let publisher = publishers.map(Self.fold).sorted().joined(separator: ",")
         let format = formats.map(\.rawValue).sorted().joined(separator: ",")
-        return "s:\(status);r:\(readProgress.rawValue);g:\(genre);p:\(publisher);f:\(format)"
+        return "s:\(status);r:\(readProgress.rawValue);g:\(genre);p:\(publisher);f:\(format);m:\(missing.map(\.rawValue).sorted().joined(separator: ","))"
     }
 
     /// How many parts are set, for the "2 filters" label.
@@ -200,6 +208,7 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
                                 genres: support.contains(.genres) ? genres : [])
         out.publishers = support.contains(.publishers) ? publishers : []
         out.formats = support.contains(.formats) ? formats : []
+        out.missing = support.contains(.missingNames) ? missing : []
         return out
     }
 
@@ -219,6 +228,11 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
         if !genres.isEmpty {
             let wanted = Set(genres.map(Self.fold))
             guard let seriesGenres, seriesGenres.contains(where: { wanted.contains(Self.fold($0)) }) else { return false }
+        }
+        // One mixed list: the app's genre list says which names are tags.
+        for kind in missing {
+            guard let seriesGenres, !seriesGenres.contains(where: { (GenreVocabulary.kind(of: $0) == .tag) == (kind == .tag) })
+            else { return false }
         }
         return true
     }

@@ -76,7 +76,7 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
     /// Komga filters series on the server (`seriesStatus`, `readStatus`
     /// and `genre` search conditions) and sorts
     /// them there (`sortQuery`).
-    public var libraryFilterSupport: LibraryFilterSupport { LibraryFilterSupport.all.union(.publishers) }
+    public var libraryFilterSupport: LibraryFilterSupport { LibraryFilterSupport.all.union([.publishers, .missingNames]) }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
@@ -119,6 +119,7 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
         // as one chip list (GenreVocabulary), so a tag chip opens its series too.
         parts.append(.any(filter.genres.sorted().flatMap { [.is(field: "genre", value: $0), .is(field: "tag", value: $0)] }))
         parts.append(.any(filter.publishers.sorted().map { .is(field: "publisher", value: $0) }))
+        parts += filter.missing.map(\.rawValue).sorted().map { .isNull(field: $0) }
         return .all(parts)
     }
 

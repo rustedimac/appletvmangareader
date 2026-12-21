@@ -158,7 +158,87 @@ final class SearchQueryTests: XCTestCase {
         XCTAssertEqual(suggest("added:").items.map(\.label), ["added:7d", "added:30d", "added:1y"])
     }
 
+    func testNumbersMissingAndLastRead() {
+        XCTAssertEqual(root("chapters:<50"), .number(.chapters, .less, 50))
+        XCTAssertEqual(root("progress:>=80%"), .number(.progress, .atLeast, 80))
+        XCTAssertEqual(root("volumes:3"), .number(.volumes, .equal, 3))
+        for word in ["pages:many", "pages:>", "pages:>-5", "no:idea", "no:favorite"] {
+            XCTAssertEqual(root(word), .term(word, quoted: false), "a bad value is a word")
+        }
+        XCTAssertEqual(root("no:genre"), .missing(.genre))
+        XCTAssertEqual(root("no:notes"), .not(.state(.notes)))
+        XCTAssertEqual(SearchQuery("-collection:picks no:tag").facets, [.collection("picks"), .missing(.tag)])
+        XCTAssertTrue(SearchQuery("chapters:<50").needsLocalSeries)
+
+        let now = Date(timeIntervalSince1970: 100 * 86_400)
+        var pages = series("Pages")          // a Kavita listing
+        pages.pageCount = 200
+        pages.pagesRead = 100
+        var books = series("Books")          // a Komga listing
+        books.chapterCount = 4
+        books.countUnit = .book
+        books.unreadCount = 4
+        let bare = series("Bare")            // a Kavita search result
+        var count = SeriesCount(count: 10, unread: 1)
+        count.chapterVolumes = 2
+        let context = SearchQuery.Context(inList: { name, _ in name == "Later" },
+                                          lastRead: { $0.title == "Pages" ? now.addingTimeInterval(-3 * 86_400) : nil },
+                                          count: { $0.title == "Bare" ? count : nil }, now: now)
+        for (text, s, expected) in [
+            ("progress:50", pages, true), ("progress:>50", pages, false), ("progress:0", books, true),
+            ("progress:>=90", bare, true), ("pages:<=200", pages, true), ("pages:>1", books, false),
+            ("chapters:<5", books, true), ("chapters:10", bare, true), ("chapters:>1", pages, false),
+            ("volumes:4", books, true), ("volumes:2", bare, true),
+            ("lastread:7d", pages, true), ("lastread:2d", pages, false), ("lastread:1y", books, false),
+        ] {
+            XCTAssertEqual(SearchQuery(text).matches(s, context: context), expected, "\(text) on \(s.title)")
+        }
+        XCTAssertFalse(SearchQuery("wrong pages:>1").mayMatch(bare, context: context), "no count needed")
+        XCTAssertTrue(SearchQuery("bare pages:>1").mayMatch(bare, context: context))
+    }
+
+    func testNewSuggestions() {
+        let suggest = { (text: String) in
+            OperatorSuggestions.build(text: text, tagNames: [], serverNames: [], people: [], collectionNames: ["Harbor Picks"])
+        }
+        XCTAssertEqual(suggest("collection:har").items.map(\.label), ["collection:\"Harbor Picks\""])
+        XCTAssertEqual(suggest("prog").items.map(\.label), ["progress:"])
+        for field in ["no:", "progress:", "chapters:", "volumes:", "pages:", "lastread:"] {
+            XCTAssertFalse(suggest(field).items.isEmpty, field)
+            for item in suggest(field).items {
+                XCTAssertTrue(SearchQuery(item.completion).usesOperators, "\(item.label) isn't read as a filter")
+            }
+        }
+    }
+
     // MARK: Running
+
+    func testCollection() async {
+        let server = demo(30)
+        let harbor = Set((1...30).filter { SampleLibraryServer.title(for: $0).hasPrefix("Harbor") })
+        let found = await OperatorSearch.run(SearchQuery("collection:picks"), on: [server], local: .init())
+        XCTAssertEqual(ids(found), harbor)
+        let names = await OperatorSearch.collectionNames(on: server)
+        XCTAssertEqual(names, ["Harbor Picks"])
+        let komga = SampleLibraryServer(config: ServerConfig(kind: .komga, name: "Demo", baseURL: URL(string: "https://demo.invalid")!),
+                                        seriesCount: 30, latency: .zero)
+        let skipped = await OperatorSearch.run(SearchQuery("Harbor collection:picks"), on: [komga], local: .init())
+        XCTAssertEqual(skipped.first?.skippedFilters, 1, "no collections there")
+        let categories = SampleLibraryServer(config: ServerConfig(kind: .suwayomi, name: "Demo", baseURL: URL(string: "https://demo.invalid")!),
+                                             seriesCount: 30, latency: .zero)
+        let third = await OperatorSearch.run(SearchQuery("collection:third"), on: [categories], local: .init())
+        XCTAssertEqual(ids(third), Set((1...30).filter { $0 % 3 == 0 }), "Suwayomi's categories")
+    }
+
+    /// A series whose listing has no chapter count gets it fetched.
+    func testCountsAreFetchedWhenTheListingHasNone() async {
+        let server = demo(30)
+        let mine = (1...12).map { n in
+            SeriesSummary(ref: SeriesRef(serverID: server.config.id, seriesID: String(n)), title: "Mine \(n)", coverURL: nil)
+        }
+        let few = await OperatorSearch.run(SearchQuery("chapters:<6"), on: [server], local: .init(series: mine))
+        XCTAssertEqual(ids(few), Set((1...12).filter { SampleLibraryServer.chapterCount(for: $0) < 6 }))
+    }
 
     private func demo(_ count: Int) -> SampleLibraryServer {
         SampleLibraryServer(config: ServerConfig(kind: .kavita, name: "Demo", baseURL: URL(string: "https://demo.invalid")!),

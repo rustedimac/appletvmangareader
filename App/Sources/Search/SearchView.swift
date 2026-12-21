@@ -32,6 +32,8 @@ struct SearchView: View {
     /// when Search is pressed for the same text.
     @State private var typed: (query: String, text: String, results: [ServerSearchResults])?
     @State private var tagNames: [String]?
+    /// Loaded once `collection:` is typed.
+    @State private var collectionNames: [String]?
     @State private var loadedContentKey: String?
     /// Whether the search field is selected (`isSearching`, read below it).
     @State private var fieldSelected = false
@@ -252,11 +254,17 @@ struct SearchView: View {
                                     identifier: "search.\(group.server.name)")
                         if group.skippedFilters > 0 {
                             Text(group.skippedFilters == 1
-                                 ? "\(group.server.name) can't filter by genre, tag or status, so one filter was skipped."
-                                 : "\(group.server.name) can't filter by genre, tag or status, so \(group.skippedFilters) filters were skipped.")
+                                 ? "\(group.server.name) can't use one of the filters, so it was skipped."
+                                 : "\(group.server.name) can't use \(group.skippedFilters) of the filters, so they were skipped.")
                                 .font(TextStyle.detail)
                                 .foregroundStyle(.secondary)
                                 .accessibilityIdentifier("search.skipped.\(group.server.name)")
+                        }
+                        if group.narrowedPartly {
+                            Text("Only the first \(OperatorSearch.countLimit) series on \(group.server.name) were counted. Add a word or a genre to narrow the search.")
+                                .font(TextStyle.detail)
+                                .foregroundStyle(.secondary)
+                                .accessibilityIdentifier("search.uncounted.\(group.server.name)")
                         }
                     }
                 }
@@ -355,7 +363,8 @@ struct SearchView: View {
     private var operatorSuggestions: (items: [OperatorSuggestion], isValue: Bool) {
         #if os(iOS)
         OperatorSuggestions.build(text: query, tagNames: tagNames ?? [], serverNames: model.servers.map(\.name),
-                                  people: suggestions.people.map(\.name), listNames: model.readingLists.map(\.name))
+                                  people: suggestions.people.map(\.name), listNames: model.readingLists.map(\.name),
+                                  collectionNames: collectionNames ?? [])
         #else
         ([], false)
         #endif
@@ -402,6 +411,7 @@ struct SearchView: View {
             resultsQuery = nil
             typed = nil
             tagNames = nil
+            collectionNames = nil
             loadedContentKey = model.contentKey
         }
         guard let q = CrossServerSearch.normalize(query) else { return }
@@ -438,6 +448,13 @@ struct SearchView: View {
         guard !Task.isCancelled else { return }
         if let loadedNames { tagNames = loadedNames }
         typed = (q, text, found)
+        #if os(iOS)
+        if collectionNames == nil, q.lowercased().contains("collection:") {
+            let loaded = await model.searchCollectionNames()
+            guard !Task.isCancelled else { return }
+            collectionNames = loaded
+        }
+        #endif
     }
 }
 

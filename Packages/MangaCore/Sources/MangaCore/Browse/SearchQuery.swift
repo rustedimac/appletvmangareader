@@ -3,7 +3,9 @@ import Foundation
 /// A search box query with operators (iPhone and iPad Search, John
 /// 2026-12-07): plain words (all must match), `"phrases"`, `OR`, `NOT` or a
 /// leading `-`, parentheses, `field:value` filters, `is:` and `has:`
-/// states, `list:` and `added:`/`updated:` ages (`30d`, `2w`, `6m`, `1y`).
+/// states, `no:` for what a series lacks, `list:`, `collection:`, ages for
+/// `added:`/`updated:`/`lastread:` (`30d`, `2w`, `6m`, `1y`) and numbers
+/// for `progress:`/`pages:`/`chapters:`/`volumes:` (`>50`, `<=10`, `3`).
 ///
 /// Parsing never fails: anything it can't read stays plain words. `AND`,
 /// `OR` and `NOT` count only in capitals, so "Pride and Prejudice" is three
@@ -17,8 +19,12 @@ public struct SearchQuery: Equatable, Sendable {
         case filter(Field, String, quoted: Bool)
         case format(ContentFormat)
         case state(State)
-        /// `added:30d`, `updated:2w`: the server's date is within `days`.
+        /// `added:30d`, `lastread:2w`: the date is within `days`.
         case since(DateField, days: Int)
+        /// `chapters:<50`, `progress:>=80`.
+        case number(NumberField, Comparison, Int)
+        /// `no:genre`, `no:tag`: the server lists none for the series.
+        case missing(LibraryFilter.NameKind)
         case not(Node)
         case and([Node])
         case or([Node])
@@ -28,6 +34,8 @@ public struct SearchQuery: Equatable, Sendable {
         /// `author:` is either role; `writer:` and `artist:` one each
         /// (John 2026-12-21), where the server says who did what.
         case title, author, writer, artist, series, genre, tag, server, list
+        /// A server's own collection (Kavita) or category (Suwayomi).
+        case collection
 
         /// Other names typed for a field.
         static let aliases: [String: Field] = [
@@ -35,10 +43,46 @@ public struct SearchQuery: Equatable, Sendable {
         ]
     }
 
-    /// `added:` (to the server) and `updated:` (last new
-    /// chapter).
+    /// `added:` (to the server), `updated:` (last new chapter) and
+    /// `lastread:` (by this profile, in the app).
     public enum DateField: String, CaseIterable, Sendable {
-        case added, updated
+        case added, updated, lastread
+    }
+
+    /// `progress:` is the percentage read; the others count the series.
+    public enum NumberField: String, CaseIterable, Sendable {
+        case progress, pages, chapters, volumes
+
+        /// The series' number, from its listing or its fetched count. Books
+        /// count as volumes. Nil when neither says.
+        func value(_ s: SeriesSummary, _ count: SeriesCount?) -> Double? {
+            switch self {
+            case .progress:
+                if let read = PosterBadges.readFraction(s) { return read * 100 }
+                guard let count, count.count > 0, let unread = count.unread else { return nil }
+                return Double(count.count - unread) / Double(count.count) * 100
+            case .pages: return (s.pageCount ?? count?.pages).map(Double.init)
+            case .chapters: return (s.chapterCount ?? count?.count).map(Double.init)
+            case .volumes:
+                if let unit = s.countUnit, unit != .chapter { return s.chapterCount.map(Double.init) }
+                return count?.volumes.map(Double.init)
+            }
+        }
+    }
+
+    public enum Comparison: String, CaseIterable, Sendable {
+        // Two-character signs first: `>=` also starts with `>`.
+        case atLeast = ">=", atMost = "<=", more = ">", less = "<", equal = "="
+
+        func holds(_ a: Double, _ b: Double) -> Bool {
+            switch self {
+            case .atLeast: return a >= b
+            case .atMost: return a <= b
+            case .more: return a > b
+            case .less: return a < b
+            case .equal: return a.rounded() == b
+            }
+        }
     }
 
     /// `is:` values (the profile's own data, and a series' publication
@@ -78,10 +122,6 @@ public struct SearchQuery: Equatable, Sendable {
         "cbz": .images, "cbr": .images, "zip": .images, "images": .images, "image": .images,
         "folder": .images, "comic": .images, "pdf": .pdf, "epub": .epub, "txt": .text, "text": .text,
     ]
-
-    /// Field names offered by autocomplete, in order.
-    public static let fieldNames: [String] = ["title:", "author:", "writer:", "artist:", "series:", "genre:", "tag:", "format:", "server:", "is:",
-                                              "list:", "has:", "added:", "updated:"]
 
     public let text: String
     /// Nil when nothing is left to search.
@@ -144,20 +184,29 @@ public struct SearchQuery: Equatable, Sendable {
     }
 
     /// A server library filter a series has to be checked against: the
-    /// servers' search results don't carry genres, tags or status.
+    /// servers' search results don't carry genres, tags, status or
+    /// collections.
     public enum Facet: Hashable, Sendable {
         case genre(String)
         case status(PublicationStatus)
+        case missing(LibraryFilter.NameKind)
+        case collection(String)
 
-        public var filter: LibraryFilter {
+        /// Nil for a collection, which isn't a library filter.
+        public var filter: LibraryFilter? {
             switch self {
             case .genre(let name): return LibraryFilter(genres: [name])
             case .status(let status): return LibraryFilter(statuses: [status])
+            case .missing(let kind):
+                var filter = LibraryFilter()
+                filter.missing = [kind]
+                return filter
+            case .collection: return nil
             }
         }
     }
 
-    /// Every genre, tag and status filter in the query (negated ones too:
+    /// Every genre, tag, status and collection filter in the query (negated ones too:
     /// they need the same lists). At most `facetLimit`.
     public var facets: [Facet] {
         guard let root else { return [] }
@@ -172,6 +221,8 @@ public struct SearchQuery: Equatable, Sendable {
     private static func collectFacets(_ node: Node, into out: inout [Facet]) {
         switch node {
         case .filter(.genre, let value, _), .filter(.tag, let value, _): out.append(.genre(value))
+        case .filter(.collection, let value, _): out.append(.collection(value))
+        case .missing(let kind): out.append(.missing(kind))
         case .state(let state): if let status = state.status { out.append(.status(status)) }
         case .not(let child): collectFacets(child, into: &out)
         case .and(let nodes), .or(let nodes): nodes.forEach { collectFacets($0, into: &out) }
@@ -190,12 +241,25 @@ public struct SearchQuery: Equatable, Sendable {
     /// Whether every way to match `node` names text or a facet to fetch.
     private static func hasSource(_ node: Node) -> Bool {
         switch node {
-        case .term: return true
+        case .term, .missing: return true
         case .filter(let field, _, _): return field != .server && field != .list
         case .state(let state): return state.status != nil
-        case .format, .since, .not: return false
+        case .format, .since, .number, .not: return false
         case .and(let nodes): return nodes.contains(where: hasSource)
         case .or(let nodes): return nodes.allSatisfy(hasSource)
+        }
+    }
+
+    /// Every number filter's field: a series whose listing leaves one out
+    /// has its count fetched before it is matched.
+    var numberFields: Set<NumberField> { root.map(Self.numbers) ?? [] }
+
+    private static func numbers(_ node: Node) -> Set<NumberField> {
+        switch node {
+        case .number(let field, _, _): return [field]
+        case .not(let child): return numbers(child)
+        case .and(let nodes), .or(let nodes): return nodes.reduce(into: []) { $0.formUnion(numbers($1)) }
+        default: return []
         }
     }
 
@@ -213,6 +277,10 @@ public struct SearchQuery: Equatable, Sendable {
         public var serverName: (SeriesSummary) -> String?
         /// Whether the series is in the profile's list of that name.
         public var inList: (String, SeriesSummary) -> Bool?
+        /// When the profile last read the series in the app.
+        public var lastRead: (SeriesSummary) -> Date?
+        /// The series' fetched count, for what its listing leaves out.
+        public var count: (SeriesSummary) -> SeriesCount?
         public var now: Date
 
         public init(serverFound: @escaping (String, SeriesSummary) -> Bool = { _, _ in false },
@@ -220,12 +288,16 @@ public struct SearchQuery: Equatable, Sendable {
                     state: @escaping (State, SeriesSummary) -> Bool? = { _, _ in nil },
                     serverName: @escaping (SeriesSummary) -> String? = { _ in nil },
                     inList: @escaping (String, SeriesSummary) -> Bool? = { _, _ in nil },
+                    lastRead: @escaping (SeriesSummary) -> Date? = { _ in nil },
+                    count: @escaping (SeriesSummary) -> SeriesCount? = { _ in nil },
                     now: Date = Date()) {
             self.serverFound = serverFound
             self.facet = facet
             self.state = state
             self.serverName = serverName
             self.inList = inList
+            self.lastRead = lastRead
+            self.count = count
             self.now = now
         }
     }
@@ -233,6 +305,13 @@ public struct SearchQuery: Equatable, Sendable {
     public func matches(_ series: SeriesSummary, context: Context) -> Bool {
         guard let root else { return false }
         return Self.evaluate(root, series, context) ?? true
+    }
+
+    /// False when a part of the query without numbers already rules the
+    /// series out, so its count needn't be fetched.
+    func mayMatch(_ series: SeriesSummary, context: Context) -> Bool {
+        guard case .and(let parts) = root else { return true }
+        return parts.allSatisfy { !Self.numbers($0).isEmpty || Self.evaluate($0, series, context) != false }
     }
 
     /// True, false, or nil when the app can't tell.
@@ -258,6 +337,8 @@ public struct SearchQuery: Equatable, Sendable {
                 return c.serverName(s).map { SearchMatch.fold($0).contains(SearchMatch.fold(value)) }
             case .list:
                 return c.inList(value, s)
+            case .collection:
+                return c.facet(.collection(value), s)
             }
         case .format(let format):
             return s.format.map { $0 == format }
@@ -266,8 +347,18 @@ public struct SearchQuery: Equatable, Sendable {
             return c.state(state, s)
         case .since(let field, let days):
             // No date: not known to be recent, so it's left out.
-            let date = field == .added ? s.serverAddedAt : s.latestChapterAt
+            let date: Date?
+            switch field {
+            case .added: date = s.serverAddedAt
+            case .updated: date = s.latestChapterAt
+            case .lastread: date = c.lastRead(s)
+            }
             return date.map { c.now.timeIntervalSince($0) <= Double(days) * 86_400 } ?? false
+        case .number(let field, let comparison, let wanted):
+            // Unknown: left out, like a series without a date.
+            return field.value(s, c.count(s)).map { comparison.holds($0, Double(wanted)) } ?? false
+        case .missing(let kind):
+            return c.facet(.missing(kind), s)
         case .not(let child):
             return evaluate(child, s, c).map { !$0 }
         case .and(let nodes):
@@ -402,8 +493,9 @@ public struct SearchQuery: Equatable, Sendable {
     /// Whether `name` is a field the parser knows.
     static func fieldTarget(_ name: String) -> String? {
         let n = name.lowercased()
-        if ["is", "has", "format", "ext", "type", "added", "updated"].contains(n) { return n }
+        if ["is", "has", "no", "format", "ext", "type"].contains(n) { return n }
         if Field(rawValue: n) != nil || Field.aliases[n] != nil { return n }
+        if DateField(rawValue: n) != nil || NumberField(rawValue: n) != nil { return n }
         return nil
     }
 
@@ -415,11 +507,20 @@ public struct SearchQuery: Equatable, Sendable {
             let v = value.lowercased()
             guard let state = State(rawValue: v) ?? State.aliases[v], state.isHas == (name == "has") else { return nil }
             return .state(state)
-        case "added", "updated":
-            return days(value).map { .since(DateField(rawValue: name)!, days: $0) }
+        case "no":
+            let v = value.lowercased()
+            if let kind = LibraryFilter.NameKind(rawValue: v) { return .missing(kind) }
+            // On no list at all.
+            if v == "list" { return .not(.filter(.list, "", quoted: false)) }
+            guard let state = State(rawValue: v) ?? State.aliases[v], state.isHas else { return nil }
+            return .not(.state(state))
         case "format", "ext", "type":
             return formats[value.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))].map(Node.format)
         default:
+            if let field = DateField(rawValue: name) { return days(value).map { .since(field, days: $0) } }
+            if let field = NumberField(rawValue: name) {
+                return number(value).map { .number(field, $0.0, $0.1) }
+            }
             guard let field = Field(rawValue: name) ?? Field.aliases[name] else { return nil }
             return .filter(field, value, quoted: quoted)
         }
@@ -433,6 +534,14 @@ public struct SearchQuery: Equatable, Sendable {
         let unit = v.last.flatMap { units[$0] }
         return Int(unit == nil ? Substring(v) : v.dropLast())
             .flatMap { (1...100_000).contains($0) ? $0 * (unit ?? 1) : nil }
+    }
+
+    /// `>50`, `>=50`, `<50`, `<=50`, `=50` or `50`, with or without a `%`.
+    static func number(_ value: String) -> (Comparison, Int)? {
+        let sign = Comparison.allCases.first { value.hasPrefix($0.rawValue) }
+        var digits = value.dropFirst(sign?.rawValue.count ?? 0)
+        if digits.last == "%" { digits = digits.dropLast() }
+        return Int(digits).flatMap { $0 >= 0 ? (sign ?? .equal, $0) : nil }
     }
 
     // MARK: Parser

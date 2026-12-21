@@ -25,7 +25,10 @@ extension AppModel {
         let lists = readingLists.map { (name: SearchMatch.fold($0.name), series: listSeries($0.id)) }
         var seen = Set<SeriesRef>()
         let all = (favorites + reading + downloaded + marked + lists.flatMap(\.series))
-            .filter { seen.insert($0.ref).inserted }
+            .filter { seen.insert($0.ref).inserted }.map(withCurrentProgress)
+        let lastRead = Dictionary(progress.values.compactMap { p in
+            p.updatedAt == .distantPast ? nil : p.series.map { ($0.ref, p.updatedAt) }
+        }, uniquingKeysWith: max)
         return OperatorSearch.Local(series: all, state: { state, series in
             let finished = finishedRefs.contains(series.ref) || Self.allRead(series)
             let started = startedRefs.contains(series.ref) || Self.someRead(series)
@@ -42,8 +45,15 @@ extension AppModel {
             }
         }, inList: { name, series in
             let n = SearchMatch.fold(name)
-            return lists.contains { $0.name.contains(n) && $0.series.contains { $0.ref == series.ref } }
-        })
+            return lists.contains { (n.isEmpty || $0.name.contains(n)) && $0.series.contains { $0.ref == series.ref } }
+        }, lastRead: lastRead, counts: seriesCounts.counts)
+    }
+
+    /// The servers' collection names, for `collection:` suggestions.
+    func searchCollectionNames() async -> [String] {
+        var out: [String] = []
+        for server in servers { out += await OperatorSearch.collectionNames(on: client(for: server)) }
+        return out
     }
 
     /// The server says every chapter is read.
