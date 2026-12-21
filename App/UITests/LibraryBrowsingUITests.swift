@@ -782,6 +782,7 @@ final class LibraryBrowsingUITests: XCTestCase {
         let recap = app.buttons["home.recap"]
         XCTAssertTrue(recap.exists, "No recap beside At a Glance")
         XCTAssertEqual(recap.frame.midY, glance.frame.midY, accuracy: 2, "The recap is off the glance's line")
+        XCTAssertTrue(moveFocus(to: recap), "The recap never took focus")
         XCTAssertTrue(moveFocus(to: glance), "At a Glance never took focus")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "tv-home-glance"
