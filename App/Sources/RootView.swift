@@ -91,6 +91,8 @@ struct RootView: View {
             .listFavoriteOffer(model)
             .fullScreenCover(item: $link) { route in
                 DeepLinkHost(route: route)
+                    // The root's alert can't show over this cover.
+                    .listFavoriteOffer(model)
                     #if os(iOS)
                     // The tabs' Undo notice sits under this cover: a linked
                     // series page (a link, Siri) needs its own to undo Mark
