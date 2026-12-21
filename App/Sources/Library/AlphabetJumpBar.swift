@@ -282,9 +282,8 @@ struct AlphabetJumpBubble: View {
         Text(letter)
             .font(.largeTitle.weight(AlphabetIndex.group(of: letter) == .hangul ? .heavy : .bold)) // font-ok: the A-Z index stays SF
             .scaleEffect(AlphabetJumpBar.glyphScale(letter))
-            .foregroundStyle(.primary)
             .frame(minWidth: AlphabetJumpMetrics.bubble, minHeight: AlphabetJumpMetrics.bubble)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.panel))
+            .infoPlate(in: RoundedRectangle(cornerRadius: Radius.group, style: .continuous))
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
