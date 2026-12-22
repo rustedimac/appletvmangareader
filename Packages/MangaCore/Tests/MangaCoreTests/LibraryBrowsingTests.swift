@@ -573,8 +573,9 @@ final class BrowsePreferencesTests: XCTestCase {
         XCTAssertEqual(state.readerSettings(for: pdf, profile: p).direction, .leftToRight)
 
         // What every page reader shares follows the profile default.
-        state.setDefaultReaderSettings(ReaderSettings(background: .black, lookUpLanguage: "de"), profile: p)
+        state.setDefaultReaderSettings(ReaderSettings(background: .black, lookUpLanguage: "de", fourKoma: .off), profile: p)
         XCTAssertEqual(state.readerSettings(for: pdf, profile: p).lookUpLanguage, "de")
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).fourKoma, .off, "the PDF page has no 4-Koma row")
         // Set as Default on a PDF leaves manga's pages alone.
         state.setDefaultReaderSettings(state.readerSettings(for: pdf, profile: p).with(\.fit, .width).with(\.lookUpLanguage, "fr"),
                                        from: pdf, profile: p)

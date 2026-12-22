@@ -442,7 +442,8 @@ public extension ReaderSettings {
     /// These settings with the ones that belong to a kind of page taken
     /// from `other`: how pages are laid out, sized and coloured. Manga and
     /// PDFs each have their own default for them; every other setting is
-    /// shared (Default Reader Settings > All Readers).
+    /// shared (Default Reader Settings > All Readers), and so is 4-Koma,
+    /// whose rows are on the Manga page only.
     func withPages(of other: ReaderSettings) -> ReaderSettings {
         var copy = self
         copy.mode = other.mode
@@ -451,8 +452,6 @@ public extension ReaderSettings {
         copy.firstPageAlone = other.firstPageAlone
         copy.shiftPairing = other.shiftPairing
         copy.splitWidePages = other.splitWidePages
-        copy.fourKoma = other.fourKoma
-        copy.komaView = other.komaView
         copy.fit = other.fit
         copy.cropBorders = other.cropBorders
         copy.background = other.background
