@@ -290,7 +290,8 @@ Apple's "Designing for iPhone Duo" HIG page.
   neither tells the open screen apart. `FoldLine.current` (read once at the
   app's root from iOS 27.1's `.division` reserved region) does: nil on every
   other screen, otherwise whether the fold runs down the middle and whether
-  the phone is bent. The one exception is the floating tab menu, which stays
+  the phone is bent. Half of Split View is a phone-size window with no fold:
+  the system reports one along its edge, which doesn't count. The one exception is the floating tab menu, which stays
   iPad only.
 - **The open screen uses the iPad's sizes:** poster widths in both ways of
   holding it, and held tall the iPad shell (reading column, shelves). The

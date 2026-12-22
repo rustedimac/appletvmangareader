@@ -2,7 +2,8 @@ import SwiftUI
 
 /// The fold of an iPhone that opens (iPhone Duo), while the app is on the
 /// open screen: down the middle when it's held wide, across it when it's
-/// held tall. Nil on every other screen, the closed one included.
+/// held tall. Nil on every other screen, the closed one included, and in half
+/// of Split View.
 ///
 /// Read `FoldLine.current` from a view's body: it is observed, so the view
 /// follows as the phone folds, turns or bends. The open screen says it is a
@@ -44,9 +45,16 @@ private extension FoldLine {
             self.init(isVertical: proxy.size.width > proxy.size.height, isBent: bent)
             return
         }
+        // The window's middle, measured like the regions: from the safe
+        // area's corner, not the window's.
+        let insets = proxy.safeAreaInsets
+        let middle = CGPoint(x: (proxy.size.width + insets.trailing - insets.leading) / 2,
+                             y: (proxy.size.height + insets.bottom - insets.top) / 2)
         guard #available(iOS 27.1, *),
-              // Flat, the fold is still there but not active.
-              let fold = proxy.reservedRegions(kind: .division, options: [.includeInactive]).first
+              // Flat, the fold is still there but not active. In half of
+              // Split View it runs along the window's edge: no fold for us.
+              let fold = proxy.reservedRegions(kind: .division, options: [.includeInactive])
+                  .first(where: { $0.frame.contains(middle) })
         else { return nil }
         self.init(isVertical: fold.frame.height > fold.frame.width, isBent: fold.isActive)
     }
