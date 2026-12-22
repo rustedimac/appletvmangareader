@@ -72,9 +72,11 @@ final class NotificationSettingsUITests: XCTestCase {
             let weekdays = app.buttons["Weekdays"].firstMatch
             XCTAssertTrue(weekdays.waitForExistence(slow: 5))
             weekdays.tap()
+            // The menu stays open, and each day is one item in it.
             shot("settings-notifications-days-\(appearance)")
+            app.buttons["Monday"].firstMatch.tap()
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.95)).tap()
-            XCTAssertEqual(element("settings.notifications.days").value as? String, "Weekdays")
+            XCTAssertEqual(element("settings.notifications.days").value as? String, "Tue, Wed, Thu, Fri")
 
             pick("Every Few Hours", from: "settings.notifications.mode")
             XCTAssertTrue(element("settings.notifications.every").waitForExistence(slow: 5))

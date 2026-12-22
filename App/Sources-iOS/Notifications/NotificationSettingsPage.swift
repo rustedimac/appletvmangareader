@@ -92,6 +92,8 @@ struct NotificationSettingsPage: View {
                            isOn: Binding(get: { notifier.settings.days.contains(day) },
                                          set: { _ in notifier.settings.toggle(day: day) }))
                 }
+                // The form's switch style breaks up into three menu items.
+                .toggleStyle(.automatic)
             } label: {
                 row.frame(maxWidth: .infinity, minHeight: Size.minTarget)
                     .contentShape(Rectangle())
