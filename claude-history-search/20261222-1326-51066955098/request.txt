@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: BookmarksUITests/testCollectionHistoryAndStatsOpen
+Commit: 876e5f90a79b3c1536caf41881e532c4c5b2406a
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51066955098
+Tests passed: yes
