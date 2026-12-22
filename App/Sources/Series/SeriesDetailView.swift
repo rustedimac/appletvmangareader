@@ -228,7 +228,11 @@ private struct SeriesDetailContent: View {
         #if os(tvOS)
         .overlay(alignment: .bottom) { ChapterJumpBadge(state: chapterHold) }
         #endif
+        #if os(tvOS)
+        .modifier(ProbeBodyDefault(focus: $focus, item: .primary, on: ![3, 4].contains(probe)))
+        #else
         .defaultFocus($focus, .primary)
+        #endif
         #if os(tvOS)
         .background(FocusMoves(focus: $focus) { old, now in
             if case .bookmark(let id) = now { lastBookmark = id }
@@ -490,7 +494,7 @@ private struct SeriesDetailContent: View {
         // in the header instead of going nowhere.
         .frame(maxWidth: .infinity, alignment: .leading)
         .tvFocusSection()
-        .modifier(FocusEntry(focus: $focus) { headerEntry(from: $0) })
+        .modifier(FocusEntry(focus: $focus) { probeHeader(from: $0) })
         #else
         // iPhone, compact iPad windows: a small cover beside the title, the
         // rest full width below. Regular width: the TV layout, smaller.
@@ -664,6 +668,7 @@ private struct SeriesDetailContent: View {
         .accessibilityHint("Search for this title")
         .accessibilityIdentifier("series.title")
         .headerRow()
+        .modifier(FocusEntry(focus: $focus) { probeTitle(from: $0) })
         if let detail { metaLine(detail) }
         #endif
         if let server = model.state.server(series.ref.serverID),
@@ -1768,6 +1773,15 @@ private struct SeriesDetailContent: View {
         default: return hasContinue ? .primary : nil
         }
     }
+
+    private func probeHeader(from focus: Field?) -> Field? {
+        let entry = headerEntry(from: focus)
+        return entry == .primary && [2, 3, 5].contains(probe) ? nil : entry
+    }
+
+    private func probeTitle(from focus: Field?) -> Field? {
+        probe == 2 && focus == nil && hasContinue ? .primary : nil
+    }
     #endif
 
     /// A chapter tile's Select (`ChapterMenuItems`): picks it and starts
@@ -2358,6 +2372,15 @@ extension View {
     }
 }
 
+let probe = UserDefaults.standard.integer(forKey: "probeEntry")
+private struct ProbeBodyDefault<Field: Hashable>: ViewModifier {
+    var focus: FocusState<Field?>.Binding
+    let item: Field
+    let on: Bool
+    func body(content: Content) -> some View {
+        if on { content.defaultFocus(focus, item) } else { content }
+    }
+}
 // These follow the page's focus with `FocusReader`, so moving between two
 // buttons doesn't redraw the whole page.
 
