@@ -156,11 +156,12 @@ re-list the share on every screen.
   that says so ("This archive uses a password, which isn't supported.").
 - Covers and ComicInfo for RAR and 7z: a file up to 4 MB is read whole.
   A bigger one is read through `ShareReader`, which hands libarchive the
-  file but fetches only the blocks it reads (1 MB at a time, at most
-  64 MB): a 7z's header at the end of the file and its first page, a
-  RAR's start. The cover stops at the first page; ComicInfo.xml can sit
-  after every page in a solid 7z, so the metadata read may unpack up to
-  the limit.
+  file but fetches only the blocks it reads (1 MB at a time, 128 KB for a
+  RAR's ComicInfo, at most 64 MB): a 7z's header at the end of the
+  file and its first page, a RAR's start. The cover stops at the first
+  page. ComicInfo.xml usually comes after every page: a RAR's are skipped
+  (about 500 pages fit in the limit), a 7z's or a solid RAR's have to be
+  read, up to the limit.
 
 ## Covers
 
@@ -205,11 +206,13 @@ the age limit. A series without ComicInfo is **unrated**, so the profile's
 **Hide Unrated** setting decides whether it shows: a child's profile with an
 age limit and Hide Unrated on sees only tagged, allowed series.
 
-When reading a series' ComicInfo fails, or the ComicInfo or its archive is
-damaged, the series isn't unrated: while a profile has genre, tag or age
+When reading a series' ComicInfo fails, the ComicInfo or its archive is
+damaged, or a big RAR or 7z reaches the 64 MB limit first (a ComicInfo.xml
+in the series folder avoids that), the series isn't unrated: while a profile has genre, tag or age
 limits, it gets the strictest level the profile uses. It shows as usual for
 everyone else. A failed read is never kept and is tried again at the next
-check; a damaged file is read again at the next launch. The other series
+check; a damaged file is read again at the next launch, one that reached the
+limit when it changes. The other series
 aren't affected. Everything in a top-level folder the login may not open
 gets that level too, so a series saved from it earlier (Favorites, History)
 follows the same rule. The whole check fails only when the share or six

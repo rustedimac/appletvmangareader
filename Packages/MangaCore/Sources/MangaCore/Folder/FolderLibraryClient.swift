@@ -666,7 +666,11 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         if size <= Self.archiveWholeReadLimit {
             found = LibArchive.coverAndComicInfo(try await source.read(path, range: nil), isWhole: true)
         } else {
-            let file = ShareReader(size: size, limit: Self.archiveReadLimit, minimumRead: Self.archiveReadAhead) { [source] range in
+            // Looking for ComicInfo.xml skips a RAR's other pages, so reading
+            // ahead would only use up the limit. A 7z's are read anyway.
+            let skipsPages = comicInfo && !["cb7", "7z"].contains((path as NSString).pathExtension.lowercased())
+            let ahead = skipsPages ? ShareReader.blockSize : Self.archiveReadAhead
+            let file = ShareReader(size: size, limit: Self.archiveReadLimit, minimumRead: ahead) { [source] range in
                 try await source.read(path, range: range)
             }
             found = await ShareReader.blocking { LibArchive.coverAndComicInfo(file, comicInfo: comicInfo) }
@@ -679,8 +683,8 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
     static let archiveWholeReadLimit = 4 * 1024 * 1024
     /// The most read from a bigger one before giving up.
     static let archiveReadLimit = 64 * 1024 * 1024
-    /// Reads of a big RAR or 7z are at least this long (libarchive reads
-    /// in small pieces; each read is a request to the share).
+    /// Reads for a big RAR's or 7z's cover are at least this long (libarchive
+    /// reads in small pieces; each read is a request to the share).
     static let archiveReadAhead = 1024 * 1024
 
     func rangedZip(_ path: String) async throws -> RangedZip {
@@ -732,6 +736,8 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         do {
             guard let xml = try await archiveStart(archivePath, comicInfo: true).comicInfo else { return ComicInfo() }
             return ComicInfo.parse(xml) ?? .damaged
+        } catch ZipArchive.ZipError.tooLong {
+            return .pastReadLimit
         } catch is ZipArchive.ZipError {
             return .damaged
         }
@@ -906,7 +912,8 @@ actor FolderState {
 /// ComicInfo read from folder servers, kept in Caches so content filters
 /// don't read every archive again on each launch. Entries are dropped
 /// when their folder's version changes. Damaged ones aren't written, so a
-/// repaired file is picked up at the next launch.
+/// repaired file is picked up at the next launch, unless reading them again
+/// would mean reading up to the limit.
 public actor FolderMetadataStore {
     public static let shared = FolderMetadataStore()
 
@@ -955,7 +962,7 @@ public actor FolderMetadataStore {
     /// Writes what changed since the last save.
     func save() {
         for server in dirty {
-            guard let all = loaded[server]?.filter({ !$0.value.info.isDamaged }),
+            guard let all = loaded[server]?.filter({ !$0.value.info.isDamaged || $0.value.info.isPastReadLimit }),
                   let data = try? JSONEncoder().encode(all) else { continue }
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try? data.write(to: file(server), options: .atomic)

@@ -145,7 +145,7 @@ public enum LibArchive {
         -> (cover: Data?, comicInfo: Data?, error: Error?) {
         var found = coverAndComicInfo(isWhole: false, wantsInfo: wantsInfo) { visit in try forEachFile(in: file, visit) }
         // To libarchive a read that stopped is the end of a cut-off file.
-        if file.failed { found.error = file.readError }
+        if file.failed { found.error = file.readError ?? ZipArchive.ZipError.tooLong }
         return found
     }
 
@@ -201,8 +201,10 @@ private final class ArchiveFileReader {
         archive_read_set_read_callback(a) { _, data, out in
             let reader = Unmanaged<ArchiveFileReader>.fromOpaque(data!).takeUnretainedValue()
             // Hand libarchive one read's worth at a time, so a skip that
-            // follows can jump over the rest instead of fetching it.
-            let n = reader.file.copy(into: reader.buffer, position: reader.position, count: reader.chunk)
+            // follows can jump over the rest instead of fetching it. It
+            // ends where a block does, so no second block is fetched.
+            let n = reader.file.copy(into: reader.buffer, position: reader.position,
+                                     count: reader.chunk - reader.position % ShareReader.blockSize)
             reader.position += n
             out?.pointee = UnsafeRawPointer(reader.buffer)
             return n

@@ -157,6 +157,15 @@ final class LibArchiveTests: XCTestCase {
         XCTAssertLessThanOrEqual(share.bytesFetched, 64 * 1024)
     }
 
+    /// Not getting as far as ComicInfo.xml isn't the same as having none.
+    func testSaysWhenTheReadLimitCameBeforeComicInfo() async {
+        let file = Share(fixture("cb7-large-stored", "cb7")).file(limit: 512 * 1024)
+        let found = await ShareReader.blocking { LibArchive.coverAndComicInfo(file, comicInfo: true) }
+        XCTAssertEqual(found.cover?.count, 112)
+        XCTAssertNil(found.comicInfo)
+        XCTAssertEqual(found.error as? ZipArchive.ZipError, .tooLong)
+    }
+
     /// A failed read and a damaged file are told apart, and a healthy
     /// archive without ComicInfo.xml gives no error.
     func testSaysWhyNothingWasFound() async {
@@ -178,17 +187,47 @@ final class LibArchiveTests: XCTestCase {
         XCTAssertFalse(LibArchive.looksLikeRARor7z(Data("PK\u{3}\u{4}".utf8)))
     }
 
+    static func crc32(_ data: Data) -> UInt32 {
+        var crc: UInt32 = 0xFFFF_FFFF
+        for byte in data {
+            crc ^= UInt32(byte)
+            for _ in 0..<8 { crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB8_8320 : crc >> 1 }
+        }
+        return ~crc
+    }
+
+    /// Writes a stored RAR: a small first page, `pages` blank ones of
+    /// `pageSize` bytes (gaps in the file, so it takes no room), then
+    /// ComicInfo.xml when there is one.
+    static func writeBigRAR(to url: URL, pages: Int, pageSize: Int, comicInfo: String?) throws {
+        func bytes(_ v: Int, _ count: Int) -> [UInt8] { (0..<count).map { UInt8((v >> ($0 * 8)) & 0xff) } }
+        func block(_ type: UInt8, flags: Int, _ fields: [UInt8]) -> Data {
+            let header = Data([type] + bytes(flags, 2) + bytes(fields.count + 7, 2) + fields)
+            return Data(bytes(Int(crc32(header) & 0xffff), 2)) + header
+        }
+        func file(_ name: String, size: Int, crc: UInt32) -> Data {
+            block(0x74, flags: 0x8000, bytes(size, 4) + bytes(size, 4) + [3] + bytes(Int(crc), 4) + bytes(0, 4)
+                + [20, 0x30] + bytes(name.utf8.count, 2) + bytes(0o100644, 4) + Array(name.utf8))
+        }
+        XCTAssertTrue(FileManager.default.createFile(atPath: url.path, contents: nil))
+        let out = try FileHandle(forWritingTo: url)
+        defer { try? out.close() }
+        func add(_ name: String, _ data: Data) throws {
+            try out.write(contentsOf: file(name, size: data.count, crc: crc32(data)) + data)
+        }
+        try out.write(contentsOf: Data([0x52, 0x61, 0x72, 0x21, 0x1A, 0x07, 0x00]) + block(0x73, flags: 0, bytes(0, 6)))
+        try add("0000.jpg", Data("first".utf8))
+        for n in 1...pages {
+            try out.write(contentsOf: file(String(format: "%04d.jpg", n), size: pageSize, crc: 0))
+            try out.seek(toOffset: out.offset() + UInt64(pageSize))
+        }
+        if let comicInfo { try add("ComicInfo.xml", Data(comicInfo.utf8)) }
+        try out.write(contentsOf: block(0x7B, flags: 0x4000, []))
+    }
+
     /// A stored ZIP with real CRC-32s (libarchive checks them, unlike
     /// `ZipArchive`).
     static func checkedZip(_ files: [(String, String)]) -> Data {
-        func crc32(_ data: Data) -> UInt32 {
-            var crc: UInt32 = 0xFFFF_FFFF
-            for byte in data {
-                crc ^= UInt32(byte)
-                for _ in 0..<8 { crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB8_8320 : crc >> 1 }
-            }
-            return ~crc
-        }
         var out = Data(), central = Data()
         func u16(_ d: inout Data, _ v: Int) { d.append(contentsOf: [UInt8(v & 0xff), UInt8((v >> 8) & 0xff)]) }
         func u32(_ d: inout Data, _ v: UInt32) { u16(&d, Int(v & 0xffff)); u16(&d, Int(v >> 16)) }

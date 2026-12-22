@@ -520,6 +520,34 @@ final class FolderLibraryTests: XCTestCase {
         XCTAssertEqual(nextLaunch, damaged.subtracting(["d:Manga/Cut"]))
     }
 
+    /// ComicInfo.xml after every page of a big CBR is found. One that isn't
+    /// reached within the read limit hides the series from profiles with
+    /// limits, and isn't looked for again until the file changes.
+    func testComicInfoAtTheEndOfABigCBR() async throws {
+        for name in ["Adults", "Long"] {
+            let folder = root.appendingPathComponent("Manga/\(name)")
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let adults = name == "Adults"
+            try LibArchiveTests.writeBigRAR(
+                to: folder.appendingPathComponent("\(name) 1.cbr"), pages: adults ? 100 : 700, pageSize: 1_500_000,
+                comicInfo: adults ? "<ComicInfo><Genre>Drama</Genre><AgeRating>Adults Only 18+</AgeRating></ComicInfo>" : nil)
+        }
+        let share = FaultyShare(root)
+        let c = client(share)
+        let hidden = try await c.hiddenSeriesIDs(for: ContentFilter(maxAgeRating: .teen))
+        XCTAssertEqual(hidden, ["d:Manga/Adults", "d:Manga/Long"])
+        let facets = try await c.contentFacets()
+        XCTAssertEqual(facets.genres, ["Drama"])
+        let noLimits = try await c.hiddenSeriesIDs(for: ContentFilter())
+        XCTAssertEqual(noLimits, [])
+
+        metadata = FolderMetadataStore(directory: root.deletingLastPathComponent().appendingPathComponent("meta"))
+        let relaunched = FaultyShare(root)
+        let nextLaunch = try await client(relaunched).hiddenSeriesIDs(for: ContentFilter(maxAgeRating: .teen))
+        XCTAssertEqual(nextLaunch, hidden)
+        XCTAssertEqual(relaunched.asked.filter { $0.hasSuffix(".cbr") }, [])
+    }
+
     /// One series folder that can't be listed doesn't fail the server.
     func testAnUnreadableSeriesFolderHidesOnlyThatSeries() async throws {
         try makeTree()
