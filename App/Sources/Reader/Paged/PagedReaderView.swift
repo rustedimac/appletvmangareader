@@ -299,7 +299,8 @@ struct PagedReaderView: View {
         .onChange(of: currentKomaRegions) { _, regions in
             if let komaIndex, regions.indices.contains(komaIndex) {
                 showKoma(komaIndex, animated: false)
-            } else if !regions.isEmpty, !viewport.isZoomed {
+            } else if !regions.isEmpty, Platform.isTV || !viewport.isZoomed {
+                // Apple TV: also from a zoom Keep Zoom carried over before the pairs were found.
                 arriveOnKoma()
             } else {
                 komaIndex = nil
@@ -706,7 +707,8 @@ struct PagedReaderView: View {
         // the next or previous page (John, 2026-12-21: Left/Right turning
         // the page while Down/Up stepped was impossible to follow). Down and
         // the reading-forward arrow go on; Up and the other go back.
-        if session.edge == nil, onKomaPage {
+        // The same on the chapter card beside a 4-koma page.
+        if onKomaPage {
             let forward = press == .down || press == .left && settings.direction == .rightToLeft
                 || press == .right && settings.direction != .rightToLeft
             let side: ScreenDirection = forward == (settings.direction == .rightToLeft) ? .left : .right
@@ -885,9 +887,14 @@ struct PagedReaderView: View {
     /// chapter take a press of their own.
     private func holdFlip(_ direction: ScreenDirection) -> Bool {
         guard arrowHoldFlips, session.edge == nil else { return false }
-        let press: PanDirection = direction == .left ? .left : .right
-        guard case .turn = PagedRemote.action(for: press, viewport: viewport, canvas: currentCanvas,
-                                              screen: screen, direction: settings.direction) else { return false }
+        if onKomaPage {
+            // 4-koma: a held arrow steps pair by pair, as presses do.
+            if stepKoma(direction) { return true }
+        } else {
+            let press: PanDirection = direction == .left ? .left : .right
+            guard case .turn = PagedRemote.action(for: press, viewport: viewport, canvas: currentCanvas,
+                                                  screen: screen, direction: settings.direction) else { return false }
+        }
         let forward = settings.direction.isForward(direction)
         if forward ? session.navigator.isOnLastSpread : session.navigator.isOnFirstSpread { return false }
         turn(direction)
@@ -1438,6 +1445,10 @@ struct PagedReaderView: View {
     private func showKoma(_ index: Int, animated: Bool = true) {
         let regions = currentKomaRegions
         guard regions.indices.contains(index) else { return }
+        #if os(tvOS)
+        // A half left from the page before would take the view back when the canvas changes.
+        halfIndex = nil
+        #endif
         let r = komaPadded(regions[index])
         let next = HalfPageZoom.viewport(for: r, canvas: currentCanvas, screen: screen, range: komaZoom(r, regions))
         let o = next.offset(canvas: currentCanvas, screen: screen)
