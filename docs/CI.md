@@ -224,6 +224,13 @@ them ran three simulators at once. On the Mac:
   every simulator the run booted, right after the last test, pass or fail;
   never leave one booted while waiting or reporting. Never delete the
   GameScanner simulators.
+- **Don't open the Simulator app** (`open -a Simulator`); use `simctl io
+  <udid> screenshot` and UI tests. It adds a window for every simulator that
+  boots, CI's too, and keeps it after shutdown: one left open filled John's
+  screen with about 70 on 2026-12-22, then hung. `mac_slot.py` quits one opened with
+  `-CurrentDeviceUDID` when a job ends with no test running and every
+  simulator off. Don't quit it yourself during a test: that shuts down every
+  booted simulator.
 - **Clean up at the end of every run**: delete the `.xcresult` bundles once
   the screenshots or failures are copied out, and delete the throwaway
   simulators the run created. Delete simulators only with
