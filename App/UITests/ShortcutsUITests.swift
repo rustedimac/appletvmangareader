@@ -62,7 +62,7 @@ final class ShortcutsUITests: XCTestCase {
     func testSwitchingProfileClosesALinkedReader() {
         let app = launch(shortcut: "profile:Kid", extra: ["-uiTestingSeed", "profiles",
                                                           "-uiTestingOpenLink", "read:Demo Kavita:3:3-2",
-                                                          "-uiTestingShortcutWhenReading"])
+                                                          "-uiTestingShortcutWhenReading", "10"])
         XCTAssertTrue(app.element("reader.paged").waitForExistence(timeout: 15), "the link didn't open the reader")
         XCTAssertTrue(app.element("reader.paged").waitForNonExistence(timeout: 15),
                       "Me's reader is still open after switching to Kid")

@@ -41,7 +41,7 @@ final class ShortcutsIOSUITests: XCTestCase {
     func testSwitchingProfileClosesALinkedReader() {
         launch(shortcut: "profile:Kid", extra: ["-uiTestingSeed", "profiles", "-sharedDevice",
                                                 "-uiTestingOpenLink", "read:Demo Kavita:3:3-2",
-                                                "-uiTestingShortcutWhenReading"])
+                                                "-uiTestingShortcutWhenReading", "\(5 * ciSlow)"])
         XCTAssertTrue(element("reader.paged").waitForExistence(slow: 15), "The link didn't open the reader")
         XCTAssertTrue(element("reader.paged").waitForNonExistence(timeout: 15 * ciSlow),
                       "Me's reader is still open after switching to Kid")
@@ -51,7 +51,7 @@ final class ShortcutsIOSUITests: XCTestCase {
     /// for Me, not for Kid.
     func testSwitchingProfileKeepsReadingWithItsOwner() {
         launch(shortcut: "profile:Kid", extra: ["-uiTestingSeed", "profiles", "-sharedDevice", "-demoProgress",
-                                                "-uiTestingShortcutWhenReading"])
+                                                "-uiTestingShortcutWhenReading", "\(5 * ciSlow)"])
         pick("Me")
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home:\n\(app.debugDescription)")

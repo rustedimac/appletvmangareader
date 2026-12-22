@@ -27,14 +27,16 @@ extension UITestingSeed {
         }
     }
 
-    /// `-uiTestingShortcutWhenReading`: `-uiTestingShortcut` runs five
-    /// seconds after a reader shows its chapter or Read Aloud starts to
-    /// speak, instead of at launch.
+    /// `-uiTestingShortcutWhenReading [<seconds>]`: `-uiTestingShortcut`
+    /// runs that long (5 s) after the image reader shows its chapter or
+    /// Read Aloud starts to speak, instead of at launch. An open book alone
+    /// doesn't count.
     @MainActor
     static func waitForReading() async {
         guard isUITesting, arguments.contains("-uiTestingShortcutWhenReading") else { return }
         while !isReading, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(200)) }
-        try? await Task.sleep(for: .seconds(5))
+        let seconds = value(after: "-uiTestingShortcutWhenReading").flatMap(Double.init) ?? 5
+        try? await Task.sleep(for: .seconds(seconds))
     }
 
     @MainActor

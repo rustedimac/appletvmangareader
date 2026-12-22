@@ -65,7 +65,7 @@ final class ReadAloudUITests: XCTestCase {
     func testSwitchingProfileStopsReadAloud() {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook", "-uiTestingSeed", "profiles", "-sharedDevice",
-                               "-uiTestingShortcut", "profile:Kid", "-uiTestingShortcutWhenReading"]
+                               "-uiTestingShortcut", "profile:Kid", "-uiTestingShortcutWhenReading", "\(5 * ciSlow)"]
         app.launch()
         XCTAssertTrue(element("book.page").waitForExistence(slow: 15), "The book didn't load")
         let speaker = element("book.bar.readAloud")
