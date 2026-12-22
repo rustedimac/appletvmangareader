@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: SyncStoppedUITests/testARestoreThatFailsShowsAWarning
+Commit: a72780a52bcd223422825946e52b76090bd3ba0f
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51174088575
+Tests passed: yes
