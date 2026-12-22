@@ -442,7 +442,30 @@
             "unreadChapters": 3,
             "unreadCount": 2
           },
-          "unreadChapters": 2
+          "unreadChapters": 2,
+          "updates": {
+            "since": 785000300,
+            "chapters": [
+              {
+                "id": "b-8",
+                "title": "Volume 8",
+                "number": 8,
+                "arrivedAt": 785000400
+              },
+              {
+                "id": "b-9",
+                "title": "Volume 9",
+                "number": 9,
+                "arrivedAt": 785000450
+              }
+            ],
+            "next": {
+              "id": "b-3",
+              "title": "Volume 3",
+              "number": 3,
+              "arrivedAt": 784000000
+            }
+          }
         }
       ],
       "favoritesSort": {
