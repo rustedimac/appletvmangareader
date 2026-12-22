@@ -122,6 +122,13 @@ private struct SeriesBackdropArt: View {
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     @State private var clock = PausableClock()
     @State private var art: UIImage?
+    /// The last few blurred covers, so a series opened again shows its
+    /// backdrop in the first frame.
+    private static let recent: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = 8
+        return cache
+    }()
 
     /// Drifts at all (else it sits centred, as before).
     private var drifts: Bool { moves && !reduceMotion && SeriesBackdropMotion.allowedInThisRun }
@@ -132,8 +139,9 @@ private struct SeriesBackdropArt: View {
         GeometryReader { geo in
             let small = CGSize(width: geo.size.width / SeriesBackdropMetrics.downscale,
                                height: geo.size.height / SeriesBackdropMetrics.downscale)
+            let shown = art ?? url.flatMap { Self.recent.object(forKey: Self.key($0, small)) } ?? UIImage()
             TimelineView(.animation(minimumInterval: SeriesBackdropMetrics.driftFrameInterval, paused: !running)) { context in
-                Image(uiImage: art ?? UIImage())
+                Image(uiImage: shown)
                     .resizable()
                     .aspectRatio(contentMode: .fill)
                     .frame(width: small.width, height: small.height)
@@ -178,11 +186,16 @@ private struct SeriesBackdropArt: View {
         }
     }
 
+    private static func key(_ url: URL, _ size: CGSize) -> NSString {
+        "\(url.absoluteString)|\(Int(size.width))x\(Int(size.height))" as NSString
+    }
+
     private func loadArt(size: CGSize) async {
         guard let url, let server, size.width > 0, size.height > 0 else { return }
         let target = CGSize(width: size.width * displayScale, height: size.height * displayScale)
         guard let cover = try? await pipeline.load(url, server: server, targetSize: target, scaling: .fill),
               let blurred = await Self.blurred(cover.cgImage, filling: size), !Task.isCancelled else { return }
+        Self.recent.setObject(blurred, forKey: Self.key(url, size))
         art = blurred
     }
 
