@@ -11,11 +11,11 @@ final class CollectionSwipeUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launch(_ appearance: String) {
+    private func launch(_ appearance: String, _ more: [String] = []) {
         app?.terminate()
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites", "-uiTestingTab", "favorites",
-                               "-uiTestingAppearance", appearance]
+                               "-uiTestingAppearance", appearance] + more
         app.launch()
         XCTAssertTrue(pages.waitForExistence(slow: 15), "No Collection pages:\n\(app.debugDescription)")
     }
@@ -75,6 +75,22 @@ final class CollectionSwipeUITests: XCTestCase {
             stats.tap()
             XCTAssertTrue(app.descendants(matching: .any)["stats.page.stats"].waitForExistence(slow: 10), "Stats didn't open")
         }
+    }
+
+    /// iPhone: with the largest text the section button stays out of the
+    /// bar's "…" menu, and opens.
+    func testSectionButtonStaysInTheBarWithTheLargestText() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "iPad has the sections in the bar")
+        launch("light", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        XCTAssertTrue(app.collectionSections.waitForExistence(slow: 5), "No section button:\n\(app.debugDescription)")
+        shot("collection-largest-text-favorites")
+        let bar: CGRect = app.navigationBars.firstMatch.frame
+        XCTAssertTrue(bar.contains(app.collectionSections.frame), "Not in the bar: \(app.collectionSections.frame)")
+        XCTAssertGreaterThanOrEqual(app.collectionSections.frame.minX,
+                                    app.staticTexts["browseBar.title"].firstMatch.frame.maxX, "Over the title")
+        app.openCollectionSection("bookmarks")
+        app.expectCollectionSection("bookmarks")
+        shot("collection-largest-text-bookmarks")
     }
 
     /// A drag held partway, for a picture of the button and the dots between

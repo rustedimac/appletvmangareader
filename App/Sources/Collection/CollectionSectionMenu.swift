@@ -24,7 +24,9 @@ struct CollectionSectionMenu: View {
 
     var body: some View {
         // Reduce Motion: the name changes in place as the page passes halfway.
-        let shown = reduceMotion ? position.value.rounded() : position.value
+        // Pulling past the first or last page leaves the name in place.
+        let page = min(max(position.value, 0), CGFloat(sections.count - 1))
+        let shown = reduceMotion ? page.rounded() : page
         Menu {
             Picker("Section", selection: $section) {
                 ForEach(sections) { s in
@@ -62,6 +64,9 @@ struct CollectionSectionMenu: View {
         // button shows only an image or a title.
         .menuStyle(.button)
         .buttonStyle(.plain)
+        // Bar text keeps its size, like the system's own bar buttons: larger
+        // text would fold Sort and this into a "…" menu.
+        .dynamicTypeSize(...DynamicTypeSize.large)
         .accessibilityLabel("Section")
         .accessibilityValue(section.title)
         .accessibilityIdentifier("collection.sections")
@@ -71,6 +76,7 @@ struct CollectionSectionMenu: View {
 /// The names on one line, `position` choosing which shows: as wide as that
 /// name (between two while a swipe is between them), the others beside it.
 private struct SlidingNames: SwiftUI.Layout {
+    /// From 0 to the last name.
     var position: CGFloat
     /// Never wider than the first name (Favorites): Sort is in the bar as
     /// soon as Favorites is picked, while a longer name still slides out, and
@@ -82,8 +88,8 @@ private struct SlidingNames: SwiftUI.Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
         guard let last = sizes.indices.last else { return .zero }
-        let p = min(max(position, 0), CGFloat(last)), low = Int(p), high = min(low + 1, last)
-        let width = sizes[low].width + (sizes[high].width - sizes[low].width) * (p - CGFloat(low))
+        let low = Int(position), high = min(low + 1, last)
+        let width = sizes[low].width + (sizes[high].width - sizes[low].width) * (position - CGFloat(low))
         return CGSize(width: staysNarrow ? min(width, sizes[0].width) : width,
                       height: sizes.map(\.height).max() ?? 0)
     }
