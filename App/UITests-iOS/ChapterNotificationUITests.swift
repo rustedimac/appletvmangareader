@@ -16,12 +16,15 @@ final class ChapterNotificationUITests: XCTestCase {
             app.launch()
             let allow = springboard.alerts.buttons["Allow"].firstMatch
             // iOS asks once per install: not again in Dark or on a retry.
-            if style == .light, allow.waitForExistence(slow: 20) { allow.tap() }
+            // On a new simulator it can take over 20 seconds.
+            if style == .light, allow.waitForExistence(timeout: 60) { allow.tap() }
             // Time for the covers.
             sleep(3)
             XCUIDevice.shared.press(.home)
 
-            let banner = springboard.otherElements["NotificationShortLookView"].firstMatch
+            // By its text: the banner's own name differs between iOS versions.
+            let banner = springboard.descendants(matching: .any)
+                .matching(NSPredicate(format: "label CONTAINS 'new chapters in'")).firstMatch
             XCTAssertTrue(banner.waitForExistence(slow: 30), "No notification came:\n\(springboard.debugDescription)")
             shot("notification-\(style == .light ? "light" : "dark")")
             banner.press(forDuration: 1.5)
