@@ -617,7 +617,10 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         sleep(2)
 
-        for _ in 0..<8 where !today.isHittable { app.swipeUp() }
+        // Clear of the iPad tab menu too: on an iPad mini the week's last
+        // days sit under its trailing end, where a tap opens Home.
+        let menu = app.descendants(matching: .any)["ipadMenu.tabs"]
+        for _ in 0..<8 where !today.isHittable || (menu.exists && today.frame.maxY > menu.frame.minY) { app.swipeUp() }
         keep("stats-week-days-portrait")
         today.tap()
         let first = any["stats.day.series.1"], second = any["stats.day.series.2"]
@@ -866,21 +869,22 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    /// The same screens in Dark, for the screenshots; the year's months
-    /// are there under Most Read and More Stats, What You Read keeps the
-    /// year, and a Most Read row opens a series.
-    func testStatsYearInDark() {
+    /// The same screens in Dark, for the screenshots; All's months are
+    /// there under Most Read and More Stats, What You Read keeps All, and a
+    /// Most Read row opens a series. All, because a calendar year or month
+    /// can start after the demo's two weeks of reading.
+    func testStatsAllInDark() {
         XCUIDevice.shared.orientation = .portrait
         launch(["-demoServers", "-demoHistory", "-uiTestingTab", "stats", "-uiTestingAppearance", "dark"])
         let any = app.descendants(matching: .any)
-        let year = any["stats.range.year"]
-        XCTAssertTrue(year.waitForExistence(slow: 15), "No range tabs on Stats:\n\(app.debugDescription)")
+        let all = any["stats.range.all"]
+        XCTAssertTrue(all.waitForExistence(slow: 15), "No range tabs on Stats:\n\(app.debugDescription)")
         keep("stats-month-dark")
-        year.tap()
-        XCTAssertTrue(app.buttons["stats.day.\(todayKey)"].waitForExistence(slow: 5), "Today isn't on the year's calendar")
+        all.tap()
+        XCTAssertTrue(app.buttons["stats.day.\(todayKey)"].waitForExistence(slow: 5), "Today isn't on All's calendar")
         app.swipeUp()
-        keep("stats-year-dark")
-        // Most Read, under the chart: over the year series 2 (120 min)
+        keep("stats-all-dark")
+        // Most Read, under the chart: over All series 2 (120 min)
         // leads series 1 (67 min); a row opens its series.
         let top = any["stats.mostRead.2"], next = any["stats.mostRead.1"]
         XCTAssertTrue(top.waitForExistence(slow: 5), "Series 2 isn't under Most Read:\n\(app.debugDescription)")
@@ -892,10 +896,10 @@ final class LargeScreenLayoutUITests: XCTestCase {
         for _ in 0..<12 where !top.isHittable { app.swipeUp() }
         keep("stats-most-read-dark")
 
-        // What You Read opens on the year: Mystery (series 2 and 5, 152
+        // What You Read opens on All: Mystery (series 2 and 5, 152
         // min) leads Comedy (series 1 and 4, 112 min).
         openMoreStats("whatYouRead")
-        XCTAssertTrue(any["stats.range.year"].isSelected, "What You Read should open on the range picked last")
+        XCTAssertTrue(any["stats.range.all"].isSelected, "What You Read should open on the range picked last")
         let mystery = any["stats.facet.genre.mystery"], comedy = any["stats.facet.genre.comedy"]
         XCTAssertTrue(mystery.waitForExistence(slow: 8), "Mystery isn't under Genres:\n\(app.debugDescription)")
         XCTAssertLessThan(mystery.frame.minY, comedy.frame.minY, "Genres aren't most time first")
