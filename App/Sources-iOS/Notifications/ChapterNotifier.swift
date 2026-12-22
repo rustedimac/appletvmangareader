@@ -31,6 +31,8 @@ final class ChapterNotifier: NSObject {
 
     /// Which update is the newest: an older one still loading covers stops.
     @ObservationIgnored private var updateCount = 0
+    /// The newest update's sending, which ends after those before it.
+    @ObservationIgnored private var sending: Task<Void, Never>?
 
     private override init() {
         settings = Self.load("chapterNotifications.settings") ?? .init()
@@ -59,17 +61,20 @@ final class ChapterNotifier: NSObject {
     /// After a check, a change of settings, and when the app leaves the
     /// screen: sends what arrived and replaces the waiting notification.
     /// `quietly` when the app leaves: what arrived showed in the app.
-    func update(from model: AppModel, quietly: Bool = false) async {
-        guard !Self.isTesting || Self.sendsInTests, model.guestSession == nil else { return }
+    /// Returns at once: the task ends when everything is with iOS, which can
+    /// take the seconds the covers need.
+    @discardableResult
+    func update(from model: AppModel, quietly: Bool = false) -> Task<Void, Never>? {
+        guard !Self.isTesting || Self.sendsInTests, model.guestSession == nil else { return nil }
+        updateCount += 1 // an older one still loading covers stops, also when they were just turned off
         let center = UNUserNotificationCenter.current()
         guard settings.isOn else {
             center.removeAllPendingNotificationRequests()
             _ = ledger.plan([], settings: settings, profile: model.activeProfile.id)
-            return
+            return nil
         }
         let profile = model.activeProfile.id
         if Self.sendsInTests, ledger == .init() {
-            await checkPermission()
             _ = ledger.plan([], settings: settings, profile: profile, now: .distantPast)
         }
         // A server out of reach can't say which series it hides or blurs:
@@ -80,32 +85,51 @@ final class ChapterNotifier: NSObject {
         let named = !model.requiresPINToOpen(profile)
         let plan = ledger.plan(visible, unknown: unknown, settings: settings, profile: profile, names: named)
 
-        // Time for the covers when the app is on its way out; they take
-        // seconds at most (`covers`).
-        let task = UIApplication.shared.beginBackgroundTask()
-        defer { UIApplication.shared.endBackgroundTask(task) }
-        updateCount += 1
-        let count = updateCount
-        let id = Self.identifier(profile)
-        if let next = plan.next, let date = plan.nextAt {
-            let list = named ? ChapterNotificationList(next, since: plan.since, sentAt: date, profile: profile) : nil
-            let trigger = Self.trigger(date)
-            // At once, then again with the covers: a request with the same
-            // identifier replaces the one waiting.
-            try? await center.add(UNNotificationRequest(identifier: id, content: content(next, list, [], profile), trigger: trigger))
-            let covers = named ? await covers(next, model: model) : []
-            guard count == updateCount, !covers.isEmpty else { return }
-            try? await center.add(UNNotificationRequest(identifier: id, content: content(next, list, covers, profile), trigger: trigger))
-        } else {
-            center.removePendingNotificationRequests(withIdentifiers: [id])
+        if plan.next == nil {
+            center.removePendingNotificationRequests(withIdentifiers: [Self.identifier(profile)])
         }
         // With the app on screen a new chapter shows there.
-        guard !quietly, UIApplication.shared.applicationState != .active else { return }
-        for notification in plan.now {
+        let now = quietly || UIApplication.shared.applicationState == .active ? [] : plan.now
+        guard plan.next != nil || !now.isEmpty else { return sending }
+
+        // Time for the covers when the app is on its way out.
+        let time = UIApplication.shared.beginBackgroundTask()
+        let count = updateCount, earlier = sending
+        let task = Task {
+            if Self.sendsInTests { await checkPermission() }
+            if let next = plan.next, let date = plan.nextAt {
+                await schedule(next, at: date, since: plan.since, named: named, profile: profile, count: count, model: model)
+            }
+            await send(now, named: named, profile: profile, model: model)
+            UIApplication.shared.endBackgroundTask(time)
+            await earlier?.value
+        }
+        sending = task
+        return task
+    }
+
+    /// At once, then again with the covers: a request with the same
+    /// identifier replaces the one waiting.
+    private func schedule(_ next: ChapterNotification, at date: Date, since: Date?, named: Bool, profile: UUID, count: Int,
+                          model: AppModel) async {
+        let list = named ? ChapterNotificationList(next, since: since, sentAt: date, profile: profile) : nil
+        func add(_ covers: [UNNotificationAttachment]) async {
+            guard count == updateCount else { return }
+            try? await UNUserNotificationCenter.current().add(UNNotificationRequest(
+                identifier: Self.identifier(profile), content: content(next, list, covers, profile), trigger: Self.trigger(date)))
+        }
+        await add([])
+        guard named else { return }
+        let covers = await self.covers([next], model: model)[0]
+        if !covers.isEmpty { await add(covers) }
+    }
+
+    private func send(_ notifications: [ChapterNotification], named: Bool, profile: UUID, model: AppModel) async {
+        let covers = named ? await self.covers(notifications, model: model) : notifications.map { _ in [] }
+        for (notification, covers) in zip(notifications, covers) {
             let list = named ? ChapterNotificationList(notification, since: nil, sentAt: Date(), profile: profile) : nil
-            let covers = named ? await covers(notification, model: model) : []
-            try? await center.add(UNNotificationRequest(identifier: UUID().uuidString,
-                                                        content: content(notification, list, covers, profile), trigger: nil))
+            try? await UNUserNotificationCenter.current().add(UNNotificationRequest(
+                identifier: UUID().uuidString, content: content(notification, list, covers, profile), trigger: nil))
         }
     }
 
@@ -144,40 +168,49 @@ final class ChapterNotifier: NSObject {
         return content
     }
 
-    /// Small covers for the list, as many as load in a few seconds. iOS
-    /// moves each file into its own store, and one it can't read stops the
-    /// whole notification, so a cover that doesn't load is left out.
-    private func covers(_ notification: ChapterNotification, model: AppModel) async -> [UNNotificationAttachment] {
-        let wanted = notification.rows.prefix(ChapterNotificationList.maxRows).enumerated().compactMap { n, row in
-            model.client(for: row.series.ref).flatMap { server in row.series.coverURL.map { (n, $0, server) } }
+    /// Small covers for each notification's list, as many as load in 8
+    /// seconds, all together. iOS moves each file into its own store, and
+    /// one it can't read stops the whole notification, so a cover that
+    /// doesn't load is left out.
+    private func covers(_ notifications: [ChapterNotification], model: AppModel) async -> [[UNNotificationAttachment]] {
+        var wanted: [(place: [Int], url: URL, server: any MangaServer)] = []
+        for (n, notification) in notifications.enumerated() {
+            for (row, update) in notification.rows.prefix(ChapterNotificationList.maxRows).enumerated() {
+                guard let server = model.client(for: update.series.ref), let url = update.series.coverURL else { continue }
+                wanted.append(([n, row], url, server))
+            }
         }
-        let jpegs = await withTaskGroup(of: (Int, Data?).self) { group in
-            for (n, url, server) in wanted {
+        guard !wanted.isEmpty else { return notifications.map { _ in [] } }
+        let jpegs = await withTaskGroup(of: ([Int]?, Data?).self) { group in
+            for (place, url, server) in wanted {
                 group.addTask {
                     let image = try? await ImagePipeline.shared.load(url, server: server, targetSize: CGSize(width: 120, height: 180),
                                                                      scaling: .fill)
-                    return (n, image.flatMap { UIImage(cgImage: $0.cgImage).jpegData(compressionQuality: 0.8) })
+                    return (place, image.flatMap { UIImage(cgImage: $0.cgImage).jpegData(compressionQuality: 0.8) })
                 }
             }
             group.addTask {
                 try? await Task.sleep(for: .seconds(8))
-                return (-1, nil)
+                return (nil, nil)
             }
             var done = 0
-            var found: [Int: Data] = [:]
-            for await (n, jpeg) in group {
+            var found: [[Int]: Data] = [:]
+            for await (place, jpeg) in group {
                 done += 1
-                if n >= 0 { found[n] = jpeg }
-                if n < 0 || done == wanted.count { group.cancelAll() }
+                if let place { found[place] = jpeg }
+                if place == nil || done == wanted.count { group.cancelAll() }
             }
             return found
         }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("covers-" + UUID().uuidString)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        return jpegs.sorted { $0.key < $1.key }.compactMap { n, jpeg in
-            let file = folder.appendingPathComponent("\(n).jpg")
-            try? jpeg.write(to: file)
-            return try? UNNotificationAttachment(identifier: String(n), url: file)
+        return notifications.indices.map { n in
+            (0..<ChapterNotificationList.maxRows).compactMap { row in
+                guard let jpeg = jpegs[[n, row]] else { return nil }
+                let file = folder.appendingPathComponent("\(n)-\(row).jpg")
+                try? jpeg.write(to: file)
+                return try? UNNotificationAttachment(identifier: String(row), url: file)
+            }
         }
     }
 

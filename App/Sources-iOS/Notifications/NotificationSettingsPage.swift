@@ -29,7 +29,7 @@ struct NotificationSettingsPage: View {
         }
         .settingsPage("Notifications", systemImage: "bell")
         .onChange(of: notifier.settings) {
-            Task { await notifier.update(from: model) }
+            notifier.update(from: model)
             NewChaptersRefresh.schedule(model: model)
         }
         // Again on return from iOS Settings.
