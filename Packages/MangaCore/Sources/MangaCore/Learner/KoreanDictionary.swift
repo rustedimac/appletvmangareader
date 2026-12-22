@@ -32,15 +32,6 @@ public enum KoreanGlossSchema {
     """
 }
 
-public enum KoreanDictionaryRelease {
-    /// "learner-ko.json": the Korean dictionary's manifest.
-    public static let manifestName = "learner-ko.json"
-    /// "learner-ko-eng.json": one language's meanings.
-    public static func manifestName(_ code: String) -> String { "learner-ko-\(code).json" }
-    /// KRDict's meaning languages, by the codes the files use.
-    public static let languages = ["eng", "jpn", "zho", "fre", "spa", "rus", "mon", "vie", "tha", "ind", "ara"]
-}
-
 /// KRDict's word levels.
 public enum KoreanLevel: Int, Codable, Sendable {
     case beginner = 0, intermediate = 1, advanced = 2
