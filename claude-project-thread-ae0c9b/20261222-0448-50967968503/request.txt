@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: FavoritesSortUITests ListsUITests LibraryBrowsingUITests/testSortByTitleDescendingAndRecentlyAdded LibraryBrowsingUITests/testSortAndViewDrawerUpdatesTheGridLive SmartListEditorUITests
+Commit: 65f47347237e8170f387d2c134214eae244d88d1
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50967968503
+Tests passed: yes
