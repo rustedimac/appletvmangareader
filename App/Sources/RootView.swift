@@ -73,7 +73,12 @@ struct RootView: View {
             }
             // Another profile's Home loads from scratch (and the first one
             // only loads once the picker or the welcome is done): mask it too.
-            .onChange(of: model.activeProfile.id) { _, _ in armSplash() }
+            .onChange(of: model.activeProfile.id) { _, id in
+                armSplash()
+                // What the last person opened from a link closes, as their
+                // tabs do.
+                if let link, link.profile != id { self.link = nil }
+            }
             .onChange(of: showsMainTabs) { _, shown in
                 if shown { armSplash() }
                 runShortcut()
@@ -210,6 +215,8 @@ struct RootView: View {
             link = model.route(for: deepLink)
         case .pickProfile:
             shortcuts.pending = nil
+            // It would cover "Who's reading?".
+            link = nil
             model.openProfilePicker()
         case .recap(let route):
             guard showsMainTabs else { return }

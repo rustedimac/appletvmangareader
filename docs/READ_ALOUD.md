@@ -66,6 +66,8 @@ downloads) have narration.
   Playing go and the audio is handed back. On Deck's play starts again
   from the saved place. A force-quit ends the Live Activity when iOS tells
   the app (best effort); one left over ends at the next launch.
+- **Another profile:** switching profile, or starting or ending a guest
+  session, saves the place for the person who was listening and stops.
 - It stops at the end of the chapter. With the reader open the end card
   shows, as when turning past the last page.
 - **A part that doesn't load:** reading pauses on the last sentence, keeps

@@ -138,8 +138,10 @@ final class BookReadAloud: ReadAloudPlaying {
         let book = Book(server: reader.server, series: reader.series, chapter: reader.chapter,
                         sectionCount: reader.sectionCount, language: reader.speechLanguage)
         if resumes(book.chapter) { return carryOn() }
+        let mine = run
         Task {
             let start = await reader.readAloudStart()
+            guard mine == run else { return }
             await begin(book, section: start.section, start: start.start)
         }
     }
@@ -468,9 +470,15 @@ final class BookReadAloud: ReadAloudPlaying {
 
     /// Read Aloud is over: the Live Activity and Now Playing go, the audio
     /// is handed back, and On Deck's play starts again from the saved
-    /// place. After a long pause, or when another book or a manga opens.
+    /// place. After a long pause, when another book or a manga opens, or
+    /// when someone else is about to read (`AppModel.finishReading`).
     func stop() {
-        guard book != nil else { return }
+        guard book != nil else {
+            // On Deck's play may still be loading its book: it doesn't start.
+            run += 1
+            isLoading = false
+            return
+        }
         if !sentences.isEmpty, speaking || isLoading { pause() }
         speaking = false
         isLoading = false

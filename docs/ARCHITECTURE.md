@@ -918,6 +918,11 @@ owner's data.
   `state` only: nothing is saved, synced to iCloud (`CloudSyncController`
   and `applySync` stand down), written to the shared server directory or
   published to the Top Shelf. Book positions go to an in-memory store.
+- Anything that changes who's reading (a guest session starting or ending,
+  `switchProfile`, `removeProfile`, `applySync`) calls
+  `AppModel.finishReading` first: Read Aloud stops, and the open readers
+  save and close, for the profile still active. A reader session saves only
+  while the profile that opened it is the active one.
 - Servers are read with the host profile's login (`loginProfileID`; with
   Apple TV users that falls back to the shared login). `syncsProgress` is
   false for every server, so progress, read marks and bookmarks stay

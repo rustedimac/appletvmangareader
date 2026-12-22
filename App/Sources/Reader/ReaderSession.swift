@@ -242,6 +242,11 @@ final class ReaderSession {
     var pageJump: PageJump?
 
     @ObservationIgnored let model: AppModel
+    /// Who opened the reader.
+    @ObservationIgnored private let profile: UUID
+    /// Their profile is still the active one. Once it isn't, nothing more
+    /// is saved: a page can still move while the reader goes away.
+    var belongsToActiveProfile: Bool { model.activeProfile.id == profile }
     #if os(iOS)
     /// A hold just opened the page menu: the finger's release isn't a tap.
     @ObservationIgnored var holdConsumesRelease = false
@@ -365,6 +370,7 @@ final class ReaderSession {
          start: Chapter, startPage: Int? = nil, tutorial: ReadingMode? = nil,
          pipeline: (any ImageLoading)? = nil, thumbnailSize: CGSize = .zero) {
         self.model = model
+        self.profile = model.activeProfile.id
         self.server = server
         // Lists like Recently Updated and Continue Reading don't say a
         // series' format; the chapter does. Fill it in so PDFs open left to
@@ -405,6 +411,7 @@ final class ReaderSession {
             }
             self.preloader = preloader
         }
+        model.openReaders.add(self)
     }
 
     // MARK: Derived state
@@ -1380,7 +1387,7 @@ final class ReaderSession {
     // MARK: Progress
 
     private var pendingProgress: SavedProgress? {
-        guard loadState == .loaded, pageCount > 0 else { return nil }
+        guard loadState == .loaded, pageCount > 0, belongsToActiveProfile else { return nil }
         return SavedProgress(chapterID: chapter.id,
                              page: min(navigator.progressPage, pageCount - 1),
                              completed: navigator.isChapterComplete)
@@ -1410,7 +1417,7 @@ final class ReaderSession {
     /// about 0.17 mm on iPhone and iPad and about 0.6 mm on a living-room
     /// TV, so the distance is roughly what the eye followed.
     func noteScrolled(points: CGFloat) {
-        guard !isTutorial else { return }
+        guard !isTutorial, belongsToActiveProfile else { return }
         #if os(tvOS)
         let metresPerPoint = 0.0006
         #else
@@ -1481,6 +1488,7 @@ final class ReaderSession {
         loadTask?.cancel()
         preloader?.stop()
         stopAutoTurn()
+        isAutoScrolling = false
         holdFlipTask?.cancel()
         returnOfferTask?.cancel()
         directionCueTask?.cancel()
@@ -1511,3 +1519,5 @@ final class ReaderSession {
                                page: progress.page, pageCount: pageCount)
     }
 }
+
+extension ReaderSession: OpenReader {}

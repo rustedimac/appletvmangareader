@@ -8,6 +8,10 @@ extension AppModel {
     func applySync(_ patch: SyncPatch) -> SyncApplyEffects {
         guard !patch.isEmpty, !isGuest else { return SyncApplyEffects() }
         let profilesBefore = state.profiles.map(\.id)
+        // Removes or replaces the profile that's reading?
+        var after = state
+        _ = SyncMapper.apply(patch, to: &after)
+        if after.activeProfile?.id != activeProfile.id { finishReading() }
         var effects = SyncApplyEffects()
         update { effects = SyncMapper.apply(patch, to: &$0) }
         effects.applyCredentials(to: secrets, servers: state.servers.map(\.id),

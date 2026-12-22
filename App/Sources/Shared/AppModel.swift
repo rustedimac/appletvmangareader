@@ -2,6 +2,12 @@ import Foundation
 import Observation
 import MangaCore
 
+/// A reader session, as `AppModel.finishReading` closes it.
+@MainActor
+protocol OpenReader: AnyObject {
+    func close()
+}
+
 /// The app-wide model. Owns persisted state, secrets and server clients.
 /// Every screen reads it from the SwiftUI environment:
 /// `@Environment(AppModel.self) private var model`.
@@ -312,8 +318,22 @@ final class AppModel {
     /// use, including any it turned off (so it can turn them back on).
     var settingsServers: [ServerConfig] { state.servers(availableTo: activeProfile.id) }
 
+    /// The reader sessions there are, held weakly (`finishReading`).
+    @ObservationIgnored let openReaders = NSHashTable<AnyObject>.weakObjects()
+
+    /// Someone else is about to read: Read Aloud stops and the open readers
+    /// save and close, for the profile still active. Anything that changes
+    /// who's reading calls this first.
+    func finishReading() {
+        #if os(iOS)
+        BookReadAloud.shared.stop()
+        #endif
+        for reader in openReaders.allObjects { (reader as? OpenReader)?.close() }
+    }
+
     func switchProfile(_ id: UUID) {
         let previous = activeProfile.id
+        if previous != id { finishReading() }
         update { $0.setActiveProfile(id) }
         resetClients()
         contentGates = [:]
@@ -335,6 +355,7 @@ final class AppModel {
     /// can't be removed.
     func removeProfile(_ id: UUID) {
         guard state.profiles.count > 1 else { return }
+        if id == activeProfile.id { finishReading() }
         for server in state.servers { secrets.setCredential(nil, profile: id, server: server.id) }
         // Servers added for this profile only go with it (`removeProfile`).
         for server in state.serversOnlyFor(id) {
@@ -751,14 +772,16 @@ final class AppModel {
     /// The book reader's place inside a section, for servers that keep one
     /// (Kavita's `bookScrollId`). Sent once as the book closes, after this
     /// series' other saves; a failure is dropped, since the section is
-    /// already saved and queued the usual way.
-    func saveBookPlace(chapter: Chapter, series: SeriesSummary, section: Int, path: String) {
+    /// already saved and queued the usual way. `path` is still being looked
+    /// up on the page: the login is the one active now, not when it's found.
+    func saveBookPlace(chapter: Chapter, series: SeriesSummary, section: Int, path: Task<String?, Never>) {
         let ref = chapter.seriesRef
         guard syncsProgress(to: ref.serverID), !isUntracked(series),
               let client = client(for: ref)?.unfiltered as? BookScrollSaving else { return }
         let previous = progressSaves[ref]
         progressSaves[ref] = Task {
             await previous?.value
+            guard let path = await path.value else { return }
             try? await client.saveBookPlace(chapter: chapter, libraryID: series.libraryID, section: section, path: path)
         }
     }
