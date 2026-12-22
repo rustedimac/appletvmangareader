@@ -130,8 +130,8 @@ struct ContentSettingsView: View {
                     .accessibilityIdentifier("content.target")
             } footer: {
                 SettingsFooter(editsOwn
-                     ? "The age limit, genres and tags below apply on the servers added only for \(profile.name)."
-                     : "The age limit, genres and tags below apply to every profile on this \(Platform.deviceName), on every server they share. Servers added only for \(profile.name) have their own.")
+                     ? "For the servers added only for \(profile.name)."
+                     : "For the servers every profile on this \(Platform.deviceName) shares.")
             }
         }
     }
@@ -174,7 +174,7 @@ struct ContentSettingsView: View {
             } header: {
                 SettingsHeader("Libraries and Categories")
             } footer: {
-                SettingsFooter("Set a level for a whole library or category, for every profile that can use the server. Hidden ones' genres and tags leave the lists below.")
+                SettingsFooter("Applies to every profile that can use the server. Hidden libraries' genres and tags leave the lists below.")
             }
         }
     }
@@ -215,8 +215,8 @@ struct ContentSettingsView: View {
             SettingsHeader("Parental PIN")
         } footer: {
             SettingsFooter(model.hasParentalPIN
-                 ? "One PIN for every profile on this \(Platform.deviceName). It's needed to change what any profile can see, its libraries, servers, profiles, or sync. Leave \"Ask for PIN to Open\" off on a child's profile so they can still read."
-                 : "Set a parental PIN to stop anyone else changing what profiles on this \(Platform.deviceName) can see. It applies to every profile.")
+                 ? "Needed to change what any profile can see. Leave \"Ask for PIN to Open\" off for a child's profile so they can still read."
+                 : "Stops others changing what any profile on this \(Platform.deviceName) can see.")
         }
     }
 
@@ -231,7 +231,7 @@ struct ContentSettingsView: View {
         } header: {
             SettingsHeader("Parental PIN")
         } footer: {
-            SettingsFooter("A parental PIN can't be set on this \(Platform.deviceName). These filters apply as they are.")
+            SettingsFooter("Not available on this \(Platform.deviceName).")
         }
     }
     #endif
@@ -268,7 +268,7 @@ struct ContentSettingsView: View {
             } header: {
                 SettingsHeader("Age Limit")
             } footer: {
-                SettingsFooter("Uses Kavita and Komga age ratings. Suwayomi, Calibre and OPDS have none, so hide their libraries, categories or genres instead.")
+                SettingsFooter("Kavita and Komga only. For other servers, hide libraries, categories or genres instead.")
             }
         }
     }
@@ -305,18 +305,13 @@ struct ContentSettingsView: View {
         }
     }
 
-    /// The Blurred and Locked sentence of a section footer, where offered.
-    static var lockedFooterNote: String {
-        levelOptions.contains(.blurred) ? " Blurred and Locked: they also need the parental PIN to open." : ""
-    }
-
     /// Where a series at a partial level stays off.
     static let offHomePlaces = Platform.isTV ? "Home and Top Shelf" : "Home"
 
-    /// Under the level choices.
+    /// Under the level choices, and in the footer of every section with them.
     static var levelFootnote: String {
-        let locked = levelOptions.contains(.blurred) ? " Blurred and Locked: also asks for the parental PIN to open." : ""
-        return "Not on Home: left off \(offHomePlaces), still in Library, Search and Favorites. Blurred: the same, with a blurred cover; opens without a PIN.\(locked) Hidden: gone everywhere."
+        let locked = levelOptions.contains(.blurred) ? " Blurred and Locked: also needs the parental PIN." : ""
+        return "Not on Home: left off \(offHomePlaces) only. Blurred: also blurs covers.\(locked) Hidden: gone everywhere."
     }
 
     @ViewBuilder
@@ -343,7 +338,7 @@ struct ContentSettingsView: View {
         } header: {
             SettingsHeader(title)
         } footer: {
-            SettingsFooter("Not on Home: series with this \(kind) stay off \(Self.offHomePlaces) and show everywhere else. Blurred: the same, with a blurred cover.\(Self.lockedFooterNote) Hidden: they disappear everywhere. A series with several \(kind)s takes the strictest. New \(kind)s start Visible. Only \(kind)s from libraries that show are listed.")
+            SettingsFooter("\(Self.levelFootnote) With several \(kind)s, the strictest wins.")
         }
     }
 
