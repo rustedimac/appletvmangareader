@@ -61,6 +61,8 @@ struct WordListSection: View {
                         if !showsRecent, !words.list.isEmpty {
                             if organizes, openPlaylist == nil { sortMenu }
                             exportMenu(shown)
+                                // The icon, not its touch room, ends on the margin.
+                                .padding(.trailing, -Space.m)
                         }
                     }
                     kindChips
