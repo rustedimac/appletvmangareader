@@ -77,7 +77,8 @@ final class ReaderCloseDrag {
     /// `action` does can't hold it up.
     func close(_ action: @escaping () -> Void) {
         guard !isClosing else { return }
-        let onDeck = reader?.goesOnDeck() == true && !UIAccessibility.isReduceMotionEnabled
+        // One still opening came out of the bar, also before its chapter has loaded.
+        let onDeck = (reader?.goesOnDeck() == true || ReaderCard.opening != nil) && !UIAccessibility.isReduceMotionEnabled
         let bar = onDeck ? OnDeckZoom.landing : nil
         // Reduce Motion and no finger on it: the system's own slide.
         guard card != nil || !UIAccessibility.isReduceMotionEnabled else { return action() }

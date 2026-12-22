@@ -398,6 +398,7 @@ final class ReaderCard: UIView {
     /// What the card stood for shows under it, and the card goes.
     private func handOver(over duration: Double) {
         Self.status.isUp = false
+        isUserInteractionEnabled = false
         UIView.animate(withDuration: duration, delay: 0.02) { self.alpha = 0 } completion: { _ in
             self.removeFromSuperview()
         }
