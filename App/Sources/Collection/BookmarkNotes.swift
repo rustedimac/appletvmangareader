@@ -131,8 +131,9 @@ struct NoteEditor: View {
 }
 #endif
 
-/// The search box above a list of bookmarks: matches notes, chapter names,
-/// series titles and page numbers (`Bookmark.matches`).
+/// The search box above a Collection list (Bookmarks, Word List, History).
+/// Bookmarks match on notes, chapter names, series titles and page numbers
+/// (`Bookmark.matches`).
 struct BookmarkSearchField: View {
     @Binding var query: String
     let identifier: String
