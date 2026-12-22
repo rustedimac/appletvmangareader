@@ -229,6 +229,7 @@ private struct SelectableText: UIViewRepresentable {
         view.isEditable = false
         view.isSelectable = true
         view.isScrollEnabled = false
+        view.showsVerticalScrollIndicator = false
         view.backgroundColor = .clear
         view.textContainerInset = .zero
         view.textContainer.lineFragmentPadding = 0

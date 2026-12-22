@@ -248,14 +248,7 @@ final class LibraryFilterTests: XCTestCase {
     }
 
     private func suwayomi(_ mock: MockTransport) -> SuwayomiClient {
-        mock.onGraphQL("category(id", body: """
-        {"data":{"category":{"mangas":{"nodes":[
-          {"id":1,"title":"Amber Road","unreadCount":8,"inLibrary":true,"chapters":{"totalCount":8},"status":"ONGOING","genre":["Mystery","Drama"]},
-          {"id":2,"title":"Birch Hollow","unreadCount":0,"inLibrary":true,"chapters":{"totalCount":4},"status":"COMPLETED","genre":["Comedy"]},
-          {"id":3,"title":"Cedar Lane","unreadCount":2,"inLibrary":true,"chapters":{"totalCount":6},"status":"ON_HIATUS","genre":["mystery"]},
-          {"id":4,"title":"Dune Sea","unreadCount":3,"inLibrary":true,"chapters":{"totalCount":3},"status":"LICENSED","genre":[]}
-        ]}}}}
-        """)
+        mock.onGraphQL("category(id", body: loadFixture("suwayomi-category-status-genre"))
         return SuwayomiClient(config: ServerConfig(kind: .suwayomi, name: "S", baseURL: URL(string: "http://s.local")!),
                               username: nil, password: nil, transport: mock)
     }

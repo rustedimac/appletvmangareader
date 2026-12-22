@@ -132,7 +132,7 @@ struct SettingsView: View {
                 } header: {
                     SettingsHeader("Diagnostics")
                 } footer: {
-                    SettingsFooter("Home Loading lists how long each server and row took to load. Grid Focus records each move in a poster grid and any pause of the screen.")
+                    SettingsFooter("Home Loading lists how long each server and row took. Grid Focus records moves in poster grids.")
                 }
 
                 // Credits for everything the app uses from others
@@ -455,7 +455,7 @@ struct HistorySettingsSection: View {
     @Environment(\.featureAccess) private var featureAccess
 
     #if os(iOS)
-    private static let exportNote = " Export Reading Log saves a CSV file with a line for each sitting: its day, times, minutes, pages, chapters and series."
+    private static let exportNote = " Export Reading Log saves a CSV file."
     #else
     private static let exportNote = ""
     #endif
@@ -489,7 +489,7 @@ struct HistorySettingsSection: View {
         } header: {
             SettingsHeader("History and Stats")
         } footer: {
-            SettingsFooter("With Show Stats off, Collection has no Stats section; nothing is deleted. While Pause Stats is on, reading time, pages and chapters aren't counted. Your place in each series is saved either way. Both apply on this \(Platform.deviceName) only.\(Self.exportNote)")
+            SettingsFooter("Show Stats only hides the section. Pause Stats stops counting time, pages and chapters, but keeps your place.\(Self.exportNote)")
         }
     }
 }
@@ -513,7 +513,7 @@ struct SearchSettingsSection: View {
         } header: {
             SettingsHeader("Search")
         } footer: {
-            SettingsFooter("Merged lists every server's results together, best match first. Search shows your last \(SearchPreferences.recentLimit) searches when you select the search field; turning them off clears them.")
+            SettingsFooter("Merged shows every server's results in one list. Turning recent searches off clears them.")
         }
     }
 }
@@ -558,7 +558,7 @@ struct ListsSettingsSection: View {
         } header: {
             SettingsHeader("Lists")
         } footer: {
-            SettingsFooter("Lists use these unless you pick something else on the list's page. Smart lists have no List Order and use Favorited, newest first, instead.")
+            SettingsFooter("A list can set its own on its page. Smart lists start with Favorited, newest first.")
         }
         Section {
             Toggle("Ask to Add to Favorites",
@@ -567,7 +567,7 @@ struct ListsSettingsSection: View {
         } header: {
             SettingsHeader("Adding to a List")
         } footer: {
-            SettingsFooter("Adding a series that isn't a favorite asks whether to add it to Favorites too.")
+            SettingsFooter("Asks when a series you add to a list isn't a favorite.")
         }
     }
 }
@@ -602,9 +602,9 @@ struct DisplaySection: View {
     }
 
     #if os(iOS)
-    private static let backdropNote = "Moving Backdrop slowly drifts the blurred cover behind a series page. It stays still with Reduce Motion and in Low Power Mode."
+    private static let backdropNote = "Moving Backdrop drifts the cover behind a series page. Reduce Motion and Low Power Mode stop it."
     #else
-    private static let backdropNote = "Moving Backdrop slowly drifts the blurred cover behind a series page. It stays still with Reduce Motion."
+    private static let backdropNote = "Moving Backdrop drifts the cover behind a series page. Reduce Motion stops it."
     #endif
 
     /// Under the choices on Apple TV (the panel), under the row on iPhone

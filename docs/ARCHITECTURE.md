@@ -43,7 +43,10 @@
   you do. Renames or moves bump `AppState.currentVersion` with an
   `AppStateUpgrade.step`. If the normal decode still fails, `StateStore`
   salvages what it can entry by entry and keeps the original bytes under
-  `StateStore.backupKey`. Rules: [UPGRADE_SAFETY.md](UPGRADE_SAFETY.md).
+  `StateStore.backupKey`. `AppLaunch` (`MangaReaderApp.swift`) makes the
+  model only once saved data can be read, so nothing loads or saves before
+  the first unlock after a restart. Rules:
+  [UPGRADE_SAFETY.md](UPGRADE_SAFETY.md).
 - **Secrets never go in `AppState`.** Credentials are per profile, per server,
   in the Keychain.
 - **tvOS storage is small.** Only UserDefaults (~1 MB) and the Keychain
@@ -63,7 +66,8 @@ from each server (`ProfileServerSettings.selectedCategoryIDs`, nil = all,
 which is also what servers saved before this setting get). The server
 editor shows the checklist once a connection test succeeds, and right away
 when editing; the Library tab's "Choose Libraries/Categories" button opens
-the same list (`CategorySelectionView`). `CategorySelection` holds the
+the same list (`CategorySelectionView`), whose first row links to the
+server's content filters (`CategoryLevelsView`). `CategorySelection` holds the
 rules: everything ticked is stored as nil so libraries added to the server
 later show up too, and at least one must be ticked.
 
@@ -189,7 +193,7 @@ decides whether a profile opens without asking again.
 Kavita
 - Auth: every call sends the profile's auth key as `x-api-key`. Older servers that refuse it get `POST api/Plugin/authenticate?apiKey=…&pluginName=…` → `{ token }` as `Authorization: Bearer`. Logging in replaces the user's only refresh token, so the app avoids it (see [PROGRESS_SYNC.md](PROGRESS_SYNC.md)).
 - Username/password sign-in: `POST api/Account/login`, then reuse or `create-auth-key` "Apple TV Manga Reader". The password is never stored.
-- Images take `?apiKey=` and need no Bearer header: `api/Reader/image`, `api/Image/series-cover`.
+- Images take `?apiKey=` and need no Bearer header: `api/Reader/image`, `api/Image/series-cover`. `KavitaClient.authorize` adds it as the request is made, for the server's own addresses only; the addresses the app keeps hold no key.
 - `api/Reader/file-dimensions?chapterId=` gives every page's width/height up front, so spreads are known before loading.
 - List endpoints return a `Pagination` response header.
 
@@ -265,6 +269,7 @@ Images are decoded at that size, never upscaled, and capped at 16,384 px.
   by the reader's `ChapterPreloader`). The pipeline reads it before the disk
   cache. See [PRELOADING.md](PRELOADING.md).
 - Cache keys drop Kavita's `apiKey`, so keys never reach disk and profiles share entries.
+- Server answers are kept in memory only, never in the system's web cache on disk (`URLSessionTransport.keepAnswersOffDisk`).
 - Requests for the same URL share one download, which is cancelled only when
   every waiter is gone. At most 6 downloads run at once, and on-screen `load`s
   go ahead of prefetches.

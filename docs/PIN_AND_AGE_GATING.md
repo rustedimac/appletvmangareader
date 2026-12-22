@@ -67,7 +67,9 @@ Other behavior:
   sequence), in this Apple TV's Keychain, together with which kind it is and,
   for a button PIN, how many presses it has. Never synced to iCloud or
   included in backups, so there's nothing about the PIN in the sync or
-  export formats.
+  export formats. A PIN that can't be read counts as set: only a missing
+  Keychain item, or a build that can't use the Keychain at all, means there
+  is none.
 - **Upgrading**: builds before this had one PIN per profile. The first one
   found becomes the parental PIN (a profile with "Ask for PIN to Open" first,
   then profile order) and the others stop working. On a multi-user Apple TV,
@@ -284,7 +286,8 @@ Blurred or Hidden in Content & PIN → the server.
   A Hidden library's genres and tags leave the lists in Content & PIN.
 - **Import ticks stay per profile**: the Library tab's choice of what to
   import is still each profile's own; a library shows only if it's
-  imported and not Hidden.
+  imported and not Hidden. That page's Content Filters row opens the
+  server's levels (hidden for a guest).
 - **Upgrading**: per-profile genres, tags and age limits saved before this
   become one shared set, the strictest of them item by item (a genre one
   profile hid is Hidden for everyone; the lowest age limit wins). Change

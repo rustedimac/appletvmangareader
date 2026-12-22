@@ -210,6 +210,9 @@ final class BookReaderSession {
     private(set) var webPictures: [BookWebPicture] = []
     /// The links on the WebKit page in view (VoiceOver, link taps).
     private(set) var webLinks: [BookWebLink] = []
+    /// The audio and video on the WebKit page in view (VoiceOver); empty
+    /// until the page has been measured.
+    private(set) var webMedia: [BookWebMedia] = []
     /// The characters on the page in view (`BookWebSection.textRange`), for
     /// bookmarks; nil until measured, and on pages that aren't web pages.
     private(set) var webPageRange: Range<Int>?
@@ -1130,6 +1133,10 @@ final class BookReaderSession {
 
     // MARK: Progress
 
+    /// Which chapters this time in the reader has counted as finished; Read
+    /// Aloud keeps it when it goes on without the reader.
+    @ObservationIgnored let visit = ReadingVisit()
+
     private var pending: Saved? {
         guard loadState == .loaded, sectionCount > 0 else { return nil }
         let completed = edge == .end || isAtEnd
@@ -1163,7 +1170,7 @@ final class BookReaderSession {
         let series = self.series
         let model = self.model
         model.startRecordingProgress(chapter: chapter, series: series,
-                                     page: progress.section, completed: progress.completed)
+                                     page: progress.section, completed: progress.completed, visit: visit)
     }
 
     /// A screen of the book is showing: times it for Stats the way the
@@ -1264,6 +1271,7 @@ extension BookReaderSession {
         webBlocks = []
         webPictures = []
         webLinks = []
+        webMedia = []
     }
 
     /// Loads section `index` into its own web view. `.noDocument` when the
@@ -1423,6 +1431,7 @@ extension BookReaderSession {
         clearTextSelection()
         webPictures = []
         webLinks = []
+        webMedia = []
         webPageRange = nil
         webHighlightBoxes = []
         webShowToken += 1
@@ -1452,6 +1461,7 @@ extension BookReaderSession {
             }
             self.webPictures = pictures
             self.webLinks = links
+            self.webMedia = web.media
             BookOpenTiming.shown(engine: "webkit")
             self.measureHighlights()
             let range = await web.textRange(page: page)

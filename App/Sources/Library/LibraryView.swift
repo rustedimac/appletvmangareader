@@ -327,7 +327,7 @@ struct ServerLibraryView: View {
             case .collections(let kind):
                 ServerCollectionsView(server: server, kind: kind)
             case .chooseCategories:
-                PINGate(reason: "Enter the parental PIN to change what this profile imports.") {
+                PINGate(reason: "Enter the parental PIN to change libraries and filters.") {
                     CategorySelectionView(server: server)
                 }
             }
@@ -508,7 +508,7 @@ struct ServerLibraryView: View {
     /// Opens the picker for which libraries/categories this profile imports.
     private var chooseLink: some View {
         NavigationLink {
-            PINGate(reason: "Enter the parental PIN to change what this profile imports.") {
+            PINGate(reason: "Enter the parental PIN to change libraries and filters.") {
                 CategorySelectionView(server: server)
             }
         } label: {
@@ -580,11 +580,13 @@ struct ServerLibraryView: View {
             let kinds = model.client(for: server).collectionSupport.kinds
             let isRandom = options.sort == .random
             HStack(spacing: Space.l) {
-                Text(focusedOption.map { optionTitle($0, filters: filters, isRandom: isRandom) } ?? "")
-                    .font(AppFont.ui(.callout))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1) // full-text: fixed label
-                    .accessibilityIdentifier("library.optionName")
+                FocusReader($focusedOption) { option in
+                    Text(option.map { optionTitle($0, filters: filters, isRandom: isRandom) } ?? "")
+                        .font(AppFont.ui(.callout))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1) // full-text: fixed label
+                        .accessibilityIdentifier("library.optionName")
+                }
                 HStack(spacing: Space.l) {
                     // Its own button, first like on iPhone and iPad (John,
                     // 2026-11-29): a click sorts the library in Random
@@ -615,7 +617,7 @@ struct ServerLibraryView: View {
                         .accessibilityIdentifier("library.collections.\(kind.rawValue)")
                     }
                     NavigationLink {
-                        PINGate(reason: "Enter the parental PIN to change what this profile imports.") {
+                        PINGate(reason: "Enter the parental PIN to change libraries and filters.") {
                             CategorySelectionView(server: server)
                         }
                     } label: {

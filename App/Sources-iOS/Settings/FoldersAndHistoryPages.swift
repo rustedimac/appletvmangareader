@@ -50,7 +50,7 @@ struct FoldersPage: View {
                 }
                 .accessibilityIdentifier("settings.addFolder")
             } footer: {
-                SettingsFooter("Folders are read in place from the Files app or a network share. A folder is not a server: nothing is uploaded, and there is no sign-in.")
+                SettingsFooter("Folders are read in place from Files or a network share. Nothing is uploaded.")
             }
         }
         .settingsPage("Folders", systemImage: "folder")

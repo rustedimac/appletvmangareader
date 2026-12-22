@@ -75,7 +75,7 @@ struct IOSSettingsRoot: View {
                     SettingsHeader("Diagnostics")
                 } footer: {
                     SettingsFooter(FrameMeter.isAvailable
-                        ? "Frame Rate Meter shows the frame rate and any stutter at the top of the vertical reader while it scrolls. Home Loading lists how long each server and row took to load."
+                        ? "Frame Rate Meter shows at the top of the vertical reader. Home Loading lists how long each server and row took."
                         : "Home Loading lists how long each server and row took to load.")
                 }
 
@@ -261,8 +261,8 @@ struct IOSSettingsRoot: View {
             SettingsHeader("Advanced")
         } footer: {
             SettingsFooter(model.sharedDevice
-                 ? "Profiles and Read as Guest are on, for a \(Platform.deviceName) several people use. Each profile keeps its own server logins. Turning this off keeps every profile; the app stays on \(model.activeProfile.name)."
-                 : "Turn on if several people read on this \(Platform.deviceName): each gets a profile with their own progress, favorites, settings and server logins, and visitors can read as a guest. Profiles you already have come back.")
+                 ? "Each profile keeps its own server logins. Turning this off keeps every profile; the app stays on \(model.activeProfile.name)."
+                 : "Gives each person their own progress, favorites, settings and logins, and lets visitors read as a guest.")
         }
         if model.showsProfiles {
             GuestStartSection()

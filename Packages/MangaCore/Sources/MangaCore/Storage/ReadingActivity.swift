@@ -409,6 +409,28 @@ public struct ReadingActivity: Codable, Hashable, Sendable {
     }
 }
 
+/// Decides which saves of one reader visit (the reader opened until it
+/// closed) add a finished chapter to the reading log. A chapter counts once
+/// a visit, rereads included, so turning back and forth at its end adds
+/// nothing. One already marked read counts only when the visit had it open
+/// before its end, so opening it on its last page adds nothing either.
+public final class ReadingVisit {
+    private var open: Set<String> = []
+    private var counted: Set<String> = []
+
+    public init() {}
+
+    /// Call on every save. True when this save finishes the chapter and it
+    /// should be counted; `alreadyRead`: it was marked read before the save.
+    public func finishes(_ ref: SeriesRef, chapterID: String, completed: Bool, alreadyRead: Bool) -> Bool {
+        let key = "\(ref.storageKey)/\(chapterID)"
+        guard completed else { open.insert(key); return false }
+        guard !counted.contains(key), !alreadyRead || open.contains(key) else { return false }
+        counted.insert(key)
+        return true
+    }
+}
+
 /// Turns the reader's page changes into reading time and pages read. One
 /// per open reader; `AppModel` feeds it every page change and stops it when
 /// the reader closes or the app leaves the foreground.
@@ -468,8 +490,7 @@ public extension AppState {
         }
     }
 
-    /// Whether the profile already counts this chapter as read, so a
-    /// progress save that completes it can be counted once.
+    /// Whether the profile already counts this chapter as read.
     func hasRead(_ ref: SeriesRef, chapterID: String, profile: UUID) -> Bool {
         progress(ref, profile: profile)?.readChapterIDs.contains(chapterID) ?? false
     }
