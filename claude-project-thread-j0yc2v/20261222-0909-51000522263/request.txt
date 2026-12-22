@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: SearchFlowUITests/testYearTileOpensTheYears
+Commit: b2146fbfed1d3fff3417ab824b64653b9ef95e18
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51000522263
+Tests passed: yes
