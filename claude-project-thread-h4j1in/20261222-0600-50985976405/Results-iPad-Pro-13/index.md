@@ -1,0 +1,8 @@
+4 attachments
+
+
+## LookupUITests/testSettingsShowTheDictionaryAndItsSources
+- [Dictionary_Sources_files_dark_landscape.png](LookupUITests/testSettingsShowTheDictionaryAndItsSources/Dictionary_Sources_files_dark_landscape.png)
+- [Dictionary_Sources_files_light_portrait.png](LookupUITests/testSettingsShowTheDictionaryAndItsSources/Dictionary_Sources_files_light_portrait.png)
+- [Meanings_in_Other_Languages_dark_landscape.png](LookupUITests/testSettingsShowTheDictionaryAndItsSources/Meanings_in_Other_Languages_dark_landscape.png)
+- [Meanings_in_Other_Languages_light_portrait.png](LookupUITests/testSettingsShowTheDictionaryAndItsSources/Meanings_in_Other_Languages_light_portrait.png)
