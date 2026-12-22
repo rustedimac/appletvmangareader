@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: TopBarButtonsUITests/testOtherTabsHaveNoEmptyBarButton CollectionSwipeUITests/testSectionMenuInLightAndDark
+Commit: d17a5bef1b748f21b1df7f24b16795df64c5de26
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51066529137
+Tests passed: no (exit 65)
