@@ -141,8 +141,12 @@ extension BookReaderSession {
         if UIAccessibility.isReduceMotionEnabled {
             settle()
         } else {
-            _ = await UIView.animate(withDuration: 0.22, delay: 0, options: [.curveEaseOut, .beginFromCurrentState],
-                                     animations: settle)
+            // Not `await UIView.animate`: that picks the overload that
+            // returns at once, and the turn hid the old page mid-slide.
+            await withCheckedContinuation { done in
+                UIView.animate(withDuration: 0.22, delay: 0, options: [.curveEaseOut, .beginFromCurrentState],
+                               animations: settle) { _ in done.resume() }
+            }
         }
         if let forward, stays || next != nil { await turn(forward: forward) }
         // Still here (slid back): the neighbor goes behind again.
