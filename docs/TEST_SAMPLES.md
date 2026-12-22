@@ -68,7 +68,7 @@ Status of every fixture and demo source (inventory 2026-12-06).
 
 | Fixture | Made-up content | Plan |
 |---|---|---|
-| Komga, OPDS 1/2, Stump, Calibre-Web, Codex JSON/XML (`komga-*.json`, `opds1-*.xml`, `opds2-*.json`) | Invented series ("Lantern Courier", "Paper Moon Post", "Harbor Lights") in real server response shapes | **Keep for now.** These test response parsing; titles are labels. Renaming them to public-domain titles touches about 50 files and 80 assertions that many open PRs also edit, so it waits until the PR queue is short. |
+| Kavita, Suwayomi, Komga, OPDS 1/2, Stump, Calibre-Web, Codex JSON/XML (`kavita-*.json`, `suwayomi-*.json`, `komga-*.json`, `opds1-*.xml`, `opds2-*.json`) | Invented series ("Lantern Courier", "Paper Moon Post", "Harbor Lights") in real server response shapes | **Keep for now.** These test response parsing; titles are labels. Renaming them to public-domain titles touches about 50 files and 80 assertions that many open PRs also edit, so it waits until the PR queue is short. |
 | `Fixtures/Calibre/*.json` | Calibre library metadata ("Test_Library", "The Lamp Keeper") | Keep with the server fixtures above. |
 | `Fixtures/pages-deflated.cbz`, `pages-stored.cbz` | Text bytes named `.jpg`/`.png` | **Keep.** They test ZIP ordering, junk folders and storage modes, not pictures. |
 | `Fixtures/libarchive/cb7-*.cb7`, `two-pages.pdf` | Flat-colour PNGs, a hand-written two-page PDF | **Keep.** Code-made test patterns for archive and PDF structure. |

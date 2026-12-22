@@ -1094,7 +1094,7 @@ struct ReaderMenu: View {
                         .accessibilityIdentifier("reader.menu.annotationGestures")
                     ForEach(ReaderMenuOptions.annotationItems(for: settings, pad: Platform.isPad)) { item in
                         pickerRow(.setting(item))
-                        PanelFootnote("Always draws the moment the Pencil touches a page. While Annotating draws only while Annotate is on.",
+                        PanelFootnote("While Annotating draws only when Annotate is on.",
                                       leading: MenuMetrics.footnoteLeading).helpTextSpacing()
                             .accessibilityIdentifier("reader.menu.\(item.rawValue).hint")
                     }

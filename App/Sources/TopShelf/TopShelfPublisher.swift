@@ -200,9 +200,9 @@ extension AppModel {
         Self.topShelfStarted = true
         let publisher = TopShelfPublisher(store: store, model: self)
         Self.topShelfPublisher = publisher
-        stateObservers.append { old, new in
-            if old != new { publisher.schedule() }
-        }
+        // Not compared first: that walks the whole state on every page turn,
+        // and `write` skips a snapshot that didn't change.
+        stateObservers.append { _, _ in publisher.schedule() }
         // `update` skips the state observers while a guest reads, so a
         // guest session starting would leave the owner's shelf up.
         watchGuestSession(publisher)

@@ -197,9 +197,9 @@ final class PictureProcessor: @unchecked Sendable {
 /// Explanations shown with the page tone and old-scan clean-up choices,
 /// in the reader options and Default Reader Settings alike.
 enum PictureFootnotes {
-    static let tint = "Warm gives every page soft cream paper. Sepia turns pages brown and cream, like an old print. Easier on the eyes for long or night reading."
-    static let tone = "For old scans only. Whiten Paper turns yellowed or gray paper white; pages that are already white stay as they are. Restore Faded Scan also darkens faded ink on black-and-white pages."
-    static let denoise = "Smooths scan grain and blocky JPEG patches on old or heavily compressed scans."
+    static let tint = "Warm is soft cream paper. Sepia is browner, like an old print."
+    static let tone = "For old scans. Whiten Paper clears yellowed or gray paper. Restore Faded Scan also darkens faded ink."
+    static let denoise = "Smooths scan grain and blocky JPEG patches."
     /// Both clean-up rows at once, under them in the iPhone and iPad options.
-    static let cleanUp = "Scan Clean-Up is for old scans: Whiten Paper turns yellowed or gray paper white (pages already white stay as they are); Restore Faded Scan also darkens faded ink. Noise Reduction smooths scan grain and blocky JPEG patches."
+    static let cleanUp = "Scan Clean-Up is for yellowed, gray or faded scans. Noise Reduction smooths grain and blocky JPEG patches."
 }

@@ -26,7 +26,7 @@ public enum PosterCaption: String, Codable, CaseIterable, Sendable, Identifiable
     }
 
     /// Settings footer, shared by Customize Home and Sort & View.
-    public static let footnote = "Chapters shows volumes or books where the server counts those. Servers that don't report pages show chapters instead. Applies everywhere posters appear."
+    public static let footnote = "Servers that don't report pages show chapters instead."
 
     /// Whether this caption needs a chapter count the library listing may
     /// not include (see `MangaServer.chapterCount(seriesID:)`).

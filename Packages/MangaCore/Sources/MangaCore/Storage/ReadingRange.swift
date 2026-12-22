@@ -1,6 +1,7 @@
 import Foundation
 
-/// The stretch of days Collection > Stats shows.
+/// The stretch of days Collection > Stats shows: a calendar week, month
+/// or year (the current one, or an earlier one stepped back to), or all.
 public enum ReadingRange: String, CaseIterable, Codable, Identifiable, Sendable {
     case week, month, year, all
 
@@ -16,15 +17,31 @@ public enum ReadingRange: String, CaseIterable, Codable, Identifiable, Sendable 
         }
     }
 
-    /// How many days it covers, ending today; nil = from the first day
-    /// with any reading.
-    public var dayCount: Int? {
+    /// The calendar unit one step covers; nil for All, which has no steps.
+    public var unit: Calendar.Component? {
         switch self {
-        case .week: return 7
-        case .month: return 30
-        case .year: return 365
+        case .week: return .weekOfYear
+        case .month: return .month
+        case .year: return .year
         case .all: return nil
         }
+    }
+
+    /// The calendar week (in the region's first weekday), month or year
+    /// holding `date`; nil for All.
+    public func period(containing date: Date, calendar: Calendar = .current) -> DateInterval? {
+        unit.flatMap { calendar.dateInterval(of: $0, for: date) }
+    }
+
+    /// The start of the period `by` steps from the one holding `date`.
+    public func step(_ date: Date, by: Int, calendar: Calendar = .current) -> Date {
+        guard let unit, let start = period(containing: date, calendar: calendar)?.start else { return date }
+        return calendar.date(byAdding: unit, value: by, to: start) ?? date
+    }
+
+    /// Whether `a` and `b` fall in the same period (always for All).
+    public func samePeriod(_ a: Date, _ b: Date, calendar: Calendar = .current) -> Bool {
+        period(containing: a, calendar: calendar)?.start == period(containing: b, calendar: calendar)?.start
     }
 }
 
@@ -72,6 +89,11 @@ public extension ReadingActivity {
             .compactMap { Self.date(fromDayKey: $0, calendar: calendar) }.min()
     }
 
+    /// The months with any reading, as "2026-12" (the month grid's dots).
+    var monthsRead: Set<String> {
+        Set(days.filter { !$0.value.values.reduce(.zero, +).isEmpty }.keys.map { String($0.prefix(7)) })
+    }
+
     /// Each day from `first` through `last`, oldest first, with what was
     /// read on it (zero for days without reading).
     func days(from first: Date, through last: Date, calendar: Calendar = .current) -> [LoggedDay] {
@@ -100,14 +122,19 @@ public extension ReadingActivity {
         return best
     }
 
-    /// The log over `range`, ending on `today`.
-    func summary(_ range: ReadingRange, today: Date = Date(), calendar: Calendar = .current) -> ReadingRangeSummary {
-        let end = calendar.startOfDay(for: today)
+    /// The log over the period of `range` holding `date` (today when nil),
+    /// from its first day through its last or through today, whichever
+    /// comes first. All runs from the first day read through today.
+    func summary(_ range: ReadingRange, at date: Date? = nil, today: Date = Date(),
+                 calendar: Calendar = .current) -> ReadingRangeSummary {
+        let now = calendar.startOfDay(for: today)
         let start: Date?
-        if let count = range.dayCount {
-            start = calendar.date(byAdding: .day, value: -(count - 1), to: end)
+        var end = now
+        if let period = range.period(containing: min(date ?? now, now), calendar: calendar) {
+            start = period.start
+            if let last = calendar.date(byAdding: .day, value: -1, to: period.end) { end = min(calendar.startOfDay(for: last), now) }
         } else {
-            start = firstDay(calendar: calendar).map { min($0, end) }
+            start = firstDay(calendar: calendar).map { min($0, now) }
         }
         return Self.summary(range, days: start.map { days(from: $0, through: end, calendar: calendar) } ?? [])
     }
@@ -126,11 +153,12 @@ public extension ReadingActivity {
 }
 
 public extension AppState {
-    /// The profile's reading log over `range` (Collection > Stats).
-    func readingSummary(profile: UUID, range: ReadingRange, today: Date = Date(),
+    /// The profile's reading log over the period of `range` holding `date`
+    /// (Collection > Stats; nil = the current one).
+    func readingSummary(profile: UUID, range: ReadingRange, at date: Date? = nil, today: Date = Date(),
                         calendar: Calendar = .current) -> ReadingRangeSummary {
         (profileData[profile.uuidString]?.activity ?? ReadingActivity(deviceID: ""))
-            .summary(range, today: today, calendar: calendar)
+            .summary(range, at: date, today: today, calendar: calendar)
     }
 }
 
@@ -146,7 +174,7 @@ public struct CalendarBlock: Hashable, Identifiable, Sendable {
     public var month: Date?
     /// Rows of seven, starting on the calendar's first weekday. nil = no
     /// day in that place (before the first day or after the last). A run
-    /// of seven days or fewer is one row starting on its first day.
+    /// (a week, or a month so far) keeps its days under their weekdays.
     public var weeks: [[LoggedDay?]]
     /// The weekday letter over each of the seven columns.
     public var weekdays: [String]
@@ -198,13 +226,6 @@ public enum ReadingCalendar {
         guard !days.isEmpty else { return [] }
         let symbols = weekdaySymbols(calendar: calendar)
         guard byMonth else {
-            // A week is one row from its first day to today, not two
-            // pieces of two calendar weeks.
-            if days.count <= 7 {
-                let letters = calendar.veryShortStandaloneWeekdaySymbols
-                let row = days.map { letters[(calendar.component(.weekday, from: $0.day) - 1) % letters.count] }
-                return [CalendarBlock(id: "range", month: nil, weeks: [days.map { Optional($0) }], weekdays: row)]
-            }
             return [CalendarBlock(id: "range", month: nil, weeks: weeks(days, calendar: calendar), weekdays: symbols)]
         }
         var order: [String] = []
