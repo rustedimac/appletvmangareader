@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: SearchFlowUITests
+Commit: 7aa149571590d84bd2dbe2287c936a5b0566707a
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51063194748
+Tests passed: yes
