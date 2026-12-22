@@ -33,6 +33,26 @@ final class ImageCachingTests: XCTestCase {
         XCTAssertEqual(names[0].count, 64, "SHA-256 hex file name")
     }
 
+    /// A chapter tile keeps a small copy; the reader's page at the same
+    /// address still comes whole.
+    func testTileKeepsASmallCopyApartFromThePage() async throws {
+        let transport = ImageTransport()
+        let page = URL(string: "http://stub/page/0")!
+        let tile = URL(string: "http://stub/page/0#tile-31")!
+        for url in [page, tile] { transport.serve(url.absoluteString, data: makePNG(width: 1400, height: 2000)) }
+        let first = ImagePipeline(transport: transport, diskDirectory: directory)
+        _ = try await first.load(tile, server: server, targetSize: nil)
+        let whole = try await first.load(page, server: server, targetSize: nil)
+        XCTAssertEqual(whole.pixelSize, PageSize(width: 1400, height: 2000))
+        first.disk?.flush()
+
+        let second = ImagePipeline(transport: transport, diskDirectory: directory)
+        let kept = try await second.load(tile, server: server, targetSize: nil)
+        XCTAssertEqual(kept.pixelSize.height, 576)
+        XCTAssertEqual(kept.pixelSize.width, 403, accuracy: 1)
+        XCTAssertEqual(transport.count(tile.absoluteString), 1, "the small copy comes from disk")
+    }
+
     func testNonImageResponsesAreNotCachedOnDisk() async {
         let transport = ImageTransport()
         let url = "http://stub/login-page"

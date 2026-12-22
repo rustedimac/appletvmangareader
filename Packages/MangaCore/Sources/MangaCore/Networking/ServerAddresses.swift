@@ -187,7 +187,7 @@ public final class ServerAddressRouter: @unchecked Sendable {
         return Self.rewrite(url, for: config, to: currentAddress(for: config))
     }
 
-    private static func trimmed(_ s: String) -> String {
+    static func trimmed(_ s: String) -> String {
         var s = s
         while s.hasSuffix("/") { s.removeLast() }
         return s

@@ -87,6 +87,17 @@ final class ProgressSyncTests: XCTestCase {
         XCTAssertEqual(s.seriesWithPending(server: server, profile: p), [])
     }
 
+    /// A save can still be on its way to the server when its profile is
+    /// removed: the server's answer keeps nothing for that profile.
+    func testClearingTheQueueOfARemovedProfileKeepsNothing() {
+        var s = AppState.initial()
+        let kid = s.addProfile(name: "Kid").id
+        s.queuePending(PendingProgress(chapterID: "1", page: 1, completed: false, at: t0), for: ref, profile: kid)
+        s.removeProfile(kid)
+        s.clearPending(ref, chapterIDs: ["1"], through: t0, profile: kid)
+        XCTAssertNil(s.profileData[kid.uuidString])
+    }
+
     /// Page changes are capped; finished marks aren't (OnDeckTests
     /// `testFinishedMarksDontPushOutQueuedPages`).
     func testQueueIsCapped() {

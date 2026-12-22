@@ -96,8 +96,10 @@ public extension AppState {
     }
 
     /// Forgets queued changes the server now has (or has moved past):
-    /// those for these chapters made no later than `through`.
+    /// those for these chapters made no later than `through`. Nothing for a
+    /// profile that was removed meanwhile.
     mutating func clearPending(_ ref: SeriesRef, chapterIDs: Set<String>, through: Date, profile: UUID) {
+        guard profileData[profile.uuidString] != nil else { return }
         mutateData(profile) { data in
             guard var p = data.progress[ref.storageKey], !p.pending.isEmpty else { return }
             p.pending.removeAll { chapterIDs.contains($0.chapterID) && $0.at <= through }
@@ -165,8 +167,8 @@ public extension AppState {
 }
 
 public extension SeriesSummary {
-    /// A copy safe to keep in `AppState`: Kavita cover URLs carry the
-    /// user's API key, which must not leave the Keychain.
+    /// A copy safe to keep in `AppState`: an API key in the cover URL must
+    /// not leave the Keychain.
     var withoutSecrets: SeriesSummary {
         var s = self
         if let url = coverURL, var components = URLComponents(url: url, resolvingAgainstBaseURL: false),
