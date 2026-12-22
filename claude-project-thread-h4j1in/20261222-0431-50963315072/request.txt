@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: LookupUITests/testSettingsShowTheDictionaryAndItsSources SeriesPageControlsUITests/testSidewaysDescriptionAndSortArrow SeriesPageControlsUITests/testChapterOrderSettingOpensOldestFirst ChapterSwipeUITests/testFullSwipeMarksReadThenUnread VolumeGroupsUITests/testVolumesLandscape
+Commit: 30992295f683ed55f3ac53286bc6588e25b54404
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50963315072
+Tests passed: yes
