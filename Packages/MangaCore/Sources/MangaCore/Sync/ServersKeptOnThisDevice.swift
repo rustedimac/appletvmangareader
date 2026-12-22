@@ -18,23 +18,26 @@ extension AppState {
         return state
     }
 
-    /// Lists and Home preferences sync whole, so another device's version
+    /// Lists, Home preferences and book settings sync whole, so another device's version
     /// arrives without what this one kept back. Puts it in again.
     mutating func putBack(keptServers: [UUID], from old: AppState) {
         for (profile, was) in old.profileData {
             guard var data = profileData[profile] else { continue }
             for id in keptServers where server(id) != nil {
                 let prefix = id.uuidString + "|"
+                if let book = was.bookSettings, data.bookSettings != nil {
+                    let prefix = id.uuidString + "/"
+                    data.bookSettings?.seriesLanguages.putBack(prefix, from: book.seriesLanguages)
+                    data.bookSettings?.seriesDirections.putBack(prefix, from: book.seriesDirections)
+                    data.bookSettings?.seriesWritings.putBack(prefix, from: book.seriesWritings)
+                    data.bookSettings?.seriesWordsPerMinute.putBack(prefix, from: book.seriesWordsPerMinute)
+                }
                 if let browse = was.browse, data.browse != nil {
-                    data.browse?.libraries.merge(browse.libraries.filter { $0.key.hasPrefix(prefix) }) { new, _ in new }
-                    data.browse?.dismissedContinueReading
-                        .merge(browse.dismissedContinueReading.filter { $0.key.hasPrefix(prefix) }) { new, _ in new }
-                    data.browse?.seriesBookmarksSection
-                        .merge(browse.seriesBookmarksSection.filter { $0.key.hasPrefix(prefix) }) { new, _ in new }
-                    data.browse?.seriesGroupsByVolume
-                        .merge(browse.seriesGroupsByVolume.filter { $0.key.hasPrefix(prefix) }) { new, _ in new }
-                    data.browse?.seriesChapterLayout
-                        .merge(browse.seriesChapterLayout.filter { $0.key.hasPrefix(prefix) }) { new, _ in new }
+                    data.browse?.libraries.putBack(prefix, from: browse.libraries)
+                    data.browse?.dismissedContinueReading.putBack(prefix, from: browse.dismissedContinueReading)
+                    data.browse?.seriesBookmarksSection.putBack(prefix, from: browse.seriesBookmarksSection)
+                    data.browse?.seriesGroupsByVolume.putBack(prefix, from: browse.seriesGroupsByVolume)
+                    data.browse?.seriesChapterLayout.putBack(prefix, from: browse.seriesChapterLayout)
                     let known = Set(data.browse?.caughtUp.map(\.series.ref) ?? [])
                     data.browse?.caughtUp += browse.caughtUp.filter { $0.series.ref.serverID == id && !known.contains($0.series.ref) }
                 }
@@ -48,6 +51,13 @@ extension AppState {
             }
             profileData[profile] = data
         }
+    }
+}
+
+private extension Dictionary where Key == String {
+    /// The entries of `old` under `prefix` that aren't here.
+    mutating func putBack(_ prefix: String, from old: Self) {
+        merge(old.filter { $0.key.hasPrefix(prefix) }) { new, _ in new }
     }
 }
 

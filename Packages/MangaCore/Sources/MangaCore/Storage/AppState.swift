@@ -477,6 +477,7 @@ public struct AppState: Codable, Hashable, Sendable {
             data.readerOverrides = data.readerOverrides.filter { !$0.key.hasPrefix(prefix) }
             data.recentSeries = data.recentSeries?.filter { !$0.key.hasPrefix(prefix) }
             data.browse?.removeServer(id)
+            data.bookSettings?.removeServer(id)
             if var downloads = data.downloads {
                 downloads.removeAfterReadingOverrides = downloads.removeAfterReadingOverrides.filter { !$0.key.hasPrefix(prefix) }
                 data.downloads = downloads.isEmpty ? nil : downloads

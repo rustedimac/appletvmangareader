@@ -317,6 +317,36 @@ final class SyncSafetyTests: XCTestCase {
         XCTAssertEqual(cloud.record(key)?.isDeleted, true, "removing the server removes the old copy")
     }
 
+    /// The newest fixture sets every saved field, so a new one that names a
+    /// server and isn't kept back fails here.
+    func testNoFieldNamesAKeptServerAndNoneIsLost() throws {
+        let saved = try JSONDecoder().decode(AppState.self, from: SavedJSON.load(SavedFormats.newestAppState))
+        XCTAssertFalse(saved.servers.isEmpty)
+        for i in saved.servers.indices {
+            var state = saved
+            state.servers[i].kind = .opds
+            state.servers[i].baseURL = URL(string: "http://shelf.example/api/opds/some-key")!
+            let id = state.servers[i].id.uuidString
+            let sent = SyncMapper.payloads(from: state)
+            for (key, item) in sent {
+                XCTAssertFalse(key.contains(id) || String(decoding: item.payload, as: UTF8.self).contains(id), key)
+            }
+            XCTAssertFalse(String(decoding: MangaBackup.export(state: state), as: UTF8.self).contains(id))
+            // The same records from another device.
+            var after = state
+            SyncMapper.apply(SyncPatch(records: sent.map {
+                SyncRecord(key: $0.key, kind: $0.value.kind, payload: $0.value.payload, modifiedAt: .now, deviceID: "B")
+            }), to: &after)
+            let mine = SyncMapper.payloads(from: state, keptHere: true), now = SyncMapper.payloads(from: after, keptHere: true)
+            XCTAssertEqual(Set(mine.keys), Set(now.keys))
+            // A list gets its series back at the end, and only this device
+            // writes its own sittings.
+            for (key, item) in mine where item.kind != .readingList && item.kind != .readingSessions {
+                XCTAssertTrue(SyncMapper.samePayload(item.kind, item.payload, now[key]?.payload), key)
+            }
+        }
+    }
+
     /// Builds before servers were kept here put them in backups.
     func testAnOldBackupOfAKeptServerDoesNotUndoReading() {
         var state = SyncFixtures.populated()
