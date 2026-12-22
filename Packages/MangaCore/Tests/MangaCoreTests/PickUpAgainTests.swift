@@ -24,7 +24,7 @@ final class PickUpAgainTests: XCTestCase {
                              now: now.addingTimeInterval(-Double(daysAgo) * 86_400), series: s)
     }
 
-    private var row: [String] { state.pickUpAgain(profile: me, now: now).map(\.ref.seriesID) }
+    private var row: [String] { state.pickUpAgain(profile: me, gates: [:], now: now).map(\.ref.seriesID) }
 
     func testListsWhatWasLeftSixtyDaysAgoMostRecentFirst() {
         read(series("recent"), daysAgo: 59)
@@ -47,7 +47,17 @@ final class PickUpAgainTests: XCTestCase {
         XCTAssertEqual(row, ["waiting"])
         // Read after it was removed, then left again: offered again.
         read(series("removed"), daysAgo: -1)
-        XCTAssertTrue(state.pickUpAgain(profile: me, now: now.addingTimeInterval(62 * 86_400)).contains { $0.ref.seriesID == "removed" })
+        XCTAssertTrue(state.pickUpAgain(profile: me, gates: [:], now: now.addingTimeInterval(62 * 86_400)).contains { $0.ref.seriesID == "removed" })
+    }
+
+    /// Only Visible series, like Home's other rows, and none from a server
+    /// that hasn't said yet.
+    func testListsOnlyVisibleSeries() {
+        for id in ["1", "2", "3"] { read(series(id), daysAgo: 90) }
+        state.setContentRules(ContentRules(filter: ContentFilter(hiddenGenres: ["Horror"], blurredGenres: ["Drama"])))
+        let gates = [server.id: SeriesGate(hidden: ["1"], blurred: ["2"])]
+        XCTAssertEqual(state.pickUpAgain(profile: me, gates: gates, now: now).map(\.ref.seriesID), ["3"])
+        XCTAssertEqual(state.pickUpAgain(profile: me, gates: [:], now: now), [])
     }
 
     func testAServerThatIsGoneTakesItsSeriesAlong() {

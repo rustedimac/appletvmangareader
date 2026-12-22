@@ -343,6 +343,22 @@ final class ContentFilteredServerTests: XCTestCase {
         } catch {}
     }
 
+    /// While a server doesn't answer, saved lists and open pages go by what
+    /// it said last; its own lists still fail rather than guess.
+    func testTheLastLevelsCountWhileTheServerDoesNotAnswer() async throws {
+        let base = CountingServer()
+        let server = ContentFilteredServer(base: base, filter: horror, ttl: 0)
+        let known = try await server.seriesGate(for: horror)
+        XCTAssertTrue(known.hidden.contains("5"))
+        base.failHidden = true
+        let kept = try await server.seriesGate(for: horror)
+        XCTAssertEqual(kept, known)
+        do {
+            _ = try await server.search("Lantern")
+            XCTFail("listed by an old answer")
+        } catch {}
+    }
+
     func testDemoServerAgeRatingsOnlyOnKavita() async throws {
         let limit = ContentFilter(maxAgeRating: .teen) // hides multiples of 7
         let kavita = try await CountingServer(kind: .kavita).hiddenSeriesIDs(for: limit)

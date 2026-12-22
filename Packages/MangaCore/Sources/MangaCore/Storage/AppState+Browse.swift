@@ -75,7 +75,7 @@ public extension AppState {
     /// and not read since, and anything from a server or library the
     /// profile doesn't show. The content filter is the caller's, as for
     /// Favorites.
-    func pickUpAgain(profile: UUID, now: Date = Date(), calendar: Calendar = .current) -> [SeriesSummary] {
+    func pickUpAgain(profile: UUID, gates: [UUID: SeriesGate], now: Date = Date(), calendar: Calendar = .current) -> [SeriesSummary] {
         guard let before = calendar.date(byAdding: .day, value: -PickUpAgain.days, to: now) else { return [] }
         let prefs = browse(profile: profile)
         let caughtUp = Set(prefs.caughtUp.map(\.series.ref))

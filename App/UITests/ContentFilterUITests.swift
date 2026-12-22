@@ -171,6 +171,37 @@ final class ContentFilterUITests: XCTestCase {
         XCTAssertTrue(app.element("content.changePIN").waitForExistence(timeout: 10), "the new PIN didn't open settings")
     }
 
+    /// The administrator's login counts until the app is left, as an
+    /// entered PIN does.
+    func testLeavingTheAppEndsAPINReset() {
+        let args = ["-demoServers", "-uiTestingSeed", "pins", "-uiTestingTab", "settings", "-pinResetLogin", "admin:admin"]
+        var app = launch(args)
+        select(app.element("profilePicker.Kid"), .right)
+        select(app.element("settings.forgotPIN"))
+        select(app.element("pinReset.signIn"))
+        XCTAssertTrue(app.element("pinSetup.continue").waitForExistence(timeout: 10), "the admin login didn't open PIN setup")
+        leaveAndReturn(app)
+        XCTAssertTrue(app.element("pinReset.signIn").waitForExistence(timeout: 10), "the login still counts")
+        XCTAssertFalse(app.element("pinSetup.continue").exists)
+        app.terminate()
+
+        // A login typed but not used goes too.
+        app = launch(args)
+        select(app.element("profilePicker.Kid"), .right)
+        select(app.element("settings.forgotPIN"))
+        XCTAssertTrue(app.element("pinReset.signIn").waitForExistence(timeout: 10))
+        leaveAndReturn(app)
+        select(app.element("pinReset.signIn"))
+        XCTAssertTrue(app.element("pinReset.error").waitForExistence(timeout: 10), "the typed password was still there")
+    }
+
+    private func leaveAndReturn(_ app: XCUIApplication) {
+        remote.press(.home)
+        // Away long enough for the scene to reach the background.
+        _ = app.wait(for: .runningBackgroundSuspended, timeout: 5)
+        app.activate()
+    }
+
     func testSetPINOnProfileWithoutOne() {
         let app = launch(["-uiTestingTab", "settings"])
         select(app.element("settings.content"))
