@@ -40,13 +40,14 @@ extension AppModel {
     /// Restores (merges) a backup file, Word Lists included. Returns a
     /// summary for the person.
     func restoreBackup(_ data: Data) throws -> String {
-        let records = try MangaBackup.parse(data)
+        // Before `applySync`: the Word Lists need the same ids.
+        let records = MangaBackup.withLocalIDs(try MangaBackup.parse(data), in: state)
         let patch = restorePatch(records)
         let effects = applySync(patch)
         var words = 0
         #if os(iOS)
         if !isGuest {
-            words = WordListModel.shared.restore(MangaBackup.wordLists(in: records), remap: patch.remap, model: self)
+            words = WordListModel.shared.restore(MangaBackup.wordLists(in: records), moved: patch.remap.profiles, model: self)
         }
         #endif
         return MangaBackup.summary(effects, savedWords: words)

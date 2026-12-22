@@ -112,19 +112,6 @@ public struct WordList: Codable, Hashable, Sendable {
         return changed
     }
 
-    /// Pages on a server that a restored backup renamed (local id → the
-    /// backup's, `SyncRemap.servers`) follow it.
-    public mutating func renameServers(_ ids: [UUID: UUID]) {
-        guard !ids.isEmpty else { return }
-        for e in entries.indices {
-            for a in entries[e].appearances.indices {
-                if let new = ids[entries[e].appearances[a].series.ref.serverID] {
-                    entries[e].appearances[a].series.ref.serverID = new
-                }
-            }
-        }
-    }
-
     /// The list narrowed to a kind and a search (word, reading in either
     /// kana, meanings, phrase text, translation, note, series and chapter).
     public func filtered(_ kind: WordListEntry.Kind?, query: String) -> [WordListEntry] {
@@ -346,6 +333,19 @@ public protocol WordListStoring: AnyObject, Sendable {
     func save(_ list: WordList, profile: UUID)
     /// Removes a profile's list (the profile was deleted).
     func removeProfile(_ profile: UUID)
+}
+
+public extension WordListStoring {
+    /// Moves a profile's list to its new id, into the one already there.
+    func move(from old: UUID, to new: UUID) {
+        let moving = load(profile: old)
+        guard !moving.isEmpty else { return }
+        var list = load(profile: new)
+        list.merge(moving.entries)
+        list.mergePlaylists(moving.playlists ?? [])
+        save(list, profile: new)
+        removeProfile(old)
+    }
 }
 
 /// Word Lists as one JSON file per profile:

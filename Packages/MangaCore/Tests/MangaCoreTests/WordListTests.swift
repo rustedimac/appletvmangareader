@@ -133,10 +133,28 @@ final class WordListTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: file.appendingPathExtension("unreadable")), Data("not json".utf8))
     }
 
+    /// A restore on a new install changes the profile's id: its words join
+    /// the ones already kept under the new one.
+    func testAListFollowsItsProfilesNewID() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("wordlist-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = FileWordListStore(root: root)
+        let old = UUID(), new = UUID()
+        var mine = WordList(), kept = WordList()
+        mine.save(nayamu(), at: seen(series("1"), page: 3, at: 10))
+        kept.save(.phrase(text: "何悩んでるん", now: Date(timeIntervalSince1970: 20)), at: nil)
+        store.save(mine, profile: old)
+        store.save(kept, profile: new)
+        store.move(from: old, to: new)
+        XCTAssertEqual(store.load(profile: new).entries.count, 2)
+        XCTAssertTrue(store.load(profile: old).isEmpty)
+        store.move(from: old, to: new)
+        XCTAssertEqual(store.load(profile: new).entries.count, 2)
+    }
+
     /// Backup round trip: each profile's entries come back; restoring merges
-    /// (the later copy wins, nothing is removed) and pages follow a server
-    /// the restore renamed.
-    func testBackupRoundTripMergesAndRenamesServers() throws {
+    /// (the later copy wins, nothing is removed).
+    func testBackupRoundTripMerges() throws {
         let p = UUID()
         var source = WordList()
         source.save(nayamu(), at: seen(series("1"), page: 3, at: 10))
@@ -164,9 +182,6 @@ final class WordListTests: XCTestCase {
         XCTAssertEqual(local.entry(nayamu().id)?.status, .known)
         XCTAssertEqual(local.entry(nayamu().id)?.tags, ["Review"])
 
-        let renamed = UUID()
-        local.renameServers([server: renamed])
-        XCTAssertTrue(local.entries.flatMap(\.appearances).allSatisfy { $0.series.ref.serverID == renamed })
         XCTAssertTrue(MangaBackup.summary(SyncApplyEffects(), savedWords: 2).contains("2 Word List entries"))
     }
 

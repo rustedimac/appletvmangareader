@@ -1,9 +1,10 @@
 import Foundation
 
 /// Local ids to replace with the ids another device already uses for the
-/// same thing. When a device joins sync (or restores a backup) it usually
-/// has its own "Me" profile and may have added the same Kavita server
-/// itself; without this they'd show up twice.
+/// same thing. When a device joins sync it usually has its own "Me" profile
+/// and may have added the same Kavita server itself; without this they'd
+/// show up twice. A restore uses the same match the other way round
+/// (`MangaBackup.withLocalIDs`).
 ///
 /// Servers match by kind and address, profiles by name (ignoring case).
 public struct SyncRemap: Sendable, Equatable {

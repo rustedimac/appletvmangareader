@@ -90,7 +90,10 @@ which iCloud doesn't sync; the Apple TV has none to add.
 An upload is applied only after the Apple TV asks "Restore from This
 Backup?" with what it would change, and someone picks Restore. Leaving the
 screen turns it down. A restore never moves a server that's already here
-to another address (its login would go there), and it drops records for
+to another address (its login would go there). A server (same kind and
+address) or profile (same name) that is already here keeps this device's
+id, and the backup's records are rewritten to it, so content levels,
+downloads, ink, trackers and logins stay with it. A restore drops records for
 profiles that neither exist here nor come in the backup. The page accepts
 8 connections at a time and drops a request not fully sent within 30
 seconds. The iOS Import Backup is picked by the person holding the phone,

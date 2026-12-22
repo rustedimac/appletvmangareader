@@ -40,6 +40,128 @@ final class MangaBackupTests: XCTestCase {
         XCTAssertTrue(MangaBackup.summary(effects).contains("1 favorite"))
     }
 
+    /// A new install's "Me" takes the backup's id, which logins left in the
+    /// keychain, ink and downloads are kept under. Once anything is saved
+    /// for it, it keeps its own.
+    func testRestoreOnANewInstallTakesTheBackupsProfileID() throws {
+        let source = SyncFixtures.populated()
+        let theirs = source.activeProfile!.id
+        let backup = try MangaBackup.parse(MangaBackup.export(state: source))
+        var fresh = AppState.initial()
+        _ = fresh.installFreeLibraryIfNeeded()
+        fresh.setContentRules(ContentRules(filter: ContentFilter(maxAgeRating: .teen)))
+        fresh.setRequiresPINToOpen(true, profile: fresh.activeProfile!.id)
+        XCTAssertEqual(MangaBackup.withLocalIDs(backup, in: fresh), backup)
+        var restored = fresh
+        SyncMapper.apply(MangaBackup.restorePatch(state: restored, backup: backup), to: &restored)
+        XCTAssertEqual(restored.activeProfile?.id, theirs)
+        XCTAssertEqual(restored.profiles.map(\.id), [theirs])
+        XCTAssertEqual(restored.favorites(profile: theirs).count, 1)
+        XCTAssertTrue(restored.requiresPINToOpen(profile: theirs))
+        XCTAssertEqual(restored.rules.filter.maxAgeRating, .teen)
+
+        let me = fresh.activeProfile!.id
+        fresh.setFavorite(SyncFixtures.series(FreeLibrary.serverID, "1"), true, profile: me)
+        SyncMapper.apply(MangaBackup.restorePatch(state: fresh, backup: backup), to: &fresh)
+        XCTAssertEqual(fresh.profiles.map(\.id), [me])
+        XCTAssertEqual(fresh.favorites(profile: me).count, 2)
+    }
+
+    /// The same "Me" and the same Kavita here and in the backup: what this
+    /// device keeps under their ids (levels, logins) still finds them.
+    func testRestoreKeepsThisDevicesIDs() throws {
+        let source = SyncFixtures.populated()
+        var local = SyncFixtures.populated()
+        let me = local.activeProfile!.id, server = local.servers[0].id
+        var rules = ContentRules()
+        rules.setLevel(.hidden, category: "1", server: server)
+        local.setContentRules(rules)
+
+        let backup = try MangaBackup.parse(MangaBackup.export(state: source))
+        let patch = MangaBackup.restorePatch(state: local, backup: backup)
+        let effects = SyncMapper.apply(patch, to: &local)
+
+        XCTAssertTrue(patch.remap.isEmpty)
+        XCTAssertEqual(effects.credentialMoves, [])
+        XCTAssertEqual(local.profiles.map(\.id), [me])
+        XCTAssertEqual(local.servers.map(\.id), [server])
+        XCTAssertEqual(local.contentFilter(profile: me, server: server).hiddenCategoryIDs, ["1"])
+        XCTAssertEqual(local.favorites(profile: me).count, 1)
+        XCTAssertEqual(local.progress(SeriesRef(serverID: server, seriesID: "1"), profile: me)?.page, 4)
+        XCTAssertEqual(MangaBackup.restorePatch(state: local, backup: backup).records, [], "restoring again changes nothing")
+    }
+
+    /// The newest snapshot sets every saved field, so a field that holds an
+    /// id is checked here without a list of fields to keep up.
+    func testRestoreRewritesEveryIDInTheBackup() throws {
+        var (source, _) = try AppStateUpgrade.decode(SavedJSON.load(SavedFormats.newestAppState))
+        let theirs = source.profiles[0].id, theirServer = source.servers[0].id
+        // Folder covers hold the server's id in lower case.
+        source.profileData[theirs.uuidString]?.favorites[0].series.coverURL
+            = FolderURL.cover(server: theirServer, seriesID: "a", version: nil)
+        var words = WordList()
+        words.save(.phrase(text: "何悩んでるん", now: Date(timeIntervalSince1970: 20)),
+                   at: WordAppearance(series: SyncFixtures.series(theirServer, "12"), chapterID: "c1",
+                                      chapterTitle: "Chapter 1", page: 3, sentence: "何悩んでるん"))
+        let backup = try MangaBackup.parse(MangaBackup.export(state: source, wordLists: [theirs: words]))
+
+        var local = AppState(profiles: source.profiles, servers: source.servers)
+        for i in local.profiles.indices { local.profiles[i].id = UUID() }
+        let me = local.profiles[0].id
+        for i in local.servers.indices {
+            local.servers[i].id = UUID()
+            if !local.servers[i].isShared { local.servers[i].onlyForProfileID = me }
+        }
+        let before = local
+        SyncMapper.apply(MangaBackup.restorePatch(state: local, backup: backup), to: &local)
+
+        XCTAssertEqual(local.profiles.map(\.id), before.profiles.map(\.id))
+        XCTAssertEqual(local.servers, before.servers)
+        let restored = SyncMapper.payloads(from: local).map { key, value in
+            (key + String(decoding: value.payload, as: UTF8.self)).uppercased()
+        }
+        for id in (source.profiles.map(\.id) + source.servers.map(\.id)).map(\.uuidString) {
+            XCTAssertFalse(restored.contains { $0.contains(id) }, "\(id) is still the backup's")
+        }
+        for (mine, their) in zip(local.profiles, source.profiles) {
+            let a = try XCTUnwrap(local.profileData[mine.id.uuidString]), b = try XCTUnwrap(source.profileData[their.id.uuidString])
+            XCTAssertEqual(a.favorites.count, b.favorites.count, mine.name)
+            XCTAssertEqual(a.progress.count, b.progress.count, mine.name)
+            XCTAssertEqual(a.bookmarks.count, b.bookmarks.count, mine.name)
+            XCTAssertEqual(a.readerOverrides.count, b.readerOverrides.count, mine.name)
+            XCTAssertEqual(a.readingLists?.lists.count, b.readingLists?.lists.count, mine.name)
+        }
+        XCTAssertTrue(local.favorites(profile: me).contains {
+            $0.series.coverURL == FolderURL.cover(server: before.servers[0].id, seriesID: "a", version: nil)
+        })
+        let lists = MangaBackup.wordLists(in: MangaBackup.withLocalIDs(backup, in: before))
+        XCTAssertEqual(Array(lists.keys), [me])
+        XCTAssertEqual(lists[me]?.entries.first?.appearances.map(\.series.ref.serverID), [before.servers[0].id])
+        XCTAssertEqual(MangaBackup.restorePatch(state: local, backup: backup).records, [], "restoring again changes nothing")
+    }
+
+    /// Two servers and two profiles in the backup that both match the one
+    /// here: the first is it, the second is added under its own id.
+    func testOnlyOneMatchTakesTheLocalID() throws {
+        let last = UUID(uuidString: "FFFFFFFF-FFFF-4FFF-8FFF-FFFFFFFFFFFF")!
+        var source = SyncFixtures.populated()
+        source.addServer(ServerConfig(id: last, kind: .kavita, name: "Second", baseURL: SyncFixtures.kavitaURL))
+        source.setFavorite(SyncFixtures.series(last, "9", "Paper Moon Express"), true, profile: source.activeProfile!.id)
+        source.profiles.append(Profile(id: last, name: "me "))
+        source.setFavorite(SyncFixtures.series(last, "9", "Paper Moon Express"), true, profile: last)
+        let backup = try MangaBackup.parse(MangaBackup.export(state: source))
+
+        var local = SyncFixtures.populated()
+        let me = local.activeProfile!.id, server = local.servers[0].id
+        SyncMapper.apply(MangaBackup.restorePatch(state: local, backup: backup), to: &local)
+        XCTAssertEqual(local.servers.map(\.id), [server, last])
+        XCTAssertEqual(local.profiles.map(\.id), [me, last])
+        XCTAssertEqual(Set(local.favorites(profile: me).map(\.series.ref)),
+                       [SeriesRef(serverID: server, seriesID: "1"), SeriesRef(serverID: last, seriesID: "9")])
+        XCTAssertEqual(local.favorites(profile: last).map(\.series.ref), [SeriesRef(serverID: last, seriesID: "9")])
+        XCTAssertEqual(MangaBackup.restorePatch(state: local, backup: backup).records, [], "restoring again changes nothing")
+    }
+
     func testRestoreMergesAndDeletesNothing() throws {
         let source = SyncFixtures.populated()
         let backup = try MangaBackup.parse(MangaBackup.export(state: source))
