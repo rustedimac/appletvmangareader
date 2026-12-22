@@ -60,6 +60,22 @@ final class ReadAloudUITests: XCTestCase {
         XCTAssertTrue(element("book.edge").waitForExistence(slow: 40), "Reading didn't reach the end card after a pause")
     }
 
+    /// Another profile picked while it reads (by Siri): reading stops where
+    /// it is, minutes before the end of chapter I.
+    func testSwitchingProfileStopsReadAloud() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook", "-uiTestingSeed", "profiles", "-sharedDevice",
+                               "-uiTestingShortcut", "profile:Kid", "-uiTestingShortcutWhenReading", "\(5 * ciSlow)"]
+        app.launch()
+        XCTAssertTrue(element("book.page").waitForExistence(slow: 15), "The book didn't load")
+        let speaker = element("book.bar.readAloud")
+        XCTAssertTrue(speaker.waitForExistence(slow: 5), "No Read Aloud button")
+        speaker.tap()
+        wait(speaker, label: "Pause Read Aloud")
+        wait(speaker, label: "Read Aloud", timeout: 15)
+        XCTAssertFalse(element("book.edge").exists, "Reading went to the end of the chapter")
+    }
+
     /// A section with recorded narration (EPUB 3 media overlay) plays its
     /// clips one after another and stops at the end card.
     func testNarrationPlaysToTheEnd() {

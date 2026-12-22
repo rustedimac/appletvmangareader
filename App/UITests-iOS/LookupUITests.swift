@@ -695,6 +695,43 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(element("wordList.lookup").waitForNonExistence(timeout: 5), "The sheet stayed")
     }
 
+    /// Word List (docs/WORD_LIST.md): a phrase saved from a book's text right
+    /// after launch, with no page or Word List opened first, is in Collection
+    /// > Word List at the next launch (`-wordListPersist`).
+    func testAPhraseSavedInABookIsInTheWordList() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook", "-wordListPersist",
+                               "-lookupDictionaryFixture", Self.fixture]
+        app.launch()
+        let page = element("book.page")
+        XCTAssertTrue(page.waitForExistence(slow: 15), "The book didn't load:\n\(app.debugDescription)")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH '1.1'"), object: page)],
+                                        timeout: 8 * ciSlow), .completed, "Not on the first page: \(String(describing: page.value))")
+        // The hold on text that BookPageBarUITests uses.
+        page.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.45)).press(forDuration: 0.8)
+        XCTAssertTrue(element("book.selection.menu").waitForExistence(slow: 5), "No menu after a hold:\n\(app.debugDescription)")
+        element("book.selection.lookUp").tap()
+        let savePhrase = app.buttons["lookup.savePhrase"]
+        XCTAssertTrue(savePhrase.waitForExistence(slow: 5), "No Save Phrase:\n\(app.debugDescription)")
+        let phrase = element("lookup.sentence").label
+        // Saved already when an earlier run on this simulator left it.
+        if savePhrase.label != "Saved" { savePhrase.tap() }
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Saved'"), object: savePhrase)],
+                                        timeout: 3 * ciSlow), .completed, "Save Phrase says \(savePhrase.label)")
+        app.terminate()
+
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-wordListPersist", "-uiTestingTab", "wordList",
+                               "-lookupDictionaryFixture", Self.fixture]
+        app.launch()
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.p|' AND label BEGINSWITH %@", phrase)).firstMatch
+        XCTAssertTrue(row.waitForExistence(slow: 15), "No \(phrase) row:\n\(app.debugDescription)")
+        // Leaves the kept list empty for the next run.
+        row.press(forDuration: 1)
+        app.buttons["Remove"].firstMatch.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5 * ciSlow), "Not removed")
+    }
+
     /// Word List (docs/WORD_LIST.md): a note from the row's menu (a hold) shows
     /// under the row; the Recent chip lists the word looked up in the demo
     /// reader (without the note), and Clear empties it.
