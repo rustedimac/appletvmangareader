@@ -42,38 +42,118 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
-      - name: Probe the SDK and the Duo simulator
+      - uses: actions/checkout@v7
+      - name: Check the request
+        id: req
+        env:
+          DEVICE: ${{ inputs.device }}
+          TESTS: ${{ inputs.tests }}
+        run: |
+          case "$DEVICE" in
+            "Apple TV") echo "platform=tvos" >> "$GITHUB_OUTPUT"; target=MangaReaderUITests ;;
+            *) echo "platform=ios" >> "$GITHUB_OUTPUT"; target=MangaReaderiOSUITests ;;
+          esac
+          only=""; n=0
+          for t in $TESTS; do
+            t=${t%,}
+            if ! [[ "$t" =~ ^[A-Za-z0-9_]{1,80}(/[A-Za-z0-9_]{1,120})?$ ]]; then
+              echo "::error::Not a test name: $t (use Class or Class/testMethod)"; exit 1
+            fi
+            n=$((n + 1)); only="$only -only-testing:$target/$t"
+          done
+          [ "$n" -ge 1 ] && [ "$n" -le 20 ] || { echo "::error::Give 1 to 20 tests"; exit 1; }
+          echo "only=$only" >> "$GITHUB_OUTPUT"
+          key=$(printf '%s' "$GITHUB_REF_NAME" | tr -c 'A-Za-z0-9._-' '-' | cut -c1-80)
+          echo "dir=$key/$(date -u +%Y%m%d-%H%M)-$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
+      - name: Select Xcode
         run: |
           x=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -viE "beta|release_candidate" | sort -V | tail -1)
-          ls -d /Applications/Xcode*.app
-          sudo xcode-select -s "$x"; xcodebuild -version
-          xcrun simctl list runtimes; xcrun simctl list devicetypes | grep -iE "duo|iPhone-1[89]"
-          xcrun simctl help 2>&1 | head -80
-          xcrun simctl help ui 2>&1 | head -60
-          SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
-          for f in SwiftUI SwiftUICore; do
-            i=$(find "$SDK/System/Library/Frameworks/$f.framework" -name "arm64*.swiftinterface" | head -1)
-            echo "=== $f $i"
-            grep -niE "reservedregion|hinge|ArrangementView|division|barEdge|verticalToolbar" "$i" | cut -c1-300 | head -150
-          done
-          echo "=== UIKit headers"
-          H="$SDK/System/Library/Frameworks/UIKit.framework/Headers"
-          grep -rliE "ReservedRegion|Hinge" "$H" | while read f; do echo "--- $f"; cat "$f"; done | head -700
-          echo "=== UIKit swiftinterface"
-          i=$(find "$SDK/System/Library/Frameworks/UIKit.framework" "$SDK/usr/lib/swift/UIKit.swiftmodule" -name "arm64*.swiftinterface" 2>/dev/null | head -1)
-          grep -niE "reservedregion|hinge" "$i" | cut -c1-300 | head -60
-          echo "=== XCTest"
-          P=$(xcrun --sdk iphonesimulator --show-sdk-platform-path)
-          grep -rniE "hinge|posture|fold" "$P/Developer/Library/Frameworks/XCUIAutomation.framework/Headers" "$P/Developer/Library/Frameworks/XCTest.framework/Headers" | head -40
-      - name: Boot a Duo
+          if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
+          xcodebuild -version
+      - name: Install XcodeGen
+        run: command -v xcodegen || brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build for testing
+        env:
+          PLATFORM: ${{ steps.req.outputs.platform }}
         run: |
-          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[r for r in json.load(sys.stdin)['runtimes'] if r['isAvailable'] and any('Duo' in t['name'] for t in r.get('supportedDeviceTypes',[]))]; print(r[-1]['identifier'] if r else '')")
-          echo "runtime: $RT"
-          [ -n "$RT" ] || exit 0
-          TYPE=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; print([t['identifier'] for t in json.load(sys.stdin)['devicetypes'] if 'Duo' in t['name']][0])")
-          U=$(xcrun simctl create "CI iPhone Duo" "$TYPE" "$RT"); xcrun simctl bootstatus "$U" -b | tail -2
-          xcrun simctl io "$U" enumerate | head -80
-          sleep 20
-          xcrun simctl io "$U" screenshot --display=primary a.png; xcrun simctl io "$U" screenshot --display=primary-1 b.png
-          sips -g pixelWidth -g pixelHeight a.png b.png
-          xcrun simctl io 2>&1 | head -60
+          mkdir -p build
+          if [ "$PLATFORM" = tvos ]; then scheme=MangaReader; dest='generic/platform=tvOS Simulator'
+          else scheme=MangaReaderiOS; dest='generic/platform=iOS Simulator'; fi
+          set +e
+          xcodebuild build-for-testing -project MangaReader.xcodeproj -scheme "$scheme" -destination "$dest" \
+            -derivedDataPath "$RUNNER_TEMP/DD" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee build/build.log | grep --line-buffered -E "error:|\*\* (BUILD|TEST)"
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ $status -ne 0 ]; then tail -80 build/build.log; exit $status; fi
+      - name: Test
+        id: test
+        env:
+          PLATFORM: ${{ steps.req.outputs.platform }}
+          DEVICE: ${{ inputs.device }}
+          ONLY: ${{ steps.req.outputs.only }}
+        run: |
+          status=0
+          tools/ci_run_piece.sh "$PLATFORM" "$DEVICE" "$RUNNER_TEMP/DD/Build/Products" $ONLY || status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          if [ $status -ne 0 ]; then echo "::warning::Some tests failed (exit $status); their screenshots are still delivered."; fi
+      - name: Sort the screenshots
+        run: |
+          mkdir -p build/sorted
+          for r in build/*.xcresult; do
+            [ -d "$r" ] || continue
+            name=$(basename "$r" .xcresult)
+            xcrun xcresulttool export attachments --path "$r" --output-path "build/raw/$name" || true
+            python3 tools/ci_shots.py "build/raw/$name" "build/sorted/$name"
+          done
+      - name: Commit to the ci-screenshots branch
+        env:
+          DIR: ${{ steps.req.outputs.dir }}
+          DEVICE: ${{ inputs.device }}
+          TESTS: ${{ inputs.tests }}
+          STATUS: ${{ steps.test.outputs.status }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          B=ci-screenshots
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          H="http.$GITHUB_SERVER_URL/.extraheader"
+          W="$RUNNER_TEMP/shots-branch"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          if git ls-remote --exit-code --heads origin "$B" >/dev/null 2>&1; then
+            git -c "$H=$AUTH" clone -q --depth 1 --branch "$B" --single-branch "$url" "$W"
+            git -C "$W" config "$H" "$AUTH"
+          else
+            git init -q "$W"; git -C "$W" checkout -q --orphan "$B"
+            git -C "$W" remote add origin "$url"
+            git -C "$W" config "$H" "$AUTH"
+            printf '%s\n' "Screenshots from the Screenshots on request workflow (docs/CI.md on main). Folders older than 14 days are removed." > "$W/README.md"
+          fi
+          mkdir -p "$W/$DIR"
+          cp -R build/sorted/. "$W/$DIR/"
+          {
+            echo "Device: $DEVICE"
+            echo "Tests: $TESTS"
+            echo "Commit: $GITHUB_SHA"
+            echo "Run: $url/actions/runs/$GITHUB_RUN_ID"
+            echo "Tests passed: $([ "$STATUS" = 0 ] && echo yes || echo "no (exit $STATUS)")"
+          } > "$W/$DIR/request.txt"
+          # Keep the branch small: drop folders older than 14 days.
+          cutoff=$(date -u -d '14 days ago' +%Y%m%d 2>/dev/null || date -u -v-14d +%Y%m%d)
+          for d in "$W"/*/*/; do
+            stamp=$(basename "$d" | cut -c1-8)
+            [[ "$stamp" =~ ^[0-9]{8}$ ]] && [ "$stamp" -lt "$cutoff" ] && rm -rf "$d"
+          done
+          cd "$W"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Screenshots: $DIR"
+          for i in 1 2 3 4; do
+            git push -q origin "HEAD:$B" && break
+            sleep $((i * 5))
+            git fetch -q --depth 1 origin "$B" && git rebase -q FETCH_HEAD
+          done
+          echo "Screenshots: \`$DIR\` on the \`$B\` branch ($url/tree/$B/$DIR), index at \`$DIR/<result>/index.md\`." >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice::Screenshots are at $DIR on the $B branch"

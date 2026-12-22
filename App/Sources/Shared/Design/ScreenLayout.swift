@@ -66,9 +66,10 @@ extension Layout {
 
     /// iPad in a regular-width window (every iPad size and orientation, not
     /// Split View or Slide Over): the iPad shell's layout (`IPadShell`)
-    /// applies. iPhone and compact iPad windows keep the iPhone rules.
+    /// applies. So it does on an iPhone's folding screen, open and held tall.
+    /// Other iPhones and compact iPad windows keep the iPhone rules.
     static func usesIPadShell(sizeClass: UserInterfaceSizeClass?) -> Bool {
-        sizeClass == .regular && UIDevice.current.userInterfaceIdiom == .pad
+        sizeClass == .regular && (Platform.isPad || FoldLine.current?.isVertical == false)
     }
 
     /// The width of the app's key window (0 before it has one).

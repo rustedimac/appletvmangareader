@@ -64,6 +64,7 @@ struct MangaReaderApp: App {
             // Settings > Display > Appearance: Automatic (the device's Light
             // or Dark setting), Light or Dark, on every platform.
             .followsAppAppearance()
+            .tracksFoldLine()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { cloudSync.syncNow() }
