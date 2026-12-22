@@ -16,6 +16,17 @@ final class SmartListRulesTests: XCTestCase {
         XCTAssertTrue(SmartListRule(field: .genre, values: [" MYSTERY "]).matches(mystery, unread: nil))
     }
 
+    /// As the whole library's rules do (`LibraryFilter.statuses`).
+    func testStatusRulesKnowTheServersWords() {
+        let completed = SmartListRule(field: .status, values: ["Completed"])
+        for word in ["Completed", "Ended", "Publishing_Finished"] {
+            XCTAssertTrue(completed.matches(SeriesFacts(status: word), unread: nil), word)
+        }
+        XCTAssertFalse(completed.matches(SeriesFacts(status: "Ongoing"), unread: nil))
+        XCTAssertTrue(SmartListRule(field: .status, values: ["Hiatus"]).matches(SeriesFacts(status: "On_Hiatus"), unread: nil))
+        XCTAssertTrue(SmartListRule(field: .status, values: ["Licensed"]).matches(SeriesFacts(status: "licensed"), unread: nil))
+    }
+
     func testSeveralValuesMeanAnyOfThem() {
         let rule = SmartListRule(field: .genre, values: ["Comedy", "Mystery"])
         XCTAssertTrue(rule.matches(mystery, unread: nil))

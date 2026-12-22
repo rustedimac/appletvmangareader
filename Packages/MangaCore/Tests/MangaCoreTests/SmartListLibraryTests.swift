@@ -97,6 +97,15 @@ final class SmartListLibraryTests: XCTestCase {
         XCTAssertFalse(any.isEstimate, "pages left say that at least one chapter is unread")
     }
 
+    func testARecentEstimateIsRecentButNotFresh() {
+        var matches = SmartListMatches(key: "k")
+        XCTAssertTrue(matches.isFresh())
+        matches.isEstimate = true
+        XCTAssertFalse(matches.isFresh())
+        XCTAssertTrue(matches.isRecent())
+        XCTAssertFalse(matches.isRecent(now: matches.savedAt.addingTimeInterval(301)))
+    }
+
     func testHiddenSeriesAreNeitherListedNorCounted() async {
         let filtered = ContentFilteredServer(base: demo(), filter: ContentFilter(hiddenGenres: ["Horror"]))
         let found = await run(library([SmartListRule(field: .genre, values: ["Demo"])]), on: [filtered])

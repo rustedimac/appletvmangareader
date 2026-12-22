@@ -41,7 +41,7 @@ struct ListsSection: View {
             }
         }
         .task(id: model.contentKey) {
-            for list in lists { await model.loadSmartList(list.id) }
+            for list in lists { await model.loadSmartList(list.id, recounts: false) }
         }
         // On the screen margin line with the section tabs; the button sits
         // about where Favorites' sort row does.
@@ -256,7 +256,7 @@ struct ListPage: View {
         }
         #endif
         .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
-        .task(id: model.smartListKey(id)) { await model.loadSmartList(id) }
+        .task(id: model.smartListTaskID(id)) { await model.loadSmartList(id) }
         // Last Updated and Date Added need fresh server dates.
         .task(id: model.listSort(id).key) { await model.refreshListDates(id) }
         .fullScreenCover(item: $starting) { request in

@@ -231,13 +231,18 @@ public struct SmartListRule: Codable, Hashable, Sendable, Identifiable {
             default: return false
             }
         }
-        let have = Set(Self.names(of: field, in: facts).map(SmartListText.folded))
-        let hit = values.contains { have.contains(SmartListText.folded($0)) }
+        let have = Set(Self.names(of: field, in: facts).map(folded))
+        let hit = values.contains { have.contains(folded($0)) }
         switch comparison {
         case .isAny: return hit
         case .isNone: return !hit
         default: return false
         }
+    }
+
+    /// Servers word a status their own way ("Ended", "On_Hiatus").
+    private func folded(_ name: String) -> String {
+        (field == .status ? PublicationStatus(named: name)?.rawValue : nil) ?? SmartListText.folded(name)
     }
 
     /// The names a series has for a name field.

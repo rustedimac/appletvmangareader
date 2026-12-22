@@ -45,22 +45,46 @@ final class SmartListStore {
         lists[id] = nil
         if let url = file(id) { try? FileManager.default.removeItem(at: url) }
     }
+
+    /// Forgets every list of a profile, or that asked a server: the profile
+    /// was removed, or another login can see other series. Both are in the
+    /// list's key, so files not read yet are searched for it.
+    func forget(_ owner: UUID) {
+        let text = owner.uuidString
+        lists = lists.filter { !$0.value.key.contains(text) }
+        guard let folder else { return }
+        for url in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        where (try? Data(contentsOf: url))?.range(of: Data(text.utf8)) != nil {
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
+    /// Something on a server was read: lists ask again when next shown.
+    func progressChanged(on server: UUID) async {
+        for id in lists.keys { lists[id]?.savedAt = .distantPast }
+        await listings.forget(server: server)
+    }
 }
 
 extension AppModel {
     /// What a smart list's matches depend on: the profile, its rules and
-    /// sort (the limit cuts after the sort), and each server's login,
-    /// libraries and content filter. Nil for a list that isn't from the
-    /// whole library. Also the `.task(id:)` around `loadSmartList`.
+    /// sort (the limit cuts after the sort), and each server's libraries
+    /// and content filter. Not the logins (`credentialRevision` goes up with
+    /// every sync, and a server that's off would lose its series): a changed
+    /// login forgets the list. Nil for a list that isn't from the whole
+    /// library.
     func smartListKey(_ id: UUID) -> String? {
         guard let rules = readingList(id)?.rules, !rules.onlyFavorites else { return nil }
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
         let sort = listSort(id)
         return ([activeProfile.id.uuidString, String(decoding: (try? encoder.encode(rules)) ?? Data(), as: UTF8.self),
-                 "\(sort.key.rawValue) \(sort.ascending) \(sort.seed ?? 0)", String(credentialRevision)] + servers.map(clientKey(for:)))
+                 "\(sort.key.rawValue) \(sort.ascending) \(sort.seed ?? 0)"] + servers.map(clientKey(for:)))
             .joined(separator: "|")
     }
+
+    /// The `.task(id:)` around `loadSmartList`.
+    func smartListTaskID(_ id: UUID) -> String? { smartListKey(id).map { "\($0)|\(credentialRevision)" } }
 
     /// The profile's last matches for a list, also while newer ones load.
     func smartListMatches(_ id: UUID) -> SmartListMatches? {
@@ -75,12 +99,13 @@ extension AppModel {
 
     /// Asks the servers which series a list from the whole library holds,
     /// unless that was done in the last few minutes. `delay` lets quick
-    /// changes on the Rules page settle first.
-    func loadSmartList(_ id: UUID, after delay: Duration = .zero) async {
-        guard let key = smartListKey(id), let rules = readingList(id)?.rules else { return }
+    /// changes on the Rules page settle first. `recounts` false also leaves
+    /// a recent estimate alone, where many lists load at once.
+    func loadSmartList(_ id: UUID, after delay: Duration = .zero, recounts: Bool = true) async {
+        guard let key = smartListKey(id), let task = smartListTaskID(id), let rules = readingList(id)?.rules else { return }
         await smartLists.restore(id)
         let kept = smartListMatches(id)
-        if let kept, kept.key == key, kept.isFresh() { return }
+        if let kept, kept.key == key, recounts ? kept.isFresh() : kept.isRecent() { return }
         try? await Task.sleep(for: delay)
         guard !Task.isCancelled else { return }
         let sources = servers.map {
@@ -91,8 +116,8 @@ extension AppModel {
             local: .init(counts: seriesCounts.counts, lastRead: seriesLastRead,
                          saveCounts: { [seriesCounts] in seriesCounts.save($0) }),
             listings: smartLists.listings)
-        // The rules changed meanwhile, or the page closed: a newer run answers.
-        guard !Task.isCancelled, key == smartListKey(id) else { return }
+        // The rules or a login changed meanwhile, or the page closed: a newer run answers.
+        guard !Task.isCancelled, task == smartListTaskID(id) else { return }
         smartLists.save(found, for: id, kept: !isGuest)
     }
 

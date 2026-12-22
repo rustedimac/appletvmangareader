@@ -78,7 +78,7 @@ struct SmartListEditor: View {
             }
         }
         .settingsPage("Rules", systemImage: "line.3.horizontal.decrease")
-        .task(id: model.smartListKey(id)) { await model.loadSmartList(id, after: .milliseconds(600)) }
+        .task(id: model.smartListTaskID(id)) { await model.loadSmartList(id, after: .milliseconds(600)) }
         .confirmDestructive("Delete Rule?", isPresented: $confirmsDelete, action: "Delete Rule",
                             actionID: "smartList.rule.confirmDelete") { [model, id, pendingDelete] in
             if let pendingDelete { model.deleteSmartListRules([pendingDelete], list: id) }
@@ -221,7 +221,7 @@ struct SmartRuleEditor: View {
             }
         }
         .settingsPage(rule?.field.title ?? "Rule", systemImage: "line.3.horizontal.decrease")
-        .task(id: model.smartListKey(list)) { await model.loadSmartList(list, after: .milliseconds(600)) }
+        .task(id: model.smartListTaskID(list)) { await model.loadSmartList(list, after: .milliseconds(600)) }
         .task(id: "\(rule?.field.rawValue ?? "")|\(model.contentKey)") {
             guard let field = rule?.field, !field.isNumeric, !rules.onlyFavorites else { return }
             libraryNames = nil

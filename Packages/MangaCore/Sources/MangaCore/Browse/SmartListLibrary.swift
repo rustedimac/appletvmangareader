@@ -31,8 +31,12 @@ public struct SmartListMatches: Codable, Equatable, Sendable {
     /// A few minutes old at most, with every series checked and every
     /// server heard from: not worth asking again.
     public func isFresh(now: Date = Date()) -> Bool {
-        now.timeIntervalSince(savedAt) < SmartListLibrary.Listings.lifetime && !isEstimate
-            && !leftOut.values.contains(Self.noAnswer)
+        isRecent(now: now) && !isEstimate && !leftOut.values.contains(Self.noAnswer)
+    }
+
+    /// A few minutes old at most, also when it's an estimate.
+    public func isRecent(now: Date = Date()) -> Bool {
+        now.timeIntervalSince(savedAt) < SmartListLibrary.Listings.lifetime
     }
 
     /// The Rules page's live count: "43 series", "About 43 series", or
@@ -96,6 +100,9 @@ public enum SmartListLibrary {
             if lists.count >= 16 { lists.removeAll() }
             lists[key] = list
         }
+
+        /// Something was read there: what its listings say about it is old.
+        public func forget(server id: UUID) { lists = lists.filter { !$0.key.contains(id.uuidString) } }
     }
 
     /// `previous` (an earlier run of the same key) stands in for a server

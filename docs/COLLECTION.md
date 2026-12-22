@@ -654,8 +654,10 @@ Library.
   Favorited sort: lists on that or List Order use Date Added. What matched is
   never part of the saved state: `SmartListStore` keeps one file per list in
   Caches, and the list's page and Collection > Lists ask again when it is
-  over five minutes old or the rules, sort, servers or content filter
-  changed. Hidden series are neither listed nor counted.
+  over five minutes old, something was read, or the rules, sort, servers or
+  content filter changed (the list's own page also asks again for an
+  "About" count). A changed login, or a removed server or profile, forgets
+  the list's file. Hidden series are neither listed nor counted.
 - **Making and editing smart lists**: New Smart List (beside New List) asks
   for a name, then opens the rules page (`SmartListEditor`) over the new
   list's page; a smart list's More menu has Edit Rules. The rules page has
