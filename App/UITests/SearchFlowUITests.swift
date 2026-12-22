@@ -84,7 +84,8 @@ final class SearchFlowUITests: XCTestCase {
         let app = XCUIApplication.launched(tab: "search", extra: ["-demoServers"])
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10), "no search field: \(fieldsSummary(app))")
         _ = focus(app.element("browse.tile.people"), .down)
-        _ = focus(app.element("browse.tile.year"), .down) // under People
+        _ = focus(app.element("browse.tile.genres"), .left)
+        _ = focus(app.element("browse.tile.year"), .down) // under Genres
         attach(app, "browse-tiles")
         XCUIRemote.shared.press(.select)
         XCTAssertTrue(app.element("browse.year.2013").waitForExistence(timeout: 10), "the Year tile didn't open its page")
