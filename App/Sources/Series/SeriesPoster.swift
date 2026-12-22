@@ -69,8 +69,10 @@ struct SeriesPoster: View {
     var onRemoveFromContinueReading: (() -> Void)? = nil
     /// Lets a grid move focus to this poster (A–Z jump).
     var focus: FocusState<SeriesRef?>.Binding? = nil
-    /// Apple TV: this poster got or lost focus.
-    var onFocusChange: ((Bool) -> Void)? = nil
+    /// Apple TV: the grid's follower, told when this poster gets or loses
+    /// focus. An object and not a closure over the grid's list: that would
+    /// redraw every poster each time more series load.
+    var follower: GridFocusFollower? = nil
     /// Replaces the line under the title whatever the caption setting
     /// (Home's Downloaded row: "3 downloaded").
     var captionOverride: String? = nil
@@ -376,7 +378,7 @@ struct SeriesPoster: View {
                 }
             }
         #if os(tvOS)
-            .onChange(of: isPosterFocused) { onFocusChange?($1) }
+            .onChange(of: isPosterFocused) { follower?.focusChanged($1, on: series.ref) }
         #endif
         if let focus {
             base.focused(focus, equals: series.ref)
@@ -844,7 +846,6 @@ struct SeriesGrid: View {
     /// The posters the lazy grid has built, for that log.
     @State private var built = GridBuiltItems()
     @State private var follower = GridFocusFollower()
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #endif
 
     var body: some View {
@@ -861,27 +862,21 @@ struct SeriesGrid: View {
         #if os(tvOS)
         // An Up or Down press scrolls on so the rows beyond the focused one
         // are built (`GridFocusFollower`).
-        ScrollViewReader { proxy in grid(density, focus: focus, proxy: proxy) }
+        ScrollViewReader { proxy in grid(density, focus: focus, follower: follower, proxy: proxy) }
         #else
-        grid(density, focus: focus, proxy: nil)
+        grid(density, focus: focus, follower: nil, proxy: nil)
         #endif
     }
 
     @ViewBuilder private func grid(_ density: GridDensity, focus: FocusState<SeriesRef?>.Binding?,
-                                   proxy: ScrollViewProxy?) -> some View {
+                                   follower: GridFocusFollower?, proxy: ScrollViewProxy?) -> some View {
         let fit = PosterGridMetrics.fit(available: available, minimum: density.points(largeCanvas: isLargeCanvas),
                                         spacing: density.spacingPoints)
+        let _ = follower?.watch(series, columns: fit.columns.count, proxy: proxy)
         LazyVGrid(columns: fit.columns, alignment: .leading, spacing: density.spacingPoints + 8) {
             ForEach(Array(series.enumerated()), id: \.element.id) { index, item in
                 SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
-                             showsAuthor: model.browsePreferences.showsAuthor, focus: focus,
-                             onFocusChange: { isFocused in
-                                 #if os(tvOS)
-                                 guard let proxy else { return }
-                                 follower.focusChanged(isFocused, on: item.ref, series: series, columns: fit.columns.count,
-                                                       proxy: proxy, reduceMotion: reduceMotion)
-                                 #endif
-                             })
+                             showsAuthor: model.browsePreferences.showsAuthor, focus: focus, follower: follower)
                     .id(item.ref)
                     .onAppear {
                         onShow(index)
@@ -975,7 +970,6 @@ struct PosterSlot: View {
     }
 }
 
-#if os(tvOS)
 /// Apple TV: when focus moves up or down one row, scrolls the focused row
 /// to the middle of the screen (the last rows: the row below to the bottom
 /// edge; the second row: the first to the top edge), so the lazy grid
@@ -989,7 +983,10 @@ struct PosterSlot: View {
 /// the whole grid at each move, and `FocusReader` is a moment late: with Up
 /// held, the next repeat then found no poster above.
 @MainActor
-private final class GridFocusFollower {
+final class GridFocusFollower {
+    private var series: [SeriesSummary] = []
+    private var proxy: ScrollViewProxy?
+    private var columns = 1
     private var focused: SeriesRef?
     /// The poster focus just left. The one it went to can report first or
     /// second.
@@ -997,8 +994,14 @@ private final class GridFocusFollower {
     /// When the last Up move came.
     private var lastUp = Date.distantPast
 
-    func focusChanged(_ isFocused: Bool, on ref: SeriesRef, series: [SeriesSummary], columns: Int,
-                      proxy: ScrollViewProxy, reduceMotion: Bool) {
+    /// The grid as it is drawn now.
+    func watch(_ series: [SeriesSummary], columns: Int, proxy: ScrollViewProxy?) {
+        self.series = series
+        self.columns = columns
+        self.proxy = proxy
+    }
+
+    func focusChanged(_ isFocused: Bool, on ref: SeriesRef) {
         guard isFocused else {
             if focused == ref {
                 focused = nil
@@ -1008,7 +1011,7 @@ private final class GridFocusFollower {
         }
         let old = focused ?? left.flatMap { Date().timeIntervalSince($0.at) < 0.3 ? $0.ref : nil }
         focused = ref
-        guard let old,
+        guard let old, let proxy,
               let from = series.firstIndex(where: { $0.ref == old }),
               let to = series.firstIndex(where: { $0.ref == ref }),
               let target = GridFocusFollow.target(from: from, to: to, columns: columns, count: series.count)
@@ -1023,14 +1026,13 @@ private final class GridFocusFollower {
             quickUp = Date().timeIntervalSince(lastUp) < 0.4
             lastUp = Date()
         }
-        if reduceMotion || quickUp {
+        if UIAccessibility.isReduceMotionEnabled || quickUp {
             proxy.scrollTo(goal, anchor: anchor)
         } else {
             withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(goal, anchor: anchor) }
         }
     }
 }
-#endif
 
 /// Message shown in place of content (empty, error, nothing set up).
 struct BrowseMessage: View {
