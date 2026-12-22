@@ -201,7 +201,8 @@ struct HomeView: View {
             if !waiting.isEmpty {
                 let row = HomeRowCap.shelf(waiting, hasMore: false, limit: rowLimit)
                 SeriesShelf(title: kind.title, series: row.shown, identifier: "pickUpAgain", showsServer: isMultiServer,
-                            showsPlace: true, onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
+                            showsPlace: true, onRemove: { model.removeFromContinueReading($0.ref, row: kind) },
+                            removesFrom: kind, onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
             }
         case .caughtUp:
             let caughtUp = model.caughtUpSeries

@@ -545,6 +545,9 @@ final class AppModel {
         } else {
             update { $0.removeServer(server.id) }
         }
+        // Books' books are the app's own copies: they go with it, as its
+        // Remove confirmation says. The next book opened adds it back.
+        if BooksLibrary.isBooks(server) { try? BooksStore().removeAll() }
         forgetDeviceData(server: server.id)
         resetClients()
     }
@@ -963,6 +966,8 @@ final class AppModel {
         await waitForProgressSaves(ref)
         guard let detail = try? await seriesDetail(ref), profile == activeProfile.id else { return }
         noteProgress(of: detail, for: ref)
+        // What's still new after reading or marking.
+        if isFavorite(ref) { update { $0.updateFavorite(from: detail, profile: profile) } }
     }
 
     /// Records fresh progress from a series detail resolved for the active
