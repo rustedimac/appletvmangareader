@@ -339,6 +339,8 @@ enum SavedFormats {
         // Adds `onlyFavorites` to smart lists (a list from the whole
         // library). Built on the book-text fixture.
         "appstate-v1-2026-12-23-smart-list-library",
+        // Adds `chapterCount` to a favorite's facts. Built on the one above.
+        "appstate-v1-2026-12-23-smart-list-rules",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 

@@ -181,6 +181,7 @@ final class ListsUITests: XCTestCase {
     /// Screenshots of the rules page and a rule's value picker in Light
     /// and Dark, for the look check (`screenshots.yml`).
     func testRulePagesInLightAndDark() {
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
         for appearance in ["light", "dark"] {
             app.terminate()
             app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites", "-demoLists", "-uiTestingTab", "lists",
@@ -204,6 +205,19 @@ final class ListsUITests: XCTestCase {
             app.buttons["smartList.rule.unread"].tap()
             XCTAssertTrue(app.buttons["smartRule.delete"].waitForExistence(timeout: 8))
             shot("rule-unread-\(appearance)")
+            // One rule about a date and one that picks from a fixed set.
+            for field in ["lastRead", "server"] {
+                app.backButton().tap()
+                app.buttons["smartList.add"].tap()
+                app.buttons["smartList.add.\(field)"].tap()
+                XCTAssertTrue(app.buttons["smartRule.delete"].waitForExistence(timeout: 8), "No page for the \(field) rule")
+                shot("rule-\(field)-\(appearance)")
+            }
+            app.backButton().tap()
+            XCTAssertEqual(app.buttons["smartList.rule.lastRead"].value as? String, "In the Last 30 days")
+            XCUIDevice.shared.orientation = .landscapeLeft
+            shot("rules-landscape-\(appearance)")
+            XCUIDevice.shared.orientation = .portrait
         }
     }
 

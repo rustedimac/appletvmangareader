@@ -118,6 +118,46 @@ final class SmartListTests: XCTestCase {
         XCTAssertEqual(favorite?.facts?.genres, ["Slice of Life"])
     }
 
+    /// Progress, Chapters, dates, Format and Server on Favorites, which
+    /// never ask a server.
+    func testReadingDateFormatAndServerRules() throws {
+        var (s, me, series) = fixture()
+        let now = Date()
+        func daysAgo(_ n: Double) -> Date { now.addingTimeInterval(-n * 86_400) }
+        // A Kavita-like listing: pages, no chapter count.
+        s.mutateData(me) {
+            $0.favorites[0].series.pageCount = 100
+            $0.favorites[0].series.pagesRead = 0
+            $0.favorites[0].series.format = .epub
+            $0.favorites[1].series.serverAddedAt = daysAgo(3)
+            $0.favorites[2].latestChapterAt = daysAgo(400)
+        }
+        let chapters = (1...4).map { n in
+            Chapter(id: "\(n)", seriesRef: series[0].ref, title: "\(n)", number: Double(n), pageCount: 25, isRead: n < 4)
+        }
+        s.updateFavorite(from: SeriesDetail(summary: s.profileData[me.uuidString]!.favorites[0].series, synopsis: nil,
+                                            authors: [], genres: [], status: nil, chapters: chapters), profile: me, now: now)
+        XCTAssertNil(s.profileData[me.uuidString]!.favorites[0].series.chapterCount, "its poster keeps its own count")
+
+        func matching(_ rule: SmartListRule) throws -> Set<String> {
+            let list = try XCTUnwrap(s.createSmartList(named: rule.id.uuidString, rules: SmartListRules(rules: [rule]), profile: me))
+            return Set(titles(s, list.id, me))
+        }
+        let all: Set = ["Star Harbor", "Paper Comet", "Quiet Orchard"]
+        XCTAssertEqual(try matching(SmartListRule(field: .progress, number: 75)), ["Star Harbor"])
+        XCTAssertEqual(try matching(SmartListRule(field: .progress, comparison: .atMost, number: 50)), [], "unknown passes neither way")
+        XCTAssertEqual(try matching(SmartListRule(field: .chapters, comparison: .atMost, number: 5)), ["Star Harbor"])
+        XCTAssertEqual(try matching(SmartListRule(field: .dateAdded, number: 7)), ["Paper Comet"])
+        XCTAssertEqual(try matching(SmartListRule(field: .dateAdded, comparison: .notInLast, number: 1)), all, "no date is not recent")
+        XCTAssertEqual(try matching(SmartListRule(field: .lastUpdated, number: 365)), [])
+        XCTAssertEqual(try matching(SmartListRule(field: .lastUpdated, number: 730)), ["Quiet Orchard"])
+        XCTAssertEqual(try matching(SmartListRule(field: .lastRead, comparison: .notInLast, number: 30)).isEmpty, false)
+        XCTAssertEqual(try matching(SmartListRule(field: .format, values: ["EPUB"])), ["Star Harbor"])
+        XCTAssertEqual(try matching(SmartListRule(field: .server, values: [s.servers[0].name.uppercased()])), all)
+        XCTAssertEqual(try matching(SmartListRule(field: .server, comparison: .isNone, values: [s.servers[0].name])), [])
+        XCTAssertEqual(s.smartListSuggestions(for: .server, profile: me), [SmartListSuggestion(value: s.servers[0].name, count: 3)])
+    }
+
     func testSmartListsSaveSyncAndRestore() throws {
         var (source, me, _) = fixture()
         let rules = SmartListRules(match: .any, rules: [SmartListRule(field: .genre, values: ["Mystery"])], limit: 5)
@@ -188,6 +228,13 @@ final class SmartListTests: XCTestCase {
         XCTAssertTrue(SmartListField.status.isPickList)
         XCTAssertFalse(SmartListField.genre.isPickList)
         XCTAssertEqual(SmartListRules().limitChoices.first, .some(nil))
+        XCTAssertEqual(genre.switching(to: .lastRead).valueSummary, "30 days")
+        XCTAssertEqual(genre.switching(to: .lastRead).comparison, .inLast)
+        XCTAssertEqual(genre.switching(to: .progress).valueSummary, "50%")
+        XCTAssertEqual([1, 365, 730].map(SmartListField.dateAdded.label), ["1 day", "1 year", "2 years"])
+        for field in SmartListField.known where field.isNumeric {
+            XCTAssertTrue(field.numberChoices.contains(SmartListRule(field: field).number ?? -1), field.rawValue)
+        }
     }
 
     func testRulesSummary() {

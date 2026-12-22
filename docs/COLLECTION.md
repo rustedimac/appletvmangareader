@@ -644,18 +644,27 @@ Library.
   holds no series of its own. With Only Favorites on (the default) it shows
   the profile's Favorites that match, judged on the details saved with each favorite when its series page loads
   (`Favorite.facts`: authors, genres, tags, language, status, rating, age
-  rating, synced with the favorite; a favorite not loaded yet matches only
-  rules on authors and unread chapters). The page shows
+  rating and chapter count, synced with the favorite; a favorite not loaded
+  yet matches only rules its listing answers). The page shows
   the rules in one line under the count. Its sort menu has no List Order and
   calls the date added "Date Favorited"; it has no Move, Reorder or Remove from
   List, and Add to List doesn't offer it. A limit keeps the first series in
   the list's sort. Rules sync and back up with the list.
+- **What rules ask** (`SmartListField`): Author, Genre, Tag, Language,
+  Status, Age Rating, Rating, Unread Chapters, and the same things as
+  Search's operators: Progress (percent read, as on the poster), Chapters,
+  Last Read (by this profile, in the app), Last Updated (newest chapter),
+  Date Added (to the server), Format (Browse's names) and Server (by name).
+  Dates are In the Last or Not in the Last a number of days; a series with
+  no known date is not in the last. A series with no known number passes
+  neither At Least nor At Most.
 - **Smart lists from the whole library** (Only Favorites off,
   `SmartListRules.onlyFavorites`): the list holds every matching series in
   the libraries the profile uses, up to its limit after the sort.
   `SmartListLibrary` asks each server which series each rule names (through
-  `LibraryFilter`; unread counts come from the listing, or are fetched for
-  150 series a server each time) and combines the answers. Rating and Age
+  `LibraryFilter`, or by reading its listing; chapter counts it leaves out
+  are fetched for 150 series a server each time) and combines the answers.
+  A server that a Server rule leaves out isn't asked. Rating and Age
   Rating need a favorite's saved details, so they aren't offered. A server
   that can't answer a rule, doesn't answer, or can't list its library (OPDS)
   is left out and named on the list's page and the Rules page; a list keeps
@@ -677,11 +686,11 @@ Library.
   say for every series), Match (All Rules or Any Rule), a row per rule
   (field, comparison and value; hold or swipe to delete) and Add Rule (pick
   a field). A rule's page (`SmartRuleEditor`)
-  picks its field and comparison, a number for Rating and Unread Chapters,
+  picks its field and comparison, a number (percent for Progress, days for dates),
   or names from the value picker: every name the profile's favorites have,
   most used first with how many have it (with Only Favorites off, every name
   its servers list, A to Z, 200 at a time), narrowed by a search field
-  (status and age rating are short lists without one); picked names stay
+  (status, age rating, format and server are short lists without one); picked names stay
   at the top. Favorites with a Hidden genre or tag give the picker nothing
   (`AppState.smartListSuggestions`). Code can also make one with
   `AppModel.createSmartList` (`SmartListRules.genres(including:excluding:)`
