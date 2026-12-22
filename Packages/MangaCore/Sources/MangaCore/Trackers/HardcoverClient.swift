@@ -55,10 +55,14 @@ public struct HardcoverClient: TrackerClient {
     /// Sets the book's status, adding it to the library when needed.
     /// Hardcover starts and finishes the read (with today's date) itself.
     public func save(_ entry: TrackerEntry) async throws {
+        try await write(entry.status, bookID: entry.mediaID, over: userBook(entry.mediaID))
+    }
+
+    private func write(_ newStatus: TrackerStatus, bookID: Int, over known: UserBook?) async throws {
         struct Result: Decodable { var error: String? }
-        let status = AniListClient.Variable.int(Self.statusID(entry.status))
+        let status = AniListClient.Variable.int(Self.statusID(newStatus))
         let error: String?
-        if let known = try await userBook(entry.mediaID) {
+        if let known {
             struct R: Decodable { var update_user_book: Result? }
             let r: R = try await query("mutation($id: Int!, $status: Int!) { update_user_book(id: $id, object: {status_id: $status}) { error } }",
                                        variables: ["id": .int(known.id), "status": status])
@@ -66,7 +70,7 @@ public struct HardcoverClient: TrackerClient {
         } else {
             struct R: Decodable { var insert_user_book: Result? }
             let r: R = try await query("mutation($book: Int!, $status: Int!) { insert_user_book(object: {book_id: $book, status_id: $status}) { error } }",
-                                       variables: ["book": .int(entry.mediaID), "status": status])
+                                       variables: ["book": .int(bookID), "status": status])
             error = r.insert_user_book?.error
         }
         if let error, !error.isEmpty { throw MangaError.graphQL([error]) }
@@ -80,13 +84,13 @@ public struct HardcoverClient: TrackerClient {
         var written: TrackerEntry?
         for place in target.books ?? [] {
             guard let id = try await book(at: place, inSeriesOf: mediaID) else { continue }
-            switch try await entry(mediaID: id)?.status {
+            let known = try await userBook(id)
+            switch known.map({ Self.status($0.status_id) }) {
             case .completed, .paused, .dropped: continue
             case nil, .planning, .reading, .rereading: break
             }
-            let next = TrackerEntry(mediaID: id, status: .completed)
-            try await save(next)
-            written = next
+            try await write(.completed, bookID: id, over: known)
+            written = TrackerEntry(mediaID: id, status: .completed)
         }
         return written
     }
@@ -145,6 +149,17 @@ public struct HardcoverClient: TrackerClient {
         }
     }
 
+    /// Hardcover takes 10 requests at once, then about one a second, and a
+    /// few volumes finished together need more: waits when told to.
+    private func sendPaced(_ request: URLRequest) async throws -> Data {
+        for _ in 0..<3 {
+            do { return try await http.send(request) } catch TrackerError.rateLimited(let wait?) where wait <= 5 {
+                try await Task.sleep(for: .seconds(wait))
+            }
+        }
+        return try await http.send(request)
+    }
+
     private struct Failure: Decodable { struct E: Decodable { var message: String? }; var errors: [E]? }
 
     func query<T: Decodable>(_ text: String, variables: [String: AniListClient.Variable] = [:]) async throws -> T {
@@ -153,7 +168,7 @@ public struct HardcoverClient: TrackerClient {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
         request.httpBody = try JSONEncoder().encode(AniListClient.Body(query: text, variables: variables))
-        let data = try await http.send(request)
+        let data = try await sendPaced(request)
         if let errors = (try? JSONDecoder().decode(Failure.self, from: data))?.errors, !errors.isEmpty {
             throw MangaError.graphQL(errors.compactMap(\.message))
         }

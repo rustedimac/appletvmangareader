@@ -40,10 +40,11 @@ account) works differently:
   credited (docs/CREDITS.md).
 
 **Hardcover** (`HardcoverClient`, checked 2026-12-22 against
-`https://docs.hardcover.app/api/`) tracks books, not chapters:
+`https://docs.hardcover.app/api/` and with a real account) tracks books, not chapters:
 
 - GraphQL, `https://api.hardcover.app/v1/graphql`, in beta. 60 requests a
-  minute per person.
+  minute per person, 10 at once; the client waits when told to. A read right
+  after a write can still show the old state.
 - A series is linked to one book: the book itself, or any volume of its
   series. A finished volume (or EPUB, PDF or text book) marks the book at
   that place in the linked book's Hardcover series as Read, and adds it to
