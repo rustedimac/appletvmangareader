@@ -54,7 +54,7 @@ final class SettingsRowLayoutUITests: XCTestCase {
         for _ in 0..<10 { app.swipeUp() }
         sleep(1)
         XCTAssertTrue(footer.exists, "No last footer:\n\(app.debugDescription)")
-        XCTAssertLessThanOrEqual(footer.frame.maxY, app.tabBars.firstMatch.frame.minY - 26,
+        XCTAssertLessThanOrEqual(footer.frame.maxY, app.tabBars.firstMatch.frame.minY - 26 + 0.5, // pixel rounding
                                  "The last footer is under the fade")
     }
 
