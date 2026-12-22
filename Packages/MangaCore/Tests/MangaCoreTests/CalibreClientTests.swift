@@ -147,6 +147,10 @@ final class CalibreClientTests: XCTestCase {
         XCTAssertEqual(hidden, ["b:Test_Library:3"])
         let none = try await c.hiddenSeriesIDs(for: .none)
         XCTAssertTrue(none.isEmpty)
+        do {
+            _ = try await c.hiddenSeriesIDs(for: .unreadable)
+            XCTFail("Calibre has no age ratings to apply it with")
+        } catch { XCTAssertEqual(error as? MangaError, .contentFilterUnsupported) }
     }
 
     func testLoginAndProgress() async throws {

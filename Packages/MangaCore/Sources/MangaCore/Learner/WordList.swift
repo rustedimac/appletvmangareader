@@ -112,19 +112,6 @@ public struct WordList: Codable, Hashable, Sendable {
         return changed
     }
 
-    /// Pages on a server that a restored backup renamed (local id → the
-    /// backup's, `SyncRemap.servers`) follow it.
-    public mutating func renameServers(_ ids: [UUID: UUID]) {
-        guard !ids.isEmpty else { return }
-        for e in entries.indices {
-            for a in entries[e].appearances.indices {
-                if let new = ids[entries[e].appearances[a].series.ref.serverID] {
-                    entries[e].appearances[a].series.ref.serverID = new
-                }
-            }
-        }
-    }
-
     /// The list narrowed to a kind and a search (word, reading in either
     /// kana, meanings, phrase text, translation, note, series and chapter).
     public func filtered(_ kind: WordListEntry.Kind?, query: String) -> [WordListEntry] {
@@ -348,6 +335,20 @@ public protocol WordListStoring: AnyObject, Sendable {
     func removeProfile(_ profile: UUID)
 }
 
+public extension WordListStoring {
+    /// Moves a profile's list to its new id, into the one already there.
+    func move(from old: UUID, to new: UUID) {
+        let moving = load(profile: old)
+        guard !moving.isEmpty else { return }
+        var list = load(profile: new)
+        list.merge(moving.entries)
+        list.mergePlaylists(moving.playlists ?? [])
+        save(list, profile: new)
+        (self as? FileWordListStore)?.moveCrops(from: old, to: new)
+        removeProfile(old)
+    }
+}
+
 /// Word Lists as one JSON file per profile:
 ///
 ///     <root>/<profile>.json
@@ -421,6 +422,14 @@ public final class FileWordListStore: WordListStoring, @unchecked Sendable {
 
     public func cropURL(_ name: String, profile: UUID) -> URL {
         crops(profile).appendingPathComponent(name)
+    }
+
+    /// Names are UUIDs, so none is in both folders.
+    func moveCrops(from old: UUID, to new: UUID) {
+        lock.lock(); defer { lock.unlock() }
+        guard let names = try? files.contentsOfDirectory(atPath: crops(old).path) else { return }
+        try? files.createDirectory(at: crops(new), withIntermediateDirectories: true)
+        for name in names { try? files.moveItem(at: cropURL(name, profile: old), to: cropURL(name, profile: new)) }
     }
 
     /// Writes a crop; returns its file name for `WordListEntry.crop`.

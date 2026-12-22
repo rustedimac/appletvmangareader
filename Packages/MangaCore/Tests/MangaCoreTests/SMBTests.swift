@@ -224,6 +224,11 @@ final class SMBTests: XCTestCase {
         XCTAssertThrowsError(try SMB2Client.checkSealed(sent: true, received: false))
     }
 
+    func testOnlyAccessDeniedIsARefusal() {
+        XCTAssertTrue(SMB2Client.error(SMB2Client.Status.accessDenied, doing: "listing a folder").isRefusal)
+        XCTAssertFalse(SMB2Client.error(SMB2Client.Status.logonFailure, doing: "signing in").isRefusal)
+    }
+
     func testKeyDerivationShape() {
         let a = SMB3Crypto.kdf(key: Data(repeating: 1, count: 16), label: "SMBSigningKey", context: Data(count: 64))
         let b = SMB3Crypto.kdf(key: Data(repeating: 1, count: 16), label: "SMBC2SCipherKey", context: Data(count: 64))

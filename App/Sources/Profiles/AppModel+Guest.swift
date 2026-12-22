@@ -30,8 +30,9 @@ extension AppModel {
         canCancelProfilePicker = false
     }
 
-    /// Ends the guest session and brings back the saved state. With in-app
-    /// profiles (and more than one of them) "Who's reading?" shows next.
+    /// Ends the guest session and brings back the saved state. "Who's
+    /// reading?" shows next with in-app profiles (and more than one of
+    /// them), and always when the profile asks for its PIN.
     func endGuestSession(showPicker: Bool = true) {
         guard isGuest, let owner = ownerState else { return }
         setGuestSession(nil)
@@ -40,7 +41,9 @@ extension AppModel {
         onDeck.resetGuest()
         update { $0 = owner }
         resetClients()
-        isPickingProfile = showPicker && showsProfiles && !perAppleTVUser && state.profiles.count > 1
+        // A profile that asks for the PIN never opens straight away.
+        isPickingProfile = needsPINToOpen(activeProfile.id)
+            || (showPicker && showsProfiles && !perAppleTVUser && state.profiles.count > 1)
         canCancelProfilePicker = false
         // The owner's queued pushes waited while the guest read.
         Task { await retryPendingProgressNow() }
