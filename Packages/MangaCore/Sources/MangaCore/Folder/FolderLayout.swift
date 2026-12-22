@@ -172,6 +172,11 @@ struct FolderItemID: Hashable, Sendable {
     }
 
     var rawValue: String { (isFile ? "f:" : "d:") + path }
+
+    /// The top-level folder it's in; nil at the top level.
+    var topFolder: FolderItemID? {
+        path.contains("/") ? FolderItemID(path: String(path.prefix { $0 != "/" }), isFile: false) : nil
+    }
 }
 
 /// The library id of the share's root (its loose series and books).

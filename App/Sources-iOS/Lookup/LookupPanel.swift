@@ -30,7 +30,9 @@ struct LookupPanel: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.l) {
-                if lookup.needsDictionary {
+                if lookup.needsKoreanDictionary {
+                    KoreanDictionaryPrompt(lookup: lookup)
+                } else if lookup.needsDictionary {
                     LookupDictionaryPrompt(lookup: lookup)
                 } else if let selection = lookup.selection {
                     sentence(selection)
@@ -83,8 +85,8 @@ struct LookupPanel: View {
         }
         .modifier(LookupTranslationTask(lookup: lookup, kind: .sentence))
         .modifier(LookupTranslationTask(lookup: lookup, kind: .meanings))
-        .task(id: lookup.target) {
-            availability = await LookupTranslation.availability(to: lookup.target)
+        .task(id: "\(lookup.sourceLanguage.minimalIdentifier)|\(lookup.target)") {
+            availability = await LookupTranslation.availability(from: lookup.sourceLanguage, to: lookup.target)
         }
         .task { systemTargets = await LookupTranslation.supportedTargets() }
         // Words are saved to the list of whoever is reading, wherever the
@@ -162,7 +164,7 @@ struct LookupPanel: View {
             LookupFlowLayout(spacing: Space.m, lineSpacing: Space.s) {
                 Button {
                     if LookupSession.canSpeak {
-                        lookup.speak(WordFinder.spokenText(selection.furigana), key: "sentence")
+                        lookup.speak(WordFinder.spokenText(selection.furigana), language: lookup.speechLanguage, key: "sentence")
                     } else {
                         showsVoiceSetup = true
                     }
@@ -179,13 +181,15 @@ struct LookupPanel: View {
                     }
                     .accessibilityIdentifier("lookup.translate")
                 }
-                saveButton(lookup.phraseEntry, kind: .phrase, id: "lookup.savePhrase")
+                // The Word List is for Japanese.
+                if !selection.isKorean { saveButton(lookup.phraseEntry, kind: .phrase, id: "lookup.savePhrase") }
                 sharePanelButton()
                 LookupLanguageMenu(lookup: lookup, systemTargets: systemTargets)
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            if !canTranslate, !LookupTranslation.isSimulator {
+            // The note names Japanese; a Korean bubble in Korean has nothing to translate.
+            if !canTranslate, !LookupTranslation.isSimulator, !selection.isKorean {
                 Text(text(.translateUnsupported))
                     .font(AppFont.ui(.caption))
                     .foregroundStyle(.secondary)
@@ -457,7 +461,10 @@ struct LookupCardView: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("lookup.card.mended")
             }
-            if card.meaningSource.isFallback {
+            if card.isKorean, card.meaningSource.isFallback {
+                KoreanMeaningNote(lookup: lookup, card: card)
+                senses
+            } else if card.meaningSource.isFallback {
                 // Why the meanings aren't in the chosen language, and its
                 // own dictionary or a translation, before the English (John,
                 // 2026-12-04: changing language should bring that dictionary up).
@@ -495,10 +502,18 @@ struct LookupCardView: View {
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("lookup.card.reading")
                 }
+                if let origin = card.origin {
+                    Text(origin)
+                        .font(AppFont.ui(.title3))
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                        .accessibilityIdentifier("lookup.card.origin")
+                }
                 Spacer(minLength: 0)
                 if LookupSession.canSpeak {
                     Button {
-                        lookup.speak(card.reading ?? card.word, key: "word")
+                        // A Korean word's pronunciation is spelled as it sounds: the voice reads the word.
+                        lookup.speak(card.isKorean ? card.word : card.reading ?? card.word, language: lookup.speechLanguage, key: "word")
                     } label: {
                         Image(panelName: lookup.speakerSymbol("word"))
                             .frame(width: Size.minTarget, height: Size.minTarget)
@@ -550,11 +565,13 @@ struct LookupCardView: View {
                     }
                 }
             }
-            // Under the word's details, apart from the speaker.
-            LookupSaveButton(lookup: lookup, entry: lookup.wordEntry, kind: .word, id: "lookup.card.saveWord")
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .padding(.top, Space.xs)
+            // Under the word's details, apart from the speaker. The Word List is for Japanese.
+            if !card.isKorean {
+                LookupSaveButton(lookup: lookup, entry: lookup.wordEntry, kind: .word, id: "lookup.card.saveWord")
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .padding(.top, Space.xs)
+            }
         }
     }
 
@@ -563,6 +580,13 @@ struct LookupCardView: View {
         var parts: [String] = []
         if card.isCommon { parts.append(text(.commonWord)) }
         if let level = card.jlpt { parts.append(text(.jlpt, String(level))) }
+        if let level = card.koreanLevel {
+            switch level {
+            case .beginner: parts.append(text(.koreanBeginner))
+            case .intermediate: parts.append(text(.koreanIntermediate))
+            case .advanced: parts.append(text(.koreanAdvanced))
+            }
+        }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
@@ -634,7 +658,9 @@ struct LookupCardView: View {
                             .font(AppFont.ui(.caption))
                             .foregroundStyle(.secondary)
                     }
-                    Text("\(index + 1). " + sense.glosses.joined(separator: "; "))
+                    // A Korean word without meanings in the language leads with its Korean definition.
+                    let lead = sense.glosses.isEmpty ? sense.definition ?? "" : sense.glosses.joined(separator: "; ")
+                    Text("\(index + 1). " + lead)
                         .font(AppFont.ui(.body))
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
@@ -649,6 +675,20 @@ struct LookupCardView: View {
                         Text(text(.viaKorean, via))
                             .font(AppFont.ui(.caption))
                             .foregroundStyle(.secondary)
+                    }
+                    if let definition = sense.definition, !sense.glosses.isEmpty {
+                        Text(definition)
+                            .font(AppFont.ui(.callout))
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    ForEach(sense.examples, id: \.self) { example in
+                        Text("“\(example)”")
+                            .font(AppFont.ui(.callout))
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }

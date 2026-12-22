@@ -501,7 +501,7 @@ reader options (and Settings) shows it again.
 Look Up is always there, with nothing to turn on and no marks on the page
 (John, 2026-12-01): hold a finger on Japanese text, and only the text under
 it is read (2026-12-02). **Hold Text to Look Up**, the last row of the
-reader options (and in Settings > Default Reader Settings > Japanese Look
+reader options (and in Settings > Default Reader Settings > All Readers > Japanese Look
 Up), is on by default; off, nothing of Look Up runs: no page is read and a
 hold does nothing (John, 2026-11-30 / 2026-12-02).
 

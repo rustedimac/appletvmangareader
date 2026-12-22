@@ -88,10 +88,11 @@ enum Platform {
     }
 
     /// iPhone only: an iPad app that supports Split View can't lock its
-    /// orientation, so the reader's Orientation setting isn't offered there.
+    /// orientation, so the reader's Orientation setting isn't offered there,
+    /// nor on an iPhone's open folding screen, which ignores the lock.
     static var canLockOrientation: Bool {
         #if os(iOS)
-        UIDevice.current.userInterfaceIdiom == .phone
+        UIDevice.current.userInterfaceIdiom == .phone && FoldLine.current == nil
         #else
         false
         #endif
@@ -140,7 +141,8 @@ extension GridDensity {
         #if os(tvOS)
         CGFloat(posterWidth)
         #else
-        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        // An iPhone's open folding screen has room for the iPad's sizes.
+        let pad = Platform.isPad || FoldLine.current != nil
         switch self {
         // The list has no grid; shelves on Home keep the standard size.
         case .list, .standard: return pad ? 150 : 100

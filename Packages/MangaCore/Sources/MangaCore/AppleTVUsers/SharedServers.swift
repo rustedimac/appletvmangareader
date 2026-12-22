@@ -31,6 +31,11 @@ public struct SharedServerDirectory: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey { case servers, removedServerIDs, credentials, contentRules }
 
+    /// The saved copy. One that can't be read has the strictest levels.
+    init(saved data: Data) {
+        self = (try? JSONDecoder().decode(Self.self, from: data)) ?? Self(contentRules: ContentRules(filter: .unreadable))
+    }
+
     /// Every Apple TV user's servers live here: if it can't be read, the
     /// next launch writes a fresh one over it. So a missing field or one
     /// unreadable server or login costs only that, never the directory.
@@ -39,7 +44,18 @@ public struct SharedServerDirectory: Codable, Hashable, Sendable {
         servers = c.tolerantArray(.servers)
         removedServerIDs = Set(c.tolerantArray(.removedServerIDs) as [UUID])
         credentials = c.tolerantDictionary(.credentials)
-        contentRules = c.tolerant(.contentRules)
+        // Levels that can't be read are the strictest, not "never saved".
+        contentRules = c.isUnreadable(.contentRules, as: ContentRules.self)
+            ? ContentRules(filter: .unreadable) : c.tolerant(.contentRules)
+    }
+
+    /// The levels an Apple TV user with `own` gets: the shared ones. When
+    /// those can't be read, `own` stay and the strictest age limit comes on
+    /// top, so no saved level is lost. That goes for each user's own until
+    /// someone changes the age limit.
+    public func contentRules(with own: ContentRules) -> ContentRules? {
+        guard let contentRules, contentRules.filter.isUnreadable else { return contentRules }
+        return .strictest([own, contentRules])
     }
 
     public func credential(for server: UUID) -> ServerCredential? { credentials[server.uuidString] }
@@ -151,6 +167,9 @@ public final class KeychainSharedServerStore: SharedServerStore, @unchecked Send
     let account = "servers"
     private let lock = NSLock()
     private var cached: SharedServerDirectory??
+    /// The item may be there but couldn't be fetched, so nothing is saved
+    /// over it until the next launch.
+    private var readFailed = false
 
     public init(service: String = "com.rustedimac.MangaReader.shared") {
         self.service = service
@@ -174,16 +193,16 @@ public final class KeychainSharedServerStore: SharedServerStore, @unchecked Send
         q[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: AnyObject?
         var value: SharedServerDirectory?
-        if SecItemCopyMatching(q as CFDictionary, &result) == errSecSuccess, let data = result as? Data {
-            value = try? JSONDecoder().decode(SharedServerDirectory.self, from: data)
-        }
+        let status = SecItemCopyMatching(q as CFDictionary, &result)
+        if status == errSecSuccess, let data = result as? Data { value = SharedServerDirectory(saved: data) }
+        readFailed = status != errSecSuccess && status != errSecItemNotFound
         cached = .some(value)
         return value
     }
 
     public func save(_ directory: SharedServerDirectory) {
         lock.lock(); defer { lock.unlock() }
-        guard let data = try? JSONEncoder().encode(directory) else { return }
+        guard !readFailed, let data = try? JSONEncoder().encode(directory) else { return }
         cached = .some(directory)
         let update: [String: Any] = [kSecValueData as String: data]
         if SecItemUpdate(query() as CFDictionary, update as CFDictionary) == errSecItemNotFound {

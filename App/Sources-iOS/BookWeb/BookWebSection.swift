@@ -163,6 +163,7 @@ final class BookWebSection: NSObject, BookPages {
             "height": Double(box.height),
             "lang": script.languageTag,
             "fixed": fixed != nil,
+            "publisher": settings.publisherStyles || fixed != nil,
         ], in: nil, contentWorld: .defaultClient)
         let info = result as? [String: Any] ?? [:]
         isVertical = (info["vertical"] as? NSNumber)?.boolValue ?? false
@@ -252,7 +253,8 @@ final class BookWebSection: NSObject, BookPages {
 
     static func css(_ settings: BookSettings, script: BookScript, viewport: CGSize, vertical: Bool = false) -> String {
         let geometry = BookPageGeometry.make(viewport: viewport,
-                                             columns: vertical ? 1 : settings.columns(width: viewport.width, height: viewport.height))
+                                             columns: vertical ? 1 : settings.columns(width: viewport.width, height: viewport.height),
+                                             margins: settings.margins)
         let size = CGFloat(settings.fontSize) * BookPageGeometry.textScale
         let left = geometry.origins.first?.x ?? 0
         let top = geometry.origins.first?.y ?? 0
@@ -269,6 +271,16 @@ final class BookWebSection: NSObject, BookPages {
         if settings.characterSpacing != .normal { spacing += "letter-spacing: \(settings.characterSpacing.letterEm)em !important; " }
         if settings.wordSpacing != .normal { spacing += "word-spacing: \(settings.wordSpacing.wordEm)em !important; " }
         let spacingRule = spacing.isEmpty ? "" : "body, body * { \(spacing)}"
+        let boldRule = settings.boldText ? "body, body * { font-weight: 700 !important; }" : ""
+        // First-line Indent: On leaves alone the paragraphs `layoutScript`
+        // marks (centered, a lone picture, or opening with a full-width
+        // space) and those in quotes, lists and tables.
+        let indentRule = switch settings.firstLineIndent {
+        case .automatic: ""
+        case .on: "p:not([data-ato-flush], blockquote p, li p, td p) { text-indent: \(BookIndent.em(for: script))em !important; }"
+        case .off: "body, body * { text-indent: 0 !important; }"
+        }
+        let hyphenRule = settings.hyphenation ? "" : "body, body * { -webkit-hyphens: manual !important; hyphens: manual !important; }"
         // Vertical: one column a screen, its lines running down and read
         // right to left. In `vertical-rl` columns stack down the page: a
         // column as tall as the text area plus a gap of the top and bottom
@@ -277,7 +289,7 @@ final class BookWebSection: NSObject, BookPages {
         // (a sideways table, upright digits) stay.
         let page: String
         if vertical {
-            let side = max(28, (viewport.width * 0.09).rounded())
+            let side = BookPageGeometry.sideMargin(viewport: viewport, margins: settings.margins)
             page = """
             html { margin: 0 !important; padding: 0 !important; width: \(viewport.width)px !important;
                    height: \(viewport.height)px !important; max-height: none !important; overflow: hidden !important;
@@ -324,6 +336,9 @@ final class BookWebSection: NSObject, BookPages {
         body * { color: inherit !important; background-color: transparent !important; max-width: 100% !important; }
         p, li, blockquote, dd, dt, div { line-height: inherit !important; }
         \(spacingRule)
+        \(boldRule)
+        \(indentRule)
+        \(hyphenRule)
         img, svg, video, picture, canvas, object, iframe { max-width: 100% !important;
                max-height: \(Int(geometry.columnSize.height * 0.96))px !important; height: auto;
                object-fit: contain; break-inside: avoid; filter: brightness(\(settings.pictureBrightness)); }
@@ -334,12 +349,12 @@ final class BookWebSection: NSObject, BookPages {
         hr { border: 0 !important; border-top: 1px solid \(text)44 !important; }
         \(BookHighlightColor.allCases.map { color in
             let (r, g, b) = color.rgb
-            return "::highlight(ato-hl-\(color.rawValue)) { background-color: rgba(\(r),\(g),\(b),\(settings.theme == .dark ? 0.38 : 0.42)); }"
+            return "::highlight(ato-hl-\(color.rawValue)) { background-color: rgba(\(r),\(g),\(b),\(settings.theme.isDark ? 0.38 : 0.42)); }"
         }.joined(separator: "\n"))
         #ato-read-layer > div { position: absolute; border-radius: 2px; pointer-events: none;
-               mix-blend-mode: \(settings.theme == .dark ? "screen" : "multiply"); }
-        #ato-read-layer > [data-ato=read] { background: \(settings.theme == .dark ? "rgba(187,151,232,0.32)" : "rgba(111,69,156,0.22)"); }
-        #ato-read-layer > [data-ato=word] { background: \(settings.theme == .dark ? "rgba(187,151,232,0.55)" : "rgba(111,69,156,0.36)"); }
+               mix-blend-mode: \(settings.theme.isDark ? "screen" : "multiply"); }
+        #ato-read-layer > [data-ato=read] { background: \(settings.theme.isDark ? "rgba(187,151,232,0.32)" : "rgba(111,69,156,0.22)"); }
+        #ato-read-layer > [data-ato=word] { background: \(settings.theme.isDark ? "rgba(187,151,232,0.55)" : "rgba(111,69,156,0.36)"); }
         """
     }
 
@@ -385,6 +400,40 @@ final class BookWebSection: NSObject, BookPages {
     }
     const vertical = writing === 'vertical' || (writing === 'auto' && window.atoDeclared);
     window.atoVertical = vertical;
+    // Publisher Styles off: the book's rules keep only what carries
+    // meaning (emphasis, vertical text, furigana, what's hidden, picture
+    // sizes); on again, each rule and sheet gets back what it had.
+    if (publisher && window.atoStripped) {
+        for (const [target, key, was] of window.atoStripped) target[key] = was;
+        window.atoStripped = null;
+    } else if (!publisher && !window.atoStripped) {
+        const stripped = window.atoStripped = [];
+        const kept = /^(-webkit-|-epub-)?(font-weight|font-style|font-variant|text-decoration|text-combine|text-emphasis|text-orientation|vertical-align|writing-mode|direction|unicode-bidi|ruby|display|visibility|white-space|list-style|content|counter|width|height|min-|max-)/;
+        const strip = (rule) => {
+            const dropped = [...rule].filter(name => !kept.test(name));
+            if (!dropped.length) return;
+            stripped.push([rule, 'cssText', rule.cssText]);
+            for (const name of dropped) rule.removeProperty(name);
+        };
+        const walk = (sheet) => {
+            let rules;
+            try { rules = sheet.cssRules; } catch (e) {
+                stripped.push([sheet, 'disabled', sheet.disabled]);
+                sheet.disabled = true;
+                return;
+            }
+            for (const rule of rules || []) {
+                if (rule.type === CSSRule.FONT_FACE_RULE) continue;
+                if (rule.styleSheet) walk(rule.styleSheet);
+                if (rule.style) strip(rule.style);
+                if (rule.cssRules) walk(rule);
+            }
+        };
+        for (const sheet of document.styleSheets) {
+            if (!sheet.ownerNode || sheet.ownerNode.id !== 'ato-page') walk(sheet);
+        }
+        for (const el of document.querySelectorAll('html[style], body[style], body [style]')) strip(el.style);
+    }
     let style = document.getElementById('ato-page');
     if (!style) {
         style = document.createElement('style');
@@ -392,6 +441,12 @@ final class BookWebSection: NSObject, BookPages {
         (document.head || document.documentElement).appendChild(style);
     }
     style.textContent = vertical ? verticalCSS : css;
+    // Paragraphs First-line Indent leaves alone (`css`).
+    if (style.textContent.includes('data-ato-flush')) {
+        const flush = [...document.querySelectorAll('p')].map(p => [p,
+            /center|right|end/.test(getComputedStyle(p).textAlign) || /^[ \\t\\r\\n]*(\\u3000|$)/.test(p.textContent)]);
+        for (const [p, isFlush] of flush) p.toggleAttribute('data-ato-flush', isFlush);
+    }
     // Characters Chinese, Japanese and Korean share take the book's
     // regional form; a page that names its language keeps it.
     if (!document.documentElement.getAttribute('lang') && !document.documentElement.getAttribute('xml:lang')) {

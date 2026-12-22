@@ -2,7 +2,7 @@ import AVFoundation
 import SwiftUI
 import MangaCore
 
-/// Settings > Default Reader Settings > Japanese Look Up > Dictionary
+/// Settings > Default Reader Settings > All Readers > Japanese Look Up > Dictionary
 /// (docs/LOOKUP.md): the dictionary on this device and the credits its
 /// licences ask for.
 struct LookupSettingsView: View {
@@ -43,6 +43,12 @@ struct LookupSettingsView: View {
                     }
                     .accessibilityIdentifier("lookupSettings.meanings")
                 }
+                NavigationLink {
+                    KoreanDictionaryPage()
+                } label: {
+                    Label("Korean Dictionary", panelImage: "character.book.closed")
+                }
+                .accessibilityIdentifier("lookupSettings.korean")
                 NavigationLink {
                     LookupSourcesView()
                 } label: {
@@ -109,8 +115,8 @@ struct LookupSourcesView: View {
                text: "Stroke order drawings come from KanjiVG, copyright Ulrich Apel, released under the Creative Commons Attribution-ShareAlike 3.0 licence. They are a separate download that keeps that licence.",
                links: [("KanjiVG", "https://kanjivg.tagaini.net"),
                        ("CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0/")]),
-        Source(id: "krdict", title: "Korean meanings",
-               text: "Korean meanings come from the Basic Korean Dictionary (한국어기초사전) of the National Institute of Korean Language, released under the Creative Commons Attribution-ShareAlike 2.0 Korea licence. Its Korean words list their Japanese equivalents, which are matched to JMdict's words here. The same Korean words' human translations give the Vietnamese, Thai, Indonesian, Mongolian and Arabic meanings, each marked \"via Korean\" with the Korean word it came through. They are separate downloads that keep that licence.",
+        Source(id: "krdict", title: "Korean dictionary and Korean meanings",
+               text: "The Korean dictionary and the Korean meanings come from the Basic Korean Dictionary (한국어기초사전) of the National Institute of Korean Language, released under the Creative Commons Attribution-ShareAlike 2.0 Korea licence. On Korean pages it gives each word's Korean definitions, examples, level and hanja, and its human translations in eleven languages. Its Korean words also list their Japanese equivalents, which are matched to JMdict's words here. The same Korean words' human translations give the Vietnamese, Thai, Indonesian, Mongolian and Arabic meanings, each marked \"via Korean\" with the Korean word it came through. They are separate downloads that keep that licence.",
                links: [("한국어기초사전", "https://krdict.korean.go.kr"),
                        ("CC BY-SA 2.0 KR", "https://creativecommons.org/licenses/by-sa/2.0/kr/")]),
         Source(id: "database", title: "The dictionary file",
@@ -147,7 +153,7 @@ struct LookupSourcesView: View {
     }
 }
 
-/// Settings > Default Reader Settings > Japanese Look Up > Voice: which
+/// Settings > Default Reader Settings > All Readers > Japanese Look Up > Voice: which
 /// installed Japanese voice Speak uses, and how fast (docs/LOOKUP.md,
 /// "Voices"). One setting for the whole app.
 struct LookupVoiceSettingsView: View {
@@ -224,7 +230,7 @@ struct LookupVoiceSettingsView: View {
     }
 }
 
-/// Settings > Default Reader Settings > Japanese Look Up > Word Chip Colors
+/// Settings > Default Reader Settings > All Readers > Japanese Look Up > Word Chip Colors
 /// (Look mockup, John 2026-12-07): each colouring with sample chips under
 /// it, so you see what you pick. A tap applies it at once.
 struct LookupChipColorsPage: View {

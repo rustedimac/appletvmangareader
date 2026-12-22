@@ -121,6 +121,10 @@ public struct ProfileData: Codable, Hashable, Sendable {
     /// Keyed by `SeriesRef.storageKey`.
     public var progress: [String: SeriesProgress]
     public var defaultReaderSettings: ReaderSettings
+    /// The default for PDFs. Nil until changed: PDFs then read like
+    /// `defaultReaderSettings`, left to right
+    /// (`AppState.pdfReaderSettings(profile:)`).
+    public var pdfReaderSettings: ReaderSettings? = nil
     /// Per-series reader overrides, keyed by `SeriesRef.storageKey`.
     public var readerOverrides: [String: ReaderSettingsOverride]
     /// Genres, tags and age limit hidden for this profile. Nil (the
@@ -201,7 +205,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case serverSettings, favorites, progress, defaultReaderSettings, readerOverrides, bookSettings, bookmarks, favoritesSort, webtoonAutoScrollLevel, recentSeries, browse, welcomeCompleted,
              contentFilter, requiresPINToOpen, downloads, activity, releases, search, readingLists, goals, stats,
-             bookHighlights, picturePresets
+             bookHighlights, picturePresets, pdfReaderSettings
     }
 
     // State saved by older versions lacks the newer fields.
@@ -241,6 +245,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
         bookHighlights = c.tolerantArray(.bookHighlights)
         // A preset this build can't read costs that preset only.
         picturePresets = c.tolerantArray(.picturePresets)
+        // A shape this build can't read falls back to following the default.
+        pdfReaderSettings = c.tolerant(.pdfReaderSettings)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -249,6 +255,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
         try c.encode(favorites, forKey: .favorites)
         try c.encode(progress, forKey: .progress)
         try c.encode(defaultReaderSettings, forKey: .defaultReaderSettings)
+        try c.encodeIfPresent(pdfReaderSettings, forKey: .pdfReaderSettings)
         try c.encode(readerOverrides, forKey: .readerOverrides)
         try c.encodeIfPresent(bookSettings, forKey: .bookSettings)
         if !bookmarks.isEmpty { try c.encode(bookmarks, forKey: .bookmarks) }
@@ -331,16 +338,27 @@ public struct AppState: Codable, Hashable, Sendable {
         activeProfileID = c.tolerant(.activeProfileID)
         servers = try c.decodeIfPresent([ServerConfig].self, forKey: .servers) ?? []
         profileData = try c.decodeIfPresent([String: ProfileData].self, forKey: .profileData) ?? [:]
+        try readTolerantFields(from: decoder)
+    }
+
+    /// The fields that can't fail the load. `SalvagedAppState` reads them
+    /// here too, so damage elsewhere in the save never costs them: read new
+    /// top-level fields here. Needs `profileData`.
+    mutating func readTolerantFields(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
         rememberedProfileID = c.tolerant(.rememberedProfileID)
         freeLibraryRemoved = c.tolerant(.freeLibraryRemoved)
         let facets: [String: [String]] = c.tolerantDictionary(.seriesFacets)
         seriesFacets = facets.isEmpty ? nil : facets
         let languages: [String: String] = c.tolerantDictionary(.seriesLanguages)
         seriesLanguages = languages.isEmpty ? nil : languages
-        if c.contains(.contentRules) {
-            // Damaged rules fall back to the strictest of the profiles'
-            // own filters rather than to "everything shown".
-            contentRules = c.tolerant(.contentRules) ?? Self.migratedRules(profileData)
+        if c.isUnreadable(.contentRules, as: ContentRules.self) {
+            // Damaged levels: the profiles' own filters plus the lowest age
+            // limit, never "everything shown".
+            contentRules = ContentRules(filter: .strictest([Self.migratedRules(profileData).filter, .unreadable]))
+            decoder.noteReplacedLevels()
+        } else if let saved: ContentRules = c.tolerant(.contentRules) {
+            contentRules = saved
         } else {
             // Nothing to migrate stays nil, so an untouched state saves
             // exactly as it loaded.
@@ -820,9 +838,11 @@ public struct AppState: Codable, Hashable, Sendable {
 
     /// What a profile may see on one server: the shared genre, tag and
     /// age-limit levels (or, on a server added for this profile only, the
-    /// profile's own), plus that server's library and category levels.
+    /// profile's own), plus that server's library and category levels. When
+    /// those couldn't be read, the strictest limit applies here too.
     public func contentFilter(profile: UUID, server: UUID) -> ContentFilter {
-        let base = isPrivate(server, to: profile) ? contentFilter(profile: profile) : rules.filter
+        var base = isPrivate(server, to: profile) ? contentFilter(profile: profile) : rules.filter
+        if rules.filter.isUnreadable { base = .strictest([base, .unreadable]) }
         return base.withCategories(rules.levels(server: server, under: base))
     }
 

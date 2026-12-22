@@ -29,7 +29,8 @@ extension AppModel {
 }
 
 /// Collection > History: every series the profile has read, newest first,
-/// under Today, Yesterday, Last 7 Days and Earlier. Picking one opens its
+/// under Today, Yesterday, Last 7 Days and Earlier, with a search box over
+/// them (title, author, server). Picking one opens its
 /// series page; holding select (long press on iPhone and iPad) offers
 /// Remove from History, which leaves progress alone.
 struct HistorySection: View {
@@ -38,6 +39,7 @@ struct HistorySection: View {
     /// Apple TV asks before Remove from History (John 2026-12-13); iPhone
     /// and iPad remove at once and offer Undo.
     @State private var confirmsRemove: HistoryEntry?
+    @State private var query = ""
 
     var body: some View {
         list
@@ -52,13 +54,22 @@ struct HistorySection: View {
 
     @ViewBuilder
     private var list: some View {
-        let groups = DayGroup.make(model.history, date: \.readAt)
-        if groups.isEmpty {
+        let all = model.history
+        let groups = DayGroup.make(all.filter {
+            $0.matches(query, serverName: model.state.server($0.series.ref.serverID)?.name)
+        }, date: \.readAt)
+        if all.isEmpty {
             BrowseMessage(title: "Nothing read yet",
                           message: "Series you read show up here, the most recent first.",
                           systemImage: "clock")
         } else {
             LazyVStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.xl)) {
+                BookmarkSearchField(query: $query, identifier: "history.search", prompt: "Search History")
+                if groups.isEmpty {
+                    Text("Nothing in History matches \u{201C}\(query)\u{201D}.")
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("history.noMatch")
+                }
                 ForEach(groups) { group in
                     VStack(alignment: .leading, spacing: 12) {
                         RowCardHeader(group.title)

@@ -1,7 +1,7 @@
 import SwiftUI
 import MangaCore
 
-/// Settings > Default Reader Settings > Japanese Look Up > Dictionary >
+/// Settings > Default Reader Settings > All Readers > Japanese Look Up > Dictionary >
 /// Meanings in Other Languages: every language the release index lists
 /// (`LookupPackIndex`), each with its size and one button.
 struct LookupMeaningsPage: View {
@@ -84,14 +84,14 @@ struct LookupMeaningsPage: View {
     }
 }
 
-/// Dictionary Sources' last section: every file Japanese Look Up can
-/// download, with its size, licence and credit from the release index. The
+/// Dictionary Sources' last section: every file Look Up can download
+/// (Japanese and Korean), with its size, licence and credit from the release index. The
 /// credits above it are in the app, so they show without the internet.
 struct LookupPackCredits: View {
     @State private var model = LookupModel.shared
 
     var body: some View {
-        let packs = (model.index?.packs ?? []).filter { $0.languages.first == "ja" }
+        let packs = model.index?.packs ?? []
         Group {
             if !packs.isEmpty {
                 Section(settingsHeader: "Files") {

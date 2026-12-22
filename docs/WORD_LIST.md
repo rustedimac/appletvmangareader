@@ -57,7 +57,7 @@ iPhone and iPad (Look Up isn't on Apple TV).
   Speak, Copy and Go to Series. Above the rows: the count and **Clear**,
   which empties it at once with Undo.
 - **Keep Recently Looked Up** (Settings > Default Reader Settings >
-  Japanese Look Up, on by default, one setting for the device): off stops
+  All Readers > Japanese Look Up, on by default, one setting for the device): off stops
   adding words and keeps what is there until it's cleared.
 - Kept per profile in `Application Support/WordList/Recent/<profile>.json`
   (`FileWordListStore.recentRoot()`), never in backups or sync; deleting
@@ -170,7 +170,8 @@ per entry, keyed `<profile>/<entry id>`, and its playlists as
 `wordPlaylist` records (`<profile>/<playlist id>`). Restoring merges: an
 entry or playlist not here is added, one saved in both keeps the copy
 changed last (`WordList.merge`, `mergePlaylists`), and nothing is removed
-(so an entry or playlist deleted since the backup comes back). When the restore matches a
-profile or server here to the backup's, the list and its pages follow it.
+(so an entry or playlist deleted since the backup comes back). When the
+backup's profile or server is already here, its entries take this device's ids;
+on a new install, where the profile takes the backup's id, its list moves along.
 A guest's restore leaves lists alone. iCloud sync doesn't carry the Word
 List.

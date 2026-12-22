@@ -75,11 +75,13 @@ struct StatsGoals: View {
         .card(identifier: "stats.goals.yearly")
     }
 
-    /// "Chapters This Year, On Pace", or what a week needs from here.
+    /// "Chapters This Year, On Pace", or what a week needs from here while
+    /// that is within reach, else how far behind the pace it is.
     static func paceLabel(_ year: YearlyGoalPace) -> String {
         if year.isMet { return "Chapters This Year, Reached" }
         if year.behind == 0 { return "Chapters This Year, On Pace" }
         guard let week = year.perWeekToReach else { return "Chapters This Year" }
+        guard year.isWithinReach else { return "Chapters This Year, \(year.behind.formatted()) Behind Pace" }
         return "Chapters This Year, \(week.formatted()) a Week to Reach"
     }
 
