@@ -25,7 +25,7 @@ final class FavoritesShuffleUITests: XCTestCase {
                       file: StaticString = #filePath, line: UInt = #line) {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: format), object: element)
         XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed,
-                       "\(element) never matched \(format)", file: file, line: line)
+                       "\(element) never matched \(format):\n\(app.debugDescription)", file: file, line: line)
     }
 
     private func pick(_ title: String) {
