@@ -69,6 +69,15 @@ public enum ProgressSync {
         }
         return Resolution(detail: d, push: push, dropped: dropped)
     }
+
+    /// Whether sending the queue stops for the whole server after `error`:
+    /// it can't be reached or turned the login down. Any other error is
+    /// about one series (deleted there, or hidden from this login), whose
+    /// progress keeps waiting while the next ones go out.
+    public static func stopsServer(after error: Error) -> Bool {
+        if let error = error as? MangaError, error.isAuthFailure || error == .missingCredential { return true }
+        return OfflineFallback.allowsSavedCopy(after: error)
+    }
 }
 
 public extension AppState {
@@ -225,6 +234,6 @@ public extension AppState {
         let count = waiting.reduce(0) { $0 + $1.1 }
         let place = waiting.count == 1 ? first.0 : "\(waiting.count) servers"
         return "Progress in \(count.formatted()) \(count == 1 ? "chapter" : "chapters") hasn't reached \(place) yet. "
-            + "It's sent once \(waiting.count == 1 ? "the server answers" : "they answer")."
+            + "The app keeps trying."
     }
 }

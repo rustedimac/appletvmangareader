@@ -1186,7 +1186,11 @@ final class AppModel {
         for server in servers where syncsProgress(to: server.id) {
             for ref in state.seriesWithPending(server: server.id, profile: profile) {
                 guard activeProfile.id == profile else { return }
-                if (try? await seriesDetail(ref)) == nil { break } // Server unreachable.
+                do {
+                    _ = try await seriesDetail(ref)
+                } catch {
+                    if ProgressSync.stopsServer(after: error) { break }
+                }
             }
         }
         if hasPendingProgress { schedulePendingRetry() } else { pushSucceeded() }

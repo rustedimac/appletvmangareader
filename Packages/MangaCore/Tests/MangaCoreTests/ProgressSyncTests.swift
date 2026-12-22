@@ -33,11 +33,21 @@ final class ProgressSyncTests: XCTestCase {
         queue("1", on: a)
         XCTAssertNil(line(after: 60, [a, b]), "A save on its way isn't stuck")
         XCTAssertEqual(line(after: 900, [a, b]),
-                       "Progress in 1 chapter hasn't reached Kavita yet. It's sent once the server answers.")
+                       "Progress in 1 chapter hasn't reached Kavita yet. The app keeps trying.")
         XCTAssertNil(line(after: 900, [b]), "Only servers the profile syncs to count")
         queue("2", on: b)
         XCTAssertEqual(line(after: 900, [a, b]),
-                       "Progress in 2 chapters hasn't reached 2 servers yet. It's sent once they answer.")
+                       "Progress in 2 chapters hasn't reached 2 servers yet. The app keeps trying.")
+    }
+
+    func testOneMissingSeriesDoesNotHoldBackTheRest() {
+        for error: Error in [MangaError.notFound, MangaError.graphQL(["gone"]), MangaError.decoding("empty")] {
+            XCTAssertFalse(ProgressSync.stopsServer(after: error), "\(error)")
+        }
+        for error: Error in [MangaError.unreachable(server: "K", addresses: 1), URLError(.timedOut),
+                             MangaError.unauthorized, MangaError.missingCredential] {
+            XCTAssertTrue(ProgressSync.stopsServer(after: error), "\(error)")
+        }
     }
 
     // MARK: Reconcile
