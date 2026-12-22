@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: NotificationSettingsUITests/testEachWayToSendInLightAndDark
+Commit: 7503047217e6b95dcc9e629207e6667753febc8c
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51057361226
+Tests passed: yes
