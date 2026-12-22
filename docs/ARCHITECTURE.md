@@ -63,7 +63,8 @@ from each server (`ProfileServerSettings.selectedCategoryIDs`, nil = all,
 which is also what servers saved before this setting get). The server
 editor shows the checklist once a connection test succeeds, and right away
 when editing; the Library tab's "Choose Libraries/Categories" button opens
-the same list (`CategorySelectionView`). `CategorySelection` holds the
+the same list (`CategorySelectionView`), whose first row links to the
+server's content filters (`CategoryLevelsView`). `CategorySelection` holds the
 rules: everything ticked is stored as nil so libraries added to the server
 later show up too, and at least one must be ticked.
 

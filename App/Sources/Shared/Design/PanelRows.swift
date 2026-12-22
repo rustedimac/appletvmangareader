@@ -188,7 +188,15 @@ struct ChoicePanelSurface<Content: View>: View {
         .frame(width: ChoicePanelMetrics.width)
         .frame(maxHeight: .infinity, alignment: .top)
         .glassChromePanel()
-        .shadow(color: .black.opacity(0.4), radius: Space.l)
+        // The panel's shadow on the rows it covers, drawn as a gradient: a
+        // `.shadow` here is worked out again from the whole panel on every
+        // frame a row's focus animates.
+        .background(alignment: .leading) {
+            LinearGradient(colors: [.clear, .black.opacity(0.2)], startPoint: .leading, endPoint: .trailing)
+                .frame(width: Space.l)
+                .offset(x: -Space.l)
+                .ignoresSafeArea()
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("choicePanel")
     }
