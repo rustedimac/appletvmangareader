@@ -62,6 +62,9 @@ final class SettingsRowLayoutUITests: XCTestCase {
             XCUIDevice.shared.orientation = .landscapeLeft
             addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
             sleep(2)
+            // A windowed iPad mini is only ~590 pt tall in landscape: the
+            // page stays scrolled and Server Type sits above the window.
+            for _ in 0..<3 { app.swipeDown() }
             checkRows(page: "Add Server, landscape", needs: [.toggle, .segmented])
         }
     }
