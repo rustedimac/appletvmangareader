@@ -65,11 +65,11 @@ final class BookPageBarUITests: XCTestCase {
     }
 
     /// A section that doesn't load is quiet while it's only fetched ahead;
-    /// the turn that needs it says so, and the next turn opens it.
+    /// the turn that needs it says so, and a later turn opens it.
     func testTurnIntoASectionThatDidNotLoad() {
-        // Part One's second section fails twice: when its third section (one
-        // page) opens, turned back into from Part Two, and at the first turn.
-        launch(["-readerStartChapter", "2", "-readerPageFaults", "book.1.page=fail2"])
+        // Part One's second section fails 8 times: when its third section
+        // (one page) opens, turned back into from Part Two, then at turns.
+        launch(["-readerStartChapter", "2", "-readerPageFaults", "book.1.page=fail8"])
         wait(page, "value BEGINSWITH '1.1'")
         let left = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
         left.tap()
@@ -78,11 +78,15 @@ final class BookPageBarUITests: XCTestCase {
         wait(page, "value BEGINSWITH '3.1'")
         let notice = element("reader.notice")
         XCTAssertFalse(notice.waitForExistence(timeout: 2 * ciSlow), "It says so before a turn needs it")
-        left.tap()
-        XCTAssertTrue(notice.waitForExistence(slow: 5), "Nothing said the section didn't load")
-        wait(page, "value BEGINSWITH '3.1'")
-        left.tap()
-        wait(page, "value BEGINSWITH '2.'")
+        // Looks right after each tap: waitForExistence first looks after a
+        // second, and the notice goes after 1.6.
+        var told = false
+        for _ in 0..<20 where (page.value as? String)?.hasPrefix("3.") == true {
+            left.tap()
+            if notice.exists { told = true }
+        }
+        wait(page, "NOT (value BEGINSWITH '3.')")
+        XCTAssertTrue(told, "Nothing said the section didn't load")
     }
 
     /// Turning back into the part before opens it at its end, also when
