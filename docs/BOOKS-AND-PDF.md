@@ -163,7 +163,8 @@ Suwayomi goes through the image readers; format labels don't apply.
     crosses into the next or previous section seamlessly; the next section
     is fetched ahead of time. One that didn't load is asked for again on the
     next turn, and a turn that needs it says "Couldn't load this part of the
-    book".
+    book". When a chapter doesn't open, Try Again opens it where it was asked
+    to: at its end when turning back, at a bookmark's place.
   - Settings apply live and are saved per profile, like a Kindle, not per
     book, in three groups: Text (size, Language, Font), Color (theme
     Automatic / Dark / Sepia / Light, Text Color, Dim Pictures on Dark: pictures at 80%

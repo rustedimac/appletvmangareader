@@ -263,6 +263,9 @@ final class BookReaderSession {
     /// Where to land once the first layout exists (the screen size may not
     /// be known yet when the chapter loads).
     @ObservationIgnored private var pendingStart: (fraction: Double, toEnd: Bool)?
+    /// Where the last `load` was asked to open (nil resumes), so Try Again
+    /// (`retry`) opens the part there.
+    @ObservationIgnored private var requestedStart: Start?
     @ObservationIgnored var saveDelay: Duration = .seconds(2)
 
     private struct Saved: Equatable {
@@ -578,7 +581,7 @@ final class BookReaderSession {
     }
 
     func retry() async {
-        await load(chapter: chapter, at: nil)
+        await load(chapter: chapter, at: requestedStart)
     }
 
     /// Opens a chapter. `at` nil resumes saved progress; `.end` opens on
@@ -619,6 +622,7 @@ final class BookReaderSession {
         #endif
         openHighlightID = nil
         self.chapter = chapter
+        requestedStart = start
         guessedHighlights = [:]
         loadState = .loading
         // Kavita's highlights for this book, beside the manifest.
