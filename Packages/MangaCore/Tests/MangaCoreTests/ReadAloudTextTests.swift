@@ -35,4 +35,35 @@ final class ReadAloudTextTests: XCTestCase {
         XCTAssertEqual(ReadAloudText.index(atFraction: 1, in: sentences, text: text), 4)
         XCTAssertEqual(ReadAloudText.fraction(of: sentences[4], in: text), 36.0 / Double(text.utf16.count))
     }
+
+    /// The next section with something to read: ones without any are passed.
+    func testNextSectionSkipsSectionsWithNothingToRead() async {
+        var asked: [Int] = []
+        let next = await NextBookSection.find(from: 1, count: 4) { asked.append($0); return $0 == 2 }
+        XCTAssertEqual(next, .found)
+        XCTAssertEqual(asked, [1, 2])
+    }
+
+    func testPastTheLastSectionIsTheEnd() async {
+        let blankLast = await NextBookSection.find(from: 1, count: 2) { _ in false }
+        XCTAssertEqual(blankLast, .ended, "a last section with no text still ends the chapter")
+        let past = await NextBookSection.find(from: 2, count: 2) { _ in true }
+        XCTAssertEqual(past, .ended)
+    }
+
+    /// A section that didn't load isn't the end, and isn't passed over.
+    func testASectionThatDoesNotLoadIsNotTheEnd() async {
+        var asked: [Int] = []
+        let next = await NextBookSection.find(from: 0, count: 3) { asked.append($0); throw URLError(.notConnectedToInternet) }
+        XCTAssertEqual(next, .failed)
+        XCTAssertEqual(asked, [0])
+    }
+
+    func testACancelledSearchIsNotTheEnd() async {
+        let search = Task {
+            await NextBookSection.find(from: 0, count: 1) { _ in withUnsafeCurrentTask { $0?.cancel() }; return false }
+        }
+        let next = await search.value
+        XCTAssertEqual(next, .failed)
+    }
 }

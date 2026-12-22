@@ -83,7 +83,8 @@ signed-in user. Only `UI_LOGIN` maps a login to a user.
 - Every API call sends `x-api-key`, so the app never touches the user's
   refresh token and doesn't log their browser out. Servers too old for
   `x-api-key` fall back to `Plugin/authenticate` and a JWT.
-- Images keep using `?apiKey=` in the URL.
+- Image requests keep using `?apiKey=`; the key is added when the request is
+  made, never kept in the address.
 
 **Suwayomi: shared progress, with per-user login where the server has it.**
 - With a username and password the app first tries `login`
