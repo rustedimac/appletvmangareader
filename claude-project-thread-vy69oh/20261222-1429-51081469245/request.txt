@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: TopBarButtonsUITests/testOtherTabsHaveNoEmptyBarButton CollectionSwipeUITests DownloadsScreenUITests
+Commit: 14b8576a90de7c33e633fa0a3dac33a79563a4cf
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51081469245
+Tests passed: no (exit 65)
