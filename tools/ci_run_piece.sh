@@ -85,8 +85,6 @@ for i in "${!SIMS[@]}"; do
     | grep --line-buffered -iE "error:|Test Case .*(passed|failed)|\*\* (BUILD|TEST)"
   status=${PIPESTATUS[0]}
   [ "$platform" = "ios" ] && [ "${CI_MAC:-}" != "1" ] && flaky "build/test-$tag.log"
-  mkdir -p build/sorted
-  xcrun simctl spawn "$sim" log show --last 20m --info --debug --style compact --predicate '(process IN {"usernotificationsd","SpringBoard","MangaReader"}) AND (eventMessage CONTAINS "com.rustedimac.MangaReader" OR eventMessage CONTAINS "ATO-NOTIFY") AND (subsystem CONTAINS "otification" OR eventMessage CONTAINS "otif" OR eventMessage CONTAINS "ATO-NOTIFY")' 2>&1 | cut -c1-600 | tail -4000 > "build/sorted/notify-$tag.log"
   xcrun simctl shutdown "$sim" 2>/dev/null || true
   if [ "$status" -ne 0 ]; then
     tail -80 "build/test-$tag.log"

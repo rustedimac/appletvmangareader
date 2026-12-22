@@ -56,7 +56,6 @@ final class ChapterNotifier: NSObject {
         guard settings.isOn, !Self.isTesting || Self.sendsInTests else { return }
         let granted = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
         isBlocked = granted != true
-        NSLog("ATO-NOTIFY permission %@", String(describing: granted))
     }
 
     /// After a check, a change of settings, and when the app leaves the
@@ -85,7 +84,6 @@ final class ChapterNotifier: NSObject {
         let visible = updates.filter { model.contentLevel(of: $0.series) == .visible }
         let named = !model.requiresPINToOpen(profile)
         let plan = ledger.plan(visible, unknown: unknown, settings: settings, profile: profile, names: named)
-        NSLog("ATO-NOTIFY update %d quiet %d next %d", updateCount, quietly ? 1 : 0, plan.next == nil ? 0 : 1)
 
         if plan.next == nil {
             center.removePendingNotificationRequests(withIdentifiers: [Self.identifier(profile)])
@@ -117,16 +115,10 @@ final class ChapterNotifier: NSObject {
         let list = named ? ChapterNotificationList(next, since: since, sentAt: date, profile: profile) : nil
         func add(_ covers: [UNNotificationAttachment]) async {
             guard count == updateCount else { return }
-            do {
-                try await UNUserNotificationCenter.current().add(UNNotificationRequest(
-                    identifier: Self.identifier(profile), content: content(next, list, covers, profile), trigger: Self.trigger(date)))
-                NSLog("ATO-NOTIFY added")
-            } catch { NSLog("ATO-NOTIFY add failed %@", String(describing: error)) }
+            try? await UNUserNotificationCenter.current().add(UNNotificationRequest(
+                identifier: Self.identifier(profile), content: content(next, list, covers, profile), trigger: Self.trigger(date)))
         }
-        NSLog("ATO-NOTIFY schedule count %d of %d", count, updateCount)
         await add([])
-        let waiting = await UNUserNotificationCenter.current().pendingNotificationRequests().count
-        NSLog("ATO-NOTIFY waiting %d", waiting)
         guard named else { return }
         let covers = await self.covers([next], model: model)[0]
         if !covers.isEmpty { await add(covers) }
