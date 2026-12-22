@@ -501,10 +501,11 @@ private struct TabBarProbe: UIViewRepresentable {
 
         private func measure(settled: Bool) {
             guard let window, let layout, let bar = Self.tabBar(in: window), !bar.isHidden else { return }
-            var frame = Self.glass(of: bar)
             // Up the side on an iPhone Duo: nothing along the bottom to
-            // line up with.
-            if frame.height > frame.width { frame = .zero }
+            // line up with. (The tabs aren't inside the bar there, so its
+            // own shape says so, not its glass.)
+            let isUpright = bar.bounds.height > bar.bounds.width
+            let frame = isUpright ? .zero : Self.glass(of: bar)
             guard frame != last || settled else { return }
             last = frame
             report?(frame, layout, settled)
