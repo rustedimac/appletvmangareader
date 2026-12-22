@@ -375,7 +375,8 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   `dns-prefetch` and `preconnect` links are removed and DNS prefetching is
   off, links don't navigate, and the book's scripts are off. If iOS ends
   WebKit's page process in the background, the page loads again at the
-  same place. The page takes no touches:
+  same place; if it doesn't load, the next turn asks for it and stays
+  there. The page takes no touches:
   taps, swipes and holds go to the reader's own controls.
 - **Links** (`BookWebLink`). The page script lists the links on the screen
   page with their line boxes; a tap within 10 pt of one follows it,
