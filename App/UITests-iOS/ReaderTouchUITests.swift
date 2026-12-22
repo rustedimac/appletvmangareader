@@ -23,10 +23,12 @@ final class ReaderTouchUITests: XCTestCase {
 
     /// Scrolls the reader options until `target` can be tapped: a drag on
     /// the options panel (iOS 27.2 XCUITest can refuse `swipeUp()` on the
-    /// options' scroll view with "visible frame is empty").
+    /// options' scroll view with "visible frame is empty"). All of it must
+    /// clear the bottom edge: a row peeking in there already counts as hittable.
     private func revealInOptions(_ target: XCUIElement, tries: Int = 10) {
         let panel = element("reader.options.panel").firstMatch
-        for _ in 0..<tries where !(target.exists && target.isHittable) {
+        for _ in 0..<tries
+        where !(target.exists && target.isHittable && target.frame.maxY <= window.frame.maxY - 20) {
             let from = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
             let to = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
             from.press(forDuration: 0.05, thenDragTo: to)
