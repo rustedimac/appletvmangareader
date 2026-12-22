@@ -46,8 +46,9 @@ that matches nothing, so they track that server as before.
 Kavita cover addresses are saved without `apiKey`. `StateStore.load()`,
 `OnDeckStore`, `SavedCoverKeys` and `SyncEngine` take one out of what is
 already saved, kept unreadable copies included, without decoding it, so
-nothing else changes. Only that address shape is matched: never widen it,
-because ids must stay exactly as saved.
+nothing else changes. The fixture `appstate-v1-2026-12-21-cover-keys` checks
+it. Only that address shape is matched: never widen it, because ids must stay
+exactly as saved.
 
 Not covered on purpose, because they are rebuilt: the iCloud sync ledger
 (Application Support on iPhone and iPad, Caches on Apple TV), the Top Shelf snapshot (rewritten on every launch), image caches.
