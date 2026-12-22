@@ -133,12 +133,74 @@ final class PageSwipeUITests: XCTestCase {
         launch(["-readerLayout", "single", "-readerSplitWide", "YES", "-readerStartPage", "3"])
         XCTAssertTrue(element("reader.page.3.right").waitForExistence(slow: 5))
         point(0.1, 0.5).tap() // right to left: the left side is the next page
-        XCTAssertTrue(element("reader.page.3.left").waitForExistence(slow: 5))
-        XCTAssertTrue(element("reader.page.3.right").waitForNonExistence(timeout: 5 * ciSlow), "Slide didn't settle")
+        expectResting(half: "left")
         expectPage("4 / 6")
         point(0.9, 0.5).tap()
         point(0.9, 0.5).tap()
         expectPage("3 / 6")
+    }
+
+    /// A slow sideways drag on a split wide page pans the whole page with the
+    /// finger and stays where it's let go (John, 2026-12-21). A press then
+    /// finishes the move: Previous back to the half it started on, Next on
+    /// to the other half, without leaving the page.
+    func testDragPansAcrossHalvesAndStays() {
+        launch(["-readerLayout", "single", "-readerSplitWide", "YES", "-readerStartPage", "3"])
+        XCTAssertTrue(element("reader.page.3.right").waitForExistence(slow: 5))
+        let width = app.windows.firstMatch.frame.width
+        let current = element("reader.slot.current")
+        for (press, half) in [(CGFloat(0.9), "right"), (0.1, "left")] {
+            // Right to left: dragging right brings in the page's left half.
+            point(0.3, 0.5).press(forDuration: 0.05, thenDragTo: point(0.6, 0.5),
+                                  withVelocity: .slow, thenHoldForDuration: 0.3)
+            sleep(1)
+            XCTAssertGreaterThan(current.frame.minX, width * 0.2, "The page didn't stay where it was let go")
+            attachScreenshot("panned part way, then \(half)")
+            point(press, 0.5).tap()
+            expectResting(half: half)
+            expectPage("4 / 6")
+        }
+    }
+
+    /// The split wide page 4 (right to left) has come to rest on `half`:
+    /// the current half's picture is on screen and the other half is drawn
+    /// beside it, joined at the fold (the left half on the left).
+    private func expectResting(half: String, file: StaticString = #filePath, line: UInt = #line) {
+        let width = app.windows.firstMatch.frame.width
+        let deadline = Date().addingTimeInterval(5 * ciSlow)
+        var a = CGRect.zero, b = CGRect.zero
+        while Date() < deadline {
+            a = element("reader.slot.current").frame
+            b = element("reader.slot.neighbor").frame
+            let beside = half == "right" ? abs(b.maxX - a.minX) <= 1 : abs(b.minX - a.maxX) <= 1
+            if a.minX >= -1, a.maxX <= width + 1, beside { return }
+            usleep(100_000)
+        }
+        XCTFail("Not at rest on the \(half) half: current \(a), other half \(b)", file: file, line: line)
+    }
+
+    /// Screenshots for a look (IOS-95): a split page at rest and panned a
+    /// little, upright and sideways, Light and Dark. Sideways the other half
+    /// shows in the margin beside this one, joined at the fold.
+    func testSplitPageLooks() {
+        for appearance in ["light", "dark"] {
+            for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+                XCUIDevice.shared.orientation = orientation
+                launch(["-readerLayout", "single", "-readerSplitWide", "YES", "-readerStartPage", "3",
+                        "-uiTestingAppearance", appearance])
+                XCTAssertTrue(element("reader.page.3.right").waitForExistence(slow: 5))
+                let name = "\(appearance) \(orientation == .portrait ? "upright" : "sideways")"
+                sleep(1)
+                attachScreenshot("split at rest, \(name)")
+                let width = app.windows.firstMatch.frame.width
+                point(0.4, 0.5).press(forDuration: 0.05, thenDragTo: point(0.55, 0.5),
+                                      withVelocity: .slow, thenHoldForDuration: 0.3)
+                sleep(1)
+                XCTAssertGreaterThan(element("reader.slot.current").frame.minX, width * 0.08, name)
+                attachScreenshot("split panned, \(name)")
+                app.terminate()
+            }
+        }
     }
 
     /// A short slow drag springs back and doesn't turn; a slow drag past a

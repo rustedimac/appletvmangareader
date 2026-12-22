@@ -50,7 +50,7 @@ struct ResetParentalPINView: View {
                         .accessibilityIdentifier("pinReset.password")
                         .settingsTextFieldRow()
                 } footer: {
-                    SettingsFooter("Sign in with an administrator login for \(server.name). It's only checked, not saved. Then choose a new parental PIN; every profile keeps its limits.")
+                    SettingsFooter("Sign in as an administrator of \(server.name) to choose a new PIN. The login is only checked, not saved.")
                 }
                 Section {
                     Button {

@@ -59,20 +59,14 @@ final class SuwayomiClientTests: XCTestCase {
     }
 
     func testCategorySeriesPagedClientSide() async throws {
-        mock.onGraphQL("category(id", body: """
-        {"data":{"category":{"mangas":{"nodes":[
-          {"id":3,"title":"Chainsaw Man","thumbnailUrl":"/api/v1/manga/3/thumbnail","unreadCount":2,"inLibrary":true},
-          {"id":1,"title":"Berserk","thumbnailUrl":"/api/v1/manga/1/thumbnail","unreadCount":0,"inLibrary":true},
-          {"id":2,"title":"Akira","thumbnailUrl":null,"unreadCount":0,"inLibrary":false}
-        ]}}}}
-        """)
+        mock.onGraphQL("category(id", body: loadFixture("suwayomi-category-mangas"))
         let cat = MangaCategory(id: "1", name: "Manga")
         let p1 = try await client.series(in: cat, page: 1, pageSize: 1)
-        XCTAssertEqual(p1.items.map(\.title), ["Berserk"])
+        XCTAssertEqual(p1.items.map(\.title), ["Lantern Courier"])
         XCTAssertTrue(p1.hasMore)
         XCTAssertEqual(p1.items[0].coverURL?.absoluteString, "http://suwayomi.local:4567/api/v1/manga/1/thumbnail")
         let p2 = try await client.series(in: cat, page: 2, pageSize: 1)
-        XCTAssertEqual(p2.items.map(\.title), ["Chainsaw Man"])
+        XCTAssertEqual(p2.items.map(\.title), ["Paper Moon Post"])
         XCTAssertFalse(p2.hasMore)
         let p3 = try await client.series(in: cat, page: 3, pageSize: 1)
         XCTAssertTrue(p3.items.isEmpty)
@@ -81,21 +75,8 @@ final class SuwayomiClientTests: XCTestCase {
     }
 
     func testChapterFeedsDedupeAndFilterUnread() async throws {
-        mock.onGraphQL("LAST_READ_AT", body: """
-        {"data":{"chapters":{"nodes":[
-          {"lastReadAt":"1732500000","manga":{"id":5,"title":"A"}},
-          {"lastReadAt":"1732400000","manga":{"id":5,"title":"A"}},
-          {"lastReadAt":"0","manga":{"id":6,"title":"Never Read"}},
-          {"lastReadAt":"1732300000","manga":{"id":7,"title":"B"}}
-        ]}}}
-        """)
-        mock.onGraphQL("FETCHED_AT", body: """
-        {"data":{"chapters":{"nodes":[
-          {"lastReadAt":"0","manga":{"id":6,"title":"Fresh"}},
-          {"lastReadAt":"0","manga":{"id":6,"title":"Fresh"}},
-          {"lastReadAt":"0","manga":{"id":8,"title":"Also Fresh"}}
-        ]}}}
-        """)
+        mock.onGraphQL("LAST_READ_AT", body: loadFixture("suwayomi-chapters-last-read"))
+        mock.onGraphQL("FETCHED_AT", body: loadFixture("suwayomi-chapters-fetched"))
         let reading = try await client.feed(.continueReading, limit: 10)
         XCTAssertEqual(reading.map(\.title), ["A", "B"])
         let updated = try await client.feed(.recentlyUpdated, limit: 1)
@@ -104,13 +85,7 @@ final class SuwayomiClientTests: XCTestCase {
 
     func testContinueReadingSkipsFinishedSeries() async throws {
         // HOM-10: a series with every chapter read doesn't take a place.
-        mock.onGraphQL("LAST_READ_AT", body: """
-        {"data":{"chapters":{"nodes":[
-          {"lastReadAt":"1732500000","manga":{"id":5,"title":"Done","unreadCount":0,"chapters":{"totalCount":12}}},
-          {"lastReadAt":"1732400000","manga":{"id":6,"title":"Reading","unreadCount":3,"chapters":{"totalCount":12}}},
-          {"lastReadAt":"1732300000","manga":{"id":7,"title":"No Counts"}}
-        ]}}}
-        """)
+        mock.onGraphQL("LAST_READ_AT", body: loadFixture("suwayomi-chapters-last-read-counts"))
         let reading = try await client.feed(.continueReading, limit: 2)
         XCTAssertEqual(reading.map(\.title), ["Reading", "No Counts"])
     }
@@ -124,33 +99,21 @@ final class SuwayomiClientTests: XCTestCase {
 
     func testSeriesDetailChapterOrder() async throws {
         // sourceOrder ascending is oldest first here; numbers confirm it.
-        mock.onGraphQL("manga(id", body: """
-        {"data":{"manga":{"id":4,"title":"Frieren","description":"Elf.","author":"Yamada","artist":"Abe","genre":["Fantasy"],"status":"ONGOING","thumbnailUrl":"/api/v1/manga/4/thumbnail","unreadCount":1,
-         "chapters":{"nodes":[
-           {"id":12,"name":"Chapter 2","chapterNumber":2,"sourceOrder":2,"isRead":false,"lastPageRead":3,"pageCount":-1,"uploadDate":"1700000000000"},
-           {"id":11,"name":"Chapter 1","chapterNumber":1,"sourceOrder":1,"isRead":true,"lastPageRead":0,"pageCount":18,"uploadDate":"1690000000000"}
-         ]}}}}
-        """)
+        mock.onGraphQL("manga(id", body: loadFixture("suwayomi-manga-detail"))
         let d = try await client.seriesDetail("4")
         XCTAssertEqual(d.chapters.map(\.id), ["11", "12"])
         XCTAssertEqual(d.chapters[1].pageCount, 0) // -1 means "not fetched yet"
         XCTAssertEqual(d.chapters[1].lastPageRead, 3)
         XCTAssertEqual(d.chapters[0].updatedAt, Date(timeIntervalSince1970: 1_690_000_000))
-        XCTAssertEqual(d.authors, ["Yamada", "Abe"])
+        XCTAssertEqual(d.chapters[1].addedAt, Date(timeIntervalSince1970: 1_700_500_000), "when Suwayomi found it, in seconds")
+        XCTAssertEqual(d.authors, ["Fixture Author", "Fixture Artist"])
         XCTAssertEqual(d.status, "Ongoing")
         XCTAssertEqual(d.continueChapter?.id, "12")
     }
 
     func testChaptersCarryScanlatorAndNumber() async throws {
         // Two releases of chapter 1 from different groups, plus a bonus with no number.
-        mock.onGraphQL("manga(id", body: """
-        {"data":{"manga":{"id":4,"title":"Fixture Series","description":"Demo.","author":"Fixture Author","artist":"Fixture Artist","genre":["Fantasy"],"status":"ONGOING","thumbnailUrl":"/api/v1/manga/4/thumbnail","unreadCount":1,
-         "chapters":{"nodes":[
-           {"id":21,"name":"Chapter 1","chapterNumber":1,"sourceOrder":1,"scanlator":"Alpha Scans","isRead":false,"lastPageRead":0,"pageCount":18,"uploadDate":"1690000000000"},
-           {"id":22,"name":"Chapter 1","chapterNumber":1,"sourceOrder":2,"scanlator":"Beta Team","isRead":false,"lastPageRead":0,"pageCount":18,"uploadDate":"1690000000000"},
-           {"id":23,"name":"Bonus","chapterNumber":-1,"sourceOrder":3,"scanlator":null,"isRead":false,"lastPageRead":0,"pageCount":-1,"uploadDate":"1690000000000"}
-         ]}}}}
-        """)
+        mock.onGraphQL("manga(id", body: loadFixture("suwayomi-manga-scanlators"))
         let d = try await client.seriesDetail("4")
         func chapter(_ id: String) -> Chapter? { d.chapters.first { $0.id == id } }
         XCTAssertEqual(chapter("21")?.group, "Alpha Scans")

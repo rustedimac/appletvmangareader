@@ -182,6 +182,8 @@ final class SwipeSettler {
 
     /// Sliding or paused mid-slide.
     var isActive: Bool { spring != nil }
+    /// Points per second now (0 at rest).
+    var velocity: Double { spring?.velocity ?? 0 }
 
     func start(_ spring: SwipeSpring, pending: ScreenDirection?, from: PageNeighbor?,
                frame: @escaping (CGFloat) -> Void, rest: @escaping () -> Void) {

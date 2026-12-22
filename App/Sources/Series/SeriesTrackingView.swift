@@ -137,7 +137,7 @@ struct TrackerSearchView: View {
             } header: {
                 SettingsHeader("Matches")
             } footer: {
-                SettingsFooter("Pick the entry for “\(series.title)”. Finishing a chapter then moves it forward on \(service.displayName).")
+                SettingsFooter("Pick the entry for “\(series.title)”. Finished chapters then update it on \(service.displayName).")
             }
         }
     }

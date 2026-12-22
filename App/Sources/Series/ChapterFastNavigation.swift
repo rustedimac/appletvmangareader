@@ -102,32 +102,34 @@ struct ChapterHoldCatchers: View {
                           })
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
-            .onChange(of: focus.wrappedValue) { _, id in
-                guard let id else {
-                    // Focus left the rows (the "…" button, the header), or
-                    // is between two rows for a moment: only a nil that
-                    // lasts, with no move on its way, ends the jumps.
-                    state.log("focus nil")
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                        guard focus.wrappedValue == nil, state.target == nil else { return }
-                        state.stopJumping()
-                    }
-                    return
-                }
-                let index = chapters.firstIndex { $0.id == id }
-                state.log("f\(index.map(String.init) ?? "?")")
-                if let index { state.title = chapters[index].title }
-                if id == state.target {
-                    state.target = nil
-                    // Landed: the idle time counts from here.
-                    state.armIdle()
-                }
-                // On the way to a far row: the next hop, now that this row
-                // has focus and the list has made the rows past it.
-                if state.target != nil {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { advance() }
-                }
+            .background(FocusReader(focus) { Color.clear.onChange(of: $0) { _, id in focusMoved(to: id) } })
+    }
+
+    private func focusMoved(to id: String?) {
+        guard let id else {
+            // Focus left the rows (the "…" button, the header), or
+            // is between two rows for a moment: only a nil that
+            // lasts, with no move on its way, ends the jumps.
+            state.log("focus nil")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                guard focus.wrappedValue == nil, state.target == nil else { return }
+                state.stopJumping()
             }
+            return
+        }
+        let index = chapters.firstIndex { $0.id == id }
+        state.log("f\(index.map(String.init) ?? "?")")
+        if let index { state.title = chapters[index].title }
+        if id == state.target {
+            state.target = nil
+            // Landed: the idle time counts from here.
+            state.armIdle()
+        }
+        // On the way to a far row: the next hop, now that this row
+        // has focus and the list has made the rows past it.
+        if state.target != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { advance() }
+        }
     }
 
     /// One step of a press. Returns the seconds to the next, or nil to

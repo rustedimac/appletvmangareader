@@ -173,7 +173,7 @@ struct ReaderMenu: View {
     /// the drawer, so no help text sits between the rows. Its height is
     /// fixed (three lines), so the rows never move with it.
     private var helpStrip: some View {
-        FocusReader(focus: $focus) { key in Text(key.flatMap { helpText(key: $0) } ?? "") }
+        FocusReader($focus) { key in Text(key.flatMap { helpText(key: $0) } ?? "") }
             .font(TextStyle.detail)
             .foregroundStyle(SettingsCardColor.detail)
             .accessibilityIdentifier("reader.menu.help")
@@ -274,7 +274,7 @@ struct ReaderMenu: View {
             // Search goes when the open chapter isn't a PDF any more.
             .onChange(of: session.canSearchText) { _, can in if !can, tab == .search { tab = .settings } }
             .background {
-                FocusReader(focus: $focus) { key in
+                FocusReader($focus) { key in
                     Color.clear.onChange(of: key) { _, key in
                         // Focus moving up onto the tabs only scrolls them
                         // into view; bring the title back too.
@@ -724,7 +724,7 @@ struct ReaderMenu: View {
         // opened with (the preview is dropped with the list, see
         // `ReaderSession.shownPicture`).
         .background {
-            FocusReader(focus: $focus) { key in
+            FocusReader($focus) { key in
                 Color.clear.onChange(of: key) { _, key in
                     guard let preview = spec.preview, let key, key.hasPrefix(spec.key + ".") else { return }
                     session.previewedPicture = preview(String(key.dropFirst(spec.key.count + 1)))
@@ -1173,7 +1173,7 @@ struct ReaderMenu: View {
                     .accessibilityIdentifier("reader.menu.annotationGestures")
                 ForEach(ReaderMenuOptions.annotationItems(for: settings, pad: Platform.isPad)) { item in
                     pickerRow(.setting(item))
-                    PanelFootnote("Always draws the moment the Pencil touches a page. While Annotating draws only while Annotate is on.",
+                    PanelFootnote("While Annotating draws only when Annotate is on.",
                                   leading: MenuMetrics.footnoteLeading).helpTextSpacing()
                         .accessibilityIdentifier("reader.menu.\(item.rawValue).hint")
                 }
@@ -1582,15 +1582,6 @@ extension AppModel {
     }
 }
 
-
-/// Reads the focused key in a view of its own, so a focus move updates only
-/// `content`, not the whole drawer.
-private struct FocusReader<Content: View>: View {
-    var focus: FocusState<String?>.Binding
-    @ViewBuilder let content: (String?) -> Content
-
-    var body: some View { content(focus.wrappedValue) }
-}
 
 /// "Controls" at the bottom of the settings tab, as the same plain-text
 /// legend as Settings > Remote and Controller (`ControlsLegend`), so it

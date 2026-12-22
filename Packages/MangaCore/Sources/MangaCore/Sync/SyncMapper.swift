@@ -153,10 +153,16 @@ public enum SyncMapper {
     // MARK: Domains
 
     static let domains: [Domain] = [
+        // Books stays on the device its books were opened on: its files
+        // aren't in iCloud, so another device would show it empty
+        // (`BooksLibrary`).
         domain(.server, order: 0, ServerConfig.self,
-               values: { Dictionary($0.servers.map { ($0.id.uuidString, $0) }, uniquingKeysWith: { a, _ in a }) },
+               values: { state in
+                   Dictionary(state.servers.filter { !BooksLibrary.isBooks($0) }.map { ($0.id.uuidString, $0) },
+                              uniquingKeysWith: { a, _ in a })
+               },
                apply: { state, id, value, effects in
-                   guard let uuid = UUID(uuidString: id) else { return }
+                   guard let uuid = UUID(uuidString: id), !BooksLibrary.isBooks(uuid) else { return }
                    if var value {
                        value.id = uuid
                        if state.server(uuid) != nil { state.updateServer(value) } else { state.addServer(value) }

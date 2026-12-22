@@ -63,7 +63,8 @@ from each server (`ProfileServerSettings.selectedCategoryIDs`, nil = all,
 which is also what servers saved before this setting get). The server
 editor shows the checklist once a connection test succeeds, and right away
 when editing; the Library tab's "Choose Libraries/Categories" button opens
-the same list (`CategorySelectionView`). `CategorySelection` holds the
+the same list (`CategorySelectionView`), whose first row links to the
+server's content filters (`CategoryLevelsView`). `CategorySelection` holds the
 rules: everything ticked is stored as nil so libraries added to the server
 later show up too, and at least one must be ticked.
 
@@ -740,7 +741,8 @@ hold the accessors.
 - **Pick Up Again.** `AppState.pickUpAgain`: series and books with saved
   progress last read `PickUpAgain.days` (60) or more ago, most recently
   read first, at most 30. Finished ones (the saved listing, or Up to Date),
-  ones removed from Continue Reading and not read since, and servers or
+  ones removed from it or from Continue Reading and not read since (one
+  removal, `dismissedContinueReading`, covers both rows), and servers or
   libraries the profile doesn't show are left out; `AppModel.pickUpAgainSeries`
   keeps what is Visible on Home. Reading one again takes it out of the row.
 - **At a Glance.** `AppState.homeGlance` (`HomeGlance`): today against the

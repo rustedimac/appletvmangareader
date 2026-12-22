@@ -29,6 +29,12 @@ public struct HomeSnapshot: Sendable {
 
     public func isLoaded(_ key: String) -> Bool { loadedKey == key }
 
+    /// Whether Home looks the same with either: everything but `generation`,
+    /// which only counts reloads.
+    public func looksSame(as other: HomeSnapshot) -> Bool {
+        key == other.key && loadedKey == other.loadedKey && sections == other.sections
+    }
+
     /// Shows rows saved at an earlier launch (`HomeRowsCache`) for `key`,
     /// as if loaded: no spinner, and the next reload replaces them in place
     /// server by server like any other rows for the key. Only when nothing

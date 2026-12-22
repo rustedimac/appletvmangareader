@@ -87,6 +87,11 @@ private struct SeriesDetailContent: View {
     #endif
     /// Share Book… from a chapter's hold menu.
     @State private var bookShare: BookShareRequest?
+    /// Delete Book from a Books chapter's hold menu asks first.
+    @State private var bookToDelete: Chapter?
+    @State private var bookDeleteError: String?
+    /// Closes the page when Delete Book took its series with it.
+    @Environment(\.dismiss) private var dismiss
     #endif
     #if os(iOS)
     @Environment(\.openURL) private var openURL
@@ -214,7 +219,8 @@ private struct SeriesDetailContent: View {
         // iPad: the whole page on the reading column, centered; iPhone and
         // compact iPad windows: the screen margins.
         .iPadReadingScrollColumn()
-        .modifier(SeriesBackdrop(url: summary.coverURL, server: model.client(for: series.ref)))
+        .modifier(SeriesBackdrop(url: summary.coverURL, server: model.client(for: series.ref),
+                                 isCovered: reader != nil || showsTracking))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -223,10 +229,10 @@ private struct SeriesDetailContent: View {
         #endif
         .defaultFocus($focus, .primary)
         #if os(tvOS)
-        .onChange(of: focus) { old, now in
+        .background(FocusMoves(focus: $focus) { old, now in
             if case .bookmark(let id) = now { lastBookmark = id }
             if now == .cover, let old, isHeaderField(old) { coverReturn = old }
-        }
+        })
         #endif
         .navigationDestination(item: $query) { SeriesQueryView(query: $0) }
         .navigationDestination(item: $libraryPage) { ServerLibraryRoutePage(route: $0) }
@@ -244,6 +250,7 @@ private struct SeriesDetailContent: View {
         .selectionTopBar(chapterSelection)
         .modifier(ChapterSelectionBar(session: chapterSelection, detail: detail,
                                       isOffline: model.downloads?.isShowingSavedCopy(series.ref) ?? false,
+                                      offersDownload: !isBooks,
                                       mark: { markSelected($0, read: $1) }))
         // The chapters a tap or a slide can pick, in the page's order.
         .onChange(of: selectableChapterIDs, initial: true) {
@@ -256,6 +263,17 @@ private struct SeriesDetailContent: View {
             model.downloads?.deleteAll(of: series.ref)
         }
         .bookShare($bookShare)
+        .confirmDestructive("Delete \u{201C}\(bookToDelete?.title ?? "")\u{201D}?",
+                            isPresented: Binding(get: { bookToDelete != nil }, set: { if !$0 { bookToDelete = nil } }),
+                            action: "Delete Book", actionID: "series.deleteBook.confirm",
+                            message: "It's deleted from this \(Platform.deviceName). Open it in \(AppName.written) from another app to add it back.") {
+            if let chapter = bookToDelete { deleteBook(chapter) }
+        }
+        .alert("Couldn't delete the book", isPresented: Binding(get: { bookDeleteError != nil }, set: { if !$0 { bookDeleteError = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(bookDeleteError ?? "")
+        }
         #endif
         .task { await load() }
         .fullScreenCover(item: $reader, onDismiss: {
@@ -397,7 +415,7 @@ private struct SeriesDetailContent: View {
                         chapterList(shown(detail), all: detail)
                     }
                     #if os(tvOS)
-                    .defaultFocus($focus, lowerEntry(detail), priority: .userInitiated)
+                    .modifier(FocusEntry(focus: $focus) { lowerEntry(detail, from: $0) })
                     #endif
                 } else if let errorMessage {
                     BrowseMessage(title: "Couldn't load this series", message: errorMessage,
@@ -414,7 +432,7 @@ private struct SeriesDetailContent: View {
             // leaves the page, scrolled or not (John, 2026-12-08). A page
             // with no Continue (no chapters, or still loading) scrolls to
             // the top first, like the other pages.
-            .onExitCommand(perform: backToContinue)
+            .modifier(BackToItem(focus: $focus, item: hasContinue ? .primary : nil, action: backToContinue))
             .backScrollsToTop(enabled: !hasContinue)
             #endif
         }
@@ -467,7 +485,7 @@ private struct SeriesDetailContent: View {
         // in the header instead of going nowhere.
         .frame(maxWidth: .infinity, alignment: .leading)
         .tvFocusSection()
-        .defaultFocus($focus, headerEntry, priority: .userInitiated)
+        .modifier(FocusEntry(focus: $focus) { headerEntry(from: $0) })
         #else
         // iPhone, compact iPad windows: a small cover beside the title, the
         // rest full width below. Regular width: the TV layout, smaller.
@@ -952,7 +970,7 @@ private struct SeriesDetailContent: View {
         HStack(spacing: Space.m) {
             continueButton
                 .buttonStyle(SeriesPrimaryButtonStyle())
-            if let detail, let downloads = model.downloads, downloads.canDownload {
+            if let detail, let downloads = model.downloads, downloads.canDownload, !isBooks {
                 downloadButton(detail, downloads: downloads)
             }
         }
@@ -1215,9 +1233,11 @@ private struct SeriesDetailContent: View {
         if showsGrid {
             chapterGrid(chapters, detail: detail)
         } else {
+            let upToFirstUnread = detail.chapterIDsUpToFirstUnread
             Section {
                 ForEach(chapters) { chapter in
-                    chapterRow(chapter, detail: detail, showsGroups: showsGroups)
+                    chapterRow(chapter, detail: detail, showsGroups: showsGroups,
+                               hasUnreadBefore: !upToFirstUnread.contains(chapter.id))
                         // Lines between rows, from the title to the margin.
                         .cardRow(last: chapter.id == chapters.last?.id, separatorLeading: Size.icon + Space.m)
                 }
@@ -1249,7 +1269,7 @@ private struct SeriesDetailContent: View {
                 #if os(tvOS)
                 // From the bookmarks or the cover: its first button, not
                 // the one tvOS remembers.
-                .defaultFocus($focus, chapterLineEntry(all), priority: .userInitiated)
+                .modifier(FocusEntry(focus: $focus) { chapterLineEntry(all, from: $0) })
                 #endif
                 let showsGroups = all.showsChapterGroups
                 let showsGrid = model.browsePreferences.chapterLayout(for: series.ref) == .grid
@@ -1283,8 +1303,10 @@ private struct SeriesDetailContent: View {
         if grid {
             chapterGrid(chapters, detail: detail)
         } else {
+            let upToFirstUnread = detail.chapterIDsUpToFirstUnread
             ForEach(chapters) { chapter in
-                chapterRow(chapter, detail: detail, showsGroups: showsGroups)
+                chapterRow(chapter, detail: detail, showsGroups: showsGroups,
+                           hasUnreadBefore: !upToFirstUnread.contains(chapter.id))
             }
         }
     }
@@ -1293,14 +1315,14 @@ private struct SeriesDetailContent: View {
     private func chapterGrid(_ chapters: [Chapter], detail: SeriesDetail) -> some View {
         let server = model.client(for: series.ref)
         let blurred = model.isBlurred(summary)
+        let upToFirstUnread = detail.chapterIDsUpToFirstUnread
         return ChapterGrid(chapters: chapters) { chapter in
-            let earlier = detail.chapters(before: chapter)
             ChapterTile(chapter: chapter, seriesTitle: summary.title, server: server, blurred: blurred,
                         open: { open(chapter) },
-                        menu: ChapterMenuItems(chapter: chapter, hasUnreadBefore: earlier.contains { !$0.isRead },
+                        menu: ChapterMenuItems(chapter: chapter, hasUnreadBefore: !upToFirstUnread.contains(chapter.id),
                                                markRead: { markOne(chapter, read: true) },
                                                markUnread: { markOne(chapter, read: false) },
-                                               markPreviousRead: { bulk(.read(earlier.filter { !$0.isRead }, previous: true)) },
+                                               markPreviousRead: { bulk(.read(detail.chapters(before: chapter).filter { !$0.isRead }, previous: true)) },
                                                prefix: "chapter.menu",
                                                select: selectAction(chapter)))
                 #if os(iOS)
@@ -1349,14 +1371,14 @@ private struct SeriesDetailContent: View {
         .accessibilityIdentifier("series.chapterLayout")
     }
 
-    private func chapterRow(_ chapter: Chapter, detail: SeriesDetail, showsGroups: Bool) -> some View {
-        let earlier = detail.chapters(before: chapter)
+    private func chapterRow(_ chapter: Chapter, detail: SeriesDetail, showsGroups: Bool,
+                            hasUnreadBefore: Bool) -> some View {
         let row = ChapterRow(chapter: chapter, seriesTitle: summary.title, group: showsGroups ? ReleaseGroups.name(of: chapter) : nil,
-                             hasUnreadBefore: earlier.contains { !$0.isRead },
+                             hasUnreadBefore: hasUnreadBefore,
                              open: { open(chapter) },
                              markRead: { markOne(chapter, read: true) },
                              markUnread: { markOne(chapter, read: false) },
-                             markPreviousRead: { bulk(.read(earlier.filter { !$0.isRead }, previous: true)) },
+                             markPreviousRead: { bulk(.read(detail.chapters(before: chapter).filter { !$0.isRead }, previous: true)) },
                              listFocus: $chapterFocus)
         #if os(iOS)
         let picked = chapterSelection.isSelected(chapter.id)
@@ -1421,8 +1443,10 @@ private struct SeriesDetailContent: View {
     private func downloadContext(_ chapter: Chapter, detail: SeriesDetail) -> ChapterDownloadContext? {
         guard let downloads = model.downloads else { return nil }
         let offline = downloads.isShowingSavedCopy(series.ref)
-        // Books download as one file, from servers that hand them out.
-        let canDownload = downloads.canDownload && (!(chapter.format?.isText ?? false) || model.offersBookFiles(series.ref))
+        // Books download as one file, from servers that hand them out. A
+        // book in Books is already on the device.
+        let canDownload = downloads.canDownload && !isBooks
+            && (!(chapter.format?.isText ?? false) || model.offersBookFiles(series.ref))
         let title = series.title
         return ChapterDownloadContext(
             state: downloads.rowState(for: chapter),
@@ -1433,7 +1457,26 @@ private struct SeriesDetailContent: View {
             download: { downloads.download([chapter], of: detail) },
             delete: { downloads.delete([chapter]) },
             retry: { downloads.retry(chapter) },
-            shareBook: model.offersBookShare(chapter) ? { bookShare = model.bookShare(chapter, seriesTitle: title) } : nil)
+            shareBook: model.offersBookShare(chapter) ? { bookShare = model.bookShare(chapter, seriesTitle: title) } : nil,
+            deleteBook: isBooks ? { bookToDelete = chapter } : nil)
+    }
+
+    /// The series is in Books (`BooksLibrary`): its books are files the app
+    /// copied in, so there's nothing to download and Delete Book removes one.
+    private var isBooks: Bool { BooksLibrary.isBooks(series.ref.serverID) }
+
+    /// Delete Book, confirmed: the copy goes, and the page closes when its
+    /// series went with it.
+    private func deleteBook(_ chapter: Chapter) {
+        do {
+            if try model.deleteBook(chapter) {
+                dismiss()
+            } else {
+                Task { await load() }
+            }
+        } catch {
+            bookDeleteError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
     }
 
     private var deleteDownloadsTitle: String {
@@ -1636,19 +1679,18 @@ private struct SeriesDetailContent: View {
     /// Continue (Start Reading) is on the page.
     private var hasContinue: Bool { detail.map(shown)?.continueAction != nil }
 
-    /// Back: to Continue from anywhere else; nil on Continue, so Back
-    /// leaves the page.
-    private var backToContinue: (() -> Void)? {
-        guard hasContinue, focus != .primary else { return nil }
+    /// Back: to Continue from anywhere else (`BackToItem`).
+    private func backToContinue() {
         // A jump still walking would pull focus back into the list.
-        return { chapterHold.stopJumping(); focus = .primary }
+        chapterHold.stopJumping()
+        focus = .primary
     }
 
     /// Where focus lands moving Down from the buttons into the bookmarks
     /// and chapters (John, 2026-12-08): Continue and Favorite go to the
     /// first bookmark (else the Chapters line's first button), More to the
     /// Chapters line's first button. Nil: the nearest item, as tvOS picks.
-    private func lowerEntry(_ detail: SeriesDetail) -> Field? {
+    private func lowerEntry(_ detail: SeriesDetail, from focus: Field?) -> Field? {
         switch focus {
         case .primary, .favorite:
             // Else the Chapters line's first button: tvOS picked the
@@ -1670,7 +1712,7 @@ private struct SeriesDetailContent: View {
 
     /// Where focus lands entering the Chapters line from the bookmarks or
     /// the cover. Nil (from the chapters below): as tvOS picks.
-    private func chapterLineEntry(_ detail: SeriesDetail) -> Field? {
+    private func chapterLineEntry(_ detail: SeriesDetail, from focus: Field?) -> Field? {
         switch focus {
         case .bookmark, .cover: return chapterLineStart(detail)
         default: return nil
@@ -1710,7 +1752,7 @@ private struct SeriesDetailContent: View {
 
     /// Where focus lands moving Up into the header: More from All
     /// Releases, Continue from a bookmark. Nil: the nearest item.
-    private var headerEntry: Field? {
+    private func headerEntry(from focus: Field?) -> Field? {
         switch focus {
         case .release, .layout, .sort: return .more
         case .bookmark: return hasContinue ? .primary : nil
@@ -2255,6 +2297,7 @@ struct ChapterMenuItems: View {
                         .accessibilityIdentifier("\(prefix).download")
                 }
                 shareBookItem(prefix: prefix, download: download)
+                deleteBookItem(prefix: prefix, download: download)
             case .failed, .paused:
                 Button(action: download.retry) { Label("Retry Download", panelImage: "arrow.clockwise") }
                     .accessibilityIdentifier("\(prefix).retryDownload")
@@ -2276,6 +2319,15 @@ struct ChapterMenuItems: View {
         }
     }
 
+    /// Books: deletes the book's copy in the app, after a confirmation.
+    @ViewBuilder
+    private func deleteBookItem(prefix: String, download: ChapterDownloadContext) -> some View {
+        if let deleteBook = download.deleteBook {
+            Button(role: .destructive, action: deleteBook) { Label("Delete Book", panelImage: "trash") }
+                .accessibilityIdentifier("\(prefix).deleteBook")
+        }
+    }
+
     private func deleteDownloadItem(prefix: String, download: ChapterDownloadContext) -> some View {
         Button(role: .destructive, action: download.delete) {
             Label(download.state == .downloaded ? "Delete Download" : "Stop Download", panelImage: "trash")
@@ -2284,3 +2336,40 @@ struct ChapterMenuItems: View {
     }
     #endif
 }
+
+#if os(tvOS)
+// These follow the page's focus with `FocusReader`, so moving between two
+// buttons doesn't redraw the whole page.
+
+/// Calls `action` as focus moves.
+private struct FocusMoves<Field: Hashable>: View {
+    var focus: FocusState<Field?>.Binding
+    let action: (_ old: Field?, _ new: Field?) -> Void
+
+    var body: some View {
+        FocusReader(focus) { Color.clear.onChange(of: $0, action) }
+    }
+}
+
+/// Where focus lands entering this content, by where it comes from.
+private struct FocusEntry<Field: Hashable>: ViewModifier {
+    var focus: FocusState<Field?>.Binding
+    let entry: (Field?) -> Field?
+
+    func body(content: Content) -> some View {
+        FocusReader(focus) { content.defaultFocus(focus, entry($0), priority: .userInitiated) }
+    }
+}
+
+/// Back does `action`, except with focus on `item` (or no item), where it
+/// goes on as usual.
+private struct BackToItem<Field: Hashable>: ViewModifier {
+    var focus: FocusState<Field?>.Binding
+    let item: Field?
+    let action: () -> Void
+
+    func body(content: Content) -> some View {
+        FocusReader(focus) { content.onExitCommand(perform: item != nil && $0 != item ? action : nil) }
+    }
+}
+#endif
