@@ -897,6 +897,7 @@ final class LibraryBrowsingUITests: XCTestCase {
 
     /// Series left 70 and 100 days ago get a Pick Up Again row under the
     /// server rows that come before it; one read 30 days ago isn't in it.
+    /// A poster's menu takes its series out of the row.
     func testPickUpAgainShowsSeriesLeftSixtyDaysAgo() {
         launch(["-demoPickUpAgain"])
         XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15))
@@ -908,6 +909,24 @@ final class LibraryBrowsingUITests: XCTestCase {
         shot.name = "home-pick-up-again"
         shot.lifetime = .keepAlways
         add(shot)
+
+        // Hold > Remove from Pick Up Again: at once, and only that series.
+        let row = app.element("shelfRow.pickUpAgain")
+        let poster = row.buttons["poster.6"]
+        moveFocus(to: poster)
+        remote.press(.select, forDuration: 1.5)
+        let remove = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier == 'poster.menu.removeFromPickUpAgain' OR label == 'Remove from Pick Up Again'")).firstMatch
+        XCTAssertTrue(remove.waitForExistence(timeout: 5),
+                      "no long-press menu. Focus: \(focusedDescription()). Tree: \(app.debugDescription.prefix(3000))")
+        let menu = XCTAttachment(screenshot: app.screenshot())
+        menu.name = "home-pick-up-again-menu"
+        menu.lifetime = .keepAlways
+        add(menu)
+        moveFocus(to: remove)
+        remote.press(.select)
+        wait(poster, "exists == false")
+        XCTAssertTrue(row.buttons["poster.7"].exists, "The other series left too")
     }
 
     func testDownFromAnyPosterInLastRowReachesCustomizeHome() {
