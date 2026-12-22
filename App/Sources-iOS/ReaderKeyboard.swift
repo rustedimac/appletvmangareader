@@ -190,12 +190,14 @@ struct ReaderKeyCatcher: UIViewRepresentable {
         override func didMoveToWindow() {
             super.didMoveToWindow()
             if window != nil { coordinator?.attach() } else { coordinator?.detach() }
+            if window != nil { KeyboardProbe.start() }
             takeKeys()
         }
 
         /// Keys go to the first responder: be it whenever the reader is in
         /// front. Something presented over the reader keeps its own.
         func takeKeys() {
+            if ProcessInfo.processInfo.arguments.contains("-noKeyCatcher") { return }
             DispatchQueue.main.async { [weak self] in
                 guard let self, takesKeys, window != nil, !isFirstResponder,
                       coordinator?.isCovered == false else { return }
@@ -313,5 +315,52 @@ struct ReaderKeyCatcher: UIViewRepresentable {
             repeatTimer = nil
             held = nil
         }
+    }
+}
+
+
+@MainActor
+enum KeyboardProbe {
+    static var started = false
+    static var lines: [String] = []
+    static func start() {
+        guard !started, ProcessInfo.processInfo.arguments.contains("-kbProbe") else { return }
+        started = true
+        for name in [UIResponder.keyboardWillShowNotification, UIResponder.keyboardDidHideNotification] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { note in
+                let what = note.name.rawValue
+                let frame = "\(note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] ?? "-")"
+                MainActor.assumeIsolated { record("\(what) \(frame)") }
+            }
+        }
+    }
+    static func record(_ what: String) {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        var chain: [String] = []
+        for window in windows {
+            if let first = find(window) {
+                var responder: UIResponder? = first
+                while let current = responder, chain.count < 14 {
+                    chain.append(String(describing: type(of: current)))
+                    responder = current.next
+                }
+                chain.append("keyInput=\(first is UIKeyInput) textInput=\(first is UITextInput) super=\(String(describing: first.superclass))")
+            }
+        }
+        let stack = Thread.callStackSymbols.prefix(45).map { $0.split(separator: " ").dropFirst().joined(separator: " ").prefix(110) }
+        lines.append("EVENT \(what)\nFIRST \(chain.joined(separator: " > "))\nSTACK \(stack.joined(separator: "\n"))")
+        guard let window = windows.first else { return }
+        let label = (window.viewWithTag(4242) as? UILabel) ?? {
+            let l = UILabel(frame: CGRect(x: 0, y: 60, width: 60, height: 10)); l.tag = 4242
+            l.isAccessibilityElement = true; l.accessibilityIdentifier = "kbprobe"; window.addSubview(l); return l
+        }()
+        label.text = "p"
+        label.accessibilityLabel = lines.joined(separator: "\n\n")
+        UIPasteboard.general.string = lines.joined(separator: "\n\n")
+    }
+    static func find(_ view: UIView) -> UIView? {
+        if view.isFirstResponder { return view }
+        for sub in view.subviews { if let hit = find(sub) { return hit } }
+        return nil
     }
 }
