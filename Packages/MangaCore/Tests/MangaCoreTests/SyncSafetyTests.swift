@@ -490,6 +490,73 @@ final class SyncSafetyTests: XCTestCase {
         }
     }
 
+    /// A login goes into the server's address here and out again. Meanwhile
+    /// another device read on, added a favorite and removed one.
+    func testWhatOthersDidWhileAServerWasKeptHereArrivesAfterwards() async throws {
+        let a = try await device(favorites: 1)
+        let other = ServerConfig(kind: .komga, name: "Other", baseURL: URL(string: "http://komga.example")!)
+        let others = (0..<30).map { SyncFixtures.series(other.id, "other\($0)") }
+        a.change { state in
+            state.addServer(other)
+            others.forEach { state.setFavorite($0, true, profile: a.profile, now: a.now) }
+        }
+        try await a.sync()
+        let b = SyncTestDevice(cloud: cloud, deviceID: "B")
+        try await b.sync()
+        let p = a.profile, plain = a.state.servers[0]
+        let ref = SeriesRef(serverID: plain.id, seriesID: "1"), gone = SyncFixtures.series(plain.id, "more0")
+        func setAddress(_ address: String) {
+            var server = plain
+            server.baseURL = URL(string: address)!
+            a.change { $0.updateServer(server) }
+        }
+        setAddress("http://reader:pass@kavita.example:5000")
+        try await a.sync()
+        b.advance(600)
+        b.change {
+            $0.setFavorite(SyncFixtures.series(plain.id, "new"), true, profile: p, now: b.now)
+            $0.setFavorite(gone, false, profile: p, now: b.now)
+            for chapter in ["c3", "c4"] { $0.recordProgress(ref, chapterID: chapter, page: 9, completed: true, profile: p, now: b.now) }
+        }
+        try await b.sync()
+        try await a.sync()
+        XCTAssertEqual(a.state.progress(ref, profile: p)?.chapterID, "c2", "nothing arrives for a server kept here")
+        a.advance(1200)
+        setAddress("http://kavita.example:5001")
+        // A sync that stops to ask doesn't forget it.
+        a.change { state in others.forEach { state.setFavorite($0, false, profile: p) } }
+        do {
+            try await a.sync()
+            XCTFail("should ask")
+        } catch { XCTAssertTrue(error is SyncStopped) }
+        try await a.sync(missing: .delete)
+        for device in [b, a] { try await device.sync() }
+        for device in [a, b] {
+            XCTAssertEqual(Set(device.state.favorites(profile: p).map(\.series.ref.seriesID)), ["1", "new"])
+            XCTAssertEqual(device.state.progress(ref, profile: p)?.chapterID, "c4")
+            XCTAssertEqual(device.state.progress(ref, profile: p)?.readChapterIDs, ["c1", "c3", "c4"])
+            XCTAssertEqual(device.state.server(plain.id)?.baseURL.absoluteString, "http://kavita.example:5001", "the edit made last")
+        }
+        let again = try await a.sync()
+        XCTAssertEqual(again.uploaded + again.downloaded, 0)
+    }
+
+    /// Series saved under the old address still hold what was in it.
+    func testAServerStaysHereWhileItsSeriesNameTheOldAddress() throws {
+        var state = SyncFixtures.populated()
+        let p = state.activeProfile!.id
+        let json = #"{"title":"One","file":"http://shelf.example/api/opds/some-key/file/1.cbz","authors":[]}"#
+        let book = try JSONDecoder().decode(OPDSBook.self, from: Data(json.utf8))
+        for (id, stays) in [("f:http://shelf.example/opds/series/1?apiKey=some-key", true), ("f:http://shelf.example/api/opds/some-key/x", true),
+                            (OPDSSeriesID.book(book).rawValue, true), ("f:http://shelf.example/opds/series/1", false),
+                            ("f:http://shelf.example/opds/series/3f2b9c1e-7a4d-4e6b-9c0d-1a2b3c4d5e6f", false)] {
+            let shelf = ServerConfig(kind: .opds, name: "Shelf", baseURL: URL(string: "http://shelf.example/opds")!)
+            state.addServer(shelf)
+            state.recordProgress(SeriesRef(serverID: shelf.id, seriesID: id), chapterID: "k1", page: 1, completed: false, profile: p, now: .now)
+            XCTAssertEqual(state.serversKeptOnThisDevice.contains(shelf.id), stays, id)
+        }
+    }
+
     /// Builds before servers were kept here put them in backups.
     func testAnOldBackupOfAKeptServerDoesNotUndoReading() {
         var state = SyncFixtures.populated()

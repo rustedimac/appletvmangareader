@@ -33,7 +33,9 @@ An OPDS address can be a login by itself (`/api/opds/<key>`, `?apiKey=…`,
 everything in that feed repeat it. Such a server stays on the device it was
 added on: neither it nor its favorites, progress, places in lists or saved
 words are in a synced record or a backup
-(`AppState.serversKeptOnThisDevice`). When another device changes a list, the
+(`AppState.serversKeptOnThisDevice`). It also stays while something saved from
+it names an old address like that. Once it no longer has to stay, what other
+devices changed meanwhile arrives like any new change. When another device changes a list, the
 series kept here stay in it. Copies that builds from before 2026-12-22
 uploaded stay in iCloud until the server is removed from a device that synced
 them; they never replace what is kept here.

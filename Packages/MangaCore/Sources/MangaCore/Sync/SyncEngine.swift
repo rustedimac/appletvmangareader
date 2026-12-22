@@ -31,6 +31,8 @@ public struct SyncLedger: Codable, Sendable, Equatable {
     /// journal: there can be hundreds, and the journal shares about 1 MB of
     /// UserDefaults with the app's state on Apple TV.
     public var resend: Set<String>?
+    /// Keys in `synced` this device never applied: their server was kept here.
+    public var skipped: Set<String>?
 
     public init() {}
 
@@ -316,7 +318,7 @@ public actor SyncEngine {
                 ledger.synced = [:] // the cloud is empty: upload everything again
             }
         }
-        let remote = versions.compactMapValues { SyncMerge.merge($0) }
+        var remote = versions.compactMapValues { SyncMerge.merge($0) }
 
         // 2. A device joining sync adopts the cloud's ids for servers and
         // profiles it already has.
@@ -332,10 +334,22 @@ public actor SyncEngine {
             }
         }
 
+        // What was skipped is news once its server isn't kept here anymore.
+        var arriving: Set<String> = []
+        let skipped = ledger.skipped ?? []
+        if !skipped.isEmpty {
+            let kept = state.serversKeptOnThisDevice.map(\.uuidString), here = state.servers.map(\.id.uuidString)
+            arriving = skipped.filter { key in here.contains(where: key.contains) && !kept.contains(where: key.contains) }
+            for key in arriving {
+                if let record = ledger.synced[key] { versions[key, default: []].append(record) }
+                remote[key] = SyncMerge.merge(versions[key] ?? [])
+            }
+        }
+
         // 3. What changed here, and the merge.
-        let reference = ledger.synced.merging(journal.pending) { _, pending in pending }
+        let reference = ledger.synced.filter { !arriving.contains($0.key) }.merging(journal.pending) { _, pending in pending }
         var local = SyncMerge.localRecords(state: state, reference: reference, deviceID: journal.deviceID,
-                                           now: now() + correction, joining: joining)
+                                           now: now() + correction, joining: joining, arriving: arriving)
         let live = reference.values.filter { !$0.isDeleted }
         let allGone = live.filter { local[$0.key]?.isDeleted == true }
         // What another device deleted as well is settled. It still counts, so
@@ -358,7 +372,7 @@ public actor SyncEngine {
             if !more.isEmpty { report.effects.add(await host.apply(SyncPatch(records: more))) }
             state = await host.currentState()
             local = SyncMerge.localRecords(state: state, reference: reference, deviceID: journal.deviceID,
-                                           now: now() + correction, joining: joining)
+                                           now: now() + correction, joining: joining, arriving: arriving)
         }
         // After the question: a stopped sync must not move a place each time.
         if correction != 0 {
@@ -368,9 +382,12 @@ public actor SyncEngine {
                 _ = await host.apply(SyncPatch(records: places))
                 state = await host.currentState()
                 local = SyncMerge.localRecords(state: state, reference: reference, deviceID: journal.deviceID,
-                                               now: now() + correction, joining: joining)
+                                               now: now() + correction, joining: joining, arriving: arriving)
             }
         }
+        // Not before the question: a stopped sync must not forget them.
+        for key in arriving { ledger.synced[key] = nil }
+        ledger.skipped = skipped.subtracting(arriving)
         // Copies an older build uploaded never replace what stays here, and
         // what it queued is never sent.
         let keptHere = state.serversKeptOnThisDevice.map(\.uuidString)
@@ -398,7 +415,9 @@ public actor SyncEngine {
                     toUpload[key] = merged
                 }
             } else if let r {
-                if SyncMapper.canRead(r), !(l == nil && r.isDeleted), !keptHere.contains(where: key.contains),
+                if keptHere.contains(where: key.contains) {
+                    ledger.skipped = (ledger.skipped ?? []).union([key])
+                } else if SyncMapper.canRead(r), !(l == nil && r.isDeleted),
                    !SyncMapper.samePayload(r.kind, l?.payload, r.payload) {
                     toApply.append(r)
                 }

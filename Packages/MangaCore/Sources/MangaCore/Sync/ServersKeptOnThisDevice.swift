@@ -8,7 +8,18 @@ extension AppState {
     var serversKeptOnThisDevice: [UUID] {
         servers.filter { server in
             server.addresses.contains { $0.password != nil || server.kind == .opds && $0.holdsKey }
+                || server.kind == .opds && savedSeriesNameAKey(of: server.id)
         }.map(\.id)
+    }
+
+    /// The ids of what was saved keep the address it was saved from.
+    private func savedSeriesNameAKey(of server: UUID) -> Bool {
+        let prefix = server.uuidString + "|"
+        return profileData.values.contains { data in
+            data.progress.keys.contains { $0.hasPrefix(prefix) && OPDSSeriesID.namesAKey(String($0.dropFirst(prefix.count))) }
+                || data.favorites.contains { $0.series.ref.serverID == server && OPDSSeriesID.namesAKey($0.series.ref.seriesID) }
+                || data.bookmarks.contains { $0.series.ref.serverID == server && OPDSSeriesID.namesAKey($0.series.ref.seriesID) }
+        }
     }
 
     /// The state without those servers.
@@ -54,6 +65,18 @@ extension AppState {
     }
 }
 
+extension OPDSSeriesID {
+    static func namesAKey(_ seriesID: String) -> Bool {
+        switch OPDSSeriesID(seriesID) {
+        case .folder(let url)?: return url.namesKey
+        case .book(let book)?:
+            let fields = (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(book))) as? [String: Any]
+            return fields?.values.contains { ($0 as? String).flatMap { URL(string: $0) }?.namesKey == true } == true
+        case nil: return false
+        }
+    }
+}
+
 extension SyncMapper {
     /// Removing a server also takes its series out of lists, settings and
     /// sittings that stay. The records that put them in again, as they were in
@@ -95,15 +118,22 @@ extension URL {
     /// `/api/opds/<key>`, a query value named like one, or a long part that
     /// mixes letters and digits like a random one.
     var holdsKey: Bool {
-        if user != nil { return true }
-        if path.range(of: "/api/opds/(?!v[0-9.]+(/|$))[^/]", options: [.regularExpression, .caseInsensitive]) != nil { return true }
-        let query = URLComponents(url: self, resolvingAgainstBaseURL: false)?.queryItems ?? []
-        return query.contains { item in
-            let value = item.value ?? ""
-            return Self.looksRandom(value) || !value.isEmpty && item.name
-                .range(of: "key|token|auth(?!or)|pass|pwd|secret", options: [.regularExpression, .caseInsensitive]) != nil
-        } || pathComponents.contains(where: Self.looksRandom)
+        namesKey || pathComponents.contains(where: Self.looksRandom)
+            || queryItems.contains { Self.looksRandom($0.value ?? "") }
     }
+
+    /// As `holdsKey`, without the guess about random parts: the address of a
+    /// series often has a random id.
+    var namesKey: Bool {
+        user != nil
+            || path.range(of: "/api/opds/(?!v[0-9.]+(/|$))[^/]", options: [.regularExpression, .caseInsensitive]) != nil
+            || queryItems.contains { item in
+                item.value?.isEmpty == false && item.name
+                    .range(of: "key|token|auth(?!or)|pass|pwd|secret", options: [.regularExpression, .caseInsensitive]) != nil
+            }
+    }
+
+    private var queryItems: [URLQueryItem] { URLComponents(url: self, resolvingAgainstBaseURL: false)?.queryItems ?? [] }
 
     /// 16 characters or more, changing between letters and digits at least 3 times.
     private static func looksRandom(_ text: String) -> Bool {
