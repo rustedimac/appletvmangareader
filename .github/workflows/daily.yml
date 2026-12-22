@@ -7,9 +7,14 @@ name: Daily full run
 #     (tools/ci_route.py --daily), otherwise on GitHub.
 #   - iPhone: 4 pieces on GitHub.
 #   - iPads: the iPad layout classes (tools/ios_ipad_ui_tests.txt) on a
-#     13-inch iPad Pro, then an iPad mini, on GitHub.
+#     13-inch iPad Pro and on an iPad mini, a job each on GitHub (one job
+#     for both hit its 150 minutes on 2026-12-22: 107 for the first iPad).
 #   - Minimum OS: both smoke sets on iOS/tvOS 26.x simulators (the apps'
-#     minimum OS; everything else tests 27.2), where the tvOS pieces run.
+#     minimum OS; everything else tests 27.2), where the tvOS pieces run,
+#     after all the pieces.
+# At most 5 pieces run or wait at once (tvOS 2, iOS 3), GitHub's limit:
+# GitHub drops jobs that wait hours for a runner, as it did with both
+# minimum OS jobs on 2026-12-22.
 # Each platform builds once and every piece tests that build, so a piece
 # pays only for its simulator. tools/ci_pieces.py splits each suite by the
 # measured class times in tools/ui_test_seconds.json.
@@ -128,8 +133,9 @@ jobs:
           ipad = subprocess.check_output(["python3", "tools/ci_pieces.py", "ipad"], text=True).split()
           if sample:
               ipad = ipad[:1]
-          ios.append({"label": "iPads", "kinds": "iPad Pro 13,iPad mini", "only": " ".join(ipad),
-                      "classes": " ".join(a.split("/")[-1] for a in ipad)})
+          for kind in ("iPad Pro 13", "iPad mini"):
+              ios.append({"label": f"iPads, {kind}", "kinds": kind, "only": " ".join(ipad),
+                          "classes": " ".join(a.split("/")[-1] for a in ipad)})
           mac = side == "mac"
           print("tvos_runs_on=" + json.dumps(["self-hosted", "macOS", "mangareader-mac"] if mac else "xcode-27"))
           print("tvos_mac=" + ("true" if mac else "false"))
@@ -216,6 +222,7 @@ jobs:
     if: needs.plan.outputs.go == 'true'
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.tvos) }}
     runs-on: ${{ fromJSON(needs.plan.outputs.tvos_runs_on) }}
@@ -276,6 +283,7 @@ jobs:
     if: needs.plan.outputs.go == 'true'
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.ios) }}
     runs-on: xcode-27
@@ -328,8 +336,9 @@ jobs:
   # runner after that = red, with what to install.
   compat:
     name: Minimum OS (26) smoke tests, ${{ matrix.platform == 'tvos' && 'Apple TV' || 'iPhone' }}
-    needs: [plan, build]
-    if: needs.plan.outputs.go == 'true'
+    # After the pieces, red or green, so it doesn't wait in line with them.
+    needs: [plan, build, tvos, ios]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:
