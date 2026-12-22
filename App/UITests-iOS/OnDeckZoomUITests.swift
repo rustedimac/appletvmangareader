@@ -213,7 +213,13 @@ final class OnDeckZoomUITests: XCTestCase {
                     withVelocity: .slow, thenHoldForDuration: 0.5)
         XCTAssertTrue(element("reader.card").waitForNonExistence(timeout: 15), "The card didn't go back")
         XCTAssertTrue(reader.exists, "A short swipe closed the reader")
-        XCTAssertTrue(element("reader.chrome.close").isHittable, "The bars didn't come back with the reader")
+        // The reader shows as the card goes; its bars take a tap a moment
+        // later. Close then has to work, not only be there.
+        let close = element("reader.chrome.close")
+        let back = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: close)
+        XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 5 * ciSlow), .completed, "The bars didn't come back with the reader")
+        close.tap()
+        checkClosedIntoTheBar()
     }
 
     /// A pinch on the page zooms the page, never closes the reader.
