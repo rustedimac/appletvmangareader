@@ -19,6 +19,7 @@ extension AppState {
             data.progress.keys.contains { $0.hasPrefix(prefix) && OPDSSeriesID.namesAKey(String($0.dropFirst(prefix.count))) }
                 || data.favorites.contains { $0.series.ref.serverID == server && OPDSSeriesID.namesAKey($0.series.ref.seriesID) }
                 || data.bookmarks.contains { $0.series.ref.serverID == server && OPDSSeriesID.namesAKey($0.series.ref.seriesID) }
+                || data.readingLists?.lists.contains { $0.items.contains { $0.ref.serverID == server && OPDSSeriesID.namesAKey($0.ref.seriesID) } } == true
         }
     }
 
@@ -29,12 +30,91 @@ extension AppState {
         return state
     }
 
+    /// `withoutServersKeptHere`, with what `synced` already holds of lists,
+    /// settings and sittings. Those sync whole: without it, a server that synced
+    /// before would vanish from the lists of other devices. Only entries that
+    /// are still here, as they were synced, and none that names a key.
+    func toSync(alreadyIn synced: [String: SyncRecord]) -> AppState {
+        let kept = serversKeptOnThisDevice
+        let whole: Set<SyncKind> = [.readingList, .browse, .bookSettings, .readingSessions]
+        let before = kept.isEmpty ? [] : synced.values.filter { whole.contains($0.kind) && !$0.isDeleted }
+        var out = withoutServersKeptHere
+        guard !before.isEmpty else { return out }
+        var old = AppState()
+        SyncMapper.apply(SyncPatch(records: before), to: &old)
+        let keys = servers.filter { kept.contains($0.id) }.flatMap(\.addresses).flatMap(\.keyParts)
+        func stays(_ key: String, _ series: SeriesSummary? = nil) -> Bool {
+            guard let split = key.firstIndex(where: { $0 == "|" || $0 == "/" }) else { return true }
+            return !OPDSSeriesID.texts(String(key[key.index(after: split)...])).contains { $0.namesAKey(of: keys) }
+                && series?.coverURL?.absoluteString.namesAKey(of: keys) != true
+        }
+        for (profile, was) in old.profileData {
+            guard let mine = profileData[profile] else { old.profileData[profile] = nil; continue }
+            var was = was
+            if var lists = was.readingLists {
+                let series = lists.series
+                for i in lists.lists.indices {
+                    let list = mine.readingLists?.list(lists.lists[i].id)
+                    lists.lists[i].items.removeAll { list?.contains($0.ref) != true || !stays($0.ref.storageKey, series[$0.ref.storageKey]) }
+                }
+                was.readingLists = lists
+            }
+            func here<V>(_ old: inout [String: V], _ now: [String: V]?) { old = old.filter { now?[$0.key] != nil && stays($0.key) } }
+            if var browse = was.browse {
+                here(&browse.libraries, mine.browse?.libraries)
+                here(&browse.dismissedContinueReading, mine.browse?.dismissedContinueReading)
+                here(&browse.seriesBookmarksSection, mine.browse?.seriesBookmarksSection)
+                here(&browse.seriesGroupsByVolume, mine.browse?.seriesGroupsByVolume)
+                here(&browse.seriesChapterLayout, mine.browse?.seriesChapterLayout)
+                let caughtUp = Set(mine.browse?.caughtUp.map(\.series.ref) ?? [])
+                browse.caughtUp.removeAll { !caughtUp.contains($0.series.ref) || !stays($0.series.ref.storageKey, $0.series) }
+                was.browse = browse
+            }
+            if var book = was.bookSettings {
+                here(&book.seriesLanguages, mine.bookSettings?.seriesLanguages)
+                here(&book.seriesDirections, mine.bookSettings?.seriesDirections)
+                here(&book.seriesWritings, mine.bookSettings?.seriesWritings)
+                here(&book.seriesWordsPerMinute, mine.bookSettings?.seriesWordsPerMinute)
+                was.bookSettings = book
+            }
+            old.profileData[profile] = was
+        }
+        out.putBack(keptServers: kept, from: old, anyServer: true)
+        for (profile, var data) in out.profileData {
+            guard let mine = profileData[profile] else { continue }
+            // Put back at the end: the same order as here again.
+            if var lists = data.readingLists {
+                for i in lists.lists.indices {
+                    let refs = mine.readingLists?.list(lists.lists[i].id)?.items.map(\.ref) ?? []
+                    let place = Dictionary(refs.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+                    lists.lists[i].items.sort { (place[$0.ref] ?? .max) < (place[$1.ref] ?? .max) }
+                }
+                data.readingLists = lists
+            }
+            if var log = data.activity, let was = old.profileData[profile]?.activity, let now = mine.activity {
+                for (day, devices) in log.sessions {
+                    for (device, list) in devices {
+                        let named = was.sessions[day]?[device] ?? []
+                        for i in list.indices where log.seriesKey(of: list[i]) == nil {
+                            guard let key = now.sessions[day]?[device].flatMap({ now.seriesKey(of: $0[i]) }), stays(key),
+                                  named.contains(where: { $0.start == list[i].start && was.seriesKey(of: $0) == key }) else { continue }
+                            log.sessions[day]![device]![i].series = log.index(forSeries: key)
+                        }
+                    }
+                }
+                data.activity = log
+            }
+            out.profileData[profile] = data
+        }
+        return out
+    }
+
     /// Lists, Home preferences and book settings sync whole, so another device's version
     /// arrives without what this one kept back. Puts it in again.
-    mutating func putBack(keptServers: [UUID], from old: AppState) {
+    mutating func putBack(keptServers: [UUID], from old: AppState, anyServer: Bool = false) {
         for (profile, was) in old.profileData {
             guard var data = profileData[profile] else { continue }
-            for id in keptServers where server(id) != nil {
+            for id in keptServers where anyServer || server(id) != nil {
                 let prefix = id.uuidString + "|"
                 if let book = was.bookSettings, data.bookSettings != nil {
                     let prefix = id.uuidString + "/"
@@ -67,13 +147,28 @@ extension AppState {
 
 extension OPDSSeriesID {
     static func namesAKey(_ seriesID: String) -> Bool {
+        texts(seriesID).contains { URL(string: $0)?.namesKey == true }
+    }
+
+    /// The addresses in a series id, or the id itself.
+    static func texts(_ seriesID: String) -> [String] {
         switch OPDSSeriesID(seriesID) {
-        case .folder(let url)?: return url.namesKey
+        case .folder(let url)?: return [url.absoluteString]
         case .book(let book)?:
             let fields = (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(book))) as? [String: Any]
-            return fields?.values.contains { ($0 as? String).flatMap { URL(string: $0) }?.namesKey == true } == true
-        case nil: return false
+            return fields?.values.compactMap { $0 as? String }.filter { $0.contains("://") } ?? []
+        case nil: return [seriesID]
         }
+    }
+}
+
+private extension String {
+    /// Whether this address or id holds one of `keys`, or looks like it holds
+    /// another. A UUID in a series' address is only its id.
+    func namesAKey(of keys: [String]) -> Bool {
+        if keys.contains(where: contains) { return true }
+        guard let url = URL(string: self) else { return false }
+        return url.namesKey || url.randomParts.contains { UUID(uuidString: String($0.prefix { $0 != "." })) == nil }
     }
 }
 
@@ -118,9 +213,24 @@ extension URL {
     /// `/api/opds/<key>`, a query value named like one, or a long part that
     /// mixes letters and digits like a random one.
     var holdsKey: Bool {
-        namesKey || pathComponents.contains(where: Self.looksRandom)
-            || queryItems.contains { Self.looksRandom($0.value ?? "") }
+        namesKey || !randomParts.isEmpty
     }
+
+    var randomParts: [String] { (pathComponents + queryItems.compactMap(\.value)).filter(Self.looksRandom) }
+
+    /// The parts of a server's address that are its key.
+    var keyParts: [String] {
+        guard holdsKey else { return [] }
+        let afterOPDS = path.range(of: "/api/opds/", options: .caseInsensitive).map { String(path[$0.upperBound...].prefix { $0 != "/" }) }
+        return randomParts + queryItems.filter { Self.isKeyName($0.name) }.compactMap(\.value).filter { !$0.isEmpty }
+            + [afterOPDS].compactMap { $0 }.filter { !$0.isEmpty && !Self.isVersion($0) }
+    }
+
+    private static func isKeyName(_ name: String) -> Bool {
+        name.range(of: "key|token|auth(?!or)|pass|pwd|secret", options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    private static func isVersion(_ part: String) -> Bool { part.range(of: "^v[0-9.]+$", options: .regularExpression) != nil }
 
     /// As `holdsKey`, without the guess about random parts: the address of a
     /// series often has a random id.
@@ -128,8 +238,7 @@ extension URL {
         user != nil
             || path.range(of: "/api/opds/(?!v[0-9.]+(/|$))[^/]", options: [.regularExpression, .caseInsensitive]) != nil
             || queryItems.contains { item in
-                item.value?.isEmpty == false && item.name
-                    .range(of: "key|token|auth(?!or)|pass|pwd|secret", options: [.regularExpression, .caseInsensitive]) != nil
+                item.value?.isEmpty == false && Self.isKeyName(item.name)
             }
     }
 

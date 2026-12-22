@@ -155,7 +155,7 @@ public enum SyncMerge {
     public static func localRecords(state: AppState, reference: [String: SyncRecord], deviceID: String,
                                     now: Date, joining: Bool, arriving: Set<String> = [], keptHere: Bool = false) -> [String: SyncRecord] {
         var out: [String: SyncRecord] = [:]
-        let payloads = SyncMapper.payloads(from: state, keptHere: keptHere)
+        let payloads = SyncMapper.payloads(from: state, keptHere: keptHere, synced: reference)
         for (key, item) in payloads {
             let ref = reference[key]
             var payload = item.payload

@@ -541,6 +541,78 @@ final class SyncSafetyTests: XCTestCase {
         XCTAssertEqual(again.uploaded + again.downloaded, 0)
     }
 
+    /// The cloud's lists keep what they have of a server that stays here now.
+    /// Nothing new of it goes there.
+    func testAServerKeptHereLaterStaysInTheListsOfOtherDevices() async throws {
+        let a = try await device(favorites: 0)
+        let p = a.profile, plain = a.state.servers[0]
+        let day = "2026-12-20"
+        a.change { state in
+            let list = state.createReadingList(named: "Weekend", profile: p, now: a.now)!.id
+            for i in 0..<5 { state.setSeries(SyncFixtures.series(plain.id, "\(i)"), inReadingList: list, true, profile: p, now: a.now) }
+            state.updateBrowse(profile: p) { $0.seriesGroupsByVolume["\(plain.id.uuidString)|1"] = false }
+            state.profileData[p.uuidString]?.bookSettings = BookSettings().withDirection(.rightToLeft, for: SeriesRef(serverID: plain.id, seriesID: "1"))
+            var log = state.profileData[p.uuidString]?.activity ?? ReadingActivity()
+            log.sessions[day] = ["D": [ReadingSession(series: log.index(forSeries: "\(plain.id.uuidString)|1"), start: 60, end: 70, seconds: 60, pages: 3, chapters: 0, metres: 0)]]
+            state.profileData[p.uuidString]?.activity = log
+        }
+        try await a.sync()
+        let b = SyncTestDevice(cloud: cloud, deviceID: "B")
+        try await b.sync()
+        let before = cloud.all.filter { $0.kind != .server }
+        a.advance()
+        var server = plain
+        server.baseURL = URL(string: "http://reader:pass@kavita.example:5000")!
+        a.change { $0.updateServer(server) }
+        for device in [a, b, a] { try await device.sync() }
+        XCTAssertEqual(cloud.all.filter { $0.kind != .server }, before, "nothing changed for the others")
+
+        // Added, removed and changed here: only the removal goes out.
+        a.advance()
+        a.change { state in
+            let list = state.readingLists(profile: p)[0].id
+            state.setSeries(SyncFixtures.series(plain.id, "only here"), inReadingList: list, true, profile: p, now: a.now)
+            state.setSeries(SyncFixtures.series(plain.id, "4"), inReadingList: list, false, profile: p, now: a.now)
+            state.updateBrowse(profile: p) { $0.seriesGroupsByVolume["\(plain.id.uuidString)|2"] = false }
+        }
+        for device in [a, b, a] { try await device.sync() }
+        XCTAssertEqual(b.state.readingLists(profile: p)[0].items.map(\.ref.seriesID).sorted(), ["0", "1", "2", "3"])
+        XCTAssertEqual(b.state.browse(profile: p).seriesGroupsByVolume.count, 1)
+        XCTAssertEqual(b.state.profileData[p.uuidString]?.activity?.sessions(on: day).compactMap { b.state.profileData[p.uuidString]?.activity?.seriesKey(of: $0) },
+                       ["\(plain.id.uuidString)|1"])
+        XCTAssertEqual(Set(a.state.readingLists(profile: p)[0].items.map(\.ref.seriesID)), ["0", "1", "2", "3", "only here"])
+        XCTAssertFalse(String(decoding: MangaBackup.export(state: a.state), as: UTF8.self).contains(plain.id.uuidString), "a backup has none of it")
+        let again = try await a.sync()
+        XCTAssertEqual(again.uploaded + again.downloaded, 0)
+    }
+
+    /// Builds from before put entries that name a key in the cloud.
+    func testAnEntryThatNamesAKeyIsNotSentAgain() throws {
+        var state = SyncFixtures.populated()
+        let p = state.activeProfile!.id
+        let address = URL(string: "http://shelf.example/f/a1b2c3d4e5f6a7b8/feed")!
+        let shelf = ServerConfig(kind: .opds, name: "Shelf", baseURL: address)
+        let fine = ["f:http://shelf.example/series/1", "f:http://shelf.example/series/3f2b9c1e-7a4d-4e6b-9c0d-1a2b3c4d5e6f"]
+        let json = #"{"title":"One","file":"http://shelf.example/api/opds/some-key/file/1.cbz","authors":[]}"#
+        let named = ["f:\(address.absoluteString)/1", "f:http://shelf.example/api/opds/some-key/1", "f:http://shelf.example/opds?apiKey=some-key",
+                     OPDSSeriesID.book(try JSONDecoder().decode(OPDSBook.self, from: Data(json.utf8))).rawValue]
+        var covered = SyncFixtures.series(shelf.id, "f:http://shelf.example/series/2")
+        covered.coverURL = URL(string: "http://shelf.example/cover?token=some-key")
+        state.addServer(shelf)
+        let list = state.createReadingList(named: "Weekend", profile: p, now: .now)!.id
+        for id in fine + named { state.setSeries(SyncFixtures.series(shelf.id, id), inReadingList: list, true, profile: p, now: .now) }
+        state.setSeries(covered, inReadingList: list, true, profile: p, now: .now)
+        state.updateBrowse(profile: p) { for id in fine + named { $0.seriesGroupsByVolume["\(shelf.id.uuidString)|\(id)"] = false } }
+        let synced = SyncMapper.payloads(from: state, keptHere: true).reduce(into: [:]) {
+            $0[$1.key] = SyncRecord(key: $1.key, kind: $1.value.kind, payload: $1.value.payload, modifiedAt: .distantPast, deviceID: "old")
+        }
+        let sent = SyncMerge.localRecords(state: state, reference: synced, deviceID: "A", now: .now, joining: false)
+        let listed = try XCTUnwrap(sent["readingList/\(p.uuidString)/\(list.uuidString)"]?.payload.flatMap { SyncMapper.decode(SyncedReadingList.self, $0) })
+        XCTAssertEqual(Set(listed.items.map(\.series.ref.seriesID)), Set(fine))
+        let browse = try XCTUnwrap(sent["browse/\(p.uuidString)"]?.payload.flatMap { SyncMapper.decode(BrowsePreferences.self, $0) })
+        XCTAssertEqual(Set(browse.seriesGroupsByVolume.keys), Set(fine.map { "\(shelf.id.uuidString)|\($0)" }))
+    }
+
     /// Series saved under the old address still hold what was in it.
     func testAServerStaysHereWhileItsSeriesNameTheOldAddress() throws {
         var state = SyncFixtures.populated()
