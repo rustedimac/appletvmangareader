@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: FolderUITests/testStumpFormShowsItsAPIKeyField
+Commit: cdc3f4ed1b5f19e384e55f407ecfe0561502d1b5
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51025922270
+Tests passed: yes
