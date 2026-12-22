@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: LookupUITests/testSettingsShowTheDictionaryAndItsSources
+Commit: 30992295f683ed55f3ac53286bc6588e25b54404
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50949246795
+Tests passed: no (exit 65)
