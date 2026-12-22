@@ -917,7 +917,9 @@ final class BookReaderSession {
                         from = moved
                         continue
                     }
-                    for index in screen { _ = await ensureLayout(index) }
+                    for index in screen {
+                        guard await loadForReader(index) else { return }
+                    }
                     moved = BookCursor(section: screen[0], page: 0)
                 }
                 cursor = moved
@@ -928,12 +930,7 @@ final class BookReaderSession {
             case .needsSection(let index, _):
                 // Usually already prefetched; otherwise wait for it, then
                 // try the same move again.
-                let chapterID = chapter.id
-                guard await ensureLayout(index) else {
-                    // Not when the reader closed or opened another chapter meanwhile.
-                    if chapter.id == chapterID, !refreshedOnClose { showPartNotLoaded() }
-                    return
-                }
+                guard await loadForReader(index) else { return }
             case .atEnd:
                 edge = .end
                 scheduleSave()
@@ -943,6 +940,17 @@ final class BookReaderSession {
                 return
             }
         }
+    }
+
+    /// Loads a section the reader is waiting for and says so when it
+    /// doesn't load, unless the reader closed or moved on meanwhile.
+    @discardableResult
+    private func loadForReader(_ index: Int) async -> Bool {
+        let chapterID = chapter.id
+        let place = cursor
+        if await ensureLayout(index) { return true }
+        if chapter.id == chapterID, cursor == place, !refreshedOnClose { showPartNotLoaded() }
+        return false
     }
 
     /// Opens a table-of-contents entry.
