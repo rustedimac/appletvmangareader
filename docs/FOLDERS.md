@@ -286,6 +286,5 @@ its bookmark.
 
 ## Not yet
 
-- Opening a file from another app's share sheet straight into the app.
 - Finding servers and shares on the network instead of typing the
   address.

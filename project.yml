@@ -259,6 +259,48 @@ targets:
         # "On This iPhone" Folder server (docs/FOLDERS.md).
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
+        # Open in ato。Reader from another app's share sheet or Files: EPUB,
+        # PDF and comic archives are copied into Books
+        # (docs/BOOKS-AND-PDF.md "Books"). Alternate, so the app never
+        # takes over as the default app for these files.
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: EPUB Book
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [org.idpf.epub-container]
+          - CFBundleTypeName: PDF Document
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.adobe.pdf]
+          - CFBundleTypeName: Comic Book Archive
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - com.rustedimac.MangaReader.cbz
+              - com.rustedimac.MangaReader.cbr
+              - com.rustedimac.MangaReader.cb7
+        # The system has no types for comic archives: these name them by
+        # extension and MIME type. Imported, not exported: the app doesn't
+        # own these formats.
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.rustedimac.MangaReader.cbz
+            UTTypeDescription: Comic Book Archive (ZIP)
+            UTTypeConformsTo: [public.data, public.archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [cbz]
+              public.mime-type: [application/vnd.comicbook+zip, application/x-cbz]
+          - UTTypeIdentifier: com.rustedimac.MangaReader.cbr
+            UTTypeDescription: Comic Book Archive (RAR)
+            UTTypeConformsTo: [public.data, public.archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [cbr]
+              public.mime-type: [application/vnd.comicbook-rar, application/x-cbr]
+          - UTTypeIdentifier: com.rustedimac.MangaReader.cb7
+            UTTypeDescription: Comic Book Archive (7z)
+            UTTypeConformsTo: [public.data, public.archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [cb7]
+              public.mime-type: [application/x-cb7]
     settings:
       base:
         PRODUCT_NAME: MangaReader
