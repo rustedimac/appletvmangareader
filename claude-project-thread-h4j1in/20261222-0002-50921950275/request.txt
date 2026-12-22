@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: LookupUITests/testSettingsShowTheDictionaryAndItsSources
+Commit: b669d76f7f17fa3aca3d264216168f4a9433bcd1
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50921950275
+Tests passed: yes
