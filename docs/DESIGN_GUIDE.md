@@ -1439,9 +1439,12 @@ then the drawer, and focus goes back to Sort & View.
   it with `.defaultFocus(_:_:priority: .userInitiated)` on the region
   focus enters (the series page's bookmarks and chapters, its header), and
   use `.onMoveCommand` only where tvOS finds nothing in that direction.
-- tvOS clicks only when its own focus engine moves focus. Never take single
-  presses or a held repeat from it to set a `@FocusState` in code: the move
-  is silent (the chapter rows, John, 2026-12-22).
+- tvOS clicks only when its own focus engine moves focus; setting a
+  `@FocusState` in code is silent. Leave single presses to the engine (the
+  chapter rows, John, 2026-12-22). A held arrow that code takes over
+  (`RemoteHoldCatcher`, since the engine's own repeat turns into a fast
+  scroll to the end of the list) plays our click (`FocusClick.wav`) with
+  each move.
 - A column of short rows (the series page's header) gives each row its own
   focus section as wide as the column (`headerRow()`), or Up from an item
   further right than the row above skips it.

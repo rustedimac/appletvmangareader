@@ -545,7 +545,7 @@ the root, which shows the reader over whatever screen is open.
 | Hold Select on a chapter | The same items |
 | **More** (top of the page) | Mark Series as Read / Unread |
 | Up / Down | One chapter, over a volume's heading too |
-| Hold Down (or Up) | Moves faster the longer you hold (tvOS's own repeat, so every row clicks). After about 30 chapters it stops for a second and shows "Up or down: 10 chapters" |
+| Hold Down (or Up) | Moves faster the longer you hold, each row with a click. After about 30 chapters it stops for a second and shows "Up or down: 10 chapters" |
 | Up / Down while that shows | Jump 10 chapters at a time. Rest the remote for 5 seconds after the list stops moving and it goes back to one row |
 | Up / Down in the header | One row at a time, from any tag or button: title, authors, server, tags (the first one), description, Continue (More from the Chapters line). Down from the tab bar is Continue |
 | Menu (Back) | Scrolls the page all the way up, the tab bar with it, and puts focus on Continue; on Continue, back a page |

@@ -119,7 +119,6 @@ struct RemoteHoldCatcher: UIViewRepresentable {
             // The engine's recognizers keep repeating a press cancelled for
             // the views; switched off and on, they drop it.
             for other in others.allObjects where other.isEnabled && !(other.delegate is Coordinator) {
-                NSLog("HOLDSTOP %@ state %d", String(describing: type(of: other)), other.state.rawValue)
                 other.isEnabled = false
                 other.isEnabled = true
             }

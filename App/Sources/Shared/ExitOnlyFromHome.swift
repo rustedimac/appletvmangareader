@@ -116,37 +116,38 @@ struct ExitOnlyFromHome: UIViewRepresentable {
 
         /// Focus into the page first, so going back lands where Back from
         /// inside it does (the poster it was opened from), not on the tab bar.
+        /// tvOS ignores a request to leave the tab bar, so the bar takes no
+        /// focus until the page is gone.
         private func goBack(in stack: UINavigationController, window: UIWindow) {
-            guard let page = stack.topViewController, let system = UIFocusSystem.focusSystem(for: window) else { return }
-            if let item = Self.firstFocusItem(in: page.view) {
+            guard let page = stack.topViewController else { return }
+            let bar = Self.tabBar(in: window)
+            bar?.isUserInteractionEnabled = false
+            if let item = Self.firstFocusItem(in: page.view), let system = UIFocusSystem.focusSystem(for: window) {
                 system.requestFocusUpdate(to: item)
                 system.updateFocusIfNeeded()
             }
             NSLog("GATE asked, in tab bar: %d", focusIsInTabBar ? 1 : 0)
-            pop(page, from: stack, tries: 12)
+            pop(page, from: stack, tries: 12) { bar?.isUserInteractionEnabled = true }
         }
 
         /// Pops `page` once focus has left the tab bar, or after `tries`
         /// waits (0.4 s) anyway.
-        private func pop(_ page: UIViewController, from stack: UINavigationController, tries: Int) {
-            guard stack.topViewController === page else { return }
+        private func pop(_ page: UIViewController, from stack: UINavigationController, tries: Int, then done: @escaping () -> Void) {
             guard tries == 0 || !focusIsInTabBar else {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self] in
-                    self?.pop(page, from: stack, tries: tries - 1)
+                    guard let self else { return done() }
+                    self.pop(page, from: stack, tries: tries - 1, then: done)
                 }
                 return
             }
-            NSLog("GATE pop, tries left %d, in tab bar: %d", tries, focusIsInTabBar ? 1 : 0)
-            stack.popViewController(animated: !UIAccessibility.isReduceMotionEnabled)
+            NSLog("GATE pop, tries left %d, in tab bar: %d, focused %@", tries, focusIsInTabBar ? 1 : 0,
+                  String(describing: window.flatMap { UIFocusSystem.focusSystem(for: $0)?.focusedItem }))
+            if stack.topViewController === page {
+                stack.popViewController(animated: !UIAccessibility.isReduceMotionEnabled)
+            }
+            done()
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-                guard let self, let window = self.window, let system = UIFocusSystem.focusSystem(for: window) else { return }
-                NSLog("GATE 1 s after pop, in tab bar: %d, focused %@", self.focusIsInTabBar ? 1 : 0, String(describing: system.focusedItem))
-                guard self.focusIsInTabBar, let top = stack.topViewController, let item = Self.firstFocusItem(in: top.view) else { return }
-                system.requestFocusUpdate(to: item)
-                system.updateFocusIfNeeded()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    NSLog("GATE asked again, in tab bar: %d, focused %@", self.focusIsInTabBar ? 1 : 0, String(describing: system.focusedItem))
-                }
+                NSLog("GATE 1 s after pop, in tab bar: %d", (self?.focusIsInTabBar ?? false) ? 1 : 0)
             }
         }
 

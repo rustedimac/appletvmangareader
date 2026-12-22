@@ -48,7 +48,7 @@ final class ChapterHoldState {
 
     func log(_ event: String) {
         guard UITestingSeed.isUITesting else { return }
-        trace = Array((trace + [event + String(format: "@%.2f", CACurrentMediaTime().truncatingRemainder(dividingBy: 100))]).suffix(400))
+        trace = Array((trace + [event]).suffix(60))
     }
 
     func startJumping() {
@@ -108,7 +108,6 @@ struct ChapterHoldCatchers: View {
         RemoteHoldCatcher(arrows: [.up, .down],
                           isEnabled: { focus.wrappedValue != nil || state.target != nil },
                           onPress: { arrow in
-                              state.log("press")
                               state.rows = 0
                               state.hop = 3
                               // After the engine's own row.
@@ -155,12 +154,10 @@ struct ChapterHoldCatchers: View {
     /// One step of a hold. Returns the seconds to the next, or nil to stop
     /// (the end of the list).
     private func step(down: Bool) -> Double? {
-        state.log("step")
         // Wait for focus to catch up: it walks to a far row a few rows at a
         // time, and racing ahead would leave it trailing long after the
         // arrow comes up.
         if let to = index(state.target), let from = index(state.focused), abs(to - from) > 3 { return 0.1 }
-        state.click()
         if state.isJumping { return move(by: ChapterHold.jumpSize, down: down) ? ChapterHold.jumpInterval : nil }
         guard move(by: 1, down: down) else { return nil }
         state.rows += 1
@@ -181,6 +178,8 @@ struct ChapterHoldCatchers: View {
         let isEnd = to == 0 || to == chapters.count - 1
         if isEnd { state.stopJumping() } else if state.isJumping { state.startJumping() }
         guard to != from else { return false }
+        // A press's first row had the engine's own click.
+        if delay == 0 { state.click() }
         state.target = chapters[to].id
         state.title = chapters[to].title
         if state.walk == nil { walk(after: delay) }
@@ -191,23 +190,24 @@ struct ChapterHoldCatchers: View {
     /// the rows near the focused one, and a write to a row it hasn't made
     /// yet is dropped (a volume's header puts one more line between two
     /// rows). So a hop that doesn't land is tried again shorter, down to the
-    /// next row, and stays that short until the next press. (A programmatic
-    /// scroll doesn't help: the focus engine scrolls back to the focused row.)
+    /// next row, and the hops after it stay at two until the next press. (A
+    /// programmatic scroll doesn't help: the focus engine scrolls back to the
+    /// focused row.)
     private func walk(after delay: Double) {
         state.walk = Task {
             if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
             var misses = 0
             while !Task.isCancelled, misses < 6, let to = index(state.target), let from = index(state.focused), from != to {
-                let hop = min(state.hop, abs(to - from))
+                let hop = min(max(1, state.hop - misses), abs(to - from))
                 focus.wrappedValue = chapters[to > from ? from + hop : from - hop].id
                 for _ in 0..<16 where index(state.focused) == from && !Task.isCancelled {
                     try? await Task.sleep(for: .milliseconds(20))
                 }
                 if index(state.focused) == from {
                     misses += 1
-                    if hop > 1 { state.hop = hop - 1 }
                     state.log("miss\(from)")
                 } else {
+                    if misses > 0 { state.hop = 2 }
                     misses = 0
                 }
             }
