@@ -360,7 +360,8 @@ draws `demo://` pages, so it runs the real image path.
 1-based, page 0-based) return HTTP 503 or hang for their first N requests
 (`DemoPageFaults`), and the demo uses a short retry policy (2 attempts,
 `-readerAttemptTimeout`, default 1.5 s). `2.list=fail2` fails chapter 2's
-page list.
+page list, and with `-readerBook` `book.2=fail1` the text of the book's third
+section for Read Aloud and Word by Word.
 
 ## Live servers in the simulator
 

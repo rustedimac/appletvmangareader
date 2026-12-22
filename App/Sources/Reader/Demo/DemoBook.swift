@@ -32,8 +32,8 @@ import MangaCore
 /// one 600 × 800 page, the first a right-hand cover that stands alone,
 /// so in landscape sections 2 and 3 show side by side as a spread.
 ///
-/// `-readerBookSectionFails 2` makes the third section's text fail to load
-/// for Read Aloud and Word by Word (its page still shows).
+/// `-readerPageFaults book.2=fail1` makes the third section's text fail to
+/// load once for Read Aloud and Word by Word (its page still shows).
 struct DemoBookServer: MangaServer, BookProviding {
     let config = ServerConfig(id: UUID(uuidString: "00000000-0000-0000-0000-00000000B00C")!,
                               kind: .kavita, name: "Demo Books", baseURL: URL(string: "demo://books")!)
@@ -236,9 +236,7 @@ struct DemoBookServer: MangaServer, BookProviding {
     func bookSection(_ index: Int, of chapter: Chapter) async throws -> BookSection {
         if chapter.id == "alice-2" { return PlainTextBookParser.parse(Self.partTwo, section: 0) }
         guard Self.sections.indices.contains(index) else { throw MangaError.notFound }
-        if UserDefaults.standard.string(forKey: "readerBookSectionFails") == "\(index)" {
-            throw MangaError.http(status: 503, body: "demo fault")
-        }
+        try await DemoPageFaults.shared.apply(key: "book.\(index)")
         if Self.japanese { return HTMLBookParser().parse(Self.japaneseSection, section: index) }
         var section = HTMLBookParser().parse(Self.html(index), section: index)
         if index == 2, Self.hasNarration {

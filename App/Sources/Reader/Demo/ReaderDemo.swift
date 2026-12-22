@@ -509,7 +509,8 @@ enum DemoJapanesePage {
 /// applied to that page's first `count` requests. `1.2=fail3` fails
 /// chapter 1's third page three times, then serves it. A page listed with
 /// `fail999` never loads. `2.list=fail2` does the same to chapter 2's page
-/// list.
+/// list, and `book.2=fail1` to the demo book's third section
+/// (`DemoBookServer.bookSection`).
 final class DemoPageFaults: @unchecked Sendable {
     enum Mode { case fail, hang }
 
@@ -539,7 +540,7 @@ final class DemoPageFaults: @unchecked Sendable {
     }
 
     /// The same for a request that isn't a page's image: `2.list` is
-    /// chapter 2's page list.
+    /// chapter 2's page list, `book.2` the demo book's third section.
     func apply(key: String) async throws {
         lock.lock()
         let n = requests[key, default: 0]
