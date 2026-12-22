@@ -31,8 +31,23 @@ final class LookupDictionaryBuilderTests: XCTestCase {
         let log = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         XCTAssertEqual(process.terminationStatus, 0, log)
 
-        // The manifest passes the app's rules and the gzip installs.
-        let manifest = try LookupDictionaryFiles.decodeManifest(Data(contentsOf: out.appendingPathComponent("learner-dict.json")))
+        // index.py lists every pack just built, each with its credit; the app finds its manifests there.
+        let indexer = Process()
+        indexer.executableURL = process.executableURL
+        indexer.arguments = ["python3", tool.appendingPathComponent("index.py").path, out.path]
+        try indexer.run()
+        indexer.waitUntilExit()
+        XCTAssertEqual(indexer.terminationStatus, 0)
+        let index = try JSONDecoder().decode(LookupPackIndex.self, from: Data(contentsOf: out.appendingPathComponent("learner-index.json")))
+        XCTAssertEqual(index.schema, LookupPackIndex.version, "bump INDEX_SCHEMA in index.py together with LookupPackIndex.version")
+        let databases = try FileManager.default.contentsOfDirectory(atPath: out.path).filter { $0.hasSuffix(".sqlite.gz") }
+        XCTAssertEqual(Set(index.packs.map(\.id)), Set(databases))
+        func pack(_ kind: LookupDictionaryFiles.Kind) throws -> LookupDictionaryManifest {
+            try index.manifest(for: LookupDictionaryFiles(directory: out, kind: kind))
+        }
+
+        // The gzip installs.
+        let manifest = try pack(.dictionary)
         XCTAssertEqual(manifest.schema, LookupDictionarySchema.version, "bump SCHEMA in build.py together with LookupDictionarySchema.version")
         XCTAssertEqual(manifest.version, "20261129")
         XCTAssertEqual(manifest.file, "learner-dict.sqlite.gz")
@@ -65,8 +80,7 @@ final class LookupDictionaryBuilderTests: XCTestCase {
         XCTAssertEqual(ashita.entry.readings.map(\.text).prefix(2), ["あした", "あす"])
 
         // German meanings: their own file, which installs and fills the card.
-        let germanManifest = try LookupDictionaryFiles.decodeManifest(
-            Data(contentsOf: out.appendingPathComponent(LookupGlossRelease.manifestName("ger"))), schema: LookupGlossSchema.version)
+        let germanManifest = try pack(.glosses("ger"))
         XCTAssertEqual(germanManifest.file, "learner-gloss-ger.sqlite.gz")
         XCTAssertEqual(germanManifest.entries, 2)
         let germanFiles = LookupDictionaryFiles(directory: out.appendingPathComponent("installed"), kind: .glosses("ger"))
@@ -79,8 +93,7 @@ final class LookupDictionaryBuilderTests: XCTestCase {
         XCTAssertTrue(germanCard.senses[0].partsOfSpeech.contains("ichidan verb"))
         // Korean meanings from KRDict (testdata/krdict.json): its Korean words name these entries as their
         // Japanese equivalents; one sense per Korean word, KRDict's Korean explanations under it.
-        let koreanManifest = try LookupDictionaryFiles.decodeManifest(
-            Data(contentsOf: out.appendingPathComponent(LookupGlossRelease.manifestName("kor"))), schema: LookupGlossSchema.version)
+        let koreanManifest = try pack(.glosses("kor"))
         XCTAssertEqual(koreanManifest.file, "learner-gloss-kor.sqlite.gz")
         XCTAssertEqual(koreanManifest.entries, 4)
         let koreanFiles = LookupDictionaryFiles(directory: out.appendingPathComponent("installed"), kind: .glosses("kor"))
@@ -98,8 +111,7 @@ final class LookupDictionaryBuilderTests: XCTestCase {
         // and reading, so the other 猫 entry (ねこま) gets nothing.
         XCTAssertNil(korean.senses(2698030))
         // Vietnamese through Korean: KRDict's Vietnamese for the same Korean word, which each sense names.
-        let vietnameseManifest = try LookupDictionaryFiles.decodeManifest(
-            Data(contentsOf: out.appendingPathComponent(LookupGlossRelease.manifestName("vie"))), schema: LookupGlossSchema.version)
+        let vietnameseManifest = try pack(.glosses("vie"))
         XCTAssertEqual(vietnameseManifest.entries, 4)
         let vietnameseFiles = LookupDictionaryFiles(directory: out.appendingPathComponent("installed"), kind: .glosses("vie"))
         try vietnameseFiles.install(compressed: out.appendingPathComponent(vietnameseManifest.file), manifest: vietnameseManifest)
@@ -111,8 +123,7 @@ final class LookupDictionaryBuilderTests: XCTestCase {
         XCTAssertEqual(vietnameseCard.senses.map(\.via), ["모으다", "모으다"])
         XCTAssertEqual(vietnameseCard.senses.first?.explanations, ["Gộp cái riêng lẻ lại một chỗ."])
         // Arabic splits on the Arabic comma: "قط، هر" is two meanings.
-        let arabicManifest = try LookupDictionaryFiles.decodeManifest(
-            Data(contentsOf: out.appendingPathComponent(LookupGlossRelease.manifestName("ara"))), schema: LookupGlossSchema.version)
+        let arabicManifest = try pack(.glosses("ara"))
         let arabicFiles = LookupDictionaryFiles(directory: out.appendingPathComponent("installed"), kind: .glosses("ara"))
         try arabicFiles.install(compressed: out.appendingPathComponent(arabicManifest.file), manifest: arabicManifest)
         let arabic = try LookupGlossDictionary(path: arabicFiles.database.path)
@@ -134,11 +145,10 @@ final class LookupDictionaryBuilderTests: XCTestCase {
         XCTAssertEqual(koreanMeanings.senses(school.entry.id)?.first??.glosses, ["school"])
 
         // Languages with no meanings in the input get no file.
-        XCTAssertFalse(FileManager.default.fileExists(atPath: out.appendingPathComponent(LookupGlossRelease.manifestName("swe")).path))
+        XCTAssertThrowsError(try pack(.glosses("swe"))) { XCTAssertEqual($0 as? LookupDictionaryInstallError, .notPublished) }
 
         // Stroke order (testdata/kanjivg.xml, next to the JMdict input): its own file, strokes in writing order, no variants.
-        let strokeManifest = try LookupDictionaryFiles.decodeManifest(
-            Data(contentsOf: out.appendingPathComponent(LookupStrokeRelease.manifestName)), schema: LookupStrokeSchema.version)
+        let strokeManifest = try pack(.strokes)
         XCTAssertEqual(strokeManifest.file, "learner-strokes.sqlite.gz")
         XCTAssertEqual(strokeManifest.entries, 2)
         let strokeFiles = LookupDictionaryFiles(directory: out.appendingPathComponent("installed"), kind: .strokes)

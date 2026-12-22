@@ -188,9 +188,24 @@ public final class OnDeckStore: @unchecked Sendable {
         save(all)
     }
 
+    /// Entries and switches follow the ids that a sync or a restore changed.
+    public func apply(_ remap: SyncRemap) {
+        guard !remap.isEmpty else { return }
+        lock.lock(); defer { lock.unlock() }
+        func moved(_ id: String) -> String { UUID(uuidString: id).map { remap.profile($0).uuidString } ?? id }
+        var all = load()
+        all.off = Set(all.off.map(moved))
+        all.entries = Dictionary(all.entries.map { id, entry in
+            var entry = entry
+            entry.series.serverID = remap.server(entry.series.serverID)
+            return (moved(id), entry)
+        }, uniquingKeysWith: { $0.closedAt >= $1.closedAt ? $0 : $1 })
+        save(all)
+    }
+
     private func load() -> (entries: [String: OnDeckEntry], off: Set<String>) {
         if let cache { return cache }
-        let saved = backing.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }
+        let saved = backing.dataWithoutCoverKeys(forKey: Self.key).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }
         let loaded = (entries: saved?.entries.compactMapValues(\.value) ?? [:], off: saved?.off ?? [])
         cache = loaded
         return loaded

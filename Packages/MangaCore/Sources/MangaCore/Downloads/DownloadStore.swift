@@ -1,8 +1,8 @@
 import Foundation
 
 /// One saved page of a downloaded chapter (`chapter.json`). Pages are
-/// stored by index, not by URL: Kavita page URLs carry the API key and can
-/// change, so no server URL is ever written to disk.
+/// stored by index, not by URL: a server's address can change, so no server
+/// URL is ever written to disk.
 public struct DownloadedPage: Codable, Hashable, Sendable {
     public var index: Int
     /// File name inside the chapter folder ("0001.jpg").

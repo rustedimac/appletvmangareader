@@ -256,33 +256,21 @@ struct ReaderDefaultsView: View {
             }
 
             Section {
-                // No "Default" (John, 2026-12-02); a saved one shows as the
-                // layout it stands for.
-                SettingsPicker(ReaderMenuItem.tapZones.title,
-                               selection: Binding(get: { settings.tapZones.wrappedValue.resolved(for: model.defaultReaderSettings.mode) },
-                                                  set: { settings.tapZones.wrappedValue = $0 }),
-                               options: TapZones.choices, systemImage: "hand.tap") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.tapZones")
-                    // A direction the new layout can't mirror leaves
-                    // Invert Tap Zones, so no greyed-out choice stays picked.
-                    .onChange(of: model.defaultReaderSettings.tapZones) { _, zones in
-                        let limited = zones.resolved(for: model.defaultReaderSettings.mode)
-                            .limiting(model.defaultReaderSettings.tapZoneInvert)
-                        if limited != model.defaultReaderSettings.tapZoneInvert { settings.tapZoneInvert.wrappedValue = limited }
+                // Layout and Invert on their own page with a live diagram
+                // (John, 2026-12-21).
+                NavigationLink {
+                    TapZonesPage(zones: settings.tapZones, invert: settings.tapZoneInvert,
+                                 mode: model.defaultReaderSettings.mode, direction: model.defaultReaderSettings.direction)
+                } label: {
+                    HStack {
+                        Text(ReaderMenuItem.tapZones.title).lineLimit(1) // full-text: fixed label
+                        Spacer()
+                        Text(model.defaultReaderSettings.tapZonesSummary)
+                            .lineLimit(1) // full-text: the page shows it in full
+                            .foregroundStyle(.secondary)
                     }
-                // Nothing to mirror when every tap only shows the controls.
-                if model.defaultReaderSettings.tapZones != .disabled {
-                    // Greyed out where it would change nothing: Vertical
-                    // with Right and Left, Horizontal with Edge (John,
-                    // 2026-12-02).
-                    let zones = model.defaultReaderSettings.tapZones.resolved(for: model.defaultReaderSettings.mode)
-                    SettingsPicker(ReaderMenuItem.tapZoneInvert.title,
-                                   selection: Binding(get: { zones.limiting(settings.tapZoneInvert.wrappedValue) },
-                                                      set: { settings.tapZoneInvert.wrappedValue = $0 }),
-                                   options: TapZoneInvert.allCases, systemImage: "arrow.left.and.right",
-                                   isEnabled: { zones.allows($0) }) { $0.title }
-                        .accessibilityIdentifier("readerDefaults.tapZoneInvert")
                 }
+                .accessibilityIdentifier("readerDefaults.tapZones")
                 Toggle(ReaderMenuItem.brightnessSlide.title, isOn: settings.brightnessSlide)
                     .accessibilityIdentifier("readerDefaults.brightnessSlide")
                 SettingsPicker(ReaderMenuItem.doubleTapZoom.title, selection: settings.doubleTapZoom,

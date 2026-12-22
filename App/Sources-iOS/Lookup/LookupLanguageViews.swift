@@ -201,12 +201,12 @@ struct LookupMeaningNote<English: View>: View {
     private func download(_ code: String, _ text: LookupText) -> some View {
         switch model.glossState(code) {
         case .notInstalled, .failed:
-            let size = model.glossAvailable[code].map { LookupDictionaryFiles.sizeLabel(bytes: $0.compressedBytes) } ?? "…"
+            let size = model.glossDownloadSize(code).map { LookupDictionaryFiles.sizeLabel(bytes: $0) } ?? "…"
             Button(text(.downloadMeanings, size)) { model.downloadGlosses(code) }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .accessibilityIdentifier("lookup.card.downloadMeanings")
-                .task { model.refreshGlossAvailable(code) }
+                .task { model.refreshIndex() }
             if case .failed(let error) = model.glossState(code) {
                 Text(LookupDictionaryState.message(for: error))
                     .font(AppFont.ui(.caption))

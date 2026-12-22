@@ -8,6 +8,8 @@ iPhone and iPad (Look Up isn't on Apple TV).
   details saves the word; **Save Phrase** beside Speak and Translate Sentence
   saves the whole bubble. A phrase saved after Translate Sentence keeps the
   translation.
+- The panel saves to the list of whoever is reading, wherever it was opened:
+  a page, book or PDF text, the camera, or the Word List itself.
 - The button shows the Word List's book (`character.book.closed`), filled once
   saved, and its label says what a tap does:
   - **Save Word / Save Phrase**: not in the list yet.
