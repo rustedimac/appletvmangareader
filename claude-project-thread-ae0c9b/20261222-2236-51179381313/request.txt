@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: FavoritesSortUITests ListsUITests/testListsOpenInListOrderAndShuffle
+Commit: 988b119d4abb16f1092499803eb430b0e51b9b2b
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51179381313
+Tests passed: yes
