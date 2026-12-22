@@ -63,6 +63,13 @@ final class FavoriteUpdatesTests: XCTestCase {
         XCTAssertEqual(load(rebuilt + [chapter(4, days: 7)], onDay: 8)?.chapters.map(\.number), [4])
     }
 
+    /// Old chapters the server has no dates for are still from before.
+    func testAnUndatedChapterIsNotARebuiltLibrary() {
+        var old = chapter(1, days: -9)
+        old.addedAt = nil
+        XCTAssertEqual(load([old, chapter(2, days: 1)], onDay: 2)?.chapters.map(\.number), [2])
+    }
+
     func testTwoTeamsReleasesCountOnce() {
         let old = [chapter(1, days: -9, group: "A"), chapter(2, days: -8, read: true, group: "A")]
         let late = chapter(2, days: 1, group: "B", id: "2B")

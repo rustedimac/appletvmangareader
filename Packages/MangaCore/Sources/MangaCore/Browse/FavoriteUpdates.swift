@@ -49,9 +49,10 @@ public struct FavoriteUpdates: Codable, Hashable, Sendable {
     init?(_ detail: SeriesDetail, favoritedAt: Date, previous: FavoriteUpdates?, now: Date) {
         since = previous?.since
         let arrivals = detail.chapters.compactMap(\.arrivedAt)
-        // Not one chapter from before: the server rebuilt its library, or
-        // hadn't loaded the series when it was favorited. Start afresh.
-        if let first = arrivals.min(), let last = arrivals.max(), first > since ?? favoritedAt {
+        // Not one chapter from before (one without a date may be): the
+        // server rebuilt its library, or hadn't loaded the series when it
+        // was favorited. Start afresh.
+        if arrivals.count == detail.chapters.count, let first = arrivals.min(), let last = arrivals.max(), first > since ?? favoritedAt {
             since = last
         }
         let start = max(since ?? favoritedAt, now.addingTimeInterval(-Self.window))
