@@ -253,6 +253,16 @@ them ran three simulators at once. On the Mac:
   who needs one.
 - Check free space first (`df -h /System/Volumes/Data`); don't start a
   simulator run with less than 5 GB free.
+- **Test simulators run without wallpapers and photo analysis** (John,
+  2026-12-22). iOS starts about 17 wallpaper programs at every boot: 80
+  seconds of CPU and up to 2.8 GB of memory per iPhone or iPad simulator.
+  `mac_slot.py run` turns them off (PosterBoard, photoanalysisd,
+  mediaanalysisd) in every `--sim` once it has booted, and the setting stays
+  until the simulator is erased, so later boots never start them. Widgets
+  still work. Apple TV simulators, John's own and GameScanner's are left
+  alone. To turn them on again for one simulator, erase it, or run
+  `xcrun simctl spawn <udid> launchctl enable user/foreground/com.apple.PosterBoard`
+  and boot it again.
 - **Simulators on the external drive** (John, 2026-12-06): idle CI and
   thread simulators live on `/Volumes/Untitled/Developer/CoreSimulator/Devices`
   (APFS). Each one's folder in `~/Library/Developer/CoreSimulator/Devices`

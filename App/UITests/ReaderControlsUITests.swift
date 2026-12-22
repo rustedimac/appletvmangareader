@@ -71,7 +71,7 @@ final class ReaderControlsUITests: XCTestCase {
         wait(indicator, "label == '1 / 6'")
         remote.holdPlayPause()
         XCTAssertTrue(menu.waitForExistence(timeout: 5), "holding Play/Pause opens the options")
-        XCTAssertEqual(element("reader.menu.autoScroll.value").label, "Slow", "the page timer's named speed")
+        XCTAssertEqual(element("reader.menu.autoScroll").value as? String, "Slow", "the page timer's named speed")
         // A Play/Pause press closes the options.
         remote.press(.playPause)
         wait(menu, "exists == false")

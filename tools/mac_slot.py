@@ -26,6 +26,10 @@ by hand) goes through this, so at most 4 run at once (see SLOTS), first come fir
       The only way to delete simulators: deletes each one unless a queued or
       running job needs it, it's booted, or it's protected (the maintainer's
       own, GameScanner's, the CI/UI-test ones). Exit 1 if any was kept.
+  python3 tools/mac_slot.py quiet-sims <UDID>...
+      Turns off the wallpaper and photo-analysis services of booted iPhone
+      and iPad test simulators (see QUIET_LABELS). `run` does this itself for
+      every --sim; the CI jobs on GitHub's runners call it after a boot.
   python3 tools/mac_slot.py erase-sims [--days N] <name>...
       For the CI runners' own simulators ("CI ..." names only): erases each
       named simulator (xcrun simctl erase) when its last erase was N days
@@ -83,6 +87,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
 
 HOME = os.path.expanduser("~")
@@ -565,6 +570,59 @@ def shutdown(sims):
         subprocess.run(["xcrun", "simctl", "shutdown", udid], capture_output=True)
 
 
+# Services an iPhone or iPad test simulator doesn't need. PosterBoard starts
+# about 17 wallpaper extensions at every boot: 80 seconds of CPU and up to
+# 2.8 GB of memory on a 24 GB Mac (John, 2026-12-22). The setting stays with
+# the simulator until it is erased, so the next boot never starts them.
+# Widgets (chronod) stay on: the app has its own.
+QUIET_LABELS = ("com.apple.PosterBoard", "com.apple.photoanalysisd", "com.apple.mediaanalysisd")
+
+
+def quiet_wanted(udids, devices, on_mac):
+    """(booted, waiting): which of udids to turn QUIET_LABELS off in now, and
+    which aren't booted yet. devices: `simctl list devices -j`'s "devices".
+    Only iOS ones, and on the maintainer's Mac never his own or GameScanner's."""
+    booted, waiting = [], []
+    for runtime, sims in devices.items():
+        for x in sims:
+            udid, name = x["udid"].upper(), x["name"]
+            kept = udid.startswith(KEEP_UDIDS) or (KEEP_NAMES.search(name) and not re.match("CI |checklist ", name))
+            if udid in udids and ".iOS-" in runtime and not (on_mac and kept):
+                (booted if x.get("state") == "Booted" else waiting).append(udid)
+    return booted, waiting
+
+
+def quiet_one(udid):
+    """Turn QUIET_LABELS off in one booted simulator. False while it's too
+    early in its boot to take the setting."""
+    def launchctl(verb, label):
+        return subprocess.run(["xcrun", "simctl", "spawn", udid, "launchctl", verb, "user/foreground/" + label],
+                              capture_output=True, timeout=60).returncode
+    if any(launchctl("disable", label) for label in QUIET_LABELS):
+        return False
+    for label in QUIET_LABELS:
+        launchctl("bootout", label)  # fails when it isn't running: fine
+    return True
+
+
+def quiet_sims(sims, stop=None):
+    """Turn QUIET_LABELS off in each simulator. With stop (an Event), keep
+    looking until each has booted or stop is set. Never fails a job: one that
+    refuses 24 times (2 minutes) stays as it was."""
+    left, tries = {u.upper() for u in sims}, 24
+    while left and tries:
+        try:
+            out = subprocess.run(["xcrun", "simctl", "list", "devices", "-j"], capture_output=True, text=True, timeout=60)
+            booted, waiting = quiet_wanted(left, json.loads(out.stdout)["devices"], os.path.isdir(DIR))
+            early = [u for u in booted if not quiet_one(u)]
+            left = set(waiting + early)
+            tries -= bool(early)
+        except (OSError, ValueError, KeyError, subprocess.TimeoutExpired):
+            tries -= 1
+        if not stop or stop.wait(5):
+            return
+
+
 # Only a thread's launch has this argument; one the maintainer opens doesn't.
 THREAD_SIM_APP = r"^/[^ ]*/Simulator\.app/Contents/MacOS/Simulator .*-CurrentDeviceUDID"
 
@@ -648,6 +706,7 @@ def run(argv, kind="test"):
                             "sims": [u.upper() for u in sims]})
 
     child = []  # the running command, once it has a slot
+    ended = threading.Event()
 
     def leave(*_):
         shutdown(sims)
@@ -736,8 +795,11 @@ def run(argv, kind="test"):
     print(f"mac_slot: #{ticket} running", file=sys.stderr, flush=True)
     try:
         child.append(subprocess.Popen(cmd))
+        if sims:
+            threading.Thread(target=quiet_sims, args=(sims, ended), daemon=True).start()
         code = child[0].wait()
     finally:
+        ended.set()
         leave()
     return code
 
@@ -1985,15 +2047,34 @@ def simulator_app_self_test():
     return 0
 
 
+def quiet_self_test():
+    ios, tv = "com.apple.CoreSimulator.SimRuntime.iOS-27-2", "com.apple.CoreSimulator.SimRuntime.tvOS-27-2"
+    dev = lambda u, name, state="Booted": {"udid": u, "name": name, "state": state}
+    devices = {ios: [dev("A1", "CI iPhone"), dev("A2", "CI iPad mini", "Shutdown"), dev("A3", "GameScanner iPhone"),
+                     dev("07BBADF0-1", "iPhone 17 Pro"), dev("A4", "another job's"), dev("A5", "iPhone 18 Pro")], tv: [dev("B1", "CI Apple TV")]}
+    mine = {"A1", "A2", "A3", "07BBADF0-1", "A5", "B1"}
+    # GitHub's runners have only stock simulators, so none is kept there.
+    for on_mac, want in ((True, ["A1"]), (False, ["A1", "A3", "07BBADF0-1", "A5"])):
+        got = quiet_wanted(mine, devices, on_mac)
+        if got != (want, ["A2"]):
+            print(f"FAIL quiet_wanted on_mac={on_mac}: {got}")
+            return 1
+    print("quiet simulators self-test passed")
+    return 0
+
+
 def main():
     if len(sys.argv) == 2 and sys.argv[1] == "self-test":
         # Runs on Linux in CI's UI lint job: a broken mac_slot.py would
         # otherwise merge and then fail every Mac job.
-        return dd_self_test() or moved_sim_self_test() or signal_self_test() or simulator_app_self_test() or ac_self_test()
+        return dd_self_test() or moved_sim_self_test() or signal_self_test() or simulator_app_self_test() or quiet_self_test() or ac_self_test()
     if len(sys.argv) == 3 and sys.argv[1] == "in-use":
         return in_use(sys.argv[2])
     if len(sys.argv) >= 3 and sys.argv[1] == "delete-sim":
         return delete_sims(sys.argv[2:])
+    if len(sys.argv) >= 3 and sys.argv[1] == "quiet-sims":
+        quiet_sims(sys.argv[2:])
+        return 0
     if len(sys.argv) >= 3 and sys.argv[1] == "erase-sims":
         return erase_sims(sys.argv[2:])
     if len(sys.argv) == 3 and sys.argv[1] == "where" and sys.argv[2] in WHERE_KINDS:

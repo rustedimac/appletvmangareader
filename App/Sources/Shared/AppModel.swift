@@ -461,6 +461,7 @@ final class AppModel {
         FileWordListStore.recentRoot().map(FileWordListStore.init(root:))?.removeProfile(id)
         #if os(iOS)
         downloads?.removeOwner(id)
+        ChapterNotifier.shared.forget(profile: id)
         #endif
     }
 

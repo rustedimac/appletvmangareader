@@ -206,15 +206,19 @@ extension AppModel {
         let profile = activeProfile.id
         let stale = state.favoritesNeedingRefresh(profile: profile, maxAge: maxAge)
         guard !stale.isEmpty else { return }
-        let details = await loadDetails(stale.map(\.series.ref))
+        let (details, tried) = await loadDetails(stale.map(\.series.ref))
         // Series that failed to load still count as refreshed for a while,
-        // so an offline server isn't asked again on every visit.
+        // so an offline server isn't asked again on every visit, and a
+        // background check that ran out of time goes on with the others.
         update { s in
             for detail in details { s.updateFavorite(from: detail, profile: profile) }
-            for f in s.favoritesNeedingRefresh(profile: profile, maxAge: maxAge) {
+            for f in s.favoritesNeedingRefresh(profile: profile, maxAge: maxAge) where tried.contains(f.series.ref) {
                 s.markFavoriteRefreshed(f.series.ref, profile: profile)
             }
         }
+        #if os(iOS)
+        ChapterNotifier.shared.update(from: self)
+        #endif
     }
 
     /// Reloads series detail for a list's series that aren't favorites
@@ -232,16 +236,17 @@ extension AppModel {
         guard !refs.isEmpty else { return }
         // Asked once an hour even when a server doesn't answer.
         for ref in refs { listedSeriesRefreshedAt[ref] = now }
-        let details = await loadDetails(refs)
+        let details = await loadDetails(refs).loaded
         guard !details.isEmpty else { return }
         update { s in
             for detail in details { s.refreshListedSeriesDates(from: detail, profile: profile) }
         }
     }
 
-    /// Series detail for `refs`, four at a time; ones that fail are left out.
-    private func loadDetails(_ refs: [SeriesRef]) async -> [SeriesDetail] {
-        await withTaskGroup(of: SeriesDetail?.self, returning: [SeriesDetail].self) { group in
+    /// Series detail for `refs`, four at a time; ones that fail are left
+    /// out. When cancelled it starts no more: `tried` are the ones it began.
+    private func loadDetails(_ refs: [SeriesRef]) async -> (loaded: [SeriesDetail], tried: Set<SeriesRef>) {
+        await withTaskGroup(of: SeriesDetail?.self, returning: ([SeriesDetail], Set<SeriesRef>).self) { group in
             var nextIndex = 0
             while nextIndex < min(4, refs.count) {
                 let ref = refs[nextIndex]
@@ -251,13 +256,13 @@ extension AppModel {
             var loaded: [SeriesDetail] = []
             while let detail = await group.next() {
                 if let detail { loaded.append(detail) }
-                if nextIndex < refs.count {
+                if nextIndex < refs.count, !Task.isCancelled {
                     let ref = refs[nextIndex]
                     group.addTask { [weak self] in try? await self?.seriesDetail(ref) }
                     nextIndex += 1
                 }
             }
-            return loaded
+            return (loaded, Set(refs.prefix(nextIndex)))
         }
     }
 }

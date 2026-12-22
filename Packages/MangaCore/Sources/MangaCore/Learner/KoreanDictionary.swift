@@ -32,9 +32,23 @@ public enum KoreanGlossSchema {
     """
 }
 
+public enum KoreanDictionaryRelease {
+    /// KRDict's meaning languages, by the codes the files use.
+    public static let languages = ["eng", "jpn", "zho", "fre", "spa", "rus", "mon", "vie", "tha", "ind", "ara"]
+}
+
 /// KRDict's word levels.
-public enum KoreanLevel: Int, Codable, Sendable {
+public enum KoreanLevel: Int, Codable, Sendable, CaseIterable {
     case beginner = 0, intermediate = 1, advanced = 2
+
+    /// The Word List's automatic tag (English, like "N3" and "Verb").
+    public var title: String {
+        switch self {
+        case .beginner: return "Beginner"
+        case .intermediate: return "Intermediate"
+        case .advanced: return "Advanced"
+        }
+    }
 }
 
 public struct KoreanSense: Codable, Sendable, Equatable {
@@ -181,6 +195,20 @@ public struct KoreanMatch: Sendable, Equatable {
     /// Endings taken off, from the dictionary form outwards.
     public var steps: [String]
     public var entry: KoreanEntry
+    /// The whole printed word when the match is only its start (학교 of
+    /// 학교생활, a compound written as one word); nil for a whole word.
+    public var partOf: String? = nil
+}
+
+/// Hangul in text.
+public enum KoreanText {
+    /// A Hangul syllable or jamo.
+    public static func isHangul(_ c: Character) -> Bool {
+        guard let v = c.unicodeScalars.first?.value else { return false }
+        return (0xAC00...0xD7A3).contains(v) || (0x1100...0x11FF).contains(v) || (0x3130...0x318F).contains(v)
+    }
+
+    public static func hasHangul(_ text: String) -> Bool { text.contains(where: isHangul) }
 }
 
 /// Finds Korean words: the printed word, its dictionary forms
@@ -190,33 +218,96 @@ public struct KoreanWordFinder: Sendable {
     public let dictionary: KoreanDictionary
     public init(dictionary: KoreanDictionary) { self.dictionary = dictionary }
 
-    /// Matches for the word at the start of `text`, best first: whole-word
-    /// matches with the fewest endings, then easier KRDict levels.
+    /// The shortest start of a longer word that is looked up on its own: a
+    /// single syllable is too often a stray piece of a name.
+    static let shortestPart = 2
+
+    /// Matches for the word at the start of `text`, best first (`rank`).
+    /// A word the dictionary doesn't know whole is tried shorter, down to
+    /// two syllables; those matches carry `partOf`.
     public func lookup(_ text: String) -> [KoreanMatch] {
         let word = String(text.prefix { Hangul.split($0) != nil })
         guard !word.isEmpty else { return [] }
-        var length = word.count
-        while length > 0 {
-            let surface = String(word.prefix(length))
-            let found = matches(surface)
-            if !found.isEmpty { return found }
+        let whole = matches(word)
+        if !whole.isEmpty { return whole }
+        var length = word.count - 1
+        while length >= Self.shortestPart {
+            let found = matches(String(word.prefix(length)))
+            if !found.isEmpty { return found.map { var m = $0; m.partOf = word; return m } }
             length -= 1
         }
         return []
     }
 
+    /// A Korean bubble's words: each run of Hangul looked up (`lookup`); a
+    /// run known only by its start is split there and the rest looked up
+    /// again. Offsets are characters in `text`.
+    public func segment(_ text: String) -> [(range: Range<Int>, matches: [KoreanMatch])] {
+        let chars = Array(text)
+        var out: [(range: Range<Int>, matches: [KoreanMatch])] = []
+        var i = 0
+        while i < chars.count {
+            guard Hangul.split(chars[i]) != nil else { i += 1; continue }
+            var end = i
+            while end < chars.count, Hangul.split(chars[end]) != nil { end += 1 }
+            var start = i
+            while start < end {
+                let rest = String(chars[start..<end])
+                let found = lookup(rest)
+                let length = found.first.map { $0.surface.count } ?? (end - start)
+                let matches = found.map { m -> KoreanMatch in
+                    var m = m
+                    // A split run: the piece is its own word on the page.
+                    if start != i || length != end - i { m.partOf = String(chars[i..<end]) }
+                    return m
+                }
+                out.append((start..<(start + length), matches))
+                start += length
+            }
+            i = end
+        }
+        return out
+    }
+
     private func matches(_ surface: String) -> [KoreanMatch] {
-        var out: [(match: KoreanMatch, rank: (Int, Int, Int))] = []
+        var out: [(match: KoreanMatch, rank: Rank)] = []
         var seen = Set<Int>()
         for (index, candidate) in KoreanDeinflector.candidates(surface).enumerated() {
             for entry in dictionary.entries(form: candidate.text) where seen.insert(entry.id).inserted {
                 out.append((KoreanMatch(surface: surface, lemma: candidate.text, steps: candidate.steps, entry: entry),
-                            (index, entry.level?.rawValue ?? 3, out.count)))
+                            Self.rank(entry, candidate, index: index, order: out.count)))
             }
         }
-        // The deinflector's order (fewest endings first, a particle before a
-        // verb ending), then easier words, then KRDict's order.
         return out.sorted { $0.rank < $1.rank }.map(\.match)
+    }
+
+    /// How a match ranks, smallest first.
+    struct Rank: Comparable {
+        /// Cross-references (나-: "see 낫다") and affixes (-가) go last.
+        var minor: Int
+        /// Endings taken off; a conjugated form KRDict lists (가는 for
+        /// 가다) counts as one, like the ending the rules would take off.
+        var steps: Int
+        /// KRDict's level, easiest first; no level after advanced.
+        var level: Int
+        /// At an even level, a pronoun first: 나는 is far more often 나 +
+        /// 는 ("I") than 나다 + 는.
+        var pronoun: Int
+        var candidate: Int
+        var order: Int
+
+        static func < (a: Rank, b: Rank) -> Bool {
+            (a.minor, a.steps, a.level, a.pronoun, a.candidate, a.order)
+                < (b.minor, b.steps, b.level, b.pronoun, b.candidate, b.order)
+        }
+    }
+
+    static func rank(_ entry: KoreanEntry, _ candidate: KoreanDeinflection, index: Int, order: Int) -> Rank {
+        let minor = entry.word.hasPrefix("-") || entry.word.hasSuffix("-") || entry.partOfSpeech == "품사 없음"
+        let listedForm = entry.word != candidate.text
+        return Rank(minor: minor ? 1 : 0, steps: candidate.steps.count + (listedForm ? 1 : 0),
+                    level: entry.level?.rawValue ?? 3, pronoun: entry.partOfSpeech == "대명사" ? 0 : 1,
+                    candidate: index, order: order)
     }
 }
 

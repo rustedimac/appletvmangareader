@@ -20,7 +20,7 @@ instead of the Siri Remote. Status of each step is in section 9.
 | Backup | iOS replaces the Wi-Fi backup web page with Files: Export Backup (`fileExporter`, `.mangabackup` JSON) and Import Backup (`fileImporter`). Same `MangaBackup` format both ways, so a phone backup restores on the TV page and vice versa. | iOS has Files; the TV doesn't. |
 | Phone setup (QR) | Not on iOS: the phone *is* the keyboard. The server editor hides "Set Up from Your Phone". | |
 | Top Shelf | tvOS only. The iOS target leaves out `TopShelfPublisher` and the extension; deep links (`atoreader://`) still work on iOS. | |
-| App Groups / user-management entitlements | tvOS only. The iOS app has no entitlements until iCloud is turned on. | A free (Personal Team) provisioning profile can't hold App Groups or iCloud; this keeps the iOS app installable without the paid membership. |
+| Entitlements | App Groups on both (Top Shelf on Apple TV, the Home Screen widget on iPhone and iPad); user management is tvOS only, iCloud and push come with the paid project. | A free (Personal Team) profile can hold App Groups but not iCloud, push or user management, so the app installs without the paid membership. |
 | Game controllers | Shared: `GameControllerHub` works on iOS too (MFi / Xbox / PlayStation pads, same mapping). | Free feature, same code. |
 | Reader input | Touch-first (section 3). Remote-only code (`ReaderRemoteCatcher`, `TouchSurfacePan`, `onMoveCommand`) stays tvOS only. | |
 | Orientation | Every orientation on iPad and iPhone. The reader can lock orientation from its options (per series, with a global default, like every per-series setting). | |
@@ -175,7 +175,7 @@ John asked to pick many series or chapters at once and act on them together. iPh
 
 | Route | Needs | Limits |
 | --- | --- | --- |
-| Xcode / `devicectl` install with the free Personal Team | Apple ID signed in to Xcode, the device plugged in once (then Wi-Fi), Developer Mode on the device | Profile expires after **7 days** (re-install from the Mac to renew), at most 3 apps per device, no iCloud / App Groups / push. Fine for testing. |
+| Xcode / `devicectl` install with the free Personal Team | Apple ID signed in to Xcode, the device plugged in once (then Wi-Fi), Developer Mode on the device | Profile expires after **7 days** (re-install from the Mac to renew), at most 3 apps per device, no iCloud / push. Fine for testing. |
 | TestFlight | Paid Apple Developer Program membership | 90-day builds, up to 10,000 testers, needed before the App Store. |
 | Ad-hoc .ipa | Paid membership (device UDIDs in a profile) | |
 

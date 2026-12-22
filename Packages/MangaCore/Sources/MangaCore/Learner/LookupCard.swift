@@ -12,6 +12,10 @@ public struct LookupCard: Sendable, Equatable {
         public var explanations: [String] = []
         /// The Korean word the meaning came through, for "via Korean".
         public var via: String?
+        /// A Korean word's definition in Korean (KRDict).
+        public var definition: String? = nil
+        /// A Korean word's example phrases (KRDict).
+        public var examples: [String] = []
     }
 
     public struct Pitch: Codable, Hashable, Sendable {
@@ -42,6 +46,12 @@ public struct LookupCard: Sendable, Equatable {
     /// The meanings that likely fit the sentence, shown first under "In
     /// this sentence" with the others folded below (never hidden).
     public var pick: SensePick? = nil
+    /// A word on a Korean page (`init(korean:)`).
+    public var isKorean = false
+    /// A Korean word's hanja (學校) or a loanword's source.
+    public var origin: String? = nil
+    /// A Korean word's KRDict level.
+    public var koreanLevel: KoreanLevel? = nil
 
     public struct SensePick: Sendable, Equatable {
         public enum Source: Sendable, Equatable {
