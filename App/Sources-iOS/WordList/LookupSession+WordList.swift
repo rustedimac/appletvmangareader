@@ -42,8 +42,9 @@ extension LookupSession {
     /// panel's language (or its Korean definitions), and its level.
     static func koreanEntry(_ card: LookupCard, _ match: KoreanMatch, target: String) -> WordListEntry {
         let hasGlosses = card.senses.contains { !$0.glosses.isEmpty }
+        // A sense without a meaning in that language keeps its Korean definition, as the card shows it.
         let meanings = card.senses.map { sense in
-            hasGlosses ? sense.glosses.joined(separator: "; ") : (sense.definition ?? "")
+            sense.glosses.isEmpty ? (sense.definition ?? "") : sense.glosses.joined(separator: "; ")
         }
         let language = hasGlosses && card.meaningSource == .target
             ? (KoreanDictionaryRelease.packCode(for: target) ?? "kor") : (hasGlosses ? "eng" : "kor")

@@ -219,7 +219,7 @@ struct LookupVoiceSettingsView: View {
                     .font(TextStyle.fineDetail)
             }
 
-            if voices.allSatisfy({ $0.quality == .default }) {
+            if voices.allSatisfy({ $0.quality == .default }) || koreanVoices.allSatisfy({ $0.quality == .default }) {
                 Section {
                     if let url = LookupVoices.settingsURL {
                         Button {
@@ -233,7 +233,7 @@ struct LookupVoiceSettingsView: View {
                     SettingsHeader(voices.isEmpty ? "Get a Japanese Voice" : "Get a Better Voice")
                 } footer: {
                     SettingsFooter((voices.isEmpty ? "No Japanese voice is installed, so Speak can't read aloud yet. " : "")
-                                   + "To add one, open the Settings app > Accessibility > Read & Speak (Spoken Content on older iOS) > Voices > Japanese.")
+                                   + "To add one, open the Settings app > Accessibility > Read & Speak > Voices > Japanese (or Korean).")
                         .accessibilityIdentifier("lookupVoice.tip")
                 }
             }

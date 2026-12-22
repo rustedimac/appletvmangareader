@@ -181,7 +181,6 @@ struct LookupPanel: View {
                     }
                     .accessibilityIdentifier("lookup.translate")
                 }
-                // The Word List is for Japanese.
                 saveButton(lookup.phraseEntry, kind: .phrase, id: "lookup.savePhrase")
                 sharePanelButton()
                 LookupLanguageMenu(lookup: lookup, systemTargets: systemTargets)
