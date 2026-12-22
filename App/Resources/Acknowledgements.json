@@ -364,6 +364,24 @@
     },
     {
       "group": "Services",
+      "title": "MangaUpdates",
+      "by": "MangaUpdates",
+      "licence": "MangaUpdates acceptable use policy",
+      "text": "Tracker sync and its series matches use the MangaUpdates API. MangaUpdates does not endorse this app.",
+      "id": "mangaupdates",
+      "links": [
+        {
+          "label": "MangaUpdates",
+          "url": "https://www.mangaupdates.com"
+        }
+      ],
+      "platforms": [
+        "ios",
+        "tvos"
+      ]
+    },
+    {
+      "group": "Services",
       "title": "Servers",
       "by": "Their projects",
       "licence": "Trademarks of their owners",

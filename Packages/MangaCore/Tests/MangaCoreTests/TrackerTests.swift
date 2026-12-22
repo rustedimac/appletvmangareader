@@ -89,6 +89,9 @@ final class TrackerProgressTests: XCTestCase {
             "https://anilist.co/manga/30013/One-Piece/, https://myanimelist.net/manga/13/One_Piece,https://example.com/manga/1")
         XCTAssertEqual(ids, [.aniList: 30013, .myAnimeList: 13])
         XCTAssertEqual(TrackerWebLinks.mediaIDs(in: [URL(string: "https://anilist.co/anime/1")!]), [:])
+        let page = TrackerService.mangaUpdates.pageURL(mediaID: 23606352927)
+        XCTAssertEqual(page.absoluteString, "https://www.mangaupdates.com/series/auem2hr")
+        XCTAssertEqual(TrackerWebLinks.mediaIDs(in: [page]), [.mangaUpdates: 23606352927])
     }
 }
 
@@ -99,7 +102,7 @@ final class TrackerAuthTests: XCTestCase {
     func testConfigurationIgnoresUnsetBuildSettings() {
         let c = TrackerConfiguration(infoDictionary: ["ANILIST_CLIENT_ID": "$(ANILIST_CLIENT_ID)", "MAL_CLIENT_ID": " 9 "])
         XCTAssertNil(c.aniListClientID)
-        XCTAssertEqual(c.availableServices, [.myAnimeList])
+        XCTAssertEqual(c.availableServices, [.myAnimeList, .mangaUpdates])
         XCTAssertEqual(TrackerConfiguration(infoDictionary: nil).availableServices, [])
     }
 
@@ -246,6 +249,47 @@ final class TrackerClientTests: XCTestCase {
         XCTAssertEqual(patch.httpMethod, "PATCH")
         let form = String(decoding: patch.httpBody ?? Data(), as: UTF8.self)
         XCTAssertTrue(form.contains("num_chapters_read=8") && form.contains("status=reading"), form)
+    }
+
+    func testMangaUpdates() async throws {
+        let t = MockTransport()
+        t.on("PUT", "/v1/account/login", body: #"{"status":"success","context":{"session_token":"tok","uid":7}}"#)
+        t.on("GET", "/v1/account/profile", body: #"{"user_id":7,"username":"mu-reader"}"#)
+        t.on("POST", "/v1/series/search", body: """
+        {"results":[{"record":{"series_id":23606352927,"title":"Harbor","type":"Manga","year":"2003",
+         "image":{"url":{"original":"https://cdn.mangaupdates.com/i.png"}}}}]}
+        """)
+        t.on("GET", "/v1/lists/series/5", body: #"{"list_id":101,"list_type":"read","status":{"volume":1,"chapter":3}}"#)
+        t.on("GET", "/v1/lists/series/6", body: #"{"list_id":1,"list_type":"wish","status":{}}"#)
+        t.on("GET", "/v1/lists/series/9", status: 404, body: "{}")
+        t.on("POST", "/v1/lists/series/update", body: #"{"status":"success"}"#)
+        t.on("POST", "/v1/lists/series", body: "")
+
+        let token = try await MangaUpdatesClient.signIn(userName: "mu-reader", password: "pw", transport: t)
+        XCTAssertEqual(token, TrackerToken(accessToken: "tok"))
+        let c = MangaUpdatesClient(token: token.accessToken, transport: t)
+        let user = try await c.currentUser()
+        XCTAssertEqual(user.userName, "mu-reader")
+        let found = try await c.search("Harbor")
+        XCTAssertEqual(found.first?.id, 23606352927)
+        XCTAssertEqual(found.first?.year, 2003)
+
+        func sent() throws -> [String: Any] {
+            let body = try XCTUnwrap(t.lastRequest(containing: "\"series\"")?.httpBody)
+            return try XCTUnwrap((JSONSerialization.jsonObject(with: body) as? [[String: Any]])?.first)
+        }
+        // Stays on the person's own list; Plan to Read moves to Reading.
+        try await c.push(.init(chapters: 8), mediaID: 5, totalChapters: nil, totalVolumes: nil)
+        XCTAssertEqual(try sent()["list_id"] as? Int, 101)
+        XCTAssertEqual(try sent()["status"] as? [String: Int], ["chapter": 8, "volume": 1])
+        try await c.push(.init(chapters: 2), mediaID: 6, totalChapters: nil, totalVolumes: nil)
+        XCTAssertEqual(try sent()["list_id"] as? Int, 0)
+        // Not on a list: added, and queued again when the chapter didn't stick.
+        do {
+            try await c.push(.init(chapters: 2), mediaID: 9, totalChapters: nil, totalVolumes: nil)
+            XCTFail("the chapter isn't on MangaUpdates yet")
+        } catch { XCTAssertEqual(error as? TrackerError, .rateLimited(retryAfter: 5)) }
+        XCTAssertTrue(t.requests.allSatisfy { $0.value(forHTTPHeaderField: "User-Agent")?.hasPrefix("AtoReader") == true })
     }
 
     func testMyAnimeListTokenExchangeAndRefresh() async throws {

@@ -23,6 +23,7 @@ public final class TrackerSync: @unchecked Sendable {
             switch service {
             case .aniList: return AniListClient(token: token.accessToken, userID: account?.userID, transport: transport)
             case .myAnimeList: return MyAnimeListClient(token: token.accessToken, transport: transport)
+            case .mangaUpdates: return MangaUpdatesClient(token: token.accessToken, transport: transport)
             }
         }
     }
@@ -44,9 +45,23 @@ public final class TrackerSync: @unchecked Sendable {
             token = try await MyAnimeListAuth(clientID: clientID, redirectURL: configuration.redirectURL,
                                               transport: transport).exchange(code: code, verifier: verifier, now: now)
         }
-        let account = try await makeClient(attempt.service, token, nil, transport).currentUser()
-        try tokens.saveToken(token, profile: profile, service: attempt.service)
-        store.update(profile: profile) { $0.accounts[attempt.service.rawValue] = account }
+        return try await save(token, attempt.service, profile: profile)
+    }
+
+    /// Signs in to MangaUpdates. The password goes to MangaUpdates only and
+    /// isn't kept.
+    @discardableResult
+    public func signInToMangaUpdates(userName: String, password: String, profile: UUID,
+                                     isGuest: Bool) async throws -> TrackerAccount {
+        guard !isGuest else { throw TrackerError.signInFailed("A guest can't sign in to trackers.") }
+        let token = try await MangaUpdatesClient.signIn(userName: userName, password: password, transport: transport)
+        return try await save(token, .mangaUpdates, profile: profile)
+    }
+
+    private func save(_ token: TrackerToken, _ service: TrackerService, profile: UUID) async throws -> TrackerAccount {
+        let account = try await makeClient(service, token, nil, transport).currentUser()
+        try tokens.saveToken(token, profile: profile, service: service)
+        store.update(profile: profile) { $0.accounts[service.rawValue] = account }
         return account
     }
 
@@ -71,7 +86,7 @@ public final class TrackerSync: @unchecked Sendable {
               !account.needsSignIn, var token = tokens.token(profile: profile, service: service) else { return nil }
         if token.isExpired(now: now) {
             switch service {
-            case .aniList:
+            case .aniList, .mangaUpdates:
                 markSignedOut(service, profile: profile)
                 return nil
             case .myAnimeList:
@@ -109,7 +124,7 @@ public final class TrackerSync: @unchecked Sendable {
         store.update(profile: profile) { $0.setLink(nil, service: service, for: ref) }
     }
 
-    /// Links a series by the AniList or MyAnimeList pages its server names
+    /// Links a series by the tracker pages its server names
     /// (Kavita and Komga web links), for each signed-in tracker it isn't
     /// linked to yet. The entry's title and totals are filled in from the
     /// tracker when it answers. Returns the services newly linked.
