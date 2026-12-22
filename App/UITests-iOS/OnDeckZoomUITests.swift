@@ -145,6 +145,19 @@ final class OnDeckZoomUITests: XCTestCase {
         checkClosedIntoTheBar()
     }
 
+    /// The screen turns while the reader is still opening: the card, now the
+    /// wrong size, gives way to the reader at once.
+    func testTurningTheScreenDuringTheOpeningShowsTheReader() {
+        launch()
+        putASeriesOnDeck()
+        bar.tap()
+        XCTAssertTrue(reader.waitForExistence(slow: 20), "The reader didn't open from the bar")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        keepFrames("On Deck zoom, \(device) turned while opening", count: 8)
+        tapClose()
+        checkClosedIntoTheBar()
+    }
+
     /// A reader opened from the series page, not the bar, goes into the
     /// bar as the same card (John, 2026-12-19), also from a swipe and while
     /// annotating. The frames are for a look by eye.

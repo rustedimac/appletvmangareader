@@ -24,8 +24,7 @@ import MangaCore
 /// takes two-finger gestures.
 struct PageSwipeRecognizer: UIGestureRecognizerRepresentable {
     struct Value {
-        /// Since the finger touched down, in window points (the reader
-        /// itself moves during a swipe down to close).
+        /// Since the finger touched down, in window points.
         var translation: CGSize
         /// Where the finger touched down, in the modified view's space.
         var startLocation: CGPoint

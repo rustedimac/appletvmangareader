@@ -944,8 +944,6 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     /// it owns the drag. Not while Look Up or the options are open.
     private func handleClosePan(_ pan: UIPanGestureRecognizer) -> Bool {
         let sv = scrollView
-        // In the window: the container moves with a close swipe
-        // (ReaderCloseDrag), so its own space would shrink the pull.
         let t = pan.translation(in: nil)
         switch pan.state {
         case .began:

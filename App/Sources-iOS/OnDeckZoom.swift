@@ -113,7 +113,10 @@ struct OpensUnderReaderCard: ViewModifier {
                 .environment(\.readerShowedPage) { ReaderCard.opening?.pageShown() }
                 .opacity(isRevealed ? 1 : 0)
                 .presentationBackground(.clear)
-                .onAppear { ReaderCard.opening?.onReveal = { isRevealed = true } }
+                .onAppear {
+                    // Gone already if the screen turned in between.
+                    if let card = ReaderCard.opening { card.onReveal = { isRevealed = true } } else { isRevealed = true }
+                }
                 // Closed while it still loaded: nothing left to wait for.
                 .onDisappear { ReaderCard.opening?.pageShown() }
         } else {
