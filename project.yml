@@ -402,6 +402,9 @@ targets:
         UIAppFonts:
           - Pretendard-Regular.otf
           - Pretendard-SemiBold.otf
+    dependencies:
+      # Not linked by its import: without it the extension crashes as it opens.
+      - sdk: UserNotificationsUI.framework
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rustedimac.MangaReader$(MR_BUNDLE_SUFFIX).Notification
