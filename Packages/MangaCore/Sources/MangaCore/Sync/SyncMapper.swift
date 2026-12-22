@@ -30,6 +30,8 @@ public enum SyncMapper {
         let same: (Data, Data) -> Bool
         /// Whether this build can read the payload.
         let readable: (Data) -> Bool
+        /// The payload with only what this build reads of it.
+        let known: (Data) -> Data?
         /// A timestamp the value carries itself, used for records this device
         /// never synced before (so a device joining sync doesn't stamp
         /// everything "now" and overwrite the cloud).
@@ -60,6 +62,7 @@ public enum SyncMapper {
                values: { values($0).mapValues { encode($0) } },
                same: { a, b in a == b || (decode(V.self, a).map { $0 == decode(V.self, b) } ?? false) },
                readable: { decode(V.self, $0) != nil },
+               known: { decode(V.self, $0).map { encode($0) } },
                natural: { decode(V.self, $0).flatMap(natural) },
                apply: { state, id, data, effects in
                    if let data {
@@ -509,6 +512,17 @@ public enum SyncMapper {
         return out
     }
 
+    /// `payload`, made from this device's state, with the fields of the version
+    /// it replaces that this build doesn't know. Only the outermost ones.
+    static func keepingUnknownFields(of old: Data, in payload: Data, kind: SyncKind) -> Data {
+        func fields(_ data: Data?) -> [String: Any]? { data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any] }
+        guard let before = fields(old), let known = fields(byKind[kind]?.known(old)), var now = fields(payload) else { return payload }
+        let unknown = before.filter { known[$0.key] == nil && now[$0.key] == nil }
+        guard !unknown.isEmpty else { return payload }
+        now.merge(unknown) { mine, _ in mine }
+        return (try? JSONSerialization.data(withJSONObject: now, options: .sortedKeys)) ?? payload
+    }
+
     /// Whether two payloads (nil = deleted) mean the same thing.
     public static func samePayload(_ kind: SyncKind, _ a: Data?, _ b: Data?) -> Bool {
         switch (a, b) {
@@ -546,6 +560,9 @@ public enum SyncMapper {
             effects.appliedCount[record.kind, default: 0] += 1
         }
         if let before { state.putBack(keptServers: kept, from: before, oldWins: true) }
+        if patch.renewsReadingLog {
+            for profile in state.profileData.keys { state.profileData[profile]?.activity?.deviceID = UUID().uuidString }
+        }
         return effects
     }
 }
@@ -602,12 +619,16 @@ public struct SyncPatch: Sendable {
     public var remap: SyncRemap
     public var records: [SyncRecord]
 
-    public init(remap: SyncRemap = SyncRemap(), records: [SyncRecord] = []) {
+    /// From now on this device's reading time counts under a new id.
+    public var renewsReadingLog: Bool
+
+    public init(remap: SyncRemap = SyncRemap(), records: [SyncRecord] = [], renewsReadingLog: Bool = false) {
         self.remap = remap
         self.records = records
+        self.renewsReadingLog = renewsReadingLog
     }
 
-    public var isEmpty: Bool { remap.isEmpty && records.isEmpty }
+    public var isEmpty: Bool { remap.isEmpty && records.isEmpty && !renewsReadingLog }
 }
 
 /// What applying a patch did that the app must follow up on outside

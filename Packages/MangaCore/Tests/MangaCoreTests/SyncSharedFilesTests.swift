@@ -36,7 +36,7 @@ final class SyncSharedFilesTests: XCTestCase {
 
     func testEveryOrderGivesTheExpectedRecords() throws {
         let cases = try Self.cases()
-        XCTAssertEqual(cases.count, 10)
+        XCTAssertEqual(cases.count, 14)
         for (name, content) in cases {
             let files = try XCTUnwrap(content["files"] as? [[String: Any]]).map { try JSONSerialization.data(withJSONObject: $0) }
             for order in Self.orders(files) {
@@ -53,6 +53,29 @@ final class SyncSharedFilesTests: XCTestCase {
                 for record in result where SyncMapper.knownKinds.contains(record.kind) {
                     XCTAssertTrue(SyncMapper.canRead(record), "\(name): \(record.key)")
                 }
+            }
+        }
+    }
+
+    /// iCloud keeps one version of each record: every device in turn merges its
+    /// own with what is there and saves it, as after a conflict.
+    func testEveryOrderOnICloud() async throws {
+        for (name, content) in try Self.cases() where content["error"] == nil {
+            let files = try XCTUnwrap(content["files"] as? [[String: Any]]).map { try SyncDeviceFile.records(in: JSONSerialization.data(withJSONObject: $0)) }
+            let expected = try SyncDeviceFile.records(in: JSONSerialization.data(
+                withJSONObject: ["format": "ato-sync", "version": 1, "records": XCTUnwrap(content["expected"])]))
+            for order in Self.orders(files) {
+                let cloud = InMemoryCloudStore()
+                for records in order {
+                    let device = cloud.client()
+                    let results = try await device.save(records)
+                    let merged = records.compactMap { mine -> SyncRecord? in
+                        if case .conflict(let theirs)? = results[mine.key] { return SyncMerge.merge(mine, theirs) }
+                        return nil
+                    }
+                    for case .conflict in try await device.save(merged).values { XCTFail(name) }
+                }
+                XCTAssertEqual(try cloud.all.map(Self.comparable), try expected.map(Self.comparable), name)
             }
         }
     }
@@ -80,12 +103,15 @@ final class SyncSharedFilesTests: XCTestCase {
                 let place = SyncedProgress(chapterID: pick(["c1", "c2", "c10"]), page: pick([1, 2]),
                                            positionAt: time - pick([0, 60]),
                                            marks: [pick(["c1", "c2"]): ReadMark(read: pick([true, false]), at: time - pick([0, 30]))],
-                                           ignoresServerProgress: pick([nil, true]))
+                                           ignoresServerProgress: pick([nil, true]),
+                                           clearedAt: pick([nil, nil, time - 60, time - 30, time]))
                 return SyncRecord(key: "progress/x", kind: .progress, payload: pick([nil, SyncMapper.encode(place), SyncMapper.encode(place)]),
                                   modifiedAt: time, deviceID: pick(["A", "B"]))
             }
             let results = Self.orders(versions).map { SyncMerge.merge($0) }
             XCTAssertTrue(results.allSatisfy { $0 == results[0] }, "\(versions)")
+            // Merging the result with what it came from changes nothing.
+            XCTAssertEqual(SyncMerge.merge(versions + [results[0]!]), results[0], "\(versions)")
         }
     }
 }

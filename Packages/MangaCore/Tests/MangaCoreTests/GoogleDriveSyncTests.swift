@@ -490,6 +490,7 @@ final class GoogleDriveSyncTests: XCTestCase {
     /// ID. Signing in makes it a device of its own.
     func testAPhoneSetUpFromABackupGetsItsOwnFile() async throws {
         let (old, _) = try await pair()
+        old.change { $0.profileData[old.profile.uuidString]?.activity = ReadingActivity(deviceID: "log") }
         let file = try XCTUnwrap(drive.file(of: "A")).id
         favorite("waiting", on: old)
         drive.saveFailure = .network
@@ -500,11 +501,18 @@ final class GoogleDriveSyncTests: XCTestCase {
         new.persistence.journal = old.persistence.journal
         new.persistence.ledger = old.persistence.ledger
         new.relaunch()
-        await new.engine.startAsNewDevice()
+        await new.engine.startAsNewDevice(host: new.host)
         let id = await new.engine.deviceID
         XCTAssertNotEqual(id, "A")
         XCTAssertEqual(new.persistence.journal?.deviceID, id)
         XCTAssertEqual(drive.files.keys.sorted(), [file], "the old phone's file is still there")
+
+        // Both read on the same day.
+        let ids = [old, new].map { $0.state.profileData[$0.profile.uuidString]?.activity?.deviceID }
+        XCTAssertEqual(Set(ids).count, 2)
+        for (device, seconds) in [(old, 2400.0), (new, 600.0)] {
+            device.change { $0.profileData[device.profile.uuidString]?.activity?.add(ReadingDay(seconds: seconds), at: ReadingActivity.date(fromDayKey: "2027-01-15")!) }
+        }
 
         // Both change something, and sync without seeing each other's upload.
         favorite("old", on: old)
@@ -520,6 +528,7 @@ final class GoogleDriveSyncTests: XCTestCase {
         for device in [old, new, third] {
             try await device.sync()
             XCTAssertEqual(Set(device.state.favorites(profile: device.profile).map(\.series.ref.seriesID)), ["1", "waiting", "old", "new"])
+            XCTAssertEqual(device.state.profileData[device.profile.uuidString]?.activity?.days["2027-01-15"]?.values.map(\.seconds).sorted(), [600, 2400])
         }
     }
 
@@ -532,7 +541,7 @@ final class GoogleDriveSyncTests: XCTestCase {
         await assertFails(.network, a)
         drive.saveFailure = nil
         XCTAssertEqual(a.persistence.journal?.pending.count, 1)
-        await a.engine.startAsNewDevice()
+        await a.engine.startAsNewDevice(host: a.host)
         drive.status = .available(userID: "user-2")
         try await a.sync()
         XCTAssertFalse(drive.files.isEmpty)

@@ -62,8 +62,11 @@ Code: `Packages/MangaCore/Sources/MangaCore/Sync`, app side in
   their order never changes the result: the newest change wins (ties go to
   the larger device id); progress keeps the newest position (ties: the later
   chapter id, then page) and merges read marks chapter by chapter, including
-  "marked unread". Deletions are tombstone records, and nothing older than
-  the newest one counts. The rules in full, with their test cases, are in
+  "marked unread". Deletions are tombstone records. For progress they also
+  clear: no place or read mark from then or before counts, and the value that
+  follows remembers when it was (`clearedAt`), because with Google Drive no
+  file may hold the deletion anymore. Fields a build doesn't know stay in a
+  record it changes. The rules in full, with their test cases, are in
   `Packages/MangaCore/Tests/MangaCoreTests/Fixtures/AtoSync/README.md`.
 - A change is dated in whole milliseconds, always after the version it
   replaces. When the store says its server's time (`SyncChangeBatch.serverTime`)
@@ -139,8 +142,8 @@ gives it an access token, which needs the `drive.appdata` permission only.
   read means the folder was always empty. With iCloud, a missing zone is made
   again and everything is uploaded again.
 - **Every sign-in is a new device:** it starts with
-  `SyncEngine.startAsNewDevice()`, which takes a new device ID, forgets the file
-  ID and makes the next sync a first sync. A backup or a phone-to-phone copy
+  `SyncEngine.startAsNewDevice(host:)`, which takes a new device ID (for the
+  reading log too), forgets the file ID and makes the next sync a first sync. A backup or a phone-to-phone copy
   brings both IDs to the new phone, and two phones writing one file would lose
   changes. The old file stays, because the old phone may still use it. Changes
   waiting to upload are kept.

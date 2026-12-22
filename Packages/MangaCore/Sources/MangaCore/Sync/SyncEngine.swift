@@ -230,8 +230,10 @@ public actor SyncEngine {
     /// Every sign-in to a store that keeps a file per device starts with this.
     /// A backup or a phone-to-phone copy brings the old device's ID along, and
     /// two devices with one ID would write over each other's file. The next run
-    /// is a first sync; changes still waiting go up with it. Not during a sync.
-    public func startAsNewDevice() async {
+    /// is a first sync; changes still waiting go up with it. The reading log gets
+    /// a new id too, or two devices would write over each other's day. Not during
+    /// a sync.
+    public func startAsNewDevice(host: SyncHost) async {
         let account = ledger.accountID, pending = journal.pending
         ledger = SyncLedger()
         ledger.accountID = account // so another account never gets `pending`
@@ -239,6 +241,7 @@ public actor SyncEngine {
         journal.pending = pending
         persist()
         await store.startAsNewDevice(journal.deviceID)
+        _ = await host.apply(SyncPatch(renewsReadingLog: true))
     }
 
     private func persist() {

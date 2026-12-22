@@ -450,6 +450,206 @@ class SyncEngineTests: XCTestCase {
         XCTAssertFalse(cloud.all.isEmpty)
     }
 
+    // MARK: Progress that was cleared
+
+    /// The fixture's series 1 on A and B: chapter 1 read, in chapter 2.
+    private func cleared(_ device: SyncTestDevice) {
+        let key = SeriesRef(serverID: device.state.servers[0].id, seriesID: "1").storageKey
+        device.change { $0.profileData[device.profile.uuidString]?.progress[key] = nil }
+    }
+
+    private func read(_ chapter: String, on device: SyncTestDevice) {
+        let ref = SeriesRef(serverID: device.state.servers[0].id, seriesID: "1")
+        device.change { $0.recordProgress(ref, chapterID: chapter, page: 9, completed: true, profile: device.profile, now: device.now) }
+    }
+
+    private func readChapters(_ device: SyncTestDevice) -> Set<String> {
+        let ref = SeriesRef(serverID: device.state.servers[0].id, seriesID: "1")
+        return device.state.progress(ref, profile: device.profile)?.readChapterIDs ?? []
+    }
+
+    private func clearedAt(_ device: SyncTestDevice) -> Date? {
+        let key = "progress/\(device.profile.uuidString)/\(SeriesRef(serverID: device.state.servers[0].id, seriesID: "1").storageKey)"
+        return cloud.record(key)?.payload.flatMap { SyncMapper.decode(SyncedProgress.self, $0) }?.clearedAt
+    }
+
+    private func syncAll(_ devices: SyncTestDevice...) async throws {
+        for _ in 0..<2 { for device in devices { try await device.sync() } }
+    }
+
+    private func assertSettled(_ devices: SyncTestDevice..., line: UInt = #line) async throws {
+        for device in devices {
+            let again = try await device.sync()
+            XCTAssertEqual(again.uploaded + again.downloaded, 0, line: line)
+        }
+    }
+
+    func testClearedProgressStaysClearedAfterReadingAgain() async throws {
+        let (a, b) = try await pair()
+        b.advance(60)
+        read("c3", on: b) // so B's own file holds the old marks
+        try await syncAll(b, a)
+        a.advance(600)
+        cleared(a)
+        try await syncAll(a, b)
+        XCTAssertNil(b.state.progress(SeriesRef(serverID: b.state.servers[0].id, seriesID: "1"), profile: b.profile))
+        a.advance(600)
+        read("c7", on: a)
+        try await syncAll(a, b)
+        let first = try XCTUnwrap(clearedAt(a))
+        for device in [a, b] { XCTAssertEqual(readChapters(device), ["c7"]) }
+
+        // Every later write keeps it, on both devices.
+        for (device, chapter) in [(b, "c8"), (a, "c9")] {
+            device.advance(1800)
+            read(chapter, on: device)
+            try await syncAll(device, a, b)
+            XCTAssertEqual(clearedAt(a), first)
+        }
+        for device in [a, b] { XCTAssertEqual(readChapters(device), ["c7", "c8", "c9"]) }
+        try await assertSettled(a, b)
+        a.relaunch()
+        try await assertSettled(a)
+
+        // Cleared again: the later clear counts.
+        a.advance(3600)
+        cleared(a)
+        try await syncAll(a, b)
+        a.advance(60)
+        read("c1", on: a)
+        try await syncAll(a, b)
+        for device in [a, b] { XCTAssertEqual(readChapters(device), ["c1"]) }
+        XCTAssertGreaterThan(try XCTUnwrap(clearedAt(a)), first)
+    }
+
+    /// B was offline while A cleared the series, and read on.
+    func testOnlyReadingAfterTheClearSurvivesIt() async throws {
+        let (a, b) = try await pair()
+        a.advance(300)
+        cleared(a)
+        try await a.sync()
+        b.advance(600)
+        read("c2", on: b)
+        try await syncAll(b, a)
+        for device in [a, b] { XCTAssertEqual(readChapters(device), ["c2"]) }
+        a.advance(900)
+        read("c5", on: a)
+        try await syncAll(a, b)
+        for device in [a, b] { XCTAssertEqual(readChapters(device), ["c2", "c5"]) }
+        try await assertSettled(a, b)
+    }
+
+    /// B changed something about the series before it heard of the clear, but
+    /// read nothing after it: its old marks stay old, and nothing is left.
+    func testADeviceThatNeverHeardOfTheClearKeepsItsOldDates() async throws {
+        let (a, b) = try await pair()
+        a.advance(300)
+        cleared(a)
+        try await a.sync()
+        await b.engine.resetLedger() // doesn't know what it last synced
+        let report = try await b.sync()
+        XCTAssertEqual(report.uploaded, 0)
+        for device in [a, b] {
+            XCTAssertNil(device.state.progress(SeriesRef(serverID: device.state.servers[0].id, seriesID: "1"), profile: device.profile))
+        }
+        try await assertSettled(a, b)
+    }
+
+    func testARestoredBackupOutlivesTheDeletionBeforeIt() async throws {
+        let (a, b) = try await pair()
+        let backup = MangaBackup.export(state: a.state), server = a.state.servers[0].id
+        a.advance(600)
+        a.change { $0.removeServer(server) }
+        try await syncAll(a, b)
+        XCTAssertTrue(b.state.servers.isEmpty)
+        a.advance(600)
+        let records = try MangaBackup.parse(backup)
+        a.change { SyncMapper.apply(MangaBackup.restorePatch(state: $0, backup: records), to: &$0) }
+        try await syncAll(a, b)
+        for device in [a, b] {
+            XCTAssertEqual(readChapters(device), ["c1"])
+            XCTAssertEqual(device.state.progress(SeriesRef(serverID: server, seriesID: "1"), profile: device.profile)?.chapterID, "c2")
+        }
+        try await assertSettled(a, b)
+    }
+
+    /// The clear came from a clock 90 seconds ahead of this device's.
+    func testReadingAgainOnASlowerClockStays() async throws {
+        let (a, b) = try await pair()
+        b.advance(-5 + 90)
+        cleared(b)
+        try await syncAll(b, a)
+        for (seconds, chapter) in [(10.0, "c3"), (10, "c4")] {
+            a.advance(seconds)
+            read(chapter, on: a)
+            try await syncAll(a, b)
+        }
+        for device in [a, b] {
+            XCTAssertEqual(readChapters(device), ["c3", "c4"])
+            XCTAssertEqual(device.state.progress(SeriesRef(serverID: device.state.servers[0].id, seriesID: "1"), profile: device.profile)?.chapterID, "c4")
+        }
+        try await assertSettled(a, b)
+    }
+
+    // MARK: Fields this build doesn't know
+
+    /// Another device wrote `futureField`; this one changes the same record.
+    func testALocalChangeKeepsFieldsItDoesNotKnow() async throws {
+        let (a, b) = try await pair()
+        let p = a.profile, server = a.state.servers[0].id
+        let keys = ["profile/\(p.uuidString)", "server/\(server.uuidString)", "progress/\(p.uuidString)/\(server.uuidString)|1", "readerDefaults/\(p.uuidString)"]
+        for key in keys {
+            var record = try XCTUnwrap(cloud.record(key), key)
+            var value = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(record.payload)) as? [String: Any])
+            value["futureField"] = ["x": 1]
+            record.payload = try JSONSerialization.data(withJSONObject: value, options: .sortedKeys)
+            record.modifiedAt = max(record.modifiedAt, a.now) + 60
+            record.deviceID = "new app"
+            cloud.put(record)
+        }
+        try await syncAll(a, b)
+        a.advance(600)
+        read("c6", on: a)
+        a.change { state in
+            var me = state.profiles[0]; me.name = "Renamed"; state.updateProfile(me)
+            var home = state.servers[0]; home.name = "Renamed"; state.updateServer(home)
+            var settings = ReaderSettings.default; settings.mode = .webtoon; state.setDefaultReaderSettings(settings, profile: p)
+        }
+        try await syncAll(a, b)
+        for key in keys {
+            let record = try XCTUnwrap(cloud.record(key))
+            XCTAssertEqual(record.deviceID, "A", "\(key) was changed here")
+            let value = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(record.payload)) as? [String: Any])
+            XCTAssertEqual(value["futureField"] as? [String: Int], ["x": 1], key)
+        }
+        try await assertSettled(a, b)
+    }
+
+    /// Every kind that is an object, from the fixture that sets every field.
+    func testEveryKindKeepsFieldsItDoesNotKnow() throws {
+        let state = try JSONDecoder().decode(AppState.self, from: SavedJSON.load(SavedFormats.newestAppState))
+        var kinds: Set<SyncKind> = []
+        for (key, item) in SyncMapper.payloads(from: state) {
+            guard var value = (try? JSONSerialization.jsonObject(with: item.payload)) as? [String: Any] else { continue }
+            value["futureField"] = [1, 2]
+            let old = try JSONSerialization.data(withJSONObject: value)
+            kinds.insert(item.kind)
+            if item.kind == .readerOverride {
+                // Holds every key itself, and an edit changes only its own.
+                var new = ReaderSettings.default
+                new.mode = .webtoon
+                let edited = try XCTUnwrap(SyncMapper.decode(ReaderSettingsOverride.self, old)).recording(from: .default, to: new, base: .default)
+                XCTAssertNotNil(edited["futureField"], key)
+                continue
+            }
+            let kept = SyncMapper.keepingUnknownFields(of: old, in: item.payload, kind: item.kind)
+            XCTAssertEqual((try JSONSerialization.jsonObject(with: kept) as? [String: Any])?["futureField"] as? [Int], [1, 2], key)
+            XCTAssertTrue(SyncMapper.samePayload(item.kind, kept, item.payload), key)
+            XCTAssertEqual(SyncMapper.keepingUnknownFields(of: item.payload, in: item.payload, kind: item.kind), item.payload, "nothing unknown: untouched")
+        }
+        XCTAssertGreaterThan(kinds.count, 9)
+    }
+
     func testBuildsWithoutICloudDoNothing() async throws {
         let device = SyncTestDevice(cloud: cloud, state: SyncFixtures.populated(), deviceID: "A")
         let engine = SyncEngine(store: LocalOnlySyncStore(), persistence: InMemorySyncPersistence())

@@ -67,4 +67,17 @@ final class SyncMergeTests: XCTestCase {
         XCTAssertEqual(second["server/\(s.servers[0].id.uuidString)"], first["server/\(s.servers[0].id.uuidString)"],
                        "unchanged values keep their record")
     }
+
+    /// A place can carry a server's date, later than the record's own.
+    func testADeletionIsDatedAfterEverythingItDeletes() throws {
+        var state = SyncFixtures.populated()
+        let ref = SeriesRef(serverID: state.servers[0].id, seriesID: "1"), key = "progress/\(state.activeProfile!.id.uuidString)/\(ref.storageKey)"
+        let value = SyncedProgress(chapterID: "c2", page: 3, positionAt: t0 + 500, marks: ["c1": ReadMark(read: true, at: t0 + 400)], clearedAt: t0 - 9)
+        let synced = SyncRecord(key: key, kind: .progress, payload: SyncMapper.encode(value), modifiedAt: t0, deviceID: "A")
+        state.profileData[state.activeProfile!.id.uuidString]?.progress = [:]
+        let deletion = try XCTUnwrap(SyncMerge.localRecords(state: state, reference: [key: synced], deviceID: "A", now: t0 + 60, joining: false)[key])
+        XCTAssertTrue(deletion.isDeleted)
+        XCTAssertGreaterThan(deletion.modifiedAt, t0 + 500)
+        XCTAssertEqual(SyncMerge.merge([deletion, synced])?.isDeleted, true)
+    }
 }

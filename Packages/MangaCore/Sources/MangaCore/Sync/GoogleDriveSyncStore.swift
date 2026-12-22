@@ -12,7 +12,7 @@ import FoundationNetworking
 /// - The change token is the version of each file last read. Files are kept in
 ///   Caches, so only changed ones are downloaded; one that is missing there is
 ///   downloaded again.
-/// - Every sign-in starts with `SyncEngine.startAsNewDevice()`, so a file only
+/// - Every sign-in starts with `SyncEngine.startAsNewDevice(host:)`, so a file only
 ///   ever has one writer.
 /// - Never signs in: `accessToken` gives a token that allows `drive.appdata`,
 ///   or nil when nobody is signed in. Never revoke that access to sign out:
