@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: CollectionSwipeUITests BrowseBarUITests/testTitlesSitInTheBarRowOnEveryTab CollectionLookUITests OnDeckUITests/testCollectionPagesStartUnderTheBar
+Commit: d9feae52c25acf18aa06312f1bee9d45e10a219e
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50945017181
+Tests passed: yes
