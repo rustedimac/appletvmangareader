@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: BooksLibraryUITests
+Commit: e863de5b0629e9db6510c48c3baf23e039289fbd
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50921591727
+Tests passed: yes
