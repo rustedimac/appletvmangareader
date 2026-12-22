@@ -8,13 +8,51 @@ import Security
 public protocol KeyValueStore: AnyObject, Sendable {
     func data(forKey key: String) -> Data?
     func set(_ data: Data?, forKey key: String)
+    /// False while nothing can be read, so nil from `data(forKey:)` doesn't
+    /// mean nothing is saved.
+    func canRead(_ key: String) -> Bool
+}
+
+public extension KeyValueStore {
+    func canRead(_ key: String) -> Bool { true }
 }
 
 public final class UserDefaultsStore: KeyValueStore, @unchecked Sendable {
     let defaults: UserDefaults
+    #if os(tvOS)
+    /// An Apple TV has no passcode, so what it saved can always be read.
+    var file: URL?
+    #else
+    /// Where the system keeps `UserDefaults.standard` (tests point it at
+    /// their own file).
+    var file: URL? = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first.flatMap { library in
+        Bundle.main.bundleIdentifier.map { library.appendingPathComponent("Preferences/\($0).plist") }
+    }
+    #endif
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+    }
+
+    /// Until the first unlock after a restart, iOS reads UserDefaults as
+    /// empty, just like a new install. The file tells them apart: it's there
+    /// but won't open. In a process started that early UserDefaults can stay
+    /// empty after the unlock too, so then it's filled from the file.
+    public func canRead(_ key: String) -> Bool {
+        guard defaults.object(forKey: key) == nil, let file else { return true }
+        let saved: Data
+        do {
+            saved = try Data(contentsOf: file)
+        } catch CocoaError.fileReadNoSuchFile {
+            return true
+        } catch {
+            return false
+        }
+        if let values = try? PropertyListSerialization.propertyList(from: saved, format: nil) as? [String: Any],
+           values[key] != nil {
+            for (name, value) in values { defaults.set(value, forKey: name) }
+        }
+        return true
     }
 
     public func data(forKey key: String) -> Data? { defaults.data(forKey: key) }
@@ -47,8 +85,9 @@ public final class InMemoryKeyValueStore: KeyValueStore, @unchecked Sendable {
 /// saved over it.
 public final class StateStore: @unchecked Sendable {
     public static let key = "mangareader.appstate.v1"
-    /// The original bytes of state that couldn't be fully read, kept so a
-    /// later build can recover them. Never overwritten once set.
+    /// The original bytes of state that couldn't be fully read (less any
+    /// `apiKey` in a cover address), kept so a later build can recover them.
+    /// Never overwritten once set.
     public static let backupKey = "mangareader.appstate.unreadable"
     /// The newest such bytes when `backupKey` already holds older ones, so a
     /// second damaged save isn't lost either.
@@ -67,6 +106,9 @@ public final class StateStore: @unchecked Sendable {
         case salvaged
         /// Nothing could be read; started fresh (original backed up).
         case unreadable
+        /// Not readable yet (locked since a restart). Nothing saves until
+        /// `load()` has really read.
+        case locked
     }
 
     public init(backing: KeyValueStore) {
@@ -75,7 +117,16 @@ public final class StateStore: @unchecked Sendable {
 
     public func load() -> AppState {
         flush()
-        guard let data = backing.data(forKey: Self.key) else {
+        // Asked before reading: an unlock in between must not pass off an
+        // empty read as a new install.
+        guard backing.canRead(Self.key) else {
+            lastLoad = .locked
+            return .initial()
+        }
+        // Never decoded again, so cleaned here.
+        backing.dataWithoutCoverKeys(forKey: Self.backupKey)
+        backing.dataWithoutCoverKeys(forKey: Self.latestBackupKey)
+        guard let data = backing.dataWithoutCoverKeys(forKey: Self.key) else {
             lastLoad = nil
             return .initial()
         }
@@ -127,6 +178,8 @@ public final class StateStore: @unchecked Sendable {
     private var pending: AppState?
 
     private func write(_ state: AppState) {
+        // Never over a state that couldn't be read.
+        guard lastLoad != .locked else { return }
         Signposts.interval("State save") {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.sortedKeys]
