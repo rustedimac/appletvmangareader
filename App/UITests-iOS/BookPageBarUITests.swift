@@ -260,9 +260,10 @@ final class BookPageBarUITests: XCTestCase {
         // drive the custom ReaderPageSlider (it reports no slider geometry).
         func point(_ x: CGFloat) -> XCUICoordinate { slider.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)) }
         // A drag while the book is still settling can be lost: drag again.
-        let atEnd = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH '3.'"), object: page)
         for _ in 0..<3 {
             point(0.5).press(forDuration: 0.05, thenDragTo: point(1))
+            // A new one each time: an expectation can be waited on only once.
+            let atEnd = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH '3.'"), object: page)
             if XCTWaiter().wait(for: [atEnd], timeout: 4 * ciSlow) == .completed { break }
         }
         wait(page, "value BEGINSWITH '3.'")
