@@ -147,6 +147,20 @@ final class SyncSafetyTests: XCTestCase {
         }
     }
 
+    func testAStoppedSyncDoesNotMoveThePlace() async throws {
+        let a = try await device(favorites: 40)
+        cloud.serverTime = a.now - 7200
+        let ref = SeriesRef(serverID: a.state.servers[0].id, seriesID: "1")
+        a.change { $0.recordProgress(ref, chapterID: "c3", page: 9, completed: false, profile: a.profile, now: a.now) }
+        removeFavorites(30, on: a)
+        let before = a.state
+        for _ in 0..<3 { _ = try? await a.sync() }
+        XCTAssertEqual(a.state, before)
+        try await a.sync(missing: .delete)
+        let place = try XCTUnwrap(a.state.progress(ref, profile: a.profile))
+        XCTAssertEqual(place.updatedAt.timeIntervalSince(a.now - 7200), 0, accuracy: 1)
+    }
+
     // MARK: The store's own limits and name
 
     func testTheStoreSetsBatchSizeAndName() async throws {
@@ -220,6 +234,41 @@ final class SyncSafetyTests: XCTestCase {
         XCTAssertEqual(a.state.progress(kept.ref, profile: p)?.chapterID, "k1")
         let again = try await a.sync()
         XCTAssertEqual(again.uploaded + again.downloaded, 0)
+    }
+
+    /// A build from before servers were kept here uploaded this one.
+    func testOldCopiesOfAKeptServerNeverReplaceWhatIsHere() async throws {
+        let a = try await device(favorites: 0)
+        let p = a.profile
+        let shelf = ServerConfig(kind: .opds, name: "Shelf", baseURL: URL(string: "http://shelf.example/api/opds/some-key")!)
+        let ref = SeriesRef(serverID: shelf.id, seriesID: "1")
+        a.change {
+            $0.addServer(shelf)
+            $0.recordProgress(ref, chapterID: "k9", page: 2, completed: false, profile: p, now: a.now)
+        }
+        let old = SyncedProgress(chapterID: "k1", page: 5, positionAt: a.now - 500, marks: [:])
+        let key = "progress/\(p.uuidString)/\(ref.storageKey)"
+        cloud.put(SyncRecord(key: key, kind: .progress, payload: SyncMapper.encode(old), modifiedAt: a.now - 500, deviceID: "B"))
+        cloud.put(SyncRecord(key: "server/\(shelf.id.uuidString)", kind: .server, payload: nil, modifiedAt: a.now, deviceID: "B"))
+        try await a.sync()
+        XCTAssertEqual(a.state.progress(ref, profile: p)?.chapterID, "k9")
+        XCTAssertNotNil(a.state.server(shelf.id))
+        a.advance()
+        a.change { $0.removeServer(shelf.id) }
+        try await a.sync()
+        XCTAssertEqual(cloud.record(key)?.isDeleted, true, "removing the server removes the old copy")
+    }
+
+    // MARK: Lists without an order
+
+    func testAListWithoutAnOrderCanBeDuplicated() throws {
+        var state = AppState.initial()
+        let p = state.activeProfile!.id, id = UUID()
+        let json = #"{"name":"Weekend","items":[],"createdAt":0}"#
+        SyncMapper.apply(SyncPatch(records: [SyncRecord(key: "readingList/\(p.uuidString)/\(id.uuidString)", kind: .readingList,
+                                                        payload: Data(json.utf8), modifiedAt: .now, deviceID: "B")]), to: &state)
+        XCTAssertNotNil(state.duplicateReadingList(id, profile: p))
+        XCTAssertEqual(state.readingLists(profile: p).count, 2)
     }
 
     // MARK: Library choice

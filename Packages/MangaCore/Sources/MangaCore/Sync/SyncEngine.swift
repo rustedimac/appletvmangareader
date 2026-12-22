@@ -334,14 +334,6 @@ public actor SyncEngine {
 
         // 3. What changed here, and the merge.
         let reference = ledger.synced.merging(journal.pending) { _, pending in pending }
-        if correction != 0 {
-            let places = SyncMerge.correctedPlaces(state: state, reference: reference, deviceID: journal.deviceID,
-                                                   correction: correction, deviceNow: now(), joining: joining)
-            if !places.isEmpty {
-                _ = await host.apply(SyncPatch(records: places))
-                state = await host.currentState()
-            }
-        }
         var local = SyncMerge.localRecords(state: state, reference: reference, deviceID: journal.deviceID,
                                            now: now() + correction, joining: joining)
         let live = reference.values.filter { !$0.isDeleted }
@@ -353,6 +345,19 @@ public actor SyncEngine {
             local = SyncMerge.localRecords(state: state, reference: reference, deviceID: journal.deviceID,
                                            now: now() + correction, joining: joining)
         }
+        // After the question: a stopped sync must not move a place each time.
+        if correction != 0 {
+            let places = SyncMerge.correctedPlaces(state: state, reference: reference, deviceID: journal.deviceID,
+                                                   correction: correction, deviceNow: now(), joining: joining)
+            if !places.isEmpty {
+                _ = await host.apply(SyncPatch(records: places))
+                state = await host.currentState()
+                local = SyncMerge.localRecords(state: state, reference: reference, deviceID: journal.deviceID,
+                                               now: now() + correction, joining: joining)
+            }
+        }
+        // Copies an older build uploaded never replace what stays here.
+        let keptHere = state.serversKeptOnThisDevice.map(\.uuidString)
         // `local` leaves out records this build can't read: those are never sent.
         ledger.resend?.formIntersection(local.keys)
         let dirty = Set(local.compactMap { key, record in
@@ -376,7 +381,7 @@ public actor SyncEngine {
                     toUpload[key] = merged
                 }
             } else if let r {
-                if SyncMapper.canRead(r), !(l == nil && r.isDeleted),
+                if SyncMapper.canRead(r), !(l == nil && r.isDeleted), !keptHere.contains(where: key.contains),
                    !SyncMapper.samePayload(r.kind, l?.payload, r.payload) {
                     toApply.append(r)
                 }

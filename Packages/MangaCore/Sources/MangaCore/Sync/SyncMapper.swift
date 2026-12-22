@@ -576,7 +576,7 @@ struct SyncedReadingList: Codable, Equatable {
             series[item.ref.storageKey].map { Item(series: $0, addedAt: item.addedAt) }
         }
         sort = list.sort
-        order = list.order == .max ? nil : list.order
+        order = list.order >= ReadingList.lastOrder ? nil : list.order
         createdAt = list.createdAt
         modifiedAt = list.modifiedAt
         rules = list.rules
@@ -589,7 +589,7 @@ struct SyncedReadingList: Codable, Equatable {
         let unique = items.filter { seen.insert($0.series.ref).inserted }
         return ReadingList(id: id, name: ReadingList.cleanName(name) ?? ReadingList.untitledName,
                            items: unique.map { ReadingListItem(ref: $0.series.ref, addedAt: $0.addedAt) },
-                           sort: sort, order: order ?? .max, createdAt: createdAt, modifiedAt: modifiedAt, rules: rules,
+                           sort: sort, order: min(order ?? ReadingList.lastOrder, ReadingList.lastOrder), createdAt: createdAt, modifiedAt: modifiedAt, rules: rules,
                            skipsFinished: skipsFinished, moveOnAfter: moveOnAfter)
     }
 }
