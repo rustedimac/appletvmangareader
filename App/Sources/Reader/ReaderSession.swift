@@ -1282,7 +1282,8 @@ final class ReaderSession {
     var layoutSettings: ReaderSettings {
         var s = settings
         s.layout = ReaderTouch.effectiveLayout(s.layout, portrait: isPortrait)
-        s.webtoonWidth = ReaderTouch.effectiveWebtoonWidth(s.webtoonWidth, portrait: isPortrait)
+        s.webtoonWidth = ReaderTouch.effectiveWebtoonWidth(s.webtoonWidth, portrait: isPortrait,
+                                                           foldsWide: FoldLine.current?.isVertical == true)
         return s
     }
 

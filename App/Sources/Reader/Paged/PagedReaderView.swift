@@ -577,9 +577,26 @@ struct PagedReaderView: View {
                 crop.cropped(half == nil ? size : PageSize(width: size.width / 2, height: size.height))
             }
         }
-        let canvas = SpreadGeometry.canvas(for: sizes, in: Double(size.width), Double(size.height),
-                                           fit: settings.fit, scale: Double(displayScale))
+        let canvas = if let fold = spreadFold(spread, sizes: sizes) {
+            SpreadGeometry.canvas(for: sizes, in: Double(size.width), Double(size.height),
+                                  fit: settings.fit, scale: Double(displayScale), fold: fold)
+        } else {
+            SpreadGeometry.canvas(for: sizes, in: Double(size.width), Double(size.height),
+                                  fit: settings.fit, scale: Double(displayScale))
+        }
         return SpreadLayoutInfo(pages: order, crops: crops, half: half, canvas: canvas)
+    }
+
+    /// Two pages meet at a folding iPhone's fold, one per half, and a page
+    /// alone keeps to its half as in a printed book. Nil without a fold down
+    /// the middle, with one page at a time, or for a wide picture, which
+    /// spans both halves.
+    private func spreadFold(_ spread: Spread, sizes: [PageSize?]) -> SpreadFold? {
+        guard let line = FoldLine.current, line.isVertical, spread.half == nil,
+              session.layoutSettings.layout == .double,
+              sizes.count == 2 || sizes.first??.isWide != true else { return nil }
+        return SpreadFold(gap: line.pageGap,
+                          loneSide: SpreadFold.loneSide(page: spread.pages.first ?? 0, direction: settings.direction))
     }
 
     private var screen: Extent { Extent(width: Double(container.width), height: Double(container.height)) }
