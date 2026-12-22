@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: ReaderTouchUITests/testChoiceRowOpensPopUpMenu ReaderKeyboardUITests/testOptionsKeepTheKeysAndEscapeClosesThem ReaderTouchUITests/testHoldDoesNotBookmarkAndTheButtonDoes ReaderTouchUITests/testOptionsLeaveThePageInViewAndScroll BookPageBarUITests/testSearchOpensAPlace BookPageBarUITests/testBarFitsInEveryOrientation
+Commit: d54f691ba27dd9eeb4cff3256be057a7d0e2ca55
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51103692843
+Tests passed: yes
