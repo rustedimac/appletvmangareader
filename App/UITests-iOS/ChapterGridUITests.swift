@@ -44,6 +44,23 @@ final class ChapterGridUITests: XCTestCase {
         XCTAssertGreaterThan(two.frame.minX, one.frame.maxX, "the grid fills left to right", file: file, line: line)
     }
 
+    /// A folding iPhone held open wide: the series on the left of the fold,
+    /// its chapters on the right (`SeriesDetailView`).
+    func testTwoPanesAtTheFold() {
+        launch(["-uiTestingFold", "flat"])
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCTAssertTrue(layoutSwitch.waitForExistence(slow: 10), "No Chapters line")
+        sleep(1)
+        snapshot("series-two-panes")
+        let fold = app.windows.firstMatch.frame.midX
+        XCTAssertLessThanOrEqual(app.buttons["series.title"].frame.maxX, fold)
+        XCTAssertLessThanOrEqual(app.buttons["series.continue"].frame.maxX, fold)
+        let chapter = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chapter.7-'")).firstMatch
+        XCTAssertTrue(chapter.waitForExistence(slow: 5), "No chapters beside the header")
+        XCTAssertGreaterThanOrEqual(chapter.frame.minX, fold)
+    }
+
     func testSwitchShowsGridAndBack() {
         launch()
         XCTAssertTrue(layoutSwitch.waitForExistence(slow: 10), "No Chapter Layout button")

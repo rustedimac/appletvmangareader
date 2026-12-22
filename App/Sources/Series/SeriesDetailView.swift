@@ -321,50 +321,29 @@ private struct SeriesDetailContent: View {
     }
 
     #if os(iOS)
-    /// The List's whole side safe area (`page`).
     /// iPhone and iPad: a plain scroll view, not a List: inside a system
     /// List, iOS 27 adds Ask Siri to every long-press menu and lifts the
     /// whole cell, so a chapter grid shrank to fit (John, 2026-12-20). The
     /// chapter rows sit on the page with separators between them (no card)
     /// and keep their full swipe to mark read (`rowSwipe`).
     private var page: some View {
-        ScrollView(.vertical) {
-          LazyVStack(alignment: .leading, spacing: 0) {
-            header
-            if let detail {
-                if !model.bookmarks(for: series.ref).isEmpty {
-                    Section {
-                        SeriesBookmarksSection(series: series.ref, chapters: detail.chapters,
-                                               focus: $focus, focusKey: { bookmarkField($0) },
-                                               rightFromLast: rightFromLastBookmark(detail)) { open($0, page: $1.page, bookOffset: $1.bookOffset) }
-                            .padding(.top, Space.l)
-                            // Room for the header's 44 pt target, which
-                            // reaches past the row when it's collapsed (the
-                            // row's cell would cut it); the Chapters line
-                            // adds nothing on top of it.
-                            .padding(.bottom, Space.m)
-                    }
-                }
-                chapterSections(shown(detail), all: detail)
-            } else if let errorMessage {
-                Section {
-                    BrowseMessage(title: "Couldn't load this series", message: errorMessage,
-                                  systemImage: "exclamationmark.triangle") { Task { await load() } }
-                        .padding(.top, Space.l)
+        Group {
+            if splitsAtFold {
+                HStack(spacing: FoldLine.paneGap) {
+                    column { header }
+                    column { chapterPart }
                 }
             } else {
-                Section {
-                    ProgressView().frame(maxWidth: .infinity)
-                        .padding(.top, Space.l)
+                column {
+                    header
+                    chapterPart
                 }
             }
-          }
         }
         // Text with no font of its own (the author line, the location)
         // in the UI font (docs/DESIGN_GUIDE.md "Typefaces").
         .font(AppFont.ui(.body))
         .contentMargins(.bottom, Space.xl, for: .scrollContent)
-        .onScrollPhaseChange { _, phase in if phase == .interacting { openSwipeRow = nil } }
         // Text scrolled up fades out under the bar's buttons, as the List's
         // edge effect did.
         .scrollEdgeEffectStyle(.soft, for: .top)
@@ -375,6 +354,49 @@ private struct SeriesDetailContent: View {
         // on the window, `SlideSelectRecognizer`.)
         .slideToSelect(chapterSelection,
             checkboxColumn: model.browsePreferences.chapterLayout(for: series.ref) == .grid ? 0 : Size.icon + Space.m)
+    }
+
+    /// An iPhone held open wide: what the series is on the left of the fold,
+    /// its bookmarks and chapters on the right, each scrolling by itself.
+    private var splitsAtFold: Bool { FoldLine.current?.isVertical == true }
+
+    private func column<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        ScrollView(.vertical) {
+            LazyVStack(alignment: .leading, spacing: 0) { content() }
+        }
+        .onScrollPhaseChange { _, phase in if phase == .interacting { openSwipeRow = nil } }
+    }
+
+    /// The bookmarks and the chapters, under the header or beside it.
+    @ViewBuilder
+    private var chapterPart: some View {
+        if let detail {
+            if !model.bookmarks(for: series.ref).isEmpty {
+                Section {
+                    SeriesBookmarksSection(series: series.ref, chapters: detail.chapters,
+                                           focus: $focus, focusKey: { bookmarkField($0) },
+                                           rightFromLast: rightFromLastBookmark(detail)) { open($0, page: $1.page, bookOffset: $1.bookOffset) }
+                        .padding(.top, splitsAtFold ? 0 : Space.l)
+                        // Room for the header's 44 pt target, which
+                        // reaches past the row when it's collapsed (the
+                        // row's cell would cut it); the Chapters line
+                        // adds nothing on top of it.
+                        .padding(.bottom, Space.m)
+                }
+            }
+            chapterSections(shown(detail), all: detail)
+        } else if let errorMessage {
+            Section {
+                BrowseMessage(title: "Couldn't load this series", message: errorMessage,
+                              systemImage: "exclamationmark.triangle") { Task { await load() } }
+                    .padding(.top, Space.l)
+            }
+        } else {
+            Section {
+                ProgressView().frame(maxWidth: .infinity)
+                    .padding(.top, Space.l)
+            }
+        }
     }
 
     /// The chapters the page shows, in its order, for the selection.
@@ -501,7 +523,7 @@ private struct SeriesDetailContent: View {
         // ending on the cover's bottom line, so the description sits above
         // the floating tab bar when the page opens (stacked, it started
         // 4 pt into the tab bar's band).
-        if verticalSizeClass == .compact {
+        if verticalSizeClass == .compact, !splitsAtFold {
             let coverWidth: CGFloat = 120
             HStack(alignment: .top, spacing: Space.l) {
                 cover(width: coverWidth)
@@ -524,7 +546,7 @@ private struct SeriesDetailContent: View {
                 }
                 .frame(maxWidth: Size.readableText, alignment: .leading)
             }
-        } else if sizeClass == .compact {
+        } else if sizeClass == .compact || splitsAtFold {
             // The tags sit beside the cover, under the progress line; the
             // synopsis comes after the buttons, so opening it never moves
             // them.
@@ -997,7 +1019,7 @@ private struct SeriesDetailContent: View {
                     // full-text: the chapter's own row below shows its whole title
                     .lineLimit(1)
                     #if os(iOS)
-                    .frame(maxWidth: sizeClass == .compact ? .infinity : nil)
+                    .frame(maxWidth: sizeClass == .compact || splitsAtFold ? .infinity : nil)
                     #endif
             }
             .focused($focus, equals: .primary)
@@ -1225,7 +1247,7 @@ private struct SeriesDetailContent: View {
                 }
                 // With the title's own 12 pt it is `Space.l` under the
                 // header, as Bookmarks is.
-                .padding(.top, model.bookmarks(for: series.ref).isEmpty ? Space.xs : 0)
+                .padding(.top, model.bookmarks(for: series.ref).isEmpty && !splitsAtFold ? Space.xs : 0)
                 .padding(.bottom, Space.s)
             }
             if let sections = volumeSections(chapters) {
