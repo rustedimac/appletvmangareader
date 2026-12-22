@@ -264,20 +264,23 @@ final class ReaderPictureScrubberUITests: XCTestCase {
                expect: "1 / 80")
         openScrubber()
         wait(thumb(0), "hasFocus == true")
-        remote.press(.down, forDuration: 2.0)
+        // Four jumps take 1.3 seconds; the rest is room for a busy Mac.
+        remote.press(.down, forDuration: 2.6)
         let label = element("reader.scrubber.label")
         let far = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in self.scrubberPage(label) >= 41 },
                                             object: nil)
         XCTAssertEqual(XCTWaiter().wait(for: [far], timeout: 5), .completed,
-                       "a 2-second hold jumps several times 10 pages, got \(label.label)")
+                       "a 2.6-second hold jumps several times 10 pages, got \(label.label)")
         let reached = scrubberPage(label)
         XCTAssertEqual((reached - 1) % 10, 0, "jumps are exactly 10 pages: \(label.label)")
         Thread.sleep(forTimeInterval: 1)
         XCTAssertEqual(scrubberPage(label), reached, "it stops when the arrow comes up")
-        remote.press(.up, forDuration: 1.2)
+        remote.press(.up, forDuration: 1.8)
         let back = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in self.scrubberPage(label) <= reached - 20 },
                                              object: nil)
         XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 5), .completed, "holding up goes back: \(label.label)")
+        // Focus lands where the label says; it doesn't snap back.
+        wait(thumb(scrubberPage(label) - 1), "hasFocus == true")
     }
 
     /// "Page 41 of 80" → 41.

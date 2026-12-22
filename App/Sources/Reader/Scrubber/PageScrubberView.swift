@@ -201,16 +201,22 @@ struct PageScrubberView: View {
 
     /// The strip is lazy, so a thumbnail far away may not exist yet: scroll
     /// it in, then focus it on the next turns of the run loop (focus set in
-    /// the same pass a view appears is dropped on tvOS).
+    /// the same pass a view appears is dropped on tvOS). While an earlier
+    /// hop still scrolls, a try can miss, so it keeps trying for 2 seconds;
+    /// after that the page goes back to where focus is.
     private func focus(_ page: Int, proxy: ScrollViewProxy) {
-        for delay in [0.05, 0.25, 0.6] {
+        for delay in [0.05, 0.25, 0.6, 1, 1.5, 2] {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                guard focusedPage != page, shownPage == page else { return }
+                guard shownPage == page else { return }
+                if focusedPage == page {
+                    if delay >= 1, hopTarget == page { hopTarget = nil }
+                    return
+                }
                 proxy.scrollTo(page, anchor: .center)
                 focusedPage = page
             }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
             guard hopTarget == page else { return }
             hopTarget = nil
             if let focusedPage { shownPage = focusedPage }
