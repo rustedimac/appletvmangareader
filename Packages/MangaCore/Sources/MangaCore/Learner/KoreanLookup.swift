@@ -114,6 +114,14 @@ public enum LookUpPageLanguage: String, Codable, CaseIterable, Sendable {
     case japanese
     case korean
 
+    /// What Japanese recognition read is Japanese: a quarter or more of its
+    /// Japanese characters are kana. Japanese speech is mostly kana; Hangul
+    /// read as Japanese comes out as stray kanji with the odd kana.
+    public static func looksJapanese(_ text: String) -> Bool {
+        let japanese = text.filter(JapaneseText.isJapanese)
+        return !japanese.isEmpty && japanese.filter(JapaneseText.isKana).count * 4 >= japanese.count
+    }
+
     public var title: String {
         switch self {
         case .automatic: return "Automatic"

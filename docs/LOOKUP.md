@@ -8,6 +8,8 @@ pitch pattern, the meanings, a JLPT level (its ⓘ says where levels come from) 
 page is never repainted or translated in place, and no text leaves the
 device: recognition, word splitting and lookups all run on the iPhone or
 iPad. The only network use is downloading the dictionary.
+Korean pages work the same way, with a Korean dictionary ("Korean pages",
+below).
 
 Apple TV has no Look Up (no touch, and the TV is read from across the room).
 The shared code in MangaCore (`Learner/`) still builds for tvOS.
@@ -528,7 +530,8 @@ meanings; the manifest's `via` is `kor`.
 ### Korean dictionary (reading Korean)
 
 The same `--krdict` run also builds a Korean-to-other-languages dictionary
-(`tools/learner-dict/korean.py`). No screen uses these files yet.
+(`tools/learner-dict/korean.py`). The reader uses them on Korean pages
+("Korean pages", below).
 Like every dictionary here they are downloads only; none ship in the app.
 
 - `learner-ko.sqlite.gz` + `learner-ko.json`, schema `ko1`: every KRDict
@@ -561,6 +564,52 @@ dictionary has are kept. Against KRDict's own 22,233 conjugated verb and
 adjective forms it finds the headword for 99.9% (the rest are mostly
 typing slips in KRDict). Each match lists the endings taken off
 ("past (었)", "polite (요)").
+
+## Korean pages
+
+Look Up also reads Korean (KRDict words, explained in the panel's language).
+
+**Which language a page is.** Each series has a **Page Language** setting
+under Look Up (reader menu, and Default Reader Settings for the global
+default): Automatic, Japanese or Korean (`LookUpPageLanguage`). Automatic
+reads the page as Japanese first; when that finds text but too few kana for
+Japanese (under a quarter of its Japanese characters,
+`LookUpPageLanguage.looksJapanese`), it reads the page again as Korean and
+keeps that if it has Hangul (`PageTextRecognizer.firstLines`). Korean skips
+the second, furigana read. Korean lines keep their spaces
+(`PageText.withoutSpaces`), so words stay apart.
+
+**Words.** `KoreanWordFinder.segment` splits a held line at spaces, and
+splits a word again where a known word starts it; `tokens` turns that into
+the panel's chips. A word is looked up as written, then through the
+deinflector, then by shorter starts down to two syllables ("X: part of Y").
+Matches are ranked: real words before affixes, fewer endings taken off, a
+form KRDict lists itself, easier KRDict level, pronouns first.
+
+**The card** (`LookupCard(korean:language:glosses:)`): the dictionary form,
+how the printed form is built ("먹었어요 = 먹다 + past (었) + informal (어) +
+polite (요)"), the pronunciation when it differs, the hanja or loanword
+origin, the KRDict level (Beginner, Intermediate, Advanced), the part of
+speech, and each sense with its meanings in the panel's language, the
+explanation in that language, KRDict's Korean definition and up to two
+examples. Korean Look Up has no Save Word, Save Phrase, JLPT, kanji or
+furigana. Speak and Translate Sentence use Korean.
+
+**Which meanings.** The panel's language picks the `learner-ko-<code>` file
+(`KoreanDictionaryRelease.packCode`: English, Japanese, Chinese, French,
+Spanish, Russian, Mongolian, Vietnamese, Thai, Indonesian, Arabic; Korean
+shows the Korean definitions alone). Another language, or a file not yet
+downloaded, shows English and says so; with no English file either, the
+card shows the Korean definitions.
+
+**Downloads** (`KoreanLookupModel`). Nothing Korean ships in the app. The
+first hold on Korean text with no Korean dictionary shows a prompt in the
+panel with the download size; Download fetches `learner-ko` and the
+meanings file for the panel's language. A card in a language whose file is
+missing starts that download once a launch. Settings > Default Reader
+Settings > Japanese Look Up > Korean Dictionary shows the base file and each
+language's file with its size, to download or delete. Files come from the
+same index, signing and checks as the Japanese ones.
 
 ## Testing in the simulator
 

@@ -273,4 +273,13 @@ final class KoreanDictionaryTests: XCTestCase {
         let japanese = PageTextLine(text: "ね え", box: line.box, characterBoxes: [nil, nil, nil], isVertical: false)
         XCTAssertEqual(PageTextGrouping.withoutSpaces(japanese).text, "ねえ")
     }
+
+    /// Automatic reads a page as Korean too when the Japanese read is
+    /// hardly kana: Hangul read as Japanese comes out as stray kanji.
+    func testWhatLooksJapanese() {
+        XCTAssertTrue(LookUpPageLanguage.looksJapanese("お前、何してんの!?"))
+        XCTAssertTrue(LookUpPageLanguage.looksJapanese("本当に"))
+        XCTAssertFalse(LookUpPageLanguage.looksJapanese("口卜叶 曰リ"))
+        XCTAssertFalse(LookUpPageLanguage.looksJapanese("OK!"))
+    }
 }

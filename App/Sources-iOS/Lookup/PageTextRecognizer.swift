@@ -5,7 +5,7 @@ import UIKit
 import Vision
 import MangaCore
 
-/// Reads the Japanese text on a page with the system's on-device text
+/// Reads the Japanese or Korean text on a page with the system's on-device text
 /// recognition (docs/LOOKUP.md). Results are cached per page, so a page is
 /// never scanned twice; a scan stops when nobody is waiting for it any more.
 actor PageTextRecognizer {
@@ -18,8 +18,8 @@ actor PageTextRecognizer {
 
     /// The page's text: from the cache, or by scanning `image` off the main thread.
     /// `identity` names the page (its image address); it is hashed for the cache.
-    func text(for image: CGImage, identity: String) async throws -> PageText {
-        try await text(identity: identity, pixelWidth: image.width, pixelHeight: image.height) { rect in
+    func text(for image: CGImage, identity: String, language: LookUpPageLanguage = .automatic) async throws -> PageText {
+        try await text(identity: identity, pixelWidth: image.width, pixelHeight: image.height, language: language) { rect in
             rect == CGRect(x: 0, y: 0, width: image.width, height: image.height) ? image : image.cropping(to: rect)
         }
     }
@@ -28,14 +28,15 @@ actor PageTextRecognizer {
     /// part of the page in a rectangle (pixels, top-left origin) when the
     /// scan needs it. The vertical reader keeps long strips as tiles
     /// (`WebtoonPageImage`) and draws one scan tile at a time from them.
-    func text(identity: String, pixelWidth: Int, pixelHeight: Int,
+    func text(identity: String, pixelWidth: Int, pixelHeight: Int, language: LookUpPageLanguage = .automatic,
               render: @escaping @Sendable (CGRect) -> CGImage?) async throws -> PageText {
-        let key = PageTextCache.key(forPageIdentity: identity)
+        // A page read in a chosen language is kept apart from the automatic read.
+        let key = PageTextCache.key(forPageIdentity: language == .automatic ? identity : "\(identity)|\(language.rawValue)")
         if let hit = cache.text(for: key) { return hit }
         if running[key] == nil {
             let cache = cache
             let task = Task.detached(priority: .userInitiated) { () throws -> PageText in
-                let text = try await Self.recognize(pixelWidth: pixelWidth, pixelHeight: pixelHeight, render: render)
+                let text = try await Self.recognize(pixelWidth: pixelWidth, pixelHeight: pixelHeight, language: language, render: render)
                 cache.store(text, for: key)
                 return text
             }
@@ -79,15 +80,18 @@ actor PageTextRecognizer {
     /// reads only where a finger holds (John, 2026-12-02: "tap and hold
     /// should analyze the area tapped", like text selection in Photos).
     nonisolated func text(in rect: CGRect, pixelWidth width: Int, pixelHeight height: Int,
+                          language: LookUpPageLanguage = .automatic,
                           render: @Sendable (CGRect) -> CGImage?) async throws -> PageText {
-        let read = try await heldText(in: rect, pixelWidth: width, pixelHeight: height, render: render)
+        let read = try await heldText(in: rect, pixelWidth: width, pixelHeight: height, language: language, render: render)
         guard let refine = read.refine else { return read.text }
         return try await refine()
     }
 
     /// `text(in:)` in its two steps (`HeldRead`). The first read's text
-    /// lines leave out the furigana it found (`separatingRuby`).
+    /// lines leave out the furigana it found (`separatingRuby`). Korean
+    /// text has no furigana: it is read once (`firstLines`).
     nonisolated func heldText(in rect: CGRect, pixelWidth width: Int, pixelHeight height: Int,
+                              language: LookUpPageLanguage = .automatic,
                               render: @Sendable (CGRect) -> CGImage?) async throws -> HeldRead {
         let whole = CGRect(x: 0, y: 0, width: width, height: height)
         let rect = rect.integral.intersection(whole)
@@ -100,8 +104,9 @@ actor PageTextRecognizer {
             return PageText(bubbles: PageTextGrouping.bubbles(from: lines, aspect: aspect))
         }
         let image = Self.enlarged(piece)
-        let first = try await Self.lines(in: image)
+        let (first, korean) = try await Self.firstLines(in: image, language: language)
         try Task.checkCancellation()
+        if korean { return HeldRead(text: onPage(first)) }
         let split = PageTextGrouping.separatingRuby(first, aspect: Double(image.width) / Double(image.height))
         guard !split.ruby.isEmpty,
               let masked = Self.whitened(image, boxes: split.ruby.map(\.box), keeping: split.text.map(\.box)) else {
@@ -179,7 +184,7 @@ actor PageTextRecognizer {
     // MARK: Recognition
 
     /// Scans a page. A long strip is cut into tiles first (`PageTextTiling`).
-    static func recognize(pixelWidth width: Int, pixelHeight height: Int,
+    static func recognize(pixelWidth width: Int, pixelHeight height: Int, language: LookUpPageLanguage = .automatic,
                           render: (CGRect) -> CGImage?) async throws -> PageText {
         guard width > 0, height > 0 else { return PageText(bubbles: []) }
         let tiles = PageTextTiling.tiles(pixelWidth: width, pixelHeight: height)
@@ -194,7 +199,7 @@ actor PageTextRecognizer {
             let pieceBox = TextBox(x: 0, y: Double(rect.minY) / Double(height), width: 1,
                                    height: Double(rect.height) / Double(height))
             // Balloon ids are per tile: keep each tile's apart.
-            let lines = inBalloons(try await cleanLines(in: piece), of: piece, idBase: index * 1_000_000)
+            let lines = inBalloons(try await cleanLines(in: piece, language: language), of: piece, idBase: index * 1_000_000)
             perTile.append(tiles.count == 1 ? lines : lines.map { PageTextTiling.onPage($0, tile: pieceBox) })
         }
         let lines = tiles.count == 1 ? (perTile.first ?? []) : PageTextTiling.merged(perTile)
@@ -238,8 +243,9 @@ actor PageTextRecognizer {
     /// are painted white and the image is read again, because furigana
     /// pressed against a column also garbles the column's own reading
     /// (行方不明 read as 彼方不眠).
-    private static func cleanLines(in image: CGImage) async throws -> [PageTextLine] {
-        let first = try await lines(in: image)
+    private static func cleanLines(in image: CGImage, language: LookUpPageLanguage) async throws -> [PageTextLine] {
+        let (first, korean) = try await firstLines(in: image, language: language)
+        if korean { return first }
         let aspect = Double(image.width) / Double(image.height)
         let split = PageTextGrouping.separatingRuby(first, aspect: aspect)
         guard !split.ruby.isEmpty,
@@ -284,10 +290,27 @@ actor PageTextRecognizer {
         return context.makeImage()
     }
 
-    private static func lines(in image: CGImage) async throws -> [PageTextLine] {
+    /// The first read of an image in the page's language, and whether it
+    /// is Korean. Automatic reads Japanese first; when under a quarter of
+    /// what that finds is kana (Japanese recognition reads Hangul as stray
+    /// kanji with the odd kana, and Japanese speech is mostly kana) it reads
+    /// Korean too and keeps that when it finds Hangul (John, 2026-12-22:
+    /// Automatic, with a series setting to choose).
+    static func firstLines(in image: CGImage, language: LookUpPageLanguage) async throws -> (lines: [PageTextLine], korean: Bool) {
+        if language == .korean { return (try await lines(in: image, language: "ko-KR"), true) }
+        let japanese = try await lines(in: image)
+        // Nothing read at all: there is no text to try Korean on either.
+        guard language == .automatic, !japanese.isEmpty,
+              !LookUpPageLanguage.looksJapanese(japanese.map(\.text).joined()) else { return (japanese, false) }
+        try Task.checkCancellation()
+        let korean = try await lines(in: image, language: "ko-KR")
+        return korean.contains(where: { KoreanText.hasHangul($0.text) }) ? (korean, true) : (japanese, false)
+    }
+
+    private static func lines(in image: CGImage, language: String = "ja-JP") async throws -> [PageTextLine] {
         var request = RecognizeTextRequest()
-        request.recognitionLevel = .accurate          // the fast level has no Japanese
-        request.recognitionLanguages = [Locale.Language(identifier: "ja-JP")]
+        request.recognitionLevel = .accurate          // the fast level has no Japanese or Korean
+        request.recognitionLanguages = [Locale.Language(identifier: language)]
         request.usesLanguageCorrection = true
         let observations = try await request.perform(on: image)
         var lines: [PageTextLine] = []

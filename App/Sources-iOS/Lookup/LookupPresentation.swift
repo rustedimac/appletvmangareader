@@ -173,6 +173,10 @@ private struct ReaderLookupPresentation: ViewModifier {
             guard let language else { return }
             lookup?.languageSetting = language
         }
+        .onChange(of: session?.settings.lookUpPageLanguage, initial: true) { _, language in
+            guard let language else { return }
+            lookup?.pageLanguage = language
+        }
         .onChange(of: session?.chapter.id) { _, _ in lookup?.dismiss() }
     }
 
