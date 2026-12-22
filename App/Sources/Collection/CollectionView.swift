@@ -91,21 +91,13 @@ struct CollectionView: View {
     /// The window's width. Beside Favorites' Sort the section button has
     /// room for its icon and name on the largest iPhones only: others show
     /// the name, and an iPhone SE or mini (375 pt) the icon. With more, the
-    /// bar folds Sort (on iOS 26 the button too) into a "…" menu.
+    /// bar folds the button into a "…" menu.
     @State private var windowWidth: CGFloat = 0
     /// The page nearest the pager's middle, from its scroll offset.
     @State private var pagerIndex = 0
     /// The window's side safe areas (an iPhone in landscape), measured
     /// outside the pager.
     @State private var sideInsets = EdgeInsets()
-    #endif
-
-    #if os(iOS)
-    /// Pinned from iOS 27, so a narrow bar or larger text puts Sort in the
-    /// bar's "…" menu and never the way to the other sections.
-    private static var sectionMenuPlacement: ToolbarItemPlacement {
-        if #available(iOS 27.0, *) { .topBarPinnedTrailing } else { .topBarTrailing }
-    }
     #endif
 
     var body: some View {
@@ -116,8 +108,8 @@ struct CollectionView: View {
             .toolbar {
                 if !sectionsInBar {
                     // Its own glass, apart from Sort's.
-                    ToolbarSpacer(.fixed, placement: Self.sectionMenuPlacement)
-                    ToolbarItem(placement: Self.sectionMenuPlacement) {
+                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                    ToolbarItem(placement: .topBarTrailing) {
                         CollectionSectionMenu(sections: sections, section: $section, position: pagerPosition,
                                               showsIcon: !sortsFavorites || windowWidth < 390 || windowWidth >= 430,
                                               showsName: !sortsFavorites || windowWidth >= 390,
@@ -128,10 +120,7 @@ struct CollectionView: View {
             .browseBar("Collection", center: sectionsInBar ? barSections : nil,
                        actionCount: (sortsFavorites ? 1 : 0) + (showsStats && sectionsInBar ? 1 : 0)) {
                 // Primary like the bar's other icons, also when it's alone.
-                if sortsFavorites {
-                    FavoritesSortControl().tint(.primary)
-                        .dynamicTypeSize(...(sectionsInBar ? DynamicTypeSize.accessibility5 : DynamicTypeSize.large))
-                }
+                if sortsFavorites { FavoritesSortControl().tint(.primary) }
                 // Stats, on a page of its own (John, 2026-12-20). Show
                 // Stats off hides it. iPhone has it in the section menu.
                 if showsStats, sectionsInBar {

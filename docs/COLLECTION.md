@@ -27,9 +27,8 @@ Settings > History and Stats > Clear History & Stats.
   the open one, then Stats after a line (not with Show Stats off). On
   Favorites, where Sort is left of it, the button shows its icon and name
   from 430 pt, its name from 390 pt and its icon on narrower iPhones (SE,
-  mini); without the room the bar would fold Sort into a "…" menu (from
-  iOS 27 the section button is pinned; on iOS 26 it would fold too). The
-  title, Sort and the button stay at the default text size at most. Under the bar a row of dots
+  mini); without the room the bar would fold the button into a "…" menu.
+  The title and the button stay at the default text size at most. Under the bar a row of dots
   (`CollectionPageDots`), one per section, marks the open one.
 - Favorites sorts from an icon in the bar on iPhone and iPad (left of the section button or Stats, only on Favorites) and from a row under the pills on Apple TV (Sort menu, order button, Shuffle; `FavoritesSortControl`, docs/DESIGN_GUIDE.md "Sort menus"); Random keeps its order until the next shuffle, as on a list's page (the seed syncs with the sort, so the profile's other devices show the same new order); Bookmarks its grouped row cards
   (iPhone/iPad: grouped background while Bookmarks is open).
