@@ -112,7 +112,12 @@ struct ChapterHoldCatchers: View {
                               state.rows = 0
                               state.hop = 3
                               // After the engine's own row.
-                              if state.isJumping { move(by: ChapterHold.jumpSize, down: arrow == .down, after: 0.12) }
+                              if state.isJumping {
+                                  move(by: ChapterHold.jumpSize, down: arrow == .down, after: 0.12)
+                              } else {
+                                  // The engine's alone: nothing pulls it back.
+                                  state.target = nil
+                              }
                           },
                           onStep: { arrow, _ in step(down: arrow == .down) },
                           onEnd: {
@@ -143,11 +148,6 @@ struct ChapterHoldCatchers: View {
             state.target = nil
         }
         state.focused = id
-        if id == state.target {
-            state.target = nil
-            // Landed: the idle time counts from here.
-            state.armIdle()
-        }
         if state.target == nil { state.title = chapters[now].title }
     }
 
@@ -197,7 +197,16 @@ struct ChapterHoldCatchers: View {
         state.walk = Task {
             if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
             var misses = 0
-            while !Task.isCancelled, misses < 6, let to = index(state.target), let from = index(state.focused), from != to {
+            var missed = false
+            while !Task.isCancelled, misses < 6, let to = index(state.target), let from = index(state.focused) {
+                if from == to {
+                    guard missed else { break }
+                    // A hop given up on may only have been late: it and the
+                    // shorter one after it both land, the shorter one last.
+                    missed = false
+                    try? await Task.sleep(for: .milliseconds(150))
+                    continue
+                }
                 let hop = min(max(1, state.hop - misses), abs(to - from))
                 focus.wrappedValue = chapters[to > from ? from + hop : from - hop].id
                 for _ in 0..<16 where index(state.focused) == from && !Task.isCancelled {
@@ -205,6 +214,7 @@ struct ChapterHoldCatchers: View {
                 }
                 if index(state.focused) == from {
                     misses += 1
+                    missed = true
                     state.log("miss\(from)")
                 } else {
                     if misses > 0 { state.hop = 2 }
@@ -213,8 +223,10 @@ struct ChapterHoldCatchers: View {
             }
             guard !Task.isCancelled else { return }
             state.walk = nil
-            // Never got there: the move ends where focus is.
+            // There, or never got there: the move ends where focus is, and
+            // the idle time counts from here.
             state.target = nil
+            state.armIdle()
             if let now = index(state.focused) { state.title = chapters[now].title }
         }
     }
