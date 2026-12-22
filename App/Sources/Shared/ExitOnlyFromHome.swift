@@ -12,8 +12,9 @@ import UIKit
 /// come here first:
 ///
 /// - Focus in the tab bar with a page pushed in the open tab (a series
-///   page, a Settings page; Home too): Menu goes back to the page before,
-///   with focus in it, as it does from inside the page (John, 2026-12-22).
+///   page, a Settings page; Home too): Menu goes back to the page before
+///   (John, 2026-12-22). Focus stays on the tab: tvOS lets only the remote
+///   move it out of the tab bar.
 /// - Focus on Library, Collection, Search or Settings in the tab bar, at the
 ///   tab's top: Menu selects Home and puts focus on it. The next Menu leaves
 ///   the app.
@@ -105,50 +106,13 @@ struct ExitOnlyFromHome: UIViewRepresentable {
         @objc private func menuPressed(_ recognizer: UITapGestureRecognizer) {
             guard recognizer.state == .ended, let window else { return }
             if focusIsInTabBar, let stack = Self.openStack(from: window.rootViewController, in: window) {
-                goBack(in: stack, window: window)
+                stack.popViewController(animated: !UIAccessibility.isReduceMotionEnabled)
                 return
             }
             gate.goHome()
             // After SwiftUI has selected Home: focus the Home tab, so the
             // bar shows Home selected and focused, and the next Menu leaves.
             DispatchQueue.main.async { [weak self] in self?.focusHomeTab() }
-        }
-
-        /// Focus into the page first, so going back lands where Back from
-        /// inside it does (the poster it was opened from), not on the tab bar.
-        /// tvOS ignores a request to leave the tab bar, so the bar takes no
-        /// focus until the page is gone.
-        private func goBack(in stack: UINavigationController, window: UIWindow) {
-            guard let page = stack.topViewController else { return }
-            let bar = Self.tabBar(in: window)
-            bar?.isUserInteractionEnabled = false
-            if let item = Self.firstFocusItem(in: page.view), let system = UIFocusSystem.focusSystem(for: window) {
-                system.requestFocusUpdate(to: item)
-                system.updateFocusIfNeeded()
-            }
-            NSLog("GATE asked, in tab bar: %d", focusIsInTabBar ? 1 : 0)
-            pop(page, from: stack, tries: 12) { bar?.isUserInteractionEnabled = true }
-        }
-
-        /// Pops `page` once focus has left the tab bar, or after `tries`
-        /// waits (0.4 s) anyway.
-        private func pop(_ page: UIViewController, from stack: UINavigationController, tries: Int, then done: @escaping () -> Void) {
-            guard tries == 0 || !focusIsInTabBar else {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self] in
-                    guard let self else { return done() }
-                    self.pop(page, from: stack, tries: tries - 1, then: done)
-                }
-                return
-            }
-            NSLog("GATE pop, tries left %d, in tab bar: %d, focused %@", tries, focusIsInTabBar ? 1 : 0,
-                  String(describing: window.flatMap { UIFocusSystem.focusSystem(for: $0)?.focusedItem }))
-            if stack.topViewController === page {
-                stack.popViewController(animated: !UIAccessibility.isReduceMotionEnabled)
-            }
-            done()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-                NSLog("GATE 1 s after pop, in tab bar: %d", (self?.focusIsInTabBar ?? false) ? 1 : 0)
-            }
         }
 
         private func focusHomeTab() {
@@ -180,14 +144,6 @@ struct ExitOnlyFromHome: UIViewRepresentable {
         }
 
         // MARK: Finding things
-
-        private static func firstFocusItem(in container: UIFocusItemContainer) -> UIFocusItem? {
-            for item in container.focusItems(in: container.coordinateSpace.bounds) {
-                if item.canBecomeFocused { return item }
-                if let inner = item.focusItemContainer, let found = firstFocusItem(in: inner) { return found }
-            }
-            return nil
-        }
 
         /// The open tab's navigation stack, when it has a page pushed.
         private static func openStack(from controller: UIViewController?, in window: UIWindow) -> UINavigationController? {

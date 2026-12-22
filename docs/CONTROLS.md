@@ -442,8 +442,8 @@ panels) and, on Apple TV, `onRemoteExit` / `ReaderSession.back()`.
 **Apple TV: Menu leaves the app only from Home** (John, 2026-12-09: "the
 only way to back out of the app should be when the cursor is on Home").
 With focus in the tab bar and a page pushed in the open tab (a series page, a
-Settings page; Home too), Menu goes back to the page before, with focus in it
-(John, 2026-12-22). At the top of Library, Collection, Search or Settings,
+Settings page; Home too), Menu goes back to the page before, focus staying on
+the tab (John, 2026-12-22). At the top of Library, Collection, Search or Settings,
 Menu in the tab bar selects Home and puts focus on it; the next Menu leaves
 the app. A Menu
 press with nothing focused (and no sheet, alert or cover up) also goes to

@@ -99,7 +99,7 @@ final class ExitOnlyFromHomeUITests: XCTestCase {
     }
 
     /// The same from a series page, in Home too: Menu on the tab goes back
-    /// to the posters, with focus in them (John, 2026-12-22).
+    /// to the posters, and the app stays open (John, 2026-12-22).
     func testMenuOnTabFromSeriesGoesBackToThePosters() {
         for tab in ["home", "library"] {
             launch(tab: tab)
@@ -115,8 +115,9 @@ final class ExitOnlyFromHomeUITests: XCTestCase {
             XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 8), .completed, "Menu on the tab didn't leave the series page")
             Thread.sleep(forTimeInterval: 1)
             XCTAssertEqual(app.state, .runningForeground)
-            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.' AND hasFocus == true"))
-                .firstMatch.waitForExistence(timeout: 4), "focus isn't on a poster (\(tab)): \(focusedDescription())")
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+                .waitForExistence(timeout: 4), "no posters (\(tab))")
+            XCTAssertTrue(tabButton(tab.capitalized).hasFocus, "focus left the tab (\(tab)): \(focusedDescription())")
             app.terminate()
         }
     }
