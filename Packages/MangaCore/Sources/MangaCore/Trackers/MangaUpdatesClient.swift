@@ -44,11 +44,23 @@ public struct MangaUpdatesClient: TrackerClient {
     }
 
     public func search(_ title: String) async throws -> [TrackerMedia] {
-        struct R: Decodable { struct Hit: Decodable { var record: MangaUpdatesSeriesDTO }; var results: [Hit] }
         let q = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return [] }
-        let r: R = try await decode(Self.request("POST", "/series/search", body: ["search": q, "perpage": 25]))
-        return r.results.map(\.record.media)
+        let r: MangaUpdatesSearchDTO = try await decode(Self.request("POST", "/series/search", body: ["search": q, "perpage": 25]))
+        return r.results.map(\.media)
+    }
+
+    /// The main title of the series that carries exactly this Korean name,
+    /// for searching a tracker that doesn't know the name. The search is
+    /// open to anyone, so no account goes with it.
+    static func mainTitle(ofKorean title: String, transport: HTTPTransport) async throws -> String? {
+        let (data, response) = try await transport.send(request("POST", "/series/search", body: ["search": title, "perpage": 5]))
+        try TrackerHTTP.check(response, data: data)
+        let hits = try JSONDecoder().decode(MangaUpdatesSearchDTO.self, from: data).results.map(\.media)
+        // "Blue (AUTHOR Name)", "Harbor (Novel)": their own way to tell
+        // same names apart, which no other service has.
+        return hits.first { $0.isNamed(title) }?.title
+            .replacingOccurrences(of: #"\s*\([^()]*\)$"#, with: "", options: .regularExpression)
     }
 
     public func media(id: Int) async throws -> TrackerMedia {
@@ -112,6 +124,22 @@ public struct MangaUpdatesClient: TrackerClient {
             throw MangaError.decoding(String(describing: error))
         }
     }
+}
+
+struct MangaUpdatesSearchDTO: Decodable {
+    /// `hit_title`: the name that matched, in the language it was typed in.
+    struct Hit: Decodable {
+        var hit_title: String?
+        var record: MangaUpdatesSeriesDTO
+
+        var media: TrackerMedia {
+            var media = record.media
+            if let hit_title, !hit_title.isEmpty, !media.isNamed(hit_title) { media.alternativeTitles.insert(hit_title, at: 0) }
+            return media
+        }
+    }
+
+    var results: [Hit]
 }
 
 struct MangaUpdatesSeriesDTO: Decodable {
