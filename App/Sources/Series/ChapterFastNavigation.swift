@@ -34,7 +34,7 @@ final class ChapterHoldState {
     /// The click for a move made in code: tvOS clicks only for the focus
     /// engine's own moves. Our own sound, as tvOS doesn't offer its click;
     /// a "UI sound", so the system's sound setting applies to it.
-    @ObservationIgnored private lazy var clickSound: SystemSoundID = {
+    private static let clickSound: SystemSoundID = {
         var id: SystemSoundID = 0
         if let url = Bundle.main.url(forResource: "FocusClick", withExtension: "wav") {
             AudioServicesCreateSystemSoundID(url as CFURL, &id)
@@ -43,7 +43,7 @@ final class ChapterHoldState {
     }()
 
     func click() {
-        AudioServicesPlaySystemSound(clickSound)
+        AudioServicesPlaySystemSound(Self.clickSound)
     }
 
     func log(_ event: String) {
@@ -106,6 +106,7 @@ struct ChapterHoldCatchers: View {
 
     var body: some View {
         RemoteHoldCatcher(arrows: [.up, .down],
+                          holdDelay: { _ in ChapterHold.holdDelay },
                           isEnabled: { focus.wrappedValue != nil || state.target != nil },
                           onPress: { arrow in
                               state.rows = 0
@@ -113,7 +114,6 @@ struct ChapterHoldCatchers: View {
                               // After the engine's own row.
                               if state.isJumping { move(by: ChapterHold.jumpSize, down: arrow == .down, after: 0.12) }
                           },
-                          takesOver: { _, held in held >= ChapterHold.holdDelay },
                           onStep: { arrow, _ in step(down: arrow == .down) },
                           onEnd: {
                               state.log("end r\(state.rows)")
@@ -161,10 +161,10 @@ struct ChapterHoldCatchers: View {
         if state.isJumping { return move(by: ChapterHold.jumpSize, down: down) ? ChapterHold.jumpInterval : nil }
         guard move(by: 1, down: down) else { return nil }
         state.rows += 1
-        let (next, wait) = ChapterHold.next(rows: state.rows, jumps: 0)
+        guard state.rows >= ChapterHold.rowsBeforeJumps else { return ChapterHold.rowInterval(afterRows: state.rows) }
         // The stop before the first jump: the badge says what comes next.
-        if case .jump = next { state.startJumping() }
-        return wait
+        state.startJumping()
+        return ChapterHold.pauseBeforeJumps
     }
 
     /// Moves `delta` chapters from where focus is, or is going. False on

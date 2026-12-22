@@ -215,9 +215,8 @@ final class SeriesFocusUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.8)
             waitForFocus(continueButton, timeout: 0.5)
         }
-        press(.up, goesTo: synopsis)
-        press(.up, goesTo: firstTag)
-        press(.down, goesTo: synopsis)
+        for row in [synopsis, firstTag, location, author, title] { press(.up, goesTo: row) }
+        for row in [author, location, firstTag, synopsis] { press(.down, goesTo: row) }
         press(.down, goesTo: continueButton)
         shot("header")
     }

@@ -10,8 +10,8 @@ import UIKit.UIGestureRecognizerSubclass
 /// SwiftUI's move command only says an arrow was pressed. Recognizers on
 /// the window, one per arrow in `arrows`, follow each press whichever view
 /// has focus. A press belongs to the focus engine (its move, its repeat and
-/// its click, which tvOS plays only for its own moves) until `takesOver`
-/// says otherwise; then it is cancelled for everyone else, so the engine's
+/// its click, which tvOS plays only for its own moves) until it has been
+/// held for `holdDelay`; then it is cancelled for everyone else, so the engine's
 /// repeat stops and only `onStep` moves focus from then on.
 ///
 /// From there until the arrow comes up, `onStep` runs on a timer: it gets
@@ -20,12 +20,11 @@ import UIKit.UIGestureRecognizerSubclass
 /// the release of every press. `isEnabled` is checked when a press starts.
 struct RemoteHoldCatcher: UIViewRepresentable {
     var arrows: Set<MoveCommandDirection>
+    /// Seconds an arrow is held before its steps start.
+    var holdDelay: (MoveCommandDirection) -> Double
     var isEnabled: () -> Bool = { true }
     /// An arrow went down.
     var onPress: (MoveCommandDirection) -> Void = { _ in }
-    /// Asked every few hundredths of a second while an arrow is down, with
-    /// the seconds since.
-    var takesOver: (MoveCommandDirection, _ held: Double) -> Bool
     var onStep: (MoveCommandDirection, _ held: Double) -> Double?
     var onEnd: () -> Void = {}
 
@@ -82,7 +81,7 @@ struct RemoteHoldCatcher: UIViewRepresentable {
             for arrow in [MoveCommandDirection.up, .down, .left, .right] where handlers.arrows.contains(arrow) {
                 let hold = ArrowPressRecognizer(target: self, action: #selector(held(_:)))
                 hold.onPress = { [weak self] in self?.handlers.onPress(arrow) }
-                hold.takesOver = { [weak self] in self?.handlers.takesOver(arrow, $0) ?? false }
+                hold.holdDelay = { [weak self] in self?.handlers.holdDelay(arrow) ?? 0 }
                 hold.onRelease = { [weak self] in
                     self?.stop()
                     self?.handlers.onEnd()
@@ -161,11 +160,11 @@ struct RemoteHoldCatcher: UIViewRepresentable {
 }
 
 /// One arrow of the remote from press to release. It leaves the press to
-/// the focus engine until `takesOver` says so; then it begins, which
+/// the focus engine for `holdDelay` seconds; then it begins, which
 /// cancels the press for everyone else.
 private final class ArrowPressRecognizer: UIGestureRecognizer {
     var onPress: () -> Void = {}
-    var takesOver: (Double) -> Bool = { _ in false }
+    var holdDelay: () -> Double = { 0 }
     var onRelease: () -> Void = {}
     private(set) var pressedAt: CFTimeInterval = 0
     private var timer: Timer?
@@ -174,10 +173,9 @@ private final class ArrowPressRecognizer: UIGestureRecognizer {
         guard timer == nil else { return }
         pressedAt = CACurrentMediaTime()
         onPress()
-        let timer = Timer(timeInterval: 0.03, repeats: true) { [weak self] timer in
-            guard let self else { return timer.invalidate() }
+        let timer = Timer(timeInterval: holdDelay(), repeats: false) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard self.state == .possible, self.takesOver(CACurrentMediaTime() - self.pressedAt) else { return }
+                guard let self, self.state == .possible else { return }
                 self.state = .began
             }
         }

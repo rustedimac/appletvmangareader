@@ -118,6 +118,8 @@ final class ExitOnlyFromHomeUITests: XCTestCase {
             XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
                 .waitForExistence(timeout: 4), "no posters (\(tab))")
             XCTAssertTrue(tabButton(tab.capitalized).hasFocus, "focus left the tab (\(tab)): \(focusedDescription())")
+            // And a series opens again from there.
+            openFocusedPoster(app, maxPresses: 10)
             app.terminate()
         }
     }
