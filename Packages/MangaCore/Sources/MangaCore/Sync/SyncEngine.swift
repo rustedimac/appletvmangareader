@@ -337,8 +337,11 @@ public actor SyncEngine {
         var local = SyncMerge.localRecords(state: state, reference: reference, deviceID: journal.deviceID,
                                            now: now() + correction, joining: joining)
         let live = reference.values.filter { !$0.isDeleted }
-        let gone = live.filter { local[$0.key]?.isDeleted == true && remote[$0.key]?.isDeleted != true }
-        if gone.count > 20, gone.count * 4 > live.count, missing != .delete {
+        let allGone = live.filter { local[$0.key]?.isDeleted == true }
+        // What another device deleted as well is settled. It still counts, so
+        // the question doesn't go away unanswered.
+        let gone = allGone.filter { remote[$0.key]?.isDeleted != true }
+        if !gone.isEmpty, missing != .delete, missing == .putBack || allGone.count > 20 && allGone.count * 4 > live.count {
             guard missing == .putBack else { throw SyncStopped(missing: gone.count, total: live.count) }
             // A profile or server made again since takes its old id first, so
             // what was read under the new one is merged, not replaced.

@@ -173,6 +173,43 @@ final class SyncSafetyTests: XCTestCase {
         XCTAssertEqual(cloud.all.filter { $0.kind == .profile && !$0.isDeleted }.count, 1)
     }
 
+    /// 30 are missing here, and another device deletes 12 of them meanwhile.
+    func testTheQuestionStaysWhenAnotherDeviceDeletedSome() async throws {
+        let a = try await device(favorites: 40)
+        let b = SyncTestDevice(cloud: cloud, deviceID: "B")
+        try await b.sync()
+        b.advance()
+        removeFavorites(30, on: a)
+        removeFavorites(12, on: b)
+        try await b.sync()
+        for _ in 0..<2 {
+            do {
+                try await a.sync()
+                XCTFail("should ask")
+            } catch let stopped as SyncStopped { XCTAssertEqual(stopped.missing, 18) }
+        }
+        try await a.sync(missing: .putBack)
+        try await b.sync()
+        for device in [a, b] { XCTAssertEqual(device.state.favorites(profile: device.profile).count, 29) }
+    }
+
+    /// Every saved field follows a server that takes another id.
+    func testNoFieldStaysUnderAServersOldID() throws {
+        let saved = try JSONDecoder().decode(AppState.self, from: SavedJSON.load(SavedFormats.newestAppState))
+        for server in saved.servers {
+            var state = saved
+            let id = UUID()
+            SyncRemap(servers: [server.id: id]).apply(to: &state)
+            let before = SyncMapper.payloads(from: saved), after = SyncMapper.payloads(from: state)
+            XCTAssertEqual(before.count, after.count)
+            for (key, item) in before {
+                let moved = after[key.replacingOccurrences(of: server.id.uuidString, with: id.uuidString)]
+                let expected = String(decoding: item.payload, as: UTF8.self).replacingOccurrences(of: server.id.uuidString, with: id.uuidString)
+                XCTAssertTrue(SyncMapper.samePayload(item.kind, Data(expected.utf8), moved?.payload), key)
+            }
+        }
+    }
+
     func testDeletionsAnotherDeviceMadeTooDoNotAsk() async throws {
         let a = try await device(favorites: 40)
         let b = SyncTestDevice(cloud: cloud, deviceID: "B")
