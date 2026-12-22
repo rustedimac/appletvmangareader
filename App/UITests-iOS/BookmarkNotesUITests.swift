@@ -37,6 +37,31 @@ final class BookmarkNotesUITests: XCTestCase {
         XCTAssertTrue(app.buttons["bookmark.2-1.0"].waitForExistence(slow: 5), "Clearing the search didn't bring rows back")
     }
 
+    /// History's search box (FAV-30) narrows the list by title or server;
+    /// a search with no match says so, and clearing it brings the rows back.
+    func testHistorySearch() {
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "history"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        let ember = any["history.1"], harbor = any["history.2"]
+        XCTAssertTrue(ember.waitForExistence(slow: 15), "No History:\n\(app.debugDescription)")
+        XCTAssertTrue(harbor.exists)
+        let search = app.textFields["history.search"]
+        XCTAssertLessThan(search.frame.maxY, ember.frame.minY, "The search box isn't over the list")
+        search.tap()
+        search.typeText("harbor kavita")
+        XCTAssertTrue(waitForGone(ember), "Search didn't filter by title and server")
+        XCTAssertTrue(harbor.exists, "Search lost the series it names")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "history-search"
+        shot.lifetime = .keepAlways
+        add(shot)
+        search.typeText(" nowhere")
+        XCTAssertTrue(any["history.noMatch"].waitForExistence(slow: 5), "No message when nothing matches")
+        app.buttons["history.search.clear"].tap()
+        XCTAssertTrue(ember.waitForExistence(slow: 5), "Clearing the search didn't bring rows back")
+    }
+
     private func waitForGone(_ element: XCUIElement) -> Bool {
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
         return XCTWaiter.wait(for: [gone], timeout: 5 * ciSlow) == .completed
