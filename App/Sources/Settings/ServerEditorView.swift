@@ -453,14 +453,26 @@ struct ServerEditorView: View {
     }
 
     private var kindSegments: some View {
-        Picker("Type", selection: Binding(get: { draft.kind },
-                                          set: { draft.switchKind(to: $0) })) {
+        #if os(tvOS)
+        _ = Self.segmentsFitTheirNames
+        #endif
+        return Picker("Type", selection: Binding(get: { draft.kind },
+                                                 set: { draft.switchKind(to: $0) })) {
             ForEach(ServerKind.userAddable) { Text($0.displayName).tag($0) }
         }
         .pickerStyle(.segmented)
         .accessibilityIdentifier("serverEditor.kind")
         .settingsSegmentedRow(ownSection: true)
     }
+
+    #if os(tvOS)
+    /// Segments as wide as their names: seven of equal width cut off
+    /// "Suwayomi". This is Apple TV's only segmented control. Set before it
+    /// is first made, as in Collection's bar.
+    private static let segmentsFitTheirNames: Void = {
+        UISegmentedControl.appearance().apportionsSegmentWidthsByContent = true
+    }()
+    #endif
 
     private var addressHeader: String {
         guard draft.kind == .folder else { return "\(draft.kind.displayName) Server" }
