@@ -712,7 +712,7 @@ struct PagedReaderView: View {
             let forward = press == .down || press == .left && settings.direction == .rightToLeft
                 || press == .right && settings.direction != .rightToLeft
             let side: ScreenDirection = forward == (settings.direction == .rightToLeft) ? .left : .right
-            if !stepKoma(side) { turn(side) }
+            session.turn(side)
             return
         }
         // A swipe along an axis the page can be dragged on only drags it
@@ -884,18 +884,17 @@ struct PagedReaderView: View {
     /// One flip of a held arrow. Only where a press would turn the page
     /// (not while zoomed or with more of the page to pan to), and never
     /// past the chapter's first or last page: the chapter card and the next
-    /// chapter take a press of their own.
+    /// chapter take a press of their own. On a 4-koma page, steps pair by pair.
     private func holdFlip(_ direction: ScreenDirection) -> Bool {
         guard arrowHoldFlips, session.edge == nil else { return false }
+        let forward = settings.direction.isForward(direction)
         if onKomaPage {
-            // 4-koma: a held arrow steps pair by pair, as presses do.
-            if stepKoma(direction) { return true }
+            if session.stepKoma(forward: forward) { return true }
         } else {
             let press: PanDirection = direction == .left ? .left : .right
             guard case .turn = PagedRemote.action(for: press, viewport: viewport, canvas: currentCanvas,
                                                   screen: screen, direction: settings.direction) else { return false }
         }
-        let forward = settings.direction.isForward(direction)
         if forward ? session.navigator.isOnLastSpread : session.navigator.isOnFirstSpread { return false }
         turn(direction)
         return true
