@@ -94,6 +94,8 @@ struct CollectionView: View {
                     Button { path.append(StatsPageRoute(page: nil)) } label: {
                         Label("Stats", panelImage: "chart.line.uptrend.xyaxis")
                     }
+                    // The same color alone as beside the Sort icon.
+                    .tint(.primary)
                     .accessibilityIdentifier("collection.stats")
                 }
             }
