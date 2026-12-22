@@ -924,7 +924,8 @@ owner's data.
   `AppModel.finishReading` first: a note being typed on a highlight is kept,
   Read Aloud stops, and the open readers save and close, for the profile
   still active. A reader session saves only while the profile that opened it
-  is the active one.
+  is the active one, and a cover that SwiftUI builds again as its tabs go
+  opens no reader (`opened(from:)`, on every cover that can show one).
 - Servers are read with the host profile's login (`loginProfileID`; with
   Apple TV users that falls back to the shared login). `syncsProgress` is
   false for every server, so progress, read marks and bookmarks stay

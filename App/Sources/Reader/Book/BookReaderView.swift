@@ -30,6 +30,7 @@ struct BookReaderView: View {
     var onPictureBook: (() -> Void)? = nil
 
     @Environment(AppModel.self) private var model
+    @Environment(\.openedBy) private var openedBy
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.appIsDark) private var appIsDark
@@ -375,6 +376,7 @@ struct BookReaderView: View {
                 onPictureBook()
                 return
             }
+            guard model.isReading(openedBy) else { return }
             let s = BookReaderSession(model: model, server: books, series: series, chapters: chapters, start: start,
                                       appIsDark: appIsDark)
             session = s

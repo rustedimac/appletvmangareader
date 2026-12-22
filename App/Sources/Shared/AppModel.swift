@@ -325,6 +325,19 @@ final class AppModel {
     /// (`finishReading`).
     @ObservationIgnored var openNotes: [UUID: () -> Void] = [:]
 
+    /// Who was active when a cover opened, by its route (`opened(from:)`).
+    @ObservationIgnored private var openers: [UUID: UUID] = [:]
+
+    func opener(of route: UUID) -> UUID {
+        if let known = openers[route] { return known }
+        openers[route] = activeProfile.id
+        return activeProfile.id
+    }
+
+    /// Whether whoever opened a reader is still the one reading (nil: it
+    /// isn't in the tabs, as a link's).
+    func isReading(_ opener: UUID?) -> Bool { opener == nil || opener == activeProfile.id }
+
     /// Someone else is about to read: a note being typed on a highlight is
     /// kept, Read Aloud stops and the open readers save and close, for the
     /// profile still active, and Undo for what they did goes. Anything that

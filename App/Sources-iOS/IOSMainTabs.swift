@@ -114,16 +114,19 @@ struct IOSMainTabs: View {
             .fullScreenCover(item: $onDeckRoute) { route in
                 // Opens the chapter at its saved page; a Blurred series asks
                 // for the PIN first, as from its page.
-                if let source = route.zoomSource, let entry = route.onDeckEntry {
-                    // Grows out of the bar as a card, and shrinks back into
-                    // it on close (`OnDeckZoom`).
-                    OnDeckZoomCover(route: route, entry: entry, source: source)
-                } else if let source = route.seriesZoomSource {
-                    DeepLinkView(link: route.link)
-                        .navigationTransition(.zoom(sourceID: source, in: seriesZoom))
-                } else {
-                    DeepLinkView(link: route.link)
+                Group {
+                    if let source = route.zoomSource, let entry = route.onDeckEntry {
+                        // Grows out of the bar as a card, and shrinks back into
+                        // it on close (`OnDeckZoom`).
+                        OnDeckZoomCover(route: route, entry: entry, source: source)
+                    } else if let source = route.seriesZoomSource {
+                        DeepLinkView(link: route.link)
+                            .navigationTransition(.zoom(sourceID: source, in: seriesZoom))
+                    } else {
+                        DeepLinkView(link: route.link)
+                    }
                 }
+                .opened(from: route.id)
             }
     }
 
