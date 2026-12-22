@@ -127,27 +127,20 @@ final class WordListModel {
         return Dictionary(uniqueKeysWithValues: profiles.map { ($0, store.load(profile: $0)) }.filter { !$0.1.isEmpty })
     }
 
-    /// Merges a restored backup's lists into each profile's (after
-    /// `applySync`, so `remap` has already renamed profiles and servers).
+    /// Merges a restored backup's lists into each profile's (`lists` has
+    /// this device's ids already, `MangaBackup.withLocalIDs`), after moving
+    /// the list of a profile that took the backup's id (`moved`, old → new).
     /// Returns how many entries changed.
-    func restore(_ lists: [UUID: WordList], remap: SyncRemap, model: AppModel) -> Int {
+    func restore(_ lists: [UUID: WordList], moved: [UUID: UUID], model: AppModel) -> Int {
         guard let store = Self.store(for: model, file: Self.fileStore, test: Self.testStore) else { return 0 }
+        for (old, new) in moved { store.move(from: old, to: new) }
         var changed = 0
         for profile in model.state.profiles.map(\.id) {
+            guard let incoming = lists[profile] else { continue }
             var list = store.load(profile: profile)
-            // A profile here renamed to the backup's: its list moves with it
-            // (the old file goes only once the merged one is saved).
-            let moved = remap.profiles.filter { $0.value == profile }.map(\.key)
-            for old in moved {
-                let moving = store.load(profile: old)
-                list.merge(moving.entries)
-                list.mergePlaylists(moving.playlists ?? [])
-            }
-            list.renameServers(remap.servers)
-            changed += list.merge(lists[profile]?.entries ?? [])
-            changed += list.mergePlaylists(lists[profile]?.playlists ?? [])
+            changed += list.merge(incoming.entries)
+            changed += list.mergePlaylists(incoming.playlists ?? [])
             store.save(list, profile: profile)
-            for old in moved { store.removeProfile(old) }
         }
         owner = nil
         bind(model)

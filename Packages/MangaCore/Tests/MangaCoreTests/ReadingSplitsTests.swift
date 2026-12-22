@@ -136,5 +136,24 @@ final class ReadingSplitsTests: XCTestCase {
         let states = state.seriesStates(profile: me, gates: [:], now: now)
         XCTAssertEqual(states, SeriesStates(reading: 1, paused: 1, finished: 1))
         XCTAssertEqual(states.total, 3)
+        read(series("reading2"), minutes: 5, daysAgo: 1)
+        let lists = state.seriesByState(profile: me, gates: [:], now: now)
+        XCTAssertEqual(lists[.reading]?.map(\.series.ref.seriesID), ["reading2", "reading"], "last read first")
+        XCTAssertEqual(lists[.finished]?.map(\.series.ref.seriesID), ["done"])
+    }
+
+    /// The poster's share, or the profile's own chapters when the saved
+    /// listing is behind them; none without a chapter count.
+    func testReadFraction() {
+        func fraction(_ s: SeriesSummary, read: Int) -> Double? {
+            HistoryEntry(series: s, readAt: now, chaptersRead: read).readFraction
+        }
+        XCTAssertEqual(fraction(series("1", unread: 4, chapters: 10), read: 2), 0.6)
+        XCTAssertEqual(fraction(series("2", unread: 10, chapters: 10), read: 3), 0.3)
+        XCTAssertEqual(fraction(series("3", chapters: 4), read: 1), 0.25)
+        XCTAssertNil(fraction(series("4"), read: 3))
+        var volumes = series("5", chapters: 2)
+        volumes.countUnit = .volume
+        XCTAssertNil(fraction(volumes, read: 9), "chapters read aren't volumes")
     }
 }

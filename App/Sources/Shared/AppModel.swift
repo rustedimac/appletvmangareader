@@ -2,6 +2,12 @@ import Foundation
 import Observation
 import MangaCore
 
+/// A reader session, as `AppModel.finishReading` closes it.
+@MainActor
+protocol OpenReader: AnyObject {
+    func close()
+}
+
 /// The app-wide model. Owns persisted state, secrets and server clients.
 /// Every screen reads it from the SwiftUI environment:
 /// `@Environment(AppModel.self) private var model`.
@@ -288,6 +294,8 @@ final class AppModel {
     /// Starts or ends a guest session. Only `AppModel+Guest.swift` calls it.
     func setGuestSession(_ session: GuestSession?) {
         guestSession = session
+        // The profile that started it needs its PIN to get back in.
+        if let session { locks.lock(session.hostProfileID) }
         // A guest's preloaded chapters go to a temporary folder that is
         // emptied now and when the session ends (docs/PRELOADING.md).
         ImagePipeline.shared.chapterCache?.setEphemeral(session != nil)
@@ -369,8 +377,44 @@ final class AppModel {
     /// use, including any it turned off (so it can turn them back on).
     var settingsServers: [ServerConfig] { state.servers(availableTo: activeProfile.id) }
 
+    /// The reader sessions there are, held weakly (`finishReading`).
+    @ObservationIgnored let openReaders = NSHashTable<AnyObject>.weakObjects()
+
+    /// Keeps the note as typed on each open highlight card, by highlight
+    /// (`finishReading`).
+    @ObservationIgnored var openNotes: [UUID: () -> Void] = [:]
+
+    /// Who was active when a cover opened, by its route (`opened(from:)`).
+    @ObservationIgnored private var openers: [UUID: UUID] = [:]
+
+    func opener(of route: UUID) -> UUID {
+        if let known = openers[route] { return known }
+        openers[route] = activeProfile.id
+        return activeProfile.id
+    }
+
+    /// Whether whoever opened a reader is still the one reading (nil: no
+    /// cover said who, as in the reader demo).
+    func isReading(_ opener: UUID?) -> Bool { opener == nil || opener == activeProfile.id }
+
+    /// Someone else is about to read: a note being typed on a highlight is
+    /// kept, Read Aloud stops and the open readers save and close, for the
+    /// profile still active, and Undo for what they did goes. Anything that
+    /// changes who's reading calls this first.
+    func finishReading() {
+        undoCenter.dismiss()
+        for save in openNotes.values { save() }
+        #if os(iOS)
+        BookReadAloud.shared.stop()
+        // Its alert is about this person's book.
+        BookReadAloud.shared.couldNotLoad = false
+        #endif
+        for reader in openReaders.allObjects { (reader as? OpenReader)?.close() }
+    }
+
     func switchProfile(_ id: UUID) {
         let previous = activeProfile.id
+        if previous != id { finishReading() }
         update { $0.setActiveProfile(id) }
         resetClients()
         contentGates = [:]
@@ -392,6 +436,7 @@ final class AppModel {
     /// can't be removed.
     func removeProfile(_ id: UUID) {
         guard state.profiles.count > 1 else { return }
+        if id == activeProfile.id { finishReading() }
         for server in state.servers { secrets.setCredential(nil, profile: id, server: server.id) }
         // Servers added for this profile only go with it (`removeProfile`).
         for server in state.serversOnlyFor(id) {
@@ -816,14 +861,19 @@ final class AppModel {
     /// The book reader's place inside a section, for servers that keep one
     /// (Kavita's `bookScrollId`). Sent once as the book closes, after this
     /// series' other saves; a failure is dropped, since the section is
-    /// already saved and queued the usual way.
-    func saveBookPlace(chapter: Chapter, series: SeriesSummary, section: Int, path: String) {
+    /// already saved and queued the usual way. `path` is still being looked
+    /// up on the page: the login is the one active now, not when it's found.
+    func saveBookPlace(chapter: Chapter, series: SeriesSummary, section: Int, path: Task<String?, Never>) {
         let ref = chapter.seriesRef
         guard syncsProgress(to: ref.serverID), !isUntracked(series),
+              // The place goes out as an unfinished chapter's.
+              !state.keepsFinished(ref, chapterID: chapter.id, completed: false, serverSaysRead: chapter.isRead,
+                                   profile: activeProfile.id),
               let client = client(for: ref)?.unfiltered as? BookScrollSaving else { return }
         let previous = progressSaves[ref]
         progressSaves[ref] = Task {
             await previous?.value
+            guard let path = await path.value else { return }
             try? await client.saveBookPlace(chapter: chapter, libraryID: series.libraryID, section: section, path: path)
         }
     }
@@ -1076,6 +1126,9 @@ final class AppModel {
 
     private func resolvedSeriesDetail(_ ref: SeriesRef) async throws -> SeriesDetail {
         guard let client = client(for: ref) else { throw MangaError.notFound }
+        // Whose login `client` is: another profile may be active once it
+        // answers, and only this one's queue goes out with it.
+        let profile = activeProfile.id
         let detail: SeriesDetail
         do {
             detail = try await client.seriesDetail(ref.seriesID)
@@ -1090,7 +1143,6 @@ final class AppModel {
         noteServerSeriesDetail(detail)
         #endif
         noteFacets(of: detail, for: ref)
-        let profile = activeProfile.id
         guard syncsProgress(to: ref.serverID) else {
             // What the server says is the owner's reading (a guest, or a
             // Suwayomi profile that doesn't sync), not this profile's.
@@ -1257,22 +1309,22 @@ final class AppModel {
     /// fail stay missing, so their series stay hidden.
     func refreshHiddenSeries() async {
         let key = contentFilterKey
-        let targets = servers.map { (client(for: $0), contentFilter(for: $0.id)) }
-        guard targets.contains(where: { $0.1.needsGate }) else {
-            if !contentGates.isEmpty { contentGates = [:] }
-            return
-        }
-        let loaded = await withTaskGroup(of: (UUID, SeriesGate?).self) { group in
-            for (c, filter) in targets where filter.needsGate {
+        let targets = servers.map { (client(for: $0), contentFilter(for: $0.id)) }.filter { $0.1.needsGate }
+        // Every poster reads the gates, and each Home reload comes through
+        // here: only a change is written. A server that needs none any more
+        // drops its own.
+        let needing = Set(targets.map(\.0.config.id))
+        if !needing.isSuperset(of: contentGates.keys) { contentGates = contentGates.filter { needing.contains($0.key) } }
+        await withTaskGroup(of: (UUID, SeriesGate?).self) { group in
+            for (c, filter) in targets {
                 group.addTask { (c.config.id, try? await c.seriesGate(for: filter)) }
             }
-            var out: [UUID: SeriesGate] = [:]
-            for await (id, gate) in group { if let gate { out[id] = gate } }
-            return out
+            // As each answers: a long first scan of a folder server doesn't
+            // hold up the others.
+            for await (id, gate) in group where key == contentFilterKey && contentGates[id] != gate {
+                contentGates[id] = gate
+            }
         }
-        guard key == contentFilterKey else { return }
-        // Every poster reads it, and each Home reload comes through here.
-        if contentGates != loaded { contentGates = loaded }
     }
 
     /// Series from local data that may show on Home (Continue Reading

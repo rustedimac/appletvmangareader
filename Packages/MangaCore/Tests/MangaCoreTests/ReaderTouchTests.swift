@@ -305,20 +305,27 @@ final class ReaderTouchTests: XCTestCase {
 
     func testMenuShowsTapZonesOnlyOnTouch() {
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.tapZones))
-        XCTAssertEqual(ReaderMenuOptions.touchSections(for: .default).first { $0.section == .touch }?.items.prefix(2),
-                       [.tapZones, .tapZoneInvert])
         XCTAssertTrue(ReaderMenuOptions.items(for: .default, touch: true).contains(.orientationLock))
         XCTAssertTrue(ReaderMenuOptions.items(for: .default, touch: true).contains(.lookUp))
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.lookUp))
         // Slide for Brightness: paged reader on touch screens only, with the taps.
-        XCTAssertEqual(ReaderMenuOptions.touchSections(for: .default).first { $0.section == .touch }?.items.prefix(3),
-                       [.tapZones, .tapZoneInvert, .brightnessSlide])
+        XCTAssertEqual(ReaderMenuOptions.touchSections(for: .default).first { $0.section == .touch }?.items.prefix(2),
+                       [.tapZones, .brightnessSlide])
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.brightnessSlide))
         XCTAssertFalse(ReaderMenuOptions.items(for: .webtoonDefault, touch: true).contains(.brightnessSlide))
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.orientationLock))
-        XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.tapZoneInvert))
-        // Nothing to invert when taps only toggle the controls.
-        XCTAssertFalse(ReaderMenuOptions.items(for: ReaderSettings(tapZones: .disabled), touch: true).contains(.tapZoneInvert))
+    }
+
+    /// One Tap Zones row for layout and Invert (John, 2026-12-21): its
+    /// value names both, and a series with its own Invert differs.
+    func testTapZonesRowSummarisesLayoutAndInvert() {
+        XCTAssertEqual(ReaderSettings(tapZones: .lShape).tapZonesSummary, "L-Shape")
+        XCTAssertEqual(ReaderSettings(tapZones: .lShape, tapZoneInvert: .both).tapZonesSummary, "L-Shape, Inverted")
+        // An Invert that changes nothing isn't mentioned; Default shows what it stands for.
+        XCTAssertEqual(ReaderSettings(tapZones: .rightAndLeft, tapZoneInvert: .vertical).tapZonesSummary, "Right and Left")
+        XCTAssertEqual(ReaderSettings.webtoonDefault.with(\.tapZones, .default).tapZonesSummary, "L-Shape")
+        XCTAssertTrue(ReaderMenuItem.tapZones.differs(ReaderSettings(tapZoneInvert: .horizontal), from: ReaderSettings()))
+        XCTAssertFalse(ReaderMenuItem.tapZones.differs(ReaderSettings(), from: ReaderSettings()))
     }
 
     func testPagedDragIsDecidedByItsFirstMovement() {
@@ -502,14 +509,14 @@ final class ReaderTouchTests: XCTestCase {
             [.mode, .direction],
             [.layout, .firstPageAlone, .splitWidePages, .fourKoma, .komaView],
             [.fit, .cropBorders, .background, .directionCue, .progressStrip, .orientationLock],
-            [.tapZones, .tapZoneInvert, .brightnessSlide, .lookUp, .lookUpPageLanguage, .doubleTapZoom, .zoom],
+            [.tapZones, .brightnessSlide, .lookUp, .lookUpPageLanguage, .doubleTapZoom, .zoom],
         ])
         let webtoon = ReaderMenuOptions.touchSections(for: .webtoonDefault)
         XCTAssertEqual(webtoon.map(\.section), [.reading, .display, .touch, .verticalScroll])
         XCTAssertEqual(webtoon.map(\.items), [
             [.mode],
             [.background, .directionCue, .progressStrip, .orientationLock],
-            [.tapZones, .tapZoneInvert, .lookUp, .lookUpPageLanguage],
+            [.tapZones, .lookUp, .lookUpPageLanguage],
             [.webtoonWidth, .autoScroll],
         ])
         // The same titles, in the same order, as Default Reader Settings.

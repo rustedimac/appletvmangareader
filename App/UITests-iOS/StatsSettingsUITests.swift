@@ -183,6 +183,21 @@ final class StatsSettingsUITests: XCTestCase {
         add(grid)
         element("stats.months.current").tap()
         XCTAssertFalse(element("stats.months").waitForExistence(slow: 2), "This Month didn't close the grid")
+
+        // On its side the iPhone has no room under the title: the page
+        // scrolls the grid into view.
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        sleep(2)
+        show("stats.period").tap()
+        XCTAssertTrue(month.waitForExistence(slow: 5), "The month grid didn't open in landscape")
+        sleep(1)
+        let landscape = XCTAttachment(screenshot: app.screenshot())
+        landscape.name = "stats-month-grid-landscape"
+        landscape.lifetime = .keepAlways
+        add(landscape)
+        XCTAssertLessThan(element("stats.months").frame.minY, app.windows.firstMatch.frame.midY,
+                          "The month grid opened out of sight in landscape")
     }
 
     /// Hide Titles (FAV-22): Most Read keeps its rows and numbers but no

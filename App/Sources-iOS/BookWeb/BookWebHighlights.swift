@@ -147,9 +147,11 @@ extension BookReaderSession {
     /// Places the server's highlights on this section's page and sends the
     /// app's own ones there, once the page can name their blocks.
     func settleHighlights(in web: BookWebSection) async {
+        guard belongsToActiveProfile else { return }
         let here = chapterHighlights.filter { $0.section == web.section }
         if here.contains(where: { !$0.isPlaced && $0.serverID != nil }) {
             let places = await web.serverHighlightPlaces()
+            guard belongsToActiveProfile else { return }
             for var h in here where !h.isPlaced {
                 guard let id = h.serverID, let range = places[id] else { continue }
                 (h.start, h.end) = (range.lowerBound, range.upperBound)

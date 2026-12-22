@@ -32,7 +32,7 @@ final class GuestUITests: XCTestCase {
     func testGuestStartsEmptyAndEndingBringsBackTheOwnersFavorites() {
         let app = XCUIApplication.launched(tab: "settings", extra: ["-demoServers", "-demoFavorites"])
         // Guest is the last section, below the servers.
-        if focus(app.element("settings.startGuest"), .down, maxPresses: 24) { remote.press(.select) }
+        if focus(app.element("settings.startGuest"), .down, maxPresses: 30) { remote.press(.select) }
 
         // Settings now shows the guest, without servers or sync.
         XCTAssertTrue(app.element("settings.endGuest").waitForExistence(timeout: 10))
@@ -67,5 +67,44 @@ final class GuestUITests: XCTestCase {
         XCTAssertTrue(app.element("profilePicker.Me").exists)
         XCTAssertTrue(app.element("profilePicker.Kid").exists)
         XCTAssertFalse(app.element("profilePicker.Guest").exists)
+    }
+
+    /// "pins": Me asks for the parental PIN (1111) to open. With
+    /// `-appleTVUserMode`, only a profile's PIN brings up "Who's reading?".
+    func testEndingGuestSessionAsksForTheHostsPIN() {
+        let app = XCUIApplication.launched(seed: "pins", tab: "settings", extra: ["-appleTVUserMode"])
+        let picker = app.staticTexts["Who's reading?"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 10))
+        select(app.element("profilePicker.Me"), .left)
+        enterParentalPIN(in: app)
+        select(app.element("settings.startGuest"), .down, maxPresses: 30)
+
+        // The first row of the guest's Settings.
+        select(app.element("settings.endGuest"), .up)
+        XCTAssertTrue(picker.waitForExistence(timeout: 10), "the profile opened without its PIN")
+        XCTAssertFalse(app.element("profilePicker.guest").exists)
+
+        // Back on the PIN screen goes back to the picker, not into the profile.
+        select(app.element("profilePicker.Me"), .left)
+        let title = app.element("pin.title")
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "the profile didn't ask for its PIN")
+        focus(app.element("pin.key.1"), .right)
+        remote.press(.menu)
+        XCTAssertTrue(waitUntil(title, "exists == false"), "Back didn't leave the PIN screen")
+        XCTAssertTrue(picker.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.tabBars.buttons["Settings"].exists)
+
+        select(app.element("profilePicker.Me"), .left)
+        enterParentalPIN(in: app)
+        XCTAssertTrue(app.element("settings.startGuest").waitForExistence(timeout: 10), "the PIN didn't open the profile")
+    }
+
+    /// Enters the "pins" seed's parental PIN, 1111, on the keypad.
+    private func enterParentalPIN(in app: XCUIApplication) {
+        focus(app.element("pin.key.1"), .right)
+        for _ in 0..<4 {
+            remote.press(.select)
+            usleep(300_000)
+        }
     }
 }
