@@ -130,10 +130,13 @@ public enum LibArchive {
     /// The first page (natural order when the whole archive is here, else
     /// archive order) and ComicInfo.xml, from the whole file or just its
     /// start. Either can be nil, e.g. when `data` ends before them. Without
-    /// `cover` the pages aren't unpacked, so a damaged one doesn't matter.
-    static func coverAndComicInfo(_ data: Data, isWhole: Bool, cover wantsCover: Bool = true)
+    /// `cover` the pages aren't unpacked, so a damaged one doesn't matter,
+    /// nor does a damaged ComicInfo.xml without `comicInfo`.
+    static func coverAndComicInfo(_ data: Data, isWhole: Bool, cover wantsCover: Bool = true, comicInfo wantsInfo: Bool = true)
         -> (cover: Data?, comicInfo: Data?, error: Error?) {
-        coverAndComicInfo(isWhole: isWhole, wantsCover: wantsCover) { visit in try forEachFile(in: data, visit) }
+        coverAndComicInfo(isWhole: isWhole, wantsCover: wantsCover, wantsInfo: wantsInfo) { visit in
+            try forEachFile(in: data, visit)
+        }
     }
 
     /// The same for an archive on a share, read through `file` in archive
@@ -153,7 +156,7 @@ public enum LibArchive {
         return found
     }
 
-    private static func coverAndComicInfo(isWhole: Bool, wantsCover: Bool, wantsInfo: Bool = true,
+    private static func coverAndComicInfo(isWhole: Bool, wantsCover: Bool, wantsInfo: Bool,
                                           _ each: ((Entry, () throws -> Data) throws -> Bool) throws -> Void)
         -> (cover: Data?, comicInfo: Data?, error: Error?) {
         // Only the page that sorts first is kept, never every page at once.

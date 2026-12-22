@@ -233,7 +233,7 @@ final class BookCoverTests: XCTestCase {
 
     func testPDFCoverIsPageOneDrawn() async throws {
         let pdf = Self.drawnPDF()
-        let cover = await BookCovers.pdfCover(size: pdf.count, read: reader(pdf))
+        let cover = try await BookCovers.pdfCover(size: pdf.count, read: reader(pdf))
         let decoded = try Self.decode(try XCTUnwrap(cover))
         XCTAssertEqual(decoded.height, Int(BookCovers.pdfCoverLongSide))
         XCTAssertEqual(Double(decoded.width), 667, accuracy: 1, "the page's 2:3 shape")
@@ -250,7 +250,7 @@ final class BookCoverTests: XCTestCase {
         let pdf = Self.drawnPDF(noisePages: 12)
         XCTAssertGreaterThan(pdf.count, 8_000_000, "the noise pages make a big file")
         let log = ReadLog()
-        let cover = await BookCovers.pdfCover(size: pdf.count, read: reader(pdf, log: log))
+        let cover = try await BookCovers.pdfCover(size: pdf.count, read: reader(pdf, log: log))
         XCTAssertNotNil(cover)
         XCTAssertLessThan(log.bytes, pdf.count / 4, "only the cross-reference table and page 1, not the scans")
     }
@@ -276,9 +276,18 @@ final class BookCoverTests: XCTestCase {
         XCTAssertEqual(end, 40, "stops at the end of the file")
     }
 
-    func testPasswordProtectedPDFHasNoCover() async {
+    /// The connection drops while page 1 is read: that's the reason, not
+    /// a PDF without a cover.
+    func testPDFCoverSaysWhyAReadFailed() async throws {
+        do {
+            _ = try await BookCovers.pdfCover(size: 200_000) { _ in throw URLError(.networkConnectionLost) }
+            XCTFail("drawn from nothing")
+        } catch { XCTAssertEqual((error as? URLError)?.code, .networkConnectionLost) }
+    }
+
+    func testPasswordProtectedPDFHasNoCover() async throws {
         let pdf = Self.drawnPDF(password: "secret")
-        let cover = await BookCovers.pdfCover(size: pdf.count, read: reader(pdf))
+        let cover = try await BookCovers.pdfCover(size: pdf.count, read: reader(pdf))
         XCTAssertNil(cover)
     }
 

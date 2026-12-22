@@ -134,15 +134,17 @@ enum BookCovers {
     static let pdfReadLimit = 48 * 1024 * 1024
 
     /// Page 1 of the PDF as a JPEG, or nil when it can't be drawn
-    /// (damaged, password protected, or not a PDF).
-    static func pdfCover(size: Int, read: @escaping Reader) async -> Data? {
+    /// (damaged, password protected, or not a PDF). A read that failed on
+    /// the way is thrown.
+    static func pdfCover(size: Int, read: @escaping Reader) async throws -> Data? {
         #if canImport(CoreGraphics) && canImport(ImageIO)
         guard size > 0 else { return nil }
         // CoreGraphics reads synchronously, and each read waits on an
         // async one from the share.
-        return await ShareReader.blocking {
-            drawFirstPage(ShareReader(size: size, limit: pdfReadLimit, read: read))
-        }
+        let file = ShareReader(size: size, limit: pdfReadLimit, read: read)
+        let cover = await ShareReader.blocking { drawFirstPage(file) }
+        if cover == nil, let error = file.readError { throw error }
+        return cover
         #else
         return nil
         #endif

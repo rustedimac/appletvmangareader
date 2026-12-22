@@ -68,6 +68,17 @@ final class LibArchiveTests: XCTestCase {
         XCTAssertEqual(start.comicInfo, Data("<ComicInfo/>".utf8))
     }
 
+    /// ComicInfo.xml comes first here and can't be unpacked: the cover is
+    /// still found when only that is wanted.
+    func testADamagedComicInfoDoesNotTakeTheCover() throws {
+        let info = "<ComicInfo/>"
+        var zip = Self.checkedZip([("ComicInfo.xml", info), ("1.jpg", "one")])
+        let body = try XCTUnwrap(zip.range(of: Data(info.utf8)))
+        zip.replaceSubrange(body, with: Data(repeating: 0x20, count: body.count))
+        XCTAssertNil(LibArchive.coverAndComicInfo(zip, isWhole: true).cover, "asked for both, the damage ends it")
+        XCTAssertEqual(LibArchive.coverAndComicInfo(zip, isWhole: true, comicInfo: false).cover, Data("one".utf8))
+    }
+
     // MARK: CB7 (7z)
 
     /// The three pages and ComicInfo.xml in every CB7 fixture.

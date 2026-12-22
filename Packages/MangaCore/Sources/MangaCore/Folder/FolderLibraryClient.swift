@@ -660,7 +660,7 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         let read: BookCovers.Reader = { [source] range in try await source.read(path, range: range) }
         let cover: Data?
         if kind == .pdf {
-            cover = await BookCovers.pdfCover(size: size, read: read)
+            cover = try await BookCovers.pdfCover(size: size, read: read)
         } else {
             cover = try await BookCovers.epubCover(try await RangedZip.open(size: size, read: read))
         }
@@ -679,7 +679,8 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         let size = try await source.size(of: path)
         let found: (cover: Data?, comicInfo: Data?, error: Error?)
         if size <= Self.archiveWholeReadLimit {
-            found = LibArchive.coverAndComicInfo(try await source.read(path, range: nil), isWhole: true, cover: !comicInfo)
+            found = LibArchive.coverAndComicInfo(try await source.read(path, range: nil), isWhole: true,
+                                                 cover: !comicInfo, comicInfo: comicInfo)
         } else {
             // Looking for ComicInfo.xml skips a RAR's other pages, so reading
             // ahead would only use up the limit. A solid 7z's are read anyway.
@@ -1002,7 +1003,7 @@ public actor FolderMetadataStore {
     /// Writes what changed since the last save.
     func save() {
         for server in dirty {
-            guard let all = loaded[server]?.filter({ !$0.value.info.isDamaged || $0.value.info.isPastReadLimit }),
+            guard let all = loaded[server]?.filter({ !$0.value.info.isDamaged || $0.value.info.reachedReadLimit }),
                   let data = try? JSONEncoder().encode(all) else { continue }
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try? data.write(to: file(server), options: .atomic)
