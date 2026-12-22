@@ -545,7 +545,7 @@ public enum SyncMapper {
             domain.apply(&state, record.id, record.payload, &effects)
             effects.appliedCount[record.kind, default: 0] += 1
         }
-        if let before { state.putBack(keptServers: kept, from: before) }
+        if let before { state.putBack(keptServers: kept, from: before, oldWins: true) }
         return effects
     }
 }

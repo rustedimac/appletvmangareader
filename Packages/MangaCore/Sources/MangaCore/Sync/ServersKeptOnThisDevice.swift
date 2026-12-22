@@ -14,12 +14,19 @@ extension AppState {
 
     /// The ids of what was saved keep the address it was saved from.
     private func savedSeriesNameAKey(of server: UUID) -> Bool {
-        let prefix = server.uuidString + "|"
-        return profileData.values.contains { data in
-            data.progress.keys.contains { $0.hasPrefix(prefix) && OPDSSeriesID.namesAKey(String($0.dropFirst(prefix.count))) }
-                || data.favorites.contains { $0.series.ref.serverID == server && OPDSSeriesID.namesAKey($0.series.ref.seriesID) }
-                || data.bookmarks.contains { $0.series.ref.serverID == server && OPDSSeriesID.namesAKey($0.series.ref.seriesID) }
-                || data.readingLists?.lists.contains { $0.items.contains { $0.ref.serverID == server && OPDSSeriesID.namesAKey($0.ref.seriesID) } } == true
+        profileData.values.contains { data in
+            let refs = data.favorites.map(\.series.ref) + data.bookmarks.map(\.series.ref)
+                + (data.readingLists?.lists ?? []).flatMap { $0.items.map(\.ref) } + (data.browse?.caughtUp ?? []).map(\.series.ref)
+            var keys = refs.map(\.storageKey) + data.progress.keys + data.readerOverrides.keys
+            if let browse = data.browse {
+                keys += Array(browse.seriesBookmarksSection.keys) + browse.seriesGroupsByVolume.keys + browse.seriesChapterLayout.keys
+                    + browse.dismissedContinueReading.keys
+            }
+            if let book = data.bookSettings {
+                keys += Array(book.seriesLanguages.keys) + book.seriesDirections.keys + book.seriesWritings.keys + book.seriesWordsPerMinute.keys
+            }
+            if let log = data.activity { keys += log.seriesKeys + log.hiddenFromHistory.keys }
+            return keys.contains { $0.hasPrefix(server.uuidString) && OPDSSeriesID.namesAKey(String($0.dropFirst(server.uuidString.count + 1))) }
         }
     }
 
@@ -119,8 +126,9 @@ extension AppState {
     }
 
     /// Lists, Home preferences and book settings sync whole, so another device's version
-    /// arrives without what this one kept back. Puts it in again.
-    mutating func putBack(keptServers: [UUID], from old: AppState, anyServer: Bool = false) {
+    /// arrives without what this one kept back. Puts it in again. `oldWins`:
+    /// what arrived can hold older choices for a server that synced before.
+    mutating func putBack(keptServers: [UUID], from old: AppState, anyServer: Bool = false, oldWins: Bool = false) {
         for (profile, was) in old.profileData {
             guard var data = profileData[profile] else { continue }
             for id in keptServers where anyServer || server(id) != nil {
@@ -131,17 +139,18 @@ extension AppState {
                     var mine = BookSettings()
                     mine.takeSeries(prefix, from: book)
                     if data.bookSettings == nil, mine != BookSettings() { data.bookSettings = mine }
-                    data.bookSettings?.takeSeries(prefix, from: book)
+                    data.bookSettings?.takeSeries(prefix, from: book, oldWins: oldWins)
                 }
                 if let browse = was.browse {
                     var mine = browse
                     mine.removeServer(id)
                     if data.browse == nil, mine != browse { data.browse = BrowsePreferences() }
-                    data.browse?.libraries.putBack(prefix, from: browse.libraries)
-                    data.browse?.dismissedContinueReading.putBack(prefix, from: browse.dismissedContinueReading)
-                    data.browse?.seriesBookmarksSection.putBack(prefix, from: browse.seriesBookmarksSection)
-                    data.browse?.seriesGroupsByVolume.putBack(prefix, from: browse.seriesGroupsByVolume)
-                    data.browse?.seriesChapterLayout.putBack(prefix, from: browse.seriesChapterLayout)
+                    data.browse?.libraries.putBack(prefix, from: browse.libraries, oldWins: oldWins)
+                    data.browse?.dismissedContinueReading.putBack(prefix, from: browse.dismissedContinueReading, oldWins: oldWins)
+                    data.browse?.seriesBookmarksSection.putBack(prefix, from: browse.seriesBookmarksSection, oldWins: oldWins)
+                    data.browse?.seriesGroupsByVolume.putBack(prefix, from: browse.seriesGroupsByVolume, oldWins: oldWins)
+                    data.browse?.seriesChapterLayout.putBack(prefix, from: browse.seriesChapterLayout, oldWins: oldWins)
+                    if oldWins { data.browse?.caughtUp.removeAll { $0.series.ref.serverID == id } }
                     let known = Set(data.browse?.caughtUp.map(\.series.ref) ?? [])
                     data.browse?.caughtUp += browse.caughtUp.filter { $0.series.ref.serverID == id && !known.contains($0.series.ref) }
                 }
@@ -215,17 +224,19 @@ extension SyncMapper {
 }
 
 private extension BookSettings {
-    mutating func takeSeries(_ prefix: String, from old: BookSettings) {
-        seriesLanguages.putBack(prefix, from: old.seriesLanguages)
-        seriesDirections.putBack(prefix, from: old.seriesDirections)
-        seriesWritings.putBack(prefix, from: old.seriesWritings)
-        seriesWordsPerMinute.putBack(prefix, from: old.seriesWordsPerMinute)
+    mutating func takeSeries(_ prefix: String, from old: BookSettings, oldWins: Bool = false) {
+        seriesLanguages.putBack(prefix, from: old.seriesLanguages, oldWins: oldWins)
+        seriesDirections.putBack(prefix, from: old.seriesDirections, oldWins: oldWins)
+        seriesWritings.putBack(prefix, from: old.seriesWritings, oldWins: oldWins)
+        seriesWordsPerMinute.putBack(prefix, from: old.seriesWordsPerMinute, oldWins: oldWins)
     }
 }
 
 private extension Dictionary where Key == String {
-    /// The entries of `old` under `prefix` that aren't here.
-    mutating func putBack(_ prefix: String, from old: Self) {
+    /// The entries of `old` under `prefix` that aren't here, or all of them
+    /// instead of these.
+    mutating func putBack(_ prefix: String, from old: Self, oldWins: Bool = false) {
+        if oldWins { self = filter { !$0.key.hasPrefix(prefix) } }
         merge(old.filter { $0.key.hasPrefix(prefix) }) { new, _ in new }
     }
 }
@@ -249,7 +260,7 @@ extension URL {
     }
 
     private static func isKeyName(_ name: String) -> Bool {
-        name.range(of: "key|token|auth(?!or)|pass|pwd|secret", options: [.regularExpression, .caseInsensitive]) != nil
+        name.range(of: "key(?!word)|token|auth(?!or)|pass|pwd|secret", options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     private static func isVersion(_ part: String) -> Bool { part.range(of: "^v[0-9.]+$", options: .regularExpression) != nil }

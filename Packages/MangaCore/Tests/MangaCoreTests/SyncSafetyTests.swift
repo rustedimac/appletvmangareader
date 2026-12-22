@@ -378,7 +378,7 @@ final class SyncSafetyTests: XCTestCase {
         }
         for address in ["http://shelf.example:8080/opds", "http://shelf.example/opds/v1.2/catalog", "http://shelf.example/api/opds/v1.2",
                         "http://shelf.example/api/opds/v1.2/", "http://shelf.example/opds?author=ada",
-                        "http://shelf.example/opds?key=", "http://shelf.example/library/science-fiction-2024"] {
+                        "http://shelf.example/opds?key=", "http://shelf.example/opds?keyword=manga", "http://shelf.example/library/science-fiction-2024"] {
             XCTAssertFalse(URL(string: address)!.holdsKey, address)
         }
     }
@@ -586,17 +586,60 @@ final class SyncSafetyTests: XCTestCase {
             let list = state.readingLists(profile: p)[0].id
             state.setSeries(SyncFixtures.series(plain.id, "only here"), inReadingList: list, true, profile: p, now: a.now)
             state.setSeries(SyncFixtures.series(plain.id, "4"), inReadingList: list, false, profile: p, now: a.now)
-            state.updateBrowse(profile: p) { $0.seriesGroupsByVolume["\(plain.id.uuidString)|2"] = false }
+            state.updateBrowse(profile: p) {
+                $0.seriesGroupsByVolume["\(plain.id.uuidString)|2"] = false
+                $0.seriesGroupsByVolume["\(plain.id.uuidString)|1"] = true
+            }
+            state.profileData[p.uuidString]?.bookSettings = BookSettings().withDirection(.leftToRight, for: SeriesRef(serverID: plain.id, seriesID: "1"))
+        }
+        // Another device's change arrives with the old choices in it.
+        b.advance(600)
+        b.change { state in
+            state.updateBrowse(profile: p) { $0.seriesGroupsByVolume["other"] = false }
+            let book = state.profileData[p.uuidString]?.bookSettings
+            state.profileData[p.uuidString]?.bookSettings = book?.withWordsPerMinute(300, for: SeriesRef(serverID: UUID(), seriesID: "x"))
         }
         for device in [a, b, a] { try await device.sync() }
+        XCTAssertEqual(a.state.browse(profile: p).seriesGroupsByVolume, ["other": false, "\(plain.id.uuidString)|1": true, "\(plain.id.uuidString)|2": false])
+        XCTAssertEqual(a.state.profileData[p.uuidString]?.bookSettings?.seriesDirection(for: SeriesRef(serverID: plain.id, seriesID: "1")), .leftToRight)
+        XCTAssertEqual(a.state.profileData[p.uuidString]?.bookSettings?.seriesWordsPerMinute.count, 1)
         XCTAssertEqual(b.state.readingLists(profile: p)[0].items.map(\.ref.seriesID).sorted(), ["0", "1", "2", "3"])
-        XCTAssertEqual(b.state.browse(profile: p).seriesGroupsByVolume.count, 1)
+        XCTAssertEqual(b.state.browse(profile: p).seriesGroupsByVolume, ["other": false, "\(plain.id.uuidString)|1": false])
         XCTAssertEqual(b.state.profileData[p.uuidString]?.activity?.sessions(on: day).compactMap { b.state.profileData[p.uuidString]?.activity?.seriesKey(of: $0) },
                        ["\(plain.id.uuidString)|1"])
         XCTAssertEqual(Set(a.state.readingLists(profile: p)[0].items.map(\.ref.seriesID)), ["0", "1", "2", "3", "only here"])
         XCTAssertFalse(String(decoding: MangaBackup.export(state: a.state), as: UTF8.self).contains(plain.id.uuidString), "a backup has none of it")
         let again = try await a.sync()
         XCTAssertEqual(again.uploaded + again.downloaded, 0)
+    }
+
+    /// Whatever was saved from the old address keeps the server here.
+    func testAnyTraceOfTheOldAddressKeepsTheServerHere() {
+        let shelf = ServerConfig(kind: .opds, name: "Shelf", baseURL: URL(string: "http://shelf.example/opds")!)
+        let ref = SeriesRef(serverID: shelf.id, seriesID: "f:http://shelf.example/api/opds/some-key/1"), series = SyncFixtures.series(shelf.id, ref.seriesID)
+        var settings = ReaderSettings.default
+        settings.mode = .webtoon
+        let traces: [(inout AppState, UUID) -> Void] = [
+            { $0.setFavorite(series, true, profile: $1) },
+            { $0.setReaderSettings(settings, for: ref, profile: $1) },
+            { $0.updateBrowse(profile: $1) { $0.seriesChapterLayout[ref.storageKey] = .grid } },
+            { $0.updateBrowse(profile: $1) { $0.seriesGroupsByVolume[ref.storageKey] = false } },
+            { $0.updateBrowse(profile: $1) { $0.seriesBookmarksSection[ref.storageKey] = .collapsed } },
+            { $0.updateBrowse(profile: $1) { $0.caughtUp = [CaughtUpEntry(series: series, chapterCount: 1, caughtUpAt: .now)] } },
+            { $0.profileData[$1.uuidString]?.bookSettings = BookSettings().withDirection(.leftToRight, for: ref) },
+            { state, p in
+                var log = ReadingActivity()
+                log.add(ReadingDay(seconds: 60), series: ref.storageKey, at: .now)
+                state.profileData[p.uuidString]?.activity = log
+            },
+        ]
+        for (i, leave) in traces.enumerated() {
+            var state = SyncFixtures.populated()
+            state.addServer(shelf)
+            XCTAssertEqual(state.serversKeptOnThisDevice, [])
+            leave(&state, state.activeProfile!.id)
+            XCTAssertEqual(state.serversKeptOnThisDevice, [shelf.id], "trace \(i)")
+        }
     }
 
     /// Another device puts its Home and book settings back to default.
