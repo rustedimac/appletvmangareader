@@ -2,9 +2,6 @@ import Foundation
 #if canImport(CoreGraphics)
 import CoreGraphics
 #endif
-#if canImport(ImageIO)
-import ImageIO
-#endif
 
 /// Covers for PDF and EPUB books in a Folder library, made on device
 /// because neither format has a picture file to point at.
@@ -157,13 +154,7 @@ enum BookCovers {
               !doc.isEncrypted || doc.unlockWithPassword(""),
               let page = doc.page(at: 1),
               let image = LocalPDFRenderer.image(of: page, longSide: pdfCoverLongSide) else { return nil }
-        let out = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(out as CFMutableData, "public.jpeg" as CFString, 1, nil) else {
-            return nil
-        }
-        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
-        guard CGImageDestinationFinalize(destination) else { return nil }
-        return out as Data
+        return image.jpegData()
     }
     #endif
 }
