@@ -26,7 +26,9 @@ extension AppState {
                 .contains(where: namesAKey) { return true }
             let chapters = data.progress.filter { $0.key.hasPrefix(server.uuidString) }.values
                 .flatMap { [$0.chapterID] + $0.readChapterIDs + $0.unreadChapterIDs }
-            if (chapters + data.bookmarks.filter { $0.series.ref.serverID == server }.map(\.chapterID)).contains(where: namesAKey) { return true }
+            let new = data.favorites.filter { $0.series.ref.serverID == server }.compactMap(\.updates)
+                .flatMap { $0.chapters + [$0.next].compactMap { $0 } }.map(\.id)
+            if (chapters + new + data.bookmarks.filter { $0.series.ref.serverID == server }.map(\.chapterID)).contains(where: namesAKey) { return true }
             var keys = series.map(\.ref.storageKey) + (data.readingLists?.lists ?? []).flatMap { $0.items.map(\.ref.storageKey) }
                 + data.progress.keys + data.readerOverrides.keys
             if let browse = data.browse {
@@ -45,6 +47,26 @@ extension AppState {
     var withoutServersKeptHere: AppState {
         var state = self
         for id in serversKeptOnThisDevice { state.removeServer(id) }
+        return state
+    }
+
+    /// A cover keeps the server's address from when it was saved, also after
+    /// the login in it moved out. Sent without that login.
+    var withoutLoginsInCovers: AppState {
+        func clean(_ series: inout SeriesSummary) {
+            guard let url = series.coverURL, url.user != nil || url.password != nil,
+                  var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return }
+            (parts.user, parts.password) = (nil, nil)
+            series.coverURL = parts.url
+        }
+        var state = self
+        for (profile, var data) in profileData {
+            for i in data.favorites.indices { clean(&data.favorites[i].series) }
+            for i in data.bookmarks.indices { clean(&data.bookmarks[i].series) }
+            for i in (data.browse?.caughtUp ?? []).indices { clean(&data.browse!.caughtUp[i].series) }
+            for key in (data.readingLists?.series ?? [:]).keys { clean(&data.readingLists!.series[key]!) }
+            state.profileData[profile] = data
+        }
         return state
     }
 

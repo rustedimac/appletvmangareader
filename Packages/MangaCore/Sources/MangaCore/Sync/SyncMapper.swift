@@ -501,7 +501,7 @@ public enum SyncMapper {
     /// `synced`: what the cloud already has (`AppState.toSync`).
     public static func payloads(from state: AppState, keptHere: Bool = false,
                                 synced: [String: SyncRecord] = [:]) -> [String: (kind: SyncKind, payload: Data)] {
-        let state = keptHere ? state : state.toSync(alreadyIn: synced)
+        let state = keptHere ? state : state.toSync(alreadyIn: synced).withoutLoginsInCovers
         var out: [String: (kind: SyncKind, payload: Data)] = [:]
         for d in domains {
             for (id, payload) in d.values(state) { out[SyncRecord.key(d.kind, id)] = (d.kind, payload) }
