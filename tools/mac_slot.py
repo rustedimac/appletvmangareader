@@ -573,10 +573,11 @@ def quit_leftover_simulator_app(jobs):
     """Quit a Simulator app a thread left open. It adds a window for every
     simulator that boots, CI's too, and keeps it after shutdown (about 70 on
     John's screen, 2026-12-22). Quitting shuts down every booted simulator, so
-    only with no test running and all of them off. Call it holding the queue."""
+    only with no test running and all of them off. KILL, since that one had
+    stopped responding. Call it holding the queue."""
     if (not any(j.get("started") and lane(j) == "test" for j in jobs)
             and {state for _, state in sim_info().values()} == {"Shutdown"}):
-        subprocess.run(["pkill", "-f", THREAD_SIM_APP])
+        subprocess.run(["pkill", "-KILL", "-f", THREAD_SIM_APP])
 
 
 # A throwaway --dd is deleted when the run ends, so it must be a DerivedData
