@@ -120,6 +120,9 @@ struct ChapterDownloadButton: View {
 
     private var glyph: some View {
         DownloadStatusGlyph(state: state)
+            // The largest size that still fits the icon's frame: past it,
+            // the ring runs into the edge of the screen.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .frame(width: Size.icon, height: Size.icon)
             .padding(.trailing, RowCardMetrics.inset)
             .frame(width: target, alignment: .trailing)

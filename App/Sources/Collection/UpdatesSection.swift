@@ -226,7 +226,7 @@ struct UpdatesSection: View {
                     Text(series.title).fullTextOnFocus(HistoryMetrics.textLines)
                     Text(update.summaryLine)
                         .font(AppFont.ui(.callout, weight: .semibold))
-                        .fullTextOnFocus(1)
+                        .fullTextOnFocus(HistoryMetrics.textLines)
                     Text(detail.text)
                         .font(AppFont.ui(.callout))
                         .foregroundStyle(detail.isError ? AppColor.errorText : Color.secondary)
