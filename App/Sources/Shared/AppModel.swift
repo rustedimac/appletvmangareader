@@ -333,6 +333,8 @@ final class AppModel {
         for save in openNotes.values { save() }
         #if os(iOS)
         BookReadAloud.shared.stop()
+        // Its alert is about this person's book.
+        BookReadAloud.shared.couldNotLoad = false
         #endif
         for reader in openReaders.allObjects { (reader as? OpenReader)?.close() }
     }

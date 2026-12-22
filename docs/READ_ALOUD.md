@@ -71,9 +71,9 @@ downloads) have narration.
 - It stops at the end of the chapter. With the reader open the end card
   shows, as when turning past the last page.
 - **A part that doesn't load:** reading pauses on the last sentence, keeps
-  the place and says so (a notice in the reader, an alert with it closed);
-  Play tries again. When the first part doesn't load, it stops and says so
-  the same way. Neither marks the chapter read. Started where only pictures
+  the place and says so (a short notice in the reader, an alert with it
+  closed); Play tries again. When the first part doesn't load, it stops and
+  says so the same way. Neither marks the chapter read. Started where only pictures
   are left, it stops, and the reader says there's no more text.
 
 ## Live Activity (Lock Screen and Dynamic Island)

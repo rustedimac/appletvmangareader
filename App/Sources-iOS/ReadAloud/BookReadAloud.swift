@@ -394,12 +394,7 @@ final class BookReadAloud: ReadAloudPlaying {
 
     /// On Deck's play: the book on deck from its saved place.
     func play(_ entry: OnDeckEntry) {
-        if let book, book.series.ref == entry.series {
-            if resumes(book.chapter) { return carryOn() }
-            // The saved place moved: a pause while this loads must not save
-            // the old sentence over it.
-            sentences = []
-        }
+        if let book, book.series.ref == entry.series, resumes(book.chapter) { return carryOn() }
         guard let model, let server = model.client(for: entry.series) as? BookProviding else { return }
         run += 1
         let mine = run
@@ -437,13 +432,16 @@ final class BookReadAloud: ReadAloudPlaying {
         Self.log.info("pause: synthesizer paused \(paused)")
         if utterance != nil, !paused { stopSpeaking() }
         player?.pause()
-        speaking = false
-        if let reader, reader.chapter.id == book?.chapter.id {
-            reader.flushProgress()
-        } else {
-            save()
+        // Paused already: the place was saved then, and may have moved since.
+        if speaking {
+            if let reader, reader.chapter.id == book?.chapter.id {
+                reader.flushProgress()
+            } else {
+                save()
+            }
+            pausedAt = book.flatMap { savedPosition($0.chapter) }
         }
-        pausedAt = book.flatMap { savedPosition($0.chapter) }
+        speaking = false
         // The audio session stays active while paused, as a music app's
         // does: given up, it can't be taken back from the background, so
         // Play on the Lock Screen or Dynamic Island stayed silent. A long
@@ -555,7 +553,7 @@ final class BookReadAloud: ReadAloudPlaying {
     /// A reader opened on the book being read (closed and opened again
     /// while it reads, or while paused): it follows the sentence again.
     func readerOpened(_ session: BookReaderSession) {
-        guard let book else { return }
+        guard let book else { return stop() }
         guard session.chapter.id == book.chapter.id, session.series.ref == book.series.ref else { return stop() }
         reader = session
         if speaking { follow() }
