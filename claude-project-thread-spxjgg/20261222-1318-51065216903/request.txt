@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: BookTypographyUITests/testPDFDefaultIsItsOwn PicturePresetUITests/testDimInDarkMode SettingsRowLayoutUITests/testReaderDefaultsRowsShareHeightAndTrailingEdge BookTypographyUITests/testBookStyleDefaults
+Commit: c6cac32b5e7fd9783e70a9e24cffbfe343a23e0d
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51065216903
+Tests passed: yes
