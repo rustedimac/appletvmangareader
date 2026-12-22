@@ -16,6 +16,8 @@ struct FoldLine: Equatable, Sendable {
     /// From the fold to each side's safe area.
     var leadingWidth: CGFloat
     var trailingWidth: CGFloat
+    /// The side bar's room, past the trailing safe area.
+    var trailingInset: CGFloat
 
     static var current: FoldLine? { FoldState.shared.line }
 
@@ -103,6 +105,7 @@ private extension FoldLine {
                              y: (proxy.size.height + insets.bottom - insets.top) / 2)
         leadingWidth = middle.x
         trailingWidth = proxy.size.width - middle.x
+        trailingInset = insets.trailing
         if let bent = UITestingSeed.foldIsBent {
             isVertical = proxy.size.width > proxy.size.height
             isBent = bent

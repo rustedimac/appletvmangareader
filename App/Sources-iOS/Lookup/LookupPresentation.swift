@@ -77,7 +77,7 @@ private struct ReaderLookupPresentation: ViewModifier {
     /// isn't on, and the pages stay where they are.
     private var half: HorizontalEdge? {
         guard side, FoldLine.current?.isVertical == true else { return nil }
-        return (lookup?.selectionFrame?.midX ?? 0) < contentFrame.midX ? .trailing : .leading
+        return (lookup?.selectionFrame?.midX ?? 0) < Layout.windowWidth / 2 ? .trailing : .leading
     }
     /// An upright regular-width window (iPad): the system would show the
     /// sheet as a small form sheet over the middle of the page, so the
@@ -90,7 +90,7 @@ private struct ReaderLookupPresentation: ViewModifier {
         HStack(spacing: 0) {
             content
                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { frame in
-                    if UITestingSeed.isUITesting || FoldLine.current != nil { contentFrame = frame }
+                    if UITestingSeed.isUITesting { contentFrame = frame }
                 }
                 .offset(y: side ? 0 : -shift)
             // The side panel's room beside the page. The panel itself is

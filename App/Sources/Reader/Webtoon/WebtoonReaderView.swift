@@ -70,6 +70,9 @@ struct WebtoonReaderView: View {
                 .animation(.easeInOut(duration: 0.2), value: session.isAutoScrolling)
                 .animation(.easeInOut(duration: 0.2), value: session.isHUDVisible)
                 .onFoldHalf(FoldLine.controlsHalf)
+                // Centred with the bars, which stop at the side bar; this
+                // layer runs under it.
+                .padding(.trailing, FoldLine.controlsHalf == nil ? 0 : FoldLine.current?.trailingInset ?? 0)
             }
         }
         .ignoresSafeArea()
