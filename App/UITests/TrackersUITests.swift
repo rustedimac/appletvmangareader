@@ -16,7 +16,7 @@ final class TrackersUITests: XCTestCase {
 
     func testBothTrackersStartSignedOut() {
         let app = XCUIApplication.launched(tab: "settings", extra: ["-trackers"])
-        select(app.element("settings.trackers"))
+        select(app.element("settings.trackers"), maxPresses: 30)
         let aniList = app.element("trackers.anilist")
         XCTAssertTrue(aniList.waitForExistence(timeout: 10))
         XCTAssertTrue(app.element("trackers.myanimelist").exists)
@@ -29,7 +29,7 @@ final class TrackersUITests: XCTestCase {
     /// Signing in on the Apple TV shows a page for the phone.
     func testSignInShowsAPhoneAddress() {
         let app = XCUIApplication.launched(tab: "settings", extra: ["-trackers"])
-        select(app.element("settings.trackers"))
+        select(app.element("settings.trackers"), maxPresses: 30)
         select(app.element("trackers.anilist"))
         select(app.element("tracker.signIn"))
         let address = app.element("trackerSignIn.address")
