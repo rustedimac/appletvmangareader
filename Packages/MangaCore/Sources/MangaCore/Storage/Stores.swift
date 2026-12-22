@@ -47,8 +47,9 @@ public final class InMemoryKeyValueStore: KeyValueStore, @unchecked Sendable {
 /// saved over it.
 public final class StateStore: @unchecked Sendable {
     public static let key = "mangareader.appstate.v1"
-    /// The original bytes of state that couldn't be fully read, kept so a
-    /// later build can recover them. Never overwritten once set.
+    /// The original bytes of state that couldn't be fully read (less any
+    /// `apiKey` in a cover address), kept so a later build can recover them.
+    /// Never overwritten once set.
     public static let backupKey = "mangareader.appstate.unreadable"
     /// The newest such bytes when `backupKey` already holds older ones, so a
     /// second damaged save isn't lost either.
@@ -75,7 +76,10 @@ public final class StateStore: @unchecked Sendable {
 
     public func load() -> AppState {
         flush()
-        guard let data = backing.data(forKey: Self.key) else {
+        // Never decoded again, so cleaned here.
+        backing.dataWithoutCoverKeys(forKey: Self.backupKey)
+        backing.dataWithoutCoverKeys(forKey: Self.latestBackupKey)
+        guard let data = backing.dataWithoutCoverKeys(forKey: Self.key) else {
             lastLoad = nil
             return .initial()
         }

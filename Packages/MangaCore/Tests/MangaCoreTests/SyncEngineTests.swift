@@ -161,6 +161,76 @@ final class SyncEngineTests: XCTestCase {
         XCTAssertEqual(b.state.favorites(profile: p).count, 2)
     }
 
+    /// A device whose favorite was synced with `apiKey` in its cover address,
+    /// then relaunched. Returns the record as it went up. `fetchedBack`: a
+    /// later sync already saw it in the cloud's changes; otherwise the first
+    /// sync after the relaunch does.
+    private func deviceSyncedWithACoverKey(fetchedBack: Bool = false) async throws -> (SyncTestDevice, SyncRecord) {
+        let a = SyncTestDevice(cloud: cloud, state: SyncFixtures.populated(), deviceID: "A")
+        let series = KeyedCovers.series("7", server: a.state.servers[0].id)
+        a.change { $0.setFavorite(series, true, profile: a.profile, now: a.now) }
+        try await a.sync()
+        if fetchedBack { try await a.sync() }
+        let record = try XCTUnwrap(cloud.record("favorite/\(a.profile.uuidString)/\(series.ref.storageKey)"))
+        XCTAssertTrue(KeyedCovers.holdsKey(try XCTUnwrap(record.payload)))
+        let reread = try JSONDecoder().decode(AppState.self, from: JSONEncoder().encode(a.state))
+        a.change { $0 = reread }
+        a.advance()
+        a.relaunch()
+        return (a, record)
+    }
+
+    func testCoversSyncedWithTheKeyGoUpAgainWithoutIt() async throws {
+        for fetchedBack in [false, true] {
+            cloud = InMemoryCloudStore()
+            let (a, before) = try await deviceSyncedWithACoverKey(fetchedBack: fetchedBack)
+            let queued = await a.engine.pendingCount
+            XCTAssertEqual(queued, 1, "only the records that held a key")
+            let report = try await a.sync()
+            XCTAssertEqual(report.uploaded, 1)
+            XCTAssertEqual(report.pending, 0)
+            let after = try XCTUnwrap(cloud.record(before.key))
+            XCTAssertFalse(after.isDeleted)
+            XCTAssertEqual(after.modifiedAt, before.modifiedAt, "its own date, so it beats nothing newer")
+            XCTAssertFalse(cloud.all.compactMap(\.payload).contains(where: KeyedCovers.holdsKey))
+            XCTAssertFalse(a.persistence.ledger.synced.values.compactMap(\.payload).contains(where: KeyedCovers.holdsKey))
+            XCTAssertEqual(a.persistence.journal?.pending, [:])
+
+            // Done once: neither the next sync nor the next launch sends it again.
+            for _ in 0..<2 {
+                let again = try await a.sync()
+                XCTAssertEqual(again.uploaded, 0)
+                a.advance()
+                a.relaunch()
+            }
+        }
+    }
+
+    func testANewerChangeElsewhereStillWinsOverTheCleanedCopy() async throws {
+        let (a, before) = try await deviceSyncedWithACoverKey()
+        cloud.put(SyncRecord(key: before.key, kind: .favorite, payload: nil,
+                             modifiedAt: before.modifiedAt + 10, deviceID: "B"))
+        try await a.sync()
+        XCTAssertEqual(a.state.favorites(profile: a.profile).map(\.series.title), ["Star Harbor"])
+        XCTAssertEqual(cloud.record(before.key)?.isDeleted, true)
+    }
+
+    /// A ledger that couldn't be read loads as empty: cleaning the queue
+    /// must not save that over it.
+    func testCleaningTheQueueLeavesALedgerItDidNotChange() async throws {
+        let persistence = LedgerSaves()
+        var journal = SyncJournal(deviceID: "A")
+        journal.pending["favorite/x"] = SyncRecord(key: "favorite/x", kind: .favorite,
+                                                   payload: SyncMapper.encode(KeyedCovers.series("7")),
+                                                   modifiedAt: Date(timeIntervalSince1970: 5), deviceID: "A")
+        persistence.saveJournal(journal)
+        _ = SyncEngine(store: cloud.client(), persistence: persistence)
+        let pending = try XCTUnwrap(persistence.loadJournal()?.pending["favorite/x"])
+        XCTAssertFalse(KeyedCovers.holdsKey(try XCTUnwrap(pending.payload)))
+        XCTAssertEqual(pending.modifiedAt, Date(timeIntervalSince1970: 5))
+        XCTAssertEqual(persistence.ledgerSaves, 0)
+    }
+
     func testSaveRaceIsMergedWithTheCloudVersion() async throws {
         let (a, _) = try await pair()
         let p = a.profile
@@ -305,4 +375,15 @@ final class SyncEngineTests: XCTestCase {
         let report = try await a.sync()
         XCTAssertEqual(report.uploaded, 1)
     }
+}
+
+/// Counts the ledger's saves.
+private final class LedgerSaves: SyncPersistence, @unchecked Sendable {
+    private let inner = InMemorySyncPersistence()
+    private(set) var ledgerSaves = 0
+
+    func loadLedger() -> SyncLedger { inner.loadLedger() }
+    func saveLedger(_ ledger: SyncLedger) { ledgerSaves += 1; inner.saveLedger(ledger) }
+    func loadJournal() -> SyncJournal? { inner.loadJournal() }
+    func saveJournal(_ journal: SyncJournal) { inner.saveJournal(journal) }
 }

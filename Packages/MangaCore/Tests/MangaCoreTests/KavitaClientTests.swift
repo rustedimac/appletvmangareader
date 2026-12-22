@@ -53,7 +53,7 @@ final class KavitaClientTests: XCTestCase {
         XCTAssertEqual(page.items.first?.libraryID, "1")
         XCTAssertTrue(page.hasMore)
         let cover = try XCTUnwrap(page.items.first?.coverURL?.absoluteString)
-        XCTAssertEqual(cover, "http://kavita.local:5000/api/Image/series-cover?apiKey=KEY&seriesId=5")
+        XCTAssertEqual(cover, "http://kavita.local:5000/api/Image/series-cover?seriesId=5")
 
         let req = mock.lastRequest(containing: "api/Series/v2")
         let body = jsonBody(req)
@@ -157,7 +157,7 @@ final class KavitaClientTests: XCTestCase {
         XCTAssertTrue(pages[1].size?.isWide ?? false)
         XCTAssertNil(pages[2].size)
         XCTAssertEqual(pages[0].url.absoluteString,
-                       "http://kavita.local:5000/api/Reader/image?apiKey=KEY&chapterId=77&extractPdf=true&page=0")
+                       "http://kavita.local:5000/api/Reader/image?chapterId=77&extractPdf=true&page=0")
     }
 
     func testSaveProgressNeedsOnlyTheChapter() async throws {
@@ -382,7 +382,47 @@ final class KavitaClientTests: XCTestCase {
     func testBasePathPrefixIsKept() throws {
         let c = KavitaClient(config: ServerConfig(kind: .kavita, name: "K", baseURL: URL(string: "https://example.com/kavita/")!),
                              apiKey: "K", transport: mock)
-        XCTAssertEqual(c.coverURL(seriesID: 1)?.absoluteString, "https://example.com/kavita/api/Image/series-cover?apiKey=K&seriesId=1")
+        XCTAssertEqual(c.coverURL(seriesID: 1)?.absoluteString, "https://example.com/kavita/api/Image/series-cover?seriesId=1")
+    }
+
+    /// Covers are saved with favorites and lists and go into backups, so
+    /// their addresses hold no key. It goes on as the request is made.
+    func testImageAddressesHoldNoKeyUntilRequested() throws {
+        let urls = [client.coverURL(seriesID: 5), client.chapterCoverURL(102), client.readingListCoverURL(3),
+                    client.collectionCoverURL(7), try client.pageURL(chapterID: "77", page: 0)].compactMap { $0 }
+        XCTAssertEqual(urls.count, 5)
+        XCTAssertFalse(urls.contains { $0.absoluteString.contains("KEY") }, "\(urls)")
+        let sent = [
+            "http://kavita.local:5000/api/Image/series-cover?apiKey=KEY&seriesId=5",
+            "http://kavita.local:5000/api/Image/chapter-cover?apiKey=KEY&chapterId=102",
+            "http://kavita.local:5000/api/Image/readinglist-cover?apiKey=KEY&readingListId=3",
+            "http://kavita.local:5000/api/Image/collection-cover?apiKey=KEY&collectionTagId=7",
+            "http://kavita.local:5000/api/Reader/image?apiKey=KEY&chapterId=77&extractPdf=true&page=0",
+        ]
+        XCTAssertEqual(urls.map { client.imageRequest($0).url?.absoluteString }, sent)
+        // The reader's and downloads' wrapper passes it on.
+        let wrapped = OfflineServer(base: client) { _ in nil }
+        XCTAssertEqual(urls.map { wrapped.imageRequest($0).url?.absoluteString }, sent)
+    }
+
+    func testTheKeyGoesOnlyToThisServer() throws {
+        func sent(_ url: String, by c: KavitaClient) throws -> String? {
+            c.imageRequest(try XCTUnwrap(URL(string: url))).url?.absoluteString
+        }
+        let saved = "http://kavita.local:5000/api/Image/series-cover?seriesId=5"
+        XCTAssertEqual(try sent(saved, by: client),
+                       "http://kavita.local:5000/api/Image/series-cover?apiKey=KEY&seriesId=5")
+        let odd = KavitaClient(config: config, apiKey: "a+b/c=&d", transport: mock)
+        XCTAssertEqual(try sent(saved, by: odd),
+                       "http://kavita.local:5000/api/Image/series-cover?apiKey=a%2Bb%2Fc%3D%26d&seriesId=5")
+        for other in ["http://cdn.example/x.jpg", "http://kavita.local:8080/x.jpg", "https://kavita.local:5000/x.jpg"] {
+            XCTAssertEqual(try sent(other, by: client), other)
+        }
+        // A book's pictures come with an image-only key of their own.
+        let picture = "http://kavita.local:5000/api/book/42/book-resources?apiKey=IMG&file=a.png"
+        XCTAssertEqual(try sent(picture, by: client), picture)
+        // Not signed in: nothing to add.
+        XCTAssertEqual(try sent(saved, by: KavitaClient(config: config, apiKey: "", transport: mock)), saved)
     }
 
     func testOPDSParsing() {

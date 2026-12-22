@@ -79,6 +79,20 @@ final class ServerAddressTests: XCTestCase {
         XCTAssertTrue(net.hosts.isEmpty)
     }
 
+    /// The cover's key follows the server's own addresses, and never goes
+    /// to one the server no longer has.
+    func testKavitaCoversFollowTheServersAddresses() throws {
+        let client = KavitaClient(config: config, apiKey: "KEY", transport: FlakyNetwork())
+        let saved = try XCTUnwrap(client.coverURL(seriesID: 5))
+        let away = ServerAddressRouter.rewrite(saved, for: config, to: remote)
+        XCTAssertEqual(client.authorize(URLRequest(url: away)).url?.absoluteString,
+                       "https://manga.example.com/kavita/api/Image/series-cover?apiKey=KEY&seriesId=5")
+        // Saved before the server's address was edited.
+        let old = try XCTUnwrap(URL(string: "http://kavita.old:5000/api/Image/series-cover?seriesId=5"))
+        XCTAssertEqual(client.imageRequest(old).url?.absoluteString,
+                       "http://kavita.home:5000/api/Image/series-cover?apiKey=KEY&seriesId=5")
+    }
+
     // MARK: Saved shape
 
     func testOldJSONWithoutAlternatesStillDecodes() throws {

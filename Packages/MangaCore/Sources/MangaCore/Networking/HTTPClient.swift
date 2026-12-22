@@ -67,6 +67,15 @@ public struct URLSessionTransport: HTTPTransport {
         self.session = session
     }
 
+    #if !canImport(FoundationNetworking)
+    /// Keeps server answers in memory only, not in the system's web cache
+    /// on disk. Call before any request.
+    public static func keepAnswersOffDisk() {
+        URLCache.shared.removeAllCachedResponses()
+        URLCache.shared = URLCache(memoryCapacity: 4_000_000, diskCapacity: 0)
+    }
+    #endif
+
     public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         // Pages unpacked from a downloaded archive (`LocalArchiveCache`),
         // or PDF pages drawn the first time they're read.

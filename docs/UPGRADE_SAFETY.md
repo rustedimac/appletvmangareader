@@ -43,6 +43,12 @@ numbers. A Not Tracked entry for a whole server is saved as the id `*` in
 that server's `untrackedCategories`; older builds read it as a library id
 that matches nothing, so they track that server as before.
 
+Kavita cover addresses are saved without `apiKey`. `StateStore.load()`,
+`OnDeckStore`, `SavedCoverKeys` and `SyncEngine` take one out of what is
+already saved, kept unreadable copies included, without decoding it, so
+nothing else changes. Only that address shape is matched: never widen it,
+because ids must stay exactly as saved.
+
 Not covered on purpose, because they are rebuilt: the iCloud sync ledger
 (Application Support on iPhone and iPad, Caches on Apple TV), the Top Shelf snapshot (rewritten on every launch), image caches.
 Small flags (`mangareader.icloud.enabled`, reader hint counts) are plain

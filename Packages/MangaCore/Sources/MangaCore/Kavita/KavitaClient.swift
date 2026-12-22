@@ -11,7 +11,8 @@ import FoundationNetworking
 /// per user, and a new login would sign their web browser out). Servers
 /// that predate `x-api-key` answer 401; the client then exchanges the key
 /// for a JWT through `api/Plugin/authenticate` and uses that from then on.
-/// Image URLs carry the key as a query parameter, which Kavita accepts.
+/// Image requests carry the key as a query parameter, which Kavita accepts;
+/// `authorize(_:)` adds it, so image addresses can be saved.
 public final class KavitaClient: MangaServer, @unchecked Sendable {
     public let config: ServerConfig
     let apiKey: String
@@ -439,8 +440,31 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
         try await withAuth { try await $0.postIgnoringResponse("api/Reader/mark-unread", body: KavitaMarkSeriesDTO(seriesId: id)) }
     }
 
+    /// Adds the key the way Kavita takes it (`?apiKey=`, first) as the
+    /// request is made, and only for this server's own addresses. The
+    /// addresses hold no key: they're saved with favorites and lists and go
+    /// into backups.
     public func authorize(_ request: URLRequest) -> URLRequest {
-        request // API key is already in image URLs.
+        guard !apiKey.isEmpty, let url = request.url.map(currentAddress(ofCover:)), config.isOwnAddress(url),
+              var parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              // A book's pictures come with an image-only key of their own.
+              parts.queryItems?.contains(where: { $0.name.lowercased() == "apikey" }) != true else { return request }
+        parts.percentEncodedQuery = ["apiKey=" + HTTPClient.escape(apiKey), parts.percentEncodedQuery]
+            .compactMap { $0 }.joined(separator: "&")
+        var request = request
+        request.url = parts.url ?? url
+        return request
+    }
+
+    /// A cover saved before this server's address was edited, at the
+    /// address in use now. Any other address as it is.
+    private func currentAddress(ofCover url: URL) -> URL {
+        let text = url.absoluteString
+        guard !config.isOwnAddress(url),
+              let path = text.range(of: "/api/Image/", options: .caseInsensitive) else { return url }
+        var base = ServerAddressRouter.shared.currentAddress(for: config).absoluteString
+        while base.hasSuffix("/") { base.removeLast() }
+        return URL(string: base + text[path.lowerBound...]) ?? url
     }
 
     // MARK: Helpers
@@ -499,12 +523,11 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     }
 
     func coverURL(seriesID: Int) -> URL? {
-        try? anonymous.url("api/Image/series-cover", query: ["seriesId": String(seriesID), "apiKey": apiKey])
+        try? anonymous.url("api/Image/series-cover", query: ["seriesId": String(seriesID)])
     }
 
     func pageURL(chapterID: String, page: Int) throws -> URL {
-        try anonymous.url("api/Reader/image", query: ["chapterId": chapterID, "page": String(page),
-                                                      "apiKey": apiKey, "extractPdf": "true"])
+        try anonymous.url("api/Reader/image", query: ["chapterId": chapterID, "page": String(page), "extractPdf": "true"])
     }
 
     /// Flattens Kavita volumes into one reading-ordered chapter list:

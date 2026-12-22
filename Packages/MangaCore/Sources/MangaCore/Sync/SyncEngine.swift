@@ -163,6 +163,16 @@ public actor SyncEngine {
         ledger = persistence.loadLedger()
         if let j = persistence.loadJournal() {
             journal = j
+            // Covers are kept without `apiKey`. A record that held one goes
+            // up again, with its own date, so a newer change elsewhere still
+            // wins.
+            let synced = ledger.synced.compactMapValues(\.withoutCoverKeys)
+            let queued = j.pending.compactMapValues(\.withoutCoverKeys)
+            journal.pending = synced.merging(j.pending) { _, pending in pending }.merging(queued) { _, clean in clean }
+            for key in synced.keys { ledger.synced[key] = nil }
+            // The queue first: if only one is written, nothing is lost.
+            if !synced.isEmpty || !queued.isEmpty { persistence.saveJournal(journal) }
+            if !synced.isEmpty { persistence.saveLedger(ledger) }
         } else {
             journal = SyncJournal()
             persistence.saveJournal(journal)
@@ -286,7 +296,9 @@ public actor SyncEngine {
                 // own, never beats what's already in the cloud.
                 let merged = l.modifiedAt == .distantPast && l.kind != .progress ? r : SyncMerge.merge(l, r)
                 if !SyncMapper.samePayload(merged.kind, merged.payload, l.payload) { toApply.append(merged) }
-                if SyncMerge.sameContent(merged, r) {
+                // Two copies that differ only by a saved cover key count as
+                // the same content; the one without it still goes up.
+                if SyncMerge.sameContent(merged, r), merged == r || r.withoutCoverKeys == nil {
                     ledger.synced[key] = r
                     journal.pending[key] = nil
                 } else {
@@ -387,6 +399,16 @@ public actor SyncEngine {
             guard record.kind == .progress, let local = current[record.key] else { return record }
             return SyncMerge.merge(local, record)
         }
+    }
+}
+
+private extension SyncRecord {
+    /// Nil when its value holds no login key in a cover address.
+    var withoutCoverKeys: SyncRecord? {
+        guard let clean = payload?.withoutCoverKeys() else { return nil }
+        var record = self
+        record.payload = clean
+        return record
     }
 }
 

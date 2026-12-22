@@ -41,8 +41,8 @@ struct ForegroundFetcher: DownloadFetching {
 ///
 /// Server load: `DownloadManager` runs two chapters at a time and each
 /// asks for at most `ChapterDownloader.batchSize` (100) pages ahead, at most two
-/// connections per host. Requests carry the server's auth headers
-/// (`imageRequest` → `authorize`); Kavita's page URLs carry its key.
+/// connections per host. Requests carry the server's login
+/// (`imageRequest` → `authorize`).
 ///
 /// Each finished file is moved out of the system's temporary folder at
 /// once (it's deleted when the delegate call returns), read, and checked

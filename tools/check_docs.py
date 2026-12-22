@@ -19,6 +19,7 @@ STALE = {
     "4 at once": "the Mac queue runs as many as ~/Developer/Agentic/_ci/slots says (3)",
     "features check": "the Features check moved to rustedimac/ato-reader-marketing (PR #357)",
     "features.csv": "the feature list lives in rustedimac/ato-reader-marketing (PR #357)",
+    "kavita page urls carry the api key": "KavitaClient.authorize adds the key as the request is made (ARCHITECTURE.md)",
     "a goes forward like enter": "a controller's A is the click on iPhone and iPad too, as on Apple TV (CONTROLS.md)",
 }
 LINK = re.compile(r"\]\(([^)#\s]+\.md)(?:#[^)]*)?\)")

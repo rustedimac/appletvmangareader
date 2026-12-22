@@ -193,6 +193,8 @@ final class AppModel {
             #endif
             return model
         }
+        URLSessionTransport.keepAnswersOffDisk()
+        SavedCoverKeys.cleanFilesOnce()
         let model = AppModel(stateStore: StateStore(backing: UserDefaultsStore()), secrets: KeychainSecretStore(),
                              pins: KeychainPINStore(),
                              identity: Self.deviceIdentity,
