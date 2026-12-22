@@ -97,10 +97,10 @@ final class KoreanLookupModel {
         }
     }
 
-    /// The base file and the language's meanings a Korean page needs, without
-    /// a tap, at most once a launch each: a failed try leaves their buttons.
+    /// The language's meanings a Korean card needs, without a tap, at most
+    /// once a launch: a failed try leaves its button. (The base file waits
+    /// for the prompt's Download.)
     func downloadOnce(meanings code: String?) {
-        if finder == nil, !state.isBusy, triedOnce.insert("korean").inserted { download() }
         if let code, glosses[code] == nil, !glossState(code).isBusy, triedOnce.insert("korean-\(code)").inserted {
             downloadGlosses(code)
         }
