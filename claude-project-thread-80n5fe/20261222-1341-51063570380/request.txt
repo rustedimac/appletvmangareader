@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: ICloudSyncUITests
+Commit: 79b0ad76b1fcfda07cc7b519e2846f56749ec41d
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51063570380
+Tests passed: yes
