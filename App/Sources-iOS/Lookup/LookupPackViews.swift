@@ -96,12 +96,13 @@ struct LookupPackCredits: View {
             if !packs.isEmpty {
                 Section(settingsHeader: "Files") {
                     ForEach(packs) { pack in
-                        LabeledContent {
-                            Text(LookupDictionaryFiles.sizeLabel(bytes: pack.manifest.compressedBytes))
-                        } label: {
-                            Text(pack.name)
+                        // The size stays on the name's line, however long the credit is.
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            LabeledContent(pack.name, value: LookupDictionaryFiles.sizeLabel(bytes: pack.manifest.compressedBytes))
                             Text("\(pack.licence). \(pack.credit)")
                                 .font(TextStyle.detail)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("lookupSources.file.\(pack.id)")

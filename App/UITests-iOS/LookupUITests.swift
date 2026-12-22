@@ -1002,8 +1002,16 @@ final class LookupUITests: XCTestCase {
     /// the language, hold and voice rows, the dictionary page and the
     /// credits the dictionary's licences ask for.
     func testSettingsShowTheDictionaryAndItsSources() {
+        checkDictionarySettings(.portrait, "light")
+        checkDictionarySettings(.landscapeLeft, "dark")
+    }
+
+    private func checkDictionarySettings(_ orientation: UIDeviceOrientation, _ appearance: String) {
+        XCUIDevice.shared.orientation = orientation
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let way = "\(appearance) \(orientation == .portrait ? "portrait" : "landscape")"
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-lookupDictionaryFixture", Self.fixture, "-lookupPackIndex", Self.packIndex]
+        app.launchArguments = ["-uiTesting", "-uiTestingAppearance", appearance, "-lookupDictionaryFixture", Self.fixture, "-lookupPackIndex", Self.packIndex]
         app.launch()
         let tab = app.tabBars.buttons["Settings"].exists ? app.tabBars.buttons["Settings"] : app.buttons["Settings"].firstMatch
         XCTAssertTrue(tab.waitForExistence(slow: 10), "No Settings tab")
@@ -1017,7 +1025,7 @@ final class LookupUITests: XCTestCase {
         for id in ["readerDefaults.lookUp", "readerDefaults.lookUpLanguage", "readerDefaults.lookUpHold",
                    "readerDefaults.lookUpVoice", "readerDefaults.lookUpDictionary"] {
             let row = element(id)
-            for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp() }
+            for _ in 0..<14 where !(row.exists && row.isHittable) { app.swipeUp() }
             XCTAssertTrue(row.exists, id == "readerDefaults.lookUp" ? "No Look Up switch" : "No \(id) row")
         }
         let dictionary = element("readerDefaults.lookUpDictionary")
@@ -1027,14 +1035,14 @@ final class LookupUITests: XCTestCase {
         XCTAssertFalse(element("lookupSettings.delete").exists)
         // Every language of the index, with its size and a Download button.
         let meanings = element("lookupSettings.meanings")
-        for _ in 0..<4 where !(meanings.exists && meanings.isHittable) { app.swipeUp() }
+        for _ in 0..<14 where !(meanings.exists && meanings.isHittable) { app.swipeUp() }
         meanings.tap()
         XCTAssertTrue(element("lookupMeanings.ger.button").waitForExistence(slow: 5), "German isn't listed")
         XCTAssertEqual(element("lookupMeanings.ger.status").label, "4.3 MB")
-        shootEveryWay("Meanings in Other Languages")
+        shoot("Meanings in Other Languages, \(way)")
         app.navigationBars.buttons.firstMatch.tap()
         let sources = element("lookupSettings.sources")
-        for _ in 0..<4 where !(sources.exists && sources.isHittable) { app.swipeUp() }
+        for _ in 0..<14 where !(sources.exists && sources.isHittable) { app.swipeUp() }
         sources.tap()
         // Checked as each one comes on screen: the form drops rows that scroll away.
         let credits = [("lookupSources.edrdg", "Electronic Dictionary Research and Development Group"),
@@ -1043,26 +1051,18 @@ final class LookupUITests: XCTestCase {
                        ("lookupSources.file.learner-gloss-kor.sqlite.gz", "National Institute of Korean Language")]
         for (id, text) in credits {
             let credit = element(id)
-            for _ in 0..<6 where !credit.exists { app.swipeUp() }
+            for _ in 0..<14 where !credit.exists { app.swipeUp() }
             XCTAssertTrue(credit.exists, "No \(id) credit:\n\(app.debugDescription)")
             XCTAssertTrue(credit.label.contains(text), "\(id) reads: \(credit.label)")
         }
-        shootEveryWay("Dictionary Sources files")
+        shoot("Dictionary Sources files, \(way)")
     }
 
-    /// The screen in both orientations, Light and Dark.
-    private func shootEveryWay(_ name: String) {
-        defer { XCUIDevice.shared.orientation = .portrait; XCUIDevice.shared.appearance = .light }
-        for appearance in [XCUIDevice.Appearance.light, .dark] {
-            XCUIDevice.shared.appearance = appearance
-            for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
-                XCUIDevice.shared.orientation = orientation
-                let shot = XCTAttachment(screenshot: app.screenshot())
-                shot.name = "\(name) \(appearance == .dark ? "dark" : "light") \(orientation == .portrait ? "portrait" : "landscape")"
-                shot.lifetime = .keepAlways
-                add(shot)
-            }
-        }
+    private func shoot(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 
     /// Settings > Default Reader Settings > Japanese Look Up > Word Chip
