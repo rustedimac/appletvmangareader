@@ -233,7 +233,7 @@ struct SeriesPoster: View {
     private var placeText: String {
         let server = serverLabel == .underTitle ? model.state.server(series.ref.serverID)?.name : nil
         let library = model.libraryNames.name(server: series.ref.serverID, library: series.libraryID)
-        return [server, library].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        return [server, library == server ? nil : library].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     private func requestLibraryNameIfNeeded() {
