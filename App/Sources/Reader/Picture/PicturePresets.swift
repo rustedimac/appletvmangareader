@@ -68,7 +68,7 @@ struct PicturePresetsPage: View {
                     }
                 }
             } footer: {
-                SettingsFooter("Picking a preset copies its picture settings into these defaults; changing a preset later doesn't change them. Save your own from the reader's options, under Picture. \(Platform.isTV ? "Press and hold" : "Touch and hold") one of your own to delete it.")
+                SettingsFooter("Picking a preset copies its settings into these defaults. Save your own from the reader's options; \(Platform.isTV ? "press and hold" : "touch and hold") one to delete it.")
             }
         }
         .settingsPage("Picture Presets", systemImage: "camera.filters")

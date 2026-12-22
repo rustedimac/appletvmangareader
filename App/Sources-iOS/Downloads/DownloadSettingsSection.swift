@@ -75,7 +75,7 @@ struct DownloadSettingsSection: View {
             } header: {
                 SettingsHeader("This Device")
             } footer: {
-                SettingsFooter("Downloads wait on cellular unless Download over Cellular is on, in Low Data Mode, and when one would pass the limit or leave under 500 MB free.")
+                SettingsFooter("Downloads wait for Wi-Fi unless Download over Cellular is on. They also wait in Low Data Mode, at the storage limit, or with under 500 MB free.")
             }
             .onAppear { free = DownloadManager.freeBytes() }
             .confirmDestructive("Delete all downloads on this device?", isPresented: $confirmsDeleteAll,
@@ -105,7 +105,7 @@ struct DownloadSettingsSection: View {
             } header: {
                 SettingsHeader("Look-Ahead Cache")
             } footer: {
-                SettingsFooter("Keeps the next chapters of the series you're reading on this device, so they still open where the signal drops, like between subway stops. It downloads on cellular too, even with Download over Cellular off, since a stop's signal is often cellular only; Low Data Mode stops it. It isn't a download: Remove After Reading and the storage limit don't apply, and it empties once the app has been closed or in the background for 2 hours.")
+                SettingsFooter("Keeps the next chapters on this device so they open without a signal. Uses cellular unless Low Data Mode is on, and empties 2 hours after you leave the app.")
             }
 
             Section {
@@ -122,7 +122,7 @@ struct DownloadSettingsSection: View {
             } header: {
                 SettingsHeader("For New Downloads")
             } footer: {
-                SettingsFooter("This profile's defaults; a series can set its own in its Download menu. Keep Next Chapters Downloaded keeps that many unread chapters downloaded for series you've downloaded from.")
+                SettingsFooter("Keeps that many unread chapters of series you've downloaded from. A series can set its own in its Download menu.")
             }
 
             Section {

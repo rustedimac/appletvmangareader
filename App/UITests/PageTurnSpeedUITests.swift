@@ -93,6 +93,83 @@ final class PageTurnSpeedUITests: XCTestCase {
         run("steady-heavy", turns: 15, gap: 0.8, extra: ["-uiTestingSeed", "heavyReader"])
     }
 
+    /// Page turns in the real app, with Home and the series page alive
+    /// behind the reader: late frames while turning (`TURN-FRAMES`). The
+    /// turns save quietly, so it also checks that the series page has the
+    /// new page once the reader closes.
+    func testTurnsOverTheApp() {
+        let log = logPath("over-the-app-frames")
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoProgress", "-uiTestingSeed", "heavyReader",
+                               "-uiTestingReaderMode", "paged", "-uiTestingBackdropMotion",
+                               "-readerDirectionCueOff", "1", "-frameTimingLog", log]
+        // Covers, so the series page has its backdrop (docs/MEASURING.md).
+        if let covers = ProcessInfo.processInfo.environment["MR_COVER_BASE"] {
+            app.launchArguments += ["-demoCoverBase", covers]
+        }
+        app.launch()
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.' AND hasFocus == true")).firstMatch
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+            .waitForExistence(timeout: 20), "No posters on Home:\n\(app.debugDescription)")
+        for _ in 0..<6 where !poster.exists {
+            remote.press(.down)
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        remote.press(.select)
+        let start = app.buttons["series.continue"]
+        XCTAssertTrue(start.waitForExistence(timeout: 15), "No Continue button:\n\(app.debugDescription)")
+        // Chapter 3's row is below the screen until focus goes down to it.
+        let row = app.buttons.matching(NSPredicate(format: "identifier MATCHES 'chapter\\\\.[0-9]+-3'")).firstMatch
+        let onPage6 = NSPredicate(format: "label CONTAINS 'Page 6 of 20'")
+        func goToRow() {
+            for _ in 0..<6 where !row.exists {
+                remote.press(.down)
+                Thread.sleep(forTimeInterval: 0.6)
+            }
+            XCTAssertTrue(row.exists, "No chapter 3 row:\n\(app.debugDescription)")
+        }
+        goToRow()
+        XCTAssertTrue(onPage6.evaluate(with: row), "Chapter 3 isn't at page 6: \(row.label)")
+        remote.press(.menu) // back to Continue
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(start.hasFocus, "Back didn't go to Continue:\n\(app.debugDescription)")
+        Thread.sleep(forTimeInterval: 1)
+        remote.press(.select)
+        let pages = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'reader.page.'"))
+        XCTAssertTrue(pages.firstMatch.waitForExistence(timeout: 15), "The reader didn't open:\n\(app.debugDescription)")
+        Thread.sleep(forTimeInterval: 2)
+        let from = CACurrentMediaTime()
+        for _ in 0..<6 {
+            remote.press(.left)
+            Thread.sleep(forTimeInterval: 0.8)
+        }
+        let to = CACurrentMediaTime()
+        Thread.sleep(forTimeInterval: 1.5) // the log is written once a second
+        let hitches = ((try? String(contentsOfFile: log, encoding: .utf8)) ?? "").split(separator: "\n").compactMap { line -> Double? in
+            let parts = line.split(separator: " ")
+            guard parts.count == 2, let at = Double(parts[0].dropFirst(2)), at >= from, at <= to,
+                  parts[1].hasPrefix("hitch_ms=") else { return nil }
+            return Double(parts[1].dropFirst(9))
+        }
+        let summary = String(format: "TURN-FRAMES tvOS over-the-app: hitch %.1f ms/s (%d late frames, worst %.0f ms)",
+                             hitches.reduce(0, +) / (to - from), hitches.count, hitches.max() ?? 0)
+        print(summary)
+        let attachment = XCTAttachment(string: summary)
+        attachment.name = "turn frames"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+
+        for _ in 0..<3 where !start.exists || !start.isHittable {
+            remote.press(.menu)
+            Thread.sleep(forTimeInterval: 1.5)
+        }
+        XCTAssertTrue(start.exists, "The reader didn't close:\n\(app.debugDescription)")
+        goToRow()
+        let moved = XCTNSPredicateExpectation(predicate: NSCompoundPredicate(notPredicateWithSubpredicate: onPage6), object: row)
+        XCTAssertEqual(XCTWaiter().wait(for: [moved], timeout: 10), .completed, "The series page still shows page 6 after reading")
+    }
+
     func testSteadyTurnsCropBorders() {
         run("steady-crop", turns: 15, gap: 0.8, extra: ["-readerCrop", "1"])
     }

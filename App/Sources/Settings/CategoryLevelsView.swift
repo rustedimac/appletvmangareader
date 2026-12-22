@@ -19,16 +19,16 @@ import MangaCore
 /// Tracked. Its first switch sets the whole server Not Tracked
 /// (`ContentRules.isServerUntracked`) and hides the others while it's on.
 ///
-/// Opened from Content & PIN, so it's behind the parental PIN. Each
+/// Opened from Content & PIN and from the Library tab's picker of what to
+/// import (`CategorySelectionView`), both behind the parental PIN. Each
 /// profile's own choice of what to import (Library tab) still applies on
 /// top: a library has to be imported and not Hidden to show.
 struct CategoryLevelsView: View {
     @Environment(AppModel.self) private var model
     let server: ServerConfig
-    /// Asks for a PIN first when a change would lock something and there's
-    /// no PIN yet (`ContentSettingsView.change`).
-    let change: (_ apply: @escaping (inout ContentRules) -> Void) -> Void
 
+    /// A Blurred and Locked choice waiting for a parental PIN to be set first.
+    @State private var pendingLock: PendingLock?
     @State private var categories: [MangaCategory]?
     @State private var error: String?
 
@@ -108,24 +108,41 @@ struct CategoryLevelsView: View {
                 SettingsFooter(untrackedFooter)
             }
         }
-        .settingsPage("\(server.name) \(server.kind.categoryNoun)", systemImage: "eye")
+        .settingsPage("\(server.name) Content Filters", systemImage: "eye")
+        .asksForPINBeforeLocking($pendingLock)
         .task { if categories == nil { await load() } }
+    }
+
+    /// Applies a change, or asks for a PIN first when it locks something
+    /// and there's no PIN yet.
+    private func change(_ apply: @escaping (inout ContentRules) -> Void) {
+        var changed = rules
+        apply(&changed)
+        let model = self.model
+        pendingLock = PendingLock.writeOrWait({
+            var r = model.contentRules
+            apply(&r)
+            model.setContentRules(r)
+        }, locking: Self.locks(changed) && !Self.locks(rules), model: model)
+    }
+
+    private static func locks(_ rules: ContentRules) -> Bool {
+        rules.categoryLevels.values.contains { $0.values.contains(.blurred) }
     }
 
     private var noun: String { server.kind.categoryNoun.lowercased() }
 
     private var footer: String {
         let who = server.isShared ? "every profile" : (model.state.profiles.first { $0.id == server.onlyForProfileID }?.name ?? "this profile")
-        let locked = ContentSettingsView.lockedFooterNote
-        return "Applies to \(who). Not on Home: its series stay off \(ContentSettingsView.offHomePlaces) and show everywhere else. Blurred: the same, with blurred covers.\(locked) Hidden: gone everywhere, and its genres leave the lists in \(ContentSettingsView.title). New \(noun) start Visible."
+        return "Applies to \(who). \(ContentSettingsView.levelFootnote)"
     }
 
     private var adultFooter: String {
-        "Everything in these \(noun) counts as rated X18+, whatever its own rating: a profile's age limit hides or blurs it, and it never shows on the Top Shelf, whoever is reading. Use it for \(noun) of adult books that have no age rating."
+        "Counts as X18+ for age limits and never shows on the Top Shelf. Use it for adult \(noun) without age ratings."
     }
 
     private var untrackedFooter: String {
-        "Reading on this server, or only in the \(noun) you switch on, isn't counted in Stats or History, never marks a chapter read unless you mark it, doesn't send progress to the server and stays out of Continue Reading. The page you're on is still kept on this device."
+        "Reading here isn't counted, synced or marked read, and stays out of History and Continue Reading. Your page is still kept on this device."
     }
 
     private func load() async {

@@ -366,11 +366,11 @@ public enum ReaderMenuOptions {
 
     /// Under the zoom row while Half Page is picked.
     public static let halfPageFootnote =
-        "Half Page zooms to half a page. Press down for the next half and up to go back: top then bottom of each page, in reading order."
+        "Half Page zooms to half a page. Press down for the next half, up to go back."
 
     /// Under the Timer Border choices.
     public static let pageTimerBorderFootnote =
-        "In the last 5 seconds of the page timer, a border in this colour fades in around the screen, so you can see the page is about to turn without looking at the timer. Play/Pause stops the timer."
+        "A border in this color fades in for the last 5 seconds of the page timer."
 
     /// "2×", "1.5×".
     public static func zoomLabel(_ scale: Double) -> String {

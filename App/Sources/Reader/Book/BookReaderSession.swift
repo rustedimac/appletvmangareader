@@ -1138,6 +1138,10 @@ final class BookReaderSession {
 
     // MARK: Progress
 
+    /// Which chapters this time in the reader has counted as finished; Read
+    /// Aloud keeps it when it goes on without the reader.
+    @ObservationIgnored let visit = ReadingVisit()
+
     private var pending: Saved? {
         guard loadState == .loaded, sectionCount > 0 else { return nil }
         let completed = edge == .end || isAtEnd
@@ -1171,7 +1175,7 @@ final class BookReaderSession {
         let series = self.series
         let model = self.model
         model.startRecordingProgress(chapter: chapter, series: series,
-                                     page: progress.section, completed: progress.completed)
+                                     page: progress.section, completed: progress.completed, visit: visit)
     }
 
     /// A screen of the book is showing: times it for Stats the way the

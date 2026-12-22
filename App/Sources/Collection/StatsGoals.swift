@@ -204,7 +204,7 @@ struct ReadingGoalsView: View {
                                systemImage: "calendar") { $0.map { "\($0.formatted()) Chapters" } ?? "Off" }
                     .accessibilityIdentifier("goals.yearly")
             } footer: {
-                SettingsFooter("A goal you set shows on Collection > Stats: today's minutes as a ring, and this year's chapters against an even pace. Goals are for this profile and send no reminders.")
+                SettingsFooter("Goals show in Collection > Stats, for this profile only.")
             }
         }
         .settingsPage("Reading Goals", systemImage: "target")

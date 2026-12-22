@@ -679,13 +679,7 @@ final class LibrarySortClientTests: XCTestCase {
 
     func testSuwayomiSortsByDatesAndCachesLaterPages() async throws {
         let mock = MockTransport()
-        mock.onGraphQL("category(id", body: """
-        {"data":{"category":{"mangas":{"nodes":[
-          {"id":1,"title":"Amber Road","unreadCount":2,"inLibrary":true,"inLibraryAt":"1700000100","chapters":{"totalCount":8},"lastReadChapter":{"lastReadAt":"1700000500"}},
-          {"id":2,"title":"Birch Hollow","unreadCount":0,"inLibrary":true,"inLibraryAt":"1700000300","chapters":{"totalCount":4},"lastReadChapter":null},
-          {"id":3,"title":"Cedar Gate","unreadCount":5,"inLibrary":true,"inLibraryAt":"1700000200","chapters":{"totalCount":5},"lastReadChapter":{"lastReadAt":"0"}}
-        ]}}}}
-        """)
+        mock.onGraphQL("category(id", body: loadFixture("suwayomi-category-dates"))
         let client = SuwayomiClient(config: ServerConfig(kind: .suwayomi, name: "S", baseURL: URL(string: "http://s.local")!),
                                     username: nil, password: nil, transport: mock)
         let cat = MangaCategory(id: "1", name: "C")
