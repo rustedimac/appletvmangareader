@@ -64,8 +64,9 @@ which is also what servers saved before this setting get). The server
 editor shows the checklist once a connection test succeeds, and right away
 when editing; the Library tab's "Choose Libraries/Categories" button opens
 the same list (`CategorySelectionView`). `CategorySelection` holds the
-rules: everything ticked is stored as nil so libraries added to the server
-later show up too, and at least one must be ticked.
+rules: ticking everything is stored as nil so libraries added to the server
+later show up too, a list opened without a change keeps what was saved, and
+at least one must be ticked.
 
 `AppModel.client(for:)` builds clients limited to the selection
 (`MangaServerFactory.make(categoryScope:)`), so Home, Library, Search and
