@@ -28,9 +28,12 @@ on:
 # Merges to main share one group with cancel-in-progress off: a running
 # check always finishes, and a newer merge replaces an older one still
 # waiting, since the newer commit contains its changes (newest merge only,
-# 2026-12-09; the daily full run checks every merge of the day).
+# 2026-12-09; the daily full run checks every merge of the day). Its jobs only
+# build, on the Mac runner kept for quick jobs (label mangareader-core): one
+# waited 9 hours in the app tests' line on 2026-12-22 and held up every later
+# merge's check.
 concurrency:
-  group: ci-${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && 'main' || github.head_ref && format('pr-{0}:{1}', github.event.pull_request.head.repo.full_name, github.head_ref) || format('{0}-{1}', github.ref, github.run_id) }}
+  group: ci-${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && 'main-check' || github.head_ref && format('pr-{0}:{1}', github.event.pull_request.head.repo.full_name, github.head_ref) || format('{0}-{1}', github.ref, github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -217,15 +220,16 @@ jobs:
     # the newer commit contains its changes (John, 2026-12-01: "Newest main
     # only"). Elsewhere every run keeps its own group.
     concurrency:
-      group: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MAC_RUNNER == 'on') && 'mac-main-tvos' || format('app-{0}', github.run_id) }}
+      group: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MAC_RUNNER == 'on') && 'main-tvos-build' || format('app-{0}', github.run_id) }}
       cancel-in-progress: false
     # Runs on the maintainer's Mac (self-hosted runner, label
     # mangareader-mac, tools/mac_runner_setup.sh) when Choose jobs sends it
     # there: the repository variable MAC_RUNNER is "on", the Mac is online
-    # and its line is shorter than GitHub's (tools/ci_route.py). Forks stay
+    # and its line is shorter than GitHub's (tools/ci_route.py). A merge only
+    # builds, so it takes the quick jobs' runner (mangareader-core). Forks stay
     # on GitHub. Set MAC_RUNNER to anything else to send everything back to
     # GitHub. See docs/CI.md.
-    runs-on: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.tvos_where == 'mac') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
+    runs-on: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.tvos_where == 'mac') && fromJSON(github.event_name == 'push' && '["self-hosted","macOS","mangareader-core"]' || '["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
     # Tests run one at a time on purpose: parallel simulator clones made
     # each test 2-5x slower on these 3-core runners (PR #42). This job runs
     # only the smoke set (the full suite is the daily run's), so it stops at
@@ -428,7 +432,7 @@ jobs:
     # tvOS job's rule; forks stay on GitHub), with the tvOS job's guards:
     # disk check, dedicated "CI ..." simulators per runner,
     # tools/mac_slot.py, cleanup.
-    runs-on: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.ios_where == 'mac') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
+    runs-on: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.ios_where == 'mac') && fromJSON(github.event_name == 'push' && '["self-hosted","macOS","mangareader-core"]' || '["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
     # The limit includes the wait in the Mac's simulator queue: on PR #223
     # (run 46814807689) the job waited 42 minutes for a slot, ran tests
     # for 17 with none failing, and hit the old 60. Smoke sets only now
@@ -441,11 +445,11 @@ jobs:
     # Mac: 150, since the limit covers the slot wait (see the tvOS job).
     timeout-minutes: ${{ (vars.MAC_RUNNER == 'on' && needs.changes.outputs.ios_where == 'mac') && 150 || 180 }}
     # Merges: only the newest merge's iOS job waits (John 2026-12-06,
-    # mac-main-ios like mac-main-tvos). A running suite finishes; a newer merge replaces an
+    # like the tvOS job). A running suite finishes; a newer merge replaces an
     # older waiting one, since it contains its changes. On 2026-12-05, 20
     # merge suites (75-180 min each on GitHub) queued ahead of every PR job.
     concurrency:
-      group: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && (vars.MAC_RUNNER == 'on' && 'mac-main-ios' || 'gh-main-ios') || format('ios-{0}', github.run_id) }}
+      group: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && 'main-ios-build' || format('ios-{0}', github.run_id) }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7

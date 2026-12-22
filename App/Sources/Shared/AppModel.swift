@@ -8,7 +8,23 @@ import MangaCore
 @MainActor
 @Observable
 final class AppModel {
-    private(set) var state: AppState
+    /// Reading it makes a view follow every change except a quiet one (`update`).
+    var state: AppState {
+        access(keyPath: \.state)
+        return storedState
+    }
+    @ObservationIgnored private var storedState: AppState { didSet { lookups = StateLookups() } }
+    /// A quiet change waits for `showQuietChanges`.
+    @ObservationIgnored private var hasQuietChanges = false
+
+    /// Answers every poster asks for on each redraw, worked out once per
+    /// value of `state`.
+    private struct StateLookups {
+        var filters: [UUID: ContentFilter] = [:]
+        var filterKeys: [UUID: String] = [:]
+        var favorites: Set<SeriesRef>?
+    }
+    @ObservationIgnored private var lookups = StateLookups()
     @ObservationIgnored let stateStore: StateStore
     @ObservationIgnored let secrets: SecretStore
     /// Profile PIN hashes (Keychain in the app, in memory for UI tests).
@@ -122,7 +138,7 @@ final class AppModel {
             self.secrets = secrets
         }
         self.transport = transport
-        self.state = stateStore.load()
+        self.storedState = stateStore.load()
         #if !os(tvOS)
         let saved = SharedDevice.load(from: deviceSettings)
         self.sharedDevice = SharedDevice.resolve(saved: saved, profileCount: state.profiles.count)
@@ -130,7 +146,7 @@ final class AppModel {
         if saved == nil { SharedDevice.save(sharedDevice, to: deviceSettings) }
         #endif
         let launch = ProfileLaunch.decide(state, perSystemUser: perAppleTVUser, inAppProfiles: sharedDevice)
-        if let id = launch.profileID, id != state.activeProfileID { state.setActiveProfile(id) }
+        if let id = launch.profileID, id != state.activeProfileID { storedState.setActiveProfile(id) }
         self.isPickingProfile = launch.showsPicker
         adoptSharedServers()
         adoptLegacyPINs()
@@ -225,9 +241,19 @@ final class AppModel {
     // MARK: State
 
     /// The only way to change persisted state. Saves after every change.
-    func update(_ change: (inout AppState) -> Void) {
-        let old = state
-        change(&state)
+    ///
+    /// `quietly`: saved as usual, but the screens reading `state` don't
+    /// redraw until `showQuietChanges` or the next change that isn't quiet.
+    /// For the page reader's page turns, with Home, the library and the
+    /// series page alive behind it (docs/PERFORMANCE.md).
+    func update(quietly: Bool = false, _ change: (inout AppState) -> Void) {
+        let old = storedState
+        if quietly {
+            change(&storedState)
+        } else {
+            withMutation(keyPath: \.state) { change(&storedState) }
+        }
+        hasQuietChanges = quietly
         // A guest's state lives in memory only: never saved, synced to
         // iCloud, shared with other Apple TV users or put on the Top Shelf.
         guard guestSession == nil else { return }
@@ -235,6 +261,13 @@ final class AppModel {
         stateStore.saveInBackground(state)
         for observer in stateObservers { observer(old, state) }
         onStateChange?()
+    }
+
+    /// The reader closed: the screens behind it catch up with its page turns.
+    func showQuietChanges() {
+        guard hasQuietChanges else { return }
+        hasQuietChanges = false
+        withMutation(keyPath: \.state) {}
     }
 
     /// Drops cached server clients, e.g. after sync changed servers or logins.
@@ -264,8 +297,23 @@ final class AppModel {
     private(set) var credentialRevision = 0
 
     /// Home's last rows. Kept here rather than in `HomeView`, so a rebuilt
-    /// Home shows them at once (see `HomeSnapshot`).
-    var home = HomeSnapshot()
+    /// Home shows them at once (see `HomeSnapshot`). Home reloads each time
+    /// it appears and every 90 s: views only redraw when what it shows
+    /// changed.
+    var home: HomeSnapshot {
+        get {
+            access(keyPath: \.home)
+            return storedHome
+        }
+        set {
+            if newValue.looksSame(as: storedHome) {
+                storedHome = newValue
+            } else {
+                withMutation(keyPath: \.home) { storedHome = newValue }
+            }
+        }
+    }
+    @ObservationIgnored private var storedHome = HomeSnapshot()
     /// When Home last reloaded, and the reload waiting for the reader's
     /// saves (see `AppModel+HomeRefresh`).
     @ObservationIgnored var homeRefresh = HomeRefreshState()
@@ -370,9 +418,9 @@ final class AppModel {
     /// the libraries/categories that profile imports.
     func client(for server: ServerConfig) -> MangaServer {
         let scope = selectedCategories(for: server)
-        let filter = contentFilter(for: server.id)
         let key = clientKey(for: server)
         if let cached = clientCache[key] { return cached }
+        let filter = contentFilter(for: server.id)
         let credential = secrets.credential(profile: loginProfileID, server: server.id)
         // Every screen gets the content filter through the client: the
         // shared levels, or this profile's own on a server only for it.
@@ -391,7 +439,7 @@ final class AppModel {
     /// launches (no hash values), so `LibraryStatsStore` keys its saved
     /// counts with it too.
     func clientKey(for server: ServerConfig) -> String {
-        "\(activeProfile.id.uuidString)|\(server.id.uuidString)|\(server.addresses.map(\.absoluteString).joined(separator: ","))|\(Self.scopeKey(selectedCategories(for: server)))|\(contentFilter(for: server.id).cacheKey)"
+        "\(activeProfile.id.uuidString)|\(server.id.uuidString)|\(server.addresses.map(\.absoluteString).joined(separator: ","))|\(Self.scopeKey(selectedCategories(for: server)))|\(filterKey(for: server.id))"
     }
 
     /// A stable string for a selection, for cache keys and `.task(id:)`.
@@ -402,7 +450,7 @@ final class AppModel {
     /// Changes whenever the active profile's selection for `server` or its
     /// content filter does.
     func scopeKey(for server: ServerConfig) -> String {
-        Self.scopeKey(selectedCategories(for: server)) + "|" + contentFilter(for: server.id).cacheKey
+        Self.scopeKey(selectedCategories(for: server)) + "|" + filterKey(for: server.id)
     }
 
     func client(for ref: SeriesRef) -> MangaServer? {
@@ -568,7 +616,11 @@ final class AppModel {
     // MARK: Favorites
 
     func isFavorite(_ ref: SeriesRef) -> Bool {
-        state.isFavorite(ref, profile: activeProfile.id)
+        access(keyPath: \.state)
+        if let favorites = lookups.favorites { return favorites.contains(ref) }
+        let favorites = Set(state.favorites(profile: activeProfile.id).map(\.series.ref))
+        lookups.favorites = favorites
+        return favorites.contains(ref)
     }
 
     func toggleFavorite(_ series: SeriesSummary) {
@@ -632,7 +684,7 @@ final class AppModel {
                           alreadyRead: state.hasRead(chapter.seriesRef, chapterID: chapter.id, profile: profile)) {
             reading.chapters += 1
         }
-        update {
+        update(quietly: !completed) {
             $0.recordProgress(chapter.seriesRef, chapterID: chapter.id, page: page, completed: completed,
                               profile: profile, now: now, series: series)
             if !untracked {
@@ -695,9 +747,12 @@ final class AppModel {
     /// Returns at once with the save running. The save is registered before
     /// this returns, so a later `refreshSeriesProgress` waits for it (the
     /// reader closing calls both back to back).
+    ///
+    /// `quietly`: see `update`; only the page reader, which calls
+    /// `showQuietChanges` as it closes.
     @discardableResult
     func startRecordingProgress(chapter: Chapter, series: SeriesSummary, page: Int, completed: Bool,
-                                visit: ReadingVisit) -> Task<Void, Never> {
+                                visit: ReadingVisit, quietly: Bool = false) -> Task<Void, Never> {
         let profile = activeProfile.id
         let ref = chapter.seriesRef
         let now = Date()
@@ -721,7 +776,7 @@ final class AppModel {
             lookAheadCacheAfterFinishing(ref)
         }
         #endif
-        update {
+        update(quietly: quietly) {
             $0.recordProgress(ref, chapterID: chapter.id, page: page, completed: saved, profile: profile,
                               now: now, series: series)
             if finishes { $0.recordReading(ReadingDay(chapters: 1), series: ref, profile: profile, at: now) }
@@ -738,7 +793,8 @@ final class AppModel {
             guard let client else { return }
             do {
                 try await client.saveProgress(chapter: chapter, libraryID: series.libraryID, page: page, completed: saved)
-                self?.update { $0.clearPending(ref, chapterIDs: [chapter.id], through: now, profile: profile) }
+                // No screen shows the queue.
+                self?.update(quietly: true) { $0.clearPending(ref, chapterIDs: [chapter.id], through: now, profile: profile) }
                 self?.pushSucceeded()
             } catch {
                 // Stays queued; retried with backoff.
@@ -1108,7 +1164,20 @@ final class AppModel {
     /// the levels every profile shares, or on a server added for this
     /// profile only, its own; plus that server's library levels.
     func contentFilter(for server: UUID) -> ContentFilter {
-        state.contentFilter(profile: activeProfile.id, server: server)
+        access(keyPath: \.state)
+        if let known = lookups.filters[server] { return known }
+        let filter = state.contentFilter(profile: activeProfile.id, server: server)
+        lookups.filters[server] = filter
+        return filter
+    }
+
+    /// `contentFilter(for:).cacheKey`.
+    private func filterKey(for server: UUID) -> String {
+        access(keyPath: \.state)
+        if let known = lookups.filterKeys[server] { return known }
+        let key = contentFilter(for: server).cacheKey
+        lookups.filterKeys[server] = key
+        return key
     }
 
     /// The levels every profile on this Apple TV shares.
@@ -1141,7 +1210,7 @@ final class AppModel {
     /// Changes whenever any level that applies to the active profile does,
     /// for `.task(id:)`.
     var contentFilterKey: String {
-        servers.map { "\($0.id.uuidString)=\(contentFilter(for: $0.id).cacheKey)" }.joined(separator: ";")
+        servers.map { "\($0.id.uuidString)=\(filterKey(for: $0.id))" }.joined(separator: ";")
     }
 
     /// Whether anything is hidden or blurred for the active profile.
@@ -1182,16 +1251,20 @@ final class AppModel {
     func refreshHiddenSeries() async {
         let key = contentFilterKey
         let targets = servers.map { (client(for: $0), contentFilter(for: $0.id)) }.filter { $0.1.needsGate }
-        // A server that needs none any more drops its own.
+        // Every poster reads the gates, and each Home reload comes through
+        // here: only a change is written. A server that needs none any more
+        // drops its own.
         let needing = Set(targets.map(\.0.config.id))
-        contentGates = contentGates.filter { needing.contains($0.key) }
+        if !needing.isSuperset(of: contentGates.keys) { contentGates = contentGates.filter { needing.contains($0.key) } }
         await withTaskGroup(of: (UUID, SeriesGate?).self) { group in
             for (c, filter) in targets {
                 group.addTask { (c.config.id, try? await c.seriesGate(for: filter)) }
             }
             // As each answers: a long first scan of a folder server doesn't
             // hold up the others.
-            for await (id, gate) in group where key == contentFilterKey { contentGates[id] = gate }
+            for await (id, gate) in group where key == contentFilterKey && contentGates[id] != gate {
+                contentGates[id] = gate
+            }
         }
     }
 

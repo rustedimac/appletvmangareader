@@ -580,11 +580,13 @@ struct ServerLibraryView: View {
             let kinds = model.client(for: server).collectionSupport.kinds
             let isRandom = options.sort == .random
             HStack(spacing: Space.l) {
-                Text(focusedOption.map { optionTitle($0, filters: filters, isRandom: isRandom) } ?? "")
-                    .font(AppFont.ui(.callout))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1) // full-text: fixed label
-                    .accessibilityIdentifier("library.optionName")
+                FocusReader($focusedOption) { option in
+                    Text(option.map { optionTitle($0, filters: filters, isRandom: isRandom) } ?? "")
+                        .font(AppFont.ui(.callout))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1) // full-text: fixed label
+                        .accessibilityIdentifier("library.optionName")
+                }
                 HStack(spacing: Space.l) {
                     // Its own button, first like on iPhone and iPad (John,
                     // 2026-11-29): a click sorts the library in Random
