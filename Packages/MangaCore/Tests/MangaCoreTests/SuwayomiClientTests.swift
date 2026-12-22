@@ -127,7 +127,7 @@ final class SuwayomiClientTests: XCTestCase {
         mock.onGraphQL("manga(id", body: """
         {"data":{"manga":{"id":4,"title":"Frieren","description":"Elf.","author":"Yamada","artist":"Abe","genre":["Fantasy"],"status":"ONGOING","thumbnailUrl":"/api/v1/manga/4/thumbnail","unreadCount":1,
          "chapters":{"nodes":[
-           {"id":12,"name":"Chapter 2","chapterNumber":2,"sourceOrder":2,"isRead":false,"lastPageRead":3,"pageCount":-1,"uploadDate":"1700000000000"},
+           {"id":12,"name":"Chapter 2","chapterNumber":2,"sourceOrder":2,"isRead":false,"lastPageRead":3,"pageCount":-1,"uploadDate":"1700000000000","fetchedAt":"1700500000"},
            {"id":11,"name":"Chapter 1","chapterNumber":1,"sourceOrder":1,"isRead":true,"lastPageRead":0,"pageCount":18,"uploadDate":"1690000000000"}
          ]}}}}
         """)
@@ -136,6 +136,7 @@ final class SuwayomiClientTests: XCTestCase {
         XCTAssertEqual(d.chapters[1].pageCount, 0) // -1 means "not fetched yet"
         XCTAssertEqual(d.chapters[1].lastPageRead, 3)
         XCTAssertEqual(d.chapters[0].updatedAt, Date(timeIntervalSince1970: 1_690_000_000))
+        XCTAssertEqual(d.chapters[1].addedAt, Date(timeIntervalSince1970: 1_700_500_000), "when Suwayomi found it, in seconds")
         XCTAssertEqual(d.authors, ["Yamada", "Abe"])
         XCTAssertEqual(d.status, "Ongoing")
         XCTAssertEqual(d.continueChapter?.id, "12")

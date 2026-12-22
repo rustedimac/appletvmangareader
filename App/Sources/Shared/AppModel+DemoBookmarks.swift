@@ -39,6 +39,10 @@ extension AppModel {
                                                       updatedAt: base.addingTimeInterval(updated[n]! * 86_400))
                                           })
                 s.updateFavorite(from: detail, profile: profile, now: Date())
+                // Due at once, so the new chapters load from the demo server.
+                if ProcessInfo.processInfo.arguments.contains("-demoUpdates") {
+                    s.markFavoriteRefreshed(summary(n).ref, profile: profile, now: .distantPast)
+                }
             }
             s.recordProgress(summary(1).ref, chapterID: "1-1", page: 3, completed: false, profile: profile,
                              now: base.addingTimeInterval(10 * 86_400))

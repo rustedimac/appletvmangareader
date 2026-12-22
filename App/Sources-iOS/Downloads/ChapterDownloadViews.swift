@@ -214,6 +214,9 @@ struct ChapterDownloadContext {
     /// Share Book… for an EPUB or PDF the server hands out whole; nil
     /// where there's no book file to share.
     var shareBook: (() -> Void)? = nil
+    /// Delete Book for a book in Books (`BooksLibrary`), which asks first;
+    /// nil everywhere else.
+    var deleteBook: (() -> Void)? = nil
 }
 
 private struct ChapterDownloadKey: EnvironmentKey {

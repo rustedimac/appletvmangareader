@@ -95,6 +95,11 @@ struct StatsSection: View {
     @Binding var path: NavigationPath
     /// A page behind More Stats; nil for Collection > Stats itself.
     var page: StatsPage?
+    #if os(iOS)
+    /// The month grid opened under `periodBarID`.
+    var monthsOpened: () -> Void = {}
+    static let periodBarID = "stats.periodBar"
+    #endif
     @State private var range: ReadingRange = StatsSection.savedRange
     /// The day the period on screen is picked by; nil = the current one.
     @State private var anchor: Date? = StatsSection.periodAnchor
@@ -291,8 +296,14 @@ struct StatsSection: View {
         VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
             tabBar
             if range != .all {
+                #if os(tvOS)
                 StatsPeriodBar(range: range, anchor: $anchor, firstDay: model.readingLogStart,
                                monthsRead: model.readingMonths)
+                #else
+                StatsPeriodBar(range: range, anchor: $anchor, firstDay: model.readingLogStart,
+                               monthsRead: model.readingMonths, monthsOpened: monthsOpened)
+                    .id(Self.periodBarID)
+                #endif
             }
         }
     }
@@ -926,7 +937,24 @@ struct StatsPageView: View {
 
     private var title: String { page?.title ?? "Stats" }
 
+    #if os(iOS)
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    /// iPhone on its side: the month grid would open under the screen's
+    /// bottom edge, so the page scrolls its title to the top.
     var body: some View {
+        ScrollViewReader { proxy in
+            scroll {
+                guard verticalSizeClass == .compact else { return }
+                withAnimation(.snappy) { proxy.scrollTo(StatsSection.periodBarID, anchor: .top) }
+            }
+        }
+    }
+    #else
+    var body: some View { scroll {} }
+    #endif
+
+    private func scroll(monthsOpened: @escaping () -> Void) -> some View {
         ScrollView(.vertical) {
             #if os(tvOS)
             // tvOS pushed pages have no navigation title.
@@ -935,9 +963,12 @@ struct StatsPageView: View {
                 .lineLimit(1) // full-text: fixed label
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, Space.l)
-            #endif
             StatsSection(path: $path, page: page)
                 .backScrollsToTop()
+            #else
+            StatsSection(path: $path, page: page, monthsOpened: monthsOpened)
+                .backScrollsToTop()
+            #endif
         }
         .screenMargins()
         .browseBar(title, titled: true)
