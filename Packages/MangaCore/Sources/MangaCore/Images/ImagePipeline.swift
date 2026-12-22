@@ -67,9 +67,9 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
     }
 
     /// Starts the fragment of a full page's URL wanted only as a small tile
-    /// (a chapter grid), followed by the chapter's id. The cache keeps a small JPEG of it instead of the page, under
-    /// its own key, so the reader never gets the small copy. Fragments
-    /// aren't sent to the server.
+    /// (a chapter grid), followed by the chapter's id. The cache keeps a
+    /// small JPEG of it instead of the page, under its own key, so the
+    /// reader never gets the small copy. Fragments aren't sent to the server.
     static let tileFragment = "tile-"
     /// Pixels a tile's copy still fills.
     static let tileSize = CGSize(width: 384, height: 576)

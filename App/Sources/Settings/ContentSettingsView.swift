@@ -23,8 +23,7 @@ struct ContentSettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var facets: ContentFacets?
     /// A Blurred and Locked choice waiting for a parental PIN to be set first.
-    @State private var pendingBlur: PendingBlur?
-    @State private var setsPINForBlur = false
+    @State private var pendingLock: PendingLock?
     /// Remove Parental PIN waits for OK: it unlocks every profile.
     @State private var confirmsRemovePIN = false
     @State private var target: Target = .everyone
@@ -32,14 +31,6 @@ struct ContentSettingsView: View {
     /// The server whose libraries and categories page is open.
     @State private var categoriesServer: ServerConfig?
     #endif
-
-    /// Blurred and Locked needs a parental PIN (it's what opening such a
-    /// series asks for), so without one the choice waits until a PIN is
-    /// set. Blurred (cover only) and Not on Home need none.
-    private struct PendingBlur: Identifiable {
-        let id = UUID()
-        let write: () -> Void
-    }
 
     /// Which genre, tag and age-limit levels the page edits.
     enum Target: Hashable {
@@ -95,28 +86,9 @@ struct ContentSettingsView: View {
                             message: "Every profile opens without it, and Blurred and Locked series open without asking.") {
             model.setParentalPIN(nil)
         }
-        // Setting a PIN is Apple TV only (John 2026-11-29).
+        .asksForPINBeforeLocking($pendingLock)
         #if os(tvOS)
-        .alert("Set a Parental PIN First", isPresented: Binding(get: { pendingBlur != nil && !setsPINForBlur },
-                                                                 // The buttons decide what happens next.
-                                                                 set: { _ in })) {
-            Button("Set Parental PIN") { setsPINForBlur = true }
-            Button("Cancel", role: .cancel) { pendingBlur = nil }
-        } message: {
-            Text("Blurred and Locked series ask for the parental PIN to open, so set one before locking anything. Blurred alone needs no PIN.")
-        }
-        .navigationDestination(isPresented: $setsPINForBlur) {
-            PINSetupView { pin, kind in
-                guard model.setParentalPIN(pin, kind: kind) else { return false }
-                pendingBlur?.write()
-                pendingBlur = nil
-                return true
-            }
-        }
-        .onChange(of: setsPINForBlur) { _, showing in if !showing { pendingBlur = nil } }
-        #endif
-        #if os(tvOS)
-        .navigationDestination(item: $categoriesServer) { CategoryLevelsView(server: $0, change: changeRules) }
+        .navigationDestination(item: $categoriesServer) { CategoryLevelsView(server: $0) }
         #endif
         // Reloads after a library is imported, Hidden or shown again.
         .task(id: facetKey) {
@@ -135,37 +107,7 @@ struct ContentSettingsView: View {
         let write: () -> Void = editsOwn
             ? { var f = model.ownContentFilter; apply(&f); model.setOwnContentFilter(f) }
             : { var r = model.contentRules; apply(&r.filter); model.setContentRules(r) }
-        ask(locking: f.locksAnything && !filter.locksAnything, write)
-    }
-
-    /// The same for library and category levels.
-    private func changeRules(_ apply: @escaping (inout ContentRules) -> Void) {
-        var r = model.contentRules
-        apply(&r)
-        let model = self.model
-        ask(locking: Self.locksLibraries(r) && !Self.locksLibraries(model.contentRules)) {
-            var r = model.contentRules
-            apply(&r)
-            model.setContentRules(r)
-        }
-    }
-
-    private func ask(locking: Bool, _ write: @escaping () -> Void) {
-        #if os(tvOS)
-        let needsPIN = locking && !model.hasParentalPIN
-        #else
-        // No PIN setup on iPhone or iPad, and no Blurred and Locked choice.
-        let needsPIN = false
-        #endif
-        if needsPIN {
-            pendingBlur = PendingBlur(write: write)
-        } else {
-            write()
-        }
-    }
-
-    private static func locksLibraries(_ rules: ContentRules) -> Bool {
-        rules.categoryLevels.values.contains { $0.values.contains(.blurred) }
+        pendingLock = PendingLock.writeOrWait(write, locking: f.locksAnything && !filter.locksAnything, model: model)
     }
 
     /// Every server's import choice and library levels, and which set is
@@ -216,7 +158,7 @@ struct ContentSettingsView: View {
                     .accessibilityIdentifier("content.categories.\(server.name)")
                     #else
                     NavigationLink {
-                        CategoryLevelsView(server: server, change: changeRules)
+                        CategoryLevelsView(server: server)
                     } label: {
                         HStack {
                             Text(server.name).lineLimit(1) // full-text: long-press menu
@@ -417,3 +359,62 @@ struct ContentSettingsView: View {
         .accessibilityValue(isOn ? "on" : "off")
     }
 }
+
+/// A Blurred and Locked choice. It needs a parental PIN (it's what opening
+/// such a series asks for), so without one the choice waits until a PIN is
+/// set. Blurred (cover only) and Not on Home need none.
+struct PendingLock {
+    let write: () -> Void
+
+    /// Writes a change right away, or returns it to wait for a PIN when it
+    /// locks something and there's none yet. iPhone and iPad have no PIN
+    /// setup and no Blurred and Locked choice, so nothing waits there.
+    @MainActor
+    static func writeOrWait(_ write: @escaping () -> Void, locking: Bool, model: AppModel) -> PendingLock? {
+        if Platform.isTV, locking, !model.hasParentalPIN { return PendingLock(write: write) }
+        write()
+        return nil
+    }
+}
+
+extension View {
+    /// Asks to set a parental PIN while `pending` waits for one, then
+    /// writes it. Setting a PIN is Apple TV only (John 2026-11-29).
+    @ViewBuilder
+    func asksForPINBeforeLocking(_ pending: Binding<PendingLock?>) -> some View {
+        #if os(tvOS)
+        modifier(PINBeforeLocking(pending: pending))
+        #else
+        self
+        #endif
+    }
+}
+
+#if os(tvOS)
+private struct PINBeforeLocking: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Binding var pending: PendingLock?
+    @State private var setsPIN = false
+
+    func body(content: Content) -> some View {
+        content
+            .alert("Set a Parental PIN First", isPresented: Binding(get: { pending != nil && !setsPIN },
+                                                                     // The buttons decide what happens next.
+                                                                     set: { _ in })) {
+                Button("Set Parental PIN") { setsPIN = true }
+                Button("Cancel", role: .cancel) { pending = nil }
+            } message: {
+                Text("Blurred and Locked series ask for the parental PIN to open, so set one before locking anything. Blurred alone needs no PIN.")
+            }
+            .navigationDestination(isPresented: $setsPIN) {
+                PINSetupView { pin, kind in
+                    guard model.setParentalPIN(pin, kind: kind) else { return false }
+                    pending?.write()
+                    pending = nil
+                    return true
+                }
+            }
+            .onChange(of: setsPIN) { _, showing in if !showing { pending = nil } }
+    }
+}
+#endif

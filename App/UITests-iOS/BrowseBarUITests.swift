@@ -132,6 +132,37 @@ final class BrowseBarUITests: XCTestCase {
         XCTAssertTrue(stripRow.isEmpty, "Other buttons share the chips' row: \(stripRow.map(\.identifier))")
     }
 
+    /// Choose Libraries links to the server's content filters, where a
+    /// library can be Not Tracked (John, 2026-12-21).
+    func testChooseLibrariesLinksToContentFilters() {
+        for appearance in ["light", "dark"] {
+            launch(["-uiTestingAppearance", appearance])
+            openServer("Demo Kavita")
+            if app.buttons["library.more"].waitForExistence(slow: 5) { app.buttons["library.more"].tap() }
+            app.buttons["library.chooseCategories"].tap()
+            let link = app.buttons["categories.contentFilters"]
+            XCTAssertTrue(app.buttons["categories.item.all"].waitForExistence(slow: 10), "The picker didn't open")
+            XCTAssertTrue(link.isHittable, "No Content Filters row:\n\(app.debugDescription)")
+            attachBothWays("Choose Libraries \(appearance)")
+            link.tap()
+            let level = app.descendants(matching: .any)["content.category.all"].firstMatch
+            XCTAssertTrue(level.waitForExistence(slow: 10), "The server's content filters didn't open")
+            attachBothWays("Content Filters \(appearance)")
+            app.terminate()
+        }
+    }
+
+    private func attachBothWays(_ name: String) {
+        for (orientation, label) in [(UIDeviceOrientation.landscapeLeft, "landscape"), (.portrait, "portrait")] {
+            XCUIDevice.shared.orientation = orientation
+            sleep(2)
+            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            shot.name = "\(name) \(label)"
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+    }
+
     /// A short server name shows in full beside the icons, in both
     /// orientations: the toolbar gave the leading title next to no width
     /// ("Demo Kavita" as "D…" on iPhone and iPad mini, 2026-11-30).

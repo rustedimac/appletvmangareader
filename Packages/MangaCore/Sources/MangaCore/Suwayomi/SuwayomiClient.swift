@@ -565,7 +565,8 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
                 // Sources write it in the name ("Vol.2 Ch.11").
                 volume: c.name.flatMap { FolderChapterName($0).volume },
                 sourceOrder: c.sourceOrder,
-                isDownloaded: c.isDownloaded
+                isDownloaded: c.isDownloaded,
+                addedAt: date(c.fetchedAt)
             )
         }
     }
@@ -592,7 +593,7 @@ struct SuwayomiMangaDTO: Decodable {
 }
 
 struct SuwayomiChapterDTO: Decodable {
-    static let fields = "id name chapterNumber scanlator sourceOrder isRead lastPageRead lastReadAt pageCount uploadDate isDownloaded"
+    static let fields = "id name chapterNumber scanlator sourceOrder isRead lastPageRead lastReadAt pageCount uploadDate fetchedAt isDownloaded"
     var id: Int
     var name: String?
     var chapterNumber: Double?
@@ -606,6 +607,8 @@ struct SuwayomiChapterDTO: Decodable {
     var pageCount: Int?
     var uploadDate: FlexibleNumber?
     var isDownloaded: Bool?
+    /// When Suwayomi found the chapter, in seconds.
+    var fetchedAt: FlexibleNumber?
 }
 
 /// Access and refresh tokens for `UI_LOGIN` servers. Read synchronously by

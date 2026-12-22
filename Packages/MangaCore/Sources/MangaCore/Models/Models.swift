@@ -342,6 +342,10 @@ public struct Chapter: Codable, Hashable, Identifiable, Sendable {
     public var lastPageRead: Int
     public var isRead: Bool
     public var updatedAt: Date?
+    /// When the chapter arrived on the server, where it says (Suwayomi's
+    /// `fetchedAt`, Kavita's and Komga's created date). `updatedAt` can be
+    /// the source's upload date or change with a rescan.
+    public var addedAt: Date?
     /// When the server last saw progress on this chapter, for this user.
     /// Nil when it was never read. Used to resolve sync conflicts.
     public var lastReadAt: Date?
@@ -372,9 +376,10 @@ public struct Chapter: Codable, Hashable, Identifiable, Sendable {
                 pageCount: Int, lastPageRead: Int = 0, isRead: Bool = false, updatedAt: Date? = nil,
                 format: ContentFormat? = nil, lastReadAt: Date? = nil,
                 group: String? = nil, chapterNumber: Double? = nil, volume: Double? = nil,
-                sourceOrder: Int? = nil, isDownloaded: Bool? = nil) {
+                sourceOrder: Int? = nil, isDownloaded: Bool? = nil, addedAt: Date? = nil) {
         self.sourceOrder = sourceOrder
         self.isDownloaded = isDownloaded
+        self.addedAt = addedAt
         self.volume = volume
         self.group = group
         self.chapterNumber = chapterNumber
