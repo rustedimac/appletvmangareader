@@ -397,10 +397,12 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
 
     /// The first page of a chapter on Suwayomi's own disk, kept as a small
     /// tile (`ImagePipeline.tileFragment`). Nil for the rest: Suwayomi
-    /// would have to fetch those from the source site.
+    /// would have to fetch those from the source site. The id keeps a saved
+    /// tile from standing in for another chapter once Suwayomi renumbers
+    /// `sourceOrder`.
     public func chapterCoverURL(for chapter: Chapter) async -> URL? {
         guard chapter.isDownloaded == true, let index = chapter.sourceOrder else { return nil }
-        return resolve("/api/v1/manga/\(chapter.seriesRef.seriesID)/chapter/\(index)/page/0#\(ImagePipeline.tileFragment)")
+        return resolve("/api/v1/manga/\(chapter.seriesRef.seriesID)/chapter/\(index)/page/0#\(ImagePipeline.tileFragment)\(chapter.id)")
     }
 
     public func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws {

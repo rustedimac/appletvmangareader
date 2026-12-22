@@ -197,7 +197,7 @@ final class SuwayomiClientTests: XCTestCase {
         XCTAssertTrue(SuwayomiChapterDTO.fields.contains("isDownloaded"))
         var covers: [String?] = []
         for chapter in chapters { covers.append(await client.chapterCoverURL(for: chapter)?.absoluteString) }
-        XCTAssertEqual(covers, ["http://suwayomi.local:4567/api/v1/manga/4/chapter/7/page/0#tile", nil, nil])
+        XCTAssertEqual(covers, ["http://suwayomi.local:4567/api/v1/manga/4/chapter/7/page/0#tile-31", nil, nil])
     }
 
     func testSaveProgressMutation() async throws {

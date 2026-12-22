@@ -66,11 +66,11 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
         if let memoryWarningObserver { NotificationCenter.default.removeObserver(memoryWarningObserver) }
     }
 
-    /// Ends the URL of a full page wanted only as a small tile (a chapter
-    /// grid). The cache keeps a small JPEG of it instead of the page, under
+    /// Starts the fragment of a full page's URL wanted only as a small tile
+    /// (a chapter grid), followed by the chapter's id. The cache keeps a small JPEG of it instead of the page, under
     /// its own key, so the reader never gets the small copy. Fragments
     /// aren't sent to the server.
-    static let tileFragment = "tile"
+    static let tileFragment = "tile-"
     /// Pixels a tile's copy still fills.
     static let tileSize = CGSize(width: 384, height: 576)
 
@@ -306,7 +306,7 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
                 await limiter.release()
                 return try result.get()
             }
-            if url.fragment == Self.tileFragment,
+            if url.fragment?.hasPrefix(Self.tileFragment) == true,
                let small = try? ImageDecoder.decode(data, targetSize: Self.tileSize, scaling: .fill).cgImage.jpegData() {
                 data = small
             }

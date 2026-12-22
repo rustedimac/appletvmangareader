@@ -38,7 +38,7 @@ final class ImageCachingTests: XCTestCase {
     func testTileKeepsASmallCopyApartFromThePage() async throws {
         let transport = ImageTransport()
         let page = URL(string: "http://stub/page/0")!
-        let tile = URL(string: "http://stub/page/0#tile")!
+        let tile = URL(string: "http://stub/page/0#tile-31")!
         for url in [page, tile] { transport.serve(url.absoluteString, data: makePNG(width: 1400, height: 2000)) }
         let first = ImagePipeline(transport: transport, diskDirectory: directory)
         _ = try await first.load(tile, server: server, targetSize: nil)

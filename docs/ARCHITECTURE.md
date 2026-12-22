@@ -259,7 +259,7 @@ Images are decoded at that size, never upscaled, and capped at 16,384 px.
   Target sizes are rounded up to 64 px so small layout changes reuse a decode.
 - Disk: encoded bytes in `Caches/ImagePipeline`, 512 MB, oldest-first trim,
   SHA-256 file names. Only bytes ImageIO can read are stored. A URL ending
-  in `#tile` (Suwayomi's chapter grid, whose tiles are whole first pages)
+  in `#tile-<chapter id>` (Suwayomi's chapter grid, whose tiles are whole first pages)
   keeps a JPEG of about 384 px instead, under its own key.
 - Chapter cache: pages of the open chapter (and the two opened before it, and
   the next one once 70% is read) live in `Caches/ChapterPages`, one folder per
