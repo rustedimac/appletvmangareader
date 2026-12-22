@@ -90,6 +90,9 @@ final class ReadingGoalsTests: XCTestCase {
         XCTAssertEqual(pace?.behind, 133)
         // 315 to go in 182 days: 12.1 a week, rounded up.
         XCTAssertEqual(pace?.perWeekToReach, 13)
+        XCTAssertEqual(pace?.isWithinReach, true)
+        // Ten days before the year ends the same gap is out of reach.
+        XCTAssertEqual(state.yearlyGoalPace(profile: profile, now: date(12, 21), calendar: calendar)?.isWithinReach, false)
         let (done, p) = self.state(ReadingGoals(yearlyChapters: 50))
         let reached = done.yearlyGoalPace(profile: p, now: date(7, 2), calendar: calendar)
         XCTAssertEqual(reached?.isMet, true)

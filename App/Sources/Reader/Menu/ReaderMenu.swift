@@ -604,7 +604,7 @@ struct ReaderMenu: View {
         case .progressStrip:
             return "A thin line at the bottom shows how far you are in the chapter while the controls are hidden."
         case .lookUp:
-            return "Tap Japanese text on a page to look up its words."
+            return "Hold Japanese or Korean text on a page to look up its words."
         case .autoScroll:
             let webtoon = settings.mode == .webtoon
             if Platform.isTV {
@@ -637,7 +637,7 @@ struct ReaderMenu: View {
     private func control(_ item: ReaderMenuItem) -> some View {
         switch item {
         case .mode, .layout, .direction, .fit, .zoom, .background, .orientationLock,
-             .pencilDraws, .pageTimerBorder, .fourKoma, .doubleTapZoom:
+             .pencilDraws, .pageTimerBorder, .fourKoma, .doubleTapZoom, .lookUpPageLanguage:
             pickerRow(.setting(item))
         case .tapZones:
             // Touch screens only: layout and Invert on their own page with
@@ -818,6 +818,9 @@ struct ReaderMenu: View {
             case .komaView:
                 return spec(item, KomaView.choices(tv: Platform.isTV).map { ($0, $0.rawValue, $0.title(tv: Platform.isTV)) },
                             selected: Platform.isTV && settings.komaView == .pair ? .strip : settings.komaView) { set(\.komaView, $0) }
+            case .lookUpPageLanguage:
+                return spec(item, LookUpPageLanguage.allCases.map { ($0, $0.rawValue, $0.title) },
+                            selected: settings.lookUpPageLanguage) { set(\.lookUpPageLanguage, $0) }
             case .pageTimerBorder:
                 return spec(item, PageTimerBorder.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.pageTimerBorder,
