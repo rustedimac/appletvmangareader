@@ -189,7 +189,7 @@ final class SavedCoverKeyTests: XCTestCase {
     }
 
     private var done: Bool {
-        FileManager.default.fileExists(atPath: support.appendingPathComponent(".cover-keys-removed").path)
+        FileManager.default.fileExists(atPath: caches.appendingPathComponent(".cover-keys-removed").path)
     }
 
     func testSavedFilesAreCleanedOnce() throws {
@@ -208,7 +208,7 @@ final class SavedCoverKeyTests: XCTestCase {
         XCTAssertEqual(HomeRowsCache.load(from: files.rows)["a"]?.rows[KeyedCovers.server.id]?.first?.series.map(\.title),
                        ["Paper Moon Express 1", "Paper Moon Express 2"])
 
-        // Once per device: later launches don't read the files again.
+        // Later launches don't read the files again.
         files.downloads.saveSeries(KeyedCovers.detail("8"))
         SavedCoverKeys.cleanFilesOnce(support: support, caches: caches)
         XCTAssertEqual(filesWithKey(), ["series.json"])

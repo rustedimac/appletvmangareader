@@ -43,15 +43,17 @@ extension KeyValueStore {
 }
 
 public enum SavedCoverKeys {
-    /// Cleans the saved files, once per device. Call it before the stores
-    /// that read them exist. A file that can't be read or written (a locked
-    /// phone, a full disk) is left as it is and tried at the next launch.
+    /// Cleans the saved files; a marker in Caches, the one folder Apple TV
+    /// lets apps write to, keeps later launches from going through them
+    /// again. Call it before the stores that read them exist. A file that
+    /// can't be read or written (a locked phone, a full disk) is left as it
+    /// is and tried at the next launch.
     public static func cleanFilesOnce(
         support: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0],
         caches: URL = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
     ) {
         let fm = FileManager.default
-        let done = support.appendingPathComponent(".cover-keys-removed")
+        let done = caches.appendingPathComponent(".cover-keys-removed")
         guard !fm.fileExists(atPath: done.path) else { return }
         var complete = true
         for folder in ["WordList", "Downloads", "SeriesPages"].map({ support.appendingPathComponent($0) })
