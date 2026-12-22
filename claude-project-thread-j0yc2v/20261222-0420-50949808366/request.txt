@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: SearchFlowUITests/testYearTileOpensTheYears SearchFlowUITests/testStatusTileOpensAStatusPage
+Commit: ccf4ba5002105408e83ef54a61510917454add42
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50949808366
+Tests passed: no (exit 65)
