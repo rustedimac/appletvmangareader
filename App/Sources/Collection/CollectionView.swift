@@ -88,10 +88,11 @@ struct CollectionView: View {
     @State private var pagerPhase: ScrollPhase = .idle
     /// The pager's scroll offset in pages, for the section button and dots.
     @State private var pagerPosition = CollectionPagerPosition()
-    /// The window fits the title, Sort and the section button with its icon
-    /// side by side (the largest iPhones); on others the icon gives way to
-    /// Sort, or the bar puts both in a "…" menu.
-    @State private var fitsIconAndSort = false
+    /// The window's width. Beside Favorites' Sort the section button has
+    /// room for its icon and name on the largest iPhones only: others show
+    /// the name, and an iPhone SE or mini (375 pt) the icon. With more, the
+    /// bar folds Sort (on iOS 26 the button too) into a "…" menu.
+    @State private var windowWidth: CGFloat = 0
     /// The page nearest the pager's middle, from its scroll offset.
     @State private var pagerIndex = 0
     /// The window's side safe areas (an iPhone in landscape), measured
@@ -115,10 +116,11 @@ struct CollectionView: View {
             .toolbar {
                 if !sectionsInBar {
                     // Its own glass, apart from Sort's.
-                    if #unavailable(iOS 27.0) { ToolbarSpacer(.fixed, placement: .topBarTrailing) }
+                    ToolbarSpacer(.fixed, placement: Self.sectionMenuPlacement)
                     ToolbarItem(placement: Self.sectionMenuPlacement) {
                         CollectionSectionMenu(sections: sections, section: $section, position: pagerPosition,
-                                              showsIcon: fitsIconAndSort || !sortsFavorites,
+                                              showsIcon: !sortsFavorites || windowWidth < 390 || windowWidth >= 430,
+                                              showsName: !sortsFavorites || windowWidth >= 390,
                                               openStats: showsStats ? { path.append(StatsPageRoute(page: nil)) } : nil)
                     }
                 }
@@ -126,7 +128,10 @@ struct CollectionView: View {
             .browseBar("Collection", center: sectionsInBar ? barSections : nil,
                        actionCount: (sortsFavorites ? 1 : 0) + (showsStats && sectionsInBar ? 1 : 0)) {
                 // Primary like the bar's other icons, also when it's alone.
-                if sortsFavorites { FavoritesSortControl().tint(.primary) }
+                if sortsFavorites {
+                    FavoritesSortControl().tint(.primary)
+                        .dynamicTypeSize(...(sectionsInBar ? DynamicTypeSize.accessibility5 : DynamicTypeSize.large))
+                }
                 // Stats, on a page of its own (John, 2026-12-20). Show
                 // Stats off hides it. iPhone has it in the section menu.
                 if showsStats, sectionsInBar {
@@ -276,7 +281,7 @@ struct CollectionView: View {
             }
         }
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { sideInsets = $0 }
-        .onGeometryChange(for: Bool.self) { $0.size.width >= 430 } action: { fitsIconAndSort = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { windowWidth = $0 }
         .onAppear { if page == nil { page = section } }
     }
 

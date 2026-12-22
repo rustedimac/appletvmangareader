@@ -84,6 +84,8 @@ final class CollectionSwipeUITests: XCTestCase {
         launch("light", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         XCTAssertTrue(app.collectionSections.waitForExistence(slow: 5), "No section button:\n\(app.debugDescription)")
         shot("collection-largest-text-favorites")
+        XCTAssertTrue(app.staticTexts["browseBar.title"].firstMatch.exists, "No title beside the button")
+        XCTAssertTrue(app.descendants(matching: .any)["favorites.sort.menu"].firstMatch.exists, "No Sort beside the button")
         let bar: CGRect = app.navigationBars.firstMatch.frame
         XCTAssertTrue(bar.contains(app.collectionSections.frame), "Not in the bar: \(app.collectionSections.frame)")
         XCTAssertGreaterThanOrEqual(app.collectionSections.frame.minX,
