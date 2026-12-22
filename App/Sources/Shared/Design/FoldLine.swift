@@ -75,6 +75,14 @@ extension View {
         padding(.leading, half == .trailing ? FoldLine.current?.leadingWidth ?? 0 : 0)
             .padding(.trailing, half == .leading ? FoldLine.current?.trailingWidth ?? 0 : 0)
     }
+
+    /// What floats over the tabs keeps to `FoldLine.tabsHalf`. With its own
+    /// 16 pt at the sides it starts on the page's content line, 20 pt past
+    /// the mirrored side bar (`Layout.mirroredInset`).
+    func onTabsHalf() -> some View {
+        padding(.leading, FoldLine.tabsHalf == nil ? 0 : (FoldLine.current?.trailingInset ?? 0) + Space.xs)
+            .onFoldHalf(FoldLine.tabsHalf)
+    }
 }
 
 /// A row that can run the other way round, so what is at its outer end

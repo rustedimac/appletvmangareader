@@ -592,6 +592,9 @@ private struct BarSlotProbe: UIViewRepresentable {
             super.didMoveToWindow()
             trackBarSize()
             scheduleMeasure()
+            // Beside an iPhone Duo's side bar a pushed page's title slot
+            // moves once more, 8 pt, as the back button leaves for the side.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.measure() }
         }
 
         override func layoutSubviews() {

@@ -246,8 +246,13 @@ struct ServerLibraryView: View {
                         // window's bottom and stops above the menu.
                         GeometryReader { space in
                             let bottom: CGFloat = menuClearance > 0 ? space.safeAreaInsets.bottom + menuClearance : 0
+                            // Beside an iPhone Duo's side bar: in the middle
+                            // of the strip on the other side.
+                            let strip = Layout.mirroredInset(leading: space.safeAreaInsets.leading,
+                                                             trailing: space.safeAreaInsets.trailing, sizeClass: sizeClass)
                             AlphabetJumpBar(letters: indexLetters ?? AlphabetIndex.letters,
                                             available: space.size.height - bottom,
+                                            isInStrip: strip > 0,
                                             onTouch: { touchedLetter = $0 }) { jump = LetterJump(letter: $0) }
                                 // The default size at most, like the system
                                 // section index: larger letters fill the
@@ -255,7 +260,8 @@ struct ServerLibraryView: View {
                                 // reads each letter instead.
                                 .dynamicTypeSize(...DynamicTypeSize.large)
                                 .padding(.bottom, bottom)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                                .frame(width: strip > 0 ? strip + Layout.contentMargin(width: space.size.width, sizeClass: sizeClass) : nil)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: strip > 0 ? .leading : .trailing)
                         }
                         .ignoresSafeArea(.container, edges: menuClearance > 0 ? .bottom : [])
                         .padding(.top, max(0, stripBottom))
@@ -482,7 +488,7 @@ struct ServerLibraryView: View {
                             #if os(iOS)
                             // List rows reach the margin, where the A–Z
                             // letters sit: the trailing counts keep clear.
-                            .padding(.trailing, showsList && showsJumpBar ? Space.l : 0) // margin-ok: room for the A–Z index over the margin
+                            .padding(.trailing, showsList && showsJumpBar && FoldLine.tabsHalf == nil ? Space.l : 0) // margin-ok: room for the A–Z index over the margin
                             #endif
                             // A new login, selection, sort, filter or shuffle
                             // reloads the grid from page 1.

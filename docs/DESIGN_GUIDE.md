@@ -326,6 +326,13 @@ Apple's "Designing for iPhone Duo" HIG page.
   screen held wide. Don't override this. Toolbar items need an icon and a
   title, because a vertical bar drops title-only items and custom views.
   Pages keep the usual 16 or 20 pt margin beside it (`Layout.contentMargin`).
+- **Pages held wide are centered on the fold.** They keep as much room clear
+  on the left as the side bar takes on the right (`Layout.mirroredInset`), so
+  titles, rows, posters and cards start 104 pt from the edge. A title-sorted
+  library has its A–Z index in the middle of that strip.
+- **No cover sits on the fold.** Poster grids and shelves held wide have an
+  even number of columns (`PosterGridMetrics.fit`), four at both poster
+  sizes, with the fold in the gap between the middle two.
 - **On Deck, Undo and the slow-servers note** sit at the safe area's bottom
   when the tab bar is at the side, on the left half held wide.
 - **Folding keeps your place.** Closing, opening, bending or turning the
