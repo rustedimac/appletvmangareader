@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: ReaderMenuUITests/testSettingsTabLeadingLines ReaderMenuUITests/testGroupsStartClosedAndOpenInPlace ReaderPictureScrubberUITests/testPicturePreviewAndPresets
+Commit: 7ecf49b1a2eccdc964a24163f31218f7819ab8c0
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50959055501
+Tests passed: yes
