@@ -250,7 +250,6 @@ struct KavitaFilterV2: Encodable {
         static let greaterThan = 1
         static let greaterThanEqual = 2
         static let lessThan = 3
-        static let lessThanEqual = 4
         static let contains = 5
         static let isEmpty = 16
     }
