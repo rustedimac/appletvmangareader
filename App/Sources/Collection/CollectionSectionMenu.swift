@@ -60,9 +60,6 @@ struct CollectionSectionMenu: View {
             .padding(.horizontal, Space.s)
             .frame(minHeight: Size.minTarget)
             .contentShape(Rectangle())
-            // One name for the button, not every section's.
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Section")
         }
         // Drawn by SwiftUI, so the label can slide: the bar's own menu
         // button shows only an image or a title.

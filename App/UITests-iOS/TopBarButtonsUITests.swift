@@ -26,13 +26,17 @@ final class TopBarButtonsUITests: XCTestCase {
         button.tap()
     }
 
+    /// The bar's elements on one line, so the CI log keeps them.
+    private func barTree(_ app: XCUIApplication) -> String {
+        let bar = app.debugDescription.components(separatedBy: "NavigationBar,").last ?? ""
+        return bar.prefix(3000).replacingOccurrences(of: "\n", with: " | ")
+    }
+
     /// Every button in the top bar names what it does.
     private func assertBarButtonsLabelled(_ tab: String, in app: XCUIApplication) {
         for button in app.navigationBars.buttons.allElementsBoundByIndex where button.exists {
             XCTAssertFalse(button.label.isEmpty && button.identifier.isEmpty,
-                           "\(tab): unlabelled bar button at \(button.frame): "
-                               // On one line, so the CI log keeps it.
-                               + app.navigationBars.debugDescription.replacingOccurrences(of: "\n", with: " | "))
+                           "\(tab): unlabelled bar button at \(button.frame): \(barTree(app))")
         }
     }
 
