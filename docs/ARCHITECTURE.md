@@ -358,7 +358,8 @@ draws `demo://` pages, so it runs the real image path.
 `-readerPageFaults "1.2=fail3,2.0=hang1"` makes chosen pages (chapter
 1-based, page 0-based) return HTTP 503 or hang for their first N requests
 (`DemoPageFaults`), and the demo uses a short retry policy (2 attempts,
-`-readerAttemptTimeout`, default 1.5 s).
+`-readerAttemptTimeout`, default 1.5 s). `2.list=fail2` fails chapter 2's
+page list.
 
 ## Live servers in the simulator
 
