@@ -320,6 +320,9 @@ Apple's "Designing for iPhone Duo" HIG page.
 - **System bars move to the side** on the closed screen and on the open
   screen held wide. Don't override this. Toolbar items need an icon and a
   title, because a vertical bar drops title-only items and custom views.
+  Pages keep the usual 16 or 20 pt margin beside it (`Layout.contentMargin`).
+- **On Deck, Undo and the slow-servers note** sit at the safe area's bottom
+  when the tab bar is at the side, on the left half held wide.
 - **Folding keeps your place.** Closing, opening, bending or turning the
   phone never changes the page, and resets zoom to fit. A spread folded
   closed shows its first page in reading order.
