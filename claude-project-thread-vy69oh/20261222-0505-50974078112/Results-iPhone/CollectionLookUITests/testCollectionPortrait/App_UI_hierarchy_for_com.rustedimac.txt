@@ -1,0 +1,122 @@
+Application, 0x109c46f80, pid: 11689, label: 'Ato Reader' <App element pid: 11689>
+  Window (Main), 0x109c470c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 11689, elementOrHash.elementID: 4364255232.3>
+    Other, 0x109c46e40, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 11689, elementOrHash.elementID: 4427172864.4>
+    Other, 0x109c47200, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 11689, elementOrHash.elementID: 4427307264.5>
+      Other, 0x109c47480, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 11689, elementOrHash.elementID: 4427307904.6>
+        Other, 0x109c475c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 11689, elementOrHash.elementID: 4365322752.7>
+          Other, 0x109c47340, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 11689, elementOrHash.elementID: 4681983680.8>
+            Other, 0x109c47700, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 11689, elementOrHash.elementID: 4425178624.10>
+              Other, 0x109c47980, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 11689, elementOrHash.elementID: 4427308544.11>
+                Other, 0x109c47ac0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 11689, elementOrHash.elementID: 4427141120.13>
+                  Other, 0x109c47840, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 11689, elementOrHash.elementID: 4365330432.15>
+                    Other, 0x109c47c00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 11689, elementOrHash.elementID: 4681983200.18>
+                      Other, 0x109c47e80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 11689, elementOrHash.elementID: 4681983040.21>
+                        Other, 0x109c47d40, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 11689, elementOrHash.elementID: 4427092992.26>
+                          NavigationBar, 0x109c44780, {{0.0, 62.0}, {402.0, 54.0}}, identifier: 'Collection' <AX element pid: 11689, elementOrHash.elementID: 4426953472.33>
+                            Other, 0x109c457c0, {{16.0, 62.0}, {154.0, 44.0}} <AX element pid: 11689, elementOrHash.elementID: 4532539136.44>
+                              Other, 0x109c45b80, {{16.0, 62.0}, {154.0, 44.0}} <AX element pid: 11689, elementOrHash.elementID: 4681984000.55>
+                                Other, 0x109c45cc0, {{16.0, 60.7}, {154.0, 46.7}} <AX element pid: 11689, elementOrHash.elementID: 4426932224.59>
+                                StaticText, 0x109c45900, {{24.0, 60.7}, {152.3, 46.7}}, identifier: 'browseBar.title', label: 'Collection' <AX element pid: 11689, elementOrHash.elementID: 4681983840.60>
+                          Other, 0x109c45e00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 11689, elementOrHash.elementID: 4533145984.34>
+                            Other, 0x109c46080, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 11689, elementOrHash.elementID: 4427049984.45>
+                              Other, 0x109c461c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 11689, elementOrHash.elementID: 4533095424.56>
+                                Other, 0x109c45f40, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 11689, elementOrHash.elementID: 4683008512.61>
+                                  Other, 0x109c46300, {{156.0, 120.0}, {90.0, 6.0}} <AX element pid: 11689, elementOrHash.elementID: 4681984160.64>
+                                  ScrollView, 0x109c46580, {{0.0, 134.0}, {402.0, 740.0}}, identifier: 'collection.pages' <AX element pid: 11689, elementOrHash.elementID: 4365473792.65>
+                                    Other, 0x109c44500, {{-804.0, 134.0}, {2412.0, 657.0}} <AX element pid: 11689, elementOrHash.elementID: 4533296640.67>
+                                      Other, 0x109c45a40, {{-386.0, 134.0}, {1174.0, 740.0}} <AX element pid: 11689, elementOrHash.elementID: 4683008192.70>
+                                        ScrollView, 0x109c44a00, {{-402.0, 134.0}, {402.0, 740.0}} <AX element pid: 11689, elementOrHash.elementID: 4669599744.73>
+                                          Other, 0x109c44f00, {{-402.0, 134.0}, {386.0, 280.7}} <AX element pid: 11689, elementOrHash.elementID: 4682252928.79>
+                                            Button, 0x109c44dc0, {{-386.0, 154.3}, {88.3, 19.3}}, identifier: 'lists.new', label: 'New List' <AX element pid: 11689, elementOrHash.elementID: 4681986400.82>
+                                              StaticText, 0x109c466c0, {{-386.0, 154.3}, {88.3, 19.3}}, label: 'New List' <AX element pid: 11689, elementOrHash.elementID: 4681986240.90>
+                                              Image, 0x109c46440, {{-383.7, 157.3}, {13.3, 13.3}}, label: 'Plus' <AX element pid: 11689, elementOrHash.elementID: 4681986080.89>
+                                            Button, 0x109c46800, {{-281.7, 154.3}, {136.0, 19.3}}, identifier: 'lists.newSmart', label: 'New Smart List' <AX element pid: 11689, elementOrHash.elementID: 4681986880.83>
+                                              StaticText, 0x109c46940, {{-281.7, 154.3}, {136.0, 19.3}}, label: 'New Smart List' <AX element pid: 11689, elementOrHash.elementID: 4681986720.92>
+                                              Image, 0x109c46bc0, {{-280.7, 156.0}, {16.0, 13.3}}, label: 'Smart Filter' <AX element pid: 11689, elementOrHash.elementID: 4681986560.91>
+                                            Other, 0x109c46a80, {{-386.0, 194.0}, {370.0, 204.7}}, identifier: 'lists.rows' <AX element pid: 11689, elementOrHash.elementID: 4681989440.84>
+                                              Button, 0x109c443c0, {{-386.0, 194.0}, {370.0, 68.0}}, identifier: 'lists.list.Weekend Reads', label: 'Weekend Reads', value: 3 series <AX element pid: 11689, elementOrHash.elementID: 4681987680.93>
+                                                StaticText, 0x109c45180, {{-386.0, 198.0}, {40.0, 60.0}} <AX element pid: 11689, elementOrHash.elementID: 4681987040.104>
+                                                StaticText, 0x109c45040, {{-334.0, 217.8}, {122.3, 20.3}}, label: 'Weekend Reads' <AX element pid: 11689, elementOrHash.elementID: 4681987200.105>
+                                                StaticText, 0x109c452c0, {{-106.0, 218.3}, {56.7, 19.3}}, label: '3 series' <AX element pid: 11689, elementOrHash.elementID: 4681987360.106>
+                                                Image, 0x109c45680, {{-23.0, 222.7}, {6.3, 10.7}}, identifier: 'chevron.right', label: 'Forward' <AX element pid: 11689, elementOrHash.elementID: 4681987520.107>
+                                              Button, 0x106db3340, {{-386.0, 262.3}, {370.0, 68.0}}, identifier: 'lists.list.Try Next', label: 'Try Next', value: 1 series <AX element pid: 11689, elementOrHash.elementID: 4681988480.94>
+                                                StaticText, 0x106db3480, {{-386.0, 266.3}, {40.0, 60.0}} <AX element pid: 11689, elementOrHash.elementID: 4681987840.108>
+                                                StaticText, 0x106db35c0, {{-334.0, 286.2}, {65.0, 20.3}}, label: 'Try Next' <AX element pid: 11689, elementOrHash.elementID: 4681988000.109>
+                                                StaticText, 0x106db3840, {{-103.3, 286.7}, {54.0, 19.3}}, label: '1 series' <AX element pid: 11689, elementOrHash.elementID: 4681988160.110>
+                                                Image, 0x106db3980, {{-23.0, 291.0}, {6.3, 10.7}}, identifier: 'chevron.right', label: 'Forward' <AX element pid: 11689, elementOrHash.elementID: 4681988320.111>
+                                              Button, 0x106db3700, {{-386.0, 330.7}, {370.0, 68.0}}, identifier: 'lists.list.Long Unread', label: 'Long Unread, smart list', value: 2 series <AX element pid: 11689, elementOrHash.elementID: 4681989280.95>
+                                                StaticText, 0x106db1040, {{-386.0, 334.7}, {40.0, 60.0}} <AX element pid: 11689, elementOrHash.elementID: 4681988640.112>
+                                                StaticText, 0x106db0f00, {{-334.0, 354.5}, {121.7, 20.3}}, label: 'Long Unread', value: Smart list <AX element pid: 11689, elementOrHash.elementID: 4681988800.113>
+                                                StaticText, 0x10adcc000, {{-105.7, 355.0}, {56.3, 19.3}}, label: '2 series' <AX element pid: 11689, elementOrHash.elementID: 4681988960.114>
+                                                Image, 0x10adcc140, {{-23.0, 359.3}, {6.3, 10.7}}, identifier: 'chevron.right', label: 'Forward' <AX element pid: 11689, elementOrHash.elementID: 4681989120.115>
+                                        ScrollView, 0x10adcc280, {{0.0, 134.0}, {402.0, 740.0}} <AX element pid: 11689, elementOrHash.elementID: 4669590528.75>
+                                          Other, 0x10adcc3c0, {{0.0, 134.0}, {386.0, 343.0}} <AX element pid: 11689, elementOrHash.elementID: 4673456000.80>
+                                            Other, 0x10adcc500, {{16.0, 161.0}, {370.0, 299.7}} <AX element pid: 11689, elementOrHash.elementID: 4683006752.85>
+                                              Image, 0x10adcc640, {{25.7, 163.3}, {17.3, 17.3}}, label: 'Search' <AX element pid: 11689, elementOrHash.elementID: 4364082048.96>
+                                              TextField, 0x10adcc780, {{47.3, 161.0}, {330.7, 22.0}}, identifier: 'bookmarks.search', placeholderValue: 'Search notes and chapters' <AX element pid: 11689, elementOrHash.elementID: 4532537856.97>
+                                              StaticText, 0x10adcc8c0, {{17.0, 217.7}, {196.3, 46.0}}, identifier: 'bookmarks.series.2', label: 'Harbor Chronicles 2, Demo Kavita' <AX element pid: 11689, elementOrHash.elementID: 4675780928.98>
+                                                StaticText, 0x10adcca00, {{17.0, 217.7}, {32.0, 46.0}} <AX element pid: 11689, elementOrHash.elementID: 4675781248.116>
+                                                StaticText, 0x10adccb40, {{56.0, 221.5}, {157.3, 20.3}}, label: 'Harbor Chronicles 2' <AX element pid: 11689, elementOrHash.elementID: 4675788288.117>
+                                                StaticText, 0x10adccc80, {{56.0, 243.8}, {73.7, 15.7}}, label: 'Demo Kavita' <AX element pid: 11689, elementOrHash.elementID: 4675784448.118>
+                                              Button, 0x10adccdc0, {{16.0, 271.0}, {318.0, 44.0}}, identifier: 'bookmark.2-1.0', label: 'Chapter 1 · Page 1' <AX element pid: 11689, elementOrHash.elementID: 4675780768.99>
+                                              Button, 0x10adccf00, {{342.0, 271.0}, {44.0, 44.0}}, identifier: 'bookmark.note.2-1.0', label: 'Add Note' <AX element pid: 11689, elementOrHash.elementID: 4665156032.100>
+                                              StaticText, 0x10adcd040, {{17.0, 338.7}, {190.3, 46.0}}, identifier: 'bookmarks.series.1', label: 'Ember Chronicles 1, Demo Kavita' <AX element pid: 11689, elementOrHash.elementID: 4683005952.101>
+                                                StaticText, 0x10adcd180, {{17.0, 338.7}, {32.0, 46.0}} <AX element pid: 11689, elementOrHash.elementID: 4665155712.119>
+                                                StaticText, 0x10adcd2c0, {{56.0, 342.5}, {151.3, 20.3}}, label: 'Ember Chronicles 1' <AX element pid: 11689, elementOrHash.elementID: 4665158592.120>
+                                                StaticText, 0x10adcd400, {{56.0, 364.8}, {73.7, 15.7}}, label: 'Demo Kavita' <AX element pid: 11689, elementOrHash.elementID: 4665155872.121>
+                                              Button, 0x10adcd540, {{16.0, 392.0}, {318.0, 68.7}}, identifier: 'bookmark.1-2.4', label: 'Chapter 2 · Page 5, Test note written on iPhone. It runs on well past two lines so the Apple TV row has to grow to show all of it when the row is focused, and stay at two lines when it isn't. A third sentence makes sure of that even on the widest screen, since a row there fits about a hundred characters a line. The full text should read to the last word, ending here.' <AX element pid: 11689, elementOrHash.elementID: 4683006432.102>
+                                                StaticText, 0x10adcd680, {{16.0, 396.0}, {141.7, 20.3}}, label: 'Chapter 2 · Page 5' <AX element pid: 11689, elementOrHash.elementID: 4683006112.122>
+                                                StaticText, 0x10adcd7c0, {{16.0, 418.3}, {307.3, 38.3}}, label: 'Test note written on iPhone. It runs on well past two lines so the Apple TV row has to grow to show all of it when the row is focused, and stay at two lines when it isn't. A third sentence makes sure of that even on the widest screen, since a row there fits about a hundred characters a line. The full text should read to the last word, ending here.' <AX element pid: 11689, elementOrHash.elementID: 4683006272.123>
+                                              Button, 0x10adcd900, {{342.0, 404.3}, {44.0, 44.0}}, identifier: 'bookmark.note.1-2.4', label: 'Edit Note' <AX element pid: 11689, elementOrHash.elementID: 4683006592.103>
+                                        ScrollView, 0x10adcda40, {{402.0, 134.0}, {402.0, 740.0}} <AX element pid: 11689, elementOrHash.elementID: 4365479936.77>
+                                          Other, 0x10adcdb80, {{402.0, 134.0}, {386.0, 232.7}} <AX element pid: 11689, elementOrHash.elementID: 4682260608.81>
+                                            Image, 0x10adcdcc0, {{576.3, 163.7}, {53.7, 64.3}}, label: 'Dictionary' <AX element pid: 11689, elementOrHash.elementID: 4683007232.86>
+                                            StaticText, 0x10adcde00, {{514.3, 245.7}, {177.3, 24.0}}, label: 'No saved words yet' <AX element pid: 11689, elementOrHash.elementID: 4683007392.87>
+                                            StaticText, 0x10adcdf40, {{446.8, 281.7}, {312.3, 61.0}}, label: 'While reading, hold a finger on Japanese text to look it up, then tap Save Word or Save Phrase.' <AX element pid: 11689, elementOrHash.elementID: 4683007552.88>
+                                        Other, 0x10adce080, {{0.0, 0.0}, {0.0, 0.0}} <AX element pid: 11689, elementOrHash.elementID: 4681989920.74>
+                                        Other, 0x10adce1c0, {{0.0, 0.0}, {0.0, 0.0}} <AX element pid: 11689, elementOrHash.elementID: 4683007072.76>
+                                        Other, 0x10adce300, {{0.0, 0.0}, {0.0, 0.0}} <AX element pid: 11689, elementOrHash.elementID: 4683008032.78>
+                                    Other, 0x10adce440, {{0.0, 134.0}, {402.0, 740.0}} <AX element pid: 11689, elementOrHash.elementID: 4533145088.68>
+                                      Other, 0x10adce580, {{0.0, 741.0}, {402.0, 133.0}} <AX element pid: 11689, elementOrHash.elementID: 4670366464.71>
+                                    Other, 0x10adce6c0, {{0.0, 134.0}, {402.0, 740.0}} <AX element pid: 11689, elementOrHash.elementID: 4533144640.69>
+                                      Other, 0x10adce800, {{0.0, 741.0}, {402.0, 133.0}} <AX element pid: 11689, elementOrHash.elementID: 4673460480.72>
+                          Toolbar, 0x10adce940, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar' <AX element pid: 11689, elementOrHash.elementID: 4427093504.35>
+                            Other, 0x10adcea80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 11689, elementOrHash.elementID: 4533299200.46>
+                        Other, 0x10adcebc0, {{0.0, 62.0}, {402.0, 729.0}} <AX element pid: 11689, elementOrHash.elementID: 4427094528.25>
+              Other, 0x10adced00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 11689, elementOrHash.elementID: 4364261376.12>
+                Other, 0x10adcee40, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 11689, elementOrHash.elementID: 4427171840.14>
+                  Other, 0x10adcef80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 11689, elementOrHash.elementID: 4425785216.16>
+                    TabBar, 0x10adcf0c0, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar' <AX element pid: 11689, elementOrHash.elementID: 4426948096.19>
+                      Other, 0x10adcf200, {{21.0, 791.0}, {360.0, 62.0}} <AX element pid: 11689, elementOrHash.elementID: 4425183232.22>
+                        Other, 0x10adcf340, {{21.0, 791.0}, {94.0, 54.0}} <AX element pid: 11689, elementOrHash.elementID: 4427141632.27>
+                        Other, 0x10adcf480, {{21.0, 791.0}, {360.0, 62.0}} <AX element pid: 11689, elementOrHash.elementID: 4425780288.28>
+                          Button, 0x10adcf5c0, {{25.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.home', label: 'Home' <AX element pid: 11689, elementOrHash.elementID: 4364264448.36>
+                            Image, 0x10adcf700, {{54.0, 801.0}, {26.7, 27.7}}, identifier: 'panel.home' <AX element pid: 11689, elementOrHash.elementID: 4427313024.47>
+                          Button, 0x10adcf840, {{89.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.library', label: 'Library' <AX element pid: 11689, elementOrHash.elementID: 4364266496.37>
+                            Image, 0x10adcf980, {{115.8, 800.7}, {32.0, 29.3}}, identifier: 'panel.library' <AX element pid: 11689, elementOrHash.elementID: 4427314304.48>
+                          Button, 0x10adcfac0, {{154.0, 795.0}, {94.0, 54.0}}, identifier: 'tab.collection', label: 'Collection', Selected <AX element pid: 11689, elementOrHash.elementID: 4364268544.38>
+                            Image, 0x10adcfc00, {{187.6, 802.3}, {26.7, 25.3}}, identifier: 'panel.collection' <AX element pid: 11689, elementOrHash.elementID: 4427315584.49>
+                          Button, 0x10adcfd40, {{228.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.settings', label: 'Settings' <AX element pid: 11689, elementOrHash.elementID: 4364270592.39>
+                            Image, 0x10adcfe80, {{257.0, 801.0}, {26.7, 28.0}}, identifier: 'panel.settings' <AX element pid: 11689, elementOrHash.elementID: 4427189376.50>
+                          Button, 0x10aea8000, {{292.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.search', label: 'Search' <AX element pid: 11689, elementOrHash.elementID: 4533093376.40>
+                            Image, 0x10aea8140, {{321.5, 802.0}, {26.3, 27.7}}, identifier: 'panel.search' <AX element pid: 11689, elementOrHash.elementID: 4425877376.51>
+                        Other, 0x10aea8280, {{21.0, 791.0}, {360.0, 62.0}} <AX element pid: 11689, elementOrHash.elementID: 4425780736.29>
+                        Other, 0x10aea83c0, {{154.0, 795.0}, {94.0, 54.0}} <AX element pid: 11689, elementOrHash.elementID: 4427304704.30>
+                          Other, 0x10aea8500, {{154.0, 795.0}, {94.0, 54.0}} <AX element pid: 11689, elementOrHash.elementID: 4425781632.41>
+                            Other, 0x10aea8640, {{154.0, 795.0}, {94.0, 54.0}} <AX element pid: 11689, elementOrHash.elementID: 4425183744.52>
+                            Other, 0x10aea8780, {{154.0, 795.0}, {94.0, 54.0}} <AX element pid: 11689, elementOrHash.elementID: 4425186304.53>
+                              Other, 0x10aea88c0, {{154.0, 795.0}, {94.0, 54.0}} <AX element pid: 11689, elementOrHash.elementID: 4425782528.57>
+                                Other, 0x10aea8a00, {{154.0, 795.0}, {94.0, 54.0}} <AX element pid: 11689, elementOrHash.elementID: 4425782976.62>
+                                  Other, 0x10aea8b40, {{154.0, 795.0}, {94.0, 54.0}} <AX element pid: 11689, elementOrHash.elementID: 4425783424.66>
+                                Other, 0x10aea8c80, {{154.0, 795.0}, {94.0, 54.0}} <AX element pid: 11689, elementOrHash.elementID: 4425186816.63>
+                              Other, 0x10aea8dc0, {{154.0, 795.0}, {94.0, 54.0}} <AX element pid: 11689, elementOrHash.elementID: 4425782080.58>
+                      Other, 0x10aea8f00, {{326.0, 798.0}, {48.0, 48.0}} <AX element pid: 11689, elementOrHash.elementID: 4427312384.23>
+                  Other, 0x10aea9040, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 11689, elementOrHash.elementID: 4427172352.17>
+                    Other, 0x10aea9180, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 11689, elementOrHash.elementID: 4364110848.20>
+                      Other, 0x10aea92c0, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 11689, elementOrHash.elementID: 4427142144.24>
+                        Other, 0x10aea9400, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 11689, elementOrHash.elementID: 4427142656.31>
+                          Other, 0x10aea9540, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 11689, elementOrHash.elementID: 4533288960.42>
+                            Other, 0x10aea9680, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 11689, elementOrHash.elementID: 4533142400.54>
+                        Other, 0x10aea97c0, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 11689, elementOrHash.elementID: 4533289600.32>
+                          Other, 0x10aea9900, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 11689, elementOrHash.elementID: 4427143680.43>
+            Other, 0x10aea9a40, {{0.0, 62.0}, {402.0, 778.0}} <AX element pid: 11689, elementOrHash.elementID: 4427174912.9>
