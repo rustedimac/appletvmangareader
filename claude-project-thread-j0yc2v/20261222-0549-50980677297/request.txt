@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: SearchFlowUITests/testSearchFiltersPage SearchFlowUITests/testBrowseYearAndLanguage SearchFlowUITests/testHoldSurpriseMePicksAGenre
+Commit: 7d3aec5d075a8b70c4c107a0e28e0840e37a144e
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50980677297
+Tests passed: yes
