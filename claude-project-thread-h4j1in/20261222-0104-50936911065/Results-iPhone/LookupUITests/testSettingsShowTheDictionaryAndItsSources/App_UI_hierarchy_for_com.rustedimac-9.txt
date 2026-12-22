@@ -1,0 +1,183 @@
+Application, 0x10a9b6f80, pid: 10435, label: 'Ato Reader' <App element pid: 10435>
+  Window (Main), 0x10a9b48c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 10435, elementOrHash.elementID: 4339040256.3>
+    Other, 0x10a9b7980, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 10435, elementOrHash.elementID: 4401515520.4>
+    Other, 0x10a9b5e00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 10435, elementOrHash.elementID: 4401566720.5>
+      Other, 0x10a9b7e80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 10435, elementOrHash.elementID: 4401568000.6>
+        Other, 0x10a9b6e40, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 10435, elementOrHash.elementID: 4340025856.7>
+          Other, 0x10a9b7200, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 10435, elementOrHash.elementID: 4657111648.8>
+            Other, 0x10a9b75c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 10435, elementOrHash.elementID: 4400078336.10>
+              Other, 0x10a9b7340, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 10435, elementOrHash.elementID: 4401572480.11>
+                Other, 0x10a9b7840, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 10435, elementOrHash.elementID: 4401340928.81>
+                  Other, 0x10a9b7700, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 10435, elementOrHash.elementID: 4340036096.82>
+                    Other, 0x10a9b5400, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 10435, elementOrHash.elementID: 5494847552.83>
+                      Other, 0x10a9b5b80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 10435, elementOrHash.elementID: 5494844992.84>
+                        Other, 0x10a9b5a40, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 10435, elementOrHash.elementID: 4401345536.85>
+                          NavigationBar, 0x10a9b4f00, {{0.0, 62.0}, {402.0, 54.0}}, identifier: 'Dictionary Sources' <AX element pid: 10435, elementOrHash.elementID: 4643943936.87>
+                            Button, 0x10a9b4c80, {{16.0, 62.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Japanese Look Up' <AX element pid: 10435, elementOrHash.elementID: 5498153344.251>
+                            StaticText, 0x10a9b5040, {{125.3, 73.7}, {151.0, 20.7}}, label: 'Dictionary Sources' <AX element pid: 10435, elementOrHash.elementID: 4400754176.869>
+                          Other, 0x10a9b5900, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 10435, elementOrHash.elementID: 4657261056.88>
+                            Other, 0x10a9b5180, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 10435, elementOrHash.elementID: 4401271296.91>
+                              Other, 0x10a9b52c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 10435, elementOrHash.elementID: 5517037568.870>
+                                Other, 0x10a9b7d40, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 10435, elementOrHash.elementID: 5590558240.871>
+                                  CollectionView, 0x10a9b4dc0, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'settingsPage.form' <AX element pid: 10435, elementOrHash.elementID: 5587013120.872>
+                                    Other, 0x10a9b5cc0, {{-16.0, -54.3}, {434.0, 319.0}} <AX element pid: 10435, elementOrHash.elementID: 5538622080.884>
+                                    Cell, 0x10a9b7c00, {{16.0, -54.3}, {370.0, 145.3}} <AX element pid: 10435, elementOrHash.elementID: 5589365248.885>
+                                      Other, 0x10a9b57c0, {{16.0, -54.3}, {370.0, 145.3}} <AX element pid: 10435, elementOrHash.elementID: 5590348288.902>
+                                      Other, 0x10a9b6300, {{16.0, -54.3}, {370.0, 145.3}} <AX element pid: 10435, elementOrHash.elementID: 5589826432.903>
+                                        Other, 0x10a9b6580, {{16.0, -54.3}, {370.0, 145.3}} <AX element pid: 10435, elementOrHash.elementID: 5590944768.918>
+                                          Other, 0x10a9b66c0, {{16.0, -54.3}, {370.0, 145.3}} <AX element pid: 10435, elementOrHash.elementID: 5590549280.928>
+                                            StaticText, 0x10ab5c500, {{36.0, -44.3}, {136.0, 15.7}}, label: 'The dictionary file' <AX element pid: 10435, elementOrHash.elementID: 5592695424.1008>
+                                            StaticText, 0x10ab5c000, {{36.0, -28.7}, {317.0, 101.7}}, identifier: 'lookupSources.database', label: 'The dictionary file this app downloads is built from the sources above and is distributed under CC BY-SA 4.0. The files were converted to JSON by the jmdict-simplified project.' <AX element pid: 10435, elementOrHash.elementID: 5592694784.1009>
+                                    Other, 0x10ab55e00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 10435, elementOrHash.elementID: 5589818368.876>
+                                      Other, 0x10aa13340, {{0.0, 0.0}, {402.0, 156.0}} <AX element pid: 10435, elementOrHash.elementID: 5539029760.891>
+                                      Other, 0x10aa13840, {{0.0, 741.0}, {402.0, 133.0}} <AX element pid: 10435, elementOrHash.elementID: 5539023936.892>
+                                    Other, 0x10aa13ac0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 10435, elementOrHash.elementID: 5589815232.877>
+                                      Other, 0x10aa13c00, {{0.0, 0.0}, {402.0, 156.0}} <AX element pid: 10435, elementOrHash.elementID: 5588065792.961>
+                                      Other, 0x10aa13d40, {{0.0, 741.0}, {402.0, 133.0}} <AX element pid: 10435, elementOrHash.elementID: 5588068992.893>
+                                    Cell, 0x10aa13e80, {{16.0, 91.0}, {370.0, 52.0}} <AX element pid: 10435, elementOrHash.elementID: 5589362688.1014>
+                                      Other, 0x10aa13980, {{16.0, 91.0}, {370.0, 52.0}} <AX element pid: 10435, elementOrHash.elementID: 5590347008.1019>
+                                        Other, 0x10aa08000, {{16.0, 91.0}, {370.0, 52.0}} <AX element pid: 10435, elementOrHash.elementID: 5589825536.1029>
+                                      Other, 0x10aa08140, {{16.0, 91.0}, {370.0, 52.0}} <AX element pid: 10435, elementOrHash.elementID: 5589825088.1020>
+                                        Other, 0x10aa08280, {{16.0, 91.0}, {370.0, 52.0}} <AX element pid: 10435, elementOrHash.elementID: 5590941696.1030>
+                                          Other, 0x10aa083c0, {{16.0, 91.0}, {370.0, 52.0}} <AX element pid: 10435, elementOrHash.elementID: 5592698784.1039>
+                                            Link, 0x10aa08500, {{16.0, 91.0}, {370.0, 52.0}}, label: 'CC BY-SA 4.0' <AX element pid: 10435, elementOrHash.elementID: 5592698464.1044>
+                                              StaticText, 0x10aa08640, {{38.3, 106.8}, {142.7, 20.3}}, label: 'CC BY-SA 4.0' <AX element pid: 10435, elementOrHash.elementID: 5592699104.1050>
+                                              Image, 0x10aa08780, {{38.3, 107.3}, {19.3, 19.3}}, label: 'Open External' <AX element pid: 10435, elementOrHash.elementID: 5592697664.1051>
+                                    Cell, 0x10aa088c0, {{16.0, 143.0}, {370.0, 52.0}} <AX element pid: 10435, elementOrHash.elementID: 5591728128.1015>
+                                      Other, 0x10aa08a00, {{16.0, 143.0}, {370.0, 52.0}} <AX element pid: 10435, elementOrHash.elementID: 5588067072.1021>
+                                        Other, 0x10aa08b40, {{16.0, 143.0}, {370.0, 52.0}} <AX element pid: 10435, elementOrHash.elementID: 5539024384.1031>
+                                      Other, 0x10aa08c80, {{16.0, 143.0}, {370.0, 52.0}} <AX element pid: 10435, elementOrHash.elementID: 5539036480.1022>
+                                        Other, 0x10aa08dc0, {{16.0, 143.0}, {370.0, 52.0}} <AX element pid: 10435, elementOrHash.elementID: 5590949376.1032>
+                                          Other, 0x10aa08f00, {{16.0, 143.0}, {370.0, 52.0}} <AX element pid: 10435, elementOrHash.elementID: 5592699904.1040>
+                                            Link, 0x10aa09040, {{16.0, 143.0}, {370.0, 52.0}}, label: 'How it is built' <AX element pid: 10435, elementOrHash.elementID: 5592699744.1045>
+                                              StaticText, 0x10aa09180, {{38.3, 158.8}, {139.3, 20.3}}, label: 'How it is built' <AX element pid: 10435, elementOrHash.elementID: 5592699424.1052>
+                                              Image, 0x10aa092c0, {{38.3, 159.3}, {19.3, 19.3}}, label: 'Open External' <AX element pid: 10435, elementOrHash.elementID: 5592699584.1053>
+                                    Other, 0x10aa09400, {{76.0, 142.0}, {290.0, 1.0}} <AX element pid: 10435, elementOrHash.elementID: 5588072192.954>
+                                    Cell, 0x10aa09540, {{16.0, 195.0}, {370.0, 52.0}} <AX element pid: 10435, elementOrHash.elementID: 5591729408.1016>
+                                      Other, 0x10aa09680, {{16.0, 195.0}, {370.0, 52.0}} <AX element pid: 10435, elementOrHash.elementID: 5588070272.1023>
+                                        Other, 0x10aa097c0, {{16.0, 195.0}, {370.0, 52.0}} <AX element pid: 10435, elementOrHash.elementID: 5539035584.1033>
+                                      Other, 0x10aa09900, {{16.0, 195.0}, {370.0, 52.0}} <AX element pid: 10435, elementOrHash.elementID: 5539033792.1024>
+                                        Other, 0x10aa09a40, {{16.0, 195.0}, {370.0, 52.0}} <AX element pid: 10435, elementOrHash.elementID: 5590947840.1034>
+                                          Other, 0x10aa09b80, {{16.0, 195.0}, {370.0, 52.0}} <AX element pid: 10435, elementOrHash.elementID: 5592700544.1041>
+                                            Link, 0x10aa09cc0, {{16.0, 195.0}, {370.0, 52.0}}, label: 'jmdict-simplified' <AX element pid: 10435, elementOrHash.elementID: 5592700384.1046>
+                                              StaticText, 0x10aa09e00, {{38.3, 210.8}, {163.7, 20.3}}, label: 'jmdict-simplified' <AX element pid: 10435, elementOrHash.elementID: 5592700064.1054>
+                                              Image, 0x10aa09f40, {{38.3, 211.3}, {19.3, 19.3}}, label: 'Open External' <AX element pid: 10435, elementOrHash.elementID: 5592700224.1055>
+                                    Other, 0x10aa0a080, {{76.0, 194.0}, {290.0, 1.0}} <AX element pid: 10435, elementOrHash.elementID: 5590350208.881>
+                                    Other, 0x10aa0a1c0, {{-16.0, 264.3}, {434.0, 3233.7}} <AX element pid: 10435, elementOrHash.elementID: 5516509184.887>
+                                    Cell, 0x10aa0a300, {{16.0, 264.3}, {370.0, 35.7}} <AX element pid: 10435, elementOrHash.elementID: 5591730688.956>
+                                      Other, 0x10aa0a440, {{16.0, 264.3}, {370.0, 35.7}} <AX element pid: 10435, elementOrHash.elementID: 5588068352.964>
+                                      Other, 0x10aa0a580, {{16.0, 264.3}, {370.0, 35.7}} <AX element pid: 10435, elementOrHash.elementID: 5539036032.965>
+                                        Other, 0x10aa0a6c0, {{16.0, 264.3}, {370.0, 35.7}} <AX element pid: 10435, elementOrHash.elementID: 5590950912.972>
+                                          Other, 0x10aa0a800, {{16.0, 264.3}, {370.0, 35.7}} <AX element pid: 10435, elementOrHash.elementID: 4658062880.978>
+                                            StaticText, 0x10aa0a940, {{16.0, 264.3}, {370.0, 35.7}}, label: 'Files' <AX element pid: 10435, elementOrHash.elementID: 5592695744.1047>
+                                    Cell, 0x10aa0aa80, {{16.0, 300.0}, {370.0, 142.0}} <AX element pid: 10435, elementOrHash.elementID: 5591731968.1017>
+                                      Other, 0x10aa0abc0, {{16.0, 300.0}, {370.0, 142.0}} <AX element pid: 10435, elementOrHash.elementID: 5588069632.1025>
+                                        Other, 0x10aa0ad00, {{16.0, 300.0}, {370.0, 142.0}} <AX element pid: 10435, elementOrHash.elementID: 5539035136.1035>
+                                      Other, 0x10aa0ae40, {{16.0, 300.0}, {370.0, 142.0}} <AX element pid: 10435, elementOrHash.elementID: 5539034688.1026>
+                                        Other, 0x10aa0af80, {{16.0, 300.0}, {370.0, 142.0}} <AX element pid: 10435, elementOrHash.elementID: 5590952448.1036>
+                                          Other, 0x10aa0b0c0, {{16.0, 300.0}, {370.0, 142.0}} <AX element pid: 10435, elementOrHash.elementID: 5592701344.1042>
+                                            StaticText, 0x10aa0b200, {{16.0, 300.0}, {370.0, 142.0}}, identifier: 'lookupSources.file.learner-dict.sqlite.gz', label: 'Japanese dictionary, 19 MB, CC BY-SA 4.0. JMdict and KANJIDIC2 © Electronic Dictionary Research and Development Group; pitch accents from Kanjium by Uros O.; unofficial JLPT levels from Jonathan Waller's JLPT Resources via stephenmk' <AX element pid: 10435, elementOrHash.elementID: 5592701184.1048>
+                                              StaticText, 0x10aa0b340, {{36.0, 315.0}, {153.7, 20.3}}, label: 'Japanese dictionary' <AX element pid: 10435, elementOrHash.elementID: 5592700864.1057>
+                                              StaticText, 0x10aa0b480, {{36.0, 315.0}, {330.0, 20.3}}, label: 'Japanese dictionary, 19 MB' <AX element pid: 10435, elementOrHash.elementID: 5592700704.1056>
+                                              StaticText, 0x10aa0b5c0, {{36.0, 337.3}, {330.0, 89.7}}, label: 'CC BY-SA 4.0. JMdict and KANJIDIC2 © Electronic Dictionary Research and Development Group; pitch accents from Kanjium by Uros O.; unofficial JLPT levels from Jonathan Waller's JLPT Resources via stephenmk' <AX element pid: 10435, elementOrHash.elementID: 5592701024.1058>
+                                    Cell, 0x10aa0b700, {{16.0, 442.0}, {370.0, 106.3}} <AX element pid: 10435, elementOrHash.elementID: 5591733248.1018>
+                                      Other, 0x10aa0b840, {{16.0, 442.0}, {370.0, 106.3}} <AX element pid: 10435, elementOrHash.elementID: 5588072832.1027>
+                                        Other, 0x10aa0b980, {{16.0, 442.0}, {370.0, 106.3}} <AX element pid: 10435, elementOrHash.elementID: 5539025728.1037>
+                                      Other, 0x10aa0bac0, {{16.0, 442.0}, {370.0, 106.3}} <AX element pid: 10435, elementOrHash.elementID: 5539034240.1028>
+                                        Other, 0x10aa0bc00, {{16.0, 442.0}, {370.0, 106.3}} <AX element pid: 10435, elementOrHash.elementID: 5590953984.1038>
+                                          Other, 0x10aa0bd40, {{16.0, 442.0}, {370.0, 106.3}} <AX element pid: 10435, elementOrHash.elementID: 5592702144.1043>
+                                            StaticText, 0x10aa0be80, {{16.0, 442.0}, {370.0, 106.3}}, identifier: 'lookupSources.file.learner-gloss-ara.sqlite.gz', label: 'Arabic meanings (via Korean), 2.4 MB, CC BY-SA 2.0 KR. 한국어기초사전 (Basic Korean Dictionary) © National Institute of Korean Language' <AX element pid: 10435, elementOrHash.elementID: 5592701984.1049>
+                                              StaticText, 0x10a9f0000, {{36.0, 457.0}, {222.0, 20.3}}, label: 'Arabic meanings (via Korean)' <AX element pid: 10435, elementOrHash.elementID: 5592701664.1059>
+                                              StaticText, 0x10a9f0140, {{36.0, 457.0}, {330.0, 20.3}}, label: 'Arabic meanings (via Korean), 2.4 MB' <AX element pid: 10435, elementOrHash.elementID: 5592701504.1060>
+                                              StaticText, 0x10a9f0280, {{36.0, 479.3}, {312.3, 54.0}}, label: 'CC BY-SA 2.0 KR. 한국어기초사전 (Basic Korean Dictionary) © National Institute of Korean Language' <AX element pid: 10435, elementOrHash.elementID: 5592701824.1061>
+                                    Other, 0x10a9f03c0, {{36.0, 441.0}, {330.0, 1.0}} <AX element pid: 10435, elementOrHash.elementID: 5588070912.959>
+                                    Cell, 0x10a9f0500, {{16.0, 548.3}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5591734528.1062>
+                                      Other, 0x10a9f0640, {{16.0, 548.3}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5588067712.1069>
+                                        Other, 0x10a9f0780, {{16.0, 548.3}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5539032000.1077>
+                                      Other, 0x10a9f08c0, {{16.0, 548.3}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5539031552.1070>
+                                        Other, 0x10a9f0a00, {{16.0, 548.3}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5590955520.1078>
+                                          Other, 0x10a9f0b40, {{16.0, 548.3}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5592704544.1085>
+                                            StaticText, 0x10a9f0c80, {{16.0, 548.3}, {370.0, 88.3}}, identifier: 'lookupSources.file.learner-gloss-dut.sqlite.gz', label: 'Dutch meanings, 2.3 MB, CC BY-SA 4.0. JMdict © Electronic Dictionary Research and Development Group' <AX element pid: 10435, elementOrHash.elementID: 5592703424.1089>
+                                              StaticText, 0x10a9f0dc0, {{36.0, 563.3}, {330.0, 20.3}}, label: 'Dutch meanings, 2.3 MB' <AX element pid: 10435, elementOrHash.elementID: 5592704224.1093>
+                                              StaticText, 0x10a9f0f00, {{36.0, 563.3}, {123.3, 20.3}}, label: 'Dutch meanings' <AX element pid: 10435, elementOrHash.elementID: 5592702464.1094>
+                                              StaticText, 0x10a9f1040, {{36.0, 585.7}, {307.3, 36.0}}, label: 'CC BY-SA 4.0. JMdict © Electronic Dictionary Research and Development Group' <AX element pid: 10435, elementOrHash.elementID: 5592703744.1095>
+                                    Other, 0x10a9f1180, {{36.0, 547.3}, {330.0, 1.0}} <AX element pid: 10435, elementOrHash.elementID: 5590342528.1063>
+                                    Cell, 0x10a9f12c0, {{16.0, 636.7}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5591735808.1064>
+                                      Other, 0x10a9f1400, {{16.0, 636.7}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5588065152.1071>
+                                        Other, 0x10a9f1540, {{16.0, 636.7}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5539032448.1079>
+                                      Other, 0x10a9f1680, {{16.0, 636.7}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5512838016.1072>
+                                        Other, 0x10a9f17c0, {{16.0, 636.7}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5590630400.1080>
+                                          Other, 0x10a9f1900, {{16.0, 636.7}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5592705344.1086>
+                                            StaticText, 0x10a9f1a40, {{16.0, 636.7}, {370.0, 88.3}}, identifier: 'lookupSources.file.learner-gloss-fre.sqlite.gz', label: 'French meanings, 0.4 MB, CC BY-SA 4.0. JMdict © Electronic Dictionary Research and Development Group' <AX element pid: 10435, elementOrHash.elementID: 5592705184.1090>
+                                              StaticText, 0x10a9f1b80, {{36.0, 651.7}, {130.3, 20.3}}, label: 'French meanings' <AX element pid: 10435, elementOrHash.elementID: 5592704864.1096>
+                                              StaticText, 0x10a9f1cc0, {{36.0, 651.7}, {330.0, 20.3}}, label: 'French meanings, 0.4 MB' <AX element pid: 10435, elementOrHash.elementID: 5592704704.1097>
+                                              StaticText, 0x10a9f1e00, {{36.0, 674.0}, {307.3, 36.0}}, label: 'CC BY-SA 4.0. JMdict © Electronic Dictionary Research and Development Group' <AX element pid: 10435, elementOrHash.elementID: 5592705024.1098>
+                                    Other, 0x10a9f1f40, {{36.0, 635.7}, {330.0, 1.0}} <AX element pid: 10435, elementOrHash.elementID: 5590343808.1065>
+                                    Cell, 0x10a9f2080, {{16.0, 725.0}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5591737088.1066>
+                                      Other, 0x10a9f21c0, {{16.0, 725.0}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5588060672.1073>
+                                        Other, 0x10a9f2300, {{16.0, 725.0}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5511914240.1081>
+                                      Other, 0x10a9f2440, {{16.0, 725.0}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5539030656.1074>
+                                        Other, 0x10a9f2580, {{16.0, 725.0}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5590631936.1082>
+                                          Other, 0x10a9f26c0, {{16.0, 725.0}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5592706144.1087>
+                                            StaticText, 0x10a9f2800, {{16.0, 725.0}, {370.0, 88.3}}, identifier: 'lookupSources.file.learner-gloss-ger.sqlite.gz', label: 'German meanings, 4.3 MB, CC BY-SA 4.0. JMdict © Electronic Dictionary Research and Development Group' <AX element pid: 10435, elementOrHash.elementID: 5592705984.1091>
+                                              StaticText, 0x10a9f2940, {{36.0, 740.0}, {330.0, 20.3}}, label: 'German meanings, 4.3 MB' <AX element pid: 10435, elementOrHash.elementID: 5592705504.1099>
+                                              StaticText, 0x10a9f2a80, {{36.0, 740.0}, {138.0, 20.3}}, label: 'German meanings' <AX element pid: 10435, elementOrHash.elementID: 5592705664.1100>
+                                              StaticText, 0x10a9f2bc0, {{36.0, 762.3}, {307.3, 36.0}}, label: 'CC BY-SA 4.0. JMdict © Electronic Dictionary Research and Development Group' <AX element pid: 10435, elementOrHash.elementID: 5592705824.1101>
+                                    Other, 0x10a9f2d00, {{36.0, 724.0}, {330.0, 1.0}} <AX element pid: 10435, elementOrHash.elementID: 5590344448.1067>
+                                    Cell, 0x10a9f2e40, {{16.0, 813.3}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5591738368.1068>
+                                      Other, 0x10a9f2f80, {{16.0, 813.3}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5588061312.1075>
+                                        Other, 0x10a9f30c0, {{16.0, 813.3}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5589821056.1083>
+                                      Other, 0x10a9f3200, {{16.0, 813.3}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5589820160.1076>
+                                        Other, 0x10a9f3340, {{16.0, 813.3}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5590633472.1084>
+                                          Other, 0x10a9f3480, {{16.0, 813.3}, {370.0, 88.3}} <AX element pid: 10435, elementOrHash.elementID: 5592706944.1088>
+                                            StaticText, 0x10a9f35c0, {{16.0, 813.3}, {370.0, 88.3}}, identifier: 'lookupSources.file.learner-gloss-hun.sqlite.gz', label: 'Hungarian meanings, 1.3 MB, CC BY-SA 4.0. JMdict © Electronic Dictionary Research and Development Group' <AX element pid: 10435, elementOrHash.elementID: 5592706784.1092>
+                                              StaticText, 0x10a9f3700, {{36.0, 828.3}, {330.0, 20.3}}, label: 'Hungarian meanings, 1.3 MB' <AX element pid: 10435, elementOrHash.elementID: 5592706304.1102>
+                                              StaticText, 0x10a9f3840, {{36.0, 828.3}, {156.0, 20.3}}, label: 'Hungarian meanings' <AX element pid: 10435, elementOrHash.elementID: 5592706464.1103>
+                                              StaticText, 0x10a9f3980, {{36.0, 850.7}, {307.3, 36.0}}, label: 'CC BY-SA 4.0. JMdict © Electronic Dictionary Research and Development Group' <AX element pid: 10435, elementOrHash.elementID: 5592706624.1104>
+                                    Other, 0x10a9f3ac0, {{36.0, 812.3}, {330.0, 1.0}} <AX element pid: 10435, elementOrHash.elementID: 5590350848.883>
+                                    Other, 0x10a9f3c00, {{369.0, 116.0}, {30.0, 675.0}}, label: 'Vertical scroll bar, 5 pages', value: 64% <AX element pid: 10435, elementOrHash.elementID: 4400732160.890>
+                                      Other, 0x10a9f3d40, {{396.0, 441.7}, {3.0, 165.0}} <AX element pid: 10435, elementOrHash.elementID: 5589814784.910>
+                                    Other, 0x10a9f3e80, {{369.0, 116.0}, {30.0, 675.0}}, label: 'Vertical scroll bar, 5 pages', value: 64% <AX element pid: 10435, elementOrHash.elementID: 4400732160.890>
+                                      Other, 0x10ab58000, {{396.0, 441.7}, {3.0, 165.0}} <AX element pid: 10435, elementOrHash.elementID: 5589814784.910>
+                                  Other, 0x10ab58140, {{0.0, 765.0}, {402.0, 26.0}} <AX element pid: 10435, elementOrHash.elementID: 5590558080.873>
+                                  Other, 0x10ab58280, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form' <AX element pid: 10435, elementOrHash.elementID: 5590559040.874>
+                          Toolbar, 0x10ab583c0, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar' <AX element pid: 10435, elementOrHash.elementID: 4401346048.89>
+                            Other, 0x10ab58500, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 10435, elementOrHash.elementID: 4658428928.92>
+                        Other, 0x10ab58640, {{0.0, 62.0}, {402.0, 729.0}} <AX element pid: 10435, elementOrHash.elementID: 4401347072.86>
+              Other, 0x10ab58780, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 10435, elementOrHash.elementID: 4339046400.12>
+                Other, 0x10ab588c0, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 10435, elementOrHash.elementID: 4401514496.14>
+                  Other, 0x10ab58a00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 10435, elementOrHash.elementID: 4400324480.16>
+                    TabBar, 0x10ab58b40, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar' <AX element pid: 10435, elementOrHash.elementID: 4401243136.19>
+                      Other, 0x10ab58c80, {{21.0, 791.0}, {360.0, 62.0}} <AX element pid: 10435, elementOrHash.elementID: 4400082944.22>
+                        Other, 0x10ab58dc0, {{21.0, 791.0}, {84.5, 54.0}} <AX element pid: 10435, elementOrHash.elementID: 4401483776.27>
+                        Other, 0x10ab58f00, {{21.0, 791.0}, {360.0, 62.0}} <AX element pid: 10435, elementOrHash.elementID: 4400319552.28>
+                          Button, 0x10ab59040, {{25.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.home', label: 'Home' <AX element pid: 10435, elementOrHash.elementID: 4339049472.36>
+                            Image, 0x10ab59180, {{54.0, 801.0}, {26.7, 27.7}}, identifier: 'panel.home' <AX element pid: 10435, elementOrHash.elementID: 4401576960.48>
+                          Button, 0x10ab592c0, {{89.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.library', label: 'Library' <AX element pid: 10435, elementOrHash.elementID: 4339051520.37>
+                            Image, 0x10ab59400, {{115.8, 800.7}, {32.0, 29.3}}, identifier: 'panel.library' <AX element pid: 10435, elementOrHash.elementID: 4400385152.49>
+                          Button, 0x10ab59540, {{154.0, 795.0}, {94.0, 54.0}}, identifier: 'tab.collection', label: 'Collection' <AX element pid: 10435, elementOrHash.elementID: 4339053568.38>
+                            Image, 0x10ab59680, {{187.6, 802.3}, {26.7, 25.3}}, identifier: 'panel.collection' <AX element pid: 10435, elementOrHash.elementID: 4401286272.50>
+                          Button, 0x10ab597c0, {{228.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.settings', label: 'Settings', Selected <AX element pid: 10435, elementOrHash.elementID: 4339055616.39>
+                            Image, 0x10ab59900, {{257.0, 801.0}, {26.7, 28.0}}, identifier: 'panel.settings' <AX element pid: 10435, elementOrHash.elementID: 4401293952.51>
+                          Button, 0x10ab59a40, {{292.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.search', label: 'Search' <AX element pid: 10435, elementOrHash.elementID: 4507665408.40>
+                            Image, 0x10ab59b80, {{321.5, 802.0}, {26.3, 27.7}}, identifier: 'panel.search' <AX element pid: 10435, elementOrHash.elementID: 4401537152.52>
+                        Other, 0x10ab59cc0, {{21.0, 791.0}, {360.0, 62.0}} <AX element pid: 10435, elementOrHash.elementID: 4400320000.29>
+                        Other, 0x10ab59e00, {{228.0, 795.0}, {84.5, 54.0}} <AX element pid: 10435, elementOrHash.elementID: 4401570560.30>
+                          Other, 0x10ab59f40, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 10435, elementOrHash.elementID: 4400320896.41>
+                            Other, 0x10ab5a080, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 10435, elementOrHash.elementID: 4400083456.53>
+                            Other, 0x10ab5a1c0, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 10435, elementOrHash.elementID: 4400086016.54>
+                              Other, 0x10ab5a300, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 10435, elementOrHash.elementID: 4400321792.58>
+                                Other, 0x10ab5a440, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 10435, elementOrHash.elementID: 4400322240.63>
+                                  Other, 0x10ab5a580, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 10435, elementOrHash.elementID: 4400322688.67>
+                                Other, 0x10ab5a6c0, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 10435, elementOrHash.elementID: 4400086528.64>
+                              Other, 0x10ab5a800, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 10435, elementOrHash.elementID: 4400321344.59>
+                      Other, 0x10ab5a940, {{326.0, 798.0}, {48.0, 48.0}} <AX element pid: 10435, elementOrHash.elementID: 4401576320.23>
+                  Other, 0x10ab5aa80, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 10435, elementOrHash.elementID: 4401515008.17>
+                    Other, 0x10ab5abc0, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 10435, elementOrHash.elementID: 4338732032.20>
+                      Other, 0x10ab5ad00, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 10435, elementOrHash.elementID: 4401484288.24>
+                        Other, 0x10ab5ae40, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 10435, elementOrHash.elementID: 4401484800.31>
+                          Other, 0x10ab5af80, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 10435, elementOrHash.elementID: 4507813120.42>
+                            Other, 0x10ab5b0c0, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 10435, elementOrHash.elementID: 4507730816.55>
+                        Other, 0x10ab5b200, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 10435, elementOrHash.elementID: 4507813760.32>
+                          Other, 0x10ab5b340, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 10435, elementOrHash.elementID: 4401485824.43>
+            Other, 0x10ab5b480, {{0.0, 62.0}, {402.0, 778.0}} <AX element pid: 10435, elementOrHash.elementID: 4401517568.9>

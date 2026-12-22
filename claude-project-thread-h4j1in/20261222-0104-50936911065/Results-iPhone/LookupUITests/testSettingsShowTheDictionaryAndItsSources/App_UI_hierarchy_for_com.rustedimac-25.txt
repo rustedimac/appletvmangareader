@@ -1,0 +1,163 @@
+Application, 0x10ab552c0, pid: 21755, label: 'Ato Reader' <App element pid: 21755>
+  Window (Main), 0x10ab55cc0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21755, elementOrHash.elementID: 4364206080.3>
+    Other, 0x10ab55e00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21755, elementOrHash.elementID: 4430957568.4>
+    Other, 0x10ab55a40, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21755, elementOrHash.elementID: 4431239424.5>
+      Other, 0x10ab55b80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21755, elementOrHash.elementID: 4431240064.6>
+        Other, 0x10ab55900, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21755, elementOrHash.elementID: 4365208064.7>
+          Other, 0x10ab557c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21755, elementOrHash.elementID: 4682144480.8>
+            Other, 0x10ab55f40, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21755, elementOrHash.elementID: 4366147072.10>
+              Other, 0x10ab56080, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21755, elementOrHash.elementID: 4431240704.11>
+                Other, 0x10ab561c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21755, elementOrHash.elementID: 4430786048.81>
+                  Other, 0x10ab56e40, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21755, elementOrHash.elementID: 4365218304.82>
+                    Other, 0x10ab56440, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21755, elementOrHash.elementID: 5537460576.83>
+                      Other, 0x10ab566c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21755, elementOrHash.elementID: 5537459936.84>
+                        Other, 0x10ab56d00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21755, elementOrHash.elementID: 4430925312.85>
+                          NavigationBar, 0x10ab56800, {{0.0, 62.0}, {402.0, 54.0}}, identifier: 'Dictionary Sources' <AX element pid: 21755, elementOrHash.elementID: 4669370368.87>
+                            Button, 0x10ab56bc0, {{16.0, 62.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Japanese Look Up' <AX element pid: 21755, elementOrHash.elementID: 5534189056.251>
+                            StaticText, 0x10ab56580, {{125.3, 73.7}, {151.0, 20.7}}, label: 'Dictionary Sources' <AX element pid: 21755, elementOrHash.elementID: 4430135808.873>
+                          Other, 0x10ab56a80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21755, elementOrHash.elementID: 4682200640.88>
+                            Other, 0x10ab56940, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21755, elementOrHash.elementID: 4430632448.91>
+                              Other, 0x10ab55180, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21755, elementOrHash.elementID: 5555032064.874>
+                                Other, 0x10ab56300, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21755, elementOrHash.elementID: 5616351136.875>
+                                  CollectionView, 0x10ab55040, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'settingsPage.form' <AX element pid: 21755, elementOrHash.elementID: 5612834304.876>
+                                    Other, 0x10ab56f80, {{-16.0, -2056.3}, {434.0, 2087.0}} <AX element pid: 21755, elementOrHash.elementID: 5616187136.879>
+                                    Cell, 0x10ab57700, {{16.0, -38.7}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5614963200.886>
+                                      Other, 0x10ab57840, {{16.0, -38.7}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5616177536.904>
+                                        Other, 0x10ab57340, {{16.0, -38.7}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5614246912.920>
+                                      Other, 0x10ab57480, {{16.0, -38.7}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5614250048.905>
+                                        Other, 0x10ab54f00, {{16.0, -38.7}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5563996160.921>
+                                          Other, 0x10ab575c0, {{16.0, -38.7}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5616340416.931>
+                                            Link, 0x10ab570c0, {{16.0, -38.7}, {370.0, 52.0}}, label: 'KANJIDIC project' <AX element pid: 21755, elementOrHash.elementID: 5616340256.940>
+                                              StaticText, 0x10ab57200, {{38.3, -22.8}, {169.3, 20.3}}, label: 'KANJIDIC project' <AX element pid: 21755, elementOrHash.elementID: 5616341216.951>
+                                              Image, 0x10ab54dc0, {{38.3, -22.3}, {19.3, 19.3}}, label: 'Open External' <AX element pid: 21755, elementOrHash.elementID: 5616341376.952>
+                                    Other, 0x10ab54c80, {{0.0, -0.0}, {402.0, 874.0}} <AX element pid: 21755, elementOrHash.elementID: 5614242432.880>
+                                      Other, 0x10ab57980, {{0.0, 0.0}, {402.0, 156.0}} <AX element pid: 21755, elementOrHash.elementID: 5563906944.895>
+                                      Other, 0x10ab5fac0, {{0.0, 741.0}, {402.0, 133.0}} <AX element pid: 21755, elementOrHash.elementID: 5617467392.896>
+                                    Other, 0x119315cc0, {{0.0, -0.0}, {402.0, 874.0}} <AX element pid: 21755, elementOrHash.elementID: 5614244672.881>
+                                      Other, 0x119324280, {{0.0, 0.0}, {402.0, 156.0}} <AX element pid: 21755, elementOrHash.elementID: 5613594624.965>
+                                      Other, 0x119324780, {{0.0, 741.0}, {402.0, 133.0}} <AX element pid: 21755, elementOrHash.elementID: 5613597824.897>
+                                    Other, 0x119324a00, {{-16.0, 30.7}, {434.0, 235.3}} <AX element pid: 21755, elementOrHash.elementID: 4682441472.888>
+                                    Cell, 0x119324b40, {{16.0, 30.7}, {370.0, 165.7}} <AX element pid: 21755, elementOrHash.elementID: 5617287168.889>
+                                      Other, 0x119324c80, {{16.0, 30.7}, {370.0, 165.7}} <AX element pid: 21755, elementOrHash.elementID: 5616185856.906>
+                                      Other, 0x119324dc0, {{16.0, 30.7}, {370.0, 165.7}} <AX element pid: 21755, elementOrHash.elementID: 5614241984.907>
+                                        Other, 0x119324f00, {{16.0, 30.7}, {370.0, 165.7}} <AX element pid: 21755, elementOrHash.elementID: 5615933440.922>
+                                          Other, 0x119325040, {{16.0, 30.7}, {370.0, 165.7}} <AX element pid: 21755, elementOrHash.elementID: 5616339776.932>
+                                            StaticText, 0x119325180, {{36.0, 40.7}, {102.0, 15.7}}, label: 'Pitch accents' <AX element pid: 21755, elementOrHash.elementID: 5616339616.941>
+                                            StaticText, 0x1193252c0, {{36.0, 56.3}, {330.0, 122.0}}, identifier: 'lookupSources.kanjium', label: 'The pitch accent notation, verb particle data, phonetics, homonyms and other additions or modifications to EDICT, KANJIDIC or KRADFILE were provided by Uros O. through his free database (Kanjium, CC BY-SA 4.0).' <AX element pid: 21755, elementOrHash.elementID: 5616340576.942>
+                                    Cell, 0x119325400, {{16.0, 196.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5614964480.890>
+                                      Other, 0x119325540, {{16.0, 196.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5616175616.908>
+                                        Other, 0x119325680, {{16.0, 196.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5614251392.923>
+                                      Other, 0x119325b80, {{16.0, 196.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5614247360.909>
+                                        Other, 0x119325cc0, {{16.0, 196.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5564003840.924>
+                                          Other, 0x119325e00, {{16.0, 196.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5616340096.933>
+                                            Link, 0x119325f40, {{16.0, 196.3}, {370.0, 52.0}}, label: 'Kanjium' <AX element pid: 21755, elementOrHash.elementID: 5616350816.943>
+                                              StaticText, 0x119326080, {{38.3, 212.2}, {98.0, 20.3}}, label: 'Kanjium' <AX element pid: 21755, elementOrHash.elementID: 5616339296.953>
+                                              Image, 0x119327ac0, {{38.3, 212.7}, {19.3, 19.3}}, label: 'Open External' <AX element pid: 21755, elementOrHash.elementID: 5616342656.954>
+                                    Other, 0x119327e80, {{-16.0, 266.0}, {434.0, 267.0}} <AX element pid: 21755, elementOrHash.elementID: 4682444032.891>
+                                    Cell, 0x119327c00, {{16.0, 266.0}, {370.0, 145.3}} <AX element pid: 21755, elementOrHash.elementID: 5617288448.892>
+                                      Other, 0x119327d40, {{16.0, 266.0}, {370.0, 145.3}} <AX element pid: 21755, elementOrHash.elementID: 5616186496.910>
+                                      Other, 0x119327340, {{16.0, 266.0}, {370.0, 145.3}} <AX element pid: 21755, elementOrHash.elementID: 5554144576.911>
+                                        Other, 0x1193275c0, {{16.0, 266.0}, {370.0, 145.3}} <AX element pid: 21755, elementOrHash.elementID: 5615934976.925>
+                                          Other, 0x119327700, {{16.0, 266.0}, {370.0, 145.3}} <AX element pid: 21755, elementOrHash.elementID: 5616347616.934>
+                                            StaticText, 0x119327840, {{36.0, 276.0}, {80.7, 15.7}}, label: 'JLPT levels' <AX element pid: 21755, elementOrHash.elementID: 5616339936.944>
+                                            StaticText, 0x119327980, {{36.0, 291.7}, {328.3, 101.7}}, identifier: 'lookupSources.jlpt', label: 'JLPT levels are unofficial: no official word lists have been published since 2010. They come from Jonathan Waller's JLPT Resources (CC BY), as prepared by stephenmk (CC BY-SA 4.0).' <AX element pid: 21755, elementOrHash.elementID: 5616338816.945>
+                                    Cell, 0x119327480, {{16.0, 411.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5614965760.893>
+                                      Other, 0x119327200, {{16.0, 411.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5616173696.912>
+                                        Other, 0x119326e40, {{16.0, 411.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5614248704.926>
+                                      Other, 0x1193270c0, {{16.0, 411.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5614251840.913>
+                                        Other, 0x119326f80, {{16.0, 411.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5563999232.927>
+                                          Other, 0x119326a80, {{16.0, 411.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5616347776.935>
+                                            Link, 0x119326d00, {{16.0, 411.3}, {370.0, 52.0}}, label: 'JLPT Resources' <AX element pid: 21755, elementOrHash.elementID: 5616349216.946>
+                                              StaticText, 0x119326bc0, {{38.3, 427.2}, {160.3, 20.3}}, label: 'JLPT Resources' <AX element pid: 21755, elementOrHash.elementID: 5616348416.955>
+                                              Image, 0x119326300, {{38.3, 427.7}, {19.3, 19.3}}, label: 'Open External' <AX element pid: 21755, elementOrHash.elementID: 5616352896.956>
+                                    Cell, 0x119326580, {{16.0, 463.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5614967040.957>
+                                      Other, 0x1193266c0, {{16.0, 463.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5616176896.966>
+                                        Other, 0x119326800, {{16.0, 463.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5614253184.974>
+                                      Other, 0x119326940, {{16.0, 463.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5614249152.967>
+                                        Other, 0x119326440, {{16.0, 463.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5563994624.975>
+                                          Other, 0x1193261c0, {{16.0, 463.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5565616512.981>
+                                            Link, 0x1193257c0, {{16.0, 463.3}, {370.0, 52.0}}, label: 'yomitan-jlpt-vocab' <AX element pid: 21755, elementOrHash.elementID: 5616348096.985>
+                                              StaticText, 0x119325a40, {{38.3, 479.2}, {182.3, 20.3}}, label: 'yomitan-jlpt-vocab' <AX element pid: 21755, elementOrHash.elementID: 5616351456.992>
+                                              Image, 0x119325900, {{38.3, 479.7}, {19.3, 19.3}}, label: 'Open External' <AX element pid: 21755, elementOrHash.elementID: 5616352416.993>
+                                    Other, 0x1193248c0, {{76.0, 462.3}, {290.0, 1.0}} <AX element pid: 21755, elementOrHash.elementID: 5613595904.958>
+                                    Other, 0x10a9f1400, {{-16.0, 533.0}, {434.0, 267.0}} <AX element pid: 21755, elementOrHash.elementID: 5613598464.959>
+                                    Cell, 0x10a9f1540, {{16.0, 533.0}, {370.0, 145.3}} <AX element pid: 21755, elementOrHash.elementID: 5617291008.960>
+                                      Other, 0x10a9f1680, {{16.0, 533.0}, {370.0, 145.3}} <AX element pid: 21755, elementOrHash.elementID: 5613597184.968>
+                                      Other, 0x10a9f2d00, {{16.0, 533.0}, {370.0, 145.3}} <AX element pid: 21755, elementOrHash.elementID: 5617469184.969>
+                                        Other, 0x10a9f2e40, {{16.0, 533.0}, {370.0, 145.3}} <AX element pid: 21755, elementOrHash.elementID: 5615936512.976>
+                                          Other, 0x10a9f2f80, {{16.0, 533.0}, {370.0, 145.3}} <AX element pid: 21755, elementOrHash.elementID: 5557300640.982>
+                                            StaticText, 0x10a9f30c0, {{36.0, 543.0}, {96.7, 15.7}}, label: 'Stroke order' <AX element pid: 21755, elementOrHash.elementID: 5557299520.986>
+                                            StaticText, 0x10a9f3200, {{36.0, 558.7}, {326.7, 101.7}}, identifier: 'lookupSources.kanjivg', label: 'Stroke order drawings come from KanjiVG, copyright Ulrich Apel, released under the Creative Commons Attribution-ShareAlike 3.0 licence. They are a separate download that keeps that licence.' <AX element pid: 21755, elementOrHash.elementID: 5557300960.987>
+                                    Cell, 0x10a9f3480, {{16.0, 678.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5614968320.961>
+                                      Other, 0x10a9f3340, {{16.0, 678.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5616174976.970>
+                                        Other, 0x10a9f17c0, {{16.0, 678.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5614246016.977>
+                                      Other, 0x10a9f2bc0, {{16.0, 678.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5614253632.971>
+                                        Other, 0x10a9f2a80, {{16.0, 678.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5564002304.978>
+                                          Other, 0x10a9f08c0, {{16.0, 678.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5557299680.983>
+                                            Link, 0x10a9f0b40, {{16.0, 678.3}, {370.0, 52.0}}, label: 'KanjiVG' <AX element pid: 21755, elementOrHash.elementID: 5557299840.988>
+                                              StaticText, 0x10a9f0780, {{38.3, 694.2}, {97.3, 20.3}}, label: 'KanjiVG' <AX element pid: 21755, elementOrHash.elementID: 5557297760.994>
+                                              Image, 0x10a9f0a00, {{38.3, 694.7}, {19.3, 19.3}}, label: 'Open External' <AX element pid: 21755, elementOrHash.elementID: 5557302240.995>
+                                    Cell, 0x10a9f0f00, {{16.0, 730.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5614969600.962>
+                                      Other, 0x10a9f0c80, {{16.0, 730.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5616173056.972>
+                                        Other, 0x10a9f0dc0, {{16.0, 730.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5614250496.979>
+                                      Other, 0x119318000, {{16.0, 730.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5614246464.973>
+                                        Other, 0x119318140, {{16.0, 730.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5563991552.980>
+                                          Other, 0x119318280, {{16.0, 730.3}, {370.0, 52.0}} <AX element pid: 21755, elementOrHash.elementID: 5617648096.984>
+                                            Link, 0x1193183c0, {{16.0, 730.3}, {370.0, 52.0}}, label: 'CC BY-SA 3.0' <AX element pid: 21755, elementOrHash.elementID: 5617647936.989>
+                                              StaticText, 0x119318500, {{38.3, 746.2}, {142.7, 20.3}}, label: 'CC BY-SA 3.0' <AX element pid: 21755, elementOrHash.elementID: 5617647776.996>
+                                              Image, 0x119318640, {{38.3, 746.7}, {19.3, 19.3}}, label: 'Open External' <AX element pid: 21755, elementOrHash.elementID: 5617647616.997>
+                                    Other, 0x119318780, {{76.0, 729.3}, {290.0, 1.0}} <AX element pid: 21755, elementOrHash.elementID: 5613590144.963>
+                                    Other, 0x1193188c0, {{-16.0, 799.7}, {434.0, 429.7}} <AX element pid: 21755, elementOrHash.elementID: 5613590784.964>
+                                    Cell, 0x119318a00, {{16.0, 799.7}, {370.0, 308.0}} <AX element pid: 21755, elementOrHash.elementID: 5614974720.882>
+                                      Other, 0x119318b40, {{16.0, 799.7}, {370.0, 308.0}} <AX element pid: 21755, elementOrHash.elementID: 5616185216.898>
+                                      Other, 0x119318c80, {{16.0, 799.7}, {370.0, 308.0}} <AX element pid: 21755, elementOrHash.elementID: 5614254976.899>
+                                        Other, 0x119318dc0, {{16.0, 799.7}, {370.0, 308.0}} <AX element pid: 21755, elementOrHash.elementID: 5615931904.915>
+                                          Other, 0x119318f00, {{16.0, 799.7}, {370.0, 308.0}} <AX element pid: 21755, elementOrHash.elementID: 5616350176.928>
+                                            StaticText, 0x119319040, {{36.0, 809.8}, {123.3, 15.7}}, label: 'Korean meanings' <AX element pid: 21755, elementOrHash.elementID: 5565615232.990>
+                                            StaticText, 0x119319180, {{36.0, 825.5}, {330.0, 264.0}}, identifier: 'lookupSources.krdict', label: 'Korean meanings come from the Basic Korean Dictionary (한국어기초사전) of the National Institute of Korean Language, released under the Creative Commons Attribution-ShareAlike 2.0 Korea licence. Its Korean words list their Japanese equivalents, which are matched to JMdict's words here. The same Korean words' human translations give the Vietnamese, Thai, Indonesian, Mongolian and Arabic meanings, each marked "via Korean" with the Korean word it came through. They are separate downloads that keep that licence.' <AX element pid: 21755, elementOrHash.elementID: 5616348736.991>
+                                    Other, 0x1193192c0, {{369.0, 116.0}, {30.0, 675.0}}, label: 'Vertical scroll bar, 5 pages', value: 20% <AX element pid: 21755, elementOrHash.elementID: 4429734912.894>
+                                      Other, 0x119319400, {{396.0, 214.3}, {3.0, 196.3}} <AX element pid: 21755, elementOrHash.elementID: 5614252288.914>
+                                    Other, 0x119319540, {{369.0, 116.0}, {30.0, 675.0}}, label: 'Vertical scroll bar, 5 pages', value: 20% <AX element pid: 21755, elementOrHash.elementID: 4429734912.894>
+                                      Other, 0x119319680, {{396.0, 214.3}, {3.0, 196.3}} <AX element pid: 21755, elementOrHash.elementID: 5614252288.914>
+                                  Other, 0x1193197c0, {{0.0, 765.0}, {402.0, 26.0}} <AX element pid: 21755, elementOrHash.elementID: 5616350976.877>
+                                  Other, 0x119319900, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form' <AX element pid: 21755, elementOrHash.elementID: 5616351936.878>
+                          Toolbar, 0x119319a40, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar' <AX element pid: 21755, elementOrHash.elementID: 4430966784.89>
+                            Other, 0x119319b80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21755, elementOrHash.elementID: 4682419328.92>
+                        Other, 0x119319cc0, {{0.0, 62.0}, {402.0, 729.0}} <AX element pid: 21755, elementOrHash.elementID: 4430870528.86>
+              Other, 0x119319e00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21755, elementOrHash.elementID: 4364212224.12>
+                Other, 0x119319f40, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 21755, elementOrHash.elementID: 4430956544.14>
+                  Other, 0x11931a080, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 21755, elementOrHash.elementID: 4429651840.16>
+                    TabBar, 0x11931a1c0, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar' <AX element pid: 21755, elementOrHash.elementID: 4430650880.19>
+                      Other, 0x11931a300, {{21.0, 791.0}, {360.0, 62.0}} <AX element pid: 21755, elementOrHash.elementID: 4366151680.22>
+                        Other, 0x11931a440, {{21.0, 791.0}, {84.5, 54.0}} <AX element pid: 21755, elementOrHash.elementID: 4430925824.27>
+                        Other, 0x11931a580, {{21.0, 791.0}, {360.0, 62.0}} <AX element pid: 21755, elementOrHash.elementID: 4429646912.28>
+                          Button, 0x11931a6c0, {{25.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.home', label: 'Home' <AX element pid: 21755, elementOrHash.elementID: 4364215296.36>
+                            Image, 0x11931a800, {{54.0, 801.0}, {26.7, 27.7}}, identifier: 'panel.home' <AX element pid: 21755, elementOrHash.elementID: 4431245184.48>
+                          Button, 0x11931a940, {{89.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.library', label: 'Library' <AX element pid: 21755, elementOrHash.elementID: 4364217344.37>
+                            Image, 0x11931aa80, {{115.8, 800.7}, {32.0, 29.3}}, identifier: 'panel.library' <AX element pid: 21755, elementOrHash.elementID: 4431246464.49>
+                          Button, 0x11931abc0, {{154.0, 795.0}, {94.0, 54.0}}, identifier: 'tab.collection', label: 'Collection' <AX element pid: 21755, elementOrHash.elementID: 4364219392.38>
+                            Image, 0x11931ad00, {{187.6, 802.3}, {26.7, 25.3}}, identifier: 'panel.collection' <AX element pid: 21755, elementOrHash.elementID: 4431247744.50>
+                          Button, 0x11931ae40, {{228.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.settings', label: 'Settings', Selected <AX element pid: 21755, elementOrHash.elementID: 4364221440.39>
+                            Image, 0x11931af80, {{257.0, 801.0}, {26.7, 28.0}}, identifier: 'panel.settings' <AX element pid: 21755, elementOrHash.elementID: 4430974080.51>
+                          Button, 0x11931b0c0, {{292.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.search', label: 'Search' <AX element pid: 21755, elementOrHash.elementID: 4536943616.40>
+                            Image, 0x11931b200, {{321.5, 802.0}, {26.3, 27.7}}, identifier: 'panel.search' <AX element pid: 21755, elementOrHash.elementID: 4429711232.52>
+                        Other, 0x11931b340, {{21.0, 791.0}, {360.0, 62.0}} <AX element pid: 21755, elementOrHash.elementID: 4429647360.29>
+                        Other, 0x11931b480, {{228.0, 795.0}, {84.5, 54.0}} <AX element pid: 21755, elementOrHash.elementID: 4431236864.30>
+                          Other, 0x11931b5c0, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 21755, elementOrHash.elementID: 4429648256.41>
+                            Other, 0x11931b700, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 21755, elementOrHash.elementID: 4366152192.53>
+                            Other, 0x11931b840, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 21755, elementOrHash.elementID: 4366154752.54>
+                              Other, 0x11931b980, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 21755, elementOrHash.elementID: 4429649152.58>
+                                Other, 0x11931bac0, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 21755, elementOrHash.elementID: 4429649600.63>
+                                  Other, 0x11931bc00, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 21755, elementOrHash.elementID: 4429650048.67>
+                                Other, 0x11931bd40, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 21755, elementOrHash.elementID: 4366155264.64>
+                              Other, 0x11931be80, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 21755, elementOrHash.elementID: 4429648704.59>
+                      Other, 0x11931c000, {{326.0, 798.0}, {48.0, 48.0}} <AX element pid: 21755, elementOrHash.elementID: 4431244544.23>
+                  Other, 0x11931c140, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 21755, elementOrHash.elementID: 4430957056.17>
+                    Other, 0x11931c280, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 21755, elementOrHash.elementID: 4363897856.20>
+                      Other, 0x11931c3c0, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 21755, elementOrHash.elementID: 4430926336.24>
+                        Other, 0x11931c500, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 21755, elementOrHash.elementID: 4430926848.31>
+                          Other, 0x11931c640, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 21755, elementOrHash.elementID: 4537188352.42>
+                            Other, 0x11931c780, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 21755, elementOrHash.elementID: 4537009024.55>
+                        Other, 0x11931c8c0, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 21755, elementOrHash.elementID: 4537188992.32>
+                          Other, 0x11931ca00, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 21755, elementOrHash.elementID: 4430927872.43>
+            Other, 0x11931cb40, {{0.0, 62.0}, {402.0, 778.0}} <AX element pid: 21755, elementOrHash.elementID: 4430959616.9>

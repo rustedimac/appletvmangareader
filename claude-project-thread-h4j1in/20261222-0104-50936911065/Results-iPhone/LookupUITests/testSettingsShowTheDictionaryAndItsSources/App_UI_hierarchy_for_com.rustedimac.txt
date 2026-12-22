@@ -1,0 +1,149 @@
+Application, 0x10ab5b5c0, pid: 17040, label: 'Ato Reader' <App element pid: 17040>
+  Window (Main), 0x10ab5b0c0, {{0.0, 0.0}, {874.0, 402.0}} <AX element pid: 17040, elementOrHash.elementID: 4330651648.3>
+    Other, 0x10ab5b200, {{0.0, 0.0}, {874.0, 402.0}} <AX element pid: 17040, elementOrHash.elementID: 4393110528.4>
+    Other, 0x10ab592c0, {{0.0, 0.0}, {874.0, 402.0}} <AX element pid: 17040, elementOrHash.elementID: 4394768640.5>
+      Other, 0x10ab59400, {{0.0, 0.0}, {874.0, 402.0}} <AX element pid: 17040, elementOrHash.elementID: 4394769280.6>
+        Other, 0x10ab59040, {{0.0, 0.0}, {874.0, 402.0}} <AX element pid: 17040, elementOrHash.elementID: 4331637248.7>
+          Other, 0x10ab5aa80, {{0.0, 0.0}, {874.0, 402.0}} <AX element pid: 17040, elementOrHash.elementID: 4653449856.8>
+            Other, 0x10ab5a580, {{0.0, 0.0}, {874.0, 402.0}} <AX element pid: 17040, elementOrHash.elementID: 4332609024.10>
+              Other, 0x10ab58780, {{0.0, 0.0}, {874.0, 402.0}} <AX element pid: 17040, elementOrHash.elementID: 4394769920.11>
+                Other, 0x10ab58500, {{0.0, 0.0}, {874.0, 402.0}} <AX element pid: 17040, elementOrHash.elementID: 4392934912.82>
+                  Other, 0x10ab583c0, {{0.0, 0.0}, {874.0, 402.0}} <AX element pid: 17040, elementOrHash.elementID: 4331647488.83>
+                    Other, 0x10ab58140, {{0.0, 0.0}, {874.0, 402.0}} <AX element pid: 17040, elementOrHash.elementID: 5490229248.84>
+                      Other, 0x10ab5b340, {{0.0, 0.0}, {874.0, 402.0}} <AX element pid: 17040, elementOrHash.elementID: 5490231008.85>
+                        Other, 0x10ab5b840, {{0.0, 0.0}, {874.0, 402.0}} <AX element pid: 17040, elementOrHash.elementID: 4392939520.86>
+                          NavigationBar, 0x10ab5bc00, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'Default Reader Settings' <AX element pid: 17040, elementOrHash.elementID: 4640189696.88>
+                            Button, 0x10ab5bac0, {{38.0, 24.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Settings' <AX element pid: 17040, elementOrHash.elementID: 5503326720.171>
+                            StaticText, 0x10ab5b700, {{342.7, 35.7}, {188.7, 20.7}}, label: 'Default Reader Settings' <AX element pid: 17040, elementOrHash.elementID: 4392811008.172>
+                          Other, 0x10ab58a00, {{0.0, 0.0}, {874.0, 402.0}} <AX element pid: 17040, elementOrHash.elementID: 4651899904.89>
+                            Other, 0x10ab58b40, {{0.0, 0.0}, {874.0, 402.0}} <AX element pid: 17040, elementOrHash.elementID: 4392845824.92>
+                              Other, 0x10ab5ad00, {{0.0, 0.0}, {874.0, 402.0}} <AX element pid: 17040, elementOrHash.elementID: 4499323904.173>
+                                Other, 0x10ab5ae40, {{0.0, 0.0}, {874.0, 402.0}} <AX element pid: 17040, elementOrHash.elementID: 5492373408.174>
+                                  CollectionView, 0x10ab5af80, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'settingsPage.form' <AX element pid: 17040, elementOrHash.elementID: 4392086016.175>
+                                    Other, 0x10ab588c0, {{-70.0, -726.0}, {1048.0, 1212.3}} <AX element pid: 17040, elementOrHash.elementID: 5506504320.338>
+                                    Other, 0x10ab58640, {{0.0, 0.0}, {874.0, 402.0}} <AX element pid: 17040, elementOrHash.elementID: 5487765568.179>
+                                      Other, 0x10a9b43c0, {{0.0, 0.0}, {874.0, 118.0}} <AX element pid: 17040, elementOrHash.elementID: 5492911040.194>
+                                      Other, 0x10a9b5180, {{0.0, 288.0}, {874.0, 114.0}} <AX element pid: 17040, elementOrHash.elementID: 5492915072.195>
+                                    Other, 0x10a9b5a40, {{0.0, 0.0}, {874.0, 402.0}} <AX element pid: 17040, elementOrHash.elementID: 5487765120.180>
+                                      Other, 0x10a9b5900, {{0.0, 288.0}, {874.0, 114.0}} <AX element pid: 17040, elementOrHash.elementID: 5492929664.196>
+                                    Cell, 0x10a9b66c0, {{70.0, 78.0}, {700.0, 35.7}} <AX element pid: 17040, elementOrHash.elementID: 5490112256.274>
+                                      Other, 0x10a9b61c0, {{70.0, 78.0}, {700.0, 35.7}} <AX element pid: 17040, elementOrHash.elementID: 5492924544.280>
+                                      Other, 0x10a9b6580, {{70.0, 78.0}, {700.0, 35.7}} <AX element pid: 17040, elementOrHash.elementID: 5492907008.281>
+                                        Other, 0x10a9b6440, {{70.0, 78.0}, {700.0, 35.7}} <AX element pid: 17040, elementOrHash.elementID: 5492612608.287>
+                                          Other, 0x10a9b7ac0, {{70.0, 78.0}, {700.0, 35.7}} <AX element pid: 17040, elementOrHash.elementID: 5490231328.293>
+                                            StaticText, 0x10a9b7980, {{70.0, 78.0}, {700.0, 35.7}}, label: 'Reading' <AX element pid: 17040, elementOrHash.elementID: 5532701536.561>
+                                    Cell, 0x10a9b6940, {{70.0, 113.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5503487744.339>
+                                      Other, 0x10a9b4140, {{70.0, 113.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5505098496.341>
+                                        Other, 0x10a9b4000, {{70.0, 113.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5505113984.345>
+                                      Other, 0x10a9b4a00, {{70.0, 113.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5505115328.342>
+                                        Other, 0x10a9b4780, {{70.0, 113.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5492618752.346>
+                                          Other, 0x10a9b48c0, {{70.0, 113.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5534939040.556>
+                                            Button, 0x10a9b4500, {{70.0, 113.7}, {700.0, 52.0}}, identifier: 'readerDefaults.mode', label: 'Reading Mode', value: Paged <AX element pid: 17040, elementOrHash.elementID: 5532705856.562>
+                                              Button, 0x10a9b4280, {{90.0, 117.7}, {660.0, 44.0}} <AX element pid: 17040, elementOrHash.elementID: 5506805120.568>
+                                                StaticText, 0x10a9b4640, {{90.0, 129.5}, {109.7, 20.3}}, label: 'Reading Mode' <AX element pid: 17040, elementOrHash.elementID: 5532700896.576>
+                                                StaticText, 0x10a9b52c0, {{683.8, 129.5}, {48.7, 20.3}}, label: 'Paged' <AX element pid: 17040, elementOrHash.elementID: 5532707936.577>
+                                                Image, 0x10a9b4dc0, {{738.0, 133.0}, {9.3, 13.3}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 17040, elementOrHash.elementID: 5532707776.578>
+                                    Cell, 0x10a9b5400, {{70.0, 165.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5490108416.275>
+                                      Other, 0x10a9b5f40, {{70.0, 165.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5492918144.282>
+                                        Other, 0x10a9b5cc0, {{70.0, 165.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5492903872.288>
+                                      Other, 0x10a9b5e00, {{70.0, 165.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5492903424.283>
+                                        Other, 0x10a9b5680, {{70.0, 165.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5492608000.289>
+                                          Other, 0x10a9b4b40, {{70.0, 165.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5534937120.557>
+                                            Button, 0x10a9b4c80, {{70.0, 165.7}, {700.0, 52.0}}, identifier: 'readerDefaults.direction', label: 'Direction', value: Right to Left <AX element pid: 17040, elementOrHash.elementID: 5532697536.563>
+                                              Button, 0x10a9b5040, {{90.0, 169.7}, {660.0, 44.0}} <AX element pid: 17040, elementOrHash.elementID: 5506797056.569>
+                                                StaticText, 0x10a9b5540, {{90.0, 181.5}, {68.0, 20.3}}, label: 'Direction' <AX element pid: 17040, elementOrHash.elementID: 5532699456.580>
+                                                StaticText, 0x10a9b4f00, {{639.1, 181.5}, {93.3, 20.3}}, label: 'Right to Left' <AX element pid: 17040, elementOrHash.elementID: 5532699296.581>
+                                                Image, 0x10a9b6080, {{738.0, 185.0}, {9.3, 13.3}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 17040, elementOrHash.elementID: 5532699136.582>
+                                    Other, 0x10a9b5b80, {{90.0, 164.7}, {660.0, 1.0}} <AX element pid: 17040, elementOrHash.elementID: 5492920704.184>
+                                    Cell, 0x10a9b57c0, {{70.0, 217.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5490104576.187>
+                                      Other, 0x10aa13980, {{70.0, 217.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 4654249088.205>
+                                        Other, 0x10aa13c00, {{70.0, 217.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5487769152.219>
+                                      Other, 0x10aa13d40, {{70.0, 217.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5487768704.206>
+                                        Other, 0x10aa13e80, {{70.0, 217.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 4330349568.220>
+                                          Other, 0x10aa13ac0, {{70.0, 217.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 4653463136.558>
+                                            Button, 0x10aa135c0, {{70.0, 217.7}, {700.0, 52.0}}, identifier: 'readerDefaults.bookDirection', label: 'Book Direction', value: Left to Right <AX element pid: 17040, elementOrHash.elementID: 5532700736.564>
+                                              Button, 0x10ab5c3c0, {{90.0, 221.7}, {660.0, 44.0}} <AX element pid: 17040, elementOrHash.elementID: 5506803328.570>
+                                                StaticText, 0x10ab67980, {{90.0, 233.5}, {111.0, 20.3}}, label: 'Book Direction' <AX element pid: 17040, elementOrHash.elementID: 5532698176.584>
+                                                StaticText, 0x10ab675c0, {{639.1, 233.5}, {93.3, 20.3}}, label: 'Left to Right' <AX element pid: 17040, elementOrHash.elementID: 5532698016.585>
+                                                Image, 0x10ab67c00, {{738.0, 237.0}, {9.3, 13.3}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 17040, elementOrHash.elementID: 5532697856.586>
+                                    Other, 0x10ab67d40, {{90.0, 216.7}, {660.0, 1.0}} <AX element pid: 17040, elementOrHash.elementID: 5492916224.517>
+                                    Cell, 0x10ab67ac0, {{70.0, 269.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5490107136.191>
+                                      Other, 0x10ab67840, {{70.0, 269.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5492917504.209>
+                                        Other, 0x10ab67e80, {{70.0, 269.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5492901632.223>
+                                      Other, 0x10ab67200, {{70.0, 269.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5492901184.210>
+                                        Other, 0x10ab67340, {{70.0, 269.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5492606464.224>
+                                          Other, 0x10ab66f80, {{70.0, 269.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5532700576.559>
+                                            Button, 0x10ab66440, {{70.0, 269.7}, {700.0, 52.0}}, identifier: 'readerDefaults.wordsPerMinute', label: 'Word by Word Speed', value: 300 wpm <AX element pid: 17040, elementOrHash.elementID: 5532700416.565>
+                                              Button, 0x10ab66800, {{90.0, 273.7}, {660.0, 44.0}} <AX element pid: 17040, elementOrHash.elementID: 5506793472.571>
+                                                StaticText, 0x10ab66a80, {{90.0, 285.5}, {160.7, 20.3}}, label: 'Word by Word Speed' <AX element pid: 17040, elementOrHash.elementID: 5532703456.588>
+                                                StaticText, 0x10ab64a00, {{660.1, 285.5}, {72.3, 20.3}}, label: '300 wpm' <AX element pid: 17040, elementOrHash.elementID: 5532706976.589>
+                                                Image, 0x10ab64780, {{738.0, 289.0}, {9.3, 13.3}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 17040, elementOrHash.elementID: 5532702816.590>
+                                    Other, 0x10ab648c0, {{90.0, 268.7}, {660.0, 1.0}} <AX element pid: 17040, elementOrHash.elementID: 5492921344.186>
+                                    Cell, 0x10ab64500, {{70.0, 321.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5503483904.276>
+                                      Other, 0x10ab643c0, {{70.0, 321.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 4654020992.284>
+                                        Other, 0x10ab64640, {{70.0, 321.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5487764672.290>
+                                      Other, 0x10ab65040, {{70.0, 321.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5487757504.285>
+                                        Other, 0x10ab65b80, {{70.0, 321.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5492615680.291>
+                                          Other, 0x10ab65e00, {{70.0, 321.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5534929920.560>
+                                            Switch, 0x10ab65cc0, {{70.0, 321.7}, {700.0, 52.0}}, identifier: 'readerDefaults.timesWordLength', label: 'Timing by Word Length, Timing by Word Length', value: 1 <AX element pid: 17040, elementOrHash.elementID: 5532708736.566>
+                                              StaticText, 0x10ab65180, {{90.0, 337.5}, {176.3, 20.3}}, label: 'Timing by Word Length' <AX element pid: 17040, elementOrHash.elementID: 5532696736.572>
+                                              Switch, 0x10ab652c0, {{684.7, 333.7}, {63.0, 28.0}}, value: 1 <AX element pid: 17040, elementOrHash.elementID: 5506509440.573>
+                                    Other, 0x10ab64280, {{90.0, 320.7}, {660.0, 1.0}} <AX element pid: 17040, elementOrHash.elementID: 4654152704.460>
+                                    Cell, 0x10ab66bc0, {{70.0, 373.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5490102016.183>
+                                      Other, 0x10ab66d00, {{70.0, 373.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 4654246528.201>
+                                        Other, 0x10ab66e40, {{70.0, 373.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5487767360.215>
+                                      Other, 0x10ab67700, {{70.0, 373.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5487766912.202>
+                                        Other, 0x10aa08000, {{70.0, 373.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5487833088.216>
+                                          Other, 0x10aa08140, {{70.0, 373.7}, {700.0, 52.0}} <AX element pid: 17040, elementOrHash.elementID: 5492372608.227>
+                                            Button, 0x10aa08280, {{70.0, 373.7}, {700.0, 52.0}}, identifier: 'readerDefaults.bookWriting', label: 'Book Writing', value: Automatic <AX element pid: 17040, elementOrHash.elementID: 5532696896.567>
+                                              Button, 0x10aa083c0, {{90.0, 377.7}, {660.0, 44.0}} <AX element pid: 17040, elementOrHash.elementID: 5506801536.574>
+                                                StaticText, 0x10aa08500, {{90.0, 389.5}, {96.3, 20.3}}, label: 'Book Writing' <AX element pid: 17040, elementOrHash.elementID: 5534927520.593>
+                                                StaticText, 0x10aa08640, {{654.8, 389.5}, {77.7, 20.3}}, label: 'Automatic' <AX element pid: 17040, elementOrHash.elementID: 5534927360.594>
+                                                Image, 0x10aa08780, {{738.0, 393.0}, {9.3, 13.3}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 17040, elementOrHash.elementID: 5534926720.595>
+                                    Other, 0x10aa088c0, {{90.0, 372.7}, {660.0, 1.0}} <AX element pid: 17040, elementOrHash.elementID: 5492923264.192>
+                                    Other, 0x10aa08a00, {{841.0, 78.0}, {30.0, 260.0}}, label: 'Vertical scroll bar, 12 pages', value: 0% <AX element pid: 17040, elementOrHash.elementID: 4392757760.193>
+                                      Other, 0x10aa08b40, {{868.0, 81.0}, {3.0, 36.0}} <AX element pid: 17040, elementOrHash.elementID: 5492906560.211>
+                                    Other, 0x10aa08c80, {{841.0, 78.0}, {30.0, 260.0}}, label: 'Vertical scroll bar, 12 pages', value: 0% <AX element pid: 17040, elementOrHash.elementID: 4392757760.193>
+                                      Other, 0x10aa08dc0, {{868.0, 81.0}, {3.0, 36.0}} <AX element pid: 17040, elementOrHash.elementID: 5492906560.211>
+                                  Other, 0x10aa08f00, {{62.0, 312.0}, {750.0, 26.0}} <AX element pid: 17040, elementOrHash.elementID: 5492370208.176>
+                                  Other, 0x10aa09040, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form' <AX element pid: 17040, elementOrHash.elementID: 5492374528.177>
+                          Toolbar, 0x10aa09180, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar' <AX element pid: 17040, elementOrHash.elementID: 4392940032.90>
+                            Other, 0x10aa092c0, {{0.0, 0.0}, {874.0, 402.0}} <AX element pid: 17040, elementOrHash.elementID: 4654018432.93>
+                        Other, 0x10aa09400, {{62.0, 0.0}, {750.0, 338.0}} <AX element pid: 17040, elementOrHash.elementID: 4392941056.87>
+              Other, 0x10aa09540, {{0.0, 0.0}, {874.0, 402.0}} <AX element pid: 17040, elementOrHash.elementID: 4330658816.12>
+                Other, 0x10aa09680, {{0.0, 338.0}, {874.0, 64.0}} <AX element pid: 17040, elementOrHash.elementID: 4393109504.14>
+                  Other, 0x10aa097c0, {{0.0, 0.0}, {874.0, 402.0}} <AX element pid: 17040, elementOrHash.elementID: 4391903552.16>
+                    TabBar, 0x10aa09900, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar' <AX element pid: 17040, elementOrHash.elementID: 4392870144.19>
+                      Other, 0x10aa09a40, {{201.7, 338.0}, {471.0, 44.0}} <AX element pid: 17040, elementOrHash.elementID: 4332613632.22>
+                        Other, 0x10aa09b80, {{201.7, 338.0}, {92.3, 36.0}} <AX element pid: 17040, elementOrHash.elementID: 4393078784.27>
+                        Other, 0x10aa09cc0, {{201.7, 338.0}, {471.0, 44.0}} <AX element pid: 17040, elementOrHash.elementID: 4391898624.28>
+                          Button, 0x10aa09e00, {{205.7, 342.0}, {79.0, 36.0}}, identifier: 'tab.home', label: 'Home' <AX element pid: 17040, elementOrHash.elementID: 4330661888.36>
+                            Image, 0x10aa09f40, {{211.7, 350.0}, {19.7, 20.3}}, identifier: 'panel.home' <AX element pid: 17040, elementOrHash.elementID: 4394774400.48>
+                          Button, 0x10aa0a080, {{288.7, 342.0}, {89.0, 36.0}}, identifier: 'tab.library', label: 'Library' <AX element pid: 17040, elementOrHash.elementID: 4330663936.37>
+                            Image, 0x10aa0a1c0, {{294.7, 350.0}, {23.3, 21.3}}, identifier: 'panel.library' <AX element pid: 17040, elementOrHash.elementID: 4394775680.49>
+                          Button, 0x10aa0a300, {{381.7, 342.0}, {102.0, 36.0}}, identifier: 'tab.collection', label: 'Collection' <AX element pid: 17040, elementOrHash.elementID: 4330665984.38>
+                            Image, 0x10aa0a440, {{387.7, 351.3}, {19.0, 18.3}}, identifier: 'panel.collection' <AX element pid: 17040, elementOrHash.elementID: 4394776960.50>
+                          Button, 0x10aa0a580, {{487.7, 342.0}, {92.3, 36.0}}, identifier: 'tab.settings', label: 'Settings', Selected <AX element pid: 17040, elementOrHash.elementID: 4499308544.39>
+                            Image, 0x10aa0a6c0, {{493.7, 350.0}, {19.3, 20.7}}, identifier: 'panel.settings' <AX element pid: 17040, elementOrHash.elementID: 4393127040.51>
+                          Button, 0x10aa0a800, {{584.0, 342.0}, {84.7, 36.0}}, identifier: 'tab.search', label: 'Search' <AX element pid: 17040, elementOrHash.elementID: 4499310592.40>
+                            Image, 0x10aa0a940, {{590.0, 350.7}, {19.3, 20.3}}, identifier: 'panel.search' <AX element pid: 17040, elementOrHash.elementID: 4391978880.52>
+                        Other, 0x10aa0aa80, {{201.7, 338.0}, {471.0, 44.0}} <AX element pid: 17040, elementOrHash.elementID: 4391899072.29>
+                        Other, 0x10aa0abc0, {{487.7, 342.0}, {92.3, 36.0}} <AX element pid: 17040, elementOrHash.elementID: 4394766080.30>
+                          Other, 0x10aa0ad00, {{487.7, 342.0}, {92.3, 36.0}} <AX element pid: 17040, elementOrHash.elementID: 4391899968.41>
+                            Other, 0x10aa0ae40, {{487.7, 342.0}, {92.3, 36.0}} <AX element pid: 17040, elementOrHash.elementID: 4332614144.53>
+                            Other, 0x10aa0af80, {{487.7, 342.0}, {92.3, 36.0}} <AX element pid: 17040, elementOrHash.elementID: 4332616704.54>
+                              Other, 0x10aa0b0c0, {{487.7, 342.0}, {92.3, 36.0}} <AX element pid: 17040, elementOrHash.elementID: 4391900864.58>
+                                Other, 0x10aa0b200, {{487.7, 342.0}, {92.3, 36.0}} <AX element pid: 17040, elementOrHash.elementID: 4391901312.63>
+                                  Other, 0x10aa0b340, {{487.7, 342.0}, {92.3, 36.0}} <AX element pid: 17040, elementOrHash.elementID: 4391901760.67>
+                                Other, 0x10aa0b480, {{487.7, 342.0}, {92.3, 36.0}} <AX element pid: 17040, elementOrHash.elementID: 4332617216.64>
+                              Other, 0x10aa0b5c0, {{487.7, 342.0}, {92.3, 36.0}} <AX element pid: 17040, elementOrHash.elementID: 4391900416.59>
+                      Other, 0x10aa0b700, {{792.0, 338.0}, {44.0, 44.0}} <AX element pid: 17040, elementOrHash.elementID: 4394773760.23>
+                  Other, 0x10aa0b840, {{0.0, 338.0}, {874.0, 64.0}} <AX element pid: 17040, elementOrHash.elementID: 4393110016.17>
+                    Other, 0x10aa0b980, {{0.0, 338.0}, {874.0, 64.0}} <AX element pid: 17040, elementOrHash.elementID: 4330343424.20>
+                      Other, 0x10aa0bac0, {{0.0, 338.0}, {874.0, 64.0}} <AX element pid: 17040, elementOrHash.elementID: 4393079296.24>
+                        Other, 0x10aa0bc00, {{0.0, 338.0}, {874.0, 64.0}} <AX element pid: 17040, elementOrHash.elementID: 4393079808.31>
+                          Other, 0x10aa0bd40, {{0.0, 338.0}, {874.0, 64.0}} <AX element pid: 17040, elementOrHash.elementID: 4499472384.42>
+                            Other, 0x10aa0be80, {{0.0, 338.0}, {874.0, 64.0}} <AX element pid: 17040, elementOrHash.elementID: 4499359040.55>
+                        Other, 0x10a9f0000, {{0.0, 338.0}, {874.0, 64.0}} <AX element pid: 17040, elementOrHash.elementID: 4499473024.32>
+                          Other, 0x10a9f0140, {{0.0, 338.0}, {874.0, 64.0}} <AX element pid: 17040, elementOrHash.elementID: 4393080832.43>
+            Other, 0x10a9f0280, {{62.0, 0.0}, {750.0, 382.0}} <AX element pid: 17040, elementOrHash.elementID: 4393112576.9>
