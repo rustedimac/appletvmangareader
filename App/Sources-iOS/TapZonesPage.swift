@@ -266,11 +266,11 @@ struct TapZoneDiagram: View {
                                 .rotationEffect(.degrees(sideways ? -90 : 0))
                         }
                     }
-                .frame(width: frame.width, height: frame.height)
-                .position(x: frame.midX, y: frame.midY)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(area.action.title)
-                .accessibilityIdentifier(labeled ? "tapZones.diagram.area.\(index)" : "")
+                    .frame(width: frame.width, height: frame.height)
+                    .position(x: frame.midX, y: frame.midY)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(area.action.title)
+                    .accessibilityIdentifier(labeled ? "tapZones.diagram.area.\(index)" : "")
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: radius))
