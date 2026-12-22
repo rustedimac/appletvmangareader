@@ -13,18 +13,44 @@ struct FoldLine: Equatable, Sendable {
     var isVertical: Bool
     /// The phone is partly folded, like a book held open.
     var isBent: Bool
+    /// From the fold to each side's safe area.
+    var leadingWidth: CGFloat
+    var trailingWidth: CGFloat
 
     static var current: FoldLine? { FoldState.shared.line }
 
     /// Clear space between two pages that meet at the fold: only while
     /// it's bent, so no art slides into the bend.
     var pageGap: Double { isBent ? 24 : 0 }
+
+    /// Held wide: the half the reader's bars and options are on, under one
+    /// thumb. Nil without a fold down the middle.
+    static var controlsHalf: HorizontalEdge? {
+        guard current?.isVertical == true else { return nil }
+        return leftHanded ? .leading : .trailing
+    }
+
+    /// Bent like a book: the vertical reader's strip leaves the bend for the
+    /// half without the bars. Nil while flat, where it runs down the middle.
+    static var bentStripHalf: HorizontalEdge? {
+        guard current?.isBent == true, let controlsHalf else { return nil }
+        return controlsHalf == .leading ? .trailing : .leading
+    }
+
+    /// Settings > Reader > Left-handed, kept on this device.
+    static var leftHanded: Bool {
+        get { FoldState.shared.leftHanded }
+        set { FoldState.shared.leftHanded = newValue }
+    }
 }
 
 @Observable
 private final class FoldState {
     static let shared = FoldState()
     var line: FoldLine?
+    var leftHanded = UserDefaults.standard.bool(forKey: "reader.leftHanded") {
+        didSet { UserDefaults.standard.set(leftHanded, forKey: "reader.leftHanded") }
+    }
 }
 
 extension View {
@@ -36,27 +62,56 @@ extension View {
         self
         #endif
     }
+
+    /// Keeps a layer as wide as the window on one half of an open folding
+    /// iPhone held wide; the whole width everywhere else (nil).
+    func onFoldHalf(_ half: HorizontalEdge?) -> some View {
+        padding(.leading, half == .trailing ? FoldLine.current?.leadingWidth ?? 0 : 0)
+            .padding(.trailing, half == .leading ? FoldLine.current?.trailingWidth ?? 0 : 0)
+    }
+}
+
+/// A row that can run the other way round, so what is at its outer end
+/// stays under the thumb on either half (`FoldLine.controlsHalf`).
+struct MirroredRow<Content: View>: View {
+    let isMirrored: Bool
+    var spacing: CGFloat = 0
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        if isMirrored {
+            HStack(spacing: spacing) {
+                Group(subviews: content) { subviews in ForEach(Array(subviews.reversed())) { $0 } }
+            }
+        } else {
+            HStack(spacing: spacing) { content }
+        }
+    }
 }
 
 #if os(iOS)
 private extension FoldLine {
     init?(in proxy: GeometryProxy) {
-        if let bent = UITestingSeed.foldIsBent {
-            self.init(isVertical: proxy.size.width > proxy.size.height, isBent: bent)
-            return
-        }
         // The window's middle, measured like the regions: from the safe
         // area's corner, not the window's.
         let insets = proxy.safeAreaInsets
         let middle = CGPoint(x: (proxy.size.width + insets.trailing - insets.leading) / 2,
                              y: (proxy.size.height + insets.bottom - insets.top) / 2)
+        leadingWidth = middle.x
+        trailingWidth = proxy.size.width - middle.x
+        if let bent = UITestingSeed.foldIsBent {
+            isVertical = proxy.size.width > proxy.size.height
+            isBent = bent
+            return
+        }
         guard #available(iOS 27.1, *),
               // Flat, the fold is still there but not active. In half of
               // Split View it runs along the window's edge: no fold for us.
               let fold = proxy.reservedRegions(kind: .division, options: [.includeInactive])
                   .first(where: { $0.frame.contains(middle) })
         else { return nil }
-        self.init(isVertical: fold.frame.height > fold.frame.width, isBent: fold.isActive)
+        isVertical = fold.frame.height > fold.frame.width
+        isBent = fold.isActive
     }
 }
 #endif

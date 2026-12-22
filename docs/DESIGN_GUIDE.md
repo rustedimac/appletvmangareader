@@ -304,7 +304,19 @@ Apple's "Designing for iPhone Duo" HIG page.
   read left to right, the left half read right to left), any other opens its
   spread. A wide picture spans both halves. Single Page stays centred.
 - **The vertical reader's column** held wide is half the screen, about as
-  wide as the closed phone, until Column Width is changed.
+  wide as the closed phone, until Column Width is changed. While the phone is
+  bent the strip moves to the half without the bars, 20 pt clear of the bend.
+- **The reader's controls keep to one half** held wide, flat or bent: both
+  bars, their panels, Reader Options and notices, on the right half, or the
+  left with Left-handed on (Settings > Reader > Touch, shown while the phone
+  is open). Close and Options sit at that half's outer edge under the thumb,
+  so the top bar runs the other way round on the right half and the page bar
+  on the left (`MirroredRow`). Closed and held tall, the bars are as on every
+  iPhone and iPad.
+- **Look Up covers the half the word isn't on** held wide, and the pages stay
+  where they are.
+- **Books** held wide show a column on each half, with the gap between them
+  on the fold.
 - **System bars move to the side** on the closed screen and on the open
   screen held wide. Don't override this. Toolbar items need an icon and a
   title, because a vertical bar drops title-only items and custom views.

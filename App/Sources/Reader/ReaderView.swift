@@ -162,6 +162,7 @@ struct ReaderView: View {
                 // below the status bar when it isn't, never under them
                 // (John, 2026-11-30).
                 ReaderNoticeBanner(notice: notice, belowTopBar: chromeVisible || session.isMenuPresented)
+                    .onFoldHalf(FoldLine.controlsHalf)
                     .zIndex(11)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }

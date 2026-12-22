@@ -284,10 +284,16 @@ struct ReaderDefaultsView: View {
                                    systemImage: "plus.magnifyingglass") { ReaderMenuOptions.zoomLabel($0) }
                         .accessibilityIdentifier("readerDefaults.zoomScale")
                 }
+                // Only an open folding iPhone puts the bars on one half.
+                if FoldLine.current != nil {
+                    Toggle("Left-handed", isOn: Binding(get: { FoldLine.leftHanded }, set: { FoldLine.leftHanded = $0 }))
+                        .accessibilityIdentifier("readerDefaults.leftHanded")
+                }
             } header: {
                 SettingsHeader(ReaderMenuSection.touch.title)
             } footer: {
-                SettingsFooter("Slide for Brightness works along the page's side edges. For Double Tap to Zoom, Center Only keeps page turns instant.")
+                SettingsFooter("Slide for Brightness works along the page's side edges. For Double Tap to Zoom, Center Only keeps page turns instant."
+                    + (FoldLine.current == nil ? "" : " Left-handed: held open wide, the reader's controls sit on the left half instead of the right."))
             }
 
             // Japanese word lookup (docs/LOOKUP.md): iPhone and iPad only.
