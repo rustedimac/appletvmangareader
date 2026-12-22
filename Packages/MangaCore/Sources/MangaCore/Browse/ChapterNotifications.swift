@@ -172,20 +172,34 @@ public struct ChapterNotificationLedger: Codable, Equatable, Sendable {
         public var nextAt: Date?
     }
 
+    public mutating func removeProfile(_ profile: UUID) { profiles[profile.uuidString] = nil }
+
     /// After a check: what to send now and what should wait. `updates` are
     /// the profile's new unread chapters. The first call for a profile only
     /// records them, so turning notifications on announces nothing old.
-    public mutating func plan(_ updates: [FavoriteUpdate], settings: ChapterNotificationSettings, profile: UUID,
-                              names: Bool = true, now: Date = Date(), calendar: Calendar = .current) -> Plan {
+    /// `unknown` are from a server that hasn't said which series it hides:
+    /// left out, and found again at a later check.
+    public mutating func plan(_ updates: [FavoriteUpdate], unknown: [FavoriteUpdate] = [],
+                              settings: ChapterNotificationSettings, profile: UUID, names: Bool = true,
+                              now: Date = Date(), calendar: Calendar = .current) -> Plan {
         guard settings.isOn else {
             profiles = [:]
             return Plan()
         }
         func key(_ row: FavoriteUpdate, _ item: FavoriteUpdates.Item) -> String { row.series.ref.storageKey + "|" + item.id }
+        let isFirst = profiles[profile.uuidString] == nil
         var entry = profiles[profile.uuidString] ?? Entry(announced: now)
         if let sent = entry.next, sent <= now { entry.announced = sent }
 
-        let current = Set(updates.flatMap { row in row.chapters.map { key(row, $0) } })
+        func keys(_ rows: [FavoriteUpdate]) -> Set<String> { Set(rows.flatMap { row in row.chapters.map { key(row, $0) } }) }
+        var current = keys(updates)
+        for id in keys(unknown) {
+            if isFirst || (entry.seen[id] ?? .distantFuture) <= entry.announced {
+                current.insert(id)
+            } else {
+                entry.seen[id] = nil
+            }
+        }
         for id in current where entry.seen[id] == nil { entry.seen[id] = now }
         // A chapter that is gone from the list may come back unread.
         entry.seen = entry.seen.filter { current.contains($0.key) || now.timeIntervalSince($0.value) < FavoriteUpdates.window }

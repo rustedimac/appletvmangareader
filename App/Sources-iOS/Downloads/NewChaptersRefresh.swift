@@ -57,8 +57,12 @@ enum NewChaptersRefresh {
         schedule(model: model)
         let work = Task { @MainActor in
             if ChapterNotifier.shared.settings.isOn {
-                await model.refreshHiddenSeries()
+                // Together: a server out of reach holds up neither. The
+                // favorites may be back before the levels are.
+                async let levels: Void = model.refreshHiddenSeries()
                 await model.refreshStaleFavorites(maxAge: interval / 2)
+                await levels
+                ChapterNotifier.shared.update(from: model)
             }
             await model.checkFavoritesForNewChapters()
             task.setTaskCompleted(success: !Task.isCancelled)

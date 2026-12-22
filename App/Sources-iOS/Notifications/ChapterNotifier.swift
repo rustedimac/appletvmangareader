@@ -51,7 +51,8 @@ final class ChapterNotifier: NSObject {
 
     /// After a check, a change of settings, and when the app leaves the
     /// screen: sends what arrived and replaces the waiting notification.
-    func update(from model: AppModel) {
+    /// `quietly` when the app leaves: what arrived showed in the app.
+    func update(from model: AppModel, quietly: Bool = false) {
         guard !Self.isTesting, model.guestSession == nil else { return }
         let center = UNUserNotificationCenter.current()
         guard settings.isOn else {
@@ -59,28 +60,38 @@ final class ChapterNotifier: NSObject {
             _ = ledger.plan([], settings: settings, profile: model.activeProfile.id)
             return
         }
-        // Without a server's content levels its series count as hidden: a
-        // server out of reach must not empty the waiting notification.
-        guard model.knowsContentLevels else { return }
         let profile = model.activeProfile.id
-        let updates = model.state.favoriteUpdates(profile: profile).filter { model.contentLevel(of: $0.series) == .visible }
-        let plan = ledger.plan(updates, settings: settings, profile: profile, names: !model.requiresPINToOpen(profile))
+        // A server out of reach can't say which series it hides or blurs:
+        // its own wait, the rest go out.
+        let updates = model.state.favoriteUpdates(profile: profile)
+        let unknown = updates.filter { !model.knowsContentLevels(of: $0.series.ref.serverID) }
+        let visible = updates.filter { model.contentLevel(of: $0.series) == .visible }
+        let plan = ledger.plan(visible, unknown: unknown, settings: settings, profile: profile, names: !model.requiresPINToOpen(profile))
         // With the app on screen a new chapter shows there.
-        if UIApplication.shared.applicationState != .active {
+        if !quietly, UIApplication.shared.applicationState != .active {
             for notification in plan.now {
                 center.add(UNNotificationRequest(identifier: UUID().uuidString,
                                                  content: content(notification, profile: profile), trigger: nil))
             }
         }
-        let id = "chapters." + profile.uuidString
+        let id = Self.identifier(profile)
         if let next = plan.next, let date = plan.nextAt {
-            let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+            let parts = Calendar.current.dateComponents([.timeZone, .year, .month, .day, .hour, .minute], from: date)
             center.add(UNNotificationRequest(identifier: id, content: content(next, profile: profile),
                                              trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
         } else {
             center.removePendingNotificationRequests(withIdentifiers: [id])
         }
     }
+
+    /// A removed profile's waiting notification goes with it.
+    func forget(profile: UUID) {
+        ledger.removeProfile(profile)
+        guard !Self.isTesting else { return }
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.identifier(profile)])
+    }
+
+    private static func identifier(_ profile: UUID) -> String { "chapters." + profile.uuidString }
 
     private func content(_ notification: ChapterNotification, profile: UUID) -> UNNotificationContent {
         let content = UNMutableNotificationContent()
@@ -116,8 +127,8 @@ extension ChapterNotifier: UNUserNotificationCenterDelegate {
 }
 
 extension AppModel {
-    /// Every server that hides or blurs series has said which.
-    var knowsContentLevels: Bool {
-        servers.allSatisfy { !contentFilter(for: $0.id).needsGate || contentGates[$0.id] != nil }
+    /// The server has said which series it hides or blurs, or needn't.
+    func knowsContentLevels(of server: UUID) -> Bool {
+        !contentFilter(for: server).needsGate || contentGates[server] != nil
     }
 }

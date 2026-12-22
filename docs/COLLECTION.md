@@ -89,7 +89,9 @@ device (UserDefaults), like iOS's own permission.
   about hourly), so nothing is made at the set time. Every check replaces the
   one waiting notification, and iOS delivers it on time. Leaving the app
   does the same, so chapters read meanwhile drop out.
-- Only Visible series are named or counted. A profile that opens with the
+- Only Visible series are named or counted. A server that can't be asked
+  which series it hides or blurs holds back only its own chapters, until it
+  answers. A profile that opens with the
   PIN gets counts without names.
 - A tap opens the series, or Favorites when there are several. With the app
   open, As They Arrive sends nothing: the chapters show in the app.

@@ -76,7 +76,7 @@ struct MangaReaderApp: App {
             if phase == .background {
                 NewChaptersRefresh.schedule(model: model)
                 // Chapters read since the last check leave the waiting one.
-                ChapterNotifier.shared.update(from: model)
+                ChapterNotifier.shared.update(from: model, quietly: true)
             }
             #endif
         }

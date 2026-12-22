@@ -79,6 +79,19 @@ final class ChapterNotificationsTests: XCTestCase {
         XCTAssertEqual(plan.nextAt, at(22, 8))
     }
 
+    /// A server that doesn't say which series it hides holds back only its own.
+    func testAnUnknownServersChaptersWait() {
+        let s = settings()
+        func check(_ rows: [FavoriteUpdate], unknown: [FavoriteUpdate], _ now: Date) -> ChapterNotification? {
+            ledger.plan(rows, unknown: unknown, settings: s, profile: profile, now: now, calendar: calendar).next
+        }
+        XCTAssertNil(check([], unknown: [row("Tide", [1])], at(21, 10)))
+        XCTAssertEqual(check([row("Fern Stair", [4]), row("Tide", [1, 2])], unknown: [], at(21, 12))?.rows.count, 2)
+        XCTAssertEqual(check([row("Fern Stair", [4])], unknown: [row("Tide", [1, 2])], at(21, 13))?.title, "Fern Stair")
+        XCTAssertNil(check([row("Fern Stair", [4])], unknown: [row("Tide", [1, 2])], at(21, 21)), "sent at 8 PM")
+        XCTAssertEqual(check([row("Fern Stair", [4]), row("Tide", [1, 2])], unknown: [], at(22, 9))?.body, "1 new · Ch. 2")
+    }
+
     func testAsTheyArriveSendsEachSeriesOnce() {
         let s = settings { $0.mode = .arrive }
         XCTAssertEqual(check([row("Tide", [7])], s, at(21, 10)), .init())
