@@ -365,6 +365,9 @@ public struct SmartListRules: Codable, Hashable, Sendable {
         return SmartListRules(match: .all, rules: rules, limit: limit)
     }
 
+    /// The fields the rule editor offers.
+    public var fields: [SmartListField] { onlyFavorites ? SmartListField.known : SmartListField.library }
+
     /// The limits the rule editor offers (nil is no limit, only for
     /// Favorites: a library can hold tens of thousands of series).
     public var limitChoices: [Int?] {

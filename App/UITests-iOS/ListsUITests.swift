@@ -144,6 +144,37 @@ final class ListsUITests: XCTestCase {
         XCTAssertEqual(element("list.grid").value as? String, "4,3")
     }
 
+    /// Only Favorites off: the count follows each change, the limit starts
+    /// at 100, and the list fills from the demo servers.
+    func testASmartListFromTheWholeLibraryCountsAsRulesChange() {
+        let row = app.buttons["lists.list.Long Unread"]
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "No lists:\n\(app.debugDescription)")
+        row.tap()
+        app.buttons["list.more"].tap()
+        app.buttons["list.more.rules"].tap()
+        let matches = element("smartList.matches")
+        XCTAssertTrue(matches.waitForExistence(timeout: 8), "No Matches row")
+        XCTAssertEqual(matches.value as? String, "2 series")
+        let scope = app.switches["smartList.onlyFavorites"]
+        scope.switches.firstMatch.tap()
+        wait(scope, "value == '0'")
+        wait(matches, "value BEGINSWITH '100 of '", timeout: 15)
+        XCTAssertFalse(app.buttons["smartList.add.rating"].exists)
+
+        app.buttons["smartList.add"].tap()
+        app.buttons["smartList.add.genre"].tap()
+        let mystery = app.buttons["smartRule.value.Mystery"]
+        XCTAssertTrue(mystery.waitForExistence(timeout: 8), "No genres from the servers:\n\(app.debugDescription)")
+        mystery.tap()
+        wait(matches, "value MATCHES '[0-9]+ series'", timeout: 15)
+        let count = matches.value as? String
+        app.backButton().tap()
+        app.backButton().tap()
+        wait(element("list.rules"), "label == 'From your library where Unread Chapters at least 5 and Genre is Mystery, up to 100 series'")
+        XCTAssertEqual(element("list.count").label, count)
+        XCTAssertTrue(element("list.grid").waitForExistence(timeout: 8))
+    }
+
     /// Screenshots of the rules page and a rule's value picker in Light
     /// and Dark, for the look check (`screenshots.yml`).
     func testRulePagesInLightAndDark() {

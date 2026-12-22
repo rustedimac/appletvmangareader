@@ -26,6 +26,15 @@ public struct SmartListMatches: Codable, Equatable, Sendable {
         self.savedAt = savedAt
     }
 
+    static let noAnswer = "didn't answer"
+
+    /// A few minutes old at most, with every series checked and every
+    /// server heard from: not worth asking again.
+    public func isFresh(now: Date = Date()) -> Bool {
+        now.timeIntervalSince(savedAt) < SmartListLibrary.Listings.lifetime && !isEstimate
+            && !leftOut.values.contains(Self.noAnswer)
+    }
+
     /// The Rules page's live count: "43 series", "About 43 series", or
     /// "100 of 312 series" when the limit cuts it.
     public static func label(total: Int, limit: Int?, isEstimate: Bool = false) -> String {
@@ -117,7 +126,7 @@ public enum SmartListLibrary {
                 case .failure(let error as LeftOut):
                     out.leftOut[id] = error.reason
                 case .failure:
-                    out.leftOut[id] = "didn't answer"
+                    out.leftOut[id] = SmartListMatches.noAnswer
                     let kept = previous?.key == key ? previous?.series.filter { $0.ref.serverID == id } ?? [] : []
                     found += kept
                     if !kept.isEmpty { out.isEstimate = true }

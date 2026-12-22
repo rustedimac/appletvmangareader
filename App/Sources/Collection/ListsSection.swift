@@ -40,6 +40,9 @@ struct ListsSection: View {
                 .accessibilityIdentifier("lists.rows")
             }
         }
+        .task(id: model.contentKey) {
+            for list in lists { await model.loadSmartList(list.id) }
+        }
         // On the screen margin line with the section tabs; the button sits
         // about where Favorites' sort row does.
         .padding(.top, platformValue(tv: Space.s, touch: Space.s))
@@ -92,6 +95,7 @@ struct ListsSection: View {
 
     private func row(_ list: ReadingList) -> some View {
         let count = model.listCount(list.id)
+        let label = count == 0 && model.smartListIsCounting(list.id) ? "Counting\u{2026}" : "\(count) series"
         let cover = model.listCover(list.id)
         return Button {
             path.append(ReadingListRoute(id: list.id))
@@ -102,7 +106,7 @@ struct ListsSection: View {
                     .fullTextOnFocus(ListRowMetrics.nameLines)
                     .layoutPriority(1)
                 Spacer(minLength: Space.s)
-                Text(count == 1 ? "1 series" : "\(count) series")
+                Text(label)
                     .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
                     .lineLimit(1) // full-text: fixed label
@@ -115,7 +119,7 @@ struct ListsSection: View {
         .listRowButtonStyle()
         .accessibilityIdentifier("lists.list.\(list.name)")
         .accessibilityLabel(list.isSmart ? "\(list.name), smart list" : list.name)
-        .accessibilityValue(count == 1 ? "1 series" : "\(count) series")
+        .accessibilityValue(label)
         .contextMenu {
             // The whole name, which the row can cut.
             FullTextSection(list.name)
@@ -201,7 +205,7 @@ private struct ListCover: View {
 /// all. Holding a poster offers Move (in List Order) and Remove from List;
 /// on iPhone and iPad, More > Reorder lists the series to drag. A smart
 /// list shows its rules under the count instead, and its series are the
-/// Favorites that match, so it has none of those.
+/// ones that match, so it has none of those.
 struct ListPage: View {
     @Environment(AppModel.self) private var model
     @Environment(\.featureAccess) private var featureAccess
@@ -227,7 +231,10 @@ struct ListPage: View {
                     #else
                     header(list)
                     #endif
-                    if series.isEmpty {
+                    if series.isEmpty && model.smartListIsCounting(id) {
+                        ProgressView().frame(maxWidth: .infinity).padding(80)
+                            .emptyStateFocus()
+                    } else if series.isEmpty {
                         emptyMessage(list)
                             .emptyStateFocus()
                     } else {
@@ -249,6 +256,7 @@ struct ListPage: View {
         }
         #endif
         .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
+        .task(id: model.smartListKey(id)) { await model.loadSmartList(id) }
         // Last Updated and Date Added need fresh server dates.
         .task(id: model.listSort(id).key) { await model.refreshListDates(id) }
         .fullScreenCover(item: $starting) { request in
@@ -278,8 +286,12 @@ struct ListPage: View {
     @ViewBuilder private func emptyMessage(_ list: ReadingList) -> some View {
         if let rules = list.rules, !rules.rules.contains(where: \.isComplete) {
             BrowseMessage(title: "No rules yet",
-                          message: "Choose Edit Rules in the More menu to pick which favorites this list shows.",
+                          message: "Choose Edit Rules in the More menu to pick which series this list shows.",
                           systemImage: "line.3.horizontal.decrease.circle")
+        } else if list.rules?.onlyFavorites == false && !model.smartListHasMatches(id) {
+            BrowseMessage(title: "No series match",
+                          message: "Nothing in your libraries matches this list's rules.",
+                          systemImage: "list.bullet.rectangle")
         } else if list.isSmart && !model.smartListHasMatches(id) {
             BrowseMessage(title: "No favorites match",
                           message: "This smart list shows your favorites that match its rules. A new favorite joins once its series page has loaded.",
@@ -292,6 +304,24 @@ struct ListPage: View {
             BrowseMessage(title: "Nothing to show",
                           message: "The series in this list are hidden for this profile.",
                           systemImage: "list.bullet.rectangle")
+        }
+    }
+
+    /// A smart list's rules in one line, and the servers it couldn't ask.
+    @ViewBuilder private func rulesText(_ rules: SmartListRules) -> some View {
+        Text(rules.summary)
+            .font(TextStyle.detail)
+            .foregroundStyle(.secondary)
+            .fullTextWraps(2)
+            .fullTextMenu(rules.summary)
+            .accessibilityIdentifier("list.rules")
+        if let leftOut = model.smartListLeftOut(id) {
+            Text(leftOut)
+                .font(TextStyle.detail)
+                .foregroundStyle(.secondary)
+                .fullTextWraps(2)
+                .fullTextMenu(leftOut)
+                .accessibilityIdentifier("list.leftOut")
         }
     }
 
@@ -332,14 +362,7 @@ struct ListPage: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1) // full-text: fixed label
                     .accessibilityIdentifier("list.count")
-                if let rules = list.rules {
-                    Text(rules.summary)
-                        .font(TextStyle.detail)
-                        .foregroundStyle(.secondary)
-                        .fullTextWraps(2)
-                        .fullTextMenu(rules.summary)
-                        .accessibilityIdentifier("list.rules")
-                }
+                if let rules = list.rules { rulesText(rules) }
             }
             Spacer(minLength: Space.s)
             Menu {
@@ -420,14 +443,7 @@ struct ListPage: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1) // full-text: fixed label
                     .accessibilityIdentifier("list.count")
-                if let rules = list.rules {
-                    Text(rules.summary)
-                        .font(TextStyle.detail)
-                        .foregroundStyle(.secondary)
-                        .fullTextWraps(2)
-                        .fullTextMenu(rules.summary)
-                        .accessibilityIdentifier("list.rules")
-                }
+                if let rules = list.rules { rulesText(rules) }
             }
             Spacer(minLength: Space.s)
             if canRead, let queue = model.listPlayQueue(id) {
@@ -507,9 +523,9 @@ private struct ListGrid: View {
             .accessibilityIdentifier("list.grid")
             .accessibilityValue(series.map(\.ref.seriesID).joined(separator: ","))
             .environment(\.currentReadingList, id)
-            // A smart list holds only favorites: the heart would say
-            // nothing (as on Favorites).
-            .environment(\.hidesFavoriteMark, model.readingList(id)?.isSmart ?? false)
+            // A smart list of favorites: the heart would say nothing (as
+            // on Favorites).
+            .environment(\.hidesFavoriteMark, model.readingList(id)?.rules?.onlyFavorites ?? false)
             // Rebuild on a new order: LazyVGrid can keep stale cell
             // positions when every item moves at once.
             .id(sort)
@@ -548,7 +564,8 @@ struct ListSortControl: View {
     }
 
     @ViewBuilder private func items(_ sort: ReadingListSort, smart: Bool) -> some View {
-        SortMenuItems(fields: ReadingListSortKey.offered(smart: smart), title: { $0.title(smart: smart) },
+        SortMenuItems(fields: ReadingListSortKey.offered(smart: smart, library: model.readingList(id)?.rules?.onlyFavorites == false),
+                      title: { $0.title(smart: smart) },
                       selected: sort.key, order: sort.directionLabel, ascending: sort.ascending,
                       identifier: "list.sort",
                       pick: { key in change { $0.selecting(key) } }, flip: { change { $0.reversed() } })
