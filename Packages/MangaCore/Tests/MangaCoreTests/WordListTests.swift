@@ -33,6 +33,35 @@ final class WordListTests: XCTestCase {
         XCTAssertEqual(entry.updatedAt, Date(timeIntervalSince1970: 20))
     }
 
+    /// Stats > Words Saved (FAV-32): each entry counts on the day it was
+    /// first saved, days without a save are there, and both ends belong.
+    func testSavedWordsPerDay() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        func day(_ month: Int, _ day: Int, hour: Int = 0) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour))!
+        }
+        func word(_ text: String, _ date: Date) -> WordListEntry {
+            .word(entryID: nil, text: text, reading: nil, meanings: [], meaningLanguage: "eng", now: date)
+        }
+        let list = WordList(entries: [
+            word("a", day(11, 29, hour: 23)), word("b", day(11, 30)), word("c", day(12, 2, hour: 23)),
+            .phrase(text: "d", now: day(12, 2, hour: 1)), word("e", day(12, 3)),
+        ])
+        XCTAssertEqual(list.firstSaved, day(11, 29, hour: 23))
+        let saved = list.saved(from: day(11, 30), through: day(12, 2, hour: 23), calendar: calendar)
+        XCTAssertEqual(saved.days.map(\.count), [1, 0, 2])
+        XCTAssertEqual(saved.words, 2)
+        XCTAssertEqual(saved.phrases, 1)
+        XCTAssertEqual(saved.bestDay?.day, day(12, 2))
+        XCTAssertEqual(saved.months(calendar: calendar).map(\.count), [1, 2])
+        // Seen again on another page: still the day it was first saved.
+        var again = list
+        again.save(word("b", day(12, 2)), at: seen(series("1"), page: 1, at: day(12, 2).timeIntervalSince1970))
+        XCTAssertEqual(again.saved(from: day(11, 30), through: day(12, 2), calendar: calendar).days.map(\.count), [1, 0, 2])
+        XCTAssertTrue(WordList().saved(from: day(12, 1), through: day(12, 2), calendar: calendar).isEmpty)
+    }
+
     func testSavingFromTheSamePageTwiceCountsOncePerPage() {
         var list = WordList()
         let one = series("1")

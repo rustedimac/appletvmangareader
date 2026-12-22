@@ -244,9 +244,11 @@ never saved, so guests leave no history or stats behind.
   - More Stats (`StatsPage`, `StatsPageView`): one row each for Reading
     Patterns (only while its gate is open), What You Read, Goals (only
     while `statsGoals` is open), Achievements
-    (only while `statsAchievements` is open, with the steps earned) and
+    (only while `statsAchievements` is open, with the steps earned),
+    Words Saved (iPhone and iPad, only while `statsWords` is open and the
+    Word List has an entry, with their number) and
     Totals (with the chapters read), on the page's leading line; a row opens its
-    page. Reading Patterns and What You Read have their own range tabs,
+    page. Reading Patterns, What You Read and Words Saved have their own range tabs,
     which start on the range picked last and change it for Stats too;
     Totals and Achievements have no range.
   - Goals (`StatsGoalCharts`, `AppState.yearlyGoalPath`,
@@ -258,6 +260,11 @@ never saved, so guests leave no history or stats behind.
     goal; with none, one line says so. A Set Goals / Change Goals row
     pushes Reading Goals (the same page as in Settings). Plain: the charts
     take no focus on Apple TV; the row does.
+  - Words Saved (`WordList.saved`): how many words and phrases the profile
+    saved to its Word List in the range, the day with the most, and a bar
+    per day (per month for Year, and for All past two months). An entry
+    counts once, on the day it was first saved, and only while it is still
+    in the list; nothing new is kept for it.
   - Achievements (`StatsAchievements`, `ReadingActivity.achievements`): a
     card per ladder, worked out from the whole log each time (nothing is
     saved): Time Read (1, 10, 50, 100, 500 h), Chapters Finished (10, 100,

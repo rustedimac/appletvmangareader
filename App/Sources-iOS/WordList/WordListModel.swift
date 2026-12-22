@@ -52,6 +52,8 @@ final class WordListModel {
     /// has none yet and the list is kept in files.
     func save(_ entry: WordListEntry, at appearance: WordAppearance?, crop: (() -> Data?)? = nil) {
         var entry = entry
+        // One saved from Recently Looked Up carries the day of its first lookup.
+        entry.createdAt = Date()
         if let crop, list.entry(entry.id).map({ cropImage($0) == nil }) ?? true, let files = store as? FileWordListStore, let owner,
            let data = crop() {
             entry.crop = files.saveCrop(data, profile: owner.profile)
