@@ -1,0 +1,6 @@
+2 attachments
+
+
+## CategorySelectionUITests/testLibraryTabPickerLinksToContentFilters
+- [Choose_Libraries.png](CategorySelectionUITests/testLibraryTabPickerLinksToContentFilters/Choose_Libraries.png)
+- [Content_Filters.png](CategorySelectionUITests/testLibraryTabPickerLinksToContentFilters/Content_Filters.png)
