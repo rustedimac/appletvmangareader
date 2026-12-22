@@ -1,0 +1,12 @@
+6 attachments
+
+
+## TapZonesUITests/testEditorDiagramFollowsTheChoices
+- [Tap_Zones_page_Kindle_inverted.png](TapZonesUITests/testEditorDiagramFollowsTheChoices/Tap_Zones_page_Kindle_inverted.png)
+- [Tap_Zones_page_right_to_left.png](TapZonesUITests/testEditorDiagramFollowsTheChoices/Tap_Zones_page_right_to_left.png)
+
+## TapZonesUITests/testEditorInSettings
+- [Tap_Zones_in_Settings_dark_landscape.png](TapZonesUITests/testEditorInSettings/Tap_Zones_in_Settings_dark_landscape.png)
+- [Tap_Zones_in_Settings_dark_portrait.png](TapZonesUITests/testEditorInSettings/Tap_Zones_in_Settings_dark_portrait.png)
+- [Tap_Zones_in_Settings_light_landscape.png](TapZonesUITests/testEditorInSettings/Tap_Zones_in_Settings_light_landscape.png)
+- [Tap_Zones_in_Settings_light_portrait.png](TapZonesUITests/testEditorInSettings/Tap_Zones_in_Settings_light_portrait.png)
