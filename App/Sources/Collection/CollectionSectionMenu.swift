@@ -16,7 +16,7 @@ struct CollectionSectionMenu: View {
     let sections: [CollectionSection]
     @Binding var section: CollectionSection
     let position: CollectionPagerPosition
-    /// Off on a window too narrow for the title, Sort and the icon.
+    /// Off beside Favorites' Sort, where the bar has no room for it.
     let showsIcon: Bool
     /// Opens the Stats page; nil with Show Stats off.
     let openStats: (() -> Void)?
@@ -40,7 +40,7 @@ struct CollectionSectionMenu: View {
             }
         } label: {
             HStack(spacing: Space.s) {
-                SlidingNames(position: shown) {
+                SlidingNames(position: shown, staysNarrow: !showsIcon) {
                     ForEach(Array(sections.enumerated()), id: \.element) { index, s in
                         HStack(spacing: Space.s) {
                             if showsIcon { Image(panelName: s.symbolName) }
@@ -72,6 +72,10 @@ struct CollectionSectionMenu: View {
 /// name (between two while a swipe is between them), the others beside it.
 private struct SlidingNames: SwiftUI.Layout {
     var position: CGFloat
+    /// Never wider than the first name (Favorites): Sort is in the bar as
+    /// soon as Favorites is picked, while a longer name still slides out, and
+    /// a bar that overflows once keeps its "…" menu.
+    var staysNarrow: Bool
     /// How far apart the names slide.
     private static let step: CGFloat = 48
 
@@ -79,7 +83,8 @@ private struct SlidingNames: SwiftUI.Layout {
         let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
         guard let last = sizes.indices.last else { return .zero }
         let p = min(max(position, 0), CGFloat(last)), low = Int(p), high = min(low + 1, last)
-        return CGSize(width: sizes[low].width + (sizes[high].width - sizes[low].width) * (p - CGFloat(low)),
+        let width = sizes[low].width + (sizes[high].width - sizes[low].width) * (p - CGFloat(low))
+        return CGSize(width: staysNarrow ? min(width, sizes[0].width) : width,
                       height: sizes.map(\.height).max() ?? 0)
     }
 
