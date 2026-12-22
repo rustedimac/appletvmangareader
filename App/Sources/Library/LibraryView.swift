@@ -327,7 +327,7 @@ struct ServerLibraryView: View {
             case .collections(let kind):
                 ServerCollectionsView(server: server, kind: kind)
             case .chooseCategories:
-                PINGate(reason: "Enter the parental PIN to change what this profile imports.") {
+                PINGate(reason: "Enter the parental PIN to change libraries and filters.") {
                     CategorySelectionView(server: server)
                 }
             }
@@ -508,7 +508,7 @@ struct ServerLibraryView: View {
     /// Opens the picker for which libraries/categories this profile imports.
     private var chooseLink: some View {
         NavigationLink {
-            PINGate(reason: "Enter the parental PIN to change what this profile imports.") {
+            PINGate(reason: "Enter the parental PIN to change libraries and filters.") {
                 CategorySelectionView(server: server)
             }
         } label: {
@@ -617,7 +617,7 @@ struct ServerLibraryView: View {
                         .accessibilityIdentifier("library.collections.\(kind.rawValue)")
                     }
                     NavigationLink {
-                        PINGate(reason: "Enter the parental PIN to change what this profile imports.") {
+                        PINGate(reason: "Enter the parental PIN to change libraries and filters.") {
                             CategorySelectionView(server: server)
                         }
                     } label: {

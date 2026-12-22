@@ -325,6 +325,8 @@ final class ReaderSession {
     @ObservationIgnored private var lastSaved: SavedProgress?
     /// Last position written to local state.
     @ObservationIgnored private var lastLocal: SavedProgress?
+    /// Which chapters this time in the reader has counted as finished.
+    @ObservationIgnored private let visit = ReadingVisit()
     /// Where each chapter was left during this session, by chapter id.
     @ObservationIgnored private var visitedPages: [String: Int] = [:]
     @ObservationIgnored private var started = false
@@ -1433,7 +1435,8 @@ final class ReaderSession {
         visitedPages[progress.chapterID] = progress.page
         guard progress != lastLocal else { return }
         lastLocal = progress
-        model.recordLocalProgress(chapter: chapter, series: series, page: progress.page, completed: progress.completed)
+        model.recordLocalProgress(chapter: chapter, series: series, page: progress.page, completed: progress.completed,
+                                  visit: visit)
     }
 
     private func scheduleSave() {
@@ -1466,7 +1469,7 @@ final class ReaderSession {
         let series = self.series
         let model = self.model
         model.startRecordingProgress(chapter: chapter, series: series,
-                                     page: progress.page, completed: progress.completed,
+                                     page: progress.page, completed: progress.completed, visit: visit,
                                      quietly: !progress.completed)
     }
 
