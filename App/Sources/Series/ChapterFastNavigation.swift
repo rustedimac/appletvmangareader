@@ -14,6 +14,8 @@ import AudioToolbox
 final class ChapterHoldState {
     /// Rows moved in the hold that is going on.
     @ObservationIgnored var rows = 0
+    /// Rows a walk moves focus at once (`ChapterHoldCatchers.walk`).
+    @ObservationIgnored var hop = 3
     /// The row that has focus, or had it last.
     @ObservationIgnored var focused: String?
     /// Up and down jump 10 chapters (`ChapterJumpBadge` shows).
@@ -108,6 +110,7 @@ struct ChapterHoldCatchers: View {
                           onPress: { arrow in
                               state.log("press")
                               state.rows = 0
+                              state.hop = 3
                               // After the engine's own row.
                               if state.isJumping { move(by: ChapterHold.jumpSize, down: arrow == .down, after: 0.12) }
                           },
@@ -188,25 +191,24 @@ struct ChapterHoldCatchers: View {
     /// the rows near the focused one, and a write to a row it hasn't made
     /// yet is dropped (a volume's header puts one more line between two
     /// rows). So a hop that doesn't land is tried again shorter, down to the
-    /// next row. (A programmatic scroll doesn't help: the focus engine
-    /// scrolls back to the focused row.)
+    /// next row, and stays that short until the next press. (A programmatic
+    /// scroll doesn't help: the focus engine scrolls back to the focused row.)
     private func walk(after delay: Double) {
         state.walk = Task {
             if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
-            var hop = 3
             var misses = 0
             while !Task.isCancelled, misses < 6, let to = index(state.target), let from = index(state.focused), from != to {
-                focus.wrappedValue = chapters[to > from ? min(to, from + hop) : max(to, from - hop)].id
+                let hop = min(state.hop, abs(to - from))
+                focus.wrappedValue = chapters[to > from ? from + hop : from - hop].id
                 for _ in 0..<16 where index(state.focused) == from && !Task.isCancelled {
                     try? await Task.sleep(for: .milliseconds(20))
                 }
                 if index(state.focused) == from {
                     misses += 1
-                    hop = max(1, hop - 1)
+                    if hop > 1 { state.hop = hop - 1 }
                     state.log("miss\(from)")
                 } else {
                     misses = 0
-                    hop = 3
                 }
             }
             guard !Task.isCancelled else { return }

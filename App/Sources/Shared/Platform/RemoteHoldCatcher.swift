@@ -68,6 +68,8 @@ struct RemoteHoldCatcher: UIViewRepresentable {
         private var recognizers: [(ArrowPressRecognizer, MoveCommandDirection)] = []
         private weak var window: UIWindow?
         private var pending: DispatchWorkItem?
+        /// Everyone else following the presses: the focus engine's own.
+        private let others = NSHashTable<UIGestureRecognizer>.weakObjects()
 
         init(handlers: RemoteHoldCatcher) {
             self.handlers = handlers
@@ -87,11 +89,7 @@ struct RemoteHoldCatcher: UIViewRepresentable {
                 }
                 hold.allowedPressTypes = [NSNumber(value: Self.pressType(arrow).rawValue)]
                 hold.allowedTouchTypes = []
-                // Recognized, the press is cancelled for the views: the
-                // focus engine stops repeating it.
-                hold.cancelsTouchesInView = true
                 hold.delegate = self
-                hold.delaysTouchesBegan = probeBlock
                 window.addGestureRecognizer(hold)
                 recognizers.append((hold, arrow))
             }
@@ -118,6 +116,13 @@ struct RemoteHoldCatcher: UIViewRepresentable {
             guard recognizer.state == .began,
                   let arrow = recognizers.first(where: { $0.0 === recognizer })?.1 else { return }
             stop()
+            // The engine's recognizers keep repeating a press cancelled for
+            // the views; switched off and on, they drop it.
+            for other in others.allObjects where other.isEnabled && !(other.delegate is Coordinator) {
+                NSLog("HOLDSTOP %@ state %d", String(describing: type(of: other)), other.state.rawValue)
+                other.isEnabled = false
+                other.isEnabled = true
+            }
             step(arrow, pressedAt: recognizer.pressedAt)
         }
 
@@ -144,17 +149,18 @@ struct RemoteHoldCatcher: UIViewRepresentable {
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                                shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-            !probeBlock
+            others.add(other)
+            return true
         }
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                                shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
-            probeBlock && !(other.delegate is Coordinator)
+            others.add(other)
+            return false
         }
     }
 }
 
-let probeBlock = UserDefaults.standard.bool(forKey: "probeBlock")
 /// One arrow of the remote from press to release. It leaves the press to
 /// the focus engine until `takesOver` says so; then it begins, which
 /// cancels the press for everyone else.

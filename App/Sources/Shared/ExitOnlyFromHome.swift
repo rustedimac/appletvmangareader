@@ -105,28 +105,49 @@ struct ExitOnlyFromHome: UIViewRepresentable {
         @objc private func menuPressed(_ recognizer: UITapGestureRecognizer) {
             guard recognizer.state == .ended, let window else { return }
             if focusIsInTabBar, let stack = Self.openStack(from: window.rootViewController, in: window) {
-                // Focus into the page first, so going back lands where Back
-                // from inside it does (the poster it was opened from), not
-                // on the tab bar.
-                if let page = stack.topViewController?.view, let item = Self.firstFocusItem(in: page) {
-                    UIFocusSystem.focusSystem(for: window)?.requestFocusUpdate(to: item)
-                    NSLog("GATE asked for %@", String(describing: item))
-                } else { NSLog("GATE no item") }
-                // Once focus has moved.
-                DispatchQueue.main.async { [weak self] in
-                    NSLog("GATE before pop, in tab bar: %d", (self?.focusIsInTabBar ?? false) ? 1 : 0)
-                    stack.popViewController(animated: !UIAccessibility.isReduceMotionEnabled)
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                        NSLog("GATE 1 s after pop, in tab bar: %d, focused %@", (self?.focusIsInTabBar ?? false) ? 1 : 0,
-                              String(describing: UIFocusSystem.focusSystem(for: window)?.focusedItem))
-                    }
-                }
+                goBack(in: stack, window: window)
                 return
             }
             gate.goHome()
             // After SwiftUI has selected Home: focus the Home tab, so the
             // bar shows Home selected and focused, and the next Menu leaves.
             DispatchQueue.main.async { [weak self] in self?.focusHomeTab() }
+        }
+
+        /// Focus into the page first, so going back lands where Back from
+        /// inside it does (the poster it was opened from), not on the tab bar.
+        private func goBack(in stack: UINavigationController, window: UIWindow) {
+            guard let page = stack.topViewController, let system = UIFocusSystem.focusSystem(for: window) else { return }
+            if let item = Self.firstFocusItem(in: page.view) {
+                system.requestFocusUpdate(to: item)
+                system.updateFocusIfNeeded()
+            }
+            NSLog("GATE asked, in tab bar: %d", focusIsInTabBar ? 1 : 0)
+            pop(page, from: stack, tries: 12)
+        }
+
+        /// Pops `page` once focus has left the tab bar, or after `tries`
+        /// waits (0.4 s) anyway.
+        private func pop(_ page: UIViewController, from stack: UINavigationController, tries: Int) {
+            guard stack.topViewController === page else { return }
+            guard tries == 0 || !focusIsInTabBar else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self] in
+                    self?.pop(page, from: stack, tries: tries - 1)
+                }
+                return
+            }
+            NSLog("GATE pop, tries left %d, in tab bar: %d", tries, focusIsInTabBar ? 1 : 0)
+            stack.popViewController(animated: !UIAccessibility.isReduceMotionEnabled)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+                guard let self, let window = self.window, let system = UIFocusSystem.focusSystem(for: window) else { return }
+                NSLog("GATE 1 s after pop, in tab bar: %d, focused %@", self.focusIsInTabBar ? 1 : 0, String(describing: system.focusedItem))
+                guard self.focusIsInTabBar, let top = stack.topViewController, let item = Self.firstFocusItem(in: top.view) else { return }
+                system.requestFocusUpdate(to: item)
+                system.updateFocusIfNeeded()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    NSLog("GATE asked again, in tab bar: %d, focused %@", self.focusIsInTabBar ? 1 : 0, String(describing: system.focusedItem))
+                }
+            }
         }
 
         private func focusHomeTab() {

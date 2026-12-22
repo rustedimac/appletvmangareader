@@ -208,6 +208,8 @@ final class SeriesFocusUITests: XCTestCase {
             press(.up, goesTo: author)
             press(.up, goesTo: title)
             press(.up, goesTo: tab)
+            // The page is still scrolling up; a Down in that moment is lost.
+            Thread.sleep(forTimeInterval: 0.5)
             press(.down, goesTo: continueButton)
             // It stays there.
             Thread.sleep(forTimeInterval: 0.8)
@@ -266,10 +268,14 @@ final class SeriesFocusUITests: XCTestCase {
     /// 2026-12-08). Three tags show before "+N", so the test opens the
     /// rest first, then Back puts focus on Continue.
     func testLeftFromContinueReachesCoverWithWrappedTags() {
-        open("series:Demo Kavita:3", extra: ["-demoManyTags"])
+        app = XCUIApplication.launched(extra: ["-demoServers", "-demoManyTags"])
+        openFocusedPoster(app)
+        waitForFocus(continueButton, timeout: 10)
         let more = app.buttons["series.tags.more"]
         XCTAssertTrue(more.waitForExistence(timeout: 10), "no +N chip")
-        let top = title.frame.midY
+        let tab = app.tabBars.buttons["Home"]
+        let top = title.frame.midY, bar = tab.frame.midY
+        XCTAssertGreaterThan(title.frame.minY, tab.frame.maxY, "the page didn't open at its top")
         press(.up, goesTo: app.buttons["series.synopsis"])
         remote.press(.up)
         for _ in 0..<6 where !hasFocus(more) {
@@ -283,8 +289,9 @@ final class SeriesFocusUITests: XCTestCase {
         let tags = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'")).allElementsBoundByIndex
         XCTAssertGreaterThan(Set(tags.map { Int($0.frame.minY.rounded()) }).count, 1, "the tags didn't wrap")
         Thread.sleep(forTimeInterval: 1.2)
-        XCTAssertEqual(title.frame.midY, top, accuracy: 12, "Back didn't show the page's top")
         shot("tags wrapped")
+        XCTAssertEqual(title.frame.midY, top, accuracy: 12, "Back didn't show the page's top")
+        XCTAssertEqual(tab.frame.midY, bar, accuracy: 12, "Back didn't show the tab bar")
         press(.left, goesTo: app.buttons["series.cover"])
     }
 
