@@ -1025,8 +1025,7 @@ final class LookupUITests: XCTestCase {
         for id in ["readerDefaults.lookUp", "readerDefaults.lookUpLanguage", "readerDefaults.lookUpHold",
                    "readerDefaults.lookUpVoice", "readerDefaults.lookUpDictionary"] {
             let row = element(id)
-            for _ in 0..<14 where !(row.exists && row.isHittable) { app.swipeUp() }
-            XCTAssertTrue(row.exists, id == "readerDefaults.lookUp" ? "No Look Up switch" : "No \(id) row")
+            XCTAssertTrue(row.scrolledIntoView(in: app, swipes: 14), id == "readerDefaults.lookUp" ? "No Look Up switch" : "No \(id) row")
         }
         let dictionary = element("readerDefaults.lookUpDictionary")
         dictionary.tap()
@@ -1035,14 +1034,14 @@ final class LookupUITests: XCTestCase {
         XCTAssertFalse(element("lookupSettings.delete").exists)
         // Every language of the index, with its size and a Download button.
         let meanings = element("lookupSettings.meanings")
-        for _ in 0..<14 where !(meanings.exists && meanings.isHittable) { app.swipeUp() }
+        XCTAssertTrue(meanings.scrolledIntoView(in: app), "No Meanings in Other Languages row")
         meanings.tap()
         XCTAssertTrue(element("lookupMeanings.ger.button").waitForExistence(slow: 5), "German isn't listed")
         XCTAssertEqual(element("lookupMeanings.ger.status").label, "4.3 MB")
-        shoot("Meanings in Other Languages, \(way)")
+        attachScreenshot("Meanings in Other Languages, \(way)")
         app.navigationBars.buttons.firstMatch.tap()
         let sources = element("lookupSettings.sources")
-        for _ in 0..<14 where !(sources.exists && sources.isHittable) { app.swipeUp() }
+        XCTAssertTrue(sources.scrolledIntoView(in: app), "No Dictionary Sources row")
         sources.tap()
         // Checked as each one comes on screen: the form drops rows that scroll away.
         let credits = [("lookupSources.edrdg", "Electronic Dictionary Research and Development Group"),
@@ -1051,18 +1050,10 @@ final class LookupUITests: XCTestCase {
                        ("lookupSources.file.learner-gloss-kor.sqlite.gz", "National Institute of Korean Language")]
         for (id, text) in credits {
             let credit = element(id)
-            for _ in 0..<14 where !credit.exists { app.swipeUp() }
-            XCTAssertTrue(credit.exists, "No \(id) credit:\n\(app.debugDescription)")
+            XCTAssertTrue(credit.scrolledIntoView(in: app, swipes: 24), "No \(id) credit:\n\(app.debugDescription)")
             XCTAssertTrue(credit.label.contains(text), "\(id) reads: \(credit.label)")
         }
-        shoot("Dictionary Sources files, \(way)")
-    }
-
-    private func shoot(_ name: String) {
-        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
+        attachScreenshot("Dictionary Sources files, \(way)")
     }
 
     /// Settings > Default Reader Settings > Japanese Look Up > Word Chip
