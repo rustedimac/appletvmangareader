@@ -136,8 +136,10 @@ server keeps its own list) leave those series out.
   cached five minutes) and drops them from feeds, library pages, search,
   collections, smart filters, reading lists and series detail (which reads as not found). Lists built from saved
   data go through `AppModel.visibleSeries(_:)` / `ContentVisibility`:
-  Favorites now, and **Top Shelf must too**. Both fail closed: if the
-  hidden ids can't be loaded, nothing from that server shows.
+  Favorites, Pick Up Again and the **Top Shelf**. All fail closed: if the
+  hidden ids can't be loaded, nothing from that server shows; once they
+  have been, saved lists and open pages go by the last answer while the
+  server can't be reached.
 - **Kavita**: one FilterV2 query, `combination` 0 (or): `Genres contains`
   and `Tags contains` with ids from `api/Metadata/genres` / `tags`,
   `AgeRating > limit`, and optionally `AgeRating <= 1` for unrated. Paged
@@ -148,7 +150,9 @@ server keeps its own list) leave those series out.
 - **Suwayomi** has genres (`MangaType.genre`) and `source.isNsfw`, read for
   the whole library in one query. Any age limit hides NSFW-source manga (as
   X18+); "hide unrated" doesn't apply. Tags don't apply.
-- **OPDS** has no filter support: with a filter on, it shows nothing.
+- **OPDS** has no filter support: with a genre, tag or age rule it shows
+  nothing; with a Hidden or a Blurred and Locked section its search results
+  are left out, as they don't say which section they're from.
 - **The genre and tag checklist** (`contentFacets()`) lists only what the
   profile imports: Kavita passes `libraryIds` to `api/Metadata/genres` and
   `tags`, Suwayomi keeps manga in the ticked categories (no category =

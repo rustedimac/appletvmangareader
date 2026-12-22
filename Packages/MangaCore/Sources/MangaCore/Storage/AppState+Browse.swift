@@ -72,9 +72,9 @@ public extension AppState {
     /// `PickUpAgain.days`, the most recently read first, at most
     /// `PickUpAgain.limit`. Left out: finished ones (the saved listing
     /// says so, or it's in Up to Date), ones removed from Continue Reading
-    /// and not read since, and anything from a server or library the
-    /// profile doesn't show. The content filter is the caller's, as for
-    /// Favorites.
+    /// and not read since, anything from a server or library the profile
+    /// doesn't show, and series that aren't Visible (`gates`: each
+    /// server's `MangaServer.seriesGate(for:)`).
     func pickUpAgain(profile: UUID, gates: [UUID: SeriesGate], now: Date = Date(), calendar: Calendar = .current) -> [SeriesSummary] {
         guard let before = calendar.date(byAdding: .day, value: -PickUpAgain.days, to: now) else { return [] }
         let prefs = browse(profile: profile)
@@ -88,8 +88,9 @@ public extension AppState {
                   serverSettings(profile: profile, server: series.ref.serverID).includes(series) else { return nil }
             return (series, p.updatedAt)
         }
-        return waiting.sorted { ($0.readAt, $0.series.title) > ($1.readAt, $1.series.title) }
-            .prefix(PickUpAgain.limit).map(\.series)
+        let recentFirst = waiting.sorted { ($0.readAt, $0.series.title) > ($1.readAt, $1.series.title) }.map(\.series)
+        return Array(ContentVisibility.visible(recentFirst, filter: { contentFilter(profile: profile, server: $0) },
+                                               gates: gates, upTo: .visible).prefix(PickUpAgain.limit))
     }
 
     // MARK: Up to Date
