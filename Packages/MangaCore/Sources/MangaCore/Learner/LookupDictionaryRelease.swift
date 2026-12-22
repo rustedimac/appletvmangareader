@@ -4,11 +4,11 @@ import CryptoKit
 
 // Getting the Look Up dictionary onto the device (docs/LOOKUP.md). The
 // database is not in the app: it is built by a workflow in the app's
-// repository and published as a release asset, with a small manifest next
-// to it. The app downloads the manifest, then the gzipped database, checks
-// it and keeps it in Application Support.
+// repository and published as a release asset, listed in one index of every
+// pack (`LookupPackIndex.swift`). The app downloads the index, then the
+// gzipped database, checks it and keeps it in Application Support.
 
-/// `learner-dict.json` in the release.
+/// One database in the release: its size, checksum and signature.
 public struct LookupDictionaryManifest: Codable, Hashable, Sendable {
     /// Must equal `LookupDictionarySchema.version` for this build to read the file.
     public var schema: String
@@ -63,13 +63,10 @@ public struct LookupDictionaryManifest: Codable, Hashable, Sendable {
 public enum LookupDictionaryRelease {
     /// The fixed release the workflow keeps up to date.
     public static let base = URL(string: "https://github.com/rustedimac/ato-reader-downloads/releases/download/learner-dict-latest/")!
-    public static let manifestName = "learner-dict.json"
     /// The public half of the key `ato-reader-downloads` signs manifests
     /// with (its secret LOOKUP_SIGNING_KEY). A new key needs an app update.
     public static let signingKey = try! Curve25519.Signing.PublicKey(
         rawRepresentation: Data(base64Encoded: "f9kn7mw10HKPjR9VpWcBpwONPIJQ64tVMv2vCyZWY0A=")!)
-
-    public static var manifestURL: URL { base.appendingPathComponent(manifestName) }
 
     public static func fileURL(for manifest: LookupDictionaryManifest) -> URL? {
         manifest.hasSafeFileName ? base.appendingPathComponent(manifest.file) : nil
@@ -250,6 +247,17 @@ public struct LookupDictionaryFiles: Sendable {
         }
     }
 
+    /// The download's file name in the release: how the index names this pack.
+    public var assetName: String {
+        switch kind {
+        case .dictionary: return "learner-dict.sqlite.gz"
+        case .glosses(let code): return "learner-gloss-\(code).sqlite.gz"
+        case .strokes: return "learner-strokes.sqlite.gz"
+        case .korean: return "learner-ko.sqlite.gz"
+        case .koreanGlosses(let code): return "learner-ko-\(code).sqlite.gz"
+        }
+    }
+
     /// The schema a manifest must name for this kind of file.
     public var schema: String {
         switch kind {
@@ -268,25 +276,6 @@ public struct LookupDictionaryFiles: Sendable {
     public var installed: LookupDictionaryManifest? {
         guard FileManager.default.fileExists(atPath: database.path), let data = try? Data(contentsOf: manifestFile) else { return nil }
         return try? JSONDecoder().decode(LookupDictionaryManifest.self, from: data)
-    }
-
-    public static func decodeManifest(_ data: Data, schema: String = LookupDictionarySchema.version) throws -> LookupDictionaryManifest {
-        guard let manifest = try? JSONDecoder().decode(LookupDictionaryManifest.self, from: data),
-              manifest.hasSafeFileName, manifest.sha256.count == 64, manifest.bytes > 0 else {
-            throw LookupDictionaryInstallError.badManifest
-        }
-        guard manifest.schema == schema else { throw LookupDictionaryInstallError.needsNewerApp }
-        return manifest
-    }
-
-    /// `decodeManifest`, for a manifest downloaded from a release: it must
-    /// carry a good signature, since its checksum comes from the same place
-    /// as the file.
-    public static func verifiedManifest(_ data: Data, schema: String = LookupDictionarySchema.version,
-                                        key: Curve25519.Signing.PublicKey = LookupDictionaryRelease.signingKey) throws -> LookupDictionaryManifest {
-        let manifest = try decodeManifest(data, schema: schema)
-        guard manifest.isSigned(by: key) else { throw LookupDictionaryInstallError.badManifest }
-        return manifest
     }
 
     /// Unpacks a downloaded .gz, checks it against the manifest and that it

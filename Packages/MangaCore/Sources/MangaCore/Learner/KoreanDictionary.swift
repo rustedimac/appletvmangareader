@@ -33,14 +33,6 @@ public enum KoreanGlossSchema {
 }
 
 public enum KoreanDictionaryRelease {
-    /// "learner-ko.json": the Korean dictionary's manifest.
-    public static let manifestName = "learner-ko.json"
-    /// "learner-ko-eng.json": one language's meanings.
-    public static func manifestName(_ code: String) -> String { "learner-ko-\(code).json" }
-    public static var manifestURL: URL { LookupDictionaryRelease.base.appendingPathComponent(manifestName) }
-    public static func manifestURL(_ code: String) -> URL {
-        LookupDictionaryRelease.base.appendingPathComponent(manifestName(code))
-    }
     /// KRDict's meaning languages, by the codes the files use.
     public static let languages = ["eng", "jpn", "zho", "fre", "spa", "rus", "mon", "vie", "tha", "ind", "ara"]
 }
