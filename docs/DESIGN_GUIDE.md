@@ -275,77 +275,44 @@ changes.
 
 ### iPhone Duo (foldable)
 
-**Planned, not built.** Interactive prototype:
-[iPhone Duo prototype](https://claude.ai/artifact/CR37PTYKCFv8neAHJkZGCa).
-Plan and decisions: [iPhone Duo interface plan](https://claude.ai/artifact/CjeT9sqikAmqfR6dynkKdD).
-Decisions marked *(John)* are his. The others are recommendations until he
-decides. Sizes come from the Xcode 27.2 iPhone Duo simulator profile, and
-behaviour from Apple's "Designing for iPhone Duo" HIG page. The side-bar
-width and fold band are estimates until a simulator audit measures them.
+Sizes come from the Xcode 27.2 iPhone Duo simulator profile, behaviour from
+Apple's "Designing for iPhone Duo" HIG page.
 
 | State | Size (pt) | Size classes | System bars | Fold |
 | --- | --- | --- | --- | --- |
 | Closed, upright | 466 × 678 | compact w, regular h | side edge | none |
 | Closed, sideways | 678 × 466 | compact, compact | side edge | none |
 | Open, tall | 669 × 951 | regular, regular | top and bottom | across, y 475.5 |
-| Open, wide / Book | 951 × 669 | regular, regular | side edge | down the middle, x 475.5 |
-| Laptop (tall, bent) | 669 × 951 | regular, regular | top and bottom | across, active |
+| Open, wide (flat or bent) | 951 × 669 | regular, regular | side edge | down the middle, x 475.5 |
 
-- **Layouts by width, never by device.** The Duo reports the phone idiom
-  on both screens, so any `userInterfaceIdiom == .pad` check gives the open
-  screen an iPhone layout at 951 pt. Choose layouts by size class and width.
-  The one exception is the floating tab menu, which stays iPad only.
-- **The fold** comes from the iOS 27.1 `.division` reserved region, read
-  into a `FoldLine` environment value (nil on every other device), and
-  `UIHingeInteraction` gives closed, partly open, fully open and the angle.
-  No control sits in the fold band (x or y 455.5 to 495.5): buttons, chips,
-  toggles, slider ends, text fields, row titles, popover edges. Large content
-  tiles (covers, page thumbnails) may reach into the band as long as the fold
-  line itself falls in a gutter between them, so a tap on the tile still has
-  most of its area clear. Scrolling content may cross it. The app draws no
-  line, shadow or gap at the fold.
+- **Ask for the fold, never the device.** The Duo reports the phone idiom on
+  both screens, and a big iPhone held sideways is regular width too, so
+  neither tells the open screen apart. `FoldLine.current` (read once at the
+  app's root from iOS 27.1's `.division` reserved region) does: nil on every
+  other screen, otherwise whether the fold runs down the middle and whether
+  the phone is bent. Half of Split View is a phone-size window with no fold:
+  the system reports one along its edge, which doesn't count. The one exception is the floating tab menu, which stays
+  iPad only.
+- **The open screen uses the iPad's sizes:** poster widths in both ways of
+  holding it, and held tall the iPad shell (reading column, shelves). The
+  closed screen is an iPhone. The reader's Orientation setting isn't offered
+  while it's open, as that screen ignores the lock.
+- **Two pages meet at the fold** held wide, like a printed book
+  (`SpreadFold`): each page fits its own half, no gap while the phone is
+  flat, 24 pt between them while it's bent, and nothing drawn there. A page
+  alone keeps to its half: the first page is a front page (the right half
+  read left to right, the left half read right to left), any other opens its
+  spread. A wide picture spans both halves. Single Page stays centred.
+- **The vertical reader's column** held wide is half the screen, about as
+  wide as the closed phone, until Column Width is changed.
 - **System bars move to the side** on the closed screen and on the open
-  screen held wide, but stay top and bottom held tall. Don't override this.
-  Use the system tab bar on the Duo. Custom bars (reader bars, our bar title)
-  are not moved, so we place them ourselves. Toolbar items need titles,
-  because a vertical bar drops title-only items and custom views.
-- **Grids held wide:** 4 even columns of 176.75 pt with 16 pt gaps. A 78 pt
-  strip on the left mirrors the 78 pt side bar and holds the A to Z index,
-  so the middle gutter (467.5 to 483.5) is centred on the fold at x 475.5
-  and no cover is cut by it. The covers either side reach 12 pt into the
-  band, which the tile rule above allows.
-- **Two panes held wide:** the Series page (info left, chapters right),
-  Settings, Bookmarks and Lists split at the fold. Each pane runs from
-  x 98 to 455.5 and from 495.5 to 853, and both start on one top line.
-- **Corners:** the inner screen's corners are 55 pt, so a card floating
-  12 pt in gets 43 pt. The outer screen has 8 pt corners on the hinge side
-  and 59 pt on the other, so custom shapes near a corner use
-  `ConcentricRectangle`.
-- **Folding keeps your place.** Closing, opening, bending or rotating never
-  changes the page, never reloads pages, and resets zoom to fit. A spread
-  folded closed shows its first page in reading order. Every reader state
-  (bars, options, Look Up, annotating, end card) must survive a fold and an
-  unfold.
-- **Reader held wide or in Book:** two pages meet at the fold, one per half
-  (each half is 475.5 × 669, a 0.711 ratio against a tankōbon page's 0.703).
-  All reader controls sit on one half *(John)*: Close, Bookmark, Look Up
-  and More at the top, the page bar at the bottom, on the right half by
-  default. A Left-handed setting (Settings > Reader > Touch) mirrors them
-  onto the left half *(John)*, held wide and in Book only. Look Up opens
-  over the page you are not touching. The main four buttons never collapse
-  into an overflow menu.
-- **Laptop pose is a handheld mode** *(John)*. The page sits above the fold
-  and a pad sits below. Big Back and Next buttons fill the two bottom
-  corners for the thumbs; in right-to-left manga, Next is the left thumb.
-  Play runs Auto turn, and reader options open only from More. Zoom is Page
-  or Half Page: top half, then bottom half, the touch version of Apple TV's
-  Half Page, for this pose only. Webtoons: pinch to set the zoom once, then
-  Next and Back move one screen at that zoom with a small overlap. There is
-  also auto-scroll with a speed control, and Next episode at the end. The
-  vertical reader needs pinch zoom first.
-- **Check at half width:** Split View gives each app 475.5 × 669, a fixed
-  50/50 split, held wide only.
-- **Testing:** screenshot both displays with
+  screen held wide. Don't override this. Toolbar items need an icon and a
+  title, because a vertical bar drops title-only items and custom views.
+- **Folding keeps your place.** Closing, opening, bending or turning the
+  phone never changes the page, and resets zoom to fit. A spread folded
+  closed shows its first page in reading order.
+- **Testing:** `-uiTestingFold flat|bent` gives any simulator's window a
+  fold in the middle. On a Duo simulator, screenshot both displays with
   `simctl io <udid> screenshot --display=primary` (outer) and
   `--display=primary-1` (inner). Folding works only through Device Hub, so
   check bent postures by hand. Duo simulator jobs go through the mac_slot
@@ -898,7 +865,7 @@ Annotations, Picture) shows where it starts and ends (John, 2026-12-15):
   next row (`helpTextSpacing()`), still `TextStyle.detail`.
 
 Only groups that open in place outside a `Form` get the rail: a form's
-cards already hold each group, and Apple TV rows keep their focus platters.
+cards already hold each group, and Apple TV draws section cards (below).
 
 Never use another inset (16, 24) for text between rows, and don't use a
 leading symbol on a caption (a `Label`, or an `Image` first): a symbol's
@@ -908,6 +875,26 @@ fixed-width rows beside full-width ones. Checked by
 `ReaderMenuUITests.testSettingsTabLeadingLines` (Apple TV),
 `ReaderOptionsLayoutUITests.testGroupRowsOnTheTextLine` (iPhone and iPad) and
 `LibraryBrowsingUITests.testHomeRowsSpanTheRowLines`.
+
+### Section cards on Apple TV (`SettingsCard`)
+
+The manga reader's options draw each section as one card (John, 2026-12-21:
+the options were "very hard to decipher", and "all depending on the font
+size is not a good idea"). What belongs together shows by the card, not by
+text size:
+
+- **Card**: `SettingsCard { rows } header: { title row }`. The everyday rows
+  are a card with no header; Page Display, Zoom and Picture are a card each,
+  and a closed group is just its header band.
+- **Header band**: a slightly stronger fill, the group's Panel icon, a
+  semibold title at the rows' own size, and the chevron.
+- **Rows**: titles and hairlines start on the header title's text line,
+  values end on one trailing line. A row has no platter of its own; the
+  focused one gets a white platter 8 pt wider than the card on each side.
+- **Help text** is never between the rows. The focused row's help shows in
+  a strip of fixed height at the bottom of the drawer, so nothing moves.
+- **Ground**: solid (`SettingsCardColor`), not glass. Over a page, glass is
+  light in one place and dark in another, and the rows can't be told apart.
 
 ### Value rows outside a form (`PanelValueRow`, `PanelChoiceList`)
 
@@ -928,9 +915,12 @@ pages built from a `ScrollView` (Customize Home).
   iPhone and iPad "On"/"Off" is drawn like the pop-up rows' values beside
   it (`menuValueStyle`): white in the reader's options, the tint elsewhere,
   never grey, which reads as a disabled setting (John, 2026-12-14).
-- A number you nudge (brightness, contrast, column width, auto-scroll speed,
-  text size) keeps its stepper: title above, then − value +. John likes those.
-- Help text goes under the row with `PanelFootnote`, like a form footer.
+- A number you nudge (contrast, column width, auto-scroll speed) keeps its
+  − value + stepper on iPhone and iPad. In the Apple TV manga reader these and
+  brightness are value rows that open a list; the page shows the highlighted
+  brightness or contrast live. The book drawer keeps its text-size stepper.
+- Help text goes under the row with `PanelFootnote`, like a form footer; in a
+  drawer with section cards it goes in the strip at the bottom.
 - **Never draw a setting's values as side-by-side chips** (radio rings,
   `OptionButton`). Labels of different lengths wrap to different heights, a
   row of chips reads as separate actions, and the list scrolls more.
@@ -1295,12 +1285,14 @@ Menu simply goes back.
 ### Reader menu drawer
 
 - Slides in from the trailing edge, 900 pt wide, full height,
-  `.glassChromePanel(fallback: .thickMaterial)` (Liquid Glass on tvOS 26).
+  on a solid ground (`SettingsCardColor.ground`); the book reader's drawer
+  is Liquid Glass (`.glassChromePanel()`).
 - Ignores the safe area for its background only; its content is inset
   `Layout.safeTop` from the top and `Layout.safeSide` from the trailing edge.
-- Settings are value rows (`PanelValueRow`); a row's choices slide in on the
+- Settings are value rows (`PanelValueRow`) in section cards
+  (`SettingsCard`); a row's choices slide in on the
   choices panel over the drawer (`.choicePanel`) and Menu closes the panel
-  before it closes the drawer. No option chips. Steppers keep − value +.
+  before it closes the drawer. No option chips, no steppers.
 - Its section switcher is a `SectionTabBar`, not option chips (see Section tabs).
 
 ### Section tabs (`SectionTabBar`)
