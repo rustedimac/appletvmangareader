@@ -27,13 +27,11 @@ struct SectionTabBar<Tab: Hashable & Identifiable>: View {
     let focusKey: (Tab) -> String
     let trackIdentifier: String
 
-    /// Whether one of the tabs has focus.
-    private var isFocusInBar: Bool {
-        guard let key = focus.wrappedValue else { return false }
-        return tabs.contains { focusKey($0) == key }
+    var body: some View {
+        FocusReader(focus) { bar(focused: $0) }
     }
 
-    var body: some View {
+    private func bar(focused: String?) -> some View {
         HStack(spacing: SectionTabMetrics.tabSpacing) {
             ForEach(tabs) { tab in
                 Button { selection = tab } label: { Text(title(tab)) }
@@ -47,7 +45,7 @@ struct SectionTabBar<Tab: Hashable & Identifiable>: View {
                     // flashed Chapters before Settings). Once inside, every
                     // tab is reachable with Left and Right. The style draws
                     // the same either way.
-                    .disabled(!isFocusInBar && selection != tab)
+                    .disabled(selection != tab && !tabs.contains { focusKey($0) == focused })
                     #endif
                     .focused(focus, equals: focusKey(tab))
                     .accessibilityLabel(title(tab))
@@ -64,7 +62,7 @@ struct SectionTabBar<Tab: Hashable & Identifiable>: View {
         // so a stray click doesn't switch sections. (`defaultFocus` isn't
         // consulted when focus arrives from the tab bar above.) A fallback:
         // the other tabs can't take focus from outside the bar (above).
-        .onChange(of: focus.wrappedValue) { old, new in
+        .onChange(of: focused) { old, new in
             let keys = Set(tabs.map(focusKey))
             let open = focusKey(selection)
             guard let new, keys.contains(new), new != open, !(old.map(keys.contains) ?? false) else { return }

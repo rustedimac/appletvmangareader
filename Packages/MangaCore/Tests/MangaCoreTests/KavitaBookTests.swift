@@ -72,13 +72,7 @@ final class KavitaBookTests: XCTestCase {
 
     func testFormatsMapFromSeriesAndChapterFiles() async throws {
         mock.on("GET", "api/Series/7", body: #"{"id":7,"name":"Alice","libraryId":2,"format":3,"pages":14,"pagesRead":0}"#)
-        mock.on("GET", "api/Series/volumes", body: #"""
-        [{"id":3,"minNumber":-100000,"name":"-100000","chapters":[
-          {"id":42,"range":"-100000","minNumber":-100000,"pages":14,"pagesRead":5,"files":[{"id":1,"filePath":"/books/alice.epub","pages":14,"format":3}]},
-          {"id":43,"range":"-100000","minNumber":-100000,"pages":30,"pagesRead":0,"files":[{"id":2,"pages":30,"format":4}]},
-          {"id":44,"range":"-100000","minNumber":-100000,"pages":2,"pagesRead":0}
-        ]}]
-        """#)
+        mock.on("GET", "api/Series/volumes", body: loadFixture("kavita-volumes-file-formats"))
         mock.on("GET", "api/Series/metadata", body: #"{"summary":"","genres":[],"writers":[]}"#)
         let detail = try await client.seriesDetail("7")
         XCTAssertEqual(detail.summary.format, .epub)
