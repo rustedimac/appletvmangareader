@@ -161,6 +161,12 @@ final class ReadingCalendarTests: XCTestCase {
         let month = log().summary(.month, today: date(6), calendar: calendar)
         XCTAssertEqual(ReadingCalendar.weeks(month.days, calendar: calendar).map { $0.map { $0?.key.suffix(2) ?? "--" } },
                        [["--", "--", "01", "02", "03", "04", "05"], ["06", "--", "--", "--", "--", "--", "--"]])
+        // The calendar shows the days to come too.
+        XCTAssertEqual(month.wholePeriod(calendar: calendar).count, 31)
+        XCTAssertEqual(month.wholePeriod(calendar: calendar).last?.key.suffix(2), "31")
+        XCTAssertEqual(week.wholePeriod(calendar: calendar), week.days, "a finished week has none")
+        let all = log().summary(.all, today: date(6), calendar: calendar)
+        XCTAssertEqual(all.wholePeriod(calendar: calendar), all.days)
     }
 
     func testMondayFirstCalendarsStartOnMonday() {

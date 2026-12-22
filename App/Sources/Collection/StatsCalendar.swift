@@ -3,8 +3,9 @@ import MangaCore
 
 /// The calendar on Collection > Stats: the week or month on screen, seven
 /// days across. A day with reading is shaded by how long, in four steps
-/// (`ReadingCalendar.fullShade`), and opens that day (`StatsDayView`). A day without reading is a plain number: not a
-/// button, and it takes no focus on Apple TV.
+/// (`ReadingCalendar.fullShade`), and opens that day (`StatsDayView`). A
+/// day without reading is a plain number, fainter when it is still to
+/// come: not a button, and it takes no focus on Apple TV.
 struct StatsCalendar: View {
     let days: [LoggedDay]
     let open: (LoggedDay) -> Void
@@ -65,7 +66,11 @@ struct StatsCalendar: View {
             .lineLimit(1) // full-text: fixed label
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .aspectRatio(1, contentMode: .fit)
-        if level == 0 {
+        if day.day > Date() {
+            number
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        } else if level == 0 {
             number
                 .foregroundStyle(.secondary)
                 .accessibilityLabel(day.day.formatted(date: .long, time: .omitted))

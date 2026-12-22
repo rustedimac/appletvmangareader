@@ -421,7 +421,9 @@ never saved, so guests leave no history or stats behind.
     from the time the longest quarter of the days start at
     (`ReadingCalendar.fullShade`), so one very long day doesn't fade the
     others, and is a button; a day without reading is a plain number and
-    takes no focus on Apple TV. Each week is its own focus area there, so
+    takes no focus on Apple TV. The calendar and the bars always cover the
+    whole week, month or year (`ReadingRangeSummary.wholePeriod`): days to
+    come are fainter numbers and empty bars. Each week is its own focus area there, so
     Down reaches a next week that has no day straight below.
   - A day opens `StatsDayView`: the day's time, pages and chapters
     finished, then each series read that day with its cover, time, pages

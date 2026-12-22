@@ -109,7 +109,8 @@ struct StatsSeriesRow: View {
     let series: SeriesSummary
     let detail: String
     let trailing: String
-    /// How much of the series is read (0...1), as a bar under the detail.
+    /// How much of the series is read (0...1), as a bar under the text,
+    /// as wide on every row.
     var progress: Double?
     let identifier: String
     /// Hide Titles is on (`StatsSection.hidesTitles`): no cover and no
@@ -127,27 +128,31 @@ struct StatsSeriesRow: View {
                     .frame(width: HistoryMetrics.coverWidth, height: HistoryMetrics.coverWidth * 1.5)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text(title)
-                        .foregroundStyle(hidesTitle ? Color.secondary : Color.primary)
-                        .fullTextOnFocus(HistoryMetrics.textLines)
-                    Text(detail)
-                        .font(AppFont.ui(.callout))
-                        .foregroundStyle(.secondary)
-                        .fullTextOnFocus(HistoryMetrics.textLines)
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    HStack(spacing: Space.m) {
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            Text(title)
+                                .foregroundStyle(hidesTitle ? Color.secondary : Color.primary)
+                                .fullTextOnFocus(HistoryMetrics.textLines)
+                            Text(detail)
+                                .font(AppFont.ui(.callout))
+                                .foregroundStyle(.secondary)
+                                .fullTextOnFocus(HistoryMetrics.textLines)
+                        }
+                        .layoutPriority(1)
+                        Spacer(minLength: Space.s)
+                        Text(trailing)
+                            .font(AppFont.ui(.callout))
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                            .lineLimit(1) // full-text: fixed label
+                            .fixedSize()
+                    }
                     if let progress {
                         TitleProgressBar(fraction: progress)
                             .accessibilityHidden(true) // the detail says it
                     }
                 }
-                .layoutPriority(1)
-                Spacer(minLength: Space.s)
-                Text(trailing)
-                    .font(AppFont.ui(.callout))
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-                    .lineLimit(1) // full-text: fixed label
-                    .fixedSize()
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, platformValue(tv: 0, touch: Space.xs))

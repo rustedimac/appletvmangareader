@@ -177,7 +177,7 @@ struct StatsSection: View {
     @ViewBuilder
     private func activity(_ summary: ReadingRangeSummary) -> some View {
         if (range == .week || range == .month), StatsPart.calendar.isOpen {
-            let calendar = StatsCalendar(days: summary.days) { path.append(StatsDayRoute(day: $0.day)) }
+            let calendar = StatsCalendar(days: summary.wholePeriod()) { path.append(StatsDayRoute(day: $0.day)) }
             if isWide {
                 // The calendar leads, so on Apple TV Down from above lands
                 // on its days; the bars are as tall as it is.
@@ -662,9 +662,10 @@ struct StatsSection: View {
     /// `fills`: as tall as what stands beside it.
     private func chart(_ summary: ReadingRangeSummary, fills: Bool = false) -> some View {
         let monthly = summary.chartsByMonth
+        let days = summary.wholePeriod()
         let points: [ChartPoint] = monthly
-            ? ReadingCalendar.months(summary.days).map { ChartPoint(day: $0.month, minutes: $0.reading.seconds / 60) }
-            : summary.days.map { ChartPoint(day: $0.day, minutes: $0.reading.seconds / 60) }
+            ? ReadingCalendar.months(days).map { ChartPoint(day: $0.month, minutes: $0.reading.seconds / 60) }
+            : days.map { ChartPoint(day: $0.day, minutes: $0.reading.seconds / 60) }
         let label: Date.FormatStyle = monthly ? .dateTime.month(.abbreviated)
             : (summary.range == .week ? .dateTime.weekday(.abbreviated) : .dateTime.month(.abbreviated).day())
         return VStack(alignment: .leading, spacing: Space.xs) {

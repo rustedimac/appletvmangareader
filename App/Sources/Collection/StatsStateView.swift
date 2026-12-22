@@ -85,11 +85,15 @@ struct StatsStateView: View {
         .accessibilityIdentifier("stats.state.\(state.rawValue)")
     }
 
-    /// "3 chapters read · 42% read", with the server when there are several.
+    /// "42% read · 3 chapters", with the server when there are several. No
+    /// chapters before the first is finished.
     private func detail(_ entry: HistoryEntry) -> String {
-        var parts = [entry.chaptersRead == 1 ? "1 chapter read" : "\(entry.chaptersRead.formatted()) chapters read"]
+        var parts: [String] = []
         if state != .finished, let fraction = entry.readFraction {
             parts.append("\(PosterBadges.percentText(fraction)) read")
+        }
+        if entry.chaptersRead > 0 || parts.isEmpty {
+            parts.append(entry.chaptersRead == 1 ? "1 chapter" : "\(entry.chaptersRead.formatted()) chapters")
         }
         if model.servers.count > 1, let server = model.state.server(entry.series.ref.serverID) {
             parts.append(server.name)

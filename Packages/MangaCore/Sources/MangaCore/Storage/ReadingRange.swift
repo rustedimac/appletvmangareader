@@ -82,6 +82,15 @@ public struct ReadingRangeSummary: Hashable, Sendable {
     /// months; anything shorter is a bar per day.
     public var chartsByMonth: Bool { range == .year || (range == .all && days.count > 62) }
 
+    /// `days` and, for a period still running, its days to come (nothing
+    /// read), so the calendar and the bars always show the whole week,
+    /// month or year.
+    public func wholePeriod(calendar: Calendar = .current) -> [LoggedDay] {
+        guard let last = days.last?.day, let next = calendar.date(byAdding: .day, value: 1, to: last),
+              let end = range.period(containing: last, calendar: calendar)?.end, next < end else { return days }
+        return days + ReadingActivity(deviceID: "").days(from: next, through: end.addingTimeInterval(-1), calendar: calendar)
+    }
+
     /// Reading time per day that had any.
     public var secondsPerActiveDay: Double { activeDays > 0 ? total.seconds / Double(activeDays) : 0 }
 }
