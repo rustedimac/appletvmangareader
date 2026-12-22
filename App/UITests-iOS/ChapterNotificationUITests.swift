@@ -15,10 +15,8 @@ final class ChapterNotificationUITests: XCTestCase {
                                    "-uiTestingTab", "favorites"]
             app.launch()
             let allow = springboard.alerts.buttons["Allow"].firstMatch
-            if style == .light {
-                XCTAssertTrue(allow.waitForExistence(slow: 20), "iOS never asked:\n\(springboard.debugDescription)")
-                allow.tap()
-            }
+            // iOS asks once per install: not again in Dark or on a retry.
+            if style == .light, allow.waitForExistence(slow: 20) { allow.tap() }
             // Time for the covers.
             sleep(3)
             XCUIDevice.shared.press(.home)
