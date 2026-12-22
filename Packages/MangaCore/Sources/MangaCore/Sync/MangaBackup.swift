@@ -197,12 +197,24 @@ public enum MangaBackup {
             let merged: SyncRecord
             if b.kind == .progress {
                 merged = SyncMerge.merge(l, b)
+            } else if let here = secondsRead(l), let there = secondsRead(b) {
+                merged = here >= there ? l : b // one device's day only grows
             } else {
                 merged = l.modifiedAt > b.modifiedAt ? l : b
             }
             if !SyncMapper.samePayload(b.kind, merged.payload, l.payload) { records.append(merged) }
         }
         return records
+    }
+
+    /// The reading time in a day's total or its sittings, nil for other kinds.
+    private static func secondsRead(_ record: SyncRecord) -> Double? {
+        guard let payload = record.payload else { return nil }
+        switch record.kind {
+        case .readingDay: return SyncMapper.decode(ReadingDay.self, payload).map(\.seconds)
+        case .readingSessions: return SyncMapper.decode([SyncMapper.SyncedSession].self, payload).map { Double($0.map(\.seconds).reduce(0, +)) }
+        default: return nil
+        }
     }
 
     /// The record's id: its key without the "<kind>/" prefix.

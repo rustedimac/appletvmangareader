@@ -156,6 +156,22 @@ final class SyncSafetyTests: XCTestCase {
         }
     }
 
+    /// A backup from earlier the same day, as the one before the first sync is.
+    func testRestoringKeepsTheLongerReadingDay() {
+        var state = SyncFixtures.populated()
+        let p = state.activeProfile!.id.uuidString
+        func day(_ seconds: Int) -> [SyncRecord] {
+            let sitting = SyncMapper.SyncedSession(series: "", session: ReadingSession(series: 0, start: 600, end: 700, seconds: Double(seconds), pages: 1, chapters: 0, metres: 0))
+            return [SyncRecord(key: "readingDay/\(p)/2026-12-20|D", kind: .readingDay, payload: Data(#"{"seconds":\#(seconds),"pages":1,"chapters":0}"#.utf8),
+                               modifiedAt: .now, deviceID: "backup"),
+                    SyncRecord(key: "readingSessions/\(p)/2026-12-20|D", kind: .readingSessions, payload: SyncMapper.encode([sitting]),
+                               modifiedAt: .now, deviceID: "backup")]
+        }
+        SyncMapper.apply(SyncPatch(records: day(4200)), to: &state)
+        XCTAssertEqual(MangaBackup.restorePatch(state: state, backup: day(600)).records, [])
+        XCTAssertEqual(MangaBackup.restorePatch(state: state, backup: day(6000)).records.count, 2)
+    }
+
     /// The device lost its data and started over with a new "Me".
     func testPutBackAfterLosingEverythingMakesNoSecondProfile() async throws {
         let a = try await device(favorites: 40)
