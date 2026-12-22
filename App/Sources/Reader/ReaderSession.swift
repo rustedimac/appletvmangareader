@@ -280,7 +280,6 @@ final class ReaderSession {
         // Word List (docs/WORD_LIST.md): a page's identity is its image
         // address; saved words remember the chapter and page it is.
         lookup.wordSource = { [weak self] page in self?.wordListSource(page) }
-        WordListModel.shared.bind(model)
         return lookup
     }()
 

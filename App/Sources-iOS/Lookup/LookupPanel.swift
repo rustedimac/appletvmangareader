@@ -17,6 +17,7 @@ struct LookupPanel: View {
     /// says how to download one (John, 2026-12-02).
     @State private var showsVoiceSetup = false
     @State private var savedWords = WordListModel.shared
+    @Environment(AppModel.self) private var model
     @AppStorage(LookupChipColors.key) private var chipColors = LookupChipColors.standard
     @Environment(\.featureAccess) private var featureAccess
     /// Share Panel's crop screen, while it's open.
@@ -86,6 +87,9 @@ struct LookupPanel: View {
             availability = await LookupTranslation.availability(to: lookup.target)
         }
         .task { systemTargets = await LookupTranslation.supportedTargets() }
+        // Words are saved to the list of whoever is reading, wherever the
+        // panel was opened (page, book, PDF, camera, Word List).
+        .onAppear { savedWords.bind(model) }
         // Recently Looked Up (docs/WORD_LIST.md): a word that stays on the
         // card for a second counts once. A word reopened from the Word List
         // (`savedAppearance`) and a page with no place to reopen don't.
