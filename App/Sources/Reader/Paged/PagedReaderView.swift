@@ -258,9 +258,11 @@ struct PagedReaderView: View {
         }
         .onChange(of: session.currentSpread) { _, _ in
             // Keep Zoom (Apple TV): the new page opens at the same zoom.
-            let wasZoomed = viewport.isZoomed
+            // A 4-koma pair's zoom is reading, not a zoom of yours: the next
+            // page doesn't keep it.
+            let wasZoomed = viewport.isZoomed && komaIndex == nil
             viewport = .arriving(forward: arrivedForward, direction: settings.direction, from: viewport,
-                                 keepZoom: settings.keepZoom && Platform.isTV)
+                                 keepZoom: settings.keepZoom && Platform.isTV && wasZoomed)
             #if os(tvOS)
             arriveOnHalf(wasZoomed: wasZoomed)
             #endif
@@ -592,9 +594,26 @@ struct PagedReaderView: View {
                 crop.cropped(half == nil ? size : PageSize(width: size.width / 2, height: size.height))
             }
         }
-        let canvas = SpreadGeometry.canvas(for: sizes, in: Double(size.width), Double(size.height),
-                                           fit: settings.fit, scale: Double(displayScale))
+        let canvas = if let fold = spreadFold(spread, sizes: sizes) {
+            SpreadGeometry.canvas(for: sizes, in: Double(size.width), Double(size.height),
+                                  fit: settings.fit, scale: Double(displayScale), fold: fold)
+        } else {
+            SpreadGeometry.canvas(for: sizes, in: Double(size.width), Double(size.height),
+                                  fit: settings.fit, scale: Double(displayScale))
+        }
         return SpreadLayoutInfo(pages: order, crops: crops, half: half, canvas: canvas)
+    }
+
+    /// Two pages meet at a folding iPhone's fold, one per half, and a page
+    /// alone keeps to its half as in a printed book. Nil without a fold down
+    /// the middle, with one page at a time, or for a wide picture, which
+    /// spans both halves.
+    private func spreadFold(_ spread: Spread, sizes: [PageSize?]) -> SpreadFold? {
+        guard let line = FoldLine.current, line.isVertical, spread.half == nil,
+              session.layoutSettings.layout == .double,
+              sizes.count == 2 || sizes.first??.isWide != true else { return nil }
+        return SpreadFold(gap: line.pageGap,
+                          loneSide: SpreadFold.loneSide(page: spread.pages.first ?? 0, direction: settings.direction))
     }
 
     private var screen: Extent { Extent(width: Double(container.width), height: Double(container.height)) }
@@ -660,6 +679,10 @@ struct PagedReaderView: View {
 
     private func drag(_ translation: CGSize) {
         guard canDrag else { return }
+        #if os(tvOS)
+        // A 4-koma page moves only pair by pair (`handleMove`).
+        if onKomaPage { return }
+        #endif
         let start = dragStart ?? viewport
         dragStart = start
         guard max(abs(translation.width), abs(translation.height)) > Self.dragThreshold else { return }
@@ -696,6 +719,17 @@ struct PagedReaderView: View {
         // own repeats of that arrow's move command are not extra turns.
         if holdFlipping, press == .left || press == .right { return }
         let isSwipe = touchActivity.moveIsSwipe()
+        // 4-koma: every arrow or swipe steps through the pairs, then on to
+        // the next or previous page (John, 2026-12-21: Left/Right turning
+        // the page while Down/Up stepped was impossible to follow). Down and
+        // the reading-forward arrow go on; Up and the other go back.
+        if session.edge == nil, onKomaPage {
+            let forward = press == .down || press == .left && settings.direction == .rightToLeft
+                || press == .right && settings.direction != .rightToLeft
+            let side: ScreenDirection = forward == (settings.direction == .rightToLeft) ? .left : .right
+            if !stepKoma(side) { turn(side) }
+            return
+        }
         // A swipe along an axis the page can be dragged on only drags it
         // (the finger moves the page, `drag`): its move command would pan
         // a screen the opposite way. Arrow presses (clicks on the edge of
@@ -710,14 +744,6 @@ struct PagedReaderView: View {
             return
         }
         #if os(tvOS)
-        // 4-koma: Down and Up step through the pairs, then on to the next or
-        // previous page, like Half Page; Left and Right turn the page.
-        if onKomaPage, !isSwipe {
-            if press == .left || press == .right { return turn(press == .left ? .left : .right) }
-            let side: ScreenDirection = (press == .down) == (settings.direction == .rightToLeft) ? .left : .right
-            if !stepKoma(side) { turn(side) }
-            return
-        }
         // Half Page zoom: a press of Down or Up steps through the halves.
         if halfPageZoomActive, viewport.isZoomed, !isSwipe, press == .up || press == .down {
             stepHalf(down: press == .down)
@@ -1403,7 +1429,7 @@ struct PagedReaderView: View {
     }
 
     /// Apple TV, experimental: a whole strip at a time, its pairs side by
-    /// side (`KomaSideBySide`), Down and Up stepping strips.
+    /// side (`KomaSideBySide`), the arrows stepping strips.
     private var sideBySide: Bool { Platform.isTV && settings.komaView == .sideBySide }
 
     /// The strip Side by Side shows: its page, pairs in reading order, and
@@ -1435,7 +1461,7 @@ struct PagedReaderView: View {
         let regions = currentKomaRegions
         guard regions.indices.contains(index) else { return }
         let r = komaPadded(regions[index])
-        let next = HalfPageZoom.viewport(for: r, canvas: currentCanvas, screen: screen, range: KomaZoom.zoomRange)
+        let next = HalfPageZoom.viewport(for: r, canvas: currentCanvas, screen: screen, range: komaZoom(r, regions))
         let o = next.offset(canvas: currentCanvas, screen: screen)
         let shift = CGSize(width: screen.width / 2 - (r.midX * next.zoom - o.x),
                            height: screen.height / 2 - (r.midY * next.zoom - o.y))
@@ -1450,6 +1476,18 @@ struct PagedReaderView: View {
             viewport = next
             komaShift = shift
         }
+    }
+
+    /// Every pair of a page at one zoom, the one the largest pair fits at,
+    /// so stepping never zooms in and out (John, 2026-12-21: "zooms ... in
+    /// 1.1x and 2.2x at times"). A whole-page view keeps its own fit.
+    private func komaZoom(_ r: ZoomRegion, _ regions: [ZoomRegion]) -> ClosedRange<Double> {
+        func fit(_ r: ZoomRegion) -> Double {
+            HalfPageZoom.viewport(for: r, canvas: currentCanvas, screen: screen, range: KomaZoom.zoomRange).zoom
+        }
+        let own = fit(r)
+        guard own > 1.4, let z = regions.map({ fit(komaPadded($0)) }).filter({ $0 > 1.4 }).min() else { return own...own }
+        return z...z
     }
 
     /// A view with room around it for the safe area plus a margin, so its
@@ -2226,6 +2264,12 @@ private struct HalfMap: View {
                 let shape = Path(roundedRect: cell, cornerRadius: line * 1.5)
                 if filled {
                     context.fill(shape, with: .foreground)
+                } else if cue.isKoma {
+                    // Too flat for an outline: its lines would fill the
+                    // cell, and every panel looked like the one on screen.
+                    var dim = context
+                    dim.opacity = 0.3
+                    dim.fill(shape, with: .foreground)
                 } else {
                     context.stroke(Path(roundedRect: cell.insetBy(dx: line / 2, dy: line / 2),
                                         cornerRadius: line), with: .foreground, lineWidth: line)

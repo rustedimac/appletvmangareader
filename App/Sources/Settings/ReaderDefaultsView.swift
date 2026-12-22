@@ -294,6 +294,9 @@ struct ReaderDefaultsView: View {
             Section {
                 Toggle(ReaderMenuItem.lookUp.title, isOn: settings.lookUp)
                     .accessibilityIdentifier("readerDefaults.lookUp")
+                SettingsPicker(ReaderMenuItem.lookUpPageLanguage.title, selection: settings.lookUpPageLanguage,
+                               options: LookUpPageLanguage.allCases, systemImage: "text.viewfinder") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.lookUpPageLanguage")
                 SettingsPicker("Translate Into", selection: settings.lookUpLanguage,
                                options: [LookupLanguage.device] + LookupLanguage.targets(), systemImage: "globe") {
                     $0.isEmpty ? "Device Language (\(LookupLanguage.name(LookupLanguage.resolve($0))))" : LookupLanguage.name($0)
@@ -333,7 +336,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Japanese Look Up")
             } footer: {
-                SettingsFooter("Hold a finger on Japanese text to see its words, readings and meanings. Needs a dictionary, downloaded once." + (LookupModelPick.isEligibleDevice ? " Apple Intelligence puts the likeliest meaning first, on this device." : ""))
+                SettingsFooter("Hold a finger on Japanese or Korean text to see its words, readings and meanings. Page Language: Automatic tells Japanese from Korean. Each needs a dictionary, downloaded once." + (LookupModelPick.isEligibleDevice ? " Apple Intelligence puts the likeliest meaning first, on this device." : ""))
             }
 
             // Annotations (docs/ANNOTATIONS.md): the Pencil setting is for

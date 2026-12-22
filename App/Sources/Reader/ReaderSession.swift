@@ -281,6 +281,7 @@ final class ReaderSession {
     @ObservationIgnored private(set) lazy var lookup: LookupSession = {
         let lookup = LookupSession(isGuest: model.isGuest)
         lookup.languageSetting = settings.lookUpLanguage
+        lookup.pageLanguage = settings.lookUpPageLanguage
         lookup.onChooseLanguage = { [weak self] language in self?.chooseLookUpLanguage(language) }
         // Word List (docs/WORD_LIST.md): a page's identity is its image
         // address; saved words remember the chapter and page it is.
@@ -1281,7 +1282,8 @@ final class ReaderSession {
     var layoutSettings: ReaderSettings {
         var s = settings
         s.layout = ReaderTouch.effectiveLayout(s.layout, portrait: isPortrait)
-        s.webtoonWidth = ReaderTouch.effectiveWebtoonWidth(s.webtoonWidth, portrait: isPortrait)
+        s.webtoonWidth = ReaderTouch.effectiveWebtoonWidth(s.webtoonWidth, portrait: isPortrait,
+                                                           foldsWide: FoldLine.current?.isVertical == true)
         return s
     }
 

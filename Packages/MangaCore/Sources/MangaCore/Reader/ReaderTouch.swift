@@ -387,8 +387,11 @@ public enum ReaderTouch {
 
     /// The vertical reader's column fills a portrait window (a phone held
     /// upright has no room to spare); landscape uses the Column Width
-    /// setting. The saved width is never changed.
-    public static func effectiveWebtoonWidth(_ width: Double, portrait: Bool) -> Double {
-        portrait ? 1.0 : width
+    /// setting. On a folding iPhone held open wide the default width is half
+    /// the screen, about as wide as the same phone closed; any other pick
+    /// is used as it is. The saved width is never changed.
+    public static func effectiveWebtoonWidth(_ width: Double, portrait: Bool, foldsWide: Bool = false) -> Double {
+        if portrait { return 1.0 }
+        return foldsWide && width == ReaderSettings().webtoonWidth ? 0.5 : width
     }
 }

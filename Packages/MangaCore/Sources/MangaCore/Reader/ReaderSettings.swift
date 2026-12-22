@@ -498,6 +498,10 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// "zh-Hans"); empty follows the device's language (`LookupLanguage`).
     /// Ignored on Apple TV.
     public var lookUpLanguage: String
+    /// Look Up: the language a held page is read in. Automatic reads it as
+    /// Japanese and, when that finds none, as Korean (John, 2026-12-22).
+    /// Ignored on Apple TV.
+    public var lookUpPageLanguage: LookUpPageLanguage
     /// iPad: whether the Apple Pencil draws on a page at any time or only
     /// while Annotate is on. Ignored on iPhone and Apple TV.
     public var pencilDraws: ApplePencilDraws
@@ -537,6 +541,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 brightnessSlide: Bool = false,
                 lookUp: Bool = true,
                 lookUpLanguage: String = "",
+                lookUpPageLanguage: LookUpPageLanguage = .automatic,
                 pencilDraws: ApplePencilDraws = .always,
                 showsProgressStrip: Bool = true,
                 fourKoma: FourKoma = .tagged,
@@ -566,6 +571,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.brightnessSlide = brightnessSlide
         self.lookUp = lookUp
         self.lookUpLanguage = lookUpLanguage
+        self.lookUpPageLanguage = lookUpPageLanguage
         self.pencilDraws = pencilDraws
         self.showsProgressStrip = showsProgressStrip
         self.fourKoma = fourKoma
@@ -581,6 +587,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         case brightnessSlide
         case lookUp = "holdLookUp"
         case lookUpLanguage
+        case lookUpPageLanguage
         case pencilDraws
         case halfPageZoom
         case pageTimerBorder
@@ -623,6 +630,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         brightnessSlide = value(.brightnessSlide, d.brightnessSlide)
         lookUp = value(.lookUp, d.lookUp)
         lookUpLanguage = value(.lookUpLanguage, d.lookUpLanguage)
+        lookUpPageLanguage = value(.lookUpPageLanguage, d.lookUpPageLanguage)
         pencilDraws = value(.pencilDraws, d.pencilDraws)
         showsProgressStrip = value(.showsProgressStrip, d.showsProgressStrip)
         fourKoma = value(.fourKoma, d.fourKoma)
