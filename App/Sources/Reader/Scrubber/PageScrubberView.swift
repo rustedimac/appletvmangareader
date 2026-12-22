@@ -141,7 +141,8 @@ struct PageScrubberView: View {
         let width = PageScrubber.thumbnailWidth(height: Double(Self.thumbnailHeight), size: session.size(ofPage: page))
         return VStack(spacing: Space.xs) {
             Button {
-                session.jump(toPage: page)
+                // Mid-hop, the page the label names, not the one still focused.
+                session.jump(toPage: hopTarget ?? page)
             } label: {
                 ScrubberThumbnail(session: session, page: page, pipeline: pipeline,
                                   targetSize: CGSize(width: width * displayScale,
