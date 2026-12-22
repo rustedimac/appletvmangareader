@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: PageSwipeUITests/testDragPansAcrossHalvesAndStays PageSwipeUITests/testTapSlidesBetweenHalves PageSwipeUITests/testSplitPageLooks
+Commit: 284724ac387a94b692f75cb4d5bf543bf5cfbc22
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50968537273
+Tests passed: yes
