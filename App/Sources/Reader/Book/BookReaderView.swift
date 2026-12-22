@@ -30,6 +30,7 @@ struct BookReaderView: View {
     var onPictureBook: (() -> Void)? = nil
 
     @Environment(AppModel.self) private var model
+    @Environment(\.openedBy) private var openedBy
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.appIsDark) private var appIsDark
@@ -243,6 +244,10 @@ struct BookReaderView: View {
                 WordByWordView(player: player)
                     .transition(.opacity)
             }
+            if let session, let notice = session.notice {
+                ReaderNoticeBanner(notice: notice, belowTopBar: barsVisible(session) && session.wordByWord == nil)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
             if let session, session.note != nil {
                 // A tap anywhere else closes the note.
                 Color.clear
@@ -286,6 +291,7 @@ struct BookReaderView: View {
         .readerSystemOverlays(visible: chromeVisible && session?.isPictureZoomed != true)
         .animation(.easeOut(duration: 0.2), value: session?.note)
         .animation(.easeOut(duration: 0.2), value: session?.openHighlightID)
+        .animation(.easeInOut(duration: 0.2), value: session?.notice)
         // A highlight added, recoloured, removed or put back: the marks follow.
         .onChange(of: session?.chapterHighlights) { _, _ in session?.paintHighlights() }
         // Picking text hides the bars, so its menu never sits under them.
@@ -370,6 +376,7 @@ struct BookReaderView: View {
                 onPictureBook()
                 return
             }
+            guard model.isReading(openedBy) else { return }
             let s = BookReaderSession(model: model, server: books, series: series, chapters: chapters, start: start,
                                       appIsDark: appIsDark)
             session = s

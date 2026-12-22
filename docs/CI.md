@@ -37,7 +37,7 @@ Merges to main build the apps and run MangaCore, but no UI tests (John, 2026-12-
 
 After every CI and daily full run, *CI retry* (`tools/ci_retry.js`) looks at the jobs that failed:
 
-- **Retry once:** when a run's first attempt failed and every failed job was a Mac or GitHub hiccup, it re-runs the failed jobs (and the jobs after them, such as *Report main status*) once. `tools/ci_infra.js` decides, from each job's log and annotations: a failing test counts as a hiccup only if every error it printed is the app not getting a process ID, the app not stopping, or the app not launching; the hang guard (exit 124), a test runner that crashed before any test, a lost or shut-down runner, or a reset results upload count too. Any other failing test, a build error or a lint error is real, and then nothing in the run is retried. On the failed jobs of 2026-12-06 to 12-09 it would have retried 5 of 43.
+- **Retry once:** when a run's first attempt failed and every failed job was a Mac or GitHub hiccup, it re-runs the failed jobs (and the jobs after them, such as *Report main status*) once. `tools/ci_infra.js` decides, from each job's log and annotations: a failing test counts as a hiccup only if every error it printed is the app not getting a process ID, the app not stopping, or the app not launching; the hang guard (exit 124), a test runner that crashed or lost its connection before any test, a lost or shut-down runner, or a results or screenshots upload that GitHub reset or let time out count too. Any other failing test, a build error or a lint error is real, and then nothing in the run is retried. On the failed jobs of 2026-12-06 to 12-09 it would have retried 5 of 43.
 - **Never twice, never stale:** only a first attempt is retried, and not when a newer run of the same branch has started.
 - **Flaky tests issue:** one open issue, "Flaky tests", lists the tests that passed only on their retry inside a job (the "Flaky (passed only on its retry)" warnings) with how often and when last, and each job it retried with how the retry ended. Fix those tests; nothing is skipped or muted. Close the issue to start the list over.
 - `workflow_run` runs this file and its tools as they are on main, so a PR can't change what gets retried. Change `tools/ci_infra.js` together with its `--self-test` cases (UI lint runs them).
@@ -224,6 +224,13 @@ them ran three simulators at once. On the Mac:
   every simulator the run booted, right after the last test, pass or fail;
   never leave one booted while waiting or reporting. Never delete the
   GameScanner simulators.
+- **Don't open the Simulator app** (`open -a Simulator`); use `simctl io
+  <udid> screenshot` and UI tests. It adds a window for every simulator that
+  boots, CI's too, and keeps it after shutdown: one left open filled John's
+  screen with about 70 on 2026-12-22, then hung. `mac_slot.py` quits one opened with
+  `-CurrentDeviceUDID` when a job ends with no test running and every
+  simulator off. Don't quit it yourself during a test: that shuts down every
+  booted simulator.
 - **Clean up at the end of every run**: delete the `.xcresult` bundles once
   the screenshots or failures are copied out, and delete the throwaway
   simulators the run created. Delete simulators only with

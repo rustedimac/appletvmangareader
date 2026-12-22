@@ -68,8 +68,9 @@ editor shows the checklist once a connection test succeeds, and right away
 when editing; the Library tab's "Choose Libraries/Categories" button opens
 the same list (`CategorySelectionView`), whose first row links to the
 server's content filters (`CategoryLevelsView`). `CategorySelection` holds the
-rules: everything ticked is stored as nil so libraries added to the server
-later show up too, and at least one must be ticked.
+rules: ticking everything is stored as nil so libraries added to the server
+later show up too, a list opened without a change keeps what was saved, and
+at least one must be ticked.
 
 `AppModel.client(for:)` builds clients limited to the selection
 (`MangaServerFactory.make(categoryScope:)`), so Home, Library, Search and
@@ -262,7 +263,9 @@ Images are decoded at that size, never upscaled, and capped at 16,384 px.
 - Memory: `NSCache`, 256 MB of decoded bitmaps, cleared on memory warnings.
   Target sizes are rounded up to 64 px so small layout changes reuse a decode.
 - Disk: encoded bytes in `Caches/ImagePipeline`, 512 MB, oldest-first trim,
-  SHA-256 file names. Only bytes ImageIO can read are stored.
+  SHA-256 file names. Only bytes ImageIO can read are stored. A URL ending
+  in `#tile-<chapter id>` (Suwayomi's chapter grid, whose tiles are whole first pages)
+  keeps a JPEG of about 384 px instead, under its own key.
 - Chapter cache: pages of the open chapter (and the two opened before it, and
   the next one once 70% is read) live in `Caches/ChapterPages`, one folder per
   chapter, with small decoded thumbnails in memory (`ChapterPageCache`, filled
@@ -349,7 +352,8 @@ the failed pages on screen.
   reloaded on every scroll; Select retries those on screen. Size
   prefetches that fail wait 15 s before trying again.
 - A chapter's page list is fetched with `RetryPolicy.pageLists` before the
-  chapter error card (with Retry) shows.
+  chapter error card (with Try Again) shows. Try Again loads it with the
+  start page it was asked for (`ReaderSession.requestedPage`).
 
 ## Reader demo for UI tests
 
@@ -363,7 +367,9 @@ draws `demo://` pages, so it runs the real image path.
 `-readerPageFaults "1.2=fail3,2.0=hang1"` makes chosen pages (chapter
 1-based, page 0-based) return HTTP 503 or hang for their first N requests
 (`DemoPageFaults`), and the demo uses a short retry policy (2 attempts,
-`-readerAttemptTimeout`, default 1.5 s).
+`-readerAttemptTimeout`, default 1.5 s). `2.list=fail2` fails chapter 2's
+page list, and with `-readerBook` `book.2=fail1` the text of the book's third
+section for Read Aloud and Word by Word.
 
 ## Live servers in the simulator
 
@@ -926,6 +932,13 @@ owner's data.
   `state` only: nothing is saved, synced to iCloud (`CloudSyncController`
   and `applySync` stand down), written to the shared server directory or
   published to the Top Shelf. Book positions go to an in-memory store.
+- Anything that changes who's reading (a guest session starting or ending,
+  `switchProfile`, `removeProfile`, `applySync`) calls
+  `AppModel.finishReading` first: a note being typed on a highlight is kept,
+  Read Aloud stops, and the open readers save and close, for the profile
+  still active. A reader session saves only while the profile that opened it
+  is the active one, and a cover that SwiftUI builds again as its tabs go
+  opens no reader (`opened(from:)`, on every cover that can show one).
 - Servers are read with the host profile's login (`loginProfileID`; with
   Apple TV users that falls back to the shared login). `syncsProgress` is
   false for every server, so progress, read marks and bookmarks stay
@@ -936,8 +949,8 @@ owner's data.
 - Settings hides servers, logins, iCloud and backups, and profile
   switching; reader, Home and library settings work but last only for
   the session. "End Guest Session" restores the saved state (with in-app
-  profiles, back to "Who's reading?"). Quitting the app or opening a Top
-  Shelf link ends it too.
+  profiles, or when the profile asks for its PIN, back to "Who's
+  reading?"). Quitting the app or opening a Top Shelf link ends it too.
 - UI tests: `GuestUITests`.
 
 ## Bookmarks

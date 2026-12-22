@@ -31,9 +31,9 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     /// The narrow chapter progress line shown while the controls (Apple
     /// TV: the page number and info) are hidden (`ChapterProgressStrip`).
     case progressStrip
-    /// Touch screens only (`items(for:touch:)`).
+    /// Touch screens only (`items(for:touch:)`): layout and Invert, set
+    /// on their own page (`tapZonesSummary` is the row's value).
     case tapZones
-    case tapZoneInvert
     /// Paged reader: slide up or down for the screen's brightness.
     case brightnessSlide
     case orientationLock
@@ -73,7 +73,6 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .directionCue: return "Direction Arrow"
         case .progressStrip: return "Chapter Progress Bar"
         case .tapZones: return "Tap Zones"
-        case .tapZoneInvert: return "Invert Tap Zones"
         case .brightnessSlide: return "Slide for Brightness"
         case .orientationLock: return "Orientation"
         case .doubleTapZoom: return "Double Tap to Zoom"
@@ -114,8 +113,7 @@ public extension ReaderMenuItem {
         case .autoScroll: return false
         case .directionCue: return settings.showsDirectionCue != defaults.showsDirectionCue
         case .progressStrip: return settings.showsProgressStrip != defaults.showsProgressStrip
-        case .tapZones: return settings.tapZones != defaults.tapZones
-        case .tapZoneInvert: return settings.tapZoneInvert != defaults.tapZoneInvert
+        case .tapZones: return settings.tapZones != defaults.tapZones || settings.tapZoneInvert != defaults.tapZoneInvert
         case .brightnessSlide: return settings.brightnessSlide != defaults.brightnessSlide
         case .orientationLock: return settings.orientationLock != defaults.orientationLock
         case .doubleTapZoom: return settings.doubleTapZoom != defaults.doubleTapZoom
@@ -271,8 +269,6 @@ public enum ReaderMenuOptions {
         var display: [ReaderMenuItem] = []
         var touch: [ReaderMenuItem] = [.tapZones]
         var vertical: [ReaderMenuItem] = []
-        // Nothing to mirror when every tap only toggles the controls.
-        if settings.tapZones != .disabled { touch.append(.tapZoneInvert) }
         // A slide up or down on a side edge sets the screen's brightness;
         // the vertical reader scrolls with that slide.
         if settings.mode == .paged { touch.append(.brightnessSlide) }
@@ -327,7 +323,7 @@ public enum ReaderMenuOptions {
     static let everydayItems: Set<ReaderMenuItem> = [.mode, .layout, .direction, .firstPageAlone, .fit,
                                                      .webtoonWidth, .autoScroll]
     /// Rows of the Taps and Zoom group (Zoom on Apple TV).
-    static let touchGroupItems: Set<ReaderMenuItem> = [.zoom, .keepZoom, .naturalScrolling, .tapZones, .tapZoneInvert,
+    static let touchGroupItems: Set<ReaderMenuItem> = [.zoom, .keepZoom, .naturalScrolling, .tapZones,
                                                        .brightnessSlide, .lookUp, .doubleTapZoom]
 
     /// The same rows as `items(for:touch:)`, split into the everyday rows

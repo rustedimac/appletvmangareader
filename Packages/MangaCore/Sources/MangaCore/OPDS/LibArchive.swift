@@ -78,7 +78,7 @@ public enum LibArchive {
             guard n > 0 else { throw error(a, "data") }
             out.append(contentsOf: buffer[0..<n])
             guard out.count <= ZipArchive.maxEntryBytes else {
-                throw MangaError.decoding("A page in this archive is too big to open.")
+                throw ZipArchive.ZipError.unsupported("a file over 256 MB")
             }
         }
         return out
@@ -130,7 +130,7 @@ public enum LibArchive {
     /// The first page (natural order when the whole archive is here, else
     /// archive order) and ComicInfo.xml, from the whole file or just its
     /// start. Either can be nil, e.g. when `data` ends before them.
-    static func coverAndComicInfo(_ data: Data, isWhole: Bool) -> (cover: Data?, comicInfo: Data?) {
+    static func coverAndComicInfo(_ data: Data, isWhole: Bool) -> (cover: Data?, comicInfo: Data?, error: Error?) {
         coverAndComicInfo(isWhole: isWhole) { visit in try forEachFile(in: data, visit) }
     }
 
@@ -141,16 +141,21 @@ public enum LibArchive {
     /// start. Without `comicInfo` it stops at the first page; with it, it
     /// goes on until ComicInfo.xml too (which can mean unpacking every page
     /// before it). Blocks: call it inside `ShareReader.blocking`.
-    static func coverAndComicInfo(_ file: ShareReader, comicInfo wantsInfo: Bool) -> (cover: Data?, comicInfo: Data?) {
-        coverAndComicInfo(isWhole: false, wantsInfo: wantsInfo) { visit in try forEachFile(in: file, visit) }
+    static func coverAndComicInfo(_ file: ShareReader, comicInfo wantsInfo: Bool)
+        -> (cover: Data?, comicInfo: Data?, error: Error?) {
+        var found = coverAndComicInfo(isWhole: false, wantsInfo: wantsInfo) { visit in try forEachFile(in: file, visit) }
+        // To libarchive a read that stopped is the end of a cut-off file.
+        if file.failed { found.error = file.readError ?? ZipArchive.ZipError.tooLong }
+        return found
     }
 
     private static func coverAndComicInfo(isWhole: Bool, wantsInfo: Bool = true,
                                           _ each: ((Entry, () throws -> Data) throws -> Bool) throws -> Void)
-        -> (cover: Data?, comicInfo: Data?) {
+        -> (cover: Data?, comicInfo: Data?, error: Error?) {
         // Only the page that sorts first is kept, never every page at once.
         var cover: (name: String, data: Data)?
         var info: Data?
+        var failure: Error?
         do {
             try each { entry, read in
                 if FolderPath.name(entry.path).caseInsensitiveCompare("ComicInfo.xml") == .orderedSame {
@@ -170,8 +175,9 @@ public enum LibArchive {
             }
         } catch {
             // A cut-off file ends in an error; keep what was read before it.
+            failure = error
         }
-        return (cover?.data, info)
+        return (cover?.data, info, failure)
     }
 }
 
@@ -195,8 +201,10 @@ private final class ArchiveFileReader {
         archive_read_set_read_callback(a) { _, data, out in
             let reader = Unmanaged<ArchiveFileReader>.fromOpaque(data!).takeUnretainedValue()
             // Hand libarchive one read's worth at a time, so a skip that
-            // follows can jump over the rest instead of fetching it.
-            let n = reader.file.copy(into: reader.buffer, position: reader.position, count: reader.chunk)
+            // follows can jump over the rest instead of fetching it. It
+            // ends where a block does, so no second block is fetched.
+            let n = reader.file.copy(into: reader.buffer, position: reader.position,
+                                     count: reader.chunk - reader.position % ShareReader.blockSize)
             reader.position += n
             out?.pointee = UnsafeRawPointer(reader.buffer)
             return n

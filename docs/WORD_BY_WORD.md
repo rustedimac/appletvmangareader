@@ -27,6 +27,10 @@ set speed. It works in EPUB and text books on iPhone and iPad.
 - **Pictures:** reading pauses on a picture and shows it; Play goes on.
 - **End:** at the chapter's end it closes and the reader shows the end
   card. Close leaves the reader on the page of the last sentence shown.
+- **A part that doesn't load:** it pauses on the last word and says so; Play
+  tries again. When the first part doesn't load it closes, and the page
+  stays where it was. Neither marks the book read. Started where only
+  pictures are left, it closes and says there's no more text.
 
 ## Timing (`WordByWord`, MangaCore)
 

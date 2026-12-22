@@ -460,6 +460,21 @@ final class SavedDataUpgradeTests: XCTestCase {
         }
     }
 
+    /// One server this build can't read makes the whole state load piece by
+    /// piece. Everything else must come back. The newest snapshot sets every
+    /// field, so a new field is checked here without editing this test.
+    func testDamagedStateKeepsEveryOtherField() throws {
+        let data = try SavedJSON.load(SavedFormats.newestAppState)
+        let (whole, _) = try decodeState(data)
+        var json = try XCTUnwrap(SavedJSON.parse(data) as? [String: Any])
+        var servers = try XCTUnwrap(json["servers"] as? [Any])
+        servers.append(["id": UUID().uuidString, "kind": "fromANewerBuild", "name": "New", "baseURL": "http://new.local"])
+        json["servers"] = servers
+        let (state, outcome) = try decodeState(SavedJSON.data(json))
+        XCTAssertEqual(outcome, .salvaged)
+        XCTAssertEqual(state, whole)
+    }
+
     /// The newest snapshot names everything stored today, field by field.
     func testNewestAppStateKeepsEverything() throws {
         let (s, outcome) = try decodeState(SavedJSON.load(SavedFormats.newestAppState))

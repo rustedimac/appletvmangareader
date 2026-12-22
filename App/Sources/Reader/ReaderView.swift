@@ -63,6 +63,7 @@ struct ReaderView: View {
     #endif
     @Environment(\.readerShowedPage) private var showedPage
     @Environment(\.readerUpNext) private var upNext
+    @Environment(\.openedBy) private var openedBy
 
     /// The EPUB turned out to be pictures only (`BookManifest.isImageOnly`):
     /// read it in the image readers.
@@ -366,6 +367,7 @@ struct ReaderView: View {
                 series.serverReadingStyle = await base.readingStyle(for: series)
             }
             let clientAt = CACurrentMediaTime()
+            guard model.isReading(openedBy) else { return }
             let s = ReaderSession(model: model, server: client, series: series, chapters: chapters,
                                   start: start, startPage: startPage, tutorial: tutorial,
                                   pipeline: pipeline,

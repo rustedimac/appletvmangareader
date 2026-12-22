@@ -324,7 +324,9 @@ Suwayomi goes through the image readers; format labels don't apply.
     when no element above it has an id, then `/tag[n]` steps,
     `BookScrollMark.kavitaPath`) with the section,
     through the usual `api/Reader/progress` call (`BookScrollSaving`),
-    once and only if the place moved; nothing waits for it.
+    once and only if the place moved, with the login of whoever closed it;
+    only the series' next save or reload waits for it. A finished chapter's
+    isn't sent, so the chapter stays read.
 
 ## Book engine
 
