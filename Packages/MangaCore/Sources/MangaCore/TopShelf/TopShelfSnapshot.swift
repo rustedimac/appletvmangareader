@@ -3,17 +3,6 @@ import Foundation
 import CryptoKit
 #endif
 
-/// The App Group the app and its Top Shelf extension share.
-public enum AppGroup {
-    public static let identifier = "group.com.rustedimac.MangaReader"
-
-    /// The shared container, or nil when the app isn't signed with the App
-    /// Group (CI simulator builds). Top Shelf content is skipped then.
-    public static var containerURL: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier)
-    }
-}
-
 /// What the Top Shelf shows, written by the app and read by the extension.
 /// Kept tiny: the extension runs with a small memory limit, so it only
 /// decodes this file and points at cover files the app already wrote.
