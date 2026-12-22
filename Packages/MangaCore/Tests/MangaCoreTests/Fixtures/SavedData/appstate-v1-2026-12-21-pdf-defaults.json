@@ -366,7 +366,8 @@
         "webtoonWidth": 0.6,
         "zoomScale": 2,
         "fourKoma": "automatic",
-        "komaView": "strip"
+        "komaView": "strip",
+        "lookUpPageLanguage": "automatic"
       },
       "downloads": {
         "autoDownloadNew": true,
@@ -570,7 +571,8 @@
           "webtoonWidth": 0.8,
           "zoomScale": 3,
           "fourKoma": "on",
-          "komaView": "sideBySide"
+          "komaView": "sideBySide",
+          "lookUpPageLanguage": "korean"
         },
         "5A1D2C3B-CCCC-4E5F-8A9B-00000000000C|k-55": {
           "background": "white",
@@ -921,6 +923,7 @@
         "zoomScale": 2,
         "fourKoma": "automatic",
         "komaView": "strip",
+        "lookUpPageLanguage": "automatic",
         "dimsInDarkMode": true
       }
     },
@@ -993,7 +996,8 @@
         "webtoonScrollStep": 0.75,
         "webtoonWidth": 0.6,
         "zoomScale": 2,
-        "fourKoma": "off"
+        "fourKoma": "off",
+        "lookUpPageLanguage": "automatic"
       },
       "favorites": [],
       "progress": {
