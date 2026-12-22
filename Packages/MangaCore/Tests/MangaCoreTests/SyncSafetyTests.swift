@@ -250,7 +250,11 @@ final class SyncSafetyTests: XCTestCase {
         let key = "progress/\(p.uuidString)/\(ref.storageKey)"
         cloud.put(SyncRecord(key: key, kind: .progress, payload: SyncMapper.encode(old), modifiedAt: a.now - 500, deviceID: "B"))
         cloud.put(SyncRecord(key: "server/\(shelf.id.uuidString)", kind: .server, payload: nil, modifiedAt: a.now, deviceID: "B"))
-        try await a.sync()
+        a.persistence.journal?.pending["favorite/\(p.uuidString)/\(ref.storageKey)"] =
+            SyncRecord(key: "favorite/\(p.uuidString)/\(ref.storageKey)", kind: .favorite, payload: nil, modifiedAt: a.now, deviceID: "A")
+        a.relaunch()
+        let report = try await a.sync()
+        XCTAssertEqual(report.pending, 0, "what an older build queued doesn't wait forever")
         XCTAssertEqual(a.state.progress(ref, profile: p)?.chapterID, "k9")
         XCTAssertNotNil(a.state.server(shelf.id))
         a.advance()

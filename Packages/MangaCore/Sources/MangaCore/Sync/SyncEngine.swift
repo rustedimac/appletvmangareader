@@ -356,8 +356,10 @@ public actor SyncEngine {
                                                now: now() + correction, joining: joining)
             }
         }
-        // Copies an older build uploaded never replace what stays here.
+        // Copies an older build uploaded never replace what stays here, and
+        // what it queued is never sent.
         let keptHere = state.serversKeptOnThisDevice.map(\.uuidString)
+        journal.pending = journal.pending.filter { key, _ in !keptHere.contains(where: key.contains) }
         // `local` leaves out records this build can't read: those are never sent.
         ledger.resend?.formIntersection(local.keys)
         let dirty = Set(local.compactMap { key, record in
