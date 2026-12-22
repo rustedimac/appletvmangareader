@@ -246,6 +246,8 @@ final class AppModel {
     /// Starts or ends a guest session. Only `AppModel+Guest.swift` calls it.
     func setGuestSession(_ session: GuestSession?) {
         guestSession = session
+        // The profile that started it needs its PIN to get back in.
+        if let session { locks.lock(session.hostProfileID) }
         // A guest's preloaded chapters go to a temporary folder that is
         // emptied now and when the session ends (docs/PRELOADING.md).
         ImagePipeline.shared.chapterCache?.setEphemeral(session != nil)

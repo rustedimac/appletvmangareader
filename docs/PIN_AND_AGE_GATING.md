@@ -62,7 +62,8 @@ Other behavior:
   Keychain beside the PIN, so force-quitting the app doesn't reset them;
   the right PIN, or setting a new one, clears them.
 - **Locking**: everything locks again when the app goes to the background or
-  the profile changes.
+  the profile changes, and the profile that starts a guest session locks as
+  the session starts.
 - **Storage**: only a salted PBKDF2 hash (of the digits or of the button
   sequence), in this Apple TV's Keychain, together with which kind it is and,
   for a button PIN, how many presses it has. Never synced to iCloud or
@@ -75,7 +76,9 @@ Other behavior:
 - **Removing the parental PIN** turns "Ask for PIN to Open" off everywhere.
 - **Guest**: a guest reads with the filter of the profile that started the
   session and can't open Content & PIN, servers, profiles or sync. The Guest
-  tile is hidden when the last-used profile asks for the PIN to open.
+  tile is hidden when the last-used profile asks for the PIN to open. When
+  the session ends, a profile that asks for the PIN to open shows "Who's
+  reading?" and needs its PIN again.
 - **Deep links and Top Shelf** (`DeepLinkGate`): a Top Shelf item from a
   profile with "Ask for PIN to Open" asks for the PIN; such a profile
   publishes nothing to Top Shelf. An item made for another profile than the
