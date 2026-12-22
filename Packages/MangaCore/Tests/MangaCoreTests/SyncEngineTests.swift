@@ -257,6 +257,40 @@ final class SyncEngineTests: XCTestCase {
         XCTAssertEqual(b.state.favorites(profile: b.profile).count, 1)
     }
 
+    /// The levels of a server's libraries follow it to the cloud's id.
+    func testJoiningDeviceKeepsItsLibraryLevels() async throws {
+        let a = SyncTestDevice(cloud: cloud, state: SyncFixtures.populated(), deviceID: "A")
+        try await a.sync()
+
+        var mine = AppState.initial()
+        let own = ServerConfig(kind: .kavita, name: "Kavita", baseURL: SyncFixtures.kavitaURL)
+        mine.addServer(own)
+        var rules = ContentRules(filter: ContentFilter(hiddenGenres: ["Horror"]))
+        rules.setLevel(.hidden, category: "7", server: own.id)
+        rules.setAdult(true, category: "8", server: own.id)
+        rules.setUntracked(true, category: "9", server: own.id)
+        mine.setContentRules(rules)
+        let me = mine.activeProfile!.id
+        for library in ["7", "9"] {
+            var read = SyncFixtures.series(own.id, "in \(library)")
+            read.libraryID = library
+            mine.recordProgress(read.ref, chapterID: "c1", page: 2, completed: false, profile: me, series: read)
+        }
+        let b = SyncTestDevice(cloud: cloud, state: mine, deviceID: "B")
+        try await b.sync()
+
+        let shared = a.state.servers[0].id
+        XCTAssertNotEqual(shared, own.id)
+        var moved = ContentRules(filter: rules.filter)
+        moved.setLevel(.hidden, category: "7", server: shared)
+        moved.setAdult(true, category: "8", server: shared)
+        moved.setUntracked(true, category: "9", server: shared)
+        XCTAssertEqual(b.state.rules, moved)
+        // So do the series saved with their progress, for Continue Reading.
+        let recent = b.state.localContinueReading(server: shared, profile: b.profile)
+        XCTAssertEqual(recent.map(\.ref), [SeriesRef(serverID: shared, seriesID: "in 7")], "library 9 is Not Tracked")
+    }
+
     func testExpiredTokenRefetchesEverything() async throws {
         let (a, b) = try await pair()
         a.advance()

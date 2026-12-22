@@ -91,6 +91,22 @@ final class MangaBackupTests: XCTestCase {
         XCTAssertEqual(MangaBackup.restorePatch(state: local, backup: backup).records, [], "restoring again changes nothing")
     }
 
+    /// Who can use a server that's already here stays as it is, and with it
+    /// which content levels apply there.
+    func testRestoreKeepsWhoCanUseAServer() throws {
+        var older = SyncFixtures.populated()
+        let kid = older.addProfile(name: "Kid").id, server = older.servers[0].id
+        older.servers[0].onlyForProfileID = kid
+        let backup = try MangaBackup.parse(MangaBackup.export(state: older))
+
+        var local = older
+        local.servers[0].onlyForProfileID = nil
+        local.setContentRules(ContentRules(filter: ContentFilter(maxAgeRating: .teen)))
+        SyncMapper.apply(MangaBackup.restorePatch(state: local, backup: backup), to: &local)
+        XCTAssertNil(local.server(server)?.onlyForProfileID)
+        XCTAssertEqual(local.contentFilter(profile: kid, server: server).maxAgeRating, .teen)
+    }
+
     /// The newest snapshot sets every saved field, so a field that holds an
     /// id is checked here without a list of fields to keep up.
     func testRestoreRewritesEveryIDInTheBackup() throws {

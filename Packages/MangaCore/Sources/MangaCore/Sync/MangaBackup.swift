@@ -158,9 +158,10 @@ public enum MangaBackup {
     ///
     /// A backup arrives from any device on the Wi-Fi that has the page's
     /// code, so it never moves a server that's already here to another
-    /// address (its saved login would follow, to whoever runs that address),
-    /// and never writes data for a profile that neither exists here nor
-    /// comes in the backup.
+    /// address (its saved login would follow, to whoever runs that address)
+    /// or changes who can use it (which content levels apply there would
+    /// change too), and never writes data for a profile that neither exists
+    /// here nor comes in the backup.
     public static func restorePatch(state: AppState, backup: [SyncRecord], deviceID: String = "local") -> SyncPatch {
         let remap = newInstallRemap(backup, in: state)
         var state = state
@@ -169,7 +170,7 @@ public enum MangaBackup {
         let profiles = Set(state.profiles.map(\.id))
             .union(readable.filter { $0.kind == .profile }.compactMap { UUID(uuidString: id(of: $0)) })
         let incoming = readable.compactMap { record -> SyncRecord? in
-            if record.kind == .server { return keepingAddress(record, in: state) }
+            if record.kind == .server { return keepingAddressAndUsers(record, in: state) }
             guard record.kind != .profile,
                   let owner = UUID(uuidString: String(id(of: record).prefix { $0 != "/" })) else { return record }
             return profiles.contains(owner) ? record : nil
@@ -195,13 +196,15 @@ public enum MangaBackup {
         String(record.key.dropFirst(record.kind.rawValue.count + 1))
     }
 
-    /// A server record with the address of the same server here, if any.
-    static func keepingAddress(_ record: SyncRecord, in state: AppState) -> SyncRecord? {
+    /// A server record with the address of the same server here, if any,
+    /// and who can use it.
+    static func keepingAddressAndUsers(_ record: SyncRecord, in state: AppState) -> SyncRecord? {
         guard let uuid = UUID(uuidString: id(of: record)), let local = state.server(uuid) else { return record }
         guard let payload = record.payload, var value = SyncMapper.decode(ServerConfig.self, payload) else { return nil }
         // Every address: an alternate is one the login goes to as well.
         value.baseURL = local.baseURL
         value.alternateURLs = local.alternateURLs
+        value.onlyForProfileID = local.onlyForProfileID
         var out = record
         out.payload = SyncMapper.encode(value)
         return out
