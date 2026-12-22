@@ -59,8 +59,8 @@ struct BookReaderView: View {
     }
 
     /// A single tap: a turn or the bars, by the Tap Zones. A tap on a
-    /// picture first waits for a second tap, which opens the picture (not
-    /// with Double Tap to Zoom off, where every tap acts at once).
+    /// picture first waits for a second tap, which opens the picture,
+    /// where Double Tap to Zoom listens (by default not where a tap turns).
     private func tapped(_ location: TapLocation, session: BookReaderSession) {
         guard !session.isMenuPresented, session.panel == nil, session.note == nil, session.openHighlightID == nil,
               !session.isPictureZoomed else { return }
@@ -91,7 +91,20 @@ struct BookReaderView: View {
             }
             return
         }
-        if reader.doubleTapZoom != .off, let (web, picture) = session.picture(at: point, in: pictureViewer) {
+        // While Read Aloud reads, a tap on a sentence reads on from there,
+        // whatever the Tap Zones; on the one being read or off the text it
+        // turns or shows the bars.
+        if BookReadAloud.shared.isPlaying(chapter: session.chapter, series: session.series.ref) {
+            Task {
+                if await !session.readAloudJump(to: point, in: pictureViewer) { act(on: location, session: session) }
+            }
+            return
+        }
+        // Only where Double Tap to Zoom listens, as on a manga page: by
+        // default a tap that turns never waits for a second one.
+        if ReaderTouch.doubleTapZooms(location, zones: reader.tapZones, invert: reader.tapZoneInvert,
+                                      direction: session.readingDirection, setting: reader.doubleTapZoom),
+           let (web, picture) = session.picture(at: point, in: pictureViewer) {
             if let pending = pendingPictureTap, hypot(pending.point.x - point.x, pending.point.y - point.y) < 44 {
                 pending.work.cancel()
                 pendingPictureTap = nil

@@ -64,6 +64,21 @@ final class BookPageBarUITests: XCTestCase {
         wait(page, "value BEGINSWITH '1.1'")
     }
 
+    /// BOK-23: swipes from one section into the next and back.
+    func testSwipeTurnsBetweenSections() {
+        launch()
+        element("book.bar.chapters").tap()
+        XCTAssertTrue(element("book.chapter.next").waitForExistence(slow: 5))
+        element("book.chapter.next").tap()
+        wait(page, "value BEGINSWITH '2.1'")
+        element("book.bar.chapters").tap()
+        wait(element("book.chaptersPanel"), "exists == false")
+        page.swipeRight()
+        wait(page, "value BEGINSWITH '1.'")
+        page.swipeLeft()
+        wait(page, "value BEGINSWITH '2.1'")
+    }
+
     /// BOK-32: Slide for Brightness, the page reader's setting, in the
     /// book: off by default (a slide up the edge does nothing); turned on
     /// in the options, up and down on a side edge sets the level and never

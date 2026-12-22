@@ -388,9 +388,10 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   image readers' rules (`ReaderTouch.swipeTurn`): left for the next page,
   right for the previous one, mirrored in a book read right to left. The
   page slides with the finger (the neighbouring screen pages are the same
-  web view's columns); past the chapter's first or last page it moves a
-  third as far, and the turn opens the next section or the end card.
-  TextKit pages and right-to-left books turn on release.
+  web view's columns; at a section's edge the next section's web view slides
+  in beside it); past the chapter's first or last page it moves a third as
+  far, and the turn opens the end card. TextKit and fixed-layout pages and
+  right-to-left books turn on release.
   The direction is decided at the first move, so a swipe down still
   closes the book.
 - **Hold to pick text** (`BookTextSelection.swift`, `BookSelectionMenu.swift`).
@@ -524,9 +525,10 @@ setting, and a pinch on text does nothing). The rules are MangaCore
   let go bigger (or spreading quickly) and it stays as the viewer, as big
   as it was (up to 4x of fit), slid inside the screen.
 - **Hold, double tap.** Holding a finger on a picture (0.45 s) opens the
-  viewer, and so does a double tap, unless Double Tap to Zoom is Off. A
-  single tap on a picture then waits 0.3 s for the second tap before it
-  turns the page or shows the bars; taps elsewhere act at once.
+  viewer, and so does a double tap where Double Tap to Zoom listens, as on
+  a manga page: Center Only (the default) where a tap shows the bars,
+  Everywhere, or Off. A single tap there waits 0.3 s for the second one;
+  with Center Only a tap that turns the page acts at once, picture or not.
 - **The viewer** covers the reader, bars and status bar included, on the
   page's colour. The picture opens fitted to the screen; pinch and pan up
   to 4x, double tap zooms to 2.5x and back. A tap, a swipe down at fit,
