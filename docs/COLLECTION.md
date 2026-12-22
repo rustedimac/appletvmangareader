@@ -122,6 +122,11 @@ stats are built from. The Stats calendar's day page lists them by series.
   a sitting. Reading the same series again within `sessionGap` (10 minutes)
   extends the last sitting; anything else starts a new one. Reading recorded
   without a series only counts toward the day.
+- A chapter is logged each time it is finished in a new visit to the reader
+  (`ReadingVisit`: the reader opened until it closes), rereads included, and
+  once a visit. So the log's chapter counts (goals, days, recaps, the CSV)
+  grow with rereads, while the Chapters Read tile counts each chapter once,
+  because it comes from read state.
 - Saved compactly, because the whole `AppState` sits in UserDefaults (about
   1 MB on Apple TV): `seriesKeys` lists each series once and never reorders,
   and a sitting is a short list, `[series index, start minute, end minute,

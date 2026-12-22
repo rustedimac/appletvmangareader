@@ -98,12 +98,7 @@ final class KavitaSearchTests: XCTestCase {
     }
 
     func testTitlesThenAuthorThenGenre() async throws {
-        mock.on("GET", "api/Search/search", body: """
-        {"series":[{"seriesId":1,"name":"Ember Gate","libraryId":1}],
-         "persons":[{"id":5,"name":"Ember Hollis"}],
-         "genres":[{"id":9,"title":"Ember"},{"id":10,"title":"Emberpunk Extra"}],
-         "tags":[{"id":3,"title":"Em"}]}
-        """)
+        mock.on("GET", "api/Search/search", body: loadFixture("kavita-search"))
         mock.routesPeopleAndGenres(people: #"[{"id":2,"name":"Night Kite","libraryId":1},{"id":1,"name":"Ember Gate","libraryId":1}]"#,
                                    genres: #"[{"id":3,"name":"Amber Fields","libraryId":1}]"#)
         let found = try await client().search("ember")
@@ -154,12 +149,7 @@ final class SuwayomiSearchTests: XCTestCase {
 
     func testAuthorSearchReturnsTheAuthorsSeries() async throws {
         mock.onGraphQL("{title: {includesInsensitive", body: #"{"data":{"mangas":{"nodes":[]}}}"#)
-        mock.onGraphQL("{author: {includesInsensitive", body: """
-        {"data":{"mangas":{"nodes":[
-          {"id":3,"title":"Quiet Tides","author":"오오하나 소라","artist":null,"genre":["Drama"]},
-          {"id":2,"title":"Paper Moons","author":"Someone Else","artist":"오오하나 소라","genre":[]}
-        ]}}}
-        """)
+        mock.onGraphQL("{author: {includesInsensitive", body: loadFixture("suwayomi-mangas-by-author"))
         mock.onGraphQL("{genre: {includesInsensitive", body: #"{"data":{"mangas":{"nodes":[]}}}"#)
         let found = try await client().search("오오하나 소라")
         XCTAssertEqual(found.map(\.title), ["Paper Moons", "Quiet Tides"], "author and artist, by title")
@@ -173,13 +163,7 @@ final class SuwayomiSearchTests: XCTestCase {
     func testGenreMatchesWholeGenreNotPartOfAnother() async throws {
         mock.onGraphQL("{title: {includesInsensitive", body: #"{"data":{"mangas":{"nodes":[{"id":1,"title":"Romance Bureau"}]}}}"#)
         mock.onGraphQL("{author: {includesInsensitive", body: #"{"data":{"mangas":{"nodes":[]}}}"#)
-        mock.onGraphQL("{genre: {includesInsensitive", body: """
-        {"data":{"mangas":{"nodes":[
-          {"id":4,"title":"Chromatic Days","genre":["Chromatic"]},
-          {"id":5,"title":"Amber Fields","genre":["Slice of Life","Romance"]},
-          {"id":1,"title":"Romance Bureau","genre":["Romance"]}
-        ]}}}
-        """)
+        mock.onGraphQL("{genre: {includesInsensitive", body: loadFixture("suwayomi-mangas-by-genre"))
         let found = try await client().search("rom")
         XCTAssertEqual(found.map(\.title), ["Romance Bureau", "Amber Fields"])
     }
@@ -197,9 +181,7 @@ final class SuwayomiSearchTests: XCTestCase {
 final class CrossServerSearchRankingTests: XCTestCase {
     func testEachServersResultsAreRanked() async throws {
         let mock = MockTransport()
-        mock.onGraphQL("{title: {includesInsensitive", body: """
-        {"data":{"mangas":{"nodes":[{"id":1,"title":"Firelantern"},{"id":2,"title":"Lantern"},{"id":3,"title":"The Lantern Road"}]}}}
-        """)
+        mock.onGraphQL("{title: {includesInsensitive", body: loadFixture("suwayomi-mangas-by-title"))
         mock.onGraphQL("{author: {includesInsensitive", body: #"{"data":{"mangas":{"nodes":[{"id":4,"title":"Amber Fields","author":"Lantern Hollis"}]}}}"#)
         mock.onGraphQL("{genre: {includesInsensitive", body: #"{"data":{"mangas":{"nodes":[]}}}"#)
         let server = SuwayomiClient(config: ServerConfig(kind: .suwayomi, name: "S", baseURL: URL(string: "http://s")!),
