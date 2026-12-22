@@ -80,6 +80,13 @@ booleans and numbers.
    step.
 6. **Fixtures are fictional.** Made-up titles, generic hosts
    (`kavita.local`), fake keys. Never real servers, keys or manga titles.
+7. **Never save over data that couldn't be read.** iOS can start the app
+   before the first unlock after a restart (a Live Activity does), when
+   UserDefaults, files and the Keychain all read as empty. `AppLaunch` makes
+   the model only once `UserDefaultsStore.canRead` says that nil really means
+   nothing is saved, so no store is read or written before then: a new store
+   made at launch goes behind it too. `StateStore` also refuses to save after
+   a load that couldn't read.
 
 ## The tests
 
@@ -102,4 +109,5 @@ booleans and numbers.
 `AppStateUpgradeTests` covers migration, salvage, garbage data and
 downgrades (state from a newer build). `SyncCoverageTests` covers the sync
 classification. `MangaBackupTests` and `testBackupRestoresIntoAFreshInstall`
-cover backup files.
+cover backup files. `AppStateTests` covers rule 7: telling a locked phone from
+a new install, and never saving over what couldn't be read.
