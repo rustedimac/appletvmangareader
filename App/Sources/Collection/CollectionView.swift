@@ -110,13 +110,10 @@ struct CollectionView: View {
                     // Its own glass, apart from Sort's.
                     ToolbarSpacer(.fixed, placement: .topBarTrailing)
                     ToolbarItem(placement: .topBarTrailing) {
-                        // A menu by itself gets a second, unnamed button around it.
-                        HStack(spacing: 0) {
-                            CollectionSectionMenu(sections: sections, section: $section, position: pagerPosition,
-                                                  showsIcon: !sortsFavorites || windowWidth < 390 || windowWidth >= 430,
-                                                  showsName: !sortsFavorites || windowWidth >= 390,
-                                                  openStats: showsStats ? { path.append(StatsPageRoute(page: nil)) } : nil)
-                        }
+                        CollectionSectionMenu(sections: sections, section: $section, position: pagerPosition,
+                                              showsIcon: !sortsFavorites || windowWidth < 390 || windowWidth >= 430,
+                                              showsName: !sortsFavorites || windowWidth >= 390,
+                                              openStats: showsStats ? { path.append(StatsPageRoute(page: nil)) } : nil)
                     }
                 }
             }
