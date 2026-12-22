@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: BooksLibraryUITests/testBooksSettingsPage BooksLibraryUITests/testABookOpensOverAnOpenReader
+Commit: e863de5b0629e9db6510c48c3baf23e039289fbd
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50941152121
+Tests passed: yes
