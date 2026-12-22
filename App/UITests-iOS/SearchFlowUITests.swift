@@ -137,19 +137,19 @@ final class SearchFlowUITests: XCTestCase {
         let mystery = element("browse.genre.Mystery")
         XCTAssertTrue(mystery.waitForExistence(slow: 15), "Genres lists no Mystery:\n\(app.debugDescription)")
         mystery.tap()
-        let sort = element("facet.sort")
+        let sort = element("facet.sort.menu")
         XCTAssertTrue(sort.waitForExistence(slow: 15), "the genre page has no Sort")
         XCTAssertTrue(element("facet.filter").exists)
         sort.tap()
         let order = app.buttons["A to Z"].firstMatch
-        XCTAssertTrue(order.waitForExistence(slow: 5), "no order button in the Sort menu:\n\(app.debugDescription)")
+        XCTAssertTrue(order.waitForExistence(slow: 5), "no order button in the sort panel:\n\(app.debugDescription)")
         order.tap()
-        XCTAssertTrue(app.buttons["Z to A"].firstMatch.waitForExistence(slow: 5), "the order didn't switch in the open menu")
+        XCTAssertTrue(app.buttons["Z to A"].firstMatch.waitForExistence(slow: 5), "the order didn't switch in the open panel")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "genre-sort-menu"
         shot.lifetime = .keepAlways
         add(shot)
-        app.buttons["Title"].firstMatch.tap()
+        app.closePopover(app.buttons["facet.sort.titleAscending"])
         element("facet.filter").tap()
         XCTAssertTrue(app.buttons["Reset"].firstMatch.waitForExistence(slow: 5), "a changed sort offers no Reset")
     }
@@ -161,7 +161,7 @@ final class SearchFlowUITests: XCTestCase {
         let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'discover.chip.'")).firstMatch
         XCTAssertTrue(chip.waitForExistence(slow: 15), "Discover shows no genre chips:\n\(app.debugDescription)")
         chip.tap()
-        XCTAssertTrue(element("facet.sort").waitForExistence(slow: 15), "a chip didn't open its genre page")
+        XCTAssertTrue(element("facet.sort.menu").waitForExistence(slow: 15), "a chip didn't open its genre page")
         app.navigationBars.buttons.firstMatch.tap()
         let surprise = element("discover.surprise")
         XCTAssertTrue(surprise.waitForExistence(slow: 10))

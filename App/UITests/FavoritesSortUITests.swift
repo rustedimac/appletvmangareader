@@ -95,7 +95,7 @@ final class FavoritesSortUITests: XCTestCase {
 
     /// The sort key, direction and shuffle seed, as the sort row shows them.
     private var sortState: String {
-        ["favorites.sort.menu", "favorites.sort.direction", "favorites.shuffle"].map { id in
+        ["favorites.sort.menu", "favorites.sort.direction", "favorites.sort.shuffle"].map { id in
             app.buttons[id].exists ? (app.buttons[id].value as? String) ?? "" : "none"
         }.joined(separator: " ")
     }
@@ -153,14 +153,14 @@ final class FavoritesSortUITests: XCTestCase {
     /// Shuffle switches to Random (no direction) and keeps every favorite;
     /// a second press deals again. Screenshot for the look check.
     func testShuffleSwitchesToRandom() {
-        choose("favorites.shuffle")
+        choose("favorites.sort.shuffle")
         XCTAssertEqual(app.buttons["favorites.sort.menu"].value as? String, "random")
         XCTAssertFalse(app.buttons["favorites.sort.direction"].exists, "Random has no direction")
         let shown = (app.descendants(matching: .any)["favorites.grid"].value as? String ?? "").split(separator: ",").sorted()
         XCTAssertEqual(shown, ["1", "2", "3", "4"])
         keep("favorites-random")
-        let seed = app.buttons["favorites.shuffle"].value as? String
-        choose("favorites.shuffle")
-        XCTAssertNotEqual(app.buttons["favorites.shuffle"].value as? String, seed, "a new shuffle")
+        let seed = app.buttons["favorites.sort.shuffle"].value as? String
+        choose("favorites.sort.shuffle")
+        XCTAssertNotEqual(app.buttons["favorites.sort.shuffle"].value as? String, seed, "a new shuffle")
     }
 }

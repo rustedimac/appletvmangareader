@@ -46,12 +46,17 @@ final class HomeLibraryLookUITests: XCTestCase {
             server.tap()
             XCTAssertTrue(app.buttons["category.all"].waitForExistence(slow: 10), "Library didn't open")
             snapshot("library-\(name)-\(appearance)-grid")
+            app.buttons["library.sort.menu"].tap()
+            XCTAssertTrue(app.buttons["library.sort.random"].waitForExistence(slow: 5), "The sort panel didn't open")
+            app.buttons["library.sort.authorAscending"].tap()
+            snapshot("library-\(name)-\(appearance)-sort")
+            app.closePopover(app.buttons["library.sort.random"])
             let options = app.buttons["library.options"]
             XCTAssertTrue(options.waitForExistence(slow: 10))
             options.tap()
             let tabs = app.segmentedControls["libraryOptions.tabs"]
             XCTAssertTrue(tabs.waitForExistence(slow: 5), "Sort & View didn't open")
-            for sheetTab in ["Filter", "Sort", "Display"] {
+            for sheetTab in ["Filter", "Display"] {
                 tabs.buttons[sheetTab].tap()
                 snapshot("library-\(name)-\(appearance)-sheet-\(sheetTab.lowercased())")
             }

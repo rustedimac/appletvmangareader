@@ -517,9 +517,8 @@ private struct ListGrid: View {
 }
 
 /// A list's sort (`ReadingListSort`): the row above the posters on Apple TV,
-/// the bar's Sort menu on iPhone and iPad. The choice is saved with the
-/// list; Use Default in the menu goes back to the profile's default sort for
-/// lists.
+/// the bar's Sort icon on iPhone and iPad. The choice is saved with the
+/// list; Use Default goes back to the profile's default sort for lists.
 struct ListSortControl: View {
     @Environment(AppModel.self) private var model
     let id: UUID
@@ -527,40 +526,17 @@ struct ListSortControl: View {
     var body: some View {
         let sort = model.listSort(id)
         let smart = model.readingList(id)?.isSmart ?? false
-        #if os(tvOS)
-        SortBar(title: sort.key.title(smart: smart), value: sort.key.rawValue, order: sort.directionLabel,
-                ascending: sort.ascending, seed: sort.seed, prefix: "list",
-                flip: { change { $0.reversed() } },
-                shuffle: {
-                    let model = self.model, id = self.id
-                    Task { @MainActor in model.shuffleList(id) }
-                }) { items(sort, smart: smart) }
-        #else
-        Menu {
-            items(sort, smart: smart)
-        } label: {
-            Label("Sort: \(sort.key.title(smart: smart))", panelImage: "arrow.up.arrow.down")
-        }
-        .help("Sort")
-        .accessibilityIdentifier("list.sort.menu")
-        .accessibilityValue(sort.key.rawValue)
-        #endif
+        SortControl(identifier: "list.sort", fields: ReadingListSortKey.offered(smart: smart),
+                    title: { $0.title(smart: smart) }, selected: sort.key, order: sort.directionLabel,
+                    ascending: sort.ascending, random: .random, seed: sort.seed,
+                    own: model.listHasOwnSort(id) ? (page: "list", useDefault: useDefault) : nil,
+                    pick: { key in change { $0.selecting(key) } }, flip: { change { $0.reversed() } })
+            .sortRow()
     }
 
-    @ViewBuilder private func items(_ sort: ReadingListSort, smart: Bool) -> some View {
-        SortMenuItems(fields: ReadingListSortKey.offered(smart: smart), title: { $0.title(smart: smart) },
-                      selected: sort.key, order: sort.directionLabel, ascending: sort.ascending,
-                      identifier: "list.sort",
-                      pick: { key in change { $0.selecting(key) } }, flip: { change { $0.reversed() } })
-        if model.listHasOwnSort(id) {
-            Button {
-                let model = self.model, id = self.id
-                Task { @MainActor in model.setListSort(nil, list: id) }
-            } label: {
-                Label("Use Default", panelImage: "arrow.uturn.backward")
-            }
-            .accessibilityIdentifier("list.sort.default")
-        }
+    private func useDefault() {
+        let model = self.model, id = self.id
+        Task { @MainActor in model.setListSort(nil, list: id) }
     }
 
     /// Writes the new sort after the press's own update pass, reading the

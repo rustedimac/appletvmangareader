@@ -4,8 +4,8 @@ import XCTest
 /// has its title at the leading edge of the bar row right under the status
 /// bar, its actions as icons on the same row, the same bar on every tab,
 /// and no empty band above the content. A server's library: the server
-/// name and its actions (Random, Sort & View, "…") in the bar, the category
-/// chips alone below; Sort & View is a half-height sheet with the grid
+/// name and its actions (Sort, Filter & Display, "…") in the bar, the category
+/// chips alone below; Filter & Display is a half-height sheet with the grid
 /// still visible above it; Random reorders the grid.
 final class BrowseBarUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -94,10 +94,10 @@ final class BrowseBarUITests: XCTestCase {
 
     // MARK: Server library
 
-    /// The bar's action icons: Random and Sort & View, then the server's
+    /// The bar's action icons: Sort and Filter & Display, then the server's
     /// lists and Choose Libraries as icons on iPad, in "…" on iPhone.
     private func barActionIDs() -> [String] {
-        var ids = ["library.random", "library.options"]
+        var ids = ["library.sort.menu", "library.options"]
         if app.buttons["library.more"].waitForExistence(slow: 5) {
             ids.append("library.more")
         } else {
@@ -470,7 +470,7 @@ final class BrowseBarUITests: XCTestCase {
         let window: CGRect = app.windows.firstMatch.frame
         // Not full height: the grid is still on screen above the sheet. An
         // iPhone opens it at half height; an iPad opens a 600 pt card centred
-        // in the window (all six sort options, no scrolling), so on an iPad
+        // in the window, so on an iPad
         // mini's 1133 pt window its tabs sit a little higher.
         let floor: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? 0.2 : 0.3
         XCTAssertGreaterThan(tabs.frame.minY, window.height * floor, "The sheet opened full height: \(tabs.frame)")
@@ -566,26 +566,40 @@ final class BrowseBarUITests: XCTestCase {
         XCTAssertTrue(korean.isHittable, "ㄴ didn't scroll to the ㄴ titles")
     }
 
+    /// Sort > Random shuffles the library; Shuffle, in the order button's
+    /// place, deals again; Use Default goes back to title order.
     func testRandomReordersTheLibrary() {
         launch()
         openServer("Demo Kavita")
-        let random = app.buttons["library.random"]
-        XCTAssertTrue(random.waitForExistence(slow: 10))
+        let sort = app.buttons["library.sort.menu"]
+        XCTAssertTrue(sort.waitForExistence(slow: 10))
         XCTAssertTrue(app.buttons["library.jump.#"].waitForExistence(slow: 10), "No A–Z index in title order")
         let titleOrder = posterIDs()
+        sort.tap()
+        let random = app.buttons["library.sort.random"]
+        XCTAssertTrue(random.waitForExistence(slow: 5), "No Random in the sort panel:\n\(app.debugDescription)")
         random.tap()
+        let shuffle = app.buttons["library.sort.shuffle"]
+        XCTAssertTrue(shuffle.waitForExistence(slow: 5), "Random has no Shuffle")
+        XCTAssertFalse(app.buttons["library.sort.direction"].exists, "Random has an order button")
+        app.closePopover(random)
         XCTAssertTrue(waitForNonExistence(app.buttons["library.jump.#"], timeout: 10),
                       "The A–Z index stays in Random order")
         sleep(2)
         let shuffled = posterIDs()
         XCTAssertFalse(shuffled.isEmpty)
         XCTAssertNotEqual(shuffled, titleOrder, "Random didn't change the order")
-        // Toolbar buttons don't pass on an accessibility value; the label
-        // says what the next tap does.
-        XCTAssertEqual(random.label, "Shuffle Again")
-        random.tap()
+        sort.tap()
+        XCTAssertTrue(shuffle.waitForExistence(slow: 5))
+        shuffle.tap()
+        app.closePopover(random)
         sleep(2)
-        XCTAssertNotEqual(posterIDs(), shuffled, "Tapping Random again didn't reshuffle")
+        XCTAssertNotEqual(posterIDs(), shuffled, "Shuffle didn't deal a new order")
+        sort.tap()
+        app.buttons["library.sort.default"].tap()
+        XCTAssertTrue(app.buttons["library.sort.default"].waitForNonExistence(timeout: 5), "Use Default stays")
+        app.closePopover(random)
+        XCTAssertTrue(app.buttons["library.jump.#"].waitForExistence(slow: 10), "Use Default didn't bring titles back")
     }
 
     // MARK: Category chips and the A–Z index

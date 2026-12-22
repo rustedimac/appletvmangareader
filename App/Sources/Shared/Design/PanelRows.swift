@@ -99,6 +99,7 @@ struct PanelChoiceList: View {
     var footnote: String? = nil
     /// A symbol above the title (settings pages pass the row's symbol).
     var systemImage: String? = nil
+    var titleFont = AppFont.ui(.headline)
     let pick: (String) -> Void
 
     var body: some View {
@@ -110,7 +111,7 @@ struct PanelChoiceList: View {
                     .accessibilityHidden(true)
             }
             Text(title)
-                .font(AppFont.ui(.headline))
+                .font(titleFont)
                 .lineLimit(1) // full-text: fixed label
                 .padding(.bottom, Space.xs)
                 .accessibilityAddTraits(.isHeader)
