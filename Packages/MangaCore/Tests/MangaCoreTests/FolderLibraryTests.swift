@@ -340,20 +340,20 @@ final class FolderLibraryTests: XCTestCase {
         let page = try await c.series(in: MangaCategory(id: "Manga", name: "Manga"), page: 1, pageSize: 10)
         let alphaCover = try XCTUnwrap(page.items.first { $0.title == "Alpha" }?.coverURL)
         XCTAssertEqual(alphaCover.scheme, FolderURL.scheme)
-        let (data, response) = await routes.respond(to: URLRequest(url: alphaCover))
+        let (data, response) = try await routes.respond(to: URLRequest(url: alphaCover))
         XCTAssertEqual(response.statusCode, 200)
         XCTAssertEqual(data, Data("alpha cover".utf8))
 
         let gamma = try await c.series(in: MangaCategory(id: "Comics", name: "Comics"), page: 1, pageSize: 10).items[0]
-        let (gammaData, _) = await routes.respond(to: URLRequest(url: try XCTUnwrap(gamma.coverURL)))
+        let (gammaData, _) = try await routes.respond(to: URLRequest(url: try XCTUnwrap(gamma.coverURL)))
         XCTAssertEqual(gammaData, Data("gamma 1".utf8), "first page in natural order, resource forks skipped")
 
         let beta = page.items.first { $0.title == "Beta" }!
-        let (betaData, _) = await routes.respond(to: URLRequest(url: beta.coverURL!))
+        let (betaData, _) = try await routes.respond(to: URLRequest(url: beta.coverURL!))
         XCTAssertEqual(betaData, Data("beta 1-1".utf8))
 
         let loose = page.items.first { $0.title == "Loose Book" }!
-        let (_, pdfResponse) = await routes.respond(to: URLRequest(url: loose.coverURL!))
+        let (_, pdfResponse) = try await routes.respond(to: URLRequest(url: loose.coverURL!))
         XCTAssertEqual(pdfResponse.statusCode, 404, "a damaged PDF has no cover: the poster shows its placeholder")
     }
 
@@ -368,20 +368,43 @@ final class FolderLibraryTests: XCTestCase {
         let url = try XCTUnwrap(found)
         guard case .chapterCover(let id, _)? = FolderURL.parse(url)?.target else { return XCTFail("\(url)") }
         XCTAssertEqual(id, second.id)
-        let (data, _) = await routes.respond(to: URLRequest(url: url))
+        let (data, _) = try await routes.respond(to: URLRequest(url: url))
         XCTAssertEqual(data, Data("beta 2-1".utf8))
 
         let alpha = try await c.seriesDetail("d:Manga/Alpha")
         let book = try XCTUnwrap(alpha.chapters.first)
         let bookURL = await c.chapterCoverURL(for: book)
-        let (bookData, _) = await routes.respond(to: URLRequest(url: try XCTUnwrap(bookURL)))
+        let (bookData, _) = try await routes.respond(to: URLRequest(url: try XCTUnwrap(bookURL)))
         XCTAssertEqual(bookData, Data("alpha 1-1".utf8), "a book's first page, read in ranges")
     }
 
-    func testUnknownServerIs404() async {
+    func testUnknownServerIs404() async throws {
         let url = FolderURL.file(server: UUID(), path: "a.jpg", version: nil)
-        let (_, response) = await routes.respond(to: URLRequest(url: url))
+        let (_, response) = try await routes.respond(to: URLRequest(url: url))
         XCTAssertEqual(response.statusCode, 404)
+    }
+
+    /// A read that fails keeps its reason; a missing file is still a 404
+    /// and a refused login a 401.
+    func testAFailedPictureReadKeepsItsReason() async throws {
+        try makeTree()
+        let share = FaultyShare(root)
+        let c = client(share) // Answers the requests while it's kept.
+        let page = "Manga/Beta/Chapter 1/001.jpg"
+        let request = URLRequest(url: FolderURL.file(server: config.id, path: page, version: nil))
+        for error in [URLError(.timedOut), MangaError.http(status: 503, body: ""), FolderError("Lost", isUnanswered: true)] as [Error] {
+            share.fail(page, with: error)
+            do {
+                let (_, response) = try await routes.respond(to: request)
+                XCTFail("answered \(response.statusCode)")
+            } catch let thrown { XCTAssertTrue(RetryPolicy.isRetryable(thrown), "\(thrown)") }
+        }
+        for (error, status) in [(.unauthorized, 401), (.notFound, 404)] as [(MangaError, Int)] {
+            share.fail(page, with: error)
+            let (_, response) = try await routes.respond(to: request)
+            XCTAssertEqual(response.statusCode, status)
+        }
+        _ = c
     }
 
     // MARK: Content filters
@@ -555,6 +578,23 @@ final class FolderLibraryTests: XCTestCase {
         XCTAssertEqual(relaunched.asked.filter { $0.hasSuffix(".cbr") }, [])
     }
 
+    /// A page that can't be unpacked doesn't keep ComicInfo.xml from being
+    /// read, in a big archive or a small one.
+    func testADamagedFirstPageDoesNotHideTheComic() async throws {
+        for (name, pageSize) in [("Big", 1_500_000), ("Small", 1_000)] {
+            let file = root.appendingPathComponent("Manga/\(name)/\(name) 1.cbr")
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try LibArchiveTests.writeBigRAR(to: file, pages: 5, pageSize: pageSize,
+                                            comicInfo: "<ComicInfo><Genre>Drama</Genre><AgeRating>Everyone</AgeRating></ComicInfo>",
+                                            damagedFirstPage: true)
+        }
+        let c = client(FaultyShare(root))
+        let hidden = try await c.hiddenSeriesIDs(for: ContentFilter(maxAgeRating: .teen))
+        XCTAssertEqual(hidden, [])
+        let facets = try await c.contentFacets()
+        XCTAssertEqual(facets.genres, ["Drama"])
+    }
+
     /// One series folder that can't be listed doesn't fail the server.
     func testAnUnreadableSeriesFolderHidesOnlyThatSeries() async throws {
         try makeTree()
@@ -638,6 +678,43 @@ final class FolderLibraryTests: XCTestCase {
         share.fail("Comics", with: MangaError.unauthorized)
         let hidden = try await c.hiddenSeriesIDs(for: Self.hidesAction)
         XCTAssertEqual(hidden, ["d:Manga/Alpha", "d:Comics"])
+    }
+
+    /// Home, Search and the genre list go on without a library that stops
+    /// opening after the libraries loaded.
+    func testALibraryThatStopsOpeningIsLeftOutOfHomeSearchAndGenres() async throws {
+        try makeTree()
+        let share = FaultyShare(root)
+        func loaded() async throws -> FolderLibraryClient {
+            let c = client(share)
+            let top = FolderLayout.visible(try await c.listing(""))
+            var layout = FolderRootLayout()
+            layout.libraries = top.filter { $0.name != "Root Series" }
+            await c.state.setRootLayout(layout, for: top)
+            return c
+        }
+        share.fail("Comics", with: MangaError.unauthorized)
+        let c = try await loaded()
+        let updated = try await c.feed(.recentlyUpdated, limit: 10)
+        XCTAssertEqual(Set(updated.map(\.title)), ["Alpha", "Beta", "Loose Book"])
+        let found = try await c.search("a")
+        XCTAssertEqual(Set(found.map(\.title)), ["Alpha", "Beta"])
+        let facets = try await c.contentFacets()
+        XCTAssertEqual(facets.genres, ["Action", "Comedy"])
+
+        // A lost connection isn't a folder to leave out.
+        share.fail("Comics", with: URLError(.timedOut))
+        do {
+            _ = try await loaded().search("a")
+            XCTFail("answered without a library that may be there")
+        } catch { XCTAssertEqual((error as? URLError)?.code, .timedOut) }
+
+        // Nothing opens: that's the login, not an empty share.
+        for folder in ["Comics", "Manga"] { share.fail(folder, with: MangaError.unauthorized) }
+        do {
+            _ = try await loaded().feed(.recentlyUpdated, limit: 10)
+            XCTFail("a login that opens nothing isn't an empty share")
+        } catch { XCTAssertEqual(error as? MangaError, .unauthorized) }
     }
 
     /// The share lists its root, but no file on it answers: after a few of

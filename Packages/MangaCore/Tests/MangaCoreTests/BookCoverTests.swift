@@ -313,7 +313,7 @@ final class BookCoverTests: XCTestCase {
         XCTAssertEqual(Set(series.map(\.title)), ["Paper", "Story", "Series"])
 
         for item in series {
-            let (data, response) = await routes.respond(to: URLRequest(url: try XCTUnwrap(item.coverURL)))
+            let (data, response) = try await routes.respond(to: URLRequest(url: try XCTUnwrap(item.coverURL)))
             XCTAssertEqual(response.statusCode, 200, item.title)
             if item.title == "Story" {
                 XCTAssertEqual(data, Data("story cover".utf8))
@@ -332,7 +332,7 @@ final class BookCoverTests: XCTestCase {
         let handle = try FileHandle(forWritingTo: pdfURL)
         try handle.write(contentsOf: Data(repeating: 0, count: original.count))
         try handle.close()
-        let (again, response) = await routes.respond(to: URLRequest(url: try XCTUnwrap(paper.coverURL)))
+        let (again, response) = try await routes.respond(to: URLRequest(url: try XCTUnwrap(paper.coverURL)))
         XCTAssertEqual(response.statusCode, 200)
         XCTAssertGreaterThan(try Self.decode(again).rgb[0], 200)
     }

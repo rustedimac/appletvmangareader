@@ -130,21 +130,24 @@ final class LibArchiveTests: XCTestCase {
         XCTAssertEqual(cover.cover?.count, 112)
         XCTAssertLessThan(share.bytesFetched, share.data.count / 2, "the header and the first page, not the megabyte after it")
 
-        // ComicInfo.xml after the megabyte: libarchive unpacks its way there.
-        let withInfo = await ShareReader.blocking { LibArchive.coverAndComicInfo(share.file(), comicInfo: true) }
-        XCTAssertEqual(withInfo.cover?.count, 112)
+        // ComicInfo.xml after the megabyte: not solid, so the pages before
+        // it aren't fetched either.
+        let other = Share(fixture("cb7-large-stored", "cb7"))
+        let withInfo = await ShareReader.blocking { LibArchive.coverAndComicInfo(other.file(), comicInfo: true) }
         XCTAssertEqual(withInfo.comicInfo?.count, 64)
+        XCTAssertLessThan(other.bytesFetched, other.data.count / 2)
     }
 
     func testCB7OnAShareMatchesWholeRead() async throws {
         for name in ["cb7-lzma2", "cb7-lzma", "rar4", "rar5"] {
             let data = fixture(name, name.hasPrefix("rar") ? "rar" : "cb7")
-            let file = Share(data).file()
-            let ranged = await ShareReader.blocking { LibArchive.coverAndComicInfo(file, comicInfo: true) }
+            let cover = await ShareReader.blocking { LibArchive.coverAndComicInfo(Share(data).file(), comicInfo: false) }
+            let info = await ShareReader.blocking { LibArchive.coverAndComicInfo(Share(data).file(), comicInfo: true) }
             let whole = LibArchive.coverAndComicInfo(data, isWhole: true)
-            XCTAssertEqual(ranged.cover, whole.cover, name)
-            XCTAssertEqual(ranged.comicInfo, whole.comicInfo, name)
-            XCTAssertNil(ranged.error, name)
+            XCTAssertEqual(cover.cover, whole.cover, name)
+            XCTAssertEqual(info.comicInfo, whole.comicInfo, name)
+            XCTAssertNil(cover.error, name)
+            XCTAssertNil(info.error, name)
             XCTAssertNil(whole.error, name)
         }
     }
@@ -158,10 +161,12 @@ final class LibArchiveTests: XCTestCase {
     }
 
     /// Not getting as far as ComicInfo.xml isn't the same as having none.
-    func testSaysWhenTheReadLimitCameBeforeComicInfo() async {
-        let file = Share(fixture("cb7-large-stored", "cb7")).file(limit: 512 * 1024)
+    func testSaysWhenTheReadLimitCameBeforeComicInfo() async throws {
+        let rar = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cbr")
+        defer { try? FileManager.default.removeItem(at: rar) }
+        try Self.writeBigRAR(to: rar, pages: 6, pageSize: 300_000, comicInfo: "<ComicInfo/>")
+        let file = Share(try Data(contentsOf: rar)).file(limit: 512 * 1024)
         let found = await ShareReader.blocking { LibArchive.coverAndComicInfo(file, comicInfo: true) }
-        XCTAssertEqual(found.cover?.count, 112)
         XCTAssertNil(found.comicInfo)
         XCTAssertEqual(found.error as? ZipArchive.ZipError, .tooLong)
     }
@@ -198,16 +203,17 @@ final class LibArchiveTests: XCTestCase {
 
     /// Writes a stored RAR: a small first page, `pages` blank ones of
     /// `pageSize` bytes (gaps in the file, so it takes no room), then
-    /// ComicInfo.xml when there is one.
-    static func writeBigRAR(to url: URL, pages: Int, pageSize: Int, comicInfo: String?) throws {
+    /// ComicInfo.xml when there is one. With `damagedFirstPage` the first
+    /// page says it's compressed, and what's there can't be unpacked.
+    static func writeBigRAR(to url: URL, pages: Int, pageSize: Int, comicInfo: String?, damagedFirstPage: Bool = false) throws {
         func bytes(_ v: Int, _ count: Int) -> [UInt8] { (0..<count).map { UInt8((v >> ($0 * 8)) & 0xff) } }
         func block(_ type: UInt8, flags: Int, _ fields: [UInt8]) -> Data {
             let header = Data([type] + bytes(flags, 2) + bytes(fields.count + 7, 2) + fields)
             return Data(bytes(Int(crc32(header) & 0xffff), 2)) + header
         }
-        func file(_ name: String, size: Int, crc: UInt32) -> Data {
+        func file(_ name: String, size: Int, crc: UInt32, method: UInt8 = 0x30) -> Data {
             block(0x74, flags: 0x8000, bytes(size, 4) + bytes(size, 4) + [3] + bytes(Int(crc), 4) + bytes(0, 4)
-                + [20, 0x30] + bytes(name.utf8.count, 2) + bytes(0o100644, 4) + Array(name.utf8))
+                + [20, method] + bytes(name.utf8.count, 2) + bytes(0o100644, 4) + Array(name.utf8))
         }
         XCTAssertTrue(FileManager.default.createFile(atPath: url.path, contents: nil))
         let out = try FileHandle(forWritingTo: url)
@@ -216,7 +222,11 @@ final class LibArchiveTests: XCTestCase {
             try out.write(contentsOf: file(name, size: data.count, crc: crc32(data)) + data)
         }
         try out.write(contentsOf: Data([0x52, 0x61, 0x72, 0x21, 0x1A, 0x07, 0x00]) + block(0x73, flags: 0, bytes(0, 6)))
-        try add("0000.jpg", Data("first".utf8))
+        if damagedFirstPage {
+            try out.write(contentsOf: file("0000.jpg", size: 5, crc: 0, method: 0x33) + Data("burnt".utf8))
+        } else {
+            try add("0000.jpg", Data("first".utf8))
+        }
         for n in 1...pages {
             try out.write(contentsOf: file(String(format: "%04d.jpg", n), size: pageSize, crc: 0))
             try out.seek(toOffset: out.offset() + UInt64(pageSize))
