@@ -66,14 +66,15 @@ public struct HiddenStatProgress: Hashable, Identifiable, Sendable {
 
 public extension ReadingActivity {
     /// Every hidden stat over the whole log, in `HiddenStat.allCases`
-    /// order, from the sittings whose series `counts` allows. `onTV`: this
+    /// order, from the sittings whose series `counts` allows (Comeback goes
+    /// by every day read). `onTV`: this
     /// log's device is an Apple TV, so its own sittings are couch time
     /// (elsewhere Couch Time stays at zero). `language` names a series'
     /// language, nil when it isn't known.
     func hiddenStats(onTV: Bool = false, calendar: Calendar = .current, language: (String) -> String? = { _ in nil },
                      counts: (String) -> Bool) -> [HiddenStatProgress] {
         var night = 0.0, early = 0.0, longest = 0.0, mostChapters = 0, couch = 0.0, metres = 0.0
-        var readDays: [String] = [], languages: [String: Double] = [:]
+        var languages: [String: Double] = [:]
         for day in sessions.keys {
             var chapters = 0
             if onTV {
@@ -84,7 +85,6 @@ public extension ReadingActivity {
             }
             for sitting in sessions(on: day) {
                 guard let key = seriesKey(of: sitting), counts(key) else { continue }
-                if readDays.last != day { readDays.append(day) }
                 if let name = language(key) { languages[name, default: 0] += sitting.seconds }
                 chapters += sitting.chapters
                 metres += sitting.metres
@@ -97,7 +97,10 @@ public extension ReadingActivity {
             }
             mostChapters = max(mostChapters, chapters)
         }
-        let dates = readDays.compactMap { Self.date(fromDayKey: $0, calendar: calendar) }.sorted()
+        // Every day with reading time, also in series that can't be named:
+        // those days weren't a break.
+        let dates = days.filter { $0.value.values.contains { $0.seconds > 0 } }
+            .compactMap { Self.date(fromDayKey: $0.key, calendar: calendar) }.sorted()
         let longestBreak = zip(dates, dates.dropFirst())
             .compactMap { calendar.dateComponents([.day], from: $0, to: $1).day }.max() ?? 0
         let spoken = languages.values.filter { $0 >= HiddenStat.polyglotSeconds }.count

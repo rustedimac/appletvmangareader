@@ -33,12 +33,12 @@ final class HiddenStatsTests: XCTestCase {
                        HiddenStat.allCases.map { _ in false })
     }
 
-    /// Comeback: the longest break between two reading days, 60 at least,
-    /// and a series that doesn't count doesn't fill it.
+    /// Comeback: the longest break between two reading days, 60 at least. A
+    /// day with only a series that can't be named is a reading day too.
     func testComebackIsTheLongestBreak() {
         var log = ReadingActivity(deviceID: "phone")
         let first = date(1, 12)
-        for (after, series) in [(0, "a"), (5, "a"), (30, "hidden"), (64, "a")] {
+        for (after, series) in [(0, "a"), (5, "a"), (64, "hidden")] {
             log.add(ReadingDay(seconds: 60, pages: 1), series: series,
                     at: calendar.date(byAdding: .day, value: after, to: first)!, calendar: calendar)
         }
