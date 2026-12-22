@@ -205,7 +205,9 @@ never saved, so guests leave no history or stats behind.
 - History: rows with a small cover, title, chapters read (and the server
   when there are several), and when: the time for today and yesterday, the
   weekday within the week, the date before. Grouped under Today, Yesterday,
-  Last 7 Days and Earlier. A Home-style list: Blurred and Hidden series stay
+  Last 7 Days and Earlier. The search box over them finds a series by title,
+  author or server name (`HistoryEntry.matches`).
+  A Home-style list: Blurred and Hidden series stay
   out, like Continue Reading.
 - Stats, from the top (`StatsSection`): Today and Streak, the goal cards,
   the footnote, the range tabs and the range's tiles, Hide Titles (Apple
