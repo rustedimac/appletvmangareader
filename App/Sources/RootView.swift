@@ -138,6 +138,7 @@ struct RootView: View {
                 model.startTopShelf()
                 #endif
                 if let test = UITestingSeed.openLink(in: model) { link = model.route(for: test) }
+                await UITestingSeed.waitForReading()
                 if let test = UITestingSeed.shortcut(in: model) { shortcuts.send(test) }
             }
             .task {

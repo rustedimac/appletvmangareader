@@ -57,4 +57,14 @@ final class ShortcutsUITests: XCTestCase {
         let named = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH 'Kid'"), object: row)
         XCTAssertEqual(XCTWaiter().wait(for: [named], timeout: 5), .completed, "the active profile isn't Kid: \(row.label)")
     }
+
+    /// "Switch to Kid" while Me reads from a link: the reader closes.
+    func testSwitchingProfileClosesALinkedReader() {
+        let app = launch(shortcut: "profile:Kid", extra: ["-uiTestingSeed", "profiles",
+                                                          "-uiTestingOpenLink", "read:Demo Kavita:3:3-2",
+                                                          "-uiTestingShortcutWhenReading"])
+        XCTAssertTrue(app.element("reader.paged").waitForExistence(timeout: 15), "the link didn't open the reader")
+        XCTAssertTrue(app.element("reader.paged").waitForNonExistence(timeout: 15),
+                      "Me's reader is still open after switching to Kid")
+    }
 }

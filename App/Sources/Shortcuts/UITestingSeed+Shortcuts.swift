@@ -26,4 +26,22 @@ extension UITestingSeed {
             return nil
         }
     }
+
+    /// `-uiTestingShortcutWhenReading`: `-uiTestingShortcut` runs five
+    /// seconds after a reader shows its chapter or Read Aloud starts to
+    /// speak, instead of at launch.
+    @MainActor
+    static func waitForReading() async {
+        guard isUITesting, arguments.contains("-uiTestingShortcutWhenReading") else { return }
+        while !isReading, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(200)) }
+        try? await Task.sleep(for: .seconds(5))
+    }
+
+    @MainActor
+    private static var isReading: Bool {
+        #if os(iOS)
+        if BookReadAloud.shared.speaking { return true }
+        #endif
+        return ShortcutRouter.shared.reader?.loadState == .loaded
+    }
 }

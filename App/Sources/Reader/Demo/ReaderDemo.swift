@@ -142,6 +142,11 @@ enum ReaderDemo {
                     reader.readerKnowsAppLook()
                 }
             }
+            // `-uiTestingShortcut profile:<name>`, as in the app.
+            .task {
+                await UITestingSeed.waitForReading()
+                _ = UITestingSeed.shortcut(in: model)
+            }
             .onAppear {
                 if Self.inCover { coverOpen = true }
                 var settings = ReaderSettings.default

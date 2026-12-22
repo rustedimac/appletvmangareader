@@ -84,7 +84,9 @@ router.
 
 ## Testing
 
-`-uiTestingShortcut open:<screen>`, `continue` or `unread` runs a command at
-launch the way its intent does (`UITestingSeed+Shortcuts.swift`). UI tests:
+`-uiTestingShortcut open:<screen>`, `continue`, `unread` or
+`profile[:<name>]` runs a command at launch the way its intent does, or with
+`-uiTestingShortcutWhenReading` once something is being read
+(`UITestingSeed+Shortcuts.swift`). UI tests:
 `ShortcutsUITests` (tvOS), `ShortcutsIOSUITests` (iPhone/iPad). Testing
 guide rows SIRI-01 and SIRI-02.
