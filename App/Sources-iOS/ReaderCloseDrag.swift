@@ -25,7 +25,14 @@ final class ReaderCloseDrag {
         let goesOnDeck: () -> Bool
     }
 
-    @ObservationIgnored var reader: Reader?
+    @ObservationIgnored var reader: Reader? {
+        // Downloads the cover now, so a series' first close has it.
+        didSet {
+            if let reader, let url = reader.series.coverURL, let server = reader.model.client(for: reader.series.ref) {
+                ImagePipeline.shared.prefetch([url], server: server, targetSize: nil, onPixelSize: nil)
+            }
+        }
+    }
     /// Where the page is drawn in the window; nil for text and strips.
     @ObservationIgnored var pageFrame: () -> CGRect? = { nil }
     @ObservationIgnored private var card: ReaderCard?
@@ -77,8 +84,8 @@ final class ReaderCloseDrag {
         guard !isClosing else { return }
         let onDeck = reader?.goesOnDeck() == true && !UIAccessibility.isReduceMotionEnabled
         let bar = onDeck ? OnDeckZoom.landing : nil
-        // Not On Deck and no finger on it: the system's own slide.
-        guard bar != nil || card != nil else { return action() }
+        // Reduce Motion and no finger on it: the system's own slide.
+        guard card != nil || !UIAccessibility.isReduceMotionEnabled else { return action() }
         isClosing = true
         OnDeckZoom.afterTestPause { [self] in
             if card == nil { pickUp() }
@@ -96,7 +103,8 @@ final class ReaderCloseDrag {
     }
 
     private func pickUp() {
-        guard let reader, let card = ReaderCard(pickingUp: pageFrame(), ground: reader.ground()) else { return }
+        guard let reader, let card = ReaderCard.turnAround() ?? ReaderCard(pickingUp: pageFrame(), ground: reader.ground())
+        else { return }
         card.loadCover(of: reader.series, model: reader.model)
         self.card = card
         isPulled = true

@@ -36,6 +36,11 @@ final class ReaderCard: UIView {
         static let bottomIn = 0.52, bottomOut = 0.3
         static let pageIn = 0.4, pageOut = 0.38
         static let fade = 0.22
+        /// The bar's glass into the card's frost.
+        static let glass = 0.2
+        /// The title is gone before the growing cover gets to it, and comes
+        /// once the shrinking one has left it.
+        static let rowOut = 0.08, rowIn = 0.36
         /// When the card is as good as in place (the springs' last points
         /// don't show), and how long it takes to give way to what's there.
         static let landed = 0.65, full = 0.5, handOver = 0.2
@@ -47,16 +52,20 @@ final class ReaderCard: UIView {
     private let dim = UIView()
     /// Its contents are laid out in the window's x and from the card's top.
     private let card = UIView()
-    private let frost = UIVisualEffectView(effect: UIBlurEffect(style: .systemThickMaterial))
+    private static let frosted = UIBlurEffect(style: .systemThickMaterial)
+    private let frost = UIVisualEffectView(effect: frosted)
     /// The bar's cover, from the page's size down to the thumbnail's.
     private let cover = UIImageView()
-    /// The page over the cover, dissolving into it (closing).
+    /// Over the cover: the page dissolving into it (closing), or a picture
+    /// of the bar's cover until the sharp one has loaded (opening).
     private var page: UIView?
     /// What fills the card at full size: the picture of the reader
     /// (closing), or its page color (opening).
     private let screen = UIView()
     private let row = UIView()
     private let screenRadius: CGFloat
+    /// When it set off for the bar.
+    private var setOff = 0.0
     /// Springing back to the full screen, with no finger on it.
     private var isGoingBack = false
 
@@ -122,6 +131,13 @@ final class ReaderCard: UIView {
         }
     }
 
+    /// The card of a reader closed (Escape) while it was still opening: it turns
+    /// around where it is.
+    static func turnAround() -> ReaderCard? {
+        defer { opening = nil }
+        return opening
+    }
+
     /// Follows the finger.
     func follow(_ offset: CGSize) {
         card.layer.position = CGPoint(x: offset.width, y: offset.height)
@@ -154,6 +170,8 @@ final class ReaderCard: UIView {
 
     /// Into the On Deck bar at `bar`, carrying on at the finger's speed.
     func land(on bar: CGRect, velocity: CGVector) {
+        isGoingBack = false
+        setOff = CACurrentMediaTime()
         let swiped = velocity != .zero
         spring(card, "position.y", to: bar.minY, Pace.top, damping: swiped ? 0.8 : 1, velocity: velocity.dy)
         spring(card, "position.x", to: bar.minX, Pace.sides, velocity: velocity.dx)
@@ -181,6 +199,7 @@ final class ReaderCard: UIView {
 
     /// No bar to go into: off the screen, the way the finger was going.
     func leave(velocity: CGVector) {
+        isGoingBack = false
         CATransaction.begin()
         CATransaction.setCompletionBlock { [weak self] in self?.handOver(over: 0) }
         if card.layer.position.x > card.layer.position.y {
@@ -197,14 +216,21 @@ final class ReaderCard: UIView {
 
     /// Lying on the bar at `bar`, `ground` the reader's page color.
     convenience init(rising bar: CGRect, in window: UIWindow, ground: UIColor) {
+        let thumbnail = OnDeckZoom.thumbnailFrame(in: bar)
+        let picture = window.resizableSnapshotView(from: thumbnail, afterScreenUpdates: false, withCapInsets: .zero)
         self.init(window: window)
         Self.opening = self
         place(bar, radius: bar.height / 2)
         dim.alpha = 0
         screen.backgroundColor = ground
         screen.alpha = 0
-        cover.frame = OnDeckZoom.thumbnailFrame(in: bar).offsetBy(dx: 0, dy: -bar.minY)
+        frost.effect = UIGlassEffect(style: .regular) // the bar's own
+        cover.frame = thumbnail.offsetBy(dx: 0, dy: -bar.minY)
         cover.layer.cornerRadius = OnDeckMetrics.coverRadius
+        if let picture {
+            cover.addSubview(picture)
+            page = picture
+        }
     }
 
     /// To the full screen. The reader is built under it meanwhile.
@@ -216,9 +242,16 @@ final class ReaderCard: UIView {
         spring(card, "bounds.size.height", to: bounds.height, Pace.bottomOut)
         spring(card, "cornerRadius", to: screenRadius, Pace.bottomOut)
         spring(dim, "opacity", to: Self.dimOpacity, Pace.top)
-        moveCover(to: OnDeckZoom.fullCoverFrame(in: bounds), Pace.pageOut, height: Pace.pageOut,
-                  corners: [OnDeckMetrics.coverRadius, 12, 0])
-        fade(row, to: 0)
+        let full = OnDeckZoom.fullCoverFrame(in: bounds)
+        moveCover(to: full, Pace.pageOut, height: Pace.pageOut, corners: [OnDeckMetrics.coverRadius, 12, 0])
+        if let page {
+            spring(page, "position.x", to: full.width / 2, Pace.pageOut)
+            spring(page, "position.y", to: full.height / 2, Pace.pageOut)
+            spring(page, "transform.scale", to: full.width / page.bounds.width, Pace.pageOut)
+        }
+        fade(row, to: 0, over: Pace.rowOut)
+        // Not by opacity: glass still draws at 0.
+        UIView.animate(withDuration: Pace.glass) { self.frost.effect = Self.frosted }
         fade(screen, to: 1, after: 0.16)
         CATransaction.flush()
         after(Pace.full) { $0.isFull = true; $0.reveal() }
@@ -242,24 +275,16 @@ final class ReaderCard: UIView {
 
     // MARK: Contents
 
-    /// The cover, sharp enough for the full card; until it has loaded, the
-    /// bar's small one, if that is in memory. Blurred as the bar blurs it.
+    /// The cover, sharp enough for the full card. Blurred as the bar blurs it.
     func loadCover(of series: SeriesSummary, model: AppModel) {
         guard let url = series.coverURL, let server = model.client(for: series.ref) else { return }
-        let pixels = { (size: CGSize) in
-            CGSize(width: (size.width * self.traitCollection.displayScale).rounded(.up),
-                   height: (size.height * self.traitCollection.displayScale).rounded(.up))
-        }
-        let blurred = model.isBlurred(series)
-        let small = pixels(OnDeckZoom.thumbnailFrame(in: CGRect(x: 0, y: 0, width: 0, height: OnDeckMetrics.phoneHeight)).size)
-        if let image = ImagePipeline.shared.cachedImage(for: url, targetSize: small, scaling: .fill) {
-            show(image.image, blurred: blurred)
-        }
-        let full = pixels(OnDeckZoom.fullCoverFrame(in: bounds).size)
+        let size = OnDeckZoom.fullCoverFrame(in: bounds).size, scale = traitCollection.displayScale
+        let pixels = CGSize(width: (size.width * scale).rounded(.up), height: (size.height * scale).rounded(.up))
         Task {
-            guard let image = try? await ImagePipeline.shared.load(url, server: server, targetSize: full, scaling: .fill)
+            guard let image = try? await ImagePipeline.shared.load(url, server: server, targetSize: pixels, scaling: .fill)
             else { return }
-            show(image.image, blurred: blurred)
+            show(image.image, blurred: model.isBlurred(series))
+            if Self.opening === self { page?.removeFromSuperview() }
         }
     }
 
@@ -277,16 +302,20 @@ final class ReaderCard: UIView {
         let x = thumbnail.maxX + OnDeckMetrics.gap
         let text = UIHostingConfiguration {
             OnDeckText(entry: entry).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                // Its layer is at its target at once, under the status bar
+                // for a card on its way up: that must not push the text down.
+                .ignoresSafeArea()
         }.margins(.all, 0).makeContentView()
         row.frame = CGRect(x: x, y: 0, width: bar.maxX - OnDeckMetrics.trailingInset - x, height: bar.height)
         text.frame = row.bounds
+        row.subviews.first?.removeFromSuperview()
         row.addSubview(text)
     }
 
     /// Fades the row in, for a card on its way into the bar.
     func fadeRowIn() {
         row.layer.opacity = 0
-        fade(row, to: 1)
+        fade(row, to: 1, after: max(0, Pace.rowIn - (CACurrentMediaTime() - setOff) / OnDeckZoom.timeScale))
     }
 
     // MARK: Moving
@@ -328,10 +357,10 @@ final class ReaderCard: UIView {
         layer.add(move, forKey: key)
     }
 
-    private func fade(_ view: UIView, to opacity: Float, after delay: Double = 0) {
+    private func fade(_ view: UIView, to opacity: Float, over duration: Double = Pace.fade, after delay: Double = 0) {
         let fade = CABasicAnimation(keyPath: "opacity")
         fade.fromValue = view.layer.opacity
-        fade.duration = Pace.fade
+        fade.duration = duration
         fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
         fade.beginTime = view.layer.convertTime(CACurrentMediaTime(), from: nil) + delay
         fade.fillMode = .backwards
@@ -358,9 +387,12 @@ private extension UIWindow {
     /// The radius of the screen's (or the iPad window's) own corners.
     var screenCornerRadius: CGFloat {
         let probe = UIView(frame: bounds)
-        probe.cornerConfiguration = .corners(radius: .containerConcentric())
+        // A square screen's card still gets round corners.
+        probe.cornerConfiguration = .corners(radius: .containerConcentric(minimum: Radius.group))
         addSubview(probe)
         defer { probe.removeFromSuperview() }
+        // Only the minimum until the view has been laid out.
+        probe.layoutIfNeeded()
         return probe.effectiveRadius(corner: .topLeft)
     }
 }

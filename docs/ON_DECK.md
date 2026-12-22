@@ -41,7 +41,8 @@ natural"). `ReaderCard` lies over the window and shows pictures of the reader,
 while the reader itself is hidden and saved, torn down or built out of sight.
 
 - **Corners:** the screen's own (`UIView.effectiveRadius`) from the first
-  moment, easing to the bar's as the card gets as small. Never square.
+  moment, easing to the bar's as the card gets as small. Never square: a
+  screen without round corners of its own gives the card `Radius.group`.
 - **Path:** its top, its bottom, its sides and the page in it each have a
   spring. Closing, the top leads at full width, the sides draw in as it
   arrives and the bottom edge, off the screen until then, tucks in last.
@@ -64,7 +65,8 @@ while the reader itself is hidden and saved, torn down or built out of sight.
 the card comes along with the finger from where the page is, keeps the finger's
 speed when let go (with a slight bounce on the bar), and a swipe that doesn't
 close springs back; a finger can catch it on the way. Close and ⌘W take the
-same path without the bounce.
+same path without the bounce; Escape on a keyboard during the opening turns
+the same card around.
 
 **Opening** from the bar: the card sets off, then the reader's cover comes up
 under it with no animation of its own (`OnDeckZoom.open`,
@@ -82,8 +84,8 @@ slide.
 - A series that asks for the PIN opens with the usual slide (the PIN screen
   isn't the reader).
 - A close with no bar to go into (end of the last chapter, On Deck off,
-  another cover under the reader): a swipe carries the card off the screen;
-  Close uses the usual slide.
+  another cover under the reader) sends the card down off the screen; a swipe
+  sends it the way the finger was going.
 
 ## Where it sits
 

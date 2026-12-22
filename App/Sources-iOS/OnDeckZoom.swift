@@ -21,7 +21,7 @@ enum OnDeckZoom {
     static var barFrame: CGRect?
 
     /// `barFrame`, unless it is from before a rotation under the reader or
-    /// another cover hides the tabs: the reader slides away as usual then.
+    /// another cover hides the tabs: the reader's card leaves the screen then.
     static var landing: CGRect? {
         guard let barFrame, isOverTabs, keyWindow?.bounds.contains(barFrame) == true else { return nil }
         return barFrame

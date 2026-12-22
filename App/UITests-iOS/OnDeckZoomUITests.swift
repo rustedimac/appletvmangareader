@@ -132,6 +132,19 @@ final class OnDeckZoomUITests: XCTestCase {
         checkClosedIntoTheBar()
     }
 
+    /// Escape while the reader is still opening: the same card turns around
+    /// and goes back into the bar.
+    func testEscapeDuringTheOpeningGoesBackIntoTheBar() {
+        launch()
+        putASeriesOnDeck()
+        bar.tap()
+        // It is built under the slowed card, seconds before the card is full.
+        XCTAssertTrue(reader.waitForExistence(slow: 20), "The reader didn't open from the bar")
+        app.typeKey("\u{241B}", modifierFlags: [])
+        keepFrames("On Deck zoom, \(device) Escape while opening")
+        checkClosedIntoTheBar()
+    }
+
     /// A reader opened from the series page, not the bar, goes into the
     /// bar as the same card (John, 2026-12-19), also from a swipe and while
     /// annotating. The frames are for a look by eye.
