@@ -8,6 +8,7 @@ struct NotificationSettingsPage: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var notifier = ChapterNotifier.shared
 
     var body: some View {
@@ -28,7 +29,7 @@ struct NotificationSettingsPage: View {
         }
         .settingsPage("Notifications", systemImage: "bell")
         .onChange(of: notifier.settings) {
-            notifier.update(from: model)
+            Task { await notifier.update(from: model) }
             NewChaptersRefresh.schedule(model: model)
         }
         // Again on return from iOS Settings.
@@ -136,10 +137,16 @@ struct NotificationSettingsPage: View {
                 minutes.wrappedValue = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
             }
         )
+        let picker = DatePicker(title, selection: date, displayedComponents: .hourAndMinute)
         // The name sets the row's height: the picker's capsule made its rows
-        // 66 pt beside 52 pt ones.
-        return Text(title).frame(maxWidth: .infinity, alignment: .leading).hidden().overlay {
-            DatePicker(title, selection: date, displayedComponents: .hourAndMinute)
+        // 66 pt beside 52 pt ones. At the largest text sizes the picker may
+        // go under the name, so there it takes the height it needs.
+        return Group {
+            if typeSize.isAccessibilitySize {
+                picker
+            } else {
+                Text(title).frame(maxWidth: .infinity, alignment: .leading).hidden().overlay { picker }
+            }
         }
     }
 

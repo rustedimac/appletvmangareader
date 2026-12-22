@@ -217,7 +217,7 @@ extension AppModel {
             }
         }
         #if os(iOS)
-        ChapterNotifier.shared.update(from: self)
+        await ChapterNotifier.shared.update(from: self)
         #endif
     }
 

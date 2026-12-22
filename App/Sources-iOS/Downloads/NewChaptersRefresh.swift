@@ -62,7 +62,7 @@ enum NewChaptersRefresh {
                 async let levels: Void = model.refreshHiddenSeries()
                 await model.refreshStaleFavorites(maxAge: interval / 2)
                 await levels
-                ChapterNotifier.shared.update(from: model)
+                await ChapterNotifier.shared.update(from: model)
             }
             await model.checkFavoritesForNewChapters()
             task.setTaskCompleted(success: !Task.isCancelled)
