@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: CollectionSwipeUITests SmokeUITests/testBookmarksReachableOnEveryDevice DownloadsScreenUITests/testListsQueueAndSeries OnDeckUITests/testCollectionPagesStartUnderTheBar StatsSettingsUITests ScreenMarginsUITests BrowseBarUITests CollectionLookUITests/testCollectionPortrait
+Commit: 2c3a571d920f3b1dcae1a29b57c73efa2edb0a51
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50920470607
+Tests passed: no (exit 65)
