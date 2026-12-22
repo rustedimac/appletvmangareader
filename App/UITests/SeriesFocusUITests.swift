@@ -269,6 +269,7 @@ final class SeriesFocusUITests: XCTestCase {
         open("series:Demo Kavita:3", extra: ["-demoManyTags"])
         let more = app.buttons["series.tags.more"]
         XCTAssertTrue(more.waitForExistence(timeout: 10), "no +N chip")
+        let top = title.frame.midY
         press(.up, goesTo: app.buttons["series.synopsis"])
         remote.press(.up)
         for _ in 0..<6 where !hasFocus(more) {
@@ -281,6 +282,8 @@ final class SeriesFocusUITests: XCTestCase {
         press(.menu, goesTo: continueButton)
         let tags = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'")).allElementsBoundByIndex
         XCTAssertGreaterThan(Set(tags.map { Int($0.frame.minY.rounded()) }).count, 1, "the tags didn't wrap")
+        Thread.sleep(forTimeInterval: 1.2)
+        XCTAssertEqual(title.frame.midY, top, accuracy: 12, "Back didn't show the page's top")
         shot("tags wrapped")
         press(.left, goesTo: app.buttons["series.cover"])
     }

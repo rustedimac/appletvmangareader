@@ -91,6 +91,7 @@ struct RemoteHoldCatcher: UIViewRepresentable {
                 // focus engine stops repeating it.
                 hold.cancelsTouchesInView = true
                 hold.delegate = self
+                hold.delaysTouchesBegan = probeBlock
                 window.addGestureRecognizer(hold)
                 recognizers.append((hold, arrow))
             }
@@ -143,11 +144,17 @@ struct RemoteHoldCatcher: UIViewRepresentable {
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                                shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-            true
+            !probeBlock
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+            probeBlock && !(other.delegate is Coordinator)
         }
     }
 }
 
+let probeBlock = UserDefaults.standard.bool(forKey: "probeBlock")
 /// One arrow of the remote from press to release. It leaves the press to
 /// the focus engine until `takesOver` says so; then it begins, which
 /// cancels the press for everyone else.
@@ -162,13 +169,16 @@ private final class ArrowPressRecognizer: UIGestureRecognizer {
         guard timer == nil else { return }
         pressedAt = CACurrentMediaTime()
         onPress()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.03, repeats: true) { [weak self] timer in
+        let timer = Timer(timeInterval: 0.03, repeats: true) { [weak self] timer in
             guard let self else { return timer.invalidate() }
             MainActor.assumeIsolated {
                 guard self.state == .possible, self.takesOver(CACurrentMediaTime() - self.pressedAt) else { return }
                 self.state = .began
             }
         }
+        // Also while the list scrolls (the default mode stops then).
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
     }
 
     override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent) { finish(.ended) }

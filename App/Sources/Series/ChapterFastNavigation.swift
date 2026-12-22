@@ -46,7 +46,7 @@ final class ChapterHoldState {
 
     func log(_ event: String) {
         guard UITestingSeed.isUITesting else { return }
-        trace = Array((trace + [event]).suffix(60))
+        trace = Array((trace + [event + String(format: "@%.2f", CACurrentMediaTime().truncatingRemainder(dividingBy: 100))]).suffix(400))
     }
 
     func startJumping() {
@@ -106,6 +106,7 @@ struct ChapterHoldCatchers: View {
         RemoteHoldCatcher(arrows: [.up, .down],
                           isEnabled: { focus.wrappedValue != nil || state.target != nil },
                           onPress: { arrow in
+                              state.log("press")
                               state.rows = 0
                               // After the engine's own row.
                               if state.isJumping { move(by: ChapterHold.jumpSize, down: arrow == .down, after: 0.12) }
@@ -135,6 +136,10 @@ struct ChapterHoldCatchers: View {
         }
         guard let now = index(id) else { return }
         state.log("f\(now)")
+        if let to = index(state.target), let before = index(state.focused), abs(to - now) > abs(to - before) + 1 {
+            // A swipe took focus the other way: the move on its way is off.
+            state.target = nil
+        }
         state.focused = id
         if id == state.target {
             state.target = nil
@@ -147,6 +152,7 @@ struct ChapterHoldCatchers: View {
     /// One step of a hold. Returns the seconds to the next, or nil to stop
     /// (the end of the list).
     private func step(down: Bool) -> Double? {
+        state.log("step")
         // Wait for focus to catch up: it walks to a far row a few rows at a
         // time, and racing ahead would leave it trailing long after the
         // arrow comes up.
