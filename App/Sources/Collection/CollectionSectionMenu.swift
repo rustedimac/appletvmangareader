@@ -16,8 +16,9 @@ struct CollectionSectionMenu: View {
     let sections: [CollectionSection]
     @Binding var section: CollectionSection
     let position: CollectionPagerPosition
-    /// Off beside Favorites' Sort, where the bar has no room for it.
+    /// One of them is off beside Favorites' Sort where the bar has no room.
     let showsIcon: Bool
+    let showsName: Bool
     /// Under Updates in the menu, while there are some.
     let newChapters: Int
     /// Opens the Stats page; nil with Show Stats off.
@@ -52,11 +53,11 @@ struct CollectionSectionMenu: View {
             }
         } label: {
             HStack(spacing: Space.s) {
-                SlidingNames(position: shown, staysNarrow: !showsIcon) {
+                SlidingNames(position: shown, staysNarrow: !showsIcon || !showsName) {
                     ForEach(Array(sections.enumerated()), id: \.element) { index, s in
                         HStack(spacing: Space.s) {
                             if showsIcon { Image(panelName: s.symbolName) }
-                            Text(s.title).fixedSize()
+                            if showsName { Text(s.title).fixedSize() }
                         }
                         .opacity(max(0, 1 - 1.6 * abs(CGFloat(index) - shown)))
                     }
