@@ -101,8 +101,11 @@ extension AppModel {
             for await list in group { out += list }
             return out
         }
-        return Dictionary(grouping: codes.filter { !$0.isEmpty }) {
-            Locale.current.localizedString(forIdentifier: $0) ?? $0
+        // "ja" and "ja-JP" are one row; Chinese and Portuguese keep their region.
+        return Dictionary(grouping: codes.filter { !$0.isEmpty }) { code in
+            let language = Locale(identifier: code).language.languageCode?.identifier ?? code
+            let shown = ["zh", "pt"].contains(language) ? code : language
+            return Locale.current.localizedString(forIdentifier: shown) ?? shown
         }.mapValues(Set.init)
     }
 
