@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: KomgaUITests/testAddServerOffersKomga
+Commit: cdc3f4ed1b5f19e384e55f407ecfe0561502d1b5
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51025951365
+Tests passed: yes
