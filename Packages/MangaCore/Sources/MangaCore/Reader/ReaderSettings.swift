@@ -226,6 +226,15 @@ public enum TapZoneInvert: String, Codable, CaseIterable, Sendable, Identifiable
     public var flipsVertically: Bool { self == .vertical || self == .both }
 }
 
+public extension ReaderSettings {
+    /// The Tap Zones row's value: the layout, then "Inverted" when Invert
+    /// changes it ("L-Shape, Inverted").
+    var tapZonesSummary: String {
+        let zones = tapZones.resolved(for: mode)
+        return zones.limiting(tapZoneInvert) == .none ? zones.title : "\(zones.title), Inverted"
+    }
+}
+
 /// iPad 4-koma: a whole strip at a time, or two panels like on iPhone.
 public enum KomaView: String, Codable, CaseIterable, Sendable, Identifiable {
     case strip
