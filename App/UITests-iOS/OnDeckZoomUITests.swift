@@ -217,7 +217,8 @@ final class OnDeckZoomUITests: XCTestCase {
         // later. Close then has to work, not only be there.
         let close = element("reader.chrome.close")
         let back = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: close)
-        XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 5 * ciSlow), .completed, "The bars didn't come back with the reader")
+        XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 5 * ciSlow), .completed,
+                       "The bars didn't come back with the reader; Close at \(close.exists ? close.frame : .null):\n\(app.debugDescription)")
         close.tap()
         checkClosedIntoTheBar()
     }
