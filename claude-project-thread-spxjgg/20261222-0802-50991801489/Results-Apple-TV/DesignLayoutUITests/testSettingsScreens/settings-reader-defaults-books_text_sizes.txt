@@ -1,0 +1,22 @@
+31.0 pt  Reading
+29.6 pt  Book Direction
+29.6 pt  Left to Right
+29.6 pt  Book Direction
+29.6 pt  Left to Right
+29.3 pt  Automatic follows a book's own direction.
+31.0 pt  Text
+29.3 pt  Theme
+29.3 pt  Automatic
+29.3 pt  Light Theme
+29.3 pt  Light
+29.3 pt  Dark Theme
+29.3 pt  Dark
+29.3 pt  Bold Text
+29.3 pt  Bold Text
+29.3 pt  Publisher Styles
+29.3 pt  Publisher Styles
+29.3 pt  Margins
+29.3 pt  Normal
+29.3 pt  First-line Indent
+29.3 pt  Automatic
+58 pt tall, several lines: Books

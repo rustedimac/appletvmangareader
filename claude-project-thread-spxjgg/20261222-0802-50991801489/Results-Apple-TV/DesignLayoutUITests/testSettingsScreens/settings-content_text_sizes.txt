@@ -1,0 +1,13 @@
+31.0 pt  Parental PIN
+29.6 pt  Set Parental PIN
+29.6 pt  Set Parental PIN
+70 pt tall, several lines: Set a parental PIN to stop anyone else changing what profile
+31.0 pt  Libraries and Categories
+29.3 pt  Test Kavita
+29.3 pt  All Visible
+29.3 pt  Test Suwayomi
+29.3 pt  All Visible
+70 pt tall, several lines: Set a level for a whole library or category, for every profi
+31.0 pt  Genres
+29.3 pt  The ticked libraries and categories don't list any genres.
+58 pt tall, several lines: Content & PIN

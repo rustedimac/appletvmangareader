@@ -1,0 +1,33 @@
+29.3 pt  Color
+29.3 pt  Normal
+29.3 pt  Color
+29.3 pt  Normal
+29.3 pt  Page Tone
+29.3 pt  Original
+29.3 pt  Page Tone
+29.3 pt  Original
+29.3 pt  Scan Clean-Up
+29.3 pt  Original
+29.3 pt  Scan Clean-Up
+29.3 pt  Original
+29.3 pt  Noise Reduction
+29.3 pt  Off
+29.3 pt  Noise Reduction
+29.3 pt  Off
+29.3 pt  Sharpen
+29.3 pt  Off
+29.3 pt  Sharpen
+29.3 pt  Off
+29.3 pt  Upscaling
+29.3 pt  Standard
+29.3 pt  Upscaling
+29.3 pt  Standard
+29.3 pt  Column Width
+29.3 pt  60%
+29.3 pt  Column Width
+29.3 pt  60%
+29.6 pt  Scroll per Click
+29.6 pt  75% of the screen
+29.6 pt  Scroll per Click
+29.6 pt  75% of the screen
+58 pt tall, several lines: Manga

@@ -1,0 +1,20 @@
+31.0 pt  Zoom
+29.6 pt  Click to Zoom
+29.6 pt  2×
+29.6 pt  Click to Zoom
+29.6 pt  2×
+29.3 pt  Keep Zoom
+29.3 pt  Keep Zoom
+29.3 pt  Natural Scrolling
+29.3 pt  Natural Scrolling
+70 pt tall, several lines: Click to zoom, Menu to zoom out. Keep Zoom stays zoomed in w
+31.0 pt  Display
+29.3 pt  Direction Arrow
+29.3 pt  Direction Arrow
+29.3 pt  Timer Border
+29.3 pt  Orange
+70 pt tall, several lines: Direction Arrow briefly shows which way to read when a book 
+31.0 pt  Preloading
+29.3 pt  Preload Chapters
+29.3 pt  Preload Chapters
+58 pt tall, several lines: All Readers

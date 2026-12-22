@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: DesignLayoutUITests/testSettingsScreens DesignLayoutUITests/testSettingsValueSitsNextToChevron DesignLayoutUITests/testSettingsTitleNeverOverlapsRows
+Commit: d4dc8c612fd716ccce5d3537b89078226f083e59
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50991801489
+Tests passed: yes

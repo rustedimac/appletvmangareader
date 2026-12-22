@@ -1,0 +1,22 @@
+31.0 pt  Reading
+29.6 pt  Reading Mode
+29.6 pt  Paged
+29.6 pt  Reading Mode
+29.6 pt  Paged
+29.3 pt  Page Layout
+29.3 pt  Two Pages
+29.3 pt  Direction
+29.3 pt  Left to Right
+29.3 pt  Cover on Its Own Page
+29.3 pt  Cover on Its Own Page
+29.3 pt  Page Fit
+29.3 pt  Fit Screen
+29.3 pt  Showing the first page alone keeps later spreads paired corr
+31.0 pt  Page Display
+29.3 pt  Crop Borders
+29.3 pt  Crop Borders
+29.3 pt  Split Wide Pages
+29.3 pt  Split Wide Pages
+29.3 pt  Background
+29.3 pt  Automatic
+58 pt tall, several lines: PDF
