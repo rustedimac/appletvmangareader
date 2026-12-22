@@ -1,0 +1,176 @@
+Application, 0x1072c0140, pid: 18600, label: 'Ato Reader' <App element pid: 18600>
+  Window (Main), 0x1072c0280, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 18600, elementOrHash.elementID: 4406231040.3>
+    Other, 0x1072c03c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 18600, elementOrHash.elementID: 4469132288.4>
+    Other, 0x1072c0500, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 18600, elementOrHash.elementID: 4469217536.5>
+      Other, 0x1072c0640, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 18600, elementOrHash.elementID: 4469218176.6>
+        Other, 0x1072c0780, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 18600, elementOrHash.elementID: 4407151104.7>
+          Other, 0x1072c08c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 18600, elementOrHash.elementID: 4721778016.8>
+            Other, 0x1072c0a00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 18600, elementOrHash.elementID: 4467449344.10>
+              Other, 0x1072c0b40, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 18600, elementOrHash.elementID: 4469220736.11>
+                Other, 0x1072c0c80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 18600, elementOrHash.elementID: 4469100544.13>
+                  Other, 0x1072c0dc0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 18600, elementOrHash.elementID: 4407161344.15>
+                    Other, 0x1072c0f00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 18600, elementOrHash.elementID: 4721777536.18>
+                      Other, 0x1072c1040, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 18600, elementOrHash.elementID: 4721777376.21>
+                        Other, 0x1072c1180, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 18600, elementOrHash.elementID: 4469051392.26>
+                          NavigationBar, 0x1072c12c0, {{0.0, 62.0}, {402.0, 54.0}}, identifier: 'iCloud Sync and Backup' <AX element pid: 18600, elementOrHash.elementID: 4468898048.33>
+                            Button, 0x1072c1400, {{16.0, 62.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Settings' <AX element pid: 18600, elementOrHash.elementID: 5583432320.338>
+                            StaticText, 0x1072c3200, {{105.0, 73.7}, {192.0, 20.7}}, label: 'iCloud Sync and Backup' <AX element pid: 18600, elementOrHash.elementID: 4468764672.339>
+                          Other, 0x1072c3340, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 18600, elementOrHash.elementID: 4478586368.34>
+                            Other, 0x1072c3480, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 18600, elementOrHash.elementID: 4469061632.45>
+                              Other, 0x1072c35c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 18600, elementOrHash.elementID: 4478528512.340>
+                                Other, 0x1072c3700, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 18600, elementOrHash.elementID: 5540302272.341>
+                                  CollectionView, 0x1072c2080, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'settingsPage.form' <AX element pid: 18600, elementOrHash.elementID: 4468042240.342>
+                                    Other, 0x1072c21c0, {{-16.0, -1632.0}, {434.0, 2037.0}} <AX element pid: 18600, elementOrHash.elementID: 5584627072.345>
+                                    Other, 0x1072c2300, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 18600, elementOrHash.elementID: 5539805632.346>
+                                      Other, 0x1072c2440, {{0.0, 0.0}, {402.0, 156.0}} <AX element pid: 18600, elementOrHash.elementID: 5586337792.369>
+                                      Other, 0x1072c2580, {{0.0, 741.0}, {402.0, 133.0}} <AX element pid: 18600, elementOrHash.elementID: 5586341824.370>
+                                    Other, 0x1072c26c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 18600, elementOrHash.elementID: 5539805184.347>
+                                      Other, 0x1072c2800, {{0.0, 741.0}, {402.0, 133.0}} <AX element pid: 18600, elementOrHash.elementID: 5586387584.371>
+                                    Cell, 0x1072c2940, {{16.0, 116.0}, {370.0, 35.7}} <AX element pid: 18600, elementOrHash.elementID: 5584965376.348>
+                                      Other, 0x1072c2a80, {{16.0, 116.0}, {370.0, 35.7}} <AX element pid: 18600, elementOrHash.elementID: 5584623872.372>
+                                      Other, 0x1072c2bc0, {{16.0, 116.0}, {370.0, 35.7}} <AX element pid: 18600, elementOrHash.elementID: 5584579072.373>
+                                        Other, 0x1072c2d00, {{16.0, 116.0}, {370.0, 35.7}} <AX element pid: 18600, elementOrHash.elementID: 5584869376.399>
+                                          Other, 0x1072c2e40, {{16.0, 116.0}, {370.0, 35.7}} <AX element pid: 18600, elementOrHash.elementID: 5540301952.420>
+                                            StaticText, 0x1072c2f80, {{16.0, 116.0}, {370.0, 35.7}}, label: 'iCloud' <AX element pid: 18600, elementOrHash.elementID: 5540302432.433>
+                                    Cell, 0x1072c30c0, {{16.0, 151.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5539865344.349>
+                                      Other, 0x1072c3980, {{16.0, 151.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 4722240128.374>
+                                        Other, 0x1072c3ac0, {{16.0, 151.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 4715360064.400>
+                                      Other, 0x1072c3840, {{16.0, 151.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 4722552192.375>
+                                        Other, 0x1072c1680, {{16.0, 151.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5539619840.401>
+                                          Other, 0x1072c17c0, {{16.0, 151.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5540308992.421>
+                                            Switch, 0x1072c1900, {{16.0, 151.7}, {370.0, 52.0}}, identifier: 'icloud.toggle', label: 'Sync with iCloud, Sync with iCloud', value: 1 <AX element pid: 18600, elementOrHash.elementID: 5540300512.434>
+                                              StaticText, 0x1072c1a40, {{36.0, 167.5}, {127.3, 20.3}}, label: 'Sync with iCloud' <AX element pid: 18600, elementOrHash.elementID: 5540301152.448>
+                                              Switch, 0x1072c1b80, {{300.7, 163.7}, {63.0, 28.0}}, value: 1 <AX element pid: 18600, elementOrHash.elementID: 4722241408.449>
+                                    Cell, 0x1072c1cc0, {{16.0, 203.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5539866624.350>
+                                      Other, 0x1072c1e00, {{16.0, 203.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5584617472.376>
+                                        Other, 0x1072c1f40, {{16.0, 203.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5584568320.402>
+                                      Other, 0x1072c3c00, {{16.0, 203.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5584571904.377>
+                                        Other, 0x1072c3d40, {{16.0, 203.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5539621376.403>
+                                          Other, 0x1072c3e80, {{16.0, 203.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5540308512.422>
+                                            StaticText, 0x1072b7ac0, {{16.0, 203.7}, {370.0, 52.0}}, identifier: 'icloud.status', label: 'Status, Up to date' <AX element pid: 18600, elementOrHash.elementID: 5540308832.435>
+                                            StaticText, 0x1072b7c00, {{36.0, 219.5}, {49.0, 20.3}}, label: 'Status' <AX element pid: 18600, elementOrHash.elementID: 5540308672.436>
+                                    Other, 0x1072b7d40, {{36.0, 202.7}, {330.0, 1.0}} <AX element pid: 18600, elementOrHash.elementID: 5584627712.351>
+                                    Cell, 0x1072b7e80, {{16.0, 255.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5539867904.352>
+                                      Other, 0x107281540, {{16.0, 255.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5584618112.378>
+                                        Other, 0x107280000, {{16.0, 255.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5584574144.404>
+                                      Other, 0x1072d4000, {{16.0, 255.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5584572352.379>
+                                        Other, 0x1072d4140, {{16.0, 255.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5539622912.405>
+                                          Other, 0x1072d4280, {{16.0, 255.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5540307552.423>
+                                            StaticText, 0x1072d43c0, {{16.0, 255.7}, {370.0, 52.0}}, identifier: 'icloud.lastSync', label: 'Last synced, Dec 22, 2026 at 12:47 PM' <AX element pid: 18600, elementOrHash.elementID: 5540308192.437>
+                                            StaticText, 0x1072d4500, {{36.0, 271.5}, {92.0, 20.3}}, label: 'Last synced' <AX element pid: 18600, elementOrHash.elementID: 5540308032.438>
+                                    Other, 0x1072d4640, {{36.0, 254.7}, {330.0, 1.0}} <AX element pid: 18600, elementOrHash.elementID: 5584628352.353>
+                                    Cell, 0x1072d4780, {{16.0, 307.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5539869184.354>
+                                      Other, 0x1072d48c0, {{16.0, 307.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5584618752.380>
+                                        Other, 0x1072d4a00, {{16.0, 307.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5584575040.406>
+                                      Other, 0x1072d4b40, {{16.0, 307.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5584574592.381>
+                                        Other, 0x1072d4c80, {{16.0, 307.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5539624448.407>
+                                          Other, 0x1072d4dc0, {{16.0, 307.7}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5540307232.424>
+                                            Button, 0x1072d4f00, {{16.0, 307.7}, {370.0, 52.0}}, identifier: 'icloud.syncNow', label: 'Sync Now' <AX element pid: 18600, elementOrHash.elementID: 5540307392.439>
+                                    Other, 0x1072d5040, {{36.0, 306.7}, {330.0, 1.0}} <AX element pid: 18600, elementOrHash.elementID: 5584628992.355>
+                                    Cell, 0x1072d5180, {{16.0, 359.7}, {370.0, 45.3}} <AX element pid: 18600, elementOrHash.elementID: 5584966656.356>
+                                      Other, 0x1072d52c0, {{16.0, 359.7}, {370.0, 45.3}} <AX element pid: 18600, elementOrHash.elementID: 5584624512.382>
+                                      Other, 0x1072d5400, {{16.0, 359.7}, {370.0, 45.3}} <AX element pid: 18600, elementOrHash.elementID: 5584579520.383>
+                                        Other, 0x1072d5540, {{16.0, 359.7}, {370.0, 45.3}} <AX element pid: 18600, elementOrHash.elementID: 5584870912.408>
+                                          Other, 0x1072d5680, {{16.0, 359.7}, {370.0, 45.3}} <AX element pid: 18600, elementOrHash.elementID: 5540305632.425>
+                                            StaticText, 0x1072d57c0, {{16.0, 359.7}, {370.0, 45.3}}, identifier: 'icloud.explanation', label: 'Keeps everything below the same on every device signed in to your iCloud account.' <AX element pid: 18600, elementOrHash.elementID: 5540305472.440>
+                                    Other, 0x1072d5900, {{-16.0, 405.0}, {434.0, 255.3}} <AX element pid: 18600, elementOrHash.elementID: 5584629632.357>
+                                    Cell, 0x1072d5a40, {{16.0, 405.0}, {370.0, 35.7}} <AX element pid: 18600, elementOrHash.elementID: 5584967936.358>
+                                      Other, 0x1072d5b80, {{16.0, 405.0}, {370.0, 35.7}} <AX element pid: 18600, elementOrHash.elementID: 5584625152.384>
+                                      Other, 0x1072d5cc0, {{16.0, 405.0}, {370.0, 35.7}} <AX element pid: 18600, elementOrHash.elementID: 5584579968.385>
+                                        Other, 0x1072d5e00, {{16.0, 405.0}, {370.0, 35.7}} <AX element pid: 18600, elementOrHash.elementID: 5584872448.409>
+                                          Other, 0x1072d5f40, {{16.0, 405.0}, {370.0, 35.7}} <AX element pid: 18600, elementOrHash.elementID: 5540304992.426>
+                                            StaticText, 0x1072d6080, {{16.0, 405.0}, {370.0, 35.7}}, label: 'What Syncs' <AX element pid: 18600, elementOrHash.elementID: 5540304672.441>
+                                    Cell, 0x1072d61c0, {{16.0, 440.7}, {370.0, 91.0}} <AX element pid: 18600, elementOrHash.elementID: 5539870464.359>
+                                      Other, 0x1072d6300, {{16.0, 440.7}, {370.0, 91.0}} <AX element pid: 18600, elementOrHash.elementID: 5584621312.386>
+                                        Other, 0x1072d6440, {{16.0, 440.7}, {370.0, 91.0}} <AX element pid: 18600, elementOrHash.elementID: 5584575936.410>
+                                      Other, 0x1072d6580, {{16.0, 440.7}, {370.0, 91.0}} <AX element pid: 18600, elementOrHash.elementID: 5584575488.387>
+                                        Other, 0x1072d66c0, {{16.0, 440.7}, {370.0, 91.0}} <AX element pid: 18600, elementOrHash.elementID: 5584863232.411>
+                                          Other, 0x1072d6800, {{16.0, 440.7}, {370.0, 91.0}} <AX element pid: 18600, elementOrHash.elementID: 5540304832.427>
+                                            StaticText, 0x1072d6940, {{16.0, 440.7}, {370.0, 91.0}}, label: 'Profiles, server addresses, favorites, reading progress, library choices and reader settings.' <AX element pid: 18600, elementOrHash.elementID: 5540307072.442>
+                                    Cell, 0x1072d6a80, {{16.0, 531.7}, {370.0, 111.3}} <AX element pid: 18600, elementOrHash.elementID: 5584961536.360>
+                                      Other, 0x1072d6bc0, {{16.0, 531.7}, {370.0, 111.3}} <AX element pid: 18600, elementOrHash.elementID: 5584621952.388>
+                                        Other, 0x1072d6d00, {{16.0, 531.7}, {370.0, 111.3}} <AX element pid: 18600, elementOrHash.elementID: 5584576832.412>
+                                      Other, 0x1072d6e40, {{16.0, 531.7}, {370.0, 111.3}} <AX element pid: 18600, elementOrHash.elementID: 5584576384.389>
+                                        Other, 0x1072d6f80, {{16.0, 531.7}, {370.0, 111.3}} <AX element pid: 18600, elementOrHash.elementID: 5584864768.413>
+                                          Other, 0x1072d70c0, {{16.0, 531.7}, {370.0, 111.3}} <AX element pid: 18600, elementOrHash.elementID: 5540306912.428>
+                                            StaticText, 0x1072d7200, {{16.0, 531.7}, {370.0, 111.3}}, label: 'Logins and API keys stay on this device, and so does an OPDS server with a key in its address. Enter them once on each device.' <AX element pid: 18600, elementOrHash.elementID: 5540306752.443>
+                                    Other, 0x1072d7340, {{36.0, 530.7}, {330.0, 1.0}} <AX element pid: 18600, elementOrHash.elementID: 5584630272.361>
+                                    Other, 0x1072d7480, {{-16.0, 660.7}, {434.0, 1933.0}} <AX element pid: 18600, elementOrHash.elementID: 5584630912.362>
+                                    Cell, 0x1072d75c0, {{16.0, 660.7}, {370.0, 35.7}} <AX element pid: 18600, elementOrHash.elementID: 5584969216.363>
+                                      Other, 0x1072d7700, {{16.0, 660.7}, {370.0, 35.7}} <AX element pid: 18600, elementOrHash.elementID: 5584625792.390>
+                                      Other, 0x1072d7840, {{16.0, 660.7}, {370.0, 35.7}} <AX element pid: 18600, elementOrHash.elementID: 5584580416.391>
+                                        Other, 0x1072d7980, {{16.0, 660.7}, {370.0, 35.7}} <AX element pid: 18600, elementOrHash.elementID: 5584873984.414>
+                                          Other, 0x1072d7ac0, {{16.0, 660.7}, {370.0, 35.7}} <AX element pid: 18600, elementOrHash.elementID: 5540306432.429>
+                                            StaticText, 0x1072d7c00, {{16.0, 660.7}, {370.0, 35.7}}, label: 'Backup' <AX element pid: 18600, elementOrHash.elementID: 5540306592.444>
+                                    Cell, 0x1072d7d40, {{16.0, 696.3}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5584962816.364>
+                                      Other, 0x1072d7e80, {{16.0, 696.3}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5584622592.392>
+                                        Other, 0x1072dc000, {{16.0, 696.3}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5584577728.415>
+                                      Other, 0x1072dc140, {{16.0, 696.3}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5584577280.393>
+                                        Other, 0x1072dc280, {{16.0, 696.3}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5584866304.416>
+                                          Other, 0x1072dc3c0, {{16.0, 696.3}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5540303552.430>
+                                            Button, 0x1072dc500, {{16.0, 696.3}, {370.0, 52.0}}, identifier: 'icloud.backup', label: 'Back Up and Restore' <AX element pid: 18600, elementOrHash.elementID: 5540303872.445>
+                                              Image, 0x1072dc640, {{36.7, 709.7}, {23.0, 25.3}}, label: 'Sort' <AX element pid: 18600, elementOrHash.elementID: 5540304032.450>
+                                              StaticText, 0x1072dc780, {{36.7, 709.7}, {198.7, 25.3}}, label: 'Back Up and Restore' <AX element pid: 18600, elementOrHash.elementID: 5540304192.451>
+                                              Image, 0x1072dc8c0, {{356.7, 716.3}, {7.0, 12.0}}, identifier: 'chevron.forward' <AX element pid: 18600, elementOrHash.elementID: 5540303712.452>
+                                    Cell, 0x1072dca00, {{16.0, 748.3}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5584964096.365>
+                                      Other, 0x1072dcb40, {{16.0, 748.3}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5584623232.394>
+                                        Other, 0x1072dcc80, {{16.0, 748.3}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5584578624.417>
+                                      Other, 0x1072dcdc0, {{16.0, 748.3}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5584578176.395>
+                                        Other, 0x1072dcf00, {{16.0, 748.3}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5584867840.418>
+                                          Other, 0x1072dd040, {{16.0, 748.3}, {370.0, 52.0}} <AX element pid: 18600, elementOrHash.elementID: 5540302592.431>
+                                            Button, 0x1072dd180, {{16.0, 748.3}, {370.0, 52.0}}, identifier: 'icloud.restoreFirst', label: 'Restore from Before the First Sync' <AX element pid: 18600, elementOrHash.elementID: 5540302912.446>
+                                              StaticText, 0x1072dd2c0, {{37.0, 763.3}, {300.3, 22.0}}, label: 'Restore from Before the First Sync' <AX element pid: 18600, elementOrHash.elementID: 5540303232.453>
+                                              Image, 0x1072dd400, {{37.0, 763.3}, {22.0, 22.0}}, label: 'History' <AX element pid: 18600, elementOrHash.elementID: 5540303072.454>
+                                    Other, 0x1072dd540, {{76.0, 747.3}, {290.0, 1.0}} <AX element pid: 18600, elementOrHash.elementID: 5584631552.366>
+                                    Cell, 0x1072dd680, {{16.0, 800.3}, {370.0, 45.3}} <AX element pid: 18600, elementOrHash.elementID: 5584970496.367>
+                                      Other, 0x1072dd7c0, {{16.0, 800.3}, {370.0, 45.3}} <AX element pid: 18600, elementOrHash.elementID: 5584626432.396>
+                                      Other, 0x1072dd900, {{16.0, 800.3}, {370.0, 45.3}} <AX element pid: 18600, elementOrHash.elementID: 5584580864.397>
+                                        Other, 0x1072dda40, {{16.0, 800.3}, {370.0, 45.3}} <AX element pid: 18600, elementOrHash.elementID: 5584875520.419>
+                                          Other, 0x1072ddb80, {{16.0, 800.3}, {370.0, 45.3}} <AX element pid: 18600, elementOrHash.elementID: 5540302752.432>
+                                            StaticText, 0x1072ddcc0, {{16.0, 800.3}, {370.0, 45.3}}, label: 'Save a backup to Files, or restore one, including from the Apple TV.' <AX element pid: 18600, elementOrHash.elementID: 5540301792.447>
+                                    Other, 0x1072dde00, {{369.0, 116.0}, {30.0, 649.0}}, label: 'Vertical scroll bar, 2 pages', value: 0% <AX element pid: 18600, elementOrHash.elementID: 4468793344.368>
+                                      Other, 0x1072ddf40, {{396.0, 755.0}, {3.0, 7.0}} <AX element pid: 18600, elementOrHash.elementID: 4722552640.398>
+                                    Other, 0x1072de080, {{369.0, 116.0}, {30.0, 649.0}}, label: 'Vertical scroll bar, 2 pages', value: 0% <AX element pid: 18600, elementOrHash.elementID: 4468793344.368>
+                                      Other, 0x1072de1c0, {{396.0, 755.0}, {3.0, 7.0}} <AX element pid: 18600, elementOrHash.elementID: 4722552640.398>
+                                  Other, 0x1072de300, {{0.0, 765.0}, {402.0, 26.0}} <AX element pid: 18600, elementOrHash.elementID: 5540304512.343>
+                                  Other, 0x1072de440, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form' <AX element pid: 18600, elementOrHash.elementID: 5540304352.344>
+                          Toolbar, 0x1072de580, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar' <AX element pid: 18600, elementOrHash.elementID: 4469051904.35>
+                            Other, 0x1072de6c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 18600, elementOrHash.elementID: 4478576640.46>
+                        Other, 0x1072de800, {{0.0, 62.0}, {402.0, 729.0}} <AX element pid: 18600, elementOrHash.elementID: 4469052928.25>
+              Other, 0x1072de940, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 18600, elementOrHash.elementID: 4406237184.12>
+                Other, 0x1072dea80, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 18600, elementOrHash.elementID: 4469131264.14>
+                  Other, 0x1072debc0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 18600, elementOrHash.elementID: 4467892096.16>
+                    TabBar, 0x1072ded00, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar' <AX element pid: 18600, elementOrHash.elementID: 4468892672.19>
+                      Other, 0x1072dee40, {{21.0, 791.0}, {360.0, 62.0}} <AX element pid: 18600, elementOrHash.elementID: 4467453952.22>
+                        Other, 0x1072def80, {{21.0, 791.0}, {84.5, 54.0}} <AX element pid: 18600, elementOrHash.elementID: 4469101056.27>
+                        Other, 0x1072df0c0, {{21.0, 791.0}, {360.0, 62.0}} <AX element pid: 18600, elementOrHash.elementID: 4467887168.28>
+                          Button, 0x1072df200, {{25.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.home', label: 'Home' <AX element pid: 18600, elementOrHash.elementID: 4406240256.36>
+                            Image, 0x1072df340, {{54.0, 801.0}, {26.7, 27.7}}, identifier: 'panel.home' <AX element pid: 18600, elementOrHash.elementID: 4469225216.47>
+                          Button, 0x1072df480, {{89.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.library', label: 'Library' <AX element pid: 18600, elementOrHash.elementID: 4406242304.37>
+                            Image, 0x1072df5c0, {{115.8, 800.7}, {32.0, 29.3}}, identifier: 'panel.library' <AX element pid: 18600, elementOrHash.elementID: 4469226496.48>
+                          Button, 0x1072df700, {{154.0, 795.0}, {94.0, 54.0}}, identifier: 'tab.collection', label: 'Collection' <AX element pid: 18600, elementOrHash.elementID: 4406244352.38>
+                            Image, 0x1072df840, {{187.6, 802.3}, {26.7, 25.3}}, identifier: 'panel.collection' <AX element pid: 18600, elementOrHash.elementID: 4469153280.49>
+                          Button, 0x1072df980, {{228.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.settings', label: 'Settings', Selected <AX element pid: 18600, elementOrHash.elementID: 4406246400.39>
+                            Image, 0x1072dfac0, {{257.0, 801.0}, {26.7, 28.0}}, identifier: 'panel.settings' <AX element pid: 18600, elementOrHash.elementID: 4467954048.50>
+                          Button, 0x1072dfc00, {{292.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.search', label: 'Search' <AX element pid: 18600, elementOrHash.elementID: 4478518272.40>
+                            Image, 0x1072dfd40, {{321.5, 802.0}, {26.3, 27.7}}, identifier: 'panel.search' <AX element pid: 18600, elementOrHash.elementID: 4478566400.51>
+                        Other, 0x1072dfe80, {{21.0, 791.0}, {360.0, 62.0}} <AX element pid: 18600, elementOrHash.elementID: 4467887616.29>
+                        Other, 0x1072e4000, {{228.0, 795.0}, {84.5, 54.0}} <AX element pid: 18600, elementOrHash.elementID: 4469219456.30>
+                          Other, 0x1072e4140, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 18600, elementOrHash.elementID: 4467888512.41>
+                            Other, 0x1072e4280, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 18600, elementOrHash.elementID: 4467454464.52>
+                            Other, 0x1072e43c0, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 18600, elementOrHash.elementID: 4467457024.53>
+                              Other, 0x1072e4500, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 18600, elementOrHash.elementID: 4467889408.57>
+                                Other, 0x1072e4640, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 18600, elementOrHash.elementID: 4467889856.62>
+                                  Other, 0x1072e4780, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 18600, elementOrHash.elementID: 4467890304.66>
+                                Other, 0x1072e48c0, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 18600, elementOrHash.elementID: 4467457536.63>
+                              Other, 0x1072e4a00, {{228.0, 795.0}, {84.3, 54.0}} <AX element pid: 18600, elementOrHash.elementID: 4467888960.58>
+                      Other, 0x1072e4b40, {{326.0, 798.0}, {48.0, 48.0}} <AX element pid: 18600, elementOrHash.elementID: 4469224576.23>
+                  Other, 0x1072e4c80, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 18600, elementOrHash.elementID: 4469131776.17>
+                    Other, 0x1072e4dc0, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 18600, elementOrHash.elementID: 4405989888.20>
+                      Other, 0x1072e4f00, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 18600, elementOrHash.elementID: 4469101568.24>
+                        Other, 0x1072e5040, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 18600, elementOrHash.elementID: 4469102080.31>
+                          Other, 0x1072e5180, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 18600, elementOrHash.elementID: 4478567680.42>
+                            Other, 0x1072e52c0, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 18600, elementOrHash.elementID: 4478583680.54>
+                        Other, 0x1072e5400, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 18600, elementOrHash.elementID: 4478568320.32>
+                          Other, 0x1072e5540, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 18600, elementOrHash.elementID: 4469103104.43>
+            Other, 0x1072e5680, {{0.0, 62.0}, {402.0, 778.0}} <AX element pid: 18600, elementOrHash.elementID: 4469134336.9>

@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: SyncStoppedUITests SystemUITests/testBackupUsesFiles
+Commit: 8169b82a284b8f89d78087eeae2074922d76a143
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51058039174
+Tests passed: no (exit 65)
