@@ -89,37 +89,40 @@ final class FolderLibraryTests: XCTestCase {
         private let lock = NSLock()
         private var errors: [String: Error] = [:]
         private var paths: [String] = []
+        /// How long a request takes before it fails.
+        private var delays: [String: Duration] = [:]
 
         init(_ root: URL) { inner = LocalFolderSource(root: root) }
 
         /// Paths asked for so far.
         var asked: [String] { lock.withLock { paths } }
-        func fail(_ path: String, with error: Error?) { lock.withLock { errors[path] = error } }
+        func fail(_ path: String, with error: Error?, after delay: Duration? = nil) {
+            lock.withLock { errors[path] = error; delays[path] = delay }
+        }
 
-        private func ask(_ path: String) throws {
+        private func ask(_ path: String) async throws {
             try Task.checkCancellation()
-            try lock.withLock {
-                paths.append(path)
-                if let error = errors[path] { throw error }
-            }
+            let (error, delay) = lock.withLock { paths.append(path); return (errors[path], delays[path]) }
+            if let delay { try await Task.sleep(for: delay) }
+            if let error { throw error }
         }
         func list(_ path: String) async throws -> [FolderEntry] {
-            try ask(path)
+            try await ask(path)
             return try await inner.list(path)
         }
         func size(of path: String) async throws -> Int {
-            try ask(path)
+            try await ask(path)
             return try await inner.size(of: path)
         }
         func read(_ path: String, range: Range<Int>?) async throws -> Data {
-            try ask(path)
+            try await ask(path)
             return try await inner.read(path, range: range)
         }
     }
 
-    func client(_ source: FolderSource) -> FolderLibraryClient {
+    func client(_ source: FolderSource, slowRead: Duration = .seconds(5)) -> FolderLibraryClient {
         FolderLibraryClient(config: config, source: source, archives: archives, metadataStore: metadata,
-                            coverStore: nil, routes: routes)
+                            coverStore: nil, routes: routes, slowRead: slowRead)
     }
 
     func titles(_ c: FolderLibraryClient, _ category: String) async throws -> [String] {
@@ -424,9 +427,13 @@ final class FolderLibraryTests: XCTestCase {
         try makeTree()
         let share = FaultyShare(root)
         let c = client(share)
-        share.fail("Manga/Alpha/Vol 1.cbz", with: URLError(.networkConnectionLost))
-        let unread = try await c.hiddenSeriesIDs(for: Self.hidesAction)
-        XCTAssertEqual(unread, ["d:Manga/Alpha"], "hidden while unknown; the others show")
+        // The last two are what two addresses and SMB give.
+        for error in [URLError(.networkConnectionLost), URLError(.cannotConnectToHost),
+                      MangaError.unreachable(server: "NAS", addresses: 2), FolderError("Lost", isUnanswered: true)] as [Error] {
+            share.fail("Manga/Alpha/Vol 1.cbz", with: error)
+            let unread = try await c.hiddenSeriesIDs(for: Self.hidesAction)
+            XCTAssertEqual(unread, ["d:Manga/Alpha"], "hidden while unknown; the others show")
+        }
 
         share.fail("Manga/Alpha/Vol 1.cbz", with: nil)
         let read = try await c.hiddenSeriesIDs(for: Self.hidesAction)
@@ -529,7 +536,7 @@ final class FolderLibraryTests: XCTestCase {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let adults = name == "Adults"
             try LibArchiveTests.writeBigRAR(
-                to: folder.appendingPathComponent("\(name) 1.cbr"), pages: adults ? 100 : 700, pageSize: 1_500_000,
+                to: folder.appendingPathComponent("\(name) 1.cbr"), pages: adults ? 300 : 700, pageSize: 1_500_000,
                 comicInfo: adults ? "<ComicInfo><Genre>Drama</Genre><AgeRating>Adults Only 18+</AgeRating></ComicInfo>" : nil)
         }
         let share = FaultyShare(root)
@@ -633,34 +640,74 @@ final class FolderLibraryTests: XCTestCase {
         XCTAssertEqual(hidden, ["d:Manga/Alpha", "d:Comics"])
     }
 
-    /// The share lists its root, but no file on it answers: the check fails
-    /// after a few of them instead of waiting for every series.
-    func testFilesThatNeverAnswerFailTheCheck() async throws {
+    /// The share lists its root, but no file on it answers: after a few of
+    /// them the rest stay hidden and unread, instead of each being waited for.
+    func testFilesThatNeverAnswerStopTheCheck() async throws {
         let share = FaultyShare(root)
         for n in 1...60 {
             try write("Manga/Series \(n)/a.cbz", DownloadedBookTests.storedZip([("1.jpg", "1")]))
             share.fail("Manga/Series \(n)/a.cbz", with: URLError(.timedOut))
         }
-        do {
-            let ids = try await client(share).hiddenSeriesIDs(for: Self.hidesAction)
-            XCTFail("answered \(ids.count) series")
-        } catch { XCTAssertEqual((error as? URLError)?.code, .timedOut) }
+        let hidden = try await client(share).hiddenSeriesIDs(for: Self.hidesAction)
+        XCTAssertEqual(hidden.count, 60)
         XCTAssertLessThan(share.asked.filter { $0.hasSuffix("a.cbz") }.count, 20)
     }
 
-    /// One file that never answers hides its own series, however often the
-    /// share is checked.
-    func testOneFileThatNeverAnswersHidesOnlyItsSeries() async throws {
+    /// Files that never answer hide their own series, however many there
+    /// are and however often the share is checked.
+    func testFilesThatNeverAnswerHideOnlyTheirSeries() async throws {
+        let share = FaultyShare(root)
+        func add(_ n: Int) throws {
+            try write("Manga/Series \(n)/a.cbz", DownloadedBookTests.storedZip([("1.jpg", "1")]))
+        }
+        for n in 1...3 { try add(n) }
+        let before = try await client(share).hiddenSeriesIDs(for: Self.hidesAction)
+        XCTAssertEqual(before, [])
+        let silent = 4...11
+        for n in silent {
+            try add(n)
+            share.fail("Manga/Series \(n)/a.cbz", with: URLError(.timedOut))
+        }
+        let client = client(share)
+        for _ in 1...8 {
+            let hidden = try await client.hiddenSeriesIDs(for: Self.hidesAction)
+            XCTAssertEqual(hidden, Set(silent.map { "d:Manga/Series \($0)" }))
+        }
+        // What a server with two addresses gives.
+        XCTAssertTrue(FolderLibraryClient.isUnanswered(MangaError.unreachable(server: "NAS", addresses: 2)))
+    }
+
+    /// Files that don't answer aren't tried first again, so the ones after
+    /// them get read.
+    func testFilesThatNeverAnswerDoNotKeepOthersFromBeingRead() async throws {
+        let share = FaultyShare(root)
+        for n in 10...40 {
+            try write("Manga/Series \(n)/a.cbz", DownloadedBookTests.storedZip([("1.jpg", "1")]))
+            if n < 22 { share.fail("Manga/Series \(n)/a.cbz", with: URLError(.timedOut)) }
+        }
+        let c = client(share, slowRead: .zero)
+        for _ in 1...2 { _ = try await c.hiddenSeriesIDs(for: Self.hidesAction) }
+        let hidden = try await c.hiddenSeriesIDs(for: Self.hidesAction)
+        XCTAssertEqual(hidden, Set((10..<22).map { "d:Manga/Series \($0)" }))
+        XCTAssertEqual(share.asked.filter { $0 == "Manga/Series 10/a.cbz" }.count, 1, "not waited for again")
+    }
+
+    /// The Top Shelf waits for a check only so long. The next one doesn't
+    /// wait for the same file again.
+    func testACheckThatIsCutShortStillLearnsWhichFileDoesNotAnswer() async throws {
         let share = FaultyShare(root)
         for name in ["Fine", "Silent"] {
             try write("Manga/\(name)/a.cbz", DownloadedBookTests.storedZip([("1.jpg", "1")]))
         }
-        share.fail("Manga/Silent/a.cbz", with: URLError(.timedOut))
-        let client = client(share)
-        for _ in 1...8 {
-            let hidden = try await client.hiddenSeriesIDs(for: Self.hidesAction)
-            XCTAssertEqual(hidden, ["d:Manga/Silent"])
-        }
+        share.fail("Manga/Silent/a.cbz", with: URLError(.timedOut), after: .seconds(1))
+        let c = client(share, slowRead: .milliseconds(500))
+        let check = Task { try await c.hiddenSeriesIDs(for: Self.hidesAction) }
+        while !share.asked.contains("Manga/Silent/a.cbz") { try await Task.sleep(for: .milliseconds(5)) }
+        check.cancel()
+        _ = await check.result
+        let hidden = try await c.hiddenSeriesIDs(for: Self.hidesAction)
+        XCTAssertEqual(hidden, ["d:Manga/Silent"])
+        XCTAssertEqual(share.asked.filter { $0 == "Manga/Silent/a.cbz" }.count, 1)
     }
 
     /// A long scan saves as it reads, so one that's cut short goes on from

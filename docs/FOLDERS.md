@@ -48,7 +48,8 @@ parental PIN, guest sessions and content filters.
 - A top-level folder the login may not open is left out; the others show.
   It's tried again each time the libraries load, so it appears once the
   login may open it. If none can be opened, the server shows its login
-  error.
+  error. With more than 20 top-level folders nothing is opened up front, so
+  such a folder shows as a series that doesn't open.
 - A folder in a library is a **series**. Its chapters, in this order, each
   group in natural name order ("Vol 2" before "Vol 10", extensions ignored):
   1. what sits in subfolders (volumes): archives and other books one folder
@@ -208,16 +209,20 @@ age limit and Hide Unrated on sees only tagged, allowed series.
 
 When reading a series' ComicInfo fails, the ComicInfo or its archive is
 damaged, or a big RAR or 7z reaches the 64 MB limit first (a ComicInfo.xml
-in the series folder avoids that), the series isn't unrated: while a profile has genre, tag or age
-limits, it gets the strictest level the profile uses. It shows as usual for
-everyone else. A failed read is never kept and is tried again at the next
-check; a damaged file is read again at the next launch, one that reached the
-limit when it changes. The other series
-aren't affected. Everything in a top-level folder the login may not open
-gets that level too, so a series saved from it earlier (Favorites, History)
-follows the same rule. The whole check fails only when the share or six
-files in a row stop answering, or a top-level folder can't be listed for a
-reason other than access, and with it the server's lists for that profile.
+in the series folder avoids that), the series isn't unrated: while a profile
+has genre, tag or age limits, it gets the strictest level the profile uses.
+It shows as usual for everyone else, and the other series aren't affected.
+A failed read is never kept and is tried again at the next check, or after
+an hour when it waited 5 seconds or more without an answer. A damaged file
+is read again at the next launch, one that reached the limit when it
+changes. After six files in a row don't answer, the library's other unread
+files wait for the next check, and count as unread until then.
+
+Everything in a top-level folder the login may not open gets that level too,
+so a series saved from it earlier (Favorites, History) follows the same
+rule. The whole check fails only when the share stops answering, or a
+top-level folder can't be listed for a reason other than access, and with it
+the server's lists for that profile.
 
 The first filter check reads every series' ComicInfo (six at a time) and
 keeps it in Caches (`FolderMetadataStore`, one JSON file per server), keyed

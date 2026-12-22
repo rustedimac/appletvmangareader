@@ -30,6 +30,9 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
     let coverStore: BookCoverStore?
     let state = FolderState()
     let routes: FolderRoutes
+    /// A read that took this long without an answer isn't tried again at
+    /// the next checks (`FolderState.silentLifetime`).
+    let slowRead: Duration
 
     /// How long a folder listing is reused before it's read again.
     static let listingLifetime: TimeInterval = 300
@@ -40,7 +43,8 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
 
     public init(config: ServerConfig, source: FolderSource, categoryScope: Set<String>? = nil,
                 archives: LocalArchiveCache = .shared, metadataStore: FolderMetadataStore? = .shared,
-                coverStore: BookCoverStore? = .shared, routes: FolderRoutes = .shared) {
+                coverStore: BookCoverStore? = .shared, routes: FolderRoutes = .shared,
+                slowRead: Duration = .seconds(5)) {
         self.config = config
         self.source = source
         self.categoryScope = categoryScope
@@ -48,6 +52,7 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         self.metadataStore = metadataStore
         self.coverStore = coverStore
         self.routes = routes
+        self.slowRead = slowRead
         let serverID = config.id
         // Held strongly: the image pipeline asks for covers long after the
         // screen that made this client is gone. The next client made for
@@ -696,18 +701,24 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
     /// first archive. Empty when there's none, `isDamaged` when it can't be
     /// made out. A read that fails or is cancelled throws and isn't kept.
     func metadata(for series: FolderSeries) async throws -> ComicInfo {
+        if let known = await knownMetadata(of: series) { return known }
         let key = series.id.rawValue
         let version = series.version ?? ""
-        if let known = await state.metadata(key, version: version) { return known }
-        if let stored = await metadataStore?.info(server: config.id, series: key, version: version) {
-            await state.setMetadata(stored, key, version: version)
-            return stored
-        }
         let info = try await readMetadata(series)
         await state.setMetadata(info, key, version: version)
         await state.gotAnswer()
         await metadataStore?.set(info, server: config.id, series: key, version: version)
         return info
+    }
+
+    /// The same, when it was read before.
+    func knownMetadata(of series: FolderSeries) async -> ComicInfo? {
+        let key = series.id.rawValue
+        let version = series.version ?? ""
+        if let known = await state.metadata(key, version: version) { return known }
+        guard let stored = await metadataStore?.info(server: config.id, series: key, version: version) else { return nil }
+        await state.setMetadata(stored, key, version: version)
+        return stored
     }
 
     func readMetadata(_ series: FolderSeries) async throws -> ComicInfo {
@@ -744,24 +755,33 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
     }
 
     /// Metadata of many series, a few at a time, by series id. A series
-    /// that can't be read is left out and tried again next time. A
-    /// cancelled task, a share that no longer lists its root, or one where
-    /// `concurrency` reads in a row get no answer fails the call: nobody
-    /// should wait for every series to time out. The root is listed at most
+    /// that can't be read is left out and tried again next time. After
+    /// `concurrency` reads in a row without an answer the unread ones are
+    /// left out too: nobody should wait for every series to time out. One
+    /// that kept the check waiting (`slowRead`) is tried again after
+    /// `FolderState.silentLifetime`. A cancelled task or a share that no
+    /// longer lists its root fails the call. The root is listed at most
     /// every `answerLifetime` and once at the end, however many series fail.
     func allMetadata(_ list: [FolderSeries]) async throws -> [String: ComicInfo] {
         let infos: [ComicInfo?]
-        // Counted from zero each time: one file that never answers doesn't
-        // add up over many checks.
+        // Counted from zero each time, so the next check tries again.
         await state.gotAnswer()
         do {
             infos = try await concurrentMap(list) { [self] series -> ComicInfo? in
-                do { return try await metadata(for: series) } catch {
-                    try Task.checkCancellation()
-                    _ = try await listing("", maxAge: Self.answerLifetime)
-                    if Self.isUnanswered(error), await state.gotNoAnswer() >= Self.concurrency { throw error }
-                    return nil
-                }
+                try Task.checkCancellation()
+                if let known = await knownMetadata(of: series) { return known }
+                guard await state.mayRead(series.id.rawValue) else { return nil }
+                // Not cancelled with the check: one that's cut short, as the
+                // Top Shelf's is, still learns which file doesn't answer.
+                return try await Task { () -> ComicInfo? in
+                    let start = SuspendingClock.now
+                    do { return try await metadata(for: series) } catch {
+                        let waited = start.duration(to: .now) >= slowRead
+                        _ = try await listing("", maxAge: Self.answerLifetime)
+                        if Self.isUnanswered(error) { await state.gotNoAnswer(from: series.id.rawValue, waited: waited) }
+                        return nil
+                    }
+                }.value
             }
             if infos.contains(nil) { _ = try await listing("", maxAge: 0) }
         } catch {
@@ -777,7 +797,8 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
     /// The read timed out or lost its connection, unlike an error the
     /// server answered with.
     static func isUnanswered(_ error: Error) -> Bool {
-        error is URLError || (error as? FolderError)?.isUnanswered == true
+        if case .unreachable? = error as? MangaError { return true }
+        return error is URLError || (error as? FolderError)?.isUnanswered == true
     }
 
     /// `transform` over `items`, `concurrency` at a time, results in order.
@@ -865,12 +886,21 @@ actor FolderState {
     private var root: ([FolderEntry], FolderRootLayout)?
     /// Series in a row whose read got no answer.
     private var unanswered = 0
+    /// When a series' read took long and got no answer.
+    private var silent: [String: Date] = [:]
+    /// Longer than the checks are apart (up to 10 minutes for the Top
+    /// Shelf), so they don't all wait for the same files.
+    static let silentLifetime: TimeInterval = 3600
+
+    func mayRead(_ series: String) -> Bool {
+        guard unanswered < FolderLibraryClient.concurrency else { return false }
+        return silent[series].map { -$0.timeIntervalSinceNow > Self.silentLifetime } ?? true
+    }
 
     func gotAnswer() { unanswered = 0 }
-
-    func gotNoAnswer() -> Int {
+    func gotNoAnswer(from series: String, waited: Bool) {
         unanswered += 1
-        return unanswered
+        if waited { silent[series] = Date() }
     }
 
     /// The root's layout, while the root listing is the one it came from.
