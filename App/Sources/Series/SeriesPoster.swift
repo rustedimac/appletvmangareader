@@ -69,6 +69,8 @@ struct SeriesPoster: View {
     var onRemoveFromContinueReading: (() -> Void)? = nil
     /// Lets a grid move focus to this poster (A–Z jump).
     var focus: FocusState<SeriesRef?>.Binding? = nil
+    /// Apple TV: this poster got or lost focus.
+    var onFocusChange: ((Bool) -> Void)? = nil
     /// Replaces the line under the title whatever the caption setting
     /// (Home's Downloaded row: "3 downloaded").
     var captionOverride: String? = nil
@@ -373,6 +375,9 @@ struct SeriesPoster: View {
                     .accessibilityIdentifier("poster.menu.removeFromContinueReading")
                 }
             }
+        #if os(tvOS)
+            .onChange(of: isPosterFocused) { onFocusChange?($1) }
+        #endif
         if let focus {
             base.focused(focus, equals: series.ref)
         } else {
@@ -838,9 +843,8 @@ struct SeriesGrid: View {
     @AppStorage(GridFocusRecording.defaultsKey) private var recordsFocus = false
     /// The posters the lazy grid has built, for that log.
     @State private var built = GridBuiltItems()
-    /// Focus in a grid whose page doesn't pass `focus`, so every grid
-    /// follows focus (`GridFocusFollower`).
-    @FocusState private var ownFocus: SeriesRef?
+    @State private var follower = GridFocusFollower()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #endif
 
     var body: some View {
@@ -857,7 +861,7 @@ struct SeriesGrid: View {
         #if os(tvOS)
         // An Up or Down press scrolls on so the rows beyond the focused one
         // are built (`GridFocusFollower`).
-        ScrollViewReader { proxy in grid(density, focus: focus ?? $ownFocus, proxy: proxy) }
+        ScrollViewReader { proxy in grid(density, focus: focus, proxy: proxy) }
         #else
         grid(density, focus: focus, proxy: nil)
         #endif
@@ -870,7 +874,14 @@ struct SeriesGrid: View {
         LazyVGrid(columns: fit.columns, alignment: .leading, spacing: density.spacingPoints + 8) {
             ForEach(Array(series.enumerated()), id: \.element.id) { index, item in
                 SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
-                             showsAuthor: model.browsePreferences.showsAuthor, focus: focus)
+                             showsAuthor: model.browsePreferences.showsAuthor, focus: focus,
+                             onFocusChange: { isFocused in
+                                 #if os(tvOS)
+                                 guard let proxy else { return }
+                                 follower.focusChanged(isFocused, on: item.ref, series: series, columns: fit.columns.count,
+                                                       proxy: proxy, reduceMotion: reduceMotion)
+                                 #endif
+                             })
                     .id(item.ref)
                     .onAppear {
                         onShow(index)
@@ -904,9 +915,6 @@ struct SeriesGrid: View {
         .background {
             if let focus, recordsFocus || GridFocusRecording.isOn {
                 GridFocusRecorder(focus: focus, series: series, columns: fit.columns.count, built: built)
-            }
-            if let focus, let proxy {
-                GridFocusFollower(focus: focus, series: series, columns: fit.columns.count, proxy: proxy)
             }
             // `-frameTimingLog`: when focus reaches which poster, for
             // ScrollFeelUITests (docs/MEASURING.md).
@@ -975,41 +983,50 @@ struct PosterSlot: View {
 /// it each Down, even held, waited about 0.6 s for the slide, and quick
 /// Ups fell out of the grid and flew the page to the top. Ups less than
 /// 0.4 s apart (quick presses, Up held) scroll at once: the 0.3 s slide
-/// fell behind them and focus fell out anyway. Reads focus with
-/// `FocusReader`, so a move updates only this view, not the grid.
-private struct GridFocusFollower: View {
-    var focus: FocusState<SeriesRef?>.Binding
-    let series: [SeriesSummary]
-    let columns: Int
-    let proxy: ScrollViewProxy
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+/// fell behind them and focus fell out anyway.
+///
+/// The posters report focus themselves. Reading the grid's focus redraws
+/// the whole grid at each move, and `FocusReader` is a moment late: with Up
+/// held, the next repeat then found no poster above.
+@MainActor
+private final class GridFocusFollower {
+    private var focused: SeriesRef?
+    /// The poster focus just left. The one it went to can report first or
+    /// second.
+    private var left: (ref: SeriesRef, at: Date)?
     /// When the last Up move came.
-    @State private var lastUp = Date.distantPast
+    private var lastUp = Date.distantPast
 
-    var body: some View {
-        FocusReader(focus) {
-            Color.clear.onChange(of: $0) { old, new in
-                guard let old, let new,
-                      let from = series.firstIndex(where: { $0.ref == old }),
-                      let to = series.firstIndex(where: { $0.ref == new }),
-                      let target = GridFocusFollow.target(from: from, to: to, columns: columns, count: series.count)
-                else { return }
-                let (ref, anchor): (SeriesRef, UnitPoint) = switch target {
-                case .center(let index): (series[index].ref, .center)
-                case .bottom(let index): (series[index].ref, .bottom)
-                case .top(let index): (series[index].ref, .top)
-                }
-                var quickUp = false
-                if to < from {
-                    quickUp = Date().timeIntervalSince(lastUp) < 0.4
-                    lastUp = Date()
-                }
-                if reduceMotion || quickUp {
-                    proxy.scrollTo(ref, anchor: anchor)
-                } else {
-                    withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(ref, anchor: anchor) }
-                }
+    func focusChanged(_ isFocused: Bool, on ref: SeriesRef, series: [SeriesSummary], columns: Int,
+                      proxy: ScrollViewProxy, reduceMotion: Bool) {
+        guard isFocused else {
+            if focused == ref {
+                focused = nil
+                left = (ref, Date())
             }
+            return
+        }
+        let old = focused ?? left.flatMap { Date().timeIntervalSince($0.at) < 0.3 ? $0.ref : nil }
+        focused = ref
+        guard let old,
+              let from = series.firstIndex(where: { $0.ref == old }),
+              let to = series.firstIndex(where: { $0.ref == ref }),
+              let target = GridFocusFollow.target(from: from, to: to, columns: columns, count: series.count)
+        else { return }
+        let (goal, anchor): (SeriesRef, UnitPoint) = switch target {
+        case .center(let index): (series[index].ref, .center)
+        case .bottom(let index): (series[index].ref, .bottom)
+        case .top(let index): (series[index].ref, .top)
+        }
+        var quickUp = false
+        if to < from {
+            quickUp = Date().timeIntervalSince(lastUp) < 0.4
+            lastUp = Date()
+        }
+        if reduceMotion || quickUp {
+            proxy.scrollTo(goal, anchor: anchor)
+        } else {
+            withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(goal, anchor: anchor) }
         }
     }
 }

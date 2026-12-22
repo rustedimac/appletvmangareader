@@ -94,7 +94,9 @@ full-screen cover), and every poster reads `AppModel.state`. So:
   redraws the view that owns the `@FocusState` at every press, even when a
   small child view reads the binding. `FocusReader(focus) { … }` reads it
   outside of drawing, so only its own content updates. Reading or setting
-  `focus` in an action is fine.
+  `focus` in an action is fine. `FocusReader` is a moment late, so what must
+  happen before a held button's next repeat (`GridFocusFollower`) hears it
+  from the focused poster itself.
 - **System font sizes are looked up once** (`AppFont.tvSystem`), not each
   time a text redraws.
 - **No `.shadow` on a whole panel.** With rows moving inside, it is worked
