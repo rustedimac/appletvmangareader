@@ -248,23 +248,24 @@ struct TapZoneDiagram: View {
             ForEach(Array(grid.areas.enumerated()), id: \.offset) { index, area in
                 let frame = CGRect(x: area.x * geo.size.width, y: area.y * geo.size.height,
                                    width: area.width * geo.size.width, height: area.height * geo.size.height)
-                ZStack {
-                    Rectangle().fill(Self.fill(area.action))
-                    Rectangle().strokeBorder(Color(uiColor: .systemBackground), lineWidth: labeled ? 1 : 0.5)
+                Rectangle().fill(Self.fill(area.action))
+                    .overlay { Rectangle().strokeBorder(Color(uiColor: .systemBackground), lineWidth: labeled ? 1 : 0.5) }
+                    // An overlay, so a name never changes its area's size.
                     // Too small to read: VoiceOver still names it. A narrow
-                    // area (the short sheet's columns) turns its name sideways.
-                    if labeled, min(frame.width, frame.height) >= 16 {
-                        let sideways = frame.width < 30 && frame.height > frame.width
-                        Text(area.action.title)
-                            .font(AppFont.ui(.footnote, weight: .semibold))
-                            .foregroundStyle(Self.ink(area.action))
-                            .lineLimit(1) // full-text: fixed label
-                            .minimumScaleFactor(0.5)
-                            .padding(.horizontal, Space.xs)
-                            .frame(width: sideways ? frame.height : frame.width)
-                            .rotationEffect(.degrees(sideways ? -90 : 0))
+                    // area turns its name sideways.
+                    .overlay {
+                        if labeled, min(frame.width, frame.height) >= 16 {
+                            let sideways = frame.width < 44 && frame.height > frame.width
+                            Text(area.action.title)
+                                .font(AppFont.ui(.footnote, weight: .semibold))
+                                .foregroundStyle(Self.ink(area.action))
+                                .lineLimit(1) // full-text: fixed label
+                                .minimumScaleFactor(0.5)
+                                .padding(.horizontal, Space.xs)
+                                .frame(width: sideways ? frame.height : frame.width)
+                                .rotationEffect(.degrees(sideways ? -90 : 0))
+                        }
                     }
-                }
                 .frame(width: frame.width, height: frame.height)
                 .position(x: frame.midX, y: frame.midY)
                 .accessibilityElement(children: .ignore)
