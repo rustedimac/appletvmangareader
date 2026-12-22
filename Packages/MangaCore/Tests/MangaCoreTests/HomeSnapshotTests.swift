@@ -55,6 +55,18 @@ final class HomeSnapshotTests: XCTestCase {
         XCTAssertEqual(servers(home, "other"), ["Kavita"])
     }
 
+    func testAReloadWithTheSameRowsLooksTheSame() {
+        let before = loaded("k")
+        var home = before
+        let reload = home.beginReload(key: "k", order: [free.id, kavita.id])
+        XCTAssertTrue(home.looksSame(as: before), "starting a reload changes nothing on screen")
+        home.apply([section(free, ["f1"]), section(kavita, ["k1"])], for: reload)
+        XCTAssertTrue(home.looksSame(as: before))
+        home.apply([section(free, ["f1"]), section(kavita, ["k2"])], for: reload)
+        XCTAssertFalse(home.looksSame(as: before))
+        XCTAssertFalse(HomeSnapshot().looksSame(as: before))
+    }
+
     func testOnlyNewestReloadWrites() {
         var home = loaded("k")
         var old = home.beginReload(key: "k", order: [free.id, kavita.id])

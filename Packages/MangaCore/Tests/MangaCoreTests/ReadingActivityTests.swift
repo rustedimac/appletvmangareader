@@ -2,6 +2,26 @@ import XCTest
 @testable import MangaCore
 
 final class ReadingActivityTests: XCTestCase {
+    func testAChapterCountsOnceAVisitRereadsToo() {
+        let ref = SeriesRef(serverID: UUID(), seriesID: "1")
+        func save(_ visit: ReadingVisit, _ completed: Bool, read: Bool, chapter: String = "c1") -> Bool {
+            visit.finishes(ref, chapterID: chapter, completed: completed, alreadyRead: read)
+        }
+        let first = ReadingVisit()
+        XCTAssertFalse(save(first, false, read: false))
+        XCTAssertTrue(save(first, true, read: false))
+        XCTAssertFalse(save(first, false, read: true), "back to the last page")
+        XCTAssertFalse(save(first, true, read: true), "and to the end again")
+        XCTAssertTrue(save(first, true, read: false, chapter: "c2"), "a one-page chapter opens finished")
+
+        let reread = ReadingVisit()
+        XCTAssertFalse(save(reread, false, read: true))
+        XCTAssertTrue(save(reread, true, read: true), "a new visit counts it again")
+        XCTAssertFalse(save(reread, true, read: true))
+
+        XCTAssertFalse(save(ReadingVisit(), true, read: true), "opened on its last page")
+    }
+
     private var calendar: Calendar {
         var c = Calendar(identifier: .gregorian)
         c.timeZone = TimeZone(identifier: "America/New_York")!

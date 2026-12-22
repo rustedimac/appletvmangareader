@@ -64,9 +64,9 @@ struct ICloudSyncView: View {
                 SettingsHeader("Backup")
             } footer: {
                 #if os(tvOS)
-                SettingsFooter("Works without iCloud. Download a backup file from a phone or computer on the same network, or restore one.")
+                SettingsFooter("Back up to a phone or computer on the same network, or restore from one.")
                 #else
-                SettingsFooter("Works without iCloud. Save a backup file to Files, or restore one, including backups from the Apple TV.")
+                SettingsFooter("Save a backup to Files, or restore one, including from the Apple TV.")
                 #endif
             }
         }

@@ -201,7 +201,7 @@ struct LibraryOptionsDrawer: View {
                 .accessibilityIdentifier("libraryOptions.sort.direction")
         }
         row(.gridOrder, title: "Shelf Direction", value: options.gridOrder?.title ?? "Default (\(defaults.gridOrder.title))")
-        PanelFootnote("Right to left puts the first series at the top right, the way manga shelves read.")
+        PanelFootnote("Right to left starts each shelf at the top right, like manga.")
     }
 
     @ViewBuilder
@@ -217,7 +217,7 @@ struct LibraryOptionsDrawer: View {
         }
         .focused($focus, equals: "row.showsAuthor")
         .accessibilityIdentifier("libraryOptions.showsAuthor")
-        PanelFootnote("Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title. Both apply to every library.")
+        PanelFootnote("The percentage shows on posters you've started. These two switches apply to every library.")
         row(.readingStyle, title: "Reading Direction", value: options.readingStyle?.title ?? "My Default")
         PanelFootnote("Series in \(category.name) open this way, unless you change a series' settings in the reader.")
     }

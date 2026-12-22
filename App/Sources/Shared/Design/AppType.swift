@@ -148,17 +148,28 @@ enum AppFont {
 
     private static func defaultWeight(_ style: Font.TextStyle) -> Font.Weight {
         #if os(tvOS)
-        // The system's weight for the style (Medium for most on Apple TV).
-        let traits = UIFont.preferredFont(forTextStyle: tvStyle(style)).fontDescriptor
-            .object(forKey: .traits) as? [UIFontDescriptor.TraitKey: Any]
-        let raw = traits?[.weight] as? CGFloat ?? 0
-        return raw >= UIFont.Weight.bold.rawValue ? .bold
-            : raw >= UIFont.Weight.semibold.rawValue ? .semibold
-            : raw >= UIFont.Weight.medium.rawValue ? .medium : .regular
+        tvSystem[style]?.weight ?? .regular
         #else
         style == .headline ? .semibold : .regular
         #endif
     }
+
+    #if os(tvOS)
+    /// The system's size and weight for each style (Medium for most),
+    /// looked up once: every text on screen asks each time it redraws, and
+    /// asking UIKit for a font and its traits is slow on an Apple TV.
+    private static let tvSystem: [Font.TextStyle: (size: CGFloat, weight: Font.Weight)] = {
+        Dictionary(uniqueKeysWithValues: Font.TextStyle.allCases.map { style in
+            let font = UIFont.preferredFont(forTextStyle: tvStyle(style))
+            let traits = font.fontDescriptor.object(forKey: .traits) as? [UIFontDescriptor.TraitKey: Any]
+            let raw = traits?[.weight] as? CGFloat ?? 0
+            let weight: Font.Weight = raw >= UIFont.Weight.bold.rawValue ? .bold
+                : raw >= UIFont.Weight.semibold.rawValue ? .semibold
+                : raw >= UIFont.Weight.medium.rawValue ? .medium : .regular
+            return (style, (font.pointSize, weight))
+        })
+    }()
+    #endif
 
     /// UIKit's style for `style`.
     private static func uiTextStyle(_ style: Font.TextStyle) -> UIFont.TextStyle {
@@ -191,7 +202,7 @@ enum AppFont {
     /// TV has one size per style, read from the system.
     static func pointSize(_ style: Font.TextStyle) -> CGFloat {
         #if os(tvOS)
-        return UIFont.preferredFont(forTextStyle: tvStyle(style)).pointSize
+        tvSystem[style]?.size ?? 29
         #else
         switch style {
         case .largeTitle: 34

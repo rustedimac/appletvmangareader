@@ -51,7 +51,11 @@ Fixed rules on top:
     iOS tests now wait longer and retry once on GitHub, PR #368). Set the
     repo variable CI_IOS_ON_GITHUB=off to keep them on the Mac again.
 
-The Mac's runners are its 3 simulator slots (mac_slot.py, John's RAM limit);
+The Mac's runners are its 3 simulator slots (mac_slot.py, John's RAM limit).
+Three of its 4 runners take the UI jobs. The fourth is for quick jobs:
+MangaCore (John, 2026-12-22) and the build checks of merges to main (1 to 4
+minutes each, no simulator), so those don't count in the Mac's line and
+always take the Mac while it is online.
 GitHub's free plan runs at most 5 macOS jobs at once. GitHub's jobs use the
 `xcode-27` image (Xcode 27, iOS/tvOS 27 simulators). See docs/CI.md.
 
@@ -73,12 +77,12 @@ import os
 import sys
 import urllib.request
 
-# Runners per side: the Mac's simulator slots (MangaCore needs no slot, but
-# shares the Mac's 4 runners; 3 keeps the estimate honest) and GitHub's
-# free-plan limit of 5 macOS jobs.
+# Runners per side: the Mac's 3 simulator slots, which are also its 3 runners
+# for UI jobs, and GitHub's free-plan limit of 5 macOS jobs.
 MAC_CAP = int(os.environ.get("CI_MAC_CAP", "3"))
 HOSTED_CAP = int(os.environ.get("CI_HOSTED_CAP", "5"))
 MAC_LABEL = "mangareader-mac"
+CORE_LABEL = "mangareader-core"  # the Mac runner kept for quick jobs
 IOS_ON_GITHUB = os.environ.get("CI_IOS_ON_GITHUB", "") != "off"
 
 # Typical minutes per job: medians of passing PR jobs, 2026-12-12/13
@@ -120,7 +124,7 @@ def finish(side, kind, backlog):
     return backlog[side] / cap + MINUTES[side][kind]
 
 
-def assign(need, backlog, mac_online=True, stalled=False, hosted_full=False, free_hosted=0):
+def assign(need, backlog, mac_online=True, stalled=False, hosted_full=False, free_hosted=0, build_only=False):
     """need: {"core","tvos","ios"} -> bool;
     backlog: {"mac": minutes, "hosted": minutes} of other runs' jobs;
     stalled: a GitHub job has waited HOSTED_STALL_MIN minutes;
@@ -132,6 +136,7 @@ def assign(need, backlog, mac_online=True, stalled=False, hosted_full=False, fre
     GitHub's share. hosted_full is kept for callers and docs.
     free_hosted: GitHub runners free for a PR's UI jobs (0 for merges);
     each tvOS/iOS job takes one before the finish-time weighing.
+    build_only: a merge to main, whose jobs only build: the quick runner.
     Returns {"core","tvos","ios"} -> "mac" | "hosted"."""
     backlog = dict(backlog)
     where = {}
@@ -141,7 +146,7 @@ def assign(need, backlog, mac_online=True, stalled=False, hosted_full=False, fre
             continue
         if not mac_online:
             side = "hosted"
-        elif stalled or (kind == "ios" and not IOS_ON_GITHUB) or kind == "core":
+        elif stalled or (kind == "ios" and not IOS_ON_GITHUB) or kind == "core" or build_only:
             side = "mac"
         elif free_hosted > 0:
             side = "hosted"
@@ -226,7 +231,8 @@ def runners_online(token):
 def load():
     """({"mac": minutes, "hosted": minutes}, counts, mac_jobs, hosted_jobs,
     drops): the typical minutes of other runs' macOS jobs still waiting,
-    plus half for those running, (status, created_at) of each Mac and
+    plus half for those running (not the quick runner's jobs: no UI
+    job waits behind them), (status, created_at) of each Mac and
     GitHub job, and completed_at of GitHub jobs dropped with no runner in
     the last DROP_BRAKE_MIN minutes."""
     me = os.environ.get("GITHUB_RUN_ID", "")
@@ -252,6 +258,10 @@ def load():
             if j["status"] not in ("queued", "in_progress", "waiting"):
                 continue
             labels = j.get("labels") or []
+            if CORE_LABEL in labels:
+                mac_jobs.append((j["status"], j.get("created_at")))
+                counts["mac"] += 1
+                continue
             if MAC_LABEL in labels:
                 side = "mac"
                 mac_jobs.append((j["status"], j.get("created_at")))
@@ -314,6 +324,14 @@ def self_test():
             bad += 1
             print(f"FAIL GitHub first {need} free={free} stalled={stalled}: got {got}, want {want}", file=sys.stderr)
     IOS_ON_GITHUB = keep
+    # A merge only builds: the quick runner, however long the UI line, and
+    # GitHub while the Mac is off.
+    every = dict(core=True, tvos=True, ios=True)
+    for online, side in ((True, "mac"), (False, "hosted")):
+        got = assign(every, {"mac": 2000, "hosted": 0}, mac_online=online, build_only=True)
+        if got != dict.fromkeys(every, side):
+            bad += 1
+            print(f"FAIL merge build, Mac online={online}: got {got}, want {side}", file=sys.stderr)
     # The Mac off: every job on GitHub, however short the Mac's line.
     got = assign(dict(core=True, tvos=True, ios=True), {"mac": 0, "hosted": 2000}, mac_online=False)
     if got != dict(core="hosted", tvos="hosted", ios="hosted"):
@@ -412,7 +430,7 @@ def self_test():
             or kind_of("iOS app build and smoke tests") != "ios":
         bad += 1
         print("FAIL job names in ci.yml no longer match JOB_NAMES", file=sys.stderr)
-    total = len(cases) + len(online_cases) + len(daily_cases) + len(full_cases) + len(stall_cases) + len(drop_cases) + len(first) + 6
+    total = len(cases) + len(online_cases) + len(daily_cases) + len(full_cases) + len(stall_cases) + len(drop_cases) + len(first) + 8
     print(f"{total - bad}/{total} cases pass", file=sys.stderr)
     return 1 if bad else 0
 
@@ -476,7 +494,8 @@ def main():
         print(f"GitHub's {HOSTED_CAP} runners taken: MangaCore stays on the Mac", file=sys.stderr)
     # GitHub first for a PR's UI jobs while it has free runners (docstring).
     free = max(HOSTED_CAP - counts["hosted"], 0) if os.environ.get("GITHUB_EVENT_NAME") == "pull_request" else 0
-    where = assign(need, backlog, mac_online=online, stalled=stalled, hosted_full=hosted_full, free_hosted=free)
+    where = assign(need, backlog, mac_online=online, stalled=stalled, hosted_full=hosted_full, free_hosted=free,
+                   build_only=os.environ.get("GITHUB_EVENT_NAME") == "push")
     if free:
         print(f"GitHub first: {free} of its {HOSTED_CAP} runners free", file=sys.stderr)
     print(f"iOS on GitHub {'allowed' if IOS_ON_GITHUB else 'off'}", file=sys.stderr)

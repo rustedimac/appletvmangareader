@@ -30,7 +30,9 @@ final class TopBarButtonsUITests: XCTestCase {
     private func assertBarButtonsLabelled(_ tab: String, in app: XCUIApplication) {
         for button in app.navigationBars.buttons.allElementsBoundByIndex where button.exists {
             XCTAssertFalse(button.label.isEmpty && button.identifier.isEmpty,
-                           "\(tab): unlabelled bar button at \(button.frame):\n\(app.debugDescription)")
+                           "\(tab): unlabelled bar button at \(button.frame): "
+                               // On one line, so the CI log keeps it.
+                               + app.navigationBars.debugDescription.replacingOccurrences(of: "\n", with: " | "))
         }
     }
 
