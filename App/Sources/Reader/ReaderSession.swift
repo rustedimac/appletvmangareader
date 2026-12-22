@@ -319,7 +319,9 @@ final class ReaderSession {
     @ObservationIgnored var dwell = PageDwell()
     @ObservationIgnored var paceAnchor: PaceAnchor?
     @ObservationIgnored var paceNeedsSave = false
-    @ObservationIgnored private let initialPage: Int?
+    /// The page the last `load` was asked to open at (nil resumes), so Try
+    /// Again (`retry`) opens the chapter there.
+    @ObservationIgnored private var requestedPage: Int?
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var lastSaved: SavedProgress?
@@ -381,7 +383,7 @@ final class ReaderSession {
         self.releaseGroup = inRelease ? ReleaseGroups.resolved(choice, in: chapters).group : nil
         self.chapters = list.isEmpty ? [start] : list
         self.chapter = start
-        self.initialPage = startPage
+        self.requestedPage = startPage
         self.tutorial = tutorial.map { ReaderTutorial.Progress(mode: $0) }
         let settings = tutorial.map(TutorialSample.settings(for:)) ?? model.readerSettings(for: series)
         self.settings = settings
@@ -561,7 +563,7 @@ final class ReaderSession {
         BookReadAloud.shared.stop()
         #endif
         if !isTutorial { model.noteReading(series) }
-        await load(chapter: chapter, startPage: initialPage)
+        await load(chapter: chapter, startPage: requestedPage)
     }
 
     /// Opens a chapter. `startPage` nil resumes saved progress (or page 0 if
@@ -572,6 +574,7 @@ final class ReaderSession {
         // The first chapter's open is timed from init (the tap).
         if !openTiming.isTiming { openTiming.begin() }
         self.chapter = chapter
+        requestedPage = startPage
         isAutoScrolling = false
         stopAutoTurn()
         loadState = .loading
@@ -625,7 +628,7 @@ final class ReaderSession {
     }
 
     func retry() async {
-        await load(chapter: chapter, startPage: initialPage)
+        await load(chapter: chapter, startPage: requestedPage)
     }
 
     private func noteDownload(received: Int64, expected: Int64?, chapter: Chapter) {

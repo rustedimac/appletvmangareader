@@ -344,7 +344,8 @@ the failed pages on screen.
   reloaded on every scroll; Select retries those on screen. Size
   prefetches that fail wait 15 s before trying again.
 - A chapter's page list is fetched with `RetryPolicy.pageLists` before the
-  chapter error card (with Retry) shows.
+  chapter error card (with Try Again) shows. Try Again loads it with the
+  start page it was asked for (`ReaderSession.requestedPage`).
 
 ## Reader demo for UI tests
 
