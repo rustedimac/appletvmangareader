@@ -1088,7 +1088,8 @@ final class SavedDataUpgradeTests: XCTestCase {
     /// (`backup-v1`, from before Home's Continue Reading style, with
     /// Continue Reading as posters; `backup-v2`, from before sparse series
     /// reader settings) everything they hold. All three predate See All's
-    /// list and the removal of "On Cover", which the newest state has.
+    /// list, the removal of "On Cover" and the Stump server, which the
+    /// newest state has.
     func testBackupRestoresIntoAFreshInstall() throws {
         // v1 and v2 predate sparse series reader settings and lack the
         // newest fixture's second series override; v3 was exported from it.
@@ -1102,7 +1103,7 @@ final class SavedDataUpgradeTests: XCTestCase {
             let patch = MangaBackup.restorePatch(state: fresh, backup: records)
             SyncMapper.apply(patch, to: &fresh)
 
-            XCTAssertEqual(Set(fresh.servers.map(\.id)), Set(saved.servers.map(\.id)), name)
+            XCTAssertEqual(Set(fresh.servers.map(\.id)), Set(saved.servers.filter { $0.kind != .stump }.map(\.id)), name)
             XCTAssertTrue(Set(saved.profiles.map(\.name)).isSubset(of: Set(fresh.profiles.map(\.name))), name)
             for profile in saved.profiles {
                 guard let restored = fresh.profiles.first(where: { $0.name == profile.name }) else { continue }
