@@ -64,6 +64,27 @@ final class BookPageBarUITests: XCTestCase {
         wait(page, "value BEGINSWITH '1.1'")
     }
 
+    /// A section that doesn't load is quiet while it's only fetched ahead;
+    /// the turn that needs it says so, and the next turn opens it.
+    func testTurnIntoASectionThatDidNotLoad() {
+        // Part One's second section fails twice: when its third section (one
+        // page) opens, turned back into from Part Two, and at the first turn.
+        launch(["-readerStartChapter", "2", "-readerPageFaults", "book.1.page=fail2"])
+        wait(page, "value BEGINSWITH '1.1'")
+        let left = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+        left.tap()
+        XCTAssertTrue(element("book.edge").waitForExistence(slow: 5), "No start card")
+        left.tap()
+        wait(page, "value BEGINSWITH '3.1'")
+        let notice = element("reader.notice")
+        XCTAssertFalse(notice.waitForExistence(timeout: 2 * ciSlow), "It says so before a turn needs it")
+        left.tap()
+        XCTAssertTrue(notice.waitForExistence(slow: 5), "Nothing said the section didn't load")
+        wait(page, "value BEGINSWITH '3.1'")
+        left.tap()
+        wait(page, "value BEGINSWITH '2.'")
+    }
+
     /// BOK-32: Slide for Brightness, the page reader's setting, in the
     /// book: off by default (a slide up the edge does nothing); turned on
     /// in the options, up and down on a side edge sets the level and never

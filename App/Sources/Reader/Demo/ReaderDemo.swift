@@ -103,8 +103,9 @@ enum ReaderDemo {
 
         @ViewBuilder private var reader: some View {
             if ProcessInfo.processInfo.arguments.contains("-readerBook") {
-                ReaderView(series: DemoBookServer.series, chapters: DemoBookServer.chapters,
-                           start: DemoBookServer.chapters[0], server: DemoBookServer())
+                let parts = DemoBookServer.chapters
+                let n = max(1, min(parts.count, UserDefaults.standard.integer(forKey: "readerStartChapter")))
+                ReaderView(series: DemoBookServer.series, chapters: parts, start: parts[n - 1], server: DemoBookServer())
             } else {
                 let chapters = DemoMangaServer.chapters
                 let defaults = UserDefaults.standard
@@ -509,8 +510,8 @@ enum DemoJapanesePage {
 /// applied to that page's first `count` requests. `1.2=fail3` fails
 /// chapter 1's third page three times, then serves it. A page listed with
 /// `fail999` never loads. `2.list=fail2` does the same to chapter 2's page
-/// list, and `book.2=fail1` to the demo book's third section
-/// (`DemoBookServer.bookSection`).
+/// list, and `book.2=fail1` or `book.2.page=fail1` to the demo book's third
+/// section (`DemoBookServer`).
 final class DemoPageFaults: @unchecked Sendable {
     enum Mode { case fail, hang }
 
@@ -540,7 +541,8 @@ final class DemoPageFaults: @unchecked Sendable {
     }
 
     /// The same for a request that isn't a page's image: `2.list` is
-    /// chapter 2's page list, `book.2` the demo book's third section.
+    /// chapter 2's page list, `book.2` the demo book's third section and
+    /// `book.2.page` its web page.
     func apply(key: String) async throws {
         lock.lock()
         let n = requests[key, default: 0]

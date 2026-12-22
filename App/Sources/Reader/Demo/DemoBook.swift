@@ -32,8 +32,11 @@ import MangaCore
 /// one 600 × 800 page, the first a right-hand cover that stands alone,
 /// so in landscape sections 2 and 3 show side by side as a spread.
 ///
-/// `-readerPageFaults book.2=fail1` makes the third section's text fail to
-/// load once for Read Aloud and Word by Word (its page still shows).
+/// `-readerPageFaults book.2=fail1` makes the text of Part One's third
+/// section fail to load once: its page on Apple TV; on iPhone and iPad what
+/// Read Aloud and Word by Word read (the page still shows).
+/// `book.2.page=fail1` is the page there. `-readerStartChapter 2` opens
+/// Part Two.
 struct DemoBookServer: MangaServer, BookProviding {
     let config = ServerConfig(id: UUID(uuidString: "00000000-0000-0000-0000-00000000B00C")!,
                               kind: .kavita, name: "Demo Books", baseURL: URL(string: "demo://books")!)
@@ -212,6 +215,7 @@ struct DemoBookServer: MangaServer, BookProviding {
         let folder = FileManager.default.temporaryDirectory
         if chapter.id == "alice-2" { return .plainText(Self.partTwo, section: 0, base: folder) }
         guard Self.sections.indices.contains(index) else { throw MangaError.notFound }
+        try await DemoPageFaults.shared.apply(key: "book.\(index).page")
         var pictures = ""
         for block in DemoBookPlates.blocks(forSection: index) {
             if case .image(let url, let alt) = block {
