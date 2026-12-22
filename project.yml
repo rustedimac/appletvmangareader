@@ -318,18 +318,26 @@ targets:
         SUPPORTS_MACCATALYST: NO
         SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
         CODE_SIGN_STYLE: Automatic
-    # No entitlements: a free Personal Team profile can't hold App Groups or
-    # iCloud, and the iOS app must install without the paid membership.
+    # Only what a free Personal Team can sign, so every build installs.
     # project-paid.yml adds iCloud and push.
-  # Read Aloud's Live Activity: Lock Screen and Dynamic Island
-  # (docs/READ_ALOUD.md). Only draws; the app starts and updates it, and its
-  # buttons run in the app (LiveActivityIntent).
+    entitlements:
+      path: App/MangaReaderiOS.entitlements
+      properties:
+        # Shared with the widget extension (StatsWidgetSnapshot).
+        com.apple.security.application-groups: [group.com.rustedimac.MangaReader]
+  # The Home Screen widget (docs/COLLECTION.md) and Read Aloud's Live
+  # Activity: Lock Screen and Dynamic Island (docs/READ_ALOUD.md). Only
+  # draws; the app writes the numbers, starts and updates the activity, and
+  # its buttons run in the app (LiveActivityIntent).
   MangaReaderiOSWidgets:
     type: app-extension
     platform: iOS
     sources:
       - App/Widgets-iOS
       - App/Sources-iOS/ReadAloud/ReadAloudActivity.swift
+      # Compiled in, so the extension doesn't link all of MangaCore.
+      - Packages/MangaCore/Sources/MangaCore/Storage/AppGroup.swift
+      - Packages/MangaCore/Sources/MangaCore/Storage/StatsWidgetSnapshot.swift
       - path: App/Resources/PanelIcons.xcassets
         buildPhase: resources
       - path: App/Fonts/Pretendard-Regular.otf
@@ -349,6 +357,10 @@ targets:
         UIAppFonts:
           - Pretendard-Regular.otf
           - Pretendard-SemiBold.otf
+    entitlements:
+      path: App/Widgets-iOS.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.rustedimac.MangaReader]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rustedimac.MangaReader$(MR_BUNDLE_SUFFIX).Widgets

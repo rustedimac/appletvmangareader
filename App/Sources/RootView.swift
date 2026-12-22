@@ -6,6 +6,7 @@ import MangaCore
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.featureAccess) private var featureAccess
     @State private var tab = UITestingSeed.initialTab ?? "home"
     /// A Top Shelf item the user opened.
     @State private var link: DeepLinkRoute?
@@ -128,6 +129,11 @@ struct RootView: View {
                     Task { await openBook(url) }
                     return
                 }
+                // The Home Screen widget.
+                if url == StatsWidgetSnapshot.link {
+                    shortcuts.send(.open(.stats))
+                    return
+                }
                 #endif
                 if let parsed = DeepLink(url: url) { link = model.route(for: parsed) }
             }
@@ -158,6 +164,9 @@ struct RootView: View {
                 if phase == .background {
                     // Time away isn't reading time.
                     model.stopReadingClock()
+                    #if os(iOS)
+                    model.publishStatsWidget(includesGoal: featureAccess.isUnlocked(.statsGoals))
+                    #endif
                     model.lockAll()
                     // The Top Shelf cover sits above "Who's reading?": when
                     // the profile it shows now needs the PIN again, close it
