@@ -563,7 +563,13 @@ final class SyncSafetyTests: XCTestCase {
         a.change { state in
             let list = state.createReadingList(named: "Weekend", profile: p, now: a.now)!.id
             for i in 0..<5 { state.setSeries(SyncFixtures.series(plain.id, "\(i)"), inReadingList: list, true, profile: p, now: a.now) }
-            state.updateBrowse(profile: p) { $0.seriesGroupsByVolume["\(plain.id.uuidString)|1"] = false }
+            state.updateBrowse(profile: p) {
+                $0.seriesGroupsByVolume["\(plain.id.uuidString)|1"] = false
+                // Newest first, from two servers.
+                $0.caughtUp = [(plain.id, "1", 30.0), (UUID(), "x", 20), (plain.id, "2", 10)].map {
+                    CaughtUpEntry(series: SyncFixtures.series($0.0, $0.1), chapterCount: 1, caughtUpAt: a.now + $0.2)
+                }
+            }
             state.profileData[p.uuidString]?.bookSettings = BookSettings().withDirection(.rightToLeft, for: SeriesRef(serverID: plain.id, seriesID: "1"))
             var log = state.profileData[p.uuidString]?.activity ?? ReadingActivity()
             log.sessions[day] = ["D": [ReadingSession(series: log.index(forSeries: "\(plain.id.uuidString)|1"), start: 60, end: 70, seconds: 60, pages: 3, chapters: 0, metres: 0)]]
@@ -595,21 +601,56 @@ final class SyncSafetyTests: XCTestCase {
         // Another device's change arrives with the old choices in it.
         b.advance(600)
         b.change { state in
-            state.updateBrowse(profile: p) { $0.seriesGroupsByVolume["other"] = false }
+            state.updateBrowse(profile: p) {
+                $0.seriesGroupsByVolume["other"] = false
+                $0.seriesGroupsByVolume["\(plain.id.uuidString)|new on B"] = false
+            }
             let book = state.profileData[p.uuidString]?.bookSettings
             state.profileData[p.uuidString]?.bookSettings = book?.withWordsPerMinute(300, for: SeriesRef(serverID: UUID(), seriesID: "x"))
         }
         for device in [a, b, a] { try await device.sync() }
-        XCTAssertEqual(a.state.browse(profile: p).seriesGroupsByVolume, ["other": false, "\(plain.id.uuidString)|1": true, "\(plain.id.uuidString)|2": false])
+        XCTAssertEqual(a.state.browse(profile: p).seriesGroupsByVolume, ["other": false, "\(plain.id.uuidString)|1": true, "\(plain.id.uuidString)|2": false,
+                                                                                     "\(plain.id.uuidString)|new on B": false])
+        XCTAssertEqual(a.state.browse(profile: p).caughtUp.map(\.series.ref.seriesID), ["1", "x", "2"])
         XCTAssertEqual(a.state.profileData[p.uuidString]?.bookSettings?.seriesDirection(for: SeriesRef(serverID: plain.id, seriesID: "1")), .leftToRight)
         XCTAssertEqual(a.state.profileData[p.uuidString]?.bookSettings?.seriesWordsPerMinute.count, 1)
         XCTAssertEqual(b.state.readingLists(profile: p)[0].items.map(\.ref.seriesID).sorted(), ["0", "1", "2", "3"])
-        XCTAssertEqual(b.state.browse(profile: p).seriesGroupsByVolume, ["other": false, "\(plain.id.uuidString)|1": false])
+        XCTAssertEqual(b.state.browse(profile: p).seriesGroupsByVolume, ["other": false, "\(plain.id.uuidString)|1": false, "\(plain.id.uuidString)|new on B": false])
         XCTAssertEqual(b.state.profileData[p.uuidString]?.activity?.sessions(on: day).compactMap { b.state.profileData[p.uuidString]?.activity?.seriesKey(of: $0) },
                        ["\(plain.id.uuidString)|1"])
         XCTAssertEqual(Set(a.state.readingLists(profile: p)[0].items.map(\.ref.seriesID)), ["0", "1", "2", "3", "only here"])
         XCTAssertFalse(String(decoding: MangaBackup.export(state: a.state), as: UTF8.self).contains(plain.id.uuidString), "a backup has none of it")
         let again = try await a.sync()
+        XCTAssertEqual(again.uploaded + again.downloaded, 0)
+    }
+
+    /// A removed the server while B kept it here and read on.
+    func testAServerStillInUseHereOutlivesItsRemovalElsewhere() async throws {
+        let a = try await device(favorites: 3)
+        let b = SyncTestDevice(cloud: cloud, deviceID: "B")
+        try await b.sync()
+        let p = a.profile, plain = b.state.servers[0], ref = SeriesRef(serverID: plain.id, seriesID: "1")
+        func setAddress(_ address: String) {
+            var server = plain
+            server.baseURL = URL(string: address)!
+            b.change { $0.updateServer(server) }
+        }
+        setAddress("http://reader:pass@kavita.example:5000")
+        try await b.sync()
+        a.advance(600)
+        a.change { $0.removeServer(plain.id) }
+        try await a.sync(missing: .delete)
+        try await b.sync()
+        b.advance(1200)
+        b.change { $0.recordProgress(ref, chapterID: "c5", page: 1, completed: true, profile: p, now: b.now) }
+        setAddress("http://kavita.example:5000")
+        for device in [b, a, b] { try await device.sync() }
+        for device in [a, b] {
+            XCTAssertEqual(device.state.servers.map(\.id), [plain.id])
+            XCTAssertEqual(device.state.favorites(profile: p).count, 4)
+            XCTAssertEqual(device.state.progress(ref, profile: p)?.readChapterIDs, ["c1", "c5"])
+        }
+        let again = try await b.sync()
         XCTAssertEqual(again.uploaded + again.downloaded, 0)
     }
 

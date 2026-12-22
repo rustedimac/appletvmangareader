@@ -339,7 +339,13 @@ public actor SyncEngine {
         let skipped = ledger.skipped ?? []
         if !skipped.isEmpty {
             let kept = state.serversKeptOnThisDevice.map(\.uuidString), here = state.servers.map(\.id.uuidString)
-            arriving = skipped.filter { key in here.contains(where: key.contains) && !kept.contains(where: key.contains) }
+            // Another device removed the server, but it's still in use here: it
+            // goes up again with everything here, and those deletions don't count.
+            let removed = here.filter { ledger.synced[SyncRecord.key(.server, $0)]?.isDeleted == true }
+            arriving = skipped.filter { key in
+                here.contains(where: key.contains) && !kept.contains(where: key.contains)
+                    && !(ledger.synced[key]?.isDeleted == true && removed.contains(where: key.contains))
+            }
             for key in arriving {
                 if let record = ledger.synced[key] { versions[key, default: []].append(record) }
                 remote[key] = SyncMerge.merge(versions[key] ?? [])
@@ -388,7 +394,7 @@ public actor SyncEngine {
         }
         // Not before the question: a stopped sync must not forget them.
         for key in arriving { ledger.synced[key] = nil }
-        ledger.skipped = skipped.subtracting(arriving)
+        ledger.skipped = skipped.filter { key in state.serversKeptOnThisDevice.contains { key.contains($0.uuidString) } }
         // Copies an older build uploaded never replace what stays here, and
         // what it queued is never sent.
         let keptHere = state.serversKeptOnThisDevice.map(\.uuidString)

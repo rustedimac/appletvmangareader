@@ -142,17 +142,19 @@ extension AppState {
                     data.bookSettings?.takeSeries(prefix, from: book, oldWins: oldWins)
                 }
                 if let browse = was.browse {
-                    var mine = browse
-                    mine.removeServer(id)
-                    if data.browse == nil, mine != browse { data.browse = BrowsePreferences() }
+                    var others = browse
+                    others.removeServer(id)
+                    if data.browse == nil, others != browse { data.browse = BrowsePreferences() }
                     data.browse?.libraries.putBack(prefix, from: browse.libraries, oldWins: oldWins)
                     data.browse?.dismissedContinueReading.putBack(prefix, from: browse.dismissedContinueReading, oldWins: oldWins)
                     data.browse?.seriesBookmarksSection.putBack(prefix, from: browse.seriesBookmarksSection, oldWins: oldWins)
                     data.browse?.seriesGroupsByVolume.putBack(prefix, from: browse.seriesGroupsByVolume, oldWins: oldWins)
                     data.browse?.seriesChapterLayout.putBack(prefix, from: browse.seriesChapterLayout, oldWins: oldWins)
-                    if oldWins { data.browse?.caughtUp.removeAll { $0.series.ref.serverID == id } }
+                    let mine = Set(browse.caughtUp.map(\.series.ref).filter { $0.serverID == id })
+                    if oldWins { data.browse?.caughtUp.removeAll { mine.contains($0.series.ref) } }
                     let known = Set(data.browse?.caughtUp.map(\.series.ref) ?? [])
                     data.browse?.caughtUp += browse.caughtUp.filter { $0.series.ref.serverID == id && !known.contains($0.series.ref) }
+                    data.browse?.caughtUp.sort { $0.caughtUpAt > $1.caughtUpAt }
                 }
                 for list in was.readingLists?.lists ?? [] {
                     guard let i = data.readingLists?.lists.firstIndex(where: { $0.id == list.id }) else { continue }
@@ -233,11 +235,9 @@ private extension BookSettings {
 }
 
 private extension Dictionary where Key == String {
-    /// The entries of `old` under `prefix` that aren't here, or all of them
-    /// instead of these.
+    /// Adds the entries of `old` under `prefix`.
     mutating func putBack(_ prefix: String, from old: Self, oldWins: Bool = false) {
-        if oldWins { self = filter { !$0.key.hasPrefix(prefix) } }
-        merge(old.filter { $0.key.hasPrefix(prefix) }) { new, _ in new }
+        merge(old.filter { $0.key.hasPrefix(prefix) }) { new, old in oldWins ? old : new }
     }
 }
 
@@ -255,8 +255,9 @@ extension URL {
     var keyParts: [String] {
         guard holdsKey else { return [] }
         let afterOPDS = path.range(of: "/api/opds/", options: .caseInsensitive).map { String(path[$0.upperBound...].prefix { $0 != "/" }) }
-        return randomParts + queryItems.filter { Self.isKeyName($0.name) }.compactMap(\.value).filter { !$0.isEmpty }
-            + [afterOPDS].compactMap { $0 }.filter { !$0.isEmpty && !Self.isVersion($0) }
+        // A shorter one would be found in ids that have nothing to do with it.
+        return (randomParts + queryItems.filter { Self.isKeyName($0.name) }.compactMap(\.value)
+            + [afterOPDS].compactMap { $0 }.filter { !Self.isVersion($0) }).filter { $0.count >= 6 }
     }
 
     private static func isKeyName(_ name: String) -> Bool {
