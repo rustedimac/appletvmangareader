@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: BookTypographyUITests/testPDFDefaultIsItsOwn PicturePresetUITests/testDimInDarkMode SettingsRowLayoutUITests/testReaderDefaultsRowsShareHeightAndTrailingEdge BookTypographyUITests/testBookStyleDefaults
+Commit: c6cac32b5e7fd9783e70a9e24cffbfe343a23e0d
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51054056423
+Tests passed: yes
