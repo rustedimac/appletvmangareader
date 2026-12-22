@@ -737,9 +737,16 @@ Library.
   its servers list, A to Z, 200 at a time), narrowed by a search field
   (status, age rating, format and server are short lists without one); picked names stay
   at the top. Favorites with a Hidden genre or tag give the picker nothing
-  (`AppState.smartListSuggestions`). Code can also make one with
-  `AppModel.createSmartList` (`SmartListRules.genres(including:excluding:)`
-  for a genre filter).
+  (`AppState.smartListSuggestions`).
+- **Save as Smart List** (`SaveSmartListPrompt`): on a genre or tag page's
+  Filter menu (`SmartListRules.browsePage`), and over the results of a
+  search with filters on iPhone and iPad (`SearchQuery.smartListRules`).
+  Both start with Only Favorites off, except a search with `is:favorite`.
+  Typed filters become rules: filters side by side are All Rules, `OR`
+  between them is Any Rule, and `-` turns a rule round. Part of an author's
+  or server's name becomes the whole names it matches. Words, `title:`,
+  `artist:`, `pages:`, `volumes:`, `list:`, `collection:`, `has:`, `no:` and
+  `is:downloaded` can't be rules; the alert says when they are left out.
 - Gated: `GatedFeature.smartLists`, unlocked in every build. With
   `-featureGate locked`, New Smart List and Edit Rules aren't shown; smart
   lists already made still open with their rules line and series. Plain

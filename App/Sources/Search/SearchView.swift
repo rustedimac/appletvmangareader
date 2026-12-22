@@ -45,6 +45,9 @@ struct SearchView: View {
     /// runs, the list is cleared or Search is left.
     @State private var recentsStay = false
     #if os(iOS)
+    @Environment(\.featureAccess) private var featureAccess
+    @State private var listDraft: SmartListDraft?
+    @State private var listNote: String?
     @State private var voice = VoiceSearch()
     #endif
 
@@ -55,6 +58,7 @@ struct SearchView: View {
                 #if os(iOS)
                 .browseBar("Search") { microphone }
                 .voiceSearchAlert(voice)
+                .modifier(SaveSmartListPrompt(draft: $listDraft, note: $listNote))
                 #else
                 .browseBar("Search")
                 #endif
@@ -245,6 +249,9 @@ struct SearchView: View {
             #endif
             ForEach(results) { notes($0) }
         } else {
+            #if os(iOS)
+            saveAsSmartList
+            #endif
             if model.searchPreferences.mergesServers {
                 let merged = CrossServerSearch.merged(results, query: submitted ?? "")
                 SeriesGrid(series: merged, showsServer: true)
@@ -285,6 +292,31 @@ struct SearchView: View {
     }
 
     #if os(iOS)
+    /// A search with filters that can be rules: keeps it as a smart list.
+    @ViewBuilder
+    private var saveAsSmartList: some View {
+        if let submitted, featureAccess.isUnlocked(.smartLists), SearchQuery(submitted).smartListRules() != nil {
+            Button {
+                Task { await draftSmartList(submitted) }
+            } label: {
+                Label("Save as Smart List", panelImage: "line.3.horizontal.decrease.circle")
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("search.saveSmartList")
+            SmartListSavedNote(note: listNote)
+        }
+    }
+
+    private func draftSmartList(_ text: String) async {
+        let query = SearchQuery(text)
+        // `author:` takes part of a name: the rule needs whole ones.
+        let asksAuthor = query.smartListRules()?.rules.rules.contains { $0.field == .author } == true
+        let people = asksAuthor ? await model.browsePeople().map(\.name) : []
+        guard submitted == text, let (rules, isPartial) = query.smartListRules(people: people, servers: model.servers.map(\.name))
+        else { return }
+        listDraft = SmartListDraft(name: text, rules: rules, isPartial: isPartial)
+    }
+
     /// Nothing matched: the same search without each of its filters.
     private var withoutFilters: some View {
         VStack(spacing: Space.m) {
@@ -405,6 +437,9 @@ struct SearchView: View {
         guard let q = CrossServerSearch.normalize(text) else { return }
         if query != q { query = q }
         submitted = q
+        #if os(iOS)
+        listNote = nil
+        #endif
         recentsStay = false
         model.recordRecentSearch(RecentSearch(kind: .query, text: q))
         // The results behind the suggestions are the same search.

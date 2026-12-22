@@ -174,10 +174,8 @@ struct SeriesQueryView: View {
     @State private var also: Set<String> = []
     @State private var without: Set<String> = []
     @State private var genreChoices: [String] = []
-    @State private var listName = ""
-    @State private var namesList = false
-    @State private var savedList: String?
-    @State private var saveFailed = false
+    @State private var listDraft: SmartListDraft?
+    @State private var listNote: String?
     @State private var narrowCache = GenreRefCache()
     /// Servers a Status, Publisher, Format, Year or Language page asked (those that can
     /// filter by it).
@@ -211,18 +209,7 @@ struct SeriesQueryView: View {
                             .foregroundStyle(.secondary)
                             .accessibilityIdentifier("facet.narrowedPartly")
                     }
-                    if saveFailed {
-                        Text("Couldn't save the list. Try another name.")
-                            .font(TextStyle.detail)
-                            .foregroundStyle(.secondary)
-                            .accessibilityIdentifier("facet.saveFailed")
-                    }
-                    if let savedList {
-                        Text("Saved “\(savedList)” in Collection > Lists. It shows your Favorites that match.")
-                            .font(TextStyle.detail)
-                            .foregroundStyle(.secondary)
-                            .accessibilityIdentifier("facet.saved")
-                    }
+                    SmartListSavedNote(note: listNote)
                 }
                 content
             }
@@ -243,15 +230,7 @@ struct SeriesQueryView: View {
             guard !Task.isCancelled else { return }
             genreChoices = found.filter { $0.kind != .tag }.map(\.name)
         }
-        .alert("Save as Smart List", isPresented: $namesList) {
-            TextField("Name", text: $listName)
-                .font(SettingsFieldFont.text)
-                .accessibilityIdentifier("facet.listName")
-            Button("Create List") { saveSmartList() }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("The list shows your Favorites with these genres and tags.")
-        }
+        .modifier(SaveSmartListPrompt(draft: $listDraft, note: $listNote))
     }
 
     private var facetOptions: some View {
@@ -259,7 +238,7 @@ struct SeriesQueryView: View {
                         filter: Binding(get: { pageFilter }, set: { filter = $0 }),
                         defaults: facetDefaults, also: $also, without: $without,
                         genres: genreChoices.filter { $0 != query.title },
-                        saveAsSmartList: query.serverFilter != nil ? nil : { listName = query.title; namesList = true })
+                        saveAsSmartList: query.serverFilter != nil ? nil : { listDraft = smartListDraft })
     }
 
     @ViewBuilder
@@ -328,11 +307,11 @@ struct SeriesQueryView: View {
 
     private var pageSort: LibrarySort { sort ?? facetDefaults.sort }
 
-    private func saveSmartList() {
-        let rules = SmartListRules.browsePage(including: [query.title] + also.sorted(), excluding: without.sorted())
-        let name = listName.trimmingCharacters(in: .whitespacesAndNewlines)
-        savedList = model.createSmartList(named: name.isEmpty ? query.title : name, rules: rules)?.name
-        saveFailed = savedList == nil
+    private var smartListDraft: SmartListDraft {
+        var server: String?
+        if case .genre(_, let id) = query, model.servers.count > 1 { server = model.state.server(id)?.name }
+        return SmartListDraft(name: query.title, rules: .browsePage(including: [query.title] + also.sorted(),
+                                                                    excluding: without.sorted(), server: server))
     }
     private var pageFilter: LibraryFilter { filter ?? facetDefaults.filter }
 
