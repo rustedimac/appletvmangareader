@@ -37,6 +37,7 @@ final class SettingsSwitchStabilityUITests: XCTestCase {
         // Add Server is on the Servers page (Settings > Servers > Add Server).
         for path in [["settings.readerDefaults", "readerDefaults.allReaders"], ["settings.readerDefaults", "readerDefaults.manga"],
                      ["settings.readerDefaults", "readerDefaults.books"], ["settings.customizeHome"], ["settings.downloads"],
+                     ["settings.notifications"],
                      ["settings.servers", "settings.addServer"]] {
             openSettings()
             guard path.allSatisfy({ open($0) }) else { continue }

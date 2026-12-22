@@ -273,6 +273,10 @@ final class ReaderTouchTests: XCTestCase {
     func testPortraitColumnFillsTheWidth() {
         XCTAssertEqual(ReaderTouch.effectiveWebtoonWidth(0.6, portrait: true), 1.0)
         XCTAssertEqual(ReaderTouch.effectiveWebtoonWidth(0.6, portrait: false), 0.6)
+        // A folding iPhone open wide: the default is as wide as the closed phone.
+        XCTAssertEqual(ReaderTouch.effectiveWebtoonWidth(0.6, portrait: false, foldsWide: true), 0.5)
+        XCTAssertEqual(ReaderTouch.effectiveWebtoonWidth(0.7, portrait: false, foldsWide: true), 0.7)
+        XCTAssertEqual(ReaderTouch.effectiveWebtoonWidth(0.6, portrait: true, foldsWide: true), 1.0)
     }
 
     func testTapZonesDecodeTolerantly() throws {

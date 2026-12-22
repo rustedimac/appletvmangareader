@@ -35,6 +35,19 @@ final class ReadingHistoryTests: XCTestCase {
         XCTAssertEqual(history, ["2", "3", "1"])
     }
 
+    /// Every word must be in the title, an author or the server's name.
+    func testSearch() {
+        var pond = series("1")
+        pond.title = "Café Pond"
+        pond.authors = ["Mina Hale"]
+        let entry = HistoryEntry(series: pond, readAt: Date(), chaptersRead: 1)
+        for query in ["", "  ", "cafe", "POND hale", "shelf pond"] {
+            XCTAssertTrue(entry.matches(query, serverName: "Shelf"), "“\(query)” should match")
+        }
+        XCTAssertFalse(entry.matches("pond river", serverName: "Shelf"))
+        XCTAssertFalse(entry.matches("shelf", serverName: nil))
+    }
+
     func testMarkingUnreadAloneIsNotReading() {
         state.markUnread(series("1").ref, chapterIDs: ["c1"], profile: me, now: Date(timeIntervalSince1970: 100))
         XCTAssertEqual(history, [])

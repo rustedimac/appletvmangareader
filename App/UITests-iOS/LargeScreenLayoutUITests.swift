@@ -844,7 +844,8 @@ final class LargeScreenLayoutUITests: XCTestCase {
     /// Genres on the same leading line.
     func testStatsWhatYouRead() {
         XCUIDevice.shared.orientation = .portrait
-        launch(["-demoServers", "-demoHistory", "-demoAuthors", "-uiTestingTab", "stats"])
+        // Hidden stats' sitting 45 days ago gives the log enough weeks for a pace.
+        launch(["-demoServers", "-demoHistory", "-demoHiddenStats", "-demoAuthors", "-uiTestingTab", "stats"])
         let any = app.descendants(matching: .any)
         openMoreStats("whatYouRead")
         // All: a calendar month can start after the demo's two weeks.
@@ -872,6 +873,9 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(any["stats.state.reading"].waitForExistence(slow: 8), "Reading didn't open its list")
         let rows = any.matching(NSPredicate(format: "identifier BEGINSWITH 'stats.state.series.'"))
         XCTAssertTrue(rows.firstMatch.waitForExistence(slow: 5), "No series under Reading")
+        let backlog = any["stats.state.backlog"]
+        XCTAssertTrue(backlog.exists && backlog.label.contains("At your usual pace"), "No chapters left over the list")
+        XCTAssertLessThan(backlog.frame.maxY, rows.firstMatch.frame.minY, "Chapters left should be over the list")
         keep("stats-state-reading")
         // % Read puts series 4 (6 of 7 chapters) over series 1 (3 of 4).
         let first = any["stats.state.series.1"], fourth = any["stats.state.series.4"]

@@ -181,6 +181,9 @@ struct IOSSettingsRoot: View {
             // Offline downloads, on their own page.
             DownloadSettingsRow()
 
+            // New chapters of favorites, on its own page.
+            NotificationSettingsRow()
+
             // Search results and recent searches, and the Lists defaults,
             // each on a page of its own so the root stays one row each.
             NavigationLink {

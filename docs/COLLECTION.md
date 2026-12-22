@@ -71,6 +71,32 @@ the newest arrival first. No screen shows it yet.
 - UI tests: `-demoServers -demoFavorites -demoUpdates` gives the four demo
   favorites 2, 3, 1 and 2 new chapters.
 
+## Notifications
+
+iPhone and iPad, Settings > Notifications (`NotificationSettingsPage`), off
+at first. New chapters of favorites as one notification per series (**As They
+Arrive**), or grouped (**At Set Times**: days and up to four times; **Every
+Few Hours**: every 2, 3, 4 or 6 hours between two times on the days picked).
+Nothing new, nothing sent. Settings and what was announced stay on the
+device (UserDefaults), like iOS's own permission.
+
+- `ChapterNotificationLedger` (MangaCore) decides what goes out. It keeps
+  when this device first saw each new chapter: one found after a
+  notification went out is in the next one, whatever its date on the
+  server. The first check only records, so turning it on announces nothing
+  old.
+- iOS decides when a closed app may check (`NewChaptersRefresh`, asked for
+  about hourly), so nothing is made at the set time. Every check replaces the
+  one waiting notification, and iOS delivers it on time. Leaving the app
+  does the same, so chapters read meanwhile drop out.
+- Only Visible series are named or counted. A server that can't be asked
+  which series it hides or blurs holds back only its own chapters, until it
+  answers. A profile that opens with the
+  PIN gets counts without names.
+- A tap opens the series, or Favorites when there are several. With the app
+  open, As They Arrive sends nothing: the chapters show in the app.
+- UI tests never ask for permission or send anything.
+
 ## Where the data lives
 
 The Collection tab didn't move or reformat anything: favorites
@@ -205,7 +231,9 @@ never saved, so guests leave no history or stats behind.
 - History: rows with a small cover, title, chapters read (and the server
   when there are several), and when: the time for today and yesterday, the
   weekday within the week, the date before. Grouped under Today, Yesterday,
-  Last 7 Days and Earlier. A Home-style list: Blurred and Hidden series stay
+  Last 7 Days and Earlier. The search box over them finds a series by title,
+  author or server name (`HistoryEntry.matches`).
+  A Home-style list: Blurred and Hidden series stay
   out, like Continue Reading.
 - Stats, from the top (`StatsSection`): Today and Streak, the goal cards, the
   range tabs and the range's tiles, Hide Titles (Apple TV; on iPhone and
@@ -409,7 +437,12 @@ never saved, so guests leave no history or stats behind.
     series is read as a bar and a percentage (`HistoryEntry.readFraction`,
     the poster's share, or the profile's own read chapters when the saved
     listing is behind; none when the length isn't known) and have Last Read
-    and % Read tabs for the order; under the range tabs,
+    and % Read tabs for the order; Reading says over its list how many
+    chapters are left (`HistoryEntry.chaptersLeft`; "At least" when a
+    series' length isn't known) and how long they take at the usual pace
+    of the last 12 whole weeks, and at the fastest and slowest four weeks
+    in a row among them (`BacklogPace`; from four weeks of reading log);
+    under the range tabs,
     only while the range is this week, This Week vs
     Last Week (`AppState.weekOverWeek`): up to five series whose time
     changed most between this calendar week so far and the same days of
@@ -462,6 +495,24 @@ never saved, so guests leave no history or stats behind.
     `testStatsAllInDark` (iPhone, iPad).
 - Up to Date counts series with read chapters whose summary says nothing is
   unread, as of the server's last count.
+
+### Home Screen widget
+
+iPhone and iPad: Reading Today, a small widget (`ReadingTodayWidget` in
+App/Widgets-iOS) with today's minutes inside the 。 ring against the daily
+goal, or on their own without a goal, and the streak from two days. Numbers
+only: no series, no covers. A tap opens Stats (`atoreader://stats`).
+
+- The app writes the numbers (`StatsWidgetSnapshot`) to the App Group when it
+  leaves the screen, after the reading clock stops, and reloads the widget
+  only when they changed (`AppModel.publishStatsWidget`). The snapshot also
+  holds tomorrow and the day after, so the widget turns over at midnight and
+  drops a broken streak without the app.
+- It shows the profile that was active last. During a guest session, or while
+  Show Stats is off, it says "No reading to show". The ring needs
+  `statsGoals`, as on Stats.
+- It uses the Live Activity's midnight, ivory and ring in Light and Dark; a
+  tinted Home Screen tints the ring.
 
 ## Bookmark notes and search
 
