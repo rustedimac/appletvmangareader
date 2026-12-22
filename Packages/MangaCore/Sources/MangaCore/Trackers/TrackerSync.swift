@@ -24,6 +24,7 @@ public final class TrackerSync: @unchecked Sendable {
             case .aniList: return AniListClient(token: token.accessToken, userID: account?.userID, transport: transport)
             case .myAnimeList: return MyAnimeListClient(token: token.accessToken, transport: transport)
             case .mangaUpdates: return MangaUpdatesClient(token: token.accessToken, transport: transport)
+            case .hardcover: return HardcoverClient(token: token.accessToken, userID: account?.userID, transport: transport)
             }
         }
     }
@@ -58,6 +59,23 @@ public final class TrackerSync: @unchecked Sendable {
         return try await save(token, .mangaUpdates, profile: profile)
     }
 
+    /// A code to allow on Hardcover's page, then `finishHardcoverSignIn`.
+    public func beginHardcoverSignIn(isGuest: Bool) async throws -> HardcoverAuth.Code {
+        guard !isGuest else { throw TrackerError.signInFailed("A guest can't sign in to trackers.") }
+        return try await hardcoverAuth().begin()
+    }
+
+    /// Waits until the code is allowed, then saves the sign-in.
+    @discardableResult
+    public func finishHardcoverSignIn(_ code: HardcoverAuth.Code, profile: UUID) async throws -> TrackerAccount {
+        try await save(hardcoverAuth().token(for: code), .hardcover, profile: profile)
+    }
+
+    private func hardcoverAuth() throws -> HardcoverAuth {
+        guard let clientID = configuration.hardcoverClientID else { throw TrackerError.notConfigured }
+        return HardcoverAuth(clientID: clientID, transport: transport)
+    }
+
     private func save(_ token: TrackerToken, _ service: TrackerService, profile: UUID) async throws -> TrackerAccount {
         let account = try await makeClient(service, token, nil, transport).currentUser()
         try tokens.saveToken(token, profile: profile, service: service)
@@ -78,8 +96,38 @@ public final class TrackerSync: @unchecked Sendable {
 
     // MARK: Clients
 
-    /// A client with a working token, refreshing MyAnimeList's when it is
-    /// about to expire. Nil when not signed in (or signed out by the
+    /// Refreshes under way, by token account: two at once would use the
+    /// same refresh token twice, which Hardcover answers by signing out.
+    private var refreshes: [String: Task<TrackerToken, Error>] = [:]
+
+    private func refreshed(_ service: TrackerService, profile: UUID, now: Date) async throws -> TrackerToken {
+        let key = "\(profile.uuidString)|\(service.rawValue)"
+        let task = sentLock.withLock { () -> Task<TrackerToken, Error> in
+            if let running = refreshes[key] { return running }
+            let task = Task { () throws -> TrackerToken in
+                defer { self.sentLock.withLock { self.refreshes[key] = nil } }
+                // Read here, not by the caller: a refresh may just have ended.
+                guard let old = self.tokens.token(profile: profile, service: service) else { throw TrackerError.signInRequired }
+                guard old.isExpired(now: now) else { return old }
+                let new: TrackerToken
+                if service == .hardcover {
+                    new = try await self.hardcoverAuth().refresh(old, now: now)
+                } else {
+                    guard let clientID = self.configuration.myAnimeListClientID else { throw TrackerError.notConfigured }
+                    new = try await MyAnimeListAuth(clientID: clientID, redirectURL: self.configuration.redirectURL,
+                                                    transport: self.transport).refresh(old, now: now)
+                }
+                self.tokens.setToken(new, profile: profile, service: service)
+                return new
+            }
+            refreshes[key] = task
+            return task
+        }
+        return try await task.value
+    }
+
+    /// A client with a working token, refreshing MyAnimeList's and
+    /// Hardcover's when it is about to expire. Nil when not signed in (or signed out by the
     /// service, which marks the account `needsSignIn`).
     public func client(_ service: TrackerService, profile: UUID, isGuest: Bool, now: Date = Date()) async -> TrackerClient? {
         guard !isGuest, let account = store.data(profile: profile).accounts[service.rawValue],
@@ -89,12 +137,9 @@ public final class TrackerSync: @unchecked Sendable {
             case .aniList, .mangaUpdates:
                 markSignedOut(service, profile: profile)
                 return nil
-            case .myAnimeList:
-                guard let clientID = configuration.myAnimeListClientID else { return nil }
+            case .myAnimeList, .hardcover:
                 do {
-                    token = try await MyAnimeListAuth(clientID: clientID, redirectURL: configuration.redirectURL,
-                                                      transport: transport).refresh(token, now: now)
-                    tokens.setToken(token, profile: profile, service: service)
+                    token = try await refreshed(service, profile: profile, now: now)
                 } catch TrackerError.signInRequired {
                     markSignedOut(service, profile: profile)
                     return nil
@@ -163,13 +208,15 @@ public final class TrackerSync: @unchecked Sendable {
     private func alreadySent(_ target: TrackerProgress.Target, _ key: String) -> Bool {
         guard let last = sentLock.withLock({ sent[key] }) else { return false }
         return (target.chapters ?? 0) <= (last.chapters ?? 0) && (target.volumes ?? 0) <= (last.volumes ?? 0)
+            && Set(target.books ?? []).isSubset(of: last.books ?? [])
     }
 
     private func recordSent(_ target: TrackerProgress.Target, _ key: String) {
         sentLock.withLock {
             let last = sent[key]
             sent[key] = TrackerProgress.Target(chapters: max(target.chapters ?? 0, last?.chapters ?? 0),
-                                               volumes: max(target.volumes ?? 0, last?.volumes ?? 0))
+                                               volumes: max(target.volumes ?? 0, last?.volumes ?? 0),
+                                               books: (target.books ?? []) + (last?.books ?? []))
         }
     }
 
@@ -181,18 +228,16 @@ public final class TrackerSync: @unchecked Sendable {
         guard !isGuest else { return }
         let data = store.data(profile: profile)
         guard data.updatesAutomatically else { return }
-        let target = TrackerProgress.target(finished: chapters)
-        guard !target.isEmpty else { return }
-        let links = data.links(for: ref).filter {
-            data.isActive($0.key) && !alreadySent(target, sentKey(profile, $0.key, ref.storageKey))
+        let numbered = TrackerProgress.target(finished: chapters)
+        let books = TrackerProgress.Target(books: TrackerProgress.books(finished: chapters))
+        let pushes = data.links(for: ref).compactMap { service, link -> TrackerPush? in
+            let target = service.tracksBooks ? books : numbered
+            guard data.isActive(service), !target.isEmpty,
+                  !alreadySent(target, sentKey(profile, service, ref.storageKey)) else { return nil }
+            return TrackerPush(service: service, seriesKey: ref.storageKey, mediaID: link.mediaID, target: target, at: now)
         }
-        guard !links.isEmpty else { return }
-        store.update(profile: profile) { d in
-            for (service, link) in links {
-                d.queue(TrackerPush(service: service, seriesKey: ref.storageKey, mediaID: link.mediaID,
-                                    target: target, at: now))
-            }
-        }
+        guard !pushes.isEmpty else { return }
+        store.update(profile: profile) { d in pushes.forEach { d.queue($0) } }
         await pushPending(profile: profile, isGuest: isGuest, now: now)
     }
 

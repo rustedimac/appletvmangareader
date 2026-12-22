@@ -9,20 +9,25 @@ public enum TrackerProgress {
         public var chapters: Int?
         /// Highest whole volume finished, when volumes are numbered.
         public var volumes: Int?
+        /// The books finished, for a service that tracks books: their
+        /// volume numbers, 0 for a book without one. Nil for the others.
+        public var books: [Double]?
 
-        public init(chapters: Int? = nil, volumes: Int? = nil) {
+        public init(chapters: Int? = nil, volumes: Int? = nil, books: [Double]? = nil) {
             self.chapters = chapters
             self.volumes = volumes
+            self.books = books
         }
 
-        public var isEmpty: Bool { (chapters ?? 0) <= 0 && (volumes ?? 0) <= 0 }
+        public var isEmpty: Bool { (chapters ?? 0) <= 0 && (volumes ?? 0) <= 0 && (books ?? []).isEmpty }
 
-        private enum CodingKeys: String, CodingKey { case chapters, volumes }
+        private enum CodingKeys: String, CodingKey { case chapters, volumes, books }
 
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             chapters = c.tolerant(.chapters)
             volumes = c.tolerant(.volumes)
+            books = c.tolerant(.books)
         }
     }
 
@@ -57,6 +62,25 @@ public enum TrackerProgress {
         if target.chapters == 0 { target.chapters = nil }
         if target.volumes == 0 { target.volumes = nil }
         return target
+    }
+
+    /// The finished books, for a service that tracks books: whole volumes
+    /// and book files. A chapter, even one inside a volume, finishes none.
+    public static func books(finished chapters: [Chapter]) -> [Double] {
+        var books = Set<Double>()
+        for chapter in chapters where chapter.isRead {
+            let n = numbers(inTitle: chapter.title)
+            let volume = n.volume ?? chapter.volume, number = n.chapter ?? chapter.chapterNumber
+            let isBook = chapter.format == .epub || chapter.format == .text
+            switch (volume, number) {
+            case (let v?, nil): books.insert(v)
+            // "Book 3.epub" numbers the book, "Chapter 3" of images doesn't.
+            case (nil, let n?): if isBook { books.insert(n) }
+            case (nil, nil): if isBook || chapter.format == .pdf { books.insert(0) }
+            case (_?, _?): break
+            }
+        }
+        return books.sorted()
     }
 
     /// The entry to write, or nil when the tracker already has as much (or

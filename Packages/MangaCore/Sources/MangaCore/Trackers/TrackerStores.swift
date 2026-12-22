@@ -281,8 +281,13 @@ public extension TrackerProfileData {
 
     /// Queues a push, replacing any older one for the same series and
     /// service (the newer target is at least as far along, or the person
-    /// relinked).
+    /// relinked). Books are one by one, so the older push's stay on it.
     mutating func queue(_ push: TrackerPush) {
+        var push = push
+        for old in pending where old.service == push.service && old.seriesKey == push.seriesKey && old.mediaID == push.mediaID {
+            guard let books = old.target.books else { continue }
+            push.target.books = Set(books).union(push.target.books ?? []).sorted()
+        }
         pending.removeAll { $0.service == push.service && $0.seriesKey == push.seriesKey }
         pending.append(push)
     }
