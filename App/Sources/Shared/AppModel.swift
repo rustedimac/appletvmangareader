@@ -410,6 +410,10 @@ final class AppModel {
         BookReadAloud.shared.couldNotLoad = false
         #endif
         for reader in openReaders.allObjects { (reader as? OpenReader)?.close() }
+        #if os(iOS)
+        // The Look-Ahead Cache starts with what the next person reads.
+        downloads?.noteReading(nil)
+        #endif
     }
 
     func switchProfile(_ id: UUID) {
@@ -1104,7 +1108,11 @@ final class AppModel {
     /// server's, merged with any queued local changes (latest wins), which
     /// are pushed.
     func seriesDetail(_ ref: SeriesRef) async throws -> SeriesDetail {
+        let profile = activeProfile.id
         let detail = try await resolvedSeriesDetail(ref)
+        // Someone else is reading now: this is the last person's copy, so
+        // neither the downloads below nor the caller may use it.
+        guard activeProfile.id == profile else { throw CancellationError() }
         #if os(iOS)
         // From the server (not the saved copy): Keep Next Chapters Downloaded tops up.
         if downloads?.isShowingSavedCopy(ref) == false {
@@ -1135,6 +1143,7 @@ final class AppModel {
         // Whose login `client` is: another profile may be active once it
         // answers, and only this one's queue goes out with it.
         let profile = activeProfile.id
+        let syncs = syncsProgress(to: ref.serverID)
         let detail: SeriesDetail
         do {
             detail = try await client.seriesDetail(ref.seriesID)
@@ -1149,7 +1158,7 @@ final class AppModel {
         noteServerSeriesDetail(detail)
         #endif
         noteFacets(of: detail, for: ref)
-        guard syncsProgress(to: ref.serverID) else {
+        guard syncs else {
             // What the server says is the owner's reading (a guest, or a
             // Suwayomi profile that doesn't sync), not this profile's.
             let base = hidesServerProgress(ref.serverID) ? GuestSession.withoutServerProgress(detail) : detail
@@ -1318,6 +1327,7 @@ final class AppModel {
     /// profile, for lists built from local data and Top Shelf. Servers that
     /// fail stay missing, so their series stay hidden.
     func refreshHiddenSeries() async {
+        let profile = activeProfile.id
         let key = contentFilterKey
         let targets = servers.map { (client(for: $0), contentFilter(for: $0.id)) }.filter { $0.1.needsGate }
         // Every poster reads the gates, and each Home reload comes through
@@ -1331,7 +1341,8 @@ final class AppModel {
             }
             // As each answers: a long first scan of a folder server doesn't
             // hold up the others.
-            for await (id, gate) in group where key == contentFilterKey && contentGates[id] != gate {
+            for await (id, gate) in group
+            where profile == activeProfile.id && key == contentFilterKey && contentGates[id] != gate {
                 contentGates[id] = gate
             }
         }

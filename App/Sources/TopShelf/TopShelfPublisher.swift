@@ -148,6 +148,8 @@ final class TopShelfPublisher {
             await write(.empty)
             return
         }
+        // Someone else is reading now: their own publish is already scheduled.
+        guard model.activeProfile.id == profile else { return }
         let snapshot = TopShelfSnapshot.make(from: model.state, gates: gates,
                                              isPrivate: model.requiresPINToOpen(profile) && model.hasParentalPIN,
                                              homeContinueReading: model.homeContinueReading)

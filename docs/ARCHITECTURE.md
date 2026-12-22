@@ -938,6 +938,9 @@ owner's data.
   still active. A reader session saves only while the profile that opened it
   is the active one, and a cover that SwiftUI builds again as its tabs go
   opens no reader (`opened(from:)`, on every cover that can show one).
+  A server's answer that comes after the change is dropped: `seriesDetail`
+  throws `CancellationError`, and work on several series stops at the one
+  it's on.
 - Servers are read with the host profile's login (`loginProfileID`; with
   Apple TV users that falls back to the shared login). `syncsProgress` is
   false for every server, so progress, read marks and bookmarks stay
