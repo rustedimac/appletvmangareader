@@ -295,8 +295,23 @@ final class AppModel {
     private(set) var credentialRevision = 0
 
     /// Home's last rows. Kept here rather than in `HomeView`, so a rebuilt
-    /// Home shows them at once (see `HomeSnapshot`).
-    var home = HomeSnapshot()
+    /// Home shows them at once (see `HomeSnapshot`). Home reloads each time
+    /// it appears and every 90 s: views only redraw when what it shows
+    /// changed.
+    var home: HomeSnapshot {
+        get {
+            access(keyPath: \.home)
+            return storedHome
+        }
+        set {
+            if newValue.looksSame(as: storedHome) {
+                storedHome = newValue
+            } else {
+                withMutation(keyPath: \.home) { storedHome = newValue }
+            }
+        }
+    }
+    @ObservationIgnored private var storedHome = HomeSnapshot()
     /// When Home last reloaded, and the reload waiting for the reader's
     /// saves (see `AppModel+HomeRefresh`).
     @ObservationIgnored var homeRefresh = HomeRefreshState()
@@ -1231,7 +1246,7 @@ final class AppModel {
         let key = contentFilterKey
         let targets = servers.map { (client(for: $0), contentFilter(for: $0.id)) }
         guard targets.contains(where: { $0.1.needsGate }) else {
-            contentGates = [:]
+            if !contentGates.isEmpty { contentGates = [:] }
             return
         }
         let loaded = await withTaskGroup(of: (UUID, SeriesGate?).self) { group in
@@ -1243,7 +1258,8 @@ final class AppModel {
             return out
         }
         guard key == contentFilterKey else { return }
-        contentGates = loaded
+        // Every poster reads it, and each Home reload comes through here.
+        if contentGates != loaded { contentGates = loaded }
     }
 
     /// Series from local data that may show on Home (Continue Reading

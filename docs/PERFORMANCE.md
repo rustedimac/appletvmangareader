@@ -83,6 +83,9 @@ full-screen cover), and every poster reads `AppModel.state`. So:
   each server's content filter and its key, the favorites). Add to it
   rather than scanning `state` from a poster.
 - **One chapter count redraws one poster** (`SeriesCountStore.Entry`).
+- **A Home reload that brings the same rows redraws nothing.** Home reloads
+  each time its tab opens and every 90 s. `AppModel.home` and `contentGates`
+  tell the views only when what they show changed (`HomeSnapshot.looksSame`).
 - **No live `.blur` on anything that moves.** It is redone on every frame.
   The series page's backdrop blurs its cover once into a picture, and stops
   drifting while the reader covers it.
