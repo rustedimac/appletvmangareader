@@ -502,14 +502,14 @@ final class ReaderTouchTests: XCTestCase {
             [.mode, .direction],
             [.layout, .firstPageAlone, .splitWidePages, .fourKoma, .komaView],
             [.fit, .cropBorders, .background, .directionCue, .progressStrip, .orientationLock],
-            [.tapZones, .tapZoneInvert, .brightnessSlide, .lookUp, .doubleTapZoom, .zoom],
+            [.tapZones, .tapZoneInvert, .brightnessSlide, .lookUp, .lookUpPageLanguage, .doubleTapZoom, .zoom],
         ])
         let webtoon = ReaderMenuOptions.touchSections(for: .webtoonDefault)
         XCTAssertEqual(webtoon.map(\.section), [.reading, .display, .touch, .verticalScroll])
         XCTAssertEqual(webtoon.map(\.items), [
             [.mode],
             [.background, .directionCue, .progressStrip, .orientationLock],
-            [.tapZones, .tapZoneInvert, .lookUp],
+            [.tapZones, .tapZoneInvert, .lookUp, .lookUpPageLanguage],
             [.webtoonWidth, .autoScroll],
         ])
         // The same titles, in the same order, as Default Reader Settings.

@@ -312,6 +312,10 @@ enum SavedFormats {
         // Adds `offersFavorites` to lists (Don't Ask Again on "Also Add to
         // Favorites?"). Built on the list-move-on fixture.
         "appstate-v1-2026-12-21-list-favorite-offer",
+        // Adds `lookUpPageLanguage` to reader settings (Look Up reads a page
+        // as Japanese, Korean, or Japanese then Korean). Built on the
+        // list-favorite-offer fixture.
+        "appstate-v1-2026-12-22-page-language",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 

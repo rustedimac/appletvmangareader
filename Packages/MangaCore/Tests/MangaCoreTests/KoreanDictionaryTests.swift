@@ -142,4 +142,135 @@ final class KoreanDictionaryTests: XCTestCase {
         XCTAssertThrowsError(try KoreanDictionary(path: english))
         XCTAssertThrowsError(try KoreanGlossDictionary(path: base))
     }
+
+    /// A small dictionary for the page tests: verbs whose KRDict forms
+    /// match a noun + particle reading too (가는, 사는, 나는).
+    private func pageDictionary(_ dir: URL) throws -> (KoreanWordFinder, String) {
+        let base = dir.appendingPathComponent("learner-ko.sqlite").path
+        let writer = try KoreanDictionaryWriter(path: base)
+        func add(_ id: Int, _ word: String, _ pos: String, _ level: KoreanLevel?, _ forms: [String] = [],
+                 pronunciation: String? = nil, origin: String? = nil) throws {
+            try writer.add(KoreanEntry(id: id, word: word, partOfSpeech: pos, level: level, origin: origin,
+                                       pronunciation: pronunciation,
+                                       senses: [KoreanSense(definition: "\(word)의 뜻.", examples: ["\(word) 예."])]), forms: forms)
+        }
+        try add(27500, "가다", "동사", .beginner, ["가는", "가"])
+        try add(27733, "가", "명사", .advanced)
+        try add(49419, "사다", "동사", .beginner, ["사는"])
+        try add(69579, "살다", "동사", .beginner, ["사는"])
+        try add(58114, "사", "수사", .beginner)
+        try add(62210, "나다", "동사", .beginner, ["나는"])
+        try add(60931, "나", "대명사", .beginner)
+        try add(18795, "나-", "품사 없음", nil, ["나"])
+        try add(73276, "학교", "명사", .beginner, pronunciation: "학꾜", origin: "學校")
+        try add(70001, "생활", "명사", .intermediate)
+        try add(72300, "먹다", "동사", .beginner, pronunciation: "먹따")
+        try writer.finish()
+        let english = dir.appendingPathComponent("learner-ko-eng.sqlite").path
+        let glosses = try KoreanGlossWriter(path: english, language: "eng")
+        try glosses.add(entry: 73276, senses: [KoreanGloss(glosses: ["school"], explanation: "An institution that educates students.")])
+        try glosses.add(entry: 72300, senses: [KoreanGloss(glosses: ["eat"])])
+        try glosses.finish()
+        return (KoreanWordFinder(dictionary: try KoreanDictionary(path: base)), english)
+    }
+
+    private func temporaryDirectory() throws -> URL {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("korean-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    /// Words a verb form and a noun + particle could both be: the verb
+    /// first, unless the noun is an easier word, and a pronoun ahead of a
+    /// verb at the same level (나는 is "I").
+    func testRankingOfVerbFormsAndParticles() throws {
+        let dir = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let (finder, _) = try pageDictionary(dir)
+        XCTAssertEqual(finder.lookup("가는").map(\.entry.word), ["가다", "가"])
+        XCTAssertEqual(finder.lookup("사는").map(\.entry.word), ["사다", "살다", "사"])
+        XCTAssertEqual(finder.lookup("나는").map(\.entry.word), ["나", "나다", "나-"])
+    }
+
+    /// A word known only by its start is split there, down to two syllables;
+    /// a name the dictionary lacks stays one unknown word.
+    func testSegmentsAKoreanBubble() throws {
+        let dir = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let (finder, _) = try pageDictionary(dir)
+        XCTAssertEqual(finder.lookup("학교생활").first?.partOf, "학교생활")
+        XCTAssertNil(finder.lookup("학교").first?.partOf)
+        // One syllable is too short a start: 민 isn't looked up for 민수.
+        XCTAssertTrue(finder.lookup("민수").isEmpty)
+
+        let tokens = finder.tokens("학교생활, 민수는 먹었어요!")
+        XCTAssertEqual(tokens.map(\.surface), ["학교", "생활", ", ", "민수는", " ", "먹었어요", "!"])
+        XCTAssertEqual(tokens.map(\.range), [0..<2, 2..<4, 4..<6, 6..<9, 9..<10, 10..<14, 14..<15])
+        XCTAssertEqual(tokens[0].match?.korean?.entry.word, "학교")
+        XCTAssertEqual(tokens[1].match?.korean?.partOf, "학교생활")
+        XCTAssertNil(tokens[3].match)
+        XCTAssertTrue(tokens[3].isUnknownJapanese)
+        XCTAssertFalse(tokens[2].isUnknownJapanese)
+        XCTAssertEqual(tokens[5].match?.korean?.entry.word, "먹다")
+        // The stand-in entry never shares a number with a JMdict entry.
+        XCTAssertEqual(tokens[5].match?.entry.id, -72300)
+        XCTAssertEqual(finder.tokens("가는").first?.alternatives.map { $0.korean?.entry.word }, ["가"])
+    }
+
+    func testKoreanCard() throws {
+        let dir = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let (finder, englishPath) = try pageDictionary(dir)
+        let english = try KoreanGlossDictionary(path: englishPath)
+        let school = try XCTUnwrap(finder.lookup("학교에서").first)
+        let card = LookupCard(korean: school, language: "en", glosses: english)
+        XCTAssertTrue(card.isKorean)
+        XCTAssertEqual(card.word, "학교")
+        XCTAssertEqual(card.reading, "학꾜")
+        XCTAssertEqual(card.origin, "學校")
+        XCTAssertEqual(card.koreanLevel, .beginner)
+        XCTAssertEqual(card.formDescription, "학교에서 = 학교 + particle 에서")
+        XCTAssertEqual(card.senses.first?.partsOfSpeech, ["noun"])
+        XCTAssertEqual(card.senses.first?.glosses, ["school"])
+        XCTAssertEqual(card.senses.first?.explanations, ["An institution that educates students."])
+        XCTAssertEqual(card.senses.first?.definition, "학교의 뜻.")
+        XCTAssertEqual(card.senses.first?.examples, ["학교 예."])
+        XCTAssertEqual(card.meaningSource, .target)
+
+        // Korean: the definitions are the meanings.
+        let korean = LookupCard(korean: school, language: "ko", glosses: nil)
+        XCTAssertEqual(korean.meaningSource, .target)
+        XCTAssertEqual(korean.senses.first?.glosses, [])
+        // French isn't downloaded; German has no KRDict meanings, so English stands in.
+        XCTAssertEqual(LookupCard(korean: school, language: "fr", glosses: nil).meaningSource, .englishNotDownloaded)
+        XCTAssertEqual(LookupCard(korean: school, language: "de", glosses: english).meaningSource, .englishNoLanguage)
+        let eat = try XCTUnwrap(finder.lookup("먹었어요").first)
+        XCTAssertEqual(LookupCard(korean: eat, language: "en", glosses: english).formDescription,
+                       "먹었어요 = 먹다 + past (었) + informal (어) + polite (요)")
+        let life = try XCTUnwrap(finder.tokens("학교생활")[1].match?.korean)
+        XCTAssertEqual(LookupCard(korean: life, language: "en", glosses: english).meaningSource, .englishMissingForWord)
+        XCTAssertEqual(LookupCard(korean: life, language: "en", glosses: english).formDescription, "생활: part of 학교생활")
+
+        XCTAssertEqual(KoreanDictionaryRelease.packCode(for: "fr"), "fre")
+        XCTAssertEqual(KoreanDictionaryRelease.packCode(for: "zh-Hant"), "zho")
+        XCTAssertEqual(KoreanDictionaryRelease.packCode(for: "de"), "eng")
+        XCTAssertNil(KoreanDictionaryRelease.packCode(for: "ko"))
+    }
+
+    /// Korean lines stay in a bubble with their word spaces, one at the end
+    /// of each line so two lines don't run together.
+    func testKoreanPageLines() {
+        XCTAssertTrue(PageTextGrouping.isLookUpText("안녕하세요"))
+        XCTAssertFalse(PageTextGrouping.isLookUpText("123 OK"))
+        let line = PageTextLine(text: "밥  먹었어?", box: TextBox(x: 0, y: 0, width: 0.5, height: 0.05),
+                                characterBoxes: Array(repeating: TextBox(x: 0, y: 0, width: 0.01, height: 0.05), count: 7),
+                                isVertical: false)
+        let kept = PageTextGrouping.withoutSpaces(line)
+        XCTAssertEqual(kept.text, "밥 먹었어? ")
+        XCTAssertEqual(kept.characterBoxes.count, kept.text.count)
+        XCTAssertNil(kept.characterBoxes[1])
+        // Japanese still loses its spaces.
+        let japanese = PageTextLine(text: "ね え", box: line.box, characterBoxes: [nil, nil, nil], isVertical: false)
+        XCTAssertEqual(PageTextGrouping.withoutSpaces(japanese).text, "ねえ")
+    }
 }

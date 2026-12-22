@@ -39,6 +39,8 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     case doubleTapZoom
     /// iPhone and iPad: Japanese word lookup (docs/LOOKUP.md).
     case lookUp
+    /// The language Look Up reads pages in (touch screens, under Hold Text to Look Up).
+    case lookUpPageLanguage
     /// iPad page reader: when the Apple Pencil draws. Shown in the
     /// Annotations group (`annotationItems(for:pad:)`), not with the rows
     /// above.
@@ -75,6 +77,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .orientationLock: return "Orientation"
         case .doubleTapZoom: return "Double Tap to Zoom"
         case .lookUp: return "Hold Text to Look Up"
+        case .lookUpPageLanguage: return "Page Language"
         case .pencilDraws: return "Apple Pencil Draws"
         case .pageTimerBorder: return "Timer Border"
         }
@@ -116,6 +119,7 @@ public extension ReaderMenuItem {
         case .orientationLock: return settings.orientationLock != defaults.orientationLock
         case .doubleTapZoom: return settings.doubleTapZoom != defaults.doubleTapZoom
         case .lookUp: return settings.lookUp != defaults.lookUp
+        case .lookUpPageLanguage: return settings.lookUpPageLanguage != defaults.lookUpPageLanguage
         case .pencilDraws: return settings.pencilDraws != defaults.pencilDraws
         case .pageTimerBorder: return settings.pageTimerBorder != defaults.pageTimerBorder
         }
@@ -274,6 +278,8 @@ public enum ReaderMenuOptions {
         if settings.mode == .paged { touch.append(.brightnessSlide) }
         // A tap on Japanese text opens Look Up instead of its zone.
         touch.append(.lookUp)
+        // Which language a held page is read in: nothing to set with Look Up off.
+        if settings.lookUp { touch.append(.lookUpPageLanguage) }
         switch settings.mode {
         case .paged:
             reading.append(.direction)
@@ -324,7 +330,7 @@ public enum ReaderMenuOptions {
                                                      .webtoonWidth, .autoScroll]
     /// Rows of the Taps and Zoom group (Zoom on Apple TV).
     static let touchGroupItems: Set<ReaderMenuItem> = [.zoom, .keepZoom, .naturalScrolling, .tapZones, .tapZoneInvert,
-                                                       .brightnessSlide, .lookUp, .doubleTapZoom]
+                                                       .brightnessSlide, .lookUp, .lookUpPageLanguage, .doubleTapZoom]
 
     /// The same rows as `items(for:touch:)`, split into the everyday rows
     /// and the closed groups. The first screen is what people change while

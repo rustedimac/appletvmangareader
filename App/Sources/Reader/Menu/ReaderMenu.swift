@@ -510,7 +510,7 @@ struct ReaderMenu: View {
     private func row(_ item: ReaderMenuItem) -> some View {
         switch item {
         case .mode, .layout, .direction, .fit, .zoom, .background, .tapZones, .tapZoneInvert, .orientationLock,
-             .pencilDraws, .pageTimerBorder, .fourKoma:
+             .pencilDraws, .pageTimerBorder, .fourKoma, .lookUpPageLanguage:
             pickerRow(.setting(item))
         case .komaView:
             // iPad and Apple TV, with 4-koma on for this series.
@@ -560,7 +560,7 @@ struct ReaderMenu: View {
             }
         case .lookUp:
             toggleRow(item, isOn: settings.lookUp) { set(\.lookUp, !settings.lookUp) }
-            PanelFootnote("Tap Japanese text on a page to look up its words.", leading: MenuMetrics.footnoteLeading).helpTextSpacing()
+            PanelFootnote("Hold Japanese or Korean text on a page to look up its words.", leading: MenuMetrics.footnoteLeading).helpTextSpacing()
         case .webtoonWidth:
             stepperSection(item.title) { widthStepper }
         case .autoScroll:
@@ -707,6 +707,9 @@ struct ReaderMenu: View {
             case .komaView:
                 return spec(item, KomaView.choices(tv: Platform.isTV).map { ($0, $0.rawValue, $0.title(tv: Platform.isTV)) },
                             selected: Platform.isTV && settings.komaView == .pair ? .strip : settings.komaView) { set(\.komaView, $0) }
+            case .lookUpPageLanguage:
+                return spec(item, LookUpPageLanguage.allCases.map { ($0, $0.rawValue, $0.title) },
+                            selected: settings.lookUpPageLanguage) { set(\.lookUpPageLanguage, $0) }
             case .pageTimerBorder:
                 return spec(item, PageTimerBorder.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.pageTimerBorder,

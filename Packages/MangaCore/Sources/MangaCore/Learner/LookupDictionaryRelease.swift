@@ -226,6 +226,10 @@ public struct LookupDictionaryFiles: Sendable {
         case glosses(String)
         /// KanjiVG stroke order (LookupStrokes.swift).
         case strokes
+        /// The Korean dictionary (KoreanDictionary.swift).
+        case korean
+        /// One language's meanings for the Korean dictionary ("eng").
+        case koreanGlosses(String)
     }
 
     public let directory: URL
@@ -241,6 +245,8 @@ public struct LookupDictionaryFiles: Sendable {
         case .dictionary: return "dictionary"
         case .glosses(let code): return "glosses-\(code)"
         case .strokes: return "strokes"
+        case .korean: return "korean"
+        case .koreanGlosses(let code): return "korean-\(code)"
         }
     }
 
@@ -250,6 +256,8 @@ public struct LookupDictionaryFiles: Sendable {
         case .dictionary: return LookupDictionarySchema.version
         case .glosses: return LookupGlossSchema.version
         case .strokes: return LookupStrokeSchema.version
+        case .korean: return KoreanDictionarySchema.version
+        case .koreanGlosses: return KoreanGlossSchema.version
         }
     }
 
@@ -301,6 +309,8 @@ public struct LookupDictionaryFiles: Sendable {
             case .dictionary: _ = try LookupDictionary(path: staging.path)
             case .glosses: _ = try LookupGlossDictionary(path: staging.path)
             case .strokes: _ = try LookupStrokeDictionary(path: staging.path)
+            case .korean: _ = try KoreanDictionary(path: staging.path)
+            case .koreanGlosses: _ = try KoreanGlossDictionary(path: staging.path)
             }
         } catch LookupDictionaryError.wrongSchema {
             throw LookupDictionaryInstallError.needsNewerApp
