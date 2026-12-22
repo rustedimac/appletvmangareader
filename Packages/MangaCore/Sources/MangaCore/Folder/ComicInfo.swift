@@ -19,14 +19,36 @@ public struct ComicInfo: Codable, Hashable, Sendable {
     public var ageRating: AgeRating?
     /// `Manga` is "YesAndRightToLeft".
     public var rightToLeft: Bool = false
+    /// The file, or the archive it would be in, is damaged: genres, tags or
+    /// the age rating may be missing, so content filters hide the series.
+    /// Required when decoding, on purpose: a `FolderMetadataStore` file
+    /// without it isn't used, and its series are read again.
+    public var isDamaged = false
+    /// Damaged only in that the read limit came first. Kept until the file
+    /// changes, so it isn't read up to the limit at every launch.
+    var isPastReadLimit = false
 
     public init() {}
+
+    /// Nothing could be made out.
+    static let damaged: ComicInfo = {
+        var info = ComicInfo()
+        info.isDamaged = true
+        return info
+    }()
+
+    static let pastReadLimit: ComicInfo = {
+        var info = damaged
+        info.isPastReadLimit = true
+        return info
+    }()
 
     public static func parse(_ data: Data) -> ComicInfo? {
         let delegate = Delegate()
         let parser = XMLParser(data: data)
         parser.delegate = delegate
-        guard parser.parse() || !delegate.values.isEmpty else { return nil }
+        _ = parser.parse()
+        guard delegate.isClosed || !delegate.values.isEmpty else { return nil }
         let v = delegate.values
         var info = ComicInfo()
         info.series = v["series"].nonEmpty
@@ -39,6 +61,7 @@ public struct ComicInfo: Codable, Hashable, Sendable {
         info.tags = list(v["tags"])
         info.ageRating = v["agerating"].flatMap(Self.ageRating)
         info.rightToLeft = v["manga"]?.lowercased() == "yesandrighttoleft"
+        info.isDamaged = !delegate.isClosed
         return info
     }
 
@@ -77,6 +100,8 @@ public struct ComicInfo: Codable, Hashable, Sendable {
         var values: [String: String] = [:]
         var depth = 0
         var text = ""
+        /// `</ComicInfo>` was reached, so no field is missing.
+        var isClosed = false
 
         func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?, qualifiedName: String?,
                     attributes: [String: String] = [:]) {
@@ -94,6 +119,7 @@ public struct ComicInfo: Codable, Hashable, Sendable {
                 if values[key] == nil, !value.isEmpty { values[key] = value }
             }
             depth -= 1
+            if depth == 0, name.lowercased() == "comicinfo" { isClosed = true }
             text = ""
         }
     }

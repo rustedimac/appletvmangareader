@@ -21,7 +21,7 @@ extension XCUIElement {
     /// Waits for this element, swiping `app` up between waits: the series
     /// page is a List, which builds only the rows on screen, so a row below
     /// the fold (landscape) doesn't exist until it's scrolled to. Then
-    /// scrolls it fully on screen.
+    /// scrolls it fully on screen, clear of the tab bar.
     @discardableResult
     func scrolledIntoView(in app: XCUIApplication, swipes: Int = 6) -> Bool {
         // A drag in window coordinates: after a rotation `app.swipeUp()`
@@ -36,7 +36,24 @@ extension XCUIElement {
             scroll()
             found = waitForExistence(slow: 2)
         }
-        for _ in 0..<swipes where found && !isHittable { scroll() }
+        // Then drags it to the middle, stopping before letting go: a fling in
+        // landscape carried the row past the top, where the List drops it. A
+        // row at the bottom edge counts as hittable, but the tab bar gets the tap.
+        let screen: CGRect = window.frame
+        var last = CGRect.null
+        for _ in 0..<swipes where found && exists {
+            let row: CGRect = frame
+            if isHittable, row.maxY <= screen.maxY * 0.8 || row == last { break }
+            last = row
+            var move = screen.midY - row.midY
+            // Covered in the middle, or no frame yet: on down the page.
+            if row.isEmpty || abs(move) < 40 { move = -screen.height }
+            move = max(-screen.height / 4, min(screen.height / 4, move))
+            let middle = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            middle.withOffset(CGVector(dx: 0, dy: -move / 2))
+                .press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: move / 2)),
+                       withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
         return found
     }
 }

@@ -31,7 +31,8 @@ const JOB_HICCUPS = [
   [/test runner crashed while preparing to run tests/, 'the test runner crashed before any test ran'],
   [/Test runner exited before starting test execution/, 'the test runner quit before any test ran'],
   [/Early unexpected exit, operation never finished bootstrapping/, 'the test runner quit before any test ran'],
-  [/Failed to CreateArtifact: .*(?:ECONNRESET|ETIMEDOUT|socket hang up)/, 'uploading the results to GitHub failed'],
+  [/Failed to establish communication with the test runner/, 'the test runner lost its connection before any test ran'],
+  [/Failed to (?:Create|Finalize)Artifact: .*(?:ECONNRESET|ETIMEDOUT|socket hang up)/, 'uploading the results to GitHub failed'],
   [/lost communication with the server/, 'the runner lost its connection to GitHub'],
   [/The runner has received a shutdown signal/, 'the runner was shut down'],
   [/Unable to boot (?:the )?(?:Simulator|device)/i, "the simulator wouldn't start"],
@@ -105,8 +106,17 @@ if (require.main === module && process.argv.includes('--self-test')) {
     ['test runner crash before tests', [
       `${ts}\tMangaReaderiOSUITests-Runner (8223) encountered an error (The test runner crashed while preparing to run tests: MangaReaderiOSUITests-Runner at -[XCTWaiter(StallHandling) handleStalledWait:])`,
       `${ts}##[error]Process completed with exit code 65.`], true],
+    ['test runner disconnected before tests', [
+      `${ts}\tMangaReaderiOSUITests-Runner encountered an error (Failed to establish communication with the test runner. (Underlying Error: Channel disconnected))`,
+      `${ts}** TEST EXECUTE FAILED **`, `${ts}##[error]Process completed with exit code 65.`], true],
     ['no runner picked the job up', ['The job was not acquired by Runner of type hosted even after multiple attempts'], true],
     ['artifact upload reset', [`${ts}##[error]Failed to CreateArtifact: Unable to make request: ECONNRESET`], true],
+    ['artifact upload timed out while finishing', [
+      tc('BrowseUITests', 'testB', 'passed'),
+      `${ts}##[error]Failed to FinalizeArtifact: Unable to make request: ETIMEDOUT`], true],
+    ['artifact upload timeout after a real failure is real', [
+      tc('HomeUITests', 'testShelf', 'failed'), er('HomeUITests', 'testShelf', 'XCTAssertTrue failed'),
+      `${ts}##[error]Failed to FinalizeArtifact: Unable to make request: ETIMEDOUT`], false],
     ['build error is real', [`${ts}/Users/x/App/Sources/Home.swift:40:9: error: cannot find 'shelf' in scope`, `${ts}** BUILD FAILED **`, `${ts}##[error]Process completed with exit code 65.`], false],
     ['lint error is real', [`${ts}App/Sources/Home.swift:12: pinned header missing`, `${ts}##[error]Process completed with exit code 1.`], false],
     ['failing test with no message is real', [tc('HomeUITests', 'testShelf', 'failed')], false],

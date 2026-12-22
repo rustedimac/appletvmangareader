@@ -5,6 +5,9 @@ import MangaCore
 struct DeepLinkRoute: Identifiable {
     let id = UUID()
     let link: DeepLink
+    /// The profile it opens in: it closes when another one is reading
+    /// (`RootView`). Nil in the tabs' own covers, which go with the tabs.
+    var profile: UUID? = nil
     /// A profile that asks for its PIN to open: the link waits for the PIN
     /// before switching to it.
     var unlocking: UUID? = nil
@@ -51,12 +54,12 @@ extension AppModel {
         case .reject:
             return nil
         case .unlock(let target):
-            return DeepLinkRoute(link: link, unlocking: target)
+            return DeepLinkRoute(link: link, profile: target, unlocking: target)
         case .confirm(let target):
-            return DeepLinkRoute(link: link, confirming: target)
+            return DeepLinkRoute(link: link, profile: target, confirming: target)
         case .open(let target):
             openForLink(target)
-            return DeepLinkRoute(link: link)
+            return DeepLinkRoute(link: link, profile: target)
         }
     }
 
