@@ -63,6 +63,7 @@ final class ReaderCard: UIView {
     /// (closing), or its page color (opening).
     private let screen = UIView()
     private let row = UIView()
+    private var title: UIViewController?
     private let screenRadius: CGFloat
     /// When it set off for the bar, or off the screen.
     private var setOff = 0.0
@@ -90,6 +91,7 @@ final class ReaderCard: UIView {
         card.layer.cornerCurve = .continuous
         cover.contentMode = .scaleAspectFill
         cover.clipsToBounds = true
+        cover.layer.minificationFilter = .trilinear // full-size art, down to a thumbnail
         cover.layer.cornerCurve = .continuous
         cover.backgroundColor = UIColor(PosterPlaceholder.fill)
         for view in [dim, card, frost, screen] { view.frame = bounds }
@@ -235,9 +237,7 @@ final class ReaderCard: UIView {
     /// Lying on the bar at `bar`, `ground` the reader's page color.
     convenience init(rising bar: CGRect, in window: UIWindow, ground: UIColor) {
         let thumbnail = OnDeckZoom.thumbnailFrame(in: bar)
-        // From inside its round corners, which would grow with it.
-        let picture = window.resizableSnapshotView(from: thumbnail.insetBy(dx: 2, dy: 2 / OnDeckMetrics.coverAspect),
-                                                   afterScreenUpdates: false, withCapInsets: .zero)
+        let picture = window.resizableSnapshotView(from: thumbnail, afterScreenUpdates: false, withCapInsets: .zero)
         self.init(window: window)
         Self.opening = self
         place(bar, radius: bar.height / 2)
@@ -248,7 +248,6 @@ final class ReaderCard: UIView {
         cover.frame = thumbnail.offsetBy(dx: 0, dy: -bar.minY)
         cover.layer.cornerRadius = OnDeckMetrics.coverRadius
         if let picture {
-            picture.frame = cover.bounds
             cover.addSubview(picture)
             page = picture
         }
@@ -268,7 +267,8 @@ final class ReaderCard: UIView {
         if let page {
             spring(page, "position.x", to: full.width / 2, Pace.pageOut)
             spring(page, "position.y", to: full.height / 2, Pace.pageOut)
-            spring(page, "transform.scale", to: full.width / page.bounds.width, Pace.pageOut)
+            // A little past the cover's edges: its own round corners grow with it.
+            spring(page, "transform.scale", to: 1.16 * full.width / page.bounds.width, Pace.pageOut)
         }
         fade(row, to: 0, over: Pace.rowOut)
         // Not by opacity: glass still draws at 0.
@@ -321,16 +321,17 @@ final class ReaderCard: UIView {
     func show(_ entry: OnDeckEntry, in bar: CGRect) {
         let thumbnail = OnDeckZoom.thumbnailFrame(in: bar)
         let x = thumbnail.maxX + OnDeckMetrics.gap
-        let text = UIHostingConfiguration {
-            OnDeckText(entry: entry).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                // Its layer is at its target at once, under the status bar
-                // for a card on its way up: that must not push the text down.
-                .ignoresSafeArea()
-        }.margins(.all, 0).makeContentView()
+        let text = UIHostingController(rootView: OnDeckText(entry: entry)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading))
+        // Its layer is at its target at once, under the status bar for a card
+        // on its way up: that must not push the text down.
+        text.safeAreaRegions = []
+        text.view.backgroundColor = .clear
         row.frame = CGRect(x: x, y: 0, width: bar.maxX - OnDeckMetrics.trailingInset - x, height: bar.height)
-        text.frame = row.bounds
+        text.view.frame = row.bounds
         row.subviews.first?.removeFromSuperview()
-        row.addSubview(text)
+        row.addSubview(text.view)
+        title = text
     }
 
     /// Fades the row in, for a card on its way into the bar.
