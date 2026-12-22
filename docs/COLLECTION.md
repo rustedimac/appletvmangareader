@@ -50,6 +50,27 @@ Settings > History and Stats > Clear History & Stats.
   `mangareader.collection.section.<profile>`; not for a guest, not in UI
   tests). Tests open a section with `-uiTestingTab favorites|lists|bookmarks`.
 
+## New chapters of favorites
+
+`Favorite.updates` (`FavoriteUpdates`, MangaCore) holds each favorite's new
+chapters, worked out from its chapter list every time that loads
+(`AppState.updateFavorite(from:)`), so it needs no extra requests.
+`AppState.favoriteUpdates(profile:)` lists the favorites that have some,
+the newest arrival first. No screen shows it yet.
+
+- **New** means it arrived on the server after the series was favorited,
+  in the last 30 days, and isn't read. The arrival date is
+  `Chapter.addedAt` (Suwayomi `fetchedAt`, Kavita and Komga created date);
+  OPDS, Calibre and folders use the file's date, so an old file added today
+  doesn't count.
+- Two teams' releases of one chapter count once, and a series set to one
+  release counts only that release (docs/RELEASE_GROUPS.md).
+- When every chapter is newer than the last start date, the server rebuilt
+  its library: nothing is new, and counting starts again from there.
+- Reading or marking a chapter read takes it out at once.
+- UI tests: `-demoServers -demoFavorites -demoUpdates` gives the four demo
+  favorites 2, 3, 1 and 2 new chapters.
+
 ## Where the data lives
 
 The Collection tab didn't move or reformat anything: favorites
@@ -101,6 +122,11 @@ stats are built from. The Stats calendar's day page lists them by series.
   a sitting. Reading the same series again within `sessionGap` (10 minutes)
   extends the last sitting; anything else starts a new one. Reading recorded
   without a series only counts toward the day.
+- A chapter is logged each time it is finished in a new visit to the reader
+  (`ReadingVisit`: the reader opened until it closes), rereads included, and
+  once a visit. So the log's chapter counts (goals, days, recaps, the CSV)
+  grow with rereads, while the Chapters Read tile counts each chapter once,
+  because it comes from read state.
 - Saved compactly, because the whole `AppState` sits in UserDefaults (about
   1 MB on Apple TV): `seriesKeys` lists each series once and never reorders,
   and a sitting is a short list, `[series index, start minute, end minute,
@@ -181,19 +207,20 @@ never saved, so guests leave no history or stats behind.
   weekday within the week, the date before. Grouped under Today, Yesterday,
   Last 7 Days and Earlier. A Home-style list: Blurred and Hidden series stay
   out, like Continue Reading.
-- Stats, from the top (`StatsSection`): Today and Streak, the goal cards,
-  the footnote, the range tabs and the range's tiles, Hide Titles (Apple
-  TV; on iPhone and iPad Share and Hide Titles are in the page's ⋯ menu), Year in Review and Monthly Recap, the chart, Most Read, More
-  Stats, then the calendar (Hidden Stats sits above it only while the
+- Stats, from the top (`StatsSection`): Today and Streak, the goal cards, the
+  range tabs and the range's tiles, Hide Titles (Apple TV; on iPhone and
+  iPad Share and Hide Titles are in the page's ⋯ menu), the range's days
+  (calendar and bars), Most Read, Year in Review and Monthly Recap, More
+  Stats, then the footnote (Hidden Stats sits above it only while the
   Achievements gate is closed).
   - More Stats (`StatsPage`, `StatsPageView`): one row each for Reading
     Patterns (only while its gate is open), What You Read, Goals (only
     while `statsGoals` is open), Achievements
-    (only while `statsAchievements` is open, with the steps reached) and
-    All Time (with the chapters read), on the page's leading line; a row opens its
+    (only while `statsAchievements` is open, with the steps earned) and
+    Totals (with the chapters read), on the page's leading line; a row opens its
     page. Reading Patterns and What You Read have their own range tabs,
     which start on the range picked last and change it for Stats too;
-    All Time and Achievements have no range.
+    Totals and Achievements have no range.
   - Goals (`StatsGoalCharts`, `AppState.yearlyGoalPath`,
     `dailyGoalWeeks`): the goal cards again, then Chapters This Year, a
     line of the chapters finished so far this calendar year against a
@@ -218,8 +245,8 @@ never saved, so guests leave no history or stats behind.
   - Tiles for now: Today, Streak (from the log, with this week as dots
     under it, `WeekDots`) on Stats; Chapters Read,
     Series Read, Up to Date (from read state, so complete from the start),
-    Favorites and Bookmarks on More Stats > All Time. The footnote under
-    the first tiles says since when time is counted.
+    Favorites and Bookmarks on More Stats > Totals. The footnote at the
+    end of Stats says since when time is counted.
   - Range tabs (`SectionTabBar`): Week, Month (the default), Year, All.
     The range picked last opens again next time, on this device only
     (UserDefaults `mangareader.statsRange`; UI tests always start on Month).
@@ -229,14 +256,34 @@ never saved, so guests leave no history or stats behind.
     hidden" instead of the title, for a screen other people can see. Kept
     per device (UserDefaults `mangareader.statsHidesTitles`); UI tests start
     with it off.
-    Week, Month and Year are the last 7, 30 and 365 days ending today; All
-    starts at the first logged day. Everything below follows the range
-    (`ReadingRange`, `AppState.readingSummary`).
-  - The range's tiles: Time Read, Pages Read, Days Read ("12 of 30"), Best
-    Day (with its date) and Longest Streak inside the range. Pages Read
+    Week, Month and Year are calendar periods: a week from the region's
+    first weekday, a month, a year; the current one runs to today ("Dec 1 –
+    21, so far"). All starts at the first logged day. Everything below,
+    the share card and the More Stats pages follow the range and period
+    (`ReadingRange`, `AppState.readingSummary(at:)`); Today, Streak and the
+    goals stay on today.
+  - The period bar under the range tabs (`StatsPeriodBar`; not on All):
+    ‹ title › steps one week, month or year; › stops at the current
+    period, ‹ at the first period with reading. Off the current period the
+    line under the title is a This Week / This Month / This Year button.
+    Changing the range tab keeps the date: a past December, then Year,
+    shows that year. The period is kept while the app runs (More Stats
+    pages and the way back show the same one), not across launches.
+    iPhone and iPad: a tap on a month's title opens the year's months four
+    across (`StatsMonthGrid`), with an orange dot under each month read,
+    the month on screen filled, ‹ › for the year, and This Month; months
+    before the first reading or after this one can't be picked. Apple TV:
+    one capsule (`stats.period`) between the range tabs and the tiles;
+    Left and Right step it while it has focus, Select comes back to the
+    current period, and the text beside it says how far the current one
+    has run.
+  - The range's tiles: Time Read, Pages Read, Days Read ("12 of 30"), and Best
+    Day (with its date); the share card adds the range's longest streak. Pages Read
     counts a screen of an EPUB or text book as a page, so a book's count
     changes with its text size.
-  - Minutes read per day (Swift Charts); per month for Year and All.
+  - Minutes read per day (Swift Charts); per month for Year, and for All
+    once the log is longer than two months. A range with nothing read has
+    one line in place of its days.
   - Most Read: up to five series read longest in the range, most time
     first, with cover, pages and time; a row opens the series. Only series
     the profile can see by name (`AppState.readingBreakdown`); with none
@@ -345,24 +392,30 @@ never saved, so guests leave no history or stats behind.
     and iPad, one over the other on iPhone. Under them Weekday by Hour
     (`StatsHourGrid`, `ReadingPatterns.hours`): a row per weekday, a cell
     per hour, shaded in the calendar's steps against the busiest hour, a
-    sitting's time spread over the hours it spanned. Then tiles for the
+    sitting's time spread over the hours it spanned. Above them are tiles for the
     sittings: how many, the average, the longest with its date, and pages
     a minute. It names no series, so it counts all of the range's reading.
     Drawn only when the `statsPatterns` gate (`GatedFeature`) is open,
-    which it is in every build. On Apple TV the grid and the tiles take
-    focus (`TVFocusLift`), so Down from the range tabs scrolls them into
-    view; the bar lists don't.
+    which it is in every build. On Apple TV the tiles, the lists and the grid
+    take focus (`TVFocusLift`), so Down from the range tabs scrolls them
+    into view.
   - What You Read (`StatsSplits`, `AppState.readingSplits` and
     `seriesStates`, its own page behind More Stats): Reading, Paused (not
     read for 90 days) and Finished (every chapter read, so a caught-up
     series that still publishes counts until a new chapter arrives) tiles
-    at the top, each only when it counts a series; under them This Week vs
+    at the end under All Your Series, as they don't follow the range, each only when it counts a series and each opening its
+    series last read first (`StatsStateView`, `AppState.seriesByState`;
+    they take focus on Apple TV); Reading and Paused show how much of each
+    series is read as a bar and a percentage (`HistoryEntry.readFraction`,
+    the poster's share, or the profile's own read chapters when the saved
+    listing is behind; none when the length isn't known) and have Last Read
+    and % Read tabs for the order; under the range tabs,
+    only while the range is this week, This Week vs
     Last Week (`AppState.weekOverWeek`): up to five series whose time
     changed most between this calendar week so far and the same days of
     last week (a change
     under a minute isn't listed), as Most Read rows with both weeks' time
-    and the change, above the range tabs since it doesn't follow them;
-    under Genres and Tags
+    and the change; under Genres and Tags
     the range's time by format (with more than one read), paged or
     vertical (manga and comics, when both were read: a sitting that
     scrolled the vertical reader, `ReadingSession.metres`, counts as
@@ -384,16 +437,20 @@ never saved, so guests leave no history or stats behind.
     Built from the series the profile can be shown by name, so a Hidden or
     Blurred series is in no bar, and neither is a removed server's reading.
     Drawn only when the `statsBreakdowns` gate is open, which it is in
-    every build. Plain: nothing takes focus on Apple TV.
-  - The calendar (`StatsCalendar`, `ReadingCalendar`): Week is one row of
-    its seven days, Month one block of calendar weeks, Year and All one
-    block per month, newest month first. Each week is its own focus area
-    on Apple TV, so Down reaches a next week that has no day straight
-    below. A day with reading is shaded in four steps against the range's
-    best day and is a button; a day without reading is a plain number and
-    takes no focus on Apple TV. The blocks aren't lazy, so on Apple TV Down
-    from Most Read, past More Stats, reaches the days wherever the calendar starts. The
-    calendar is the last part: under Year and All it is the longest.
+    every build. On Apple TV each list takes focus (`TVFocusLift`), so the
+    page scrolls to it.
+  - The calendar (`StatsCalendar`, `ReadingCalendar`), for Week (one row)
+    and Month (calendar weeks) only: Year and All have just the bars, and
+    an earlier month is a step back away. On Apple TV and iPad it leads and
+    the bars stand beside it; on iPhone Week has it over the bars and Month
+    has it alone. A day with reading is shaded in four steps, the strongest
+    from the time the longest quarter of the days start at
+    (`ReadingCalendar.fullShade`), so one very long day doesn't fade the
+    others, and is a button; a day without reading is a plain number and
+    takes no focus on Apple TV. The calendar and the bars always cover the
+    whole week, month or year (`ReadingRangeSummary.wholePeriod`): days to
+    come are fainter numbers and empty bars. Each week is its own focus area there, so
+    Down reaches a next week that has no day straight below.
   - A day opens `StatsDayView`: the day's time, pages and chapters
     finished, then each series read that day with its cover, time, pages
     and when it was first opened, in that order; a row opens the series.
@@ -402,7 +459,7 @@ never saved, so guests leave no history or stats behind.
   - Each part below the chart asks `StatsPart.isOpen` before it draws.
   - `BookmarksUITests.testStatsRangeAndDayOpen` (Apple TV) and
     `LargeScreenLayoutUITests.testStatsCalendarOpensADay` and
-    `testStatsYearInDark` (iPhone, iPad).
+    `testStatsAllInDark` (iPhone, iPad).
 - Up to Date counts series with read chapters whose summary says nothing is
   unread, as of the server's last count.
 

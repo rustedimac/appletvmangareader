@@ -14,7 +14,12 @@ struct FoldersPage: View {
                 ForEach(model.folderServers) { folder in
                     NavigationLink {
                         PINGate(reason: "Enter the parental PIN to change folders.") {
-                            ServerEditorView(editing: folder)
+                            // Books has no address to edit: its own page.
+                            if BooksLibrary.isBooks(folder) {
+                                BooksSettingsView(server: folder)
+                            } else {
+                                ServerEditorView(editing: folder)
+                            }
                         }
                     } label: {
                         Label {
@@ -45,7 +50,7 @@ struct FoldersPage: View {
                 }
                 .accessibilityIdentifier("settings.addFolder")
             } footer: {
-                SettingsFooter("Books are read in place from the Files app or a network share. A folder is not a server: nothing is uploaded, and there is no sign-in.")
+                SettingsFooter("Folders are read in place from Files or a network share. Nothing is uploaded.")
             }
         }
         .settingsPage("Folders", systemImage: "folder")
@@ -60,8 +65,10 @@ struct FoldersPage: View {
         }
     }
 
-    /// Where a folder is: "On This iPhone", "Files", or the share's host.
+    /// Where a folder is: "On This iPhone", "Files", the share's host, or
+    /// "In ato。Reader" for Books, which only the app sees.
     static func place(of folder: ServerConfig) -> String {
+        if BooksLibrary.isBooks(folder) { return "In \(AppName.written)" }
         let url = folder.baseURL
         if url == LocalFolderAccess.onThisDeviceURL { return "On This \(Platform.deviceName)" }
         if url.isFileURL || url.scheme == nil { return "Files" }

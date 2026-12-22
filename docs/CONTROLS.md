@@ -31,6 +31,7 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | Play/Pause | Turn pages on a timer (start or stop) |
 | Tap the touch surface | Show the page number and reading info; they stay up through page turns and zoom until the next tap (or Menu) |
 | Swipe or click left / right | Turn the page (follows the reading direction); pans first when zoomed |
+| Left / right on a split wide page | Slides the whole page across to its other half on a quick spring (not with Reduce Motion); the next press turns the page |
 | Hold left / right | Flip through pages: after half a second about 3 pages a second, then 5, then 10. The page number shows while flipping. Stops on the chapter's first or last page |
 | Click up | Bookmark the page, or remove the bookmark (pans up first when zoomed). The notice reads "Bookmarked page 3 · Press Up again to remove". A swipe never bookmarks |
 | Click down | Page thumbnails (pans down first when zoomed). A swipe never opens them |
@@ -326,7 +327,13 @@ edges. Where either facing edge is a blank white or black margin (deeper than
 1.5% of the page), the pages keep the space beside them and slide a screen
 apart (John, 2026-12-13). Halves of a split wide page always join, and a tap, key or the page timer
 from one half to the other slides the picture across the same way, so the
-whole spread passes by (John, 2026-12-21; not with Reduce Motion). Let go past a fifth of the width, or flick, and the
+whole spread passes by (John, 2026-12-21; not with Reduce Motion). Both halves
+are always drawn, so in a side margin the other half shows beside this one. A
+slow drag between the halves pans the whole page with the finger and stays
+where it's let go; the half nearer the middle counts as the one on screen, and
+the next tap, key or swipe finishes the move (Next slides on to the second
+half, Previous back to the first). A flick between the halves goes on to the
+other one. Zoomed in on a half, a drag pans the zoom as on any page. Let go past a fifth of the width, or flick, and the
 next page slides in, carrying the flick's speed; flick back and it returns. A
 touch stops a page that's still sliding right where it is: the next swipe
 starts at once, so pages turn as fast as you can swipe, like Photos (John,
@@ -394,9 +401,10 @@ they're hidden, never under either.
 **Reader options** (the sliders button at the right end of the page bar; in the top bar in the book reader and while annotating) never cover the page,
 so changes show as you make them: on an upright iPhone a half-height sheet
 whose rows scroll inside it (it doesn't grow), on a sideways iPhone and on
-iPad a popover beside the options button. Picking a **Tap Zones** layout or
-**Invert Tap Zones** closes the options so the new zones show over the whole
-page for a moment; every other setting keeps them open. The zones also show
+iPad a popover beside the options button. The **Tap Zones** row opens its
+own page inside the options, with a diagram that redraws as the layout or
+Invert changes; the new zones show over the whole page for a moment once the
+options close. The zones also show
 the first time a book opens after each launch of the app (John, 2026-12-04); a tap anywhere puts them away at once and does
 nothing else (or they go by themselves after a couple of seconds).
 
@@ -579,8 +587,8 @@ bar) shows the same menu, built once in `App/Sources/Series/SeriesMenu.swift`
 
 1. The whole title and lines, with Copy (iPhone and iPad).
 2. Select, where the page can select.
-3. The place's own items: Remove from Continue Reading, Open Series, Go to
-   Series, Remove from History, Mark Chapter as Read (On Deck).
+3. The place's own items: Remove from Continue Reading, Remove from Pick Up
+   Again (that Home row only), Open Series, Go to Series, Remove from History, Mark Chapter as Read (On Deck).
 4. Favorite, Add to List (and Move, Remove from List on a list's page).
 5. Mark Series as Read, Mark Series as Unread (Undo, see below).
 6. Download (iPhone and iPad, not for a guest): Next 5 Unread, Next 10
@@ -602,11 +610,11 @@ One rule for actions that change or remove saved things:
 | The action | iPhone and iPad | Apple TV |
 | --- | --- | --- |
 | Can be put back exactly: Mark Series as Read / Unread (series page and every series long-press menu), Mark Previous as Read and a chapter's Mark as Read / Unread on the series page, Reset to Defaults (Default Reader Settings, Library Defaults) | Happens at once; a notice with **Undo** shows at the bottom, above the tab bar or the iPad menu, for about 6 seconds. A swipe down puts it away; it never blocks a tap elsewhere (`UndoCenter`, `UndoBar`) | Asks first, with Cancel |
-| Takes one thing out of a list: Remove from Continue Reading, Remove from History, removing a favorite (the heart or a menu), Remove from List, Remove Bookmark (its note goes with it), Remove on a Word List word, a highlight's Remove (book and PDF highlight card) | Happens at once, with the same **Undo** notice (`AppModel.offerUndo`); Undo puts it back exactly, in its old place | Remove from History asks first, with Cancel (John 2026-12-13); the rest happen at once (Remove from Continue Reading is undone by reading the series again) |
+| Takes one thing out of a list: Remove from Continue Reading, Remove from Pick Up Again, Remove from History, removing a favorite (the heart or a menu), Remove from List, Remove Bookmark (its note goes with it), Remove on a Word List word, a highlight's Remove (book and PDF highlight card) | Happens at once, with the same **Undo** notice (`AppModel.offerUndo`); Undo puts it back exactly, in its old place | Remove from History asks first, with Cancel (John 2026-12-13); the rest happen at once (Remove from Continue Reading and from Pick Up Again are undone by reading the series again) |
 | Set as Default in the reader options | Happens at once; "Now the default for every series" with Undo shows in place of the buttons. Set as Default and Reset to Default are greyed while the series already uses the default | Asks first, with Cancel |
 | A full swipe right on a chapter row (series page) | Marks it read (Mark as Read), or unread on a read chapter, with the app's own swipe (`rowSwipe`, a short swipe shows the button), and Undo like the menu items; nothing stays open, nothing downloads | No swipe; the row's menu has the items |
 | Swiping the On Deck bar away (iPhone and iPad) | Happens at once, with no Undo notice (John 2026-12-14: it only clears a shortcut; reading the series again brings it back) | No On Deck bar |
-| Can't be put back: Remove Server, Remove Free Library, Clear History & Stats, Delete (n) downloads, Delete All Downloads, Delete Downloads on the series page or in a series long-press menu, Delete Profile, Delete the Look Up dictionary, Sign Out of a tracker, Delete Preset (Picture Presets) | Asks first: an alert that names what is lost, with Cancel (`confirmDestructive`) | The system dialog, with Cancel |
+| Can't be put back: Remove Server, Remove Free Library, Clear History & Stats, Remove Books, Delete Book (a Books chapter's hold menu), Delete (n) downloads, Delete All Downloads, Delete Downloads on the series page or in a series long-press menu, Delete Profile, Delete the Look Up dictionary, Sign Out of a tracker, Delete Preset (Picture Presets) | Asks first: an alert that names what is lost, with Cancel (`confirmDestructive`) | The system dialog, with Cancel |
 
 Undo of a read-state change restores this device's read marks and resume
 page exactly; on a server the profile syncs to, each changed chapter gets

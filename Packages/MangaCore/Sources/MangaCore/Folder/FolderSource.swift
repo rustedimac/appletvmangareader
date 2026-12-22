@@ -69,9 +69,16 @@ public extension FolderSource {
 /// A problem with a folder source, worded for the person using the app.
 public struct FolderError: Error, LocalizedError, Equatable, Sendable {
     public var message: String
+    /// The answer was that this login may not open it, or that it's gone,
+    /// unlike a failed connection or a listing that couldn't be read.
+    public var isRefusal: Bool
+    /// The connection was lost before an answer came.
+    public var isUnanswered: Bool
 
-    public init(_ message: String) {
+    public init(_ message: String, isRefusal: Bool = false, isUnanswered: Bool = false) {
         self.message = message
+        self.isRefusal = isRefusal
+        self.isUnanswered = isUnanswered
     }
 
     public var errorDescription: String? { message }
@@ -130,7 +137,8 @@ public struct LocalFolderSource: FolderSource {
             items = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys)
         } catch {
             if !FileManager.default.fileExists(atPath: folder.path) { throw MangaError.notFound }
-            throw FolderError("The folder can't be read: \(error.localizedDescription)")
+            throw FolderError("The folder can't be read: \(error.localizedDescription)",
+                              isRefusal: (error as? CocoaError)?.code == .fileReadNoPermission)
         }
         return items.map { item in
             let values = try? item.resourceValues(forKeys: Set(keys))
@@ -198,6 +206,7 @@ public enum FolderSources {
             return WebDAVSource(baseURL: url, transport: PasswordAuthTransport(inner: transport, auth: auth, origins: [url]))
         case "file":
             guard let folder = LocalFolderAccess.resolve(config) else {
+                if BooksLibrary.isBooks(config) { return UnavailableFolderSource(reason: BooksLibrary.elsewhereReason) }
                 return UnavailableFolderSource(reason: "This folder isn't on this device. Folders picked in the Files app open only on the device they were picked on; pick it again in Settings → Servers if it moved.")
             }
             return LocalFolderSource(root: folder)
@@ -255,6 +264,17 @@ public enum LocalFolderAccess {
     /// The readable folder for a `file://` Folder server, or nil when it
     /// isn't on this device.
     public static func resolve(_ config: ServerConfig) -> URL? {
+        if BooksLibrary.isBooks(config) {
+            // The app's own Books folder (`BooksLibrary`), on iPhone and
+            // iPad only.
+            #if os(iOS)
+            let folder = BooksLibrary.folder
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            return folder
+            #else
+            return nil
+            #endif
+        }
         if config.baseURL == onThisDeviceURL {
             #if os(tvOS)
             return nil

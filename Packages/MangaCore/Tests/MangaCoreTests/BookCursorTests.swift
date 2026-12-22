@@ -74,4 +74,37 @@ final class BookCursorTests: XCTestCase {
         XCTAssertNotNil(reloaded.position(profile: a, chapter: newest))
         XCTAssertNil(reloaded.position(profile: a, chapter: oldest))
     }
+
+    /// A profile that gets another id (the first iCloud sync, a restore)
+    /// keeps its places in books; other profiles' stay where they are. A
+    /// server can get another id with it, or on its own.
+    func testPlacesFollowNewIDs() {
+        let backing = InMemoryKeyValueStore()
+        let store = BookPositionStore(backing: backing)
+        let server = UUID(), shared = UUID(), kept = UUID()
+        func chapter(_ id: String, on server: UUID) -> Chapter {
+            Chapter(id: id, seriesRef: SeriesRef(serverID: server, seriesID: "1|x"), title: "Book", number: 1, pageCount: 12)
+        }
+        func place(_ section: Int, at time: Double) -> BookPosition {
+            BookPosition(section: section, fraction: 0.5, updatedAt: Date(timeIntervalSince1970: time))
+        }
+        let old = UUID(), new = UUID(), other = UUID()
+        store.setPosition(place(1, at: 10), profile: old, chapter: chapter("a", on: server))
+        store.setPosition(place(2, at: 20), profile: old, chapter: chapter("newer", on: server))
+        store.setPosition(place(3, at: 10), profile: new, chapter: chapter("newer", on: shared))
+        store.setPosition(place(4, at: 10), profile: old, chapter: chapter("older", on: server))
+        store.setPosition(place(5, at: 20), profile: new, chapter: chapter("older", on: shared))
+        store.setPosition(place(6, at: 10), profile: other, chapter: chapter("a", on: server))
+        store.setPosition(place(7, at: 10), profile: other, chapter: chapter("a", on: kept))
+
+        store.apply(SyncRemap(servers: [server: shared], profiles: [old: new]))
+
+        let saved = BookPositionStore(backing: backing)
+        XCTAssertEqual(saved.position(profile: new, chapter: chapter("a", on: shared)), place(1, at: 10))
+        XCTAssertEqual(saved.position(profile: new, chapter: chapter("newer", on: shared))?.section, 2)
+        XCTAssertEqual(saved.position(profile: new, chapter: chapter("older", on: shared))?.section, 5)
+        XCTAssertEqual(saved.position(profile: other, chapter: chapter("a", on: shared))?.section, 6)
+        XCTAssertEqual(saved.position(profile: other, chapter: chapter("a", on: kept))?.section, 7)
+        XCTAssertNil(saved.position(profile: old, chapter: chapter("a", on: server)))
+    }
 }

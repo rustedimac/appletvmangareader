@@ -1,9 +1,10 @@
 import Foundation
 
 /// Local ids to replace with the ids another device already uses for the
-/// same thing. When a device joins sync (or restores a backup) it usually
-/// has its own "Me" profile and may have added the same Kavita server
-/// itself; without this they'd show up twice.
+/// same thing. When a device joins sync it usually has its own "Me" profile
+/// and may have added the same Kavita server itself; without this they'd
+/// show up twice. A restore uses the same match the other way round
+/// (`MangaBackup.withLocalIDs`).
 ///
 /// Servers match by kind and address, profiles by name (ignoring case).
 public struct SyncRemap: Sendable, Equatable {
@@ -107,6 +108,16 @@ public struct SyncRemap: Sendable, Equatable {
             // A server for one profile only follows that profile's new id.
             state.servers[i].onlyForProfileID = state.servers[i].onlyForProfileID.map(profile)
         }
+        if var rules = state.contentRules {
+            func moved<V>(_ byServer: [String: V], _ stricter: (V, V) -> V) -> [String: V] {
+                Dictionary(byServer.map { (k, v) in (UUID(uuidString: k).map { server($0).uuidString } ?? k, v) },
+                           uniquingKeysWith: stricter)
+            }
+            rules.categoryLevels = moved(rules.categoryLevels) { $0.merging($1, uniquingKeysWith: max) }
+            rules.untrackedCategories = moved(rules.untrackedCategories) { $0.union($1) }
+            rules.adultCategories = moved(rules.adultCategories) { $0.union($1) }
+            state.contentRules = rules
+        }
         for i in state.profiles.indices { state.profiles[i].id = profile(state.profiles[i].id) }
         state.activeProfileID = state.activeProfileID.map(profile)
 
@@ -131,8 +142,14 @@ public struct SyncRemap: Sendable, Equatable {
             for i in d.bookHighlights.indices {
                 d.bookHighlights[i].series.ref.serverID = server(d.bookHighlights[i].series.ref.serverID)
             }
-            d.progress = Dictionary(d.progress.map { (key($0.key), $0.value) },
-                                    uniquingKeysWith: { $0.updatedAt >= $1.updatedAt ? $0 : $1 })
+            d.progress = Dictionary(d.progress.map { (k, v) in
+                var v = v
+                if let old = v.series?.ref.serverID { v.series?.ref.serverID = server(old) }
+                return (key(k), v)
+            }, uniquingKeysWith: { $0.updatedAt >= $1.updatedAt ? $0 : $1 })
+            for i in (d.search?.recents ?? []).indices {
+                if let old = d.search?.recents[i].series?.ref.serverID { d.search?.recents[i].series?.ref.serverID = server(old) }
+            }
             d.readerOverrides = Dictionary(d.readerOverrides.map { (key($0.key), $0.value) }, uniquingKeysWith: { a, _ in a })
             if var b = d.browse {
                 b.libraries = Dictionary(b.libraries.map { (key($0.key), $0.value) }, uniquingKeysWith: { a, _ in a })

@@ -161,6 +161,138 @@ final class SyncEngineTests: XCTestCase {
         XCTAssertEqual(b.state.favorites(profile: p).count, 2)
     }
 
+    /// A device whose favorite was synced with `apiKey` in its cover address,
+    /// then relaunched. Returns the record as it went up. `fetchedBack`: a
+    /// later sync already saw it in the cloud's changes; otherwise the first
+    /// sync after the relaunch does. `more`: other such favorites.
+    private func deviceSyncedWithACoverKey(fetchedBack: Bool = false, more: Int = 0) async throws -> (SyncTestDevice, SyncRecord) {
+        let a = SyncTestDevice(cloud: cloud, state: SyncFixtures.populated(), deviceID: "A")
+        let server = a.state.servers[0].id
+        let series = KeyedCovers.series("7", server: server)
+        a.change { state in
+            for one in [series] + (0..<more).map({ KeyedCovers.series("more-\($0)", server: server) }) {
+                state.setFavorite(one, true, profile: a.profile, now: a.now)
+            }
+        }
+        try await a.sync()
+        if fetchedBack { try await a.sync() }
+        let record = try XCTUnwrap(cloud.record("favorite/\(a.profile.uuidString)/\(series.ref.storageKey)"))
+        XCTAssertTrue(KeyedCovers.holdsKey(try XCTUnwrap(record.payload)))
+        let reread = try JSONDecoder().decode(AppState.self, from: JSONEncoder().encode(a.state))
+        a.change { $0 = reread }
+        a.advance()
+        a.relaunch()
+        return (a, record)
+    }
+
+    func testCoversSyncedWithTheKeyGoUpAgainWithoutIt() async throws {
+        for fetchedBack in [false, true] {
+            cloud = InMemoryCloudStore()
+            let (a, before) = try await deviceSyncedWithACoverKey(fetchedBack: fetchedBack)
+            let queued = await a.engine.pendingCount
+            XCTAssertEqual(queued, 1, "only the records that held a key")
+            let report = try await a.sync()
+            XCTAssertEqual(report.uploaded, 1)
+            XCTAssertEqual(report.pending, 0)
+            let after = try XCTUnwrap(cloud.record(before.key))
+            XCTAssertFalse(after.isDeleted)
+            XCTAssertEqual(after.modifiedAt, before.modifiedAt, "its own date, so it beats nothing newer")
+            XCTAssertFalse(cloud.all.compactMap(\.payload).contains(where: KeyedCovers.holdsKey))
+            XCTAssertFalse(a.persistence.ledger.synced.values.compactMap(\.payload).contains(where: KeyedCovers.holdsKey))
+            XCTAssertEqual(a.persistence.journal?.pending, [:])
+
+            // Done once: neither the next sync nor the next launch sends it again.
+            for _ in 0..<2 {
+                let again = try await a.sync()
+                XCTAssertEqual(again.uploaded, 0)
+                a.advance()
+                a.relaunch()
+            }
+        }
+    }
+
+    func testANewerChangeElsewhereStillWinsOverTheCleanedCopy() async throws {
+        let (a, before) = try await deviceSyncedWithACoverKey()
+        cloud.put(SyncRecord(key: before.key, kind: .favorite, payload: nil,
+                             modifiedAt: before.modifiedAt + 10, deviceID: "B"))
+        try await a.sync()
+        XCTAssertEqual(a.state.favorites(profile: a.profile).map(\.series.title), ["Star Harbor"])
+        XCTAssertEqual(cloud.record(before.key)?.isDeleted, true)
+    }
+
+    /// The cloud's copy differs only by the key, and the device no longer
+    /// knows which version it last saw (Caches were emptied).
+    func testACleanedCopyThatConflictsReplacesTheCloudsCopy() async throws {
+        let (a, before) = try await deviceSyncedWithACoverKey(fetchedBack: true)
+        await a.client.reset()
+        let report = try await a.sync()
+        XCTAssertEqual(report.conflicts, 1)
+        XCTAssertEqual(report.uploaded, 1)
+        XCTAssertEqual(report.pending, 0)
+        XCTAssertEqual(cloud.record(before.key)?.modifiedAt, before.modifiedAt)
+        XCTAssertFalse(cloud.all.compactMap(\.payload).contains(where: KeyedCovers.holdsKey))
+        XCTAssertFalse(a.persistence.ledger.synced.values.compactMap(\.payload).contains(where: KeyedCovers.holdsKey))
+    }
+
+    /// The journal shares about 1 MB of UserDefaults with the app's state on
+    /// Apple TV, so covers to send again wait in the ledger's file instead.
+    func testCoversToSendAgainStayOutOfTheJournal() async throws {
+        let (a, before) = try await deviceSyncedWithACoverKey(fetchedBack: true, more: 299)
+        func assertWaiting(_ when: String, journal: [String] = []) async {
+            let pending = await a.engine.pendingCount
+            XCTAssertEqual(pending, 300, when)
+            XCTAssertEqual(a.persistence.journal.map { $0.pending.keys.sorted() }, journal, when)
+            XCTAssertEqual(a.persistence.ledger.synced[before.key]?.modifiedAt, before.modifiedAt, when)
+            XCTAssertFalse(a.persistence.ledger.synced.values.compactMap(\.payload).contains(where: KeyedCovers.holdsKey), when)
+        }
+        await assertWaiting("launched, sync off")
+        cloud.status = .noAccount
+        try await a.sync()
+        await assertWaiting("signed out")
+        cloud.status = .available(userID: "user-1")
+        cloud.saveFailure = .network
+        _ = try? await a.sync()
+        await assertWaiting("offline")
+        a.relaunch()
+        await assertWaiting("launched again")
+        // The first batch comes back as conflicts, then the connection drops.
+        await a.client.reset()
+        cloud.saveFailure = nil
+        cloud.beforeSave = { [cloud] in cloud!.saveFailure = .network }
+        _ = try? await a.sync()
+        await assertWaiting("conflicts, then offline")
+
+        // A change made meanwhile exists nowhere else, so it is queued.
+        a.change { $0.setFavorite(KeyedCovers.series("7", server: $0.servers[0].id), false, profile: a.profile) }
+        _ = try? await a.sync()
+        await assertWaiting("a favorite removed while offline", journal: [before.key])
+
+        cloud.saveFailure = nil
+        let report = try await a.sync()
+        XCTAssertEqual(report.pending, 0)
+        XCTAssertEqual(cloud.record(before.key)?.isDeleted, true)
+        XCTAssertFalse(cloud.all.compactMap(\.payload).contains(where: KeyedCovers.holdsKey))
+        a.relaunch()
+        let again = try await a.sync()
+        XCTAssertEqual(again.uploaded, 0)
+    }
+
+    /// A ledger that couldn't be read loads as empty: cleaning the queue
+    /// must not save that over it.
+    func testCleaningTheQueueLeavesALedgerItDidNotChange() async throws {
+        let persistence = LedgerSaves()
+        var journal = SyncJournal(deviceID: "A")
+        journal.pending["favorite/x"] = SyncRecord(key: "favorite/x", kind: .favorite,
+                                                   payload: SyncMapper.encode(KeyedCovers.series("7")),
+                                                   modifiedAt: Date(timeIntervalSince1970: 5), deviceID: "A")
+        persistence.saveJournal(journal)
+        _ = SyncEngine(store: cloud.client(), persistence: persistence)
+        let pending = try XCTUnwrap(persistence.loadJournal()?.pending["favorite/x"])
+        XCTAssertFalse(KeyedCovers.holdsKey(try XCTUnwrap(pending.payload)))
+        XCTAssertEqual(pending.modifiedAt, Date(timeIntervalSince1970: 5))
+        XCTAssertEqual(persistence.ledgerSaves, 0)
+    }
+
     func testSaveRaceIsMergedWithTheCloudVersion() async throws {
         let (a, _) = try await pair()
         let p = a.profile
@@ -257,6 +389,40 @@ final class SyncEngineTests: XCTestCase {
         XCTAssertEqual(b.state.favorites(profile: b.profile).count, 1)
     }
 
+    /// The levels of a server's libraries follow it to the cloud's id.
+    func testJoiningDeviceKeepsItsLibraryLevels() async throws {
+        let a = SyncTestDevice(cloud: cloud, state: SyncFixtures.populated(), deviceID: "A")
+        try await a.sync()
+
+        var mine = AppState.initial()
+        let own = ServerConfig(kind: .kavita, name: "Kavita", baseURL: SyncFixtures.kavitaURL)
+        mine.addServer(own)
+        var rules = ContentRules(filter: ContentFilter(hiddenGenres: ["Horror"]))
+        rules.setLevel(.hidden, category: "7", server: own.id)
+        rules.setAdult(true, category: "8", server: own.id)
+        rules.setUntracked(true, category: "9", server: own.id)
+        mine.setContentRules(rules)
+        let me = mine.activeProfile!.id
+        for library in ["7", "9"] {
+            var read = SyncFixtures.series(own.id, "in \(library)")
+            read.libraryID = library
+            mine.recordProgress(read.ref, chapterID: "c1", page: 2, completed: false, profile: me, series: read)
+        }
+        let b = SyncTestDevice(cloud: cloud, state: mine, deviceID: "B")
+        try await b.sync()
+
+        let shared = a.state.servers[0].id
+        XCTAssertNotEqual(shared, own.id)
+        var moved = ContentRules(filter: rules.filter)
+        moved.setLevel(.hidden, category: "7", server: shared)
+        moved.setAdult(true, category: "8", server: shared)
+        moved.setUntracked(true, category: "9", server: shared)
+        XCTAssertEqual(b.state.rules, moved)
+        // So do the series saved with their progress, for Continue Reading.
+        let recent = b.state.localContinueReading(server: shared, profile: b.profile)
+        XCTAssertEqual(recent.map(\.ref), [SeriesRef(serverID: shared, seriesID: "in 7")], "library 9 is Not Tracked")
+    }
+
     func testExpiredTokenRefetchesEverything() async throws {
         let (a, b) = try await pair()
         a.advance()
@@ -305,4 +471,15 @@ final class SyncEngineTests: XCTestCase {
         let report = try await a.sync()
         XCTAssertEqual(report.uploaded, 1)
     }
+}
+
+/// Counts the ledger's saves.
+private final class LedgerSaves: SyncPersistence, @unchecked Sendable {
+    private let inner = InMemorySyncPersistence()
+    private(set) var ledgerSaves = 0
+
+    func loadLedger() -> SyncLedger { inner.loadLedger() }
+    func saveLedger(_ ledger: SyncLedger) { ledgerSaves += 1; inner.saveLedger(ledger) }
+    func loadJournal() -> SyncJournal? { inner.loadJournal() }
+    func saveJournal(_ journal: SyncJournal) { inner.saveJournal(journal) }
 }

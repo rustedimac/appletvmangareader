@@ -35,10 +35,11 @@ Merges to main build the apps and run MangaCore, but no UI tests (John, 2026-12-
 
 ### Automatic retry (`ci-retry.yml`)
 
-After every CI and daily full run, *CI retry* (`tools/ci_retry.js`) looks at the jobs that failed:
+After every CI, daily full and screenshots run, *CI retry* (`tools/ci_retry.js`) looks at the jobs that failed:
 
-- **Retry once:** when a run's first attempt failed and every failed job was a Mac or GitHub hiccup, it re-runs the failed jobs (and the jobs after them, such as *Report main status*) once. `tools/ci_infra.js` decides, from each job's log and annotations: a failing test counts as a hiccup only if every error it printed is the app not getting a process ID, the app not stopping, or the app not launching; the hang guard (exit 124), a test runner that crashed before any test, a lost or shut-down runner, or a reset results upload count too. Any other failing test, a build error or a lint error is real, and then nothing in the run is retried. On the failed jobs of 2026-12-06 to 12-09 it would have retried 5 of 43.
-- **Never twice, never stale:** only a first attempt is retried, and not when a newer run of the same branch has started.
+- **Retry once:** when a run's first attempt failed and every failed job was a Mac or GitHub hiccup, it re-runs the failed jobs (and the jobs after them, such as *Report main status*) once. `tools/ci_infra.js` decides, from each job's log and annotations: a failing test counts as a hiccup only if every error it printed is the app not getting a process ID, the app not stopping, or the app not launching; the hang guard (exit 124), a test runner that crashed or lost its connection before any test, a lost or shut-down runner, or a results or screenshots upload that GitHub reset or let time out count too. Any other failing test, a build error or a lint error is real, and then nothing in the run is retried. On the failed jobs of 2026-12-06 to 12-09 it would have retried 5 of 43.
+- **Up to 3 times when no runner came:** GitHub drops a job that finds no free macOS machine, often after 15 minutes ("not acquired by Runner"). Nothing ran, so if that is all that went wrong, the run is retried up to 3 times (since 2026-12-22, when 6 of 9 retried jobs were dropped again).
+- **Otherwise never twice, and never stale:** any other hiccup is retried only on the first attempt, and nothing is retried when a newer run of the same branch has started. A thread that asked for screenshots therefore leaves a dropped run alone instead of asking again.
 - **Flaky tests issue:** one open issue, "Flaky tests", lists the tests that passed only on their retry inside a job (the "Flaky (passed only on its retry)" warnings) with how often and when last, and each job it retried with how the retry ended. Fix those tests; nothing is skipped or muted. Close the issue to start the list over.
 - `workflow_run` runs this file and its tools as they are on main, so a PR can't change what gets retried. Change `tools/ci_infra.js` together with its `--self-test` cases (UI lint runs them).
 
@@ -63,7 +64,7 @@ Some checks need eyes on real hardware: focus feel and motion on an Apple TV, a 
 ### For threads: working with CI
 
 - **One run per push.** A newer push cancels the older run of the same branch. Don't re-run a superseded run.
-- **Don't re-run a hiccup by hand.** *CI retry* re-runs a job that failed only because of the Mac or GitHub, once, by itself. A job that failed twice, or failed on a real test, is yours to fix.
+- **Don't re-run a hiccup by hand.** *CI retry* re-runs a job that failed only because of the Mac or GitHub, by itself. A job that ran and failed twice, or failed on a real test, is yours to fix.
 - **Read failures from the log:** `gh api repos/rustedimac/appletvmangareader/actions/jobs/<job id>/logs` and look for `error: -[` lines. Artifact downloads don't work from a thread; ask for screenshots instead (above).
 - **PRs run the smoke set.** Before a release, or for a PR that reaches screens the smoke set doesn't cover, start the daily full run by hand on the branch (Actions, *Daily full run*, Run workflow).
 - **Red main:** the "CI is red on main" issue names the failing tests and the merges since the last green run. Fix main before stacking more merges on it.
@@ -75,11 +76,11 @@ Some checks need eyes on real hardware: focus feel and motion on an Apple TV, a 
 Since 2026-12-04 (John: "offloading CI works on mine, so we could run 3~4 on mine and 2~3 on github simultaneously"), *Choose jobs* also runs `tools/ci_route.py` for same-repository PRs while `MAC_RUNNER` is `on`. Every job runs on exactly one side; GitHub and the Mac each run different jobs (John, 2026-12-06). Since 2026-12-06 (CI plan step 2) it sends each job to the side where it should **finish** first, not where fewer jobs wait:
 
 - **Finish time** = the side's line in minutes (every waiting macOS job's typical minutes, plus half for each running one, divided by its runners: the Mac's 3 simulator slots, GitHub's 5 free-plan jobs) + this job's own typical minutes there. Typical minutes, medians of passing PR jobs on 2026-12-12/13: Mac MangaCore 2, tvOS smoke 24, iOS smoke 19; GitHub 5, 34 and 34. The Mac wins a tie. MangaCore always runs on the Mac while it is online (2 minutes there; on 2026-12-14 GitHub never gave a runner to 5 of its 15 MangaCore jobs, even with 1 of its 5 runners busy), and a UI job only goes to GitHub when the Mac's line is long enough to make up for GitHub's slower machines.
-- **GitHub first for PR UI jobs** (John, 2026-12-21, after the CI write audit: a Mac UI job wrote about 7 GB to the Mac's internal SSD, mostly swap, and the Mac ran about 48 PR UI jobs a day). A PR's tvOS or iOS job goes to GitHub while one of GitHub's 5 runners is free, counting the ones this run's own jobs take; only when none is free is it weighed by finish time as above, so the Mac is the overflow. The brakes below still send new jobs to the Mac, and `CI_IOS_ON_GITHUB=off` still keeps iOS there. Merges and MangaCore keep the Mac first.
+- **GitHub first for PR UI jobs** (John, 2026-12-21, after the CI write audit: a Mac UI job wrote about 7 GB to the Mac's internal SSD, mostly swap, and the Mac ran about 48 PR UI jobs a day). A PR's tvOS or iOS job goes to GitHub while one of GitHub's 5 runners is free, counting the ones this run's own jobs take; only when none is free is it weighed by finish time as above, so the Mac is the overflow. The brakes below still hold jobs back for the Mac, and `CI_IOS_ON_GITHUB=off` still keeps iOS there. Merges and MangaCore stay on the Mac.
 - **PR iOS jobs are weighed too** (since 2026-12-07: the Mac's line had reached 26 iOS jobs, about 8 hours, with GitHub idle). On GitHub the iOS tests wait 3x longer and retry a failed test once (below). The repo variable `CI_IOS_ON_GITHUB=off` keeps them on the Mac again.
-- **Merges and manual runs are routed too** (since 2026-12-09), the same way as PRs. Only the newest merge's jobs wait (below).
+- **Merges:** their jobs only build (1 to 4 minutes each), so while the Mac is online they take its quick-job runner, like MangaCore. Only the newest merge's jobs wait (below). **Manual runs** are routed like PRs (since 2026-12-09).
 - **The Mac only while it's online** (John, 2026-12-09: "as long as it is up"). While the Mac is asleep or away, every new job goes to GitHub instead of waiting for it (a job sent to a sleeping Mac waited up to 24 hours). With the optional repository secret `CI_RUNNERS_TOKEN` (a fine-grained token with Administration: read on this repository; the workflow's own `GITHUB_TOKEN` can't list runners), the router asks GitHub whether a `mangareader-mac` runner is online. Without it, it infers: a Mac job that has waited 10 minutes or more while no Mac job runs means the Mac is off; with no Mac jobs at all it counts as on. The *Choose jobs* log says which it used.
-- **GitHub queues past its 5 runners** (since 2026-12-13). A job goes to GitHub whenever it would finish sooner there, even when all 5 of GitHub's macOS runners are busy; it waits its turn in GitHub's queue. From 2026-12-09 GitHub took a job only while a runner was free, because 16 jobs queued past the 5 ended "The job was not acquired by Runner of type hosted even after multiple attempts" that day. But a job in the Mac's line can't move later: on 2026-12-13 a night's PRs filled GitHub's 5, 29 jobs piled up on the Mac for up to 5 hours, and GitHub then sat mostly idle. In the 36 hours before, no GitHub job was dropped that way and none waited over 35 minutes to start. The brakes: while the Mac is online, nothing new goes to GitHub once one of its jobs has waited 20 minutes (GitHub short of runners; `HOSTED_STALL_MIN` in `tools/ci_route.py`; it was 45 until GitHub dropped jobs that had waited 22 to 32 minutes on 2026-12-14); the same for an hour after GitHub drops a job (it ends cancelled with "The job was not acquired by Runner of type hosted"; `DROP_BRAKE_MIN`; on 2026-12-14 that hit tvOS on #462 after 28 minutes with GitHub's runners mostly idle); MangaCore stays on the Mac whenever it is online (see Finish time). While the Mac is off, jobs go to GitHub anyway. Either way the automatic retry runs a dropped job once more (`tools/ci_retry.js`).
+- **GitHub queues past its 5 runners** (since 2026-12-13). A job goes to GitHub whenever it would finish sooner there, even when all 5 of GitHub's macOS runners are busy; it waits its turn in GitHub's queue. From 2026-12-09 GitHub took a job only while a runner was free, because 16 jobs queued past the 5 ended "The job was not acquired by Runner of type hosted even after multiple attempts" that day. But a job in the Mac's line can't move later: on 2026-12-13 a night's PRs filled GitHub's 5, 29 jobs piled up on the Mac for up to 5 hours, and GitHub then sat mostly idle. In the 36 hours before, no GitHub job was dropped that way and none waited over 35 minutes to start. The brakes: while the Mac is online, nothing new goes to GitHub once one of its jobs has waited 20 minutes (GitHub short of runners; `HOSTED_STALL_MIN` in `tools/ci_route.py`; it was 45 until GitHub dropped jobs that had waited 22 to 32 minutes on 2026-12-14). For an hour after GitHub drops a job (it ends cancelled with "The job was not acquired by Runner of type hosted"; `DROP_BRAKE_MIN`), GitHub gets a tvOS or iOS job only while one of its 5 runners is free and it would finish there at least 45 minutes sooner than in the Mac's line (`DROP_COST_MIN`: three drops of 15 minutes, which the retry covers). Until 2026-12-22 a drop sent everything to the Mac for that hour; that day GitHub dropped about every other job, so 25 jobs waited 3 hours on the Mac while GitHub ran one. MangaCore stays on the Mac whenever it is online (see Finish time). While the Mac is off, jobs go to GitHub anyway. Either way the automatic retry runs a dropped job again (`tools/ci_retry.js`).
 - **PRs never run a full UI suite** (since 2026-12-09). A PR that changes `project.yml` or a shared UI test helper runs the smoke set like any other; the daily full run checks the rest. (Before, such a PR ran the full suite on the Mac, which took hours under load.)
 - Jobs already waiting don't move; only new runs are routed. The *Choose jobs* log prints both lines in minutes. (Before step 2 the router counted jobs: the Mac first up to 4, then GitHub up to 5, then the line with fewer jobs per runner. That sent 74-minute iOS jobs to GitHub as readily as 3-minute MangaCore ones.)
 - A job sent to GitHub says so in its job summary ("Ran on GitHub's … runner") and runs on the `xcode-27` image (standard label, free for public repositories): newest released Xcode 27 and iOS/tvOS 27 simulators, so the same OS generation as the Mac (Xcode 27.2 on the image on 2026-12-04; the first offloaded run, PR #244, ran the tvOS smoke set there in 31 minutes, all 52 passing, and MangaCore in 3). The Mac-only steps (queue, disk check, CI simulators, clean-up) don't run there.
@@ -143,9 +144,9 @@ A PR with merge conflicts gets no `pull_request` run. Merge `main` into the bran
 
 John chose "Mac for merges" on 2026-11-30, and since 2026-12-01 the Mac does most macOS CI. While the repository variable `MAC_RUNNER` is `on`, the MangaCore, tvOS and iOS jobs of **merges to main, manual runs and PRs from this repository** can run on his MacBook, wherever `tools/ci_route.py` expects them to finish first, and so can the daily run's tvOS pieces. Fork PRs stay on GitHub's `xcode-27`.
 
-- **Four runners:** `mangareader`, `mangareader-2`, `mangareader-3` and `mangareader-4`, all labelled `mangareader-mac`, so up to four macOS jobs run at once. Each runner has its own simulators, named with its number: "CI Apple TV", "CI Apple TV 2", "CI iPhone 3" and so on.
+- **Four runners:** `mangareader`, `mangareader-2` and `mangareader-3`, labelled `mangareader-mac`, take the tvOS and iOS jobs, and `mangareader-4`, labelled `mangareader-core`, runs only quick jobs: MangaCore (John, 2026-12-22) and the build checks of merges to main. When all four were shared, MangaCore's 3 minutes waited up to 5 hours behind app tests, and one merge's tvOS build waited over 9 hours, so no later merge was checked; with 3 test slots a fourth app runner only waited anyway. If `mangareader-4` stops, quick jobs wait for it: give another runner the `mangareader-core` label (Settings, Actions, Runners). Each runner has its own simulators, named with its number: "CI Apple TV", "CI Apple TV 2", "CI iPhone 3" and so on.
 - **Simulators on the newest OS:** each run picks the newest tvOS or iOS runtime that the Mac's Xcode can run (iOS/tvOS 27.2 on 2026-12-01), so CI tests the current look (Liquid Glass). Some runtimes support only one device, such as an iOS 27.2 build that only runs the iPhone Duo, and they carry the same version number as the general one. So runtimes of the same version are ranked by how many device types they support, and the general one wins. The device is a regular one: the newest plain numbered iPhone (no Duo, Air, e, Plus or Max, judged by the device type ID) and an Apple TV 4K (3rd generation). A runner's simulator is made again when a newer runtime is installed, or when it's on the wrong runtime or device type. It never uses the maintainer's own simulators.
-- **Setup, once per runner, on the Mac:** `bash tools/mac_runner_setup.sh`. It registers a runner labelled `mangareader-mac` that starts at login, makes every outside contributor's workflow run wait for approval, and sets `MAC_RUNNER` to `on`.
+- **Setup, once per runner, on the Mac:** `bash tools/mac_runner_setup.sh`. It registers a runner labelled `mangareader-mac` (change the fourth one's label to `mangareader-core`) that starts at login, makes every outside contributor's workflow run wait for approval, and sets `MAC_RUNNER` to `on`.
 - **Off switch:** `bash tools/mac_runner_setup.sh off` (or set `MAC_RUNNER` to `off` under Settings, Secrets and variables, Actions). Every job goes back to GitHub's runners on the next run. `remove` unregisters the runner.
 - **Fork PRs: read before approving.** The workflows send only runs of this repository's own branches to the Mac (merges to `main`, manual and daily runs, PRs whose branch is here), and a fork PR from an outside contributor needs approval before any workflow runs. But a `pull_request` run uses the PR's own copy of `.github/workflows/`, so a fork PR that edits them can pick the Mac itself, and then runs its own `tools/` there. Approving a fork PR's run is what lets its code run on the Mac: read its `.github/` and `tools/` changes first.
 - **Mac asleep:** new jobs, the daily run's included, go to GitHub (above). Jobs already sent to the Mac wait in the queue until the Mac is back (up to 24 hours).
@@ -224,6 +225,13 @@ them ran three simulators at once. On the Mac:
   every simulator the run booted, right after the last test, pass or fail;
   never leave one booted while waiting or reporting. Never delete the
   GameScanner simulators.
+- **Don't open the Simulator app** (`open -a Simulator`); use `simctl io
+  <udid> screenshot` and UI tests. It adds a window for every simulator that
+  boots, CI's too, and keeps it after shutdown: one left open filled John's
+  screen with about 70 on 2026-12-22, then hung. `mac_slot.py` quits one opened with
+  `-CurrentDeviceUDID` when a job ends with no test running and every
+  simulator off. Don't quit it yourself during a test: that shuts down every
+  booted simulator.
 - **Clean up at the end of every run**: delete the `.xcresult` bundles once
   the screenshots or failures are copied out, and delete the throwaway
   simulators the run created. Delete simulators only with
@@ -325,8 +333,9 @@ it deletes for real. Run the same command again to update it.
 free disk and looks for hung jobs. It does a cleaning pass once an hour, and
 right away (at most every 15 minutes) while the Mac has under 30 GB free.
 
-**What it deletes.** Only things it can tie to a pull request that is MERGED
-or CLOSED (it asks `gh`), and only when all of these hold:
+**What it deletes.** Things it can tie to a pull request that is MERGED or
+CLOSED (it asks `gh`), plus old build caches that have no pull request (last
+bullet of "What counts"), and only when all of these hold:
 
 - no queued or running job names it (`mac_slot.py in-use`), no running
   process names it or works inside it;
@@ -342,7 +351,14 @@ What counts:
   `_dd/<name>`, `_tmp/<name>`, `_pr<N>-ci`, and the non-shared folders in
   `_derived`): DerivedData folders (`dd*`, `DerivedData`) and `.xcresult`
   bundles. Never a checkout, a log or a screenshot.
+- **Run folders** right inside a thread folder that carry their own number
+  (`review2-ci/pr611`): judged by that pull request, unless the thread folder
+  itself belongs to an open one.
 - **Simulators** that belong to such a folder or pull request.
+- **Old build caches with no pull request:** a DerivedData folder that nothing
+  touched for 3 days goes, because the next build makes it again. Everything
+  else in that folder stays: `.xcresult` bundles, checkouts, logs, pictures
+  and simulators.
 
 How it finds the pull request: a `pr123` in the folder or simulator name
 (`_wt/pr292`, "PR292v3 Apple TV"); the branch of the checkout inside a thread
@@ -354,8 +370,9 @@ nothing, claim it:
 **So name your simulators and folders after your thread folder or PR number**,
 or they stay until someone removes them by hand.
 
-**What it never touches:** anything for an OPEN pull request; anything it
-can't tie to a pull request (it lists those in the log and leaves them);
+**What it never touches:** anything for an OPEN pull request; anything else
+it can't tie to a pull request (it lists those in the log and leaves them);
+a folder that holds a checkout of another repository;
 anything whose state it couldn't read from GitHub; the maintainer's own
 simulators (07BBADF0, 4EBA8AC3, 05B57BD2, A53651BB), GameScanner's simulators
 and folders, the runners' "CI ..." simulators, the stock simulators Xcode

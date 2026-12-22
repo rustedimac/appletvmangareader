@@ -617,7 +617,10 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         sleep(2)
 
-        for _ in 0..<8 where !today.isHittable { app.swipeUp() }
+        // Clear of the iPad tab menu too: on an iPad mini the week's last
+        // days sit under its trailing end, where a tap opens Home.
+        let menu = app.descendants(matching: .any)["ipadMenu.tabs"]
+        for _ in 0..<8 where !today.isHittable || (menu.exists && today.frame.maxY > menu.frame.minY) { app.swipeUp() }
         keep("stats-week-days-portrait")
         today.tap()
         let first = any["stats.day.series.1"], second = any["stats.day.series.2"]
@@ -846,16 +849,41 @@ final class LargeScreenLayoutUITests: XCTestCase {
         launch(["-demoServers", "-demoHistory", "-demoAuthors", "-uiTestingTab", "stats"])
         let any = app.descendants(matching: .any)
         openMoreStats("whatYouRead")
+        // All: a calendar month can start after the demo's two weeks.
+        app.buttons["stats.range.all"].tap()
         let authors = any["stats.authors"], genres = any["stats.genres"]
         XCTAssertTrue(authors.waitForExistence(slow: 8), "No Authors on What You Read:\n\(app.debugDescription)")
         XCTAssertEqual(authors.frame.minX, genres.frame.minX, accuracy: 1, "Authors off Genres' leading line")
         XCTAssertLessThan(genres.frame.maxY, authors.frame.minY, "Authors should be under Genres")
-        // This Week vs Last Week (today's reading is always this week's).
+        // This Week vs Last Week, only while the range is this week
+        // (today's reading is always this week's).
         let compare = any["stats.weekCompare"], ranges = any["stats.ranges"]
-        XCTAssertTrue(compare.exists, "No This Week vs Last Week")
+        XCTAssertFalse(compare.exists, "This Week vs Last Week shows under All")
+        app.buttons["stats.range.week"].tap()
+        XCTAssertTrue(compare.waitForExistence(slow: 5), "No This Week vs Last Week")
         XCTAssertEqual(compare.frame.minX, ranges.frame.minX, accuracy: 1, "This Week vs Last Week off the leading line")
-        XCTAssertLessThan(compare.frame.maxY, ranges.frame.minY, "This Week vs Last Week should sit above the range tabs")
+        XCTAssertLessThan(ranges.frame.maxY, compare.frame.minY, "This Week vs Last Week should sit under the range tabs")
         keep("stats-week-compare")
+        app.buttons["stats.range.all"].tap()
+        // The Reading tile, under the lists, lists its series last read first.
+        let reading = app.buttons["stats.reading"]
+        for _ in 0..<12 where !reading.isHittable { app.swipeUp() }
+        XCTAssertLessThan(authors.frame.maxY, reading.frame.minY, "The Reading tile should be under the lists")
+        keep("stats-all-your-series")
+        reading.tap()
+        XCTAssertTrue(any["stats.state.reading"].waitForExistence(slow: 8), "Reading didn't open its list")
+        let rows = any.matching(NSPredicate(format: "identifier BEGINSWITH 'stats.state.series.'"))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(slow: 5), "No series under Reading")
+        keep("stats-state-reading")
+        // % Read puts series 4 (6 of 7 chapters) over series 1 (3 of 4).
+        let first = any["stats.state.series.1"], fourth = any["stats.state.series.4"]
+        XCTAssertLessThan(first.frame.minY, fourth.frame.minY, "The list should start last read first")
+        app.buttons["stats.state.order.percentRead"].tap()
+        for _ in 0..<10 where fourth.frame.minY > first.frame.minY { Thread.sleep(forTimeInterval: 0.5) }
+        XCTAssertLessThan(fourth.frame.minY, first.frame.minY, "% Read didn't sort most read first")
+        keep("stats-state-percent-read")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(authors.waitForExistence(slow: 8), "Back didn't return to What You Read")
         // Up until the list is in the upper half, for the screenshots.
         for _ in 0..<8 where authors.frame.minY > app.frame.height / 2 { app.swipeUp() }
         keep("stats-what-you-read-portrait")
@@ -866,36 +894,42 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    /// The same screens in Dark, for the screenshots; the year's months
-    /// are there under Most Read and More Stats, What You Read keeps the
-    /// year, and a Most Read row opens a series.
-    func testStatsYearInDark() {
+    /// The same screens in Dark, for the screenshots; the month's calendar
+    /// sits over Most Read and All has only bars, What You Read keeps All, and a
+    /// Most Read row opens a series. All, because a calendar year or month
+    /// can start after the demo's two weeks of reading.
+    func testStatsAllInDark() {
         XCUIDevice.shared.orientation = .portrait
         launch(["-demoServers", "-demoHistory", "-uiTestingTab", "stats", "-uiTestingAppearance", "dark"])
         let any = app.descendants(matching: .any)
-        let year = any["stats.range.year"]
-        XCTAssertTrue(year.waitForExistence(slow: 15), "No range tabs on Stats:\n\(app.debugDescription)")
+        let all = any["stats.range.all"]
+        XCTAssertTrue(all.waitForExistence(slow: 15), "No range tabs on Stats:\n\(app.debugDescription)")
+        let today = app.buttons["stats.day.\(todayKey)"]
+        XCTAssertTrue(today.exists, "Today isn't on the month's calendar")
+        XCTAssertLessThan(today.frame.maxY, any["stats.mostRead"].frame.minY, "The calendar should be over Most Read")
+        XCTAssertLessThan(any["stats.more"].frame.maxY, any["stats.footnote"].frame.minY, "The footnote should be last")
         keep("stats-month-dark")
-        year.tap()
-        XCTAssertTrue(app.buttons["stats.day.\(todayKey)"].waitForExistence(slow: 5), "Today isn't on the year's calendar")
         app.swipeUp()
-        keep("stats-year-dark")
-        // Most Read, under the chart: over the year series 2 (120 min)
+        keep("stats-month-days-dark")
+        all.tap()
+        XCTAssertTrue(today.waitForNonExistence(timeout: 8), "All still shows a calendar")
+        XCTAssertTrue(any["stats.chart"].exists, "No bars under All")
+        keep("stats-all-dark")
+        // Most Read, under the chart: over All series 2 (120 min)
         // leads series 1 (67 min); a row opens its series.
         let top = any["stats.mostRead.2"], next = any["stats.mostRead.1"]
         XCTAssertTrue(top.waitForExistence(slow: 5), "Series 2 isn't under Most Read:\n\(app.debugDescription)")
         XCTAssertLessThan(top.frame.minY, next.frame.minY, "Most Read isn't most time first")
         let more: CGRect = any["stats.more"].frame
         XCTAssertLessThan(any["stats.mostRead"].frame.maxY, more.minY, "More Stats should be under Most Read")
-        XCTAssertLessThan(more.maxY, app.buttons["stats.day.\(todayKey)"].frame.minY, "The calendar should be under More Stats")
         XCTAssertEqual(more.minX, any["stats.mostRead"].frame.minX, accuracy: 1, "More Stats off Most Read's leading line")
         for _ in 0..<12 where !top.isHittable { app.swipeUp() }
         keep("stats-most-read-dark")
 
-        // What You Read opens on the year: Mystery (series 2 and 5, 152
+        // What You Read opens on All: Mystery (series 2 and 5, 152
         // min) leads Comedy (series 1 and 4, 112 min).
         openMoreStats("whatYouRead")
-        XCTAssertTrue(any["stats.range.year"].isSelected, "What You Read should open on the range picked last")
+        XCTAssertTrue(any["stats.range.all"].isSelected, "What You Read should open on the range picked last")
         let mystery = any["stats.facet.genre.mystery"], comedy = any["stats.facet.genre.comedy"]
         XCTAssertTrue(mystery.waitForExistence(slow: 8), "Mystery isn't under Genres:\n\(app.debugDescription)")
         XCTAssertLessThan(mystery.frame.minY, comedy.frame.minY, "Genres aren't most time first")

@@ -140,7 +140,8 @@ struct SMBSource: FolderSource {
                     if attempt == 1 { break }
                 }
             }
-            throw FolderError("Lost the connection to \(address.host). Check that the server is on and reachable.")
+            throw FolderError("Lost the connection to \(address.host). Check that the server is on and reachable.",
+                              isUnanswered: true)
         }
 
         private func live() async throws -> SMB2Client {

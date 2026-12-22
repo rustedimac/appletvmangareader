@@ -477,14 +477,7 @@ final class SuwayomiContentFilterTests: XCTestCase {
     /// with "hide unrated", since Suwayomi rates nothing.
     func testAgeLimitHidesNSFWSources() async throws {
         let mock = MockTransport()
-        mock.onGraphQL("source { isNsfw }", body: #"""
-        {"data":{"mangas":{"nodes":[
-          {"id":1,"genre":["Action"],"source":{"isNsfw":true}},
-          {"id":2,"genre":["Action"],"source":{"isNsfw":false}},
-          {"id":3,"genre":["Action"],"source":null},
-          {"id":4,"genre":["Horror"]}
-        ]}}}
-        """#)
+        mock.onGraphQL("source { isNsfw }", body: loadFixture("suwayomi-mangas-nsfw-sources"))
         let client = SuwayomiClient(config: config, username: nil, password: nil, transport: mock)
         let teen = try await client.hiddenSeriesIDs(for: ContentFilter(maxAgeRating: .teen, hideUnrated: true))
         XCTAssertEqual(teen, ["1"])
@@ -494,20 +487,17 @@ final class SuwayomiContentFilterTests: XCTestCase {
         XCTAssertEqual(both, ["1", "4"])
         let noLimit = try await client.hiddenSeriesIDs(for: ContentFilter(hiddenGenres: ["Comedy"]))
         XCTAssertTrue(noLimit.isEmpty, "no age limit, NSFW sources show")
+        do {
+            _ = try await client.hiddenSeriesIDs(for: .unreadable)
+            XCTFail("Suwayomi has no age ratings to apply it with")
+        } catch { XCTAssertEqual(error as? MangaError, .contentFilterUnsupported) }
     }
 
     /// Only genres of manga in the ticked categories are offered; a manga in
     /// no category is in Default (id 0). Hiding still covers every manga.
     func testFacetsOnlyFromImportedCategories() async throws {
         let mock = MockTransport()
-        mock.onGraphQL("nodes { id genre", body: #"""
-        {"data":{"mangas":{"nodes":[
-          {"id":1,"genre":["Action"],"categories":{"nodes":[{"id":2}]}},
-          {"id":2,"genre":["Horror"],"categories":{"nodes":[{"id":5}]}},
-          {"id":3,"genre":["Slice of Life"],"categories":{"nodes":[]}},
-          {"id":4,"genre":["Comedy"],"categories":{"nodes":[{"id":5},{"id":2}]}}
-        ]}}}
-        """#)
+        mock.onGraphQL("nodes { id genre", body: loadFixture("suwayomi-mangas-genres"))
         func facets(_ scope: Set<String>?) async throws -> [String] {
             try await SuwayomiClient(config: config, username: nil, password: nil, categoryScope: scope, transport: mock)
                 .contentFacets().genres

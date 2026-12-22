@@ -145,6 +145,61 @@ final class StatsSettingsUITests: XCTestCase {
         XCTAssertFalse(menuItem("stats.share", "Share").exists, "Share shows with its gate locked")
     }
 
+    /// Calendar periods (FAV-29): on Week (last week always has demo
+    /// reading) ‹ steps back and This Week comes back; on Month the title
+    /// opens the year's months with this month selected and read.
+    func testThePeriodStepsBackAndForth() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "stats"]
+        app.launch()
+        XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+        show("stats.range.week").tap()
+        let period = show("stats.period")
+        let thisWeek = period.label
+        XCTAssertFalse(element("stats.period.next").isEnabled, "› should stop at this week")
+        element("stats.period.back").tap()
+        XCTAssertNotEqual(period.label, thisWeek, "‹ didn't step back a week")
+        XCTAssertTrue(element("stats.period.next").isEnabled, "› should step forward from last week")
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "stats-last-week"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        element("stats.period.current").tap()
+        XCTAssertEqual(period.label, thisWeek, "This Week didn't come back")
+        XCTAssertFalse(element("stats.period.current").exists, "This Week stays on the current week")
+
+        show("stats.range.month").tap()
+        show("stats.period").tap()
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.dateFormat = "yyyy-MM"
+        let month = element("stats.month.\(format.string(from: Date()))")
+        XCTAssertTrue(month.waitForExistence(slow: 5), "The month grid didn't open:\n\(app.debugDescription)")
+        XCTAssertTrue(month.isSelected, "This month isn't selected")
+        XCTAssertEqual(month.value as? String, "Read", "This month has reading but no dot")
+        let grid = XCTAttachment(screenshot: app.screenshot())
+        grid.name = "stats-month-grid"
+        grid.lifetime = .keepAlways
+        add(grid)
+        element("stats.months.current").tap()
+        XCTAssertFalse(element("stats.months").waitForExistence(slow: 2), "This Month didn't close the grid")
+
+        // On its side the iPhone has no room under the title: the page
+        // scrolls the grid into view.
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        sleep(2)
+        show("stats.period").tap()
+        XCTAssertTrue(month.waitForExistence(slow: 5), "The month grid didn't open in landscape")
+        sleep(1)
+        let landscape = XCTAttachment(screenshot: app.screenshot())
+        landscape.name = "stats-month-grid-landscape"
+        landscape.lifetime = .keepAlways
+        add(landscape)
+        XCTAssertLessThan(element("stats.months").frame.minY, app.windows.firstMatch.frame.midY,
+                          "The month grid opened out of sight in landscape")
+    }
+
     /// Hide Titles (FAV-22): Most Read keeps its rows and numbers but no
     /// title; Show Titles brings them back.
     func testHideTitlesKeepsTheNumbers() {

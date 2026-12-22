@@ -32,6 +32,12 @@ final class OnDeckController {
         revision += 1
     }
 
+    func apply(_ remap: SyncRemap) {
+        guard !remap.isEmpty else { return }
+        saved.apply(remap)
+        revision += 1
+    }
+
     func isEnabled(profile: UUID, guest isGuest: Bool) -> Bool {
         _ = revision
         return store(guest: isGuest).isEnabled(profile: profile)

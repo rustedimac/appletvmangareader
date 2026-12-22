@@ -81,7 +81,7 @@ struct LibraryOptionsView: View {
             } header: {
                 SettingsHeader("Shelf Direction")
             } footer: {
-                SettingsFooter("Right to left puts the first series at the top right, the way manga shelves read.")
+                SettingsFooter("Right to left starts each shelf at the top right, like manga.")
             }
 
             Section {
@@ -94,7 +94,7 @@ struct LibraryOptionsView: View {
             } header: {
                 SettingsHeader("Poster Size")
             } footer: {
-                SettingsFooter("Large posters show more of each cover. Applies to every library and to Favorites.")
+                SettingsFooter("Applies to every library and to Favorites.")
             }
 
             Section {
@@ -107,7 +107,7 @@ struct LibraryOptionsView: View {
                     set: { on in model.updateBrowse { $0.showsAuthor = on } }))
                     .accessibilityIdentifier("libraryOptions.showsAuthor")
             } footer: {
-                SettingsFooter("Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title. Both apply to every library.")
+                SettingsFooter("The percentage shows on posters you've started. These two switches apply to every library.")
             }
 
             Section {

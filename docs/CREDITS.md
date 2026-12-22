@@ -11,7 +11,7 @@ Every third-party piece the app uses that needs credit, and where that credit mu
 | Place | What it is | Exists? |
 |---|---|---|
 | **A. Acknowledgements screen** | Settings > About > Acknowledgements (`AcknowledgementsView`), from the "Acknowledgements screen" section below via `tools/check_credits.py` | Yes |
-| B. Dictionary Sources | Settings > Default Reader Settings > Japanese Look Up > Dictionary Sources (`LookupSourcesView`) | Yes |
+| B. Dictionary Sources | Settings > Default Reader Settings > Japanese Look Up > Dictionary Sources (`LookupSourcesView`; its Files section takes each download's licence and credit line from `tools/learner-dict/index.py`) | Yes |
 | C. Free Library credits | Settings > Free Library > Credits (`FreeLibrarySettingsView`) | Yes |
 | D. Dictionary NOTICE | `NOTICE.md` published with every dictionary release | Yes |
 | E. App Store description | Kept in the private repo `rustedimac/ato-reader-marketing` (`docs/features/store-intro.md`; credit lines in `docs/features/store-credits.md`, rendered as "Credits" at the end of the App Store summary) | Yes |

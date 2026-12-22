@@ -15,7 +15,7 @@ people can move their data with **Back Up and Restore over Wi‑Fi**.
 | Per profile and server: library/category choice, "sync progress to server", turned off | Image caches |
 | Favorites | Which profile is active on this device |
 | Reading progress: position and every read/unread chapter | |
-| Default reader settings and per-series reader settings (picture controls and split pages included) | |
+| Default reader settings and per-series reader settings (picture controls and split pages included) | Saved Picture Presets (they stay on the device they were saved on; a series' picture settings still sync) |
 | Home rows (order, hidden, merged or per-server rows, where posters name their server), poster size, poster caption, per-library sort, filters, reading direction and grid order; Library Defaults; Continue Reading removals; Up to Date | |
 | Whether the profile finished the first-run welcome (its Free Library picks travel as the library choice above) | Content filters (a parental control behind each device's PIN) |
 | Bookmarks (each page, or each place in a book's text, with its note; whether this device's server has confirmed it stays local) | Where you are inside an EPUB/text chapter (the chapter itself syncs) |
@@ -56,7 +56,8 @@ Code: `Packages/MangaCore/Sources/MangaCore/Sync`, app side in
   first sync).
 - The first sync on a device adopts the cloud's ids for a profile with the
   same name and a server with the same kind and address, and moves its
-  Keychain logins to match, so a fresh install's "Me" doesn't show up twice.
+  Keychain logins, saved series and its libraries' content levels to match,
+  so a fresh install's "Me" doesn't show up twice.
 - `SyncStore` is the cloud side. `CloudKitSyncStore` uses the private
   database, one custom zone `MangaReaderSync`, one record type
   `SyncRecord`, `.ifServerRecordUnchanged` saves and a zone subscription for
@@ -86,11 +87,19 @@ or Mac version can read the same file. A backup made on iPhone or iPad also
 holds each profile's Word List (`wordListEntry` and `wordPlaylist`
 records, docs/WORD_LIST.md),
 which iCloud doesn't sync; the Apple TV has none to add.
+Kavita cover addresses are saved and restored without a key.
 
 An upload is applied only after the Apple TV asks "Restore from This
 Backup?" with what it would change, and someone picks Restore. Leaving the
 screen turns it down. A restore never moves a server that's already here
-to another address (its login would go there), and it drops records for
+to another address (its login would go there) and never changes who it's
+available to (All Users or one profile). A server (same kind, address and
+audience) or profile (same name) that is already here keeps this device's
+id, and the backup's records are rewritten to it, so content levels,
+downloads, ink, trackers and logins stay with it. The same address for
+another audience is added as a server of its own. On a new install (one
+profile, nothing added or read) the profile takes the backup's id instead,
+so logins still in the Keychain work again. A restore drops records for
 profiles that neither exist here nor come in the backup. The page accepts
 8 connections at a time and drops a request not fully sent within 30
 seconds. The iOS Import Backup is picked by the person holding the phone,
@@ -158,7 +167,9 @@ To turn sync back off, build from `project.yml` (`xcodegen generate`).
 ## Follow-ups
 
 - The in-chapter position of EPUB/text books (`BookPositionStore`) is kept
-  outside `AppState` and doesn't sync yet; the chapter does.
+  outside `AppState` and doesn't sync yet; the chapter does. On this device
+  it and the On Deck entry follow a profile or server that adopts the
+  cloud's id.
 - Tracker accounts and series links (`TrackerStore`, docs/TRACKERS.md)
   are device-local; tracker tokens never sync (Keychain, this device only).
 - Servers shared between Apple TV users (#18) come from the user-independent

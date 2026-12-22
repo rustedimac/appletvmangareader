@@ -15,10 +15,12 @@ public struct Favorite: Codable, Hashable, Identifiable, Sendable {
     /// Authors, genres, tags, language, status and ratings as of the last
     /// refresh, for smart lists. Nil until the series detail first loads.
     public var facts: SeriesFacts?
+    /// New chapters as of the last refresh. Nil while there are none.
+    public var updates: FavoriteUpdates?
 
     public var id: SeriesRef { series.ref }
 
-    private enum CodingKeys: String, CodingKey { case series, addedAt, latestChapterAt, unreadChapters, refreshedAt, facts }
+    private enum CodingKeys: String, CodingKey { case series, addedAt, latestChapterAt, unreadChapters, refreshedAt, facts, updates }
 
     /// A favorite saved without a date (or with one this build can't read)
     /// is kept and sorts as the oldest.
@@ -30,6 +32,7 @@ public struct Favorite: Codable, Hashable, Identifiable, Sendable {
         unreadChapters = c.tolerant(.unreadChapters)
         refreshedAt = c.tolerant(.refreshedAt)
         facts = c.tolerant(.facts)
+        updates = c.tolerant(.updates)
     }
 
     public init(series: SeriesSummary, addedAt: Date = Date(), latestChapterAt: Date? = nil,
@@ -328,16 +331,27 @@ public struct AppState: Codable, Hashable, Sendable {
         activeProfileID = c.tolerant(.activeProfileID)
         servers = try c.decodeIfPresent([ServerConfig].self, forKey: .servers) ?? []
         profileData = try c.decodeIfPresent([String: ProfileData].self, forKey: .profileData) ?? [:]
+        try readTolerantFields(from: decoder)
+    }
+
+    /// The fields that can't fail the load. `SalvagedAppState` reads them
+    /// here too, so damage elsewhere in the save never costs them: read new
+    /// top-level fields here. Needs `profileData`.
+    mutating func readTolerantFields(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
         rememberedProfileID = c.tolerant(.rememberedProfileID)
         freeLibraryRemoved = c.tolerant(.freeLibraryRemoved)
         let facets: [String: [String]] = c.tolerantDictionary(.seriesFacets)
         seriesFacets = facets.isEmpty ? nil : facets
         let languages: [String: String] = c.tolerantDictionary(.seriesLanguages)
         seriesLanguages = languages.isEmpty ? nil : languages
-        if c.contains(.contentRules) {
-            // Damaged rules fall back to the strictest of the profiles'
-            // own filters rather than to "everything shown".
-            contentRules = c.tolerant(.contentRules) ?? Self.migratedRules(profileData)
+        if c.isUnreadable(.contentRules, as: ContentRules.self) {
+            // Damaged levels: the profiles' own filters plus the lowest age
+            // limit, never "everything shown".
+            contentRules = ContentRules(filter: .strictest([Self.migratedRules(profileData).filter, .unreadable]))
+            decoder.noteReplacedLevels()
+        } else if let saved: ContentRules = c.tolerant(.contentRules) {
+            contentRules = saved
         } else {
             // Nothing to migrate stays nil, so an untouched state saves
             // exactly as it loaded.
@@ -817,9 +831,11 @@ public struct AppState: Codable, Hashable, Sendable {
 
     /// What a profile may see on one server: the shared genre, tag and
     /// age-limit levels (or, on a server added for this profile only, the
-    /// profile's own), plus that server's library and category levels.
+    /// profile's own), plus that server's library and category levels. When
+    /// those couldn't be read, the strictest limit applies here too.
     public func contentFilter(profile: UUID, server: UUID) -> ContentFilter {
-        let base = isPrivate(server, to: profile) ? contentFilter(profile: profile) : rules.filter
+        var base = isPrivate(server, to: profile) ? contentFilter(profile: profile) : rules.filter
+        if rules.filter.isUnreadable { base = .strictest([base, .unreadable]) }
         return base.withCategories(rules.levels(server: server, under: base))
     }
 
