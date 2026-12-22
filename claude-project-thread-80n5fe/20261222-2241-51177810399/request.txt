@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: SyncStoppedUITests/testARestoreThatFailsShowsAWarning
+Commit: a72780a52bcd223422825946e52b76090bd3ba0f
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51177810399
+Tests passed: yes
