@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: BookTypographyUITests/testBookStyleForThisSeries BookTypographyUITests/testVerticalBookWithoutPublisherStyles BookTypographyUITests/testBookStyleDefaults
+Commit: 77efe3efacd6b13924fd3d8cc69109b978a5095f
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50925104739
+Tests passed: yes
