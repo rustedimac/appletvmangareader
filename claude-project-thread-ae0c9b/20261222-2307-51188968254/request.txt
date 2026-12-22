@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: FavoritesShuffleUITests HomeLibraryLookUITests BrowseBarUITests/testRandomReordersTheLibrary BrowseBarUITests/testServerBarHoldsTheNameAndActionsChipsAloneBelow LargeScreenLayoutUITests/testSortPanelShowsEveryField SearchFlowUITests/testBrowseGenresOpensAGenreWithSortAndFilter ListsUITests AuthorSortUITests
+Commit: 529935832a62e754d67bc9d16fff932fc4296097
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51188968254
+Tests passed: yes
