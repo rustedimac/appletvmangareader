@@ -50,7 +50,7 @@ final class GuestUITests: XCTestCase {
         XCTAssertTrue(app.element("settings.addServer").exists)
 
         selectTab(app, "Collection")
-        XCTAssertTrue(app.buttons["favorites.sort.title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["favorites.sort.menu"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["No favorites yet"].exists)
     }
 

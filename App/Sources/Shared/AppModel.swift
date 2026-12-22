@@ -51,7 +51,7 @@ final class AppModel {
     /// Series whose genres Stats already asked a server for since launch.
     @ObservationIgnored var facetsAsked: Set<SeriesRef> = []
     /// When this session last reloaded a listed series (not a favorite)
-    /// for a list's Newly Updated or Newly Added order
+    /// for a list's Last Updated or Date Added order
     /// (`refreshListDates`). Favorites keep their own time.
     @ObservationIgnored var listedSeriesRefreshedAt: [SeriesRef: Date] = [:]
     /// True while the "Who's reading?" picker is showing. Set at launch when

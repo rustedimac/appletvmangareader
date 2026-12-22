@@ -315,9 +315,12 @@ enum SavedFormats {
         // Adds `updates` to favorites (their new chapters). Built on the
         // list-favorite-offer fixture.
         "appstate-v1-2026-12-21-favorite-updates",
+        // A library on Last Updated, oldest first (sorts got a reverse
+        // order). Built on the favorite-updates fixture.
+        "appstate-v1-2026-12-21-sort-order",
         // Adds the book text settings (Bold Text, Publisher Styles, Margins,
         // First-line Indent, Hyphenation, Dark Theme) and a series' own
-        // (`seriesStyles`). Built on the favorite-updates fixture.
+        // (`seriesStyles`). Built on the sort-order fixture.
         "appstate-v1-2026-12-21-book-style",
         // Adds the PDF default (`pdfReaderSettings`), changed from the
         // profile default it started as, and Dim in Dark Mode
@@ -535,7 +538,7 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(browse.posterCaption, .progress)
         XCTAssertFalse(browse.showsProgressPercent)
         let library = browse.options(for: LibraryKey(serverID: kavita, categoryID: "1"))
-        XCTAssertEqual(library.sort, .recentlyUpdated)
+        XCTAssertEqual(library.sort, .oldestUpdated)
         XCTAssertEqual(library.filter?.genres, ["Comedy"])
         XCTAssertEqual(library.filter?.statuses, [.ongoing, .hiatus])
         XCTAssertEqual(browse.libraryDefaults.sort, .titleDescending)

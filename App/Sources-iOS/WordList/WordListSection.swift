@@ -21,6 +21,8 @@ struct WordListSection: View {
     @Environment(\.openURL) private var openURL
     @State private var selectedTags: Set<String> = []
     @State private var sort = WordListSort.newest
+    /// The order button turned `sort` around.
+    @State private var sortReversed = false
     @State private var notSavedOnly = false
     @State private var tagging: WordListEntry?
     @State private var renaming: WordTag?
@@ -53,11 +55,20 @@ struct WordListSection: View {
             } else {
                 let shown = shownEntries
                 LazyVStack(alignment: .leading, spacing: Space.l) {
-                    BookmarkSearchField(query: $query, identifier: "wordList.search",
-                                        prompt: "Search words, meanings and series")
+                    HStack(spacing: 0) {
+                        BookmarkSearchField(query: $query, identifier: "wordList.search",
+                                            prompt: "Search words, meanings and series")
+                        if !showsRecent, !words.list.isEmpty {
+                            if organizes, openPlaylist == nil { sortMenu }
+                            exportMenu(shown)
+                                // The icon, not its touch room, ends on the margin.
+                                .padding(.trailing, -Space.m)
+                        }
+                    }
                     kindChips
                     if makesPlaylists, !showsRecent, !words.list.isEmpty { playlistChips }
-                    if !showsRecent, !words.list.isEmpty { organizeBar(shown) }
+                    // The tags to narrow by (all picked ones must match).
+                    if organizes, !showsRecent, !words.list.isEmpty { tagChips }
                     if showsRecent, !words.recent.isEmpty { recentHeader }
                     if let errorMessage {
                         Text(errorMessage)
@@ -156,20 +167,9 @@ struct WordListSection: View {
         }
         guard organizes else { return found }
         // A playlist keeps its own order.
-        return words.list.organized(found, tags: selectedTags, sort: openPlaylist == nil ? sort : .newest,
-                                    lookups: words.lookups)
-    }
-
-    /// Sort, then the tags to narrow by (all picked ones must match).
-    private func organizeBar(_ shown: [WordListEntry]) -> some View {
-        VStack(alignment: .leading, spacing: Space.s) {
-            HStack {
-                if organizes, openPlaylist == nil { sortMenu }
-                Spacer(minLength: Space.s)
-                exportMenu(shown)
-            }
-            if organizes { tagChips }
-        }
+        let ordered = words.list.organized(found, tags: selectedTags, sort: openPlaylist == nil ? sort : .newest,
+                                           lookups: words.lookups)
+        return sortReversed && openPlaylist == nil ? ordered.reversed() : ordered
     }
 
     /// Exports what the list shows now (kind, search, tags and sort).
@@ -183,11 +183,7 @@ struct WordListSection: View {
                 .accessibilityIdentifier("wordList.export.\(format.rawValue)")
             }
         } label: {
-            Label("Export", panelImage: "square.and.arrow.up")
-                .font(AppFont.ui(.callout))
-                .lineLimit(1) // full-text: fixed label
-                .frame(minHeight: Size.minTarget)
-                .contentShape(Rectangle())
+            searchIcon("Export", "square.and.arrow.up")
         }
         .disabled(shown.isEmpty)
         .accessibilityIdentifier("wordList.export")
@@ -195,18 +191,24 @@ struct WordListSection: View {
 
     private var sortMenu: some View {
         Menu {
-            Picker("Sort", selection: $sort) {
-                ForEach(WordListSort.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
+            SortMenuItems(fields: WordListSort.allCases, title: \.title, selected: sort,
+                          order: sort.directionLabel(reversed: sortReversed),
+                          ascending: (sort == .kana) != sortReversed, identifier: "wordList.sort",
+                          pick: { if $0 != sort { sort = $0; sortReversed = false } }, flip: { sortReversed.toggle() })
         } label: {
-            Label("Sort: \(sort.title)", panelImage: "chevron.up.chevron.down")
-                .font(AppFont.ui(.callout))
-                .lineLimit(1) // full-text: fixed label
-                .frame(minHeight: Size.minTarget)
-                .contentShape(Rectangle())
+            searchIcon("Sort: \(sort.title)", "arrow.up.arrow.down")
         }
         .accessibilityIdentifier("wordList.sort")
         .accessibilityValue(sort.rawValue)
+    }
+
+    /// Sort and Export, beside the search field.
+    private func searchIcon(_ title: String, _ image: String) -> some View {
+        Label(title, panelImage: image)
+            .labelStyle(.iconOnly)
+            .imageScale(.large)
+            .frame(width: Size.minTarget, height: Size.minTarget)
+            .contentShape(Rectangle())
     }
 
     @ViewBuilder private var tagChips: some View {

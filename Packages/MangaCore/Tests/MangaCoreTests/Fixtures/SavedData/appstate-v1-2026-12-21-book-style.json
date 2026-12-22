@@ -296,7 +296,7 @@
             },
             "gridOrder": "rightToLeft",
             "readingStyle": "rightToLeft",
-            "sort": "recentlyUpdated"
+            "sort": "oldestUpdated"
           }
         },
         "libraryDefaults": {

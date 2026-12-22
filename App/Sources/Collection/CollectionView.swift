@@ -86,13 +86,18 @@ struct CollectionView: View {
             pages
             #if os(iOS)
             .browseBar("Collection", center: sectionsInBar ? barSections : nil,
-                       showsActions: !model.statsPreferences.hidesSection) {
+                       actionCount: (sortsFavorites ? 1 : 0) + (showsStats ? 1 : 0)) {
+                if sortsFavorites { FavoritesSortControl() }
                 // Stats, on a page of its own (John, 2026-12-20). Show
                 // Stats off hides it.
-                Button { path.append(StatsPageRoute(page: nil)) } label: {
-                    Label("Stats", panelImage: "chart.line.uptrend.xyaxis")
+                if showsStats {
+                    Button { path.append(StatsPageRoute(page: nil)) } label: {
+                        Label("Stats", panelImage: "chart.line.uptrend.xyaxis")
+                    }
+                    // The same color alone as beside the Sort icon.
+                    .tint(.primary)
+                    .accessibilityIdentifier("collection.stats")
                 }
-                .accessibilityIdentifier("collection.stats")
             }
             .overlay(alignment: .bottomTrailing) { if offersCameraLookUp { cameraButton } }
             .fullScreenCover(isPresented: $showsCameraLookUp) {
@@ -150,7 +155,7 @@ struct CollectionView: View {
             VStack(alignment: .leading, spacing: 0) {
                 sectionPicker
                     // The whole width is one focus area, so Down from the
-                    // tab bar and Up from the sort chips (which reach far
+                    // tab bar and Up from the sort row (which reaches far
                     // past the pills) land on the pills.
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .tvFocusSection()
@@ -256,6 +261,10 @@ struct CollectionView: View {
             .contentMargins(.bottom, s == .wordList && offersCameraLookUp ? cameraEndRoom : 0, for: .scrollContent) // margin-ok: bottom room for the camera button, not a side margin
         }
     }
+
+    private var showsStats: Bool { !model.statsPreferences.hidesSection }
+    /// The bar's Sort icon sorts Favorites, so only that section has it.
+    private var sortsFavorites: Bool { section == .favorites && !model.favorites.isEmpty }
 
     /// A finger moves the pages, or the fling after it.
     private var isSwiping: Bool { pagerPhase == .interacting || pagerPhase == .decelerating }
