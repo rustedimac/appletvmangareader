@@ -66,6 +66,14 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
         if let memoryWarningObserver { NotificationCenter.default.removeObserver(memoryWarningObserver) }
     }
 
+    /// Ends the URL of a full page wanted only as a small tile (a chapter
+    /// grid). The cache keeps a small JPEG of it instead of the page, under
+    /// its own key, so the reader never gets the small copy. Fragments
+    /// aren't sent to the server.
+    static let tileFragment = "tile"
+    /// Pixels a tile's copy still fills.
+    static let tileSize = CGSize(width: 384, height: 576)
+
     /// `Library/Caches/ImagePipeline`.
     public static var defaultDiskDirectory: URL { DiskImageCache.defaultDirectory() }
 
@@ -283,7 +291,7 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
             // Each attempt holds a download slot only while it runs, and the
             // time limit starts once it has one, so waiting behind other
             // downloads never counts as a timeout.
-            let data = try await retryPolicy.run(timingEachAttempt: false, sleep: self.retrySleep) { [self] _ in
+            var data = try await retryPolicy.run(timingEachAttempt: false, sleep: self.retrySleep) { [self] _ in
                 await limiter.acquire(key: key, high: high)
                 let result: Result<Data, Error>
                 do {
@@ -297,6 +305,10 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
                 }
                 await limiter.release()
                 return try result.get()
+            }
+            if url.fragment == Self.tileFragment,
+               let small = try? ImageDecoder.decode(data, targetSize: Self.tileSize, scaling: .fill).cgImage.jpegData() {
+                data = small
             }
             // Only keep bytes ImageIO can read, so a login page or error
             // body never gets cached as an image.
