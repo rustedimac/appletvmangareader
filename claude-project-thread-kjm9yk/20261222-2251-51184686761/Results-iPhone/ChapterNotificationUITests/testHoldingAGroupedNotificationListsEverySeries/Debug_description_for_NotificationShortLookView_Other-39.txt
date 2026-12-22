@@ -1,0 +1,5 @@
+Query chain:
+ →Find: Application 'com.apple.springboard'
+  ↪︎Find: Descendants matching type Other
+    ↪︎Find: Elements matching predicate '"NotificationShortLookView" IN identifiers'
+      ↪︎Find: First Match

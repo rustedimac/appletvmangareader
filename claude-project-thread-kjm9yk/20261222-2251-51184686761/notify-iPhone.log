@@ -1,0 +1,10 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-22 23:02:39.760 Df SpringBoard[6715:652a] [com.apple.UserNotificationsUI:Extensions] Loaded extension com.rustedimac.MangaReader.Notification for categories [ newChapters ] with attributes: {
+    NSExtensionPointName = "com.apple.usernotifications.content-extension";
+    NSExtensionPointVersion = "1.0";
+    NSExtensionVersion = "0.1.0";
+    UNNotificationExtensionCategory = newChapters;
+    UNNotificationExtensionDefaultContentHidden = 1;
+    UNNotificationExtensionInitialContentSizeRatio = 1;
+}

@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: ChapterNotificationUITests/testHoldingAGroupedNotificationListsEverySeries
+Commit: 74d10c9632f9f65c4d08c3a7d612cc6806f0ccf8
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51184686761
+Tests passed: no (exit 65)
