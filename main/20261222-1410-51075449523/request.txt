@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: ReaderPictureScrubberUITests/testHoldingDownKeepsJumpingTenPages ReaderPictureScrubberUITests/testScrubberJumpsToAPage ReaderPictureScrubberUITests/testScrubberRunsRightToLeftForManga
+Commit: db4f6a838ff12bda513bfd231db201341c2dbad3
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51075449523
+Tests passed: yes
