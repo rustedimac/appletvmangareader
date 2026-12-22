@@ -767,6 +767,7 @@ AC_FULL_EVERY_S = 3600                                                  # the ho
 AC_LOW_DISK_EVERY_S = 900                                               # low-disk passes, at most this often
 AC_TICK_S = 300                                                         # launchd interval
 AC_CHECKOUT_QUIET_S = float(os.environ.get("MAC_CLEAN_CHECKOUT_QUIET_H", "24")) * 3600  # finished checkout untouched
+AC_ORPHAN_IDLE_S = float(os.environ.get("MAC_CLEAN_ORPHAN_IDLE_D", "3")) * 86400       # build cache with no PR, untouched
 AC_CI_ERASE_GAP_S = 6 * 3600                                            # erase a CI sim at most this often
 AC_CI_ERASE_MIN_GB = 3.0                                                # only CI sims bigger than this
 AC_DEVSUPPORT_AGE_S = 14 * 86400                                        # older device support copies
@@ -981,7 +982,8 @@ def clone_info(path):
 def work_areas():
     """Thread work folders: one level under _threads, _wt, _dd, _tmp and
     _derived, plus the _pr<N>-ci folders, in ~/Developer/Agentic and on the
-    external drive. Never GameScanner's."""
+    external drive. A "pr611" run folder inside one of them (a review thread's
+    pile of runs) counts on its own. Never GameScanner's."""
     out = []
     for root in work_roots():
         for sub in ("_threads", "_wt", "_dd", "_tmp", "_derived"):
@@ -996,6 +998,7 @@ def work_areas():
                 if sub == "_derived" and AC_SHARED_DD.match(e.name):
                     continue
                 out.append(e.path)
+                out += pr_run_folders(e.path)
         try:
             for e in sorted(os.scandir(root), key=lambda e: e.name):
                 if e.is_dir(follow_symlinks=False) and re.match(r"_pr\d+", e.name, re.I):
@@ -1003,6 +1006,18 @@ def work_areas():
         except OSError:
             pass
     return [a for a in out if "gamescanner" not in a.lower()]
+
+
+def pr_run_folders(area):
+    """Folders right inside a work folder that carry their own PR number
+    (review2-ci/pr611). Not checkouts: those are judged by their branch."""
+    try:
+        return sorted(e.path for e in os.scandir(area)
+                      if e.is_dir(follow_symlinks=False) and PR_IN_NAME.search(e.name)
+                      and not e.name.endswith(".xcresult")
+                      and not os.path.exists(os.path.join(e.path, ".git")))
+    except OSError:
+        return []
 
 
 def moved_shared_dd(now):
@@ -1058,7 +1073,7 @@ def area_state(area, prs, now, claims=None):
     """Is the work in this folder finished? PRs come from a claim
     (`mac_slot.py auto-clean --claim`), a "pr123" in the folder name, and the
     branches of the clones inside it."""
-    states, quiet = [], True
+    states, quiet, no_pr = [], True, None
     for n in (claims or {}).get(area, []):
         states.append(("#%d" % n, prs.number(AC_REPO, n)))
     for n in pr_numbers(os.path.basename(area)):
@@ -1084,7 +1099,7 @@ def area_state(area, prs, now, claims=None):
         if found is None:
             states.append(("branch " + branch, None))
         elif not found:
-            return "unknown", "branch %s has no pull request yet" % branch
+            no_pr = no_pr or branch
         else:
             states += [("#%d" % n, s) for n, s in sorted(found.items())]
     seen, uniq = set(), []
@@ -1092,7 +1107,10 @@ def area_state(area, prs, now, claims=None):
         if l not in seen:
             seen.add(l)
             uniq.append((l, s))
-    return judge(uniq, quiet)
+    verdict = judge(uniq, quiet)
+    if no_pr and (not uniq or verdict[0] == "finished"):
+        return "unknown", "branch %s has no pull request yet" % no_pr
+    return verdict
 
 
 def looks_like_derived_data(path):
@@ -1105,10 +1123,11 @@ def looks_like_derived_data(path):
 
 def build_output(area):
     """What a rebuild recreates inside a work folder: DerivedData folders and
-    .xcresult bundles, down three levels. Never a checkout, logs or pictures."""
+    .xcresult bundles, down three levels. Never a checkout, logs or pictures,
+    nor a run folder that work_areas() lists on its own."""
     if looks_like_derived_data(area):
         return [area]
-    found, stack = [], [(area, 0)]
+    found, stack, own = [], [(area, 0)], set(pr_run_folders(area))
     while stack:
         p, d = stack.pop()
         try:
@@ -1116,7 +1135,7 @@ def build_output(area):
         except OSError:
             continue
         for e in entries:
-            if not e.is_dir(follow_symlinks=False):
+            if not e.is_dir(follow_symlinks=False) or e.path in own:
                 continue
             if e.name.endswith(".xcresult"):
                 found.append(e.path)
@@ -1127,6 +1146,21 @@ def build_output(area):
             elif d + 1 < 3:
                 stack.append((e.path, d + 1))
     return sorted(found)
+
+
+def cleanable(area, verdict, why, now):
+    """[(path, why)] of the build output that may go. Finished work: all of
+    it. Work with no pull request at all: only build caches (DerivedData) that
+    nothing touched for days, since the next build makes them again; its
+    results stay. Open work, another repository's, or a pull request GitHub
+    couldn't tell us about: nothing."""
+    if verdict == "finished":
+        return [(p, why) for p in build_output(area)]
+    if verdict != "unknown" or "no pull request" not in why:
+        return []
+    return [(p, "build cache unused for %g days; %s" % (AC_ORPHAN_IDLE_S / 86400, why))
+            for p in build_output(area)
+            if not p.endswith(".xcresult") and now - newest_mtime(p, cap=200_000) >= AC_ORPHAN_IDLE_S]
 
 
 def area_udids(area):
@@ -1373,13 +1407,13 @@ def ac_clean(dry, why_now=""):
     state = {}
     for a in areas:
         state[a] = area_state(a, prs, now, claims)
+        parent = state.get(os.path.dirname(a))
+        if parent and parent[0] == "open":
+            state[a] = parent  # a run folder inside open work is part of it
 
-    # 1. Build output of finished work.
+    # 1. Build output of finished work, and build caches nobody uses any more.
     for a in areas:
-        verdict, why = state[a]
-        if verdict != "finished":
-            continue
-        for path in build_output(a):
+        for path, why in cleanable(a, *state[a], now):
             real = os.path.realpath(path)
             reason = None
             if os.path.islink(path) or not any(real.startswith(os.path.realpath(r) + os.sep) for r in work_roots()):
@@ -1759,6 +1793,20 @@ def ac_self_test():
         assert area_state(os.path.join(t, "pr299"), prs, time.time())[0] == "open"
         mk("mystery", "dd", "Build")
         assert area_state(os.path.join(t, "mystery"), prs, time.time())[0] == "unknown"
+        # Work with no pull request loses only its build cache, once it's old.
+        now, mystery = time.time(), os.path.join(t, "mystery")
+        mk("mystery", "a.xcresult"); mk("mystery", "pr292-run", "dd", "Build"); mk("mystery", "pr292-run", "dd", "Logs")
+        mk("mystery", "dd", "Logs")
+        dd, later = os.path.join(mystery, "dd"), now + AC_ORPHAN_IDLE_S + 60
+        assert build_output(mystery) == [os.path.join(mystery, "a.xcresult"), dd], build_output(mystery)
+        none = judge([])
+        assert cleanable(mystery, *none, now) == [] and [p for p, _ in cleanable(mystery, *none, later)] == [dd]
+        for v in (("open", "#1 is open"), judge([("#1", None)]), ("unknown", "holds a checkout of another repository (o/r)")):
+            assert cleanable(mystery, *v, later) == [], v
+        # A run folder with its own PR number is judged by that PR.
+        run = os.path.join(mystery, "pr292-run")
+        assert pr_run_folders(mystery) == [run] and area_state(run, prs, now) == ("finished", "#292 merged")
+        assert cleanable(run, *area_state(run, prs, now), now) == [(os.path.join(run, "dd"), "#292 merged")]
         old = time.time() - 7200
         os.utime(os.path.join(area, "dd"), (old, old))
         assert newest_mtime(os.path.join(area, "dd")) > old  # children are newer

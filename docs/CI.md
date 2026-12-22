@@ -333,8 +333,9 @@ it deletes for real. Run the same command again to update it.
 free disk and looks for hung jobs. It does a cleaning pass once an hour, and
 right away (at most every 15 minutes) while the Mac has under 30 GB free.
 
-**What it deletes.** Only things it can tie to a pull request that is MERGED
-or CLOSED (it asks `gh`), and only when all of these hold:
+**What it deletes.** Things it can tie to a pull request that is MERGED or
+CLOSED (it asks `gh`), plus old build caches that have no pull request (last
+bullet of "What counts"), and only when all of these hold:
 
 - no queued or running job names it (`mac_slot.py in-use`), no running
   process names it or works inside it;
@@ -350,7 +351,14 @@ What counts:
   `_dd/<name>`, `_tmp/<name>`, `_pr<N>-ci`, and the non-shared folders in
   `_derived`): DerivedData folders (`dd*`, `DerivedData`) and `.xcresult`
   bundles. Never a checkout, a log or a screenshot.
+- **Run folders** right inside a thread folder that carry their own number
+  (`review2-ci/pr611`): judged by that pull request, unless the thread folder
+  itself belongs to an open one.
 - **Simulators** that belong to such a folder or pull request.
+- **Old build caches with no pull request:** a DerivedData folder that nothing
+  touched for 3 days goes, because the next build makes it again. Everything
+  else in that folder stays: `.xcresult` bundles, checkouts, logs, pictures
+  and simulators.
 
 How it finds the pull request: a `pr123` in the folder or simulator name
 (`_wt/pr292`, "PR292v3 Apple TV"); the branch of the checkout inside a thread
@@ -362,8 +370,9 @@ nothing, claim it:
 **So name your simulators and folders after your thread folder or PR number**,
 or they stay until someone removes them by hand.
 
-**What it never touches:** anything for an OPEN pull request; anything it
-can't tie to a pull request (it lists those in the log and leaves them);
+**What it never touches:** anything for an OPEN pull request; anything else
+it can't tie to a pull request (it lists those in the log and leaves them);
+a folder that holds a checkout of another repository;
 anything whose state it couldn't read from GitHub; the maintainer's own
 simulators (07BBADF0, 4EBA8AC3, 05B57BD2, A53651BB), GameScanner's simulators
 and folders, the runners' "CI ..." simulators, the stock simulators Xcode
