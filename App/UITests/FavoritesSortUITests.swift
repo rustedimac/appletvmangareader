@@ -44,7 +44,8 @@ final class FavoritesSortUITests: XCTestCase {
         let target = app.buttons[id]
         XCTAssertTrue(target.waitForExistence(timeout: 5), file: file, line: line)
         for _ in 0..<20 {
-            if target.hasFocus { break }
+            // By place: tvOS reports a focused Menu as an unnamed element.
+            if isFocused(target) { break }
             let a = focused.frame, b = target.frame
             if !focused.exists || b.midY > a.maxY { remote.press(.down) }
             else if b.midY < a.minY { remote.press(.up) }
@@ -52,7 +53,7 @@ final class FavoritesSortUITests: XCTestCase {
             else { remote.press(.left) }
             Thread.sleep(forTimeInterval: 0.35)
         }
-        XCTAssertTrue(target.hasFocus, "Couldn't focus \(id). Focus: \(focusedDescription())", file: file, line: line)
+        XCTAssertTrue(isFocused(target), "Couldn't focus \(id). Focus: \(focusedDescription())", file: file, line: line)
         // Let the bar's scroll and focus animation finish, or the click can be dropped.
         Thread.sleep(forTimeInterval: 0.8)
         // If nothing changes, the click was dropped: press again.
@@ -99,6 +100,13 @@ final class FavoritesSortUITests: XCTestCase {
         }.joined(separator: " ")
     }
 
+    private func keep(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     func testDefaultIsNewlyUpdatedFirst() {
         XCTAssertEqual(app.buttons["favorites.sort.menu"].value as? String, "latestChapter")
         XCTAssertEqual(app.buttons["favorites.sort.direction"].value as? String, "descending")
@@ -125,6 +133,7 @@ final class FavoritesSortUITests: XCTestCase {
         XCTAssertEqual(app.buttons["favorites.sort.direction"].value as? String, "descending")
         expectOrder("4321")
         XCTAssertEqual(app.buttons["favorites.sort.direction"].label, "Z to A")
+        keep("favorites-order")
         choose("favorites.sort.direction")
         expectOrder("1234")
         choose("favorites.sort.direction")
@@ -149,10 +158,7 @@ final class FavoritesSortUITests: XCTestCase {
         XCTAssertFalse(app.buttons["favorites.sort.direction"].exists, "Random has no direction")
         let shown = (app.descendants(matching: .any)["favorites.grid"].value as? String ?? "").split(separator: ",").sorted()
         XCTAssertEqual(shown, ["1", "2", "3", "4"])
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "favorites-random"
-        shot.lifetime = .keepAlways
-        add(shot)
+        keep("favorites-random")
         let seed = app.buttons["favorites.shuffle"].value as? String
         choose("favorites.shuffle")
         XCTAssertNotEqual(app.buttons["favorites.shuffle"].value as? String, seed, "a new shuffle")
