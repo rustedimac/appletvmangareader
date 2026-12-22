@@ -17,6 +17,8 @@ struct StatsPeriodBar: View {
     /// "2026-12" for each month with reading (the grid's dots).
     let monthsRead: Set<String>
     #if os(iOS)
+    /// The month grid opened under the title.
+    let monthsOpened: () -> Void
     @State private var showsMonths = false
     #endif
 
@@ -118,7 +120,10 @@ struct StatsPeriodBar: View {
             .monospacedDigit()
             .lineLimit(1) // full-text: a date
         if range == .month {
-            Button { withAnimation(.snappy) { showsMonths.toggle() } } label: {
+            Button {
+                withAnimation(.snappy) { showsMonths.toggle() }
+                if showsMonths { monthsOpened() }
+            } label: {
                 HStack(spacing: Space.xs) {
                     text
                     Image(panelName: "chevron.down")
@@ -218,7 +223,7 @@ struct StatsMonthGrid: View {
                 ForEach(1...12, id: \.self) { month in cell(month) }
             }
             HStack {
-                Text("Orange dot: you read that month")
+                Text("Dot: you read that month")
                     .font(AppFont.ui(.footnote))
                     .foregroundStyle(.secondary)
                 Spacer(minLength: Space.s)
