@@ -74,7 +74,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Reading")
             } footer: {
-                SettingsFooter("Book Direction is for EPUB and text books; Automatic follows a Japanese book's own direction. Direction Arrow shows which way a book reads for a moment when it opens. Series you change in the reader keep their own setting.")
+                SettingsFooter("Automatic follows a book's own direction. Direction Arrow briefly shows which way to read when a book opens.")
             }
 
             Section {
@@ -120,7 +120,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Paged")
             } footer: {
-                SettingsFooter("The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls with up and down. Click while reading to zoom; press Menu to zoom out. Keep Zoom stays zoomed in when the page turns. Split wide pages shows a scanned two-page spread one half at a time in single-page layout. 4-Koma Panels zooms in on two panels of a four-panel strip at a time in single-page layout (press down for the next two, up to go back): for series tagged 4-Koma on the server, for every series (Automatic), or never. 4-Koma View Side by Side (experimental) shows a whole strip as two columns of two panels. Timer Border fades in around the screen in the last 5 seconds of the page timer.")
+                SettingsFooter("Showing the first page alone keeps later spreads paired correctly. Click to zoom, Menu to zoom out. 4-Koma Panels zooms in on two panels of a strip at a time.")
             }
 
             Section {
@@ -164,9 +164,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Picture")
             } footer: {
-                SettingsFooter(Platform.isTV
-                     ? "Page Tone tints every page in both readers. Scan Clean-Up, Noise Reduction, Sharpen and Upscaling apply in the paged reader and work on this device; Scan Clean-Up only changes old scans with yellowed or gray paper. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen."
-                     : "Page Tone tints every page in both readers. Scan Clean-Up, Noise Reduction, Sharpen and Upscaling apply in the paged reader and work on this device; Scan Clean-Up only changes old scans with yellowed or gray paper. Sharp (Lanczos) enlarges low-resolution scans to fill the screen.")
+                SettingsFooter("Scan Clean-Up is for yellowed or gray scans. It, Noise Reduction, Sharpen and Upscaling work in the paged reader only.")
             }
 
             Section(settingsHeader: "Vertical Scroll") {
@@ -208,7 +206,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader(ReaderMenuSection.reading.title)
             } footer: {
-                SettingsFooter("Book Direction and Book Writing are for EPUB and text books; Automatic follows a Japanese book's own direction and vertical text, which turns right to left. Word by Word shows a book one word at a time; with Timing by Word Length, long words stay up longer. Series you change in the reader keep their own settings.")
+                SettingsFooter("Automatic follows a book's own direction and writing. Word by Word shows a book one word at a time.")
             }
 
             Section {
@@ -230,7 +228,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader(ReaderMenuSection.pages.title)
             } footer: {
-                SettingsFooter("Automatic layout shows one page when the screen is upright and two side by side when it's turned. The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Split Wide Pages shows a scanned two-page spread one half at a time in single-page layout. 4-Koma Panels zooms in on two panels of a four-panel strip at a time in single-page layout: for series tagged 4-Koma on the server, for every series (Automatic; other pages show whole), or never. Each series can be turned on or off in the reader. On iPad, 4-Koma View shows a whole strip at a time with the one beside it faded, or two panels at a time.")
+                SettingsFooter("Automatic shows two pages side by side in landscape. Showing the first page alone keeps later spreads paired correctly. 4-Koma Panels zooms in on two panels of a strip at a time.")
             }
 
             Section {
@@ -254,39 +252,25 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader(ReaderMenuSection.display.title)
             } footer: {
-                SettingsFooter(Platform.canLockOrientation
-                     ? "Fit Width fills the screen's width and scrolls up and down. Crop Borders trims white or black margins. Direction Arrow shows which way a book reads for a moment when it opens. Chapter Progress Bar shows a thin line at the bottom with how far you are in the chapter while the controls are hidden. Orientation keeps the reader upright or sideways while it's open."
-                     : "Fit Width fills the screen's width and scrolls up and down. Crop Borders trims white or black margins. Direction Arrow shows which way a book reads for a moment when it opens. Chapter Progress Bar shows a thin line at the bottom with how far you are in the chapter while the controls are hidden.")
+                SettingsFooter("Direction Arrow briefly shows which way to read when a book opens. Chapter Progress Bar shows while the controls are hidden.")
             }
 
             Section {
-                // No "Default" (John, 2026-12-02); a saved one shows as the
-                // layout it stands for.
-                SettingsPicker(ReaderMenuItem.tapZones.title,
-                               selection: Binding(get: { settings.tapZones.wrappedValue.resolved(for: model.defaultReaderSettings.mode) },
-                                                  set: { settings.tapZones.wrappedValue = $0 }),
-                               options: TapZones.choices, systemImage: "hand.tap") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.tapZones")
-                    // A direction the new layout can't mirror leaves
-                    // Invert Tap Zones, so no greyed-out choice stays picked.
-                    .onChange(of: model.defaultReaderSettings.tapZones) { _, zones in
-                        let limited = zones.resolved(for: model.defaultReaderSettings.mode)
-                            .limiting(model.defaultReaderSettings.tapZoneInvert)
-                        if limited != model.defaultReaderSettings.tapZoneInvert { settings.tapZoneInvert.wrappedValue = limited }
+                // Layout and Invert on their own page with a live diagram
+                // (John, 2026-12-21).
+                NavigationLink {
+                    TapZonesPage(zones: settings.tapZones, invert: settings.tapZoneInvert,
+                                 mode: model.defaultReaderSettings.mode, direction: model.defaultReaderSettings.direction)
+                } label: {
+                    HStack {
+                        Text(ReaderMenuItem.tapZones.title).lineLimit(1) // full-text: fixed label
+                        Spacer()
+                        Text(model.defaultReaderSettings.tapZonesSummary)
+                            .lineLimit(1) // full-text: the page shows it in full
+                            .foregroundStyle(.secondary)
                     }
-                // Nothing to mirror when every tap only shows the controls.
-                if model.defaultReaderSettings.tapZones != .disabled {
-                    // Greyed out where it would change nothing: Vertical
-                    // with Right and Left, Horizontal with Edge (John,
-                    // 2026-12-02).
-                    let zones = model.defaultReaderSettings.tapZones.resolved(for: model.defaultReaderSettings.mode)
-                    SettingsPicker(ReaderMenuItem.tapZoneInvert.title,
-                                   selection: Binding(get: { zones.limiting(settings.tapZoneInvert.wrappedValue) },
-                                                      set: { settings.tapZoneInvert.wrappedValue = $0 }),
-                                   options: TapZoneInvert.allCases, systemImage: "arrow.left.and.right",
-                                   isEnabled: { zones.allows($0) }) { $0.title }
-                        .accessibilityIdentifier("readerDefaults.tapZoneInvert")
                 }
+                .accessibilityIdentifier("readerDefaults.tapZones")
                 Toggle(ReaderMenuItem.brightnessSlide.title, isOn: settings.brightnessSlide)
                     .accessibilityIdentifier("readerDefaults.brightnessSlide")
                 SettingsPicker(ReaderMenuItem.doubleTapZoom.title, selection: settings.doubleTapZoom,
@@ -303,7 +287,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader(ReaderMenuSection.touch.title)
             } footer: {
-                SettingsFooter("Tap Zones set where a tap turns back or forward; the rest of the page shows the controls. Default uses Right and Left for pages and L-Shape for vertical scrolling, mirrored for right-to-left books. Slide for Brightness (off by default): slide up or down along a page's side edge to set the screen's brightness. Double Tap to Zoom: Center Only keeps page turns instant, Everywhere makes them wait a moment for a second tap, Off leaves zooming to a pinch.")
+                SettingsFooter("Slide for Brightness works along the page's side edges. For Double Tap to Zoom, Center Only keeps page turns instant.")
             }
 
             // Japanese word lookup (docs/LOOKUP.md): iPhone and iPad only.
@@ -349,7 +333,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Japanese Look Up")
             } footer: {
-                SettingsFooter("Hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings; only the text you hold is read. Word Chip Colors tints the word chips by JLPT level or part of speech, or leaves them grey; the ⓘ after the chips explains them. Taps still turn pages, and a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. Keep Recently Looked Up lists the words you look up under Collection > Word List > Recent, on this \(Platform.deviceName) only; turning it off keeps what's there until you clear it. It needs a dictionary, downloaded once." + (LookupModelPick.isEligibleDevice ? " Apple Intelligence (off unless you turn it on): Apple's on-device model reads the sentence and puts the meaning that likely fits first; nothing leaves this device." : ""))
+                SettingsFooter("Hold a finger on Japanese text to see its words, readings and meanings. Needs a dictionary, downloaded once." + (LookupModelPick.isEligibleDevice ? " Apple Intelligence puts the likeliest meaning first, on this device." : ""))
             }
 
             // Annotations (docs/ANNOTATIONS.md): the Pencil setting is for
@@ -362,7 +346,7 @@ struct ReaderDefaultsView: View {
                 } header: {
                     SettingsHeader("Annotations")
                 } footer: {
-                    SettingsFooter("Always draws the moment the Apple Pencil touches a page. While Annotating draws only while Annotate is on, so the Pencil turns pages and taps like a finger the rest of the time. Series you change in the reader keep their own setting.")
+                    SettingsFooter("While Annotating draws only when Annotate is on, so the Pencil turns pages the rest of the time.")
                 }
             }
 
@@ -414,7 +398,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Picture")
             } footer: {
-                SettingsFooter("Page Tone tints every page in both readers. Scan Clean-Up, Noise Reduction, Sharpen and Upscaling apply in the paged reader and work on this device; Scan Clean-Up only changes old scans with yellowed or gray paper. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen.")
+                SettingsFooter("Scan Clean-Up is for yellowed or gray scans. It, Noise Reduction, Sharpen and Upscaling work in the paged reader only.")
             }
             #endif
 
@@ -435,7 +419,7 @@ struct ReaderDefaultsView: View {
                         Text("Series you changed yourself keep their own settings.")
                     }
             } footer: {
-                SettingsFooter("Changes made while reading are saved for that series and win over these defaults.")
+                SettingsFooter("Changes made while reading apply to that series only.")
             }
         }
         .settingsPage("Default Reader Settings", systemImage: "book")
@@ -506,7 +490,7 @@ private struct PreloadSettingsSection: View {
         } header: {
             SettingsHeader("Preloading")
         } footer: {
-            SettingsFooter("Opening a chapter loads all of its pages and thumbnails, and the next chapter starts loading when you're 70% through. Pages stay until you've opened three other chapters. In use: \(Self.usageText(usage)).")
+            SettingsFooter("The next chapter loads when you're 70% through, and the last three stay cached. In use: \(Self.usageText(usage)).")
         }
         .onAppear(perform: refresh)
     }

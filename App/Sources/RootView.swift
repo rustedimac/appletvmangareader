@@ -27,6 +27,11 @@ struct RootView: View {
     /// (John 2026-12-08: splash first, then the picker). Then the picked
     /// profile's Home loads behind the splash as usual.
     @State private var launchConnecting = LaunchSplashPolicy.isEnabled
+    #if os(iOS)
+    /// What became of a book another app opened here, when the reader
+    /// can't show it: why it wasn't added, or where it went.
+    @State private var bookNotice: BookNotice?
+    #endif
     private var shortcuts: ShortcutRouter { .shared }
     #if os(iOS)
     private static let historyPath = "\(HistoryPrivacyPage.title) > "
@@ -68,7 +73,12 @@ struct RootView: View {
             }
             // Another profile's Home loads from scratch (and the first one
             // only loads once the picker or the welcome is done): mask it too.
-            .onChange(of: model.activeProfile.id) { _, _ in armSplash() }
+            .onChange(of: model.activeProfile.id) { _, id in
+                armSplash()
+                // What the last person opened from a link closes, as their
+                // tabs do.
+                if let link, link.profile != id { self.link = nil }
+            }
             .onChange(of: showsMainTabs) { _, shown in
                 if shown { armSplash() }
                 runShortcut()
@@ -91,6 +101,7 @@ struct RootView: View {
             .listFavoriteOffer(model)
             .fullScreenCover(item: $link) { route in
                 DeepLinkHost(route: route)
+                    .environment(\.openedBy, route.profile)
                     // The root's alert can't show over this cover.
                     .listFavoriteOffer(model)
                     #if os(iOS)
@@ -110,14 +121,30 @@ struct RootView: View {
                     #endif
             }
             .onOpenURL { url in
+                #if os(iOS)
+                // An EPUB, PDF or comic archive from another app (Open in,
+                // the share sheet, Files): copied into Books, then read.
+                if url.isFileURL {
+                    Task { await openBook(url) }
+                    return
+                }
+                #endif
                 if let parsed = DeepLink(url: url) { link = model.route(for: parsed) }
             }
+            #if os(iOS)
+            .alert(bookNotice?.title ?? "", isPresented: Binding(get: { bookNotice != nil }, set: { if !$0 { bookNotice = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(bookNotice?.message ?? "")
+            }
+            #endif
             .task {
                 #if os(tvOS)
                 TabBarScrollReset.install()
                 model.startTopShelf()
                 #endif
                 if let test = UITestingSeed.openLink(in: model) { link = model.route(for: test) }
+                await UITestingSeed.waitForReading()
                 if let test = UITestingSeed.shortcut(in: model) { shortcuts.send(test) }
             }
             .task {
@@ -189,6 +216,8 @@ struct RootView: View {
             link = model.route(for: deepLink)
         case .pickProfile:
             shortcuts.pending = nil
+            // It would cover "Who's reading?".
+            link = nil
             model.openProfilePicker()
         case .recap(let route):
             guard showsMainTabs else { return }
@@ -198,6 +227,26 @@ struct RootView: View {
             tab = ShortcutScreen.stats.tab
         }
     }
+
+    #if os(iOS)
+    /// Copies a file another app opened here into Books and opens it in the
+    /// reader, or says why it couldn't (`AppModel.openBook(from:)`).
+    private func openBook(_ url: URL) async {
+        switch await model.openBook(from: url) {
+        case .added(_, let route?):
+            link = route
+        case .added(let book, nil):
+            bookNotice = BookNotice(title: "Added to Books", message: "Books is turned off for this profile, so \u{201C}\(book.title)\u{201D} can't open here.")
+        case .refused(let reason):
+            bookNotice = BookNotice(title: "Couldn't Add the Book", message: reason)
+        }
+    }
+
+    struct BookNotice {
+        var title: String
+        var message: String
+    }
+    #endif
 
     /// Puts the splash back up for a Home that has yet to load, with a
     /// fresh time limit.

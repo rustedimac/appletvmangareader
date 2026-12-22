@@ -43,7 +43,10 @@
   you do. Renames or moves bump `AppState.currentVersion` with an
   `AppStateUpgrade.step`. If the normal decode still fails, `StateStore`
   salvages what it can entry by entry and keeps the original bytes under
-  `StateStore.backupKey`. Rules: [UPGRADE_SAFETY.md](UPGRADE_SAFETY.md).
+  `StateStore.backupKey`. `AppLaunch` (`MangaReaderApp.swift`) makes the
+  model only once saved data can be read, so nothing loads or saves before
+  the first unlock after a restart. Rules:
+  [UPGRADE_SAFETY.md](UPGRADE_SAFETY.md).
 - **Secrets never go in `AppState`.** Credentials are per profile, per server,
   in the Keychain.
 - **tvOS storage is small.** Only UserDefaults (~1 MB) and the Keychain
@@ -63,9 +66,11 @@ from each server (`ProfileServerSettings.selectedCategoryIDs`, nil = all,
 which is also what servers saved before this setting get). The server
 editor shows the checklist once a connection test succeeds, and right away
 when editing; the Library tab's "Choose Libraries/Categories" button opens
-the same list (`CategorySelectionView`). `CategorySelection` holds the
-rules: everything ticked is stored as nil so libraries added to the server
-later show up too, and at least one must be ticked.
+the same list (`CategorySelectionView`), whose first row links to the
+server's content filters (`CategoryLevelsView`). `CategorySelection` holds the
+rules: ticking everything is stored as nil so libraries added to the server
+later show up too, a list opened without a change keeps what was saved, and
+at least one must be ticked.
 
 `AppModel.client(for:)` builds clients limited to the selection
 (`MangaServerFactory.make(categoryScope:)`), so Home, Library, Search and
@@ -189,7 +194,7 @@ decides whether a profile opens without asking again.
 Kavita
 - Auth: every call sends the profile's auth key as `x-api-key`. Older servers that refuse it get `POST api/Plugin/authenticate?apiKey=…&pluginName=…` → `{ token }` as `Authorization: Bearer`. Logging in replaces the user's only refresh token, so the app avoids it (see [PROGRESS_SYNC.md](PROGRESS_SYNC.md)).
 - Username/password sign-in: `POST api/Account/login`, then reuse or `create-auth-key` "Apple TV Manga Reader". The password is never stored.
-- Images take `?apiKey=` and need no Bearer header: `api/Reader/image`, `api/Image/series-cover`.
+- Images take `?apiKey=` and need no Bearer header: `api/Reader/image`, `api/Image/series-cover`. `KavitaClient.authorize` adds it as the request is made, for the server's own addresses only; the addresses the app keeps hold no key.
 - `api/Reader/file-dimensions?chapterId=` gives every page's width/height up front, so spreads are known before loading.
 - List endpoints return a `Pagination` response header.
 
@@ -258,13 +263,16 @@ Images are decoded at that size, never upscaled, and capped at 16,384 px.
 - Memory: `NSCache`, 256 MB of decoded bitmaps, cleared on memory warnings.
   Target sizes are rounded up to 64 px so small layout changes reuse a decode.
 - Disk: encoded bytes in `Caches/ImagePipeline`, 512 MB, oldest-first trim,
-  SHA-256 file names. Only bytes ImageIO can read are stored.
+  SHA-256 file names. Only bytes ImageIO can read are stored. A URL ending
+  in `#tile-<chapter id>` (Suwayomi's chapter grid, whose tiles are whole first pages)
+  keeps a JPEG of about 384 px instead, under its own key.
 - Chapter cache: pages of the open chapter (and the two opened before it, and
   the next one once 70% is read) live in `Caches/ChapterPages`, one folder per
   chapter, with small decoded thumbnails in memory (`ChapterPageCache`, filled
   by the reader's `ChapterPreloader`). The pipeline reads it before the disk
   cache. See [PRELOADING.md](PRELOADING.md).
 - Cache keys drop Kavita's `apiKey`, so keys never reach disk and profiles share entries.
+- Server answers are kept in memory only, never in the system's web cache on disk (`URLSessionTransport.keepAnswersOffDisk`).
 - Requests for the same URL share one download, which is cancelled only when
   every waiter is gone. At most 6 downloads run at once, and on-screen `load`s
   go ahead of prefetches.
@@ -344,7 +352,8 @@ the failed pages on screen.
   reloaded on every scroll; Select retries those on screen. Size
   prefetches that fail wait 15 s before trying again.
 - A chapter's page list is fetched with `RetryPolicy.pageLists` before the
-  chapter error card (with Retry) shows.
+  chapter error card (with Try Again) shows. Try Again loads it with the
+  start page it was asked for (`ReaderSession.requestedPage`).
 
 ## Reader demo for UI tests
 
@@ -358,7 +367,9 @@ draws `demo://` pages, so it runs the real image path.
 `-readerPageFaults "1.2=fail3,2.0=hang1"` makes chosen pages (chapter
 1-based, page 0-based) return HTTP 503 or hang for their first N requests
 (`DemoPageFaults`), and the demo uses a short retry policy (2 attempts,
-`-readerAttemptTimeout`, default 1.5 s).
+`-readerAttemptTimeout`, default 1.5 s). `2.list=fail2` fails chapter 2's
+page list, and with `-readerBook` `book.2=fail1` the text of the book's third
+section for Read Aloud and Word by Word.
 
 ## Live servers in the simulator
 
@@ -740,7 +751,8 @@ hold the accessors.
 - **Pick Up Again.** `AppState.pickUpAgain`: series and books with saved
   progress last read `PickUpAgain.days` (60) or more ago, most recently
   read first, at most 30. Finished ones (the saved listing, or Up to Date),
-  ones removed from Continue Reading and not read since, and servers or
+  ones removed from it or from Continue Reading and not read since (one
+  removal, `dismissedContinueReading`, covers both rows), and servers or
   libraries the profile doesn't show are left out; `AppModel.pickUpAgainSeries`
   keeps what is Visible on Home. Reading one again takes it out of the row.
 - **At a Glance.** `AppState.homeGlance` (`HomeGlance`): today against the
@@ -916,6 +928,13 @@ owner's data.
   `state` only: nothing is saved, synced to iCloud (`CloudSyncController`
   and `applySync` stand down), written to the shared server directory or
   published to the Top Shelf. Book positions go to an in-memory store.
+- Anything that changes who's reading (a guest session starting or ending,
+  `switchProfile`, `removeProfile`, `applySync`) calls
+  `AppModel.finishReading` first: a note being typed on a highlight is kept,
+  Read Aloud stops, and the open readers save and close, for the profile
+  still active. A reader session saves only while the profile that opened it
+  is the active one, and a cover that SwiftUI builds again as its tabs go
+  opens no reader (`opened(from:)`, on every cover that can show one).
 - Servers are read with the host profile's login (`loginProfileID`; with
   Apple TV users that falls back to the shared login). `syncsProgress` is
   false for every server, so progress, read marks and bookmarks stay
@@ -926,8 +945,8 @@ owner's data.
 - Settings hides servers, logins, iCloud and backups, and profile
   switching; reader, Home and library settings work but last only for
   the session. "End Guest Session" restores the saved state (with in-app
-  profiles, back to "Who's reading?"). Quitting the app or opening a Top
-  Shelf link ends it too.
+  profiles, or when the profile asks for its PIN, back to "Who's
+  reading?"). Quitting the app or opening a Top Shelf link ends it too.
 - UI tests: `GuestUITests`.
 
 ## Bookmarks

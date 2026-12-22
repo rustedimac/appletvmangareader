@@ -97,6 +97,7 @@ private struct PlaySeriesHost: ViewModifier {
             })
             .fullScreenCover(item: $request) { request in
                 PlayReaderView(series: request.series)
+                    .opened(from: request.id)
                     // tvOS gives a full-screen cover no background of its
                     // own: the screen behind showed through while the
                     // series loaded (as DeepLinkHost found). The tvOS app

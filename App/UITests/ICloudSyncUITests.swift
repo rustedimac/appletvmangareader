@@ -9,7 +9,7 @@ final class ICloudSyncUITests: XCTestCase {
     /// is off and the toggle can't be turned on.
     func testSyncIsOffWithAnExplanationWithoutICloud() {
         let app = XCUIApplication.launched(tab: "settings")
-        select(app.element("settings.icloud"))
+        select(app.element("settings.icloud"), maxPresses: 30)
         let toggle = app.element("icloud.toggle")
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
         XCTAssertFalse(toggle.isEnabled)
@@ -22,7 +22,7 @@ final class ICloudSyncUITests: XCTestCase {
 
     func testWiFiBackupShowsAnAddress() {
         let app = XCUIApplication.launched(tab: "settings")
-        select(app.element("settings.icloud"))
+        select(app.element("settings.icloud"), maxPresses: 30)
         XCTAssertTrue(app.element("icloud.toggle").waitForExistence(timeout: 10))
         select(app.element("icloud.backup"))
         let address = app.element("backup.address")

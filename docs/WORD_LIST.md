@@ -8,6 +8,8 @@ iPhone and iPad (Look Up isn't on Apple TV).
   details saves the word; **Save Phrase** beside Speak and Translate Sentence
   saves the whole bubble. A phrase saved after Translate Sentence keeps the
   translation.
+- The panel saves to the list of whoever is reading, wherever it was opened:
+  a page, book or PDF text, the camera, or the Word List itself.
 - The button shows the Word List's book (`character.book.closed`), filled once
   saved, and its label says what a tap does:
   - **Save Word / Save Phrase**: not in the list yet.
@@ -168,7 +170,8 @@ per entry, keyed `<profile>/<entry id>`, and its playlists as
 `wordPlaylist` records (`<profile>/<playlist id>`). Restoring merges: an
 entry or playlist not here is added, one saved in both keeps the copy
 changed last (`WordList.merge`, `mergePlaylists`), and nothing is removed
-(so an entry or playlist deleted since the backup comes back). When the restore matches a
-profile or server here to the backup's, the list and its pages follow it.
+(so an entry or playlist deleted since the backup comes back). When the
+backup's profile or server is already here, its entries take this device's ids;
+on a new install, where the profile takes the backup's id, its list moves along.
 A guest's restore leaves lists alone. iCloud sync doesn't carry the Word
 List.

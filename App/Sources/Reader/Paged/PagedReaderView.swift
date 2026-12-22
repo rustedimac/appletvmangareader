@@ -269,10 +269,16 @@ struct PagedReaderView: View {
         #if os(iOS)
         // Turned some other way (a tap, a key, the Pages strip) while a
         // swiped spread was sliding: the slide is over, its turn dropped.
-        .onChange(of: currentItem) { _, _ in
-            guard settler.isActive else { return }
-            settler.stop()
-            settling = false
+        // Between the halves of a split page, whoever turned placed the
+        // picture. A page left part way across by a finger goes to rest.
+        .onChange(of: currentItem) { old, new in
+            guard !Self.halvesOfOnePage(old, new) else { return }
+            if settler.isActive {
+                settler.stop()
+                settling = false
+            } else if swipeOffset == 0 || dragActive {
+                return
+            }
             withoutAnimation { swipeOffset = 0 }
         }
         #endif
@@ -282,11 +288,9 @@ struct PagedReaderView: View {
             #endif
             session.komaStep = nil
         }
-        #if os(iOS)
+        // Called from inside `session.turn`; a slide's own turn goes back
+        // in with `stepsKoma: false`, so it never loops.
         .onAppear { session.komaStep = { stepKoma($0) || slideHalf($0) } }
-        #else
-        .onAppear { session.komaStep = stepKoma }
-        #endif
         // Pairs found, or the page reshaped (a turn of the device): back on
         // the pair, or onto the first one.
         .onChange(of: komaIndex) { _, index in if index == nil { komaShift = .zero } }
@@ -309,6 +313,9 @@ struct PagedReaderView: View {
         .onChange(of: viewport.isZoomed) { _, zoomed in
             #if os(tvOS)
             if !zoomed { halfIndex = nil }
+            #else
+            // Zoomed on a split page left part way across: onto its half.
+            if zoomed, swipeOffset != 0, !settler.isActive { settleSwipe(to: nil) }
             #endif
         }
         // Zoomed on a 4-koma page is reading, not a zoom: taps, keys and the
@@ -385,9 +392,13 @@ struct PagedReaderView: View {
                                    x: CGFloat(PageSwipe.neighborX(offset: Double(x), pitch: pitch))))
             }
         }
+        if pinchDrawn == nil, let beside = siblingSlot(x: x), !result.contains(where: { $0.item == beside.item }) {
+            result.append(beside)
+        }
         return result
         #else
-        return [Slot(item: current, viewport: viewport, x: komaShift.width, y: komaShift.height)]
+        let result = [Slot(item: current, viewport: viewport, x: komaShift.width, y: komaShift.height)]
+        return result + [siblingSlot(x: komaShift.width)].compactMap { $0 }
         #endif
     }
 
@@ -438,6 +449,8 @@ struct PagedReaderView: View {
         return session.blankSides(ofPage: page)?.isBlank(side)
     }
 
+    #endif
+
     /// Where a spread's picture is drawn across the screen, in points from
     /// its left edge, as `SpreadView` draws it (pixel-snapped). The chapter
     /// card counts as the whole screen.
@@ -449,7 +462,29 @@ struct PagedReaderView: View {
         let low = max(0, -drawn.x), high = min(width, -drawn.x + content.width * drawn.zoom)
         return high > low ? low...high : 0...width
     }
-    #endif
+
+    /// The side the other half of the split wide page on screen is on; nil
+    /// on any other spread, or zoomed in (a zoomed half pans on its own).
+    private var siblingSide: ScreenDirection? {
+        guard !viewport.isZoomed, case .spread(let spread)? = currentItem, spread.half != nil else { return nil }
+        return [ScreenDirection.left, .right].first { side in
+            guard case .spread(let other)? = session.navigator.neighbor(toward: side) else { return false }
+            return other.half != nil && other.first == spread.first
+        }
+    }
+
+    /// The other half of a split wide page, drawn against this one at the
+    /// fold, so the whole page is there to slide or pan across (John,
+    /// 2026-12-21) and no half pops into a side margin. `x` is where the
+    /// current half is drawn.
+    private func siblingSlot(x: CGFloat) -> Slot? {
+        guard let side = siblingSide, let current = currentItem,
+              let other = session.navigator.neighbor(toward: side) else { return nil }
+        let beside: PagedViewport = settings.direction.isForward(side) ? .start(settings.direction) : .end(settings.direction)
+        let pitch = PageSwipe.pitch(toward: side, current: drawnSpan(current, viewport: viewport),
+                                    neighbor: drawnSpan(other, viewport: beside))
+        return Slot(item: other, viewport: beside, x: x - CGFloat(PageSwipe.target(side, pitch: pitch)))
+    }
 
     @ViewBuilder
     private func slotView(_ item: PageNeighbor, viewport: PagedViewport, transform: ZoomTransform?,
@@ -939,7 +974,8 @@ struct PagedReaderView: View {
         if dragStart == nil {
             // The finger caught a spread still sliding: it takes it from
             // exactly where it's drawn and can only swipe on sideways.
-            swipeBase = catchSlidingSpread()
+            // A split page left part way across goes on from there.
+            swipeBase = catchSlidingSpread() ?? (swipeOffset != 0 ? swipeOffset : nil)
             dragStart = viewport
             if let swipeBase {
                 touchPanning = false
@@ -982,6 +1018,22 @@ struct PagedReaderView: View {
                 // Annotating: the page stays put under a sideways finger.
                 swipeOffset = abs(dx) > abs(dy) && !session.pageTurnsLocked ? translation.width : 0
             }
+        }
+        if !touchPanning { takeNearerHalf() }
+    }
+
+    /// A finger panning across a split wide page: once the other half is
+    /// the nearer one it becomes the current half, with nothing moving on
+    /// screen, so the finger can go on across it (or into the next page)
+    /// and the next press finishes the move from where it's let go.
+    private func takeNearerHalf() {
+        guard let side = siblingSide, PageSwipe.showing(offset: Double(swipeOffset)) == side,
+              let pitch = swipePitch(toward: side), abs(Double(swipeOffset)) > pitch / 2 else { return }
+        let target = CGFloat(PageSwipe.target(side, pitch: pitch))
+        swipeBase = (swipeBase ?? 0) - target
+        withoutAnimation {
+            turn(side)
+            swipeOffset -= target
         }
     }
 
@@ -1042,6 +1094,15 @@ struct PagedReaderView: View {
             settleSwipe(to: nil, velocity: value.velocity.width)
             return
         }
+        // Panning across a split wide page: it stays where the finger left
+        // it (John, 2026-12-21); a flick goes on to the other half, or back.
+        if let side = siblingSide, PageSwipe.showing(offset: Double(swipeOffset)) == side {
+            let speed = value.velocity.width
+            if abs(Double(speed)) >= ReaderTouch.swipeVelocity {
+                settleSwipe(to: (speed < 0) == (side == .right) ? side : nil, velocity: speed)
+            }
+            return
+        }
         let direction = PageSwipe.release(offset: Double(swipeOffset), dx: Double(translation.width),
                                           velocity: Double(value.velocity.width),
                                           width: Double(container.width))
@@ -1089,20 +1150,65 @@ struct PagedReaderView: View {
     }
 
     /// A tap, key or the page timer between the two halves of a split wide
-    /// page slides the picture across to the other half, as a swipe does,
-    /// so the whole spread passes by (John, 2026-12-21). False otherwise,
-    /// and the page turns at once. A slide still going ends first, so quick
-    /// taps each turn.
+    /// page slides the picture across to the other half on a quick spring,
+    /// so the whole spread passes by (John, 2026-12-21). From a page a
+    /// finger left part way across, a press finishes the move: toward the
+    /// other half it slides on there, the other way back to this half.
+    /// False otherwise, and the page turns at once. A slide still going
+    /// lands its turn first, where it's drawn, so quick presses each count
+    /// and nothing jumps.
     private func slideHalf(_ side: ScreenDirection) -> Bool {
-        finishSettleNow()
-        guard !reduceMotion, !viewport.isZoomed, pinchZoom == nil,
-              case .spread(let spread)? = currentItem, spread.half != nil,
-              case .spread(let next)? = session.navigator.neighbor(toward: side),
-              next.half != nil, next.first == spread.first else { return false }
-        settleSwipe(to: side)
+        guard pinchZoom == nil, siblingSide != nil else {
+            finishSettleNow()
+            return false
+        }
+        let parked = !settler.isActive && swipeOffset != 0
+        var velocity: CGFloat = 0
+        if settler.isActive {
+            velocity = CGFloat(settler.velocity)
+            let pending = settler.pending, from = settler.from
+            let pitch = pending.flatMap(swipePitch(toward:))
+            settler.stop()
+            settling = false
+            if let pending, let pitch, currentItem == from {
+                withoutAnimation {
+                    turn(pending)
+                    swipeOffset -= CGFloat(PageSwipe.target(pending, pitch: pitch))
+                }
+            }
+        }
+        let toOther = siblingSide == side
+        if reduceMotion {
+            withoutAnimation { swipeOffset = 0 }
+            return !toOther && parked
+        }
+        if toOther {
+            settleSwipe(to: side, velocity: velocity)
+            return true
+        }
+        guard parked else { return false }
+        settleSwipe(to: nil)
         return true
     }
+    #else
+    /// The Apple TV remote's left and right between the halves of a split
+    /// wide page slide the whole page across on a quick spring (John,
+    /// 2026-12-21): both halves are drawn, so the turn itself animates.
+    /// A press during the slide takes it from where it is.
+    private func slideHalf(_ side: ScreenDirection) -> Bool {
+        guard !reduceMotion, siblingSide == side else { return false }
+        withAnimation(.spring(duration: SwipeSpring.response, bounce: 0)) { turn(side) }
+        return true
+    }
+    #endif
 
+    /// Two halves of one split wide page.
+    private static func halvesOfOnePage(_ a: PageNeighbor?, _ b: PageNeighbor?) -> Bool {
+        guard case .spread(let x)? = a, case .spread(let y)? = b else { return false }
+        return x.half != nil && y.half != nil && x.first == y.first
+    }
+
+    #if os(iOS)
     /// Slides the swiped spread to its place: the incoming one all the way
     /// in when `direction` turns, else back to rest. Then turns with no
     /// animation, so the spread that lands is already where it was drawn.

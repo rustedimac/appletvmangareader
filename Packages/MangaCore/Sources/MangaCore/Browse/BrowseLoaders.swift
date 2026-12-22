@@ -23,7 +23,7 @@ public struct HomeRow: Identifiable, Equatable, Sendable {
 }
 
 /// A server's block on the Home screen.
-public struct HomeServerSection: Identifiable, Sendable {
+public struct HomeServerSection: Identifiable, Equatable, Sendable {
     public var server: ServerConfig
     public var rows: [HomeRow]
     /// Set when every feed failed, e.g. the server is offline. Home

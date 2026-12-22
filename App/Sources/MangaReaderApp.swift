@@ -5,8 +5,7 @@ import MangaCore
 struct MangaReaderApp: App {
     @UIApplicationDelegateAdaptor(SyncAppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var scenePhase
-    @State private var model: AppModel
-    @State private var cloudSync: CloudSyncController
+    @State private var launch: AppLaunch
 
     init() {
         FrameTimingLog.startIfAsked()
@@ -16,6 +15,98 @@ struct MangaReaderApp: App {
         FolderBookmarks.install()
         PageTitleAppearance.install()
         #endif
+        _launch = State(initialValue: AppLaunch())
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            LaunchRoot(launch: launch)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard let model = launch.model, let cloudSync = launch.cloudSync else { return }
+            if phase == .active { cloudSync.syncNow() }
+            // Saves run in the background; finish them before the app can
+            // be suspended or quit.
+            if phase != .active { model.stateStore.flush() }
+            // Siri relearns the recent and favorite series by name.
+            if phase == .background { MangaReaderShortcuts.updateAppShortcutParameters() }
+            #if os(iOS)
+            if phase == .background { NewChaptersRefresh.schedule(model: model) }
+            #endif
+        }
+    }
+}
+
+/// The app once its model is made. A view of its own, so SwiftUI redraws it
+/// when that happens after the first frame.
+private struct LaunchRoot: View {
+    let launch: AppLaunch
+
+    var body: some View {
+        if let model = launch.model, let cloudSync = launch.cloudSync {
+            Group {
+                #if BOOK_BENCH
+                if BookBench.isEnabled {
+                    BookBench.RootView().ignoresSafeArea()
+                } else {
+                    RootView()
+                }
+                #else
+                if ReaderDemo.isEnabled {
+                    ReaderDemo.RootView()
+                } else {
+                    RootView()
+                }
+                #endif
+            }
+            .environment(model)
+            .environment(cloudSync)
+            // Settings > Display > Appearance: Automatic (the device's Light
+            // or Dark setting), Light or Dark, on every platform.
+            .followsAppAppearance()
+            .tracksFoldLine()
+        } else {
+            // The launch screen's picture, which RootView's splash then takes over.
+            #if os(iOS)
+            LaunchMotionSplash()
+            #else
+            Color.launchBackground.ignoresSafeArea()
+            #endif
+        }
+    }
+}
+
+/// The app's model and sync, made once saved data can be read. iOS can start
+/// the app before the first unlock after a restart (a Live Activity does);
+/// everything saved reads as empty then, and a model made from that would
+/// save over it (docs/UPGRADE_SAFETY.md).
+@MainActor
+@Observable
+final class AppLaunch {
+    private(set) var model: AppModel?
+    private(set) var cloudSync: CloudSyncController?
+
+    init() {
+        start()
+        guard model == nil else { return }
+        // Asked again instead of waiting for a notification, which a
+        // suspended app can miss.
+        Task {
+            while model == nil {
+                try? await Task.sleep(for: .milliseconds(100))
+                start()
+            }
+            // The app may be on screen already, and a refresh iOS ran
+            // meanwhile had no model.
+            cloudSync?.syncNow()
+            #if os(iOS)
+            if let model { NewChaptersRefresh.schedule(model: model) }
+            #endif
+        }
+    }
+
+    private func start() {
+        guard AppModel.canReadSavedData else { return }
         KavitaClient.identity = KavitaIdentity.current()
         let model = AppModel.live()
         let cloudSync = CloudSyncController(model: model)
@@ -38,44 +129,7 @@ struct MangaReaderApp: App {
             await BookWebPool.shared.prewarm()
         }
         #endif
-        _model = State(initialValue: model)
-        _cloudSync = State(initialValue: cloudSync)
-    }
-
-    var body: some Scene {
-        WindowGroup {
-            Group {
-                #if BOOK_BENCH
-                if BookBench.isEnabled {
-                    BookBench.RootView().ignoresSafeArea()
-                } else {
-                    RootView()
-                }
-                #else
-                if ReaderDemo.isEnabled {
-                    ReaderDemo.RootView()
-                } else {
-                    RootView()
-                }
-                #endif
-            }
-            .environment(model)
-            .environment(cloudSync)
-            // Settings > Display > Appearance: Automatic (the device's Light
-            // or Dark setting), Light or Dark, on every platform.
-            .followsAppAppearance()
-            .tracksFoldLine()
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { cloudSync.syncNow() }
-            // Saves run in the background; finish them before the app can
-            // be suspended or quit.
-            if phase != .active { model.stateStore.flush() }
-            // Siri relearns the recent and favorite series by name.
-            if phase == .background { MangaReaderShortcuts.updateAppShortcutParameters() }
-            #if os(iOS)
-            if phase == .background { NewChaptersRefresh.schedule(model: model) }
-            #endif
-        }
+        self.cloudSync = cloudSync
+        self.model = model
     }
 }

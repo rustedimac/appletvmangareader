@@ -65,6 +65,13 @@ struct IOSMainTabs: View {
         tabs
             // One presenter for the whole tab view, not one per tab.
             .autoDownloadOffer(model)
+            .alert("Couldn't Load This Part of the Book",
+                   isPresented: Binding(get: { BookReadAloud.shared.couldNotLoad },
+                                        set: { BookReadAloud.shared.couldNotLoad = $0 })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Read Aloud stopped here and kept your place. Press Play to try again.")
+            }
             .environment(\.horizontalSizeClass, .compact)
             .environment(\.usesIPadTabMenu, usesMenu)
             .environment(\.selectionChrome, selectionChrome)
@@ -107,16 +114,19 @@ struct IOSMainTabs: View {
             .fullScreenCover(item: $onDeckRoute) { route in
                 // Opens the chapter at its saved page; a Blurred series asks
                 // for the PIN first, as from its page.
-                if let source = route.zoomSource, let entry = route.onDeckEntry {
-                    // Grows out of the bar as a card, and shrinks back into
-                    // it on close (`OnDeckZoom`).
-                    OnDeckZoomCover(route: route, entry: entry, source: source)
-                } else if let source = route.seriesZoomSource {
-                    DeepLinkView(link: route.link)
-                        .navigationTransition(.zoom(sourceID: source, in: seriesZoom))
-                } else {
-                    DeepLinkView(link: route.link)
+                Group {
+                    if let source = route.zoomSource, let entry = route.onDeckEntry {
+                        // Grows out of the bar as a card, and shrinks back into
+                        // it on close (`OnDeckZoom`).
+                        OnDeckZoomCover(route: route, entry: entry, source: source)
+                    } else if let source = route.seriesZoomSource {
+                        DeepLinkView(link: route.link)
+                            .navigationTransition(.zoom(sourceID: source, in: seriesZoom))
+                    } else {
+                        DeepLinkView(link: route.link)
+                    }
                 }
+                .opened(from: route.id)
             }
     }
 

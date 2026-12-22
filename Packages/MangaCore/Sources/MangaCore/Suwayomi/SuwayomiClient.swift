@@ -395,6 +395,16 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
         }
     }
 
+    /// The first page of a chapter on Suwayomi's own disk, kept as a small
+    /// tile (`ImagePipeline.tileFragment`). Nil for the rest: Suwayomi
+    /// would have to fetch those from the source site. The id keeps a saved
+    /// tile from standing in for another chapter once Suwayomi renumbers
+    /// `sourceOrder`.
+    public func chapterCoverURL(for chapter: Chapter) async -> URL? {
+        guard chapter.isDownloaded == true, let index = chapter.sourceOrder else { return nil }
+        return resolve("/api/v1/manga/\(chapter.seriesRef.seriesID)/chapter/\(index)/page/0#\(ImagePipeline.tileFragment)\(chapter.id)")
+    }
+
     public func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws {
         struct Response: Decodable {
             struct Payload: Decodable { var clientMutationId: String? }
@@ -553,7 +563,10 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
                 // Suwayomi sends -1 for "no number".
                 chapterNumber: c.chapterNumber.flatMap { $0 >= 0 ? $0 : nil },
                 // Sources write it in the name ("Vol.2 Ch.11").
-                volume: c.name.flatMap { FolderChapterName($0).volume }
+                volume: c.name.flatMap { FolderChapterName($0).volume },
+                sourceOrder: c.sourceOrder,
+                isDownloaded: c.isDownloaded,
+                addedAt: date(c.fetchedAt)
             )
         }
     }
@@ -580,7 +593,7 @@ struct SuwayomiMangaDTO: Decodable {
 }
 
 struct SuwayomiChapterDTO: Decodable {
-    static let fields = "id name chapterNumber scanlator sourceOrder isRead lastPageRead lastReadAt pageCount uploadDate"
+    static let fields = "id name chapterNumber scanlator sourceOrder isRead lastPageRead lastReadAt pageCount uploadDate fetchedAt isDownloaded"
     var id: Int
     var name: String?
     var chapterNumber: Double?
@@ -593,6 +606,9 @@ struct SuwayomiChapterDTO: Decodable {
     var lastReadAt: FlexibleNumber?
     var pageCount: Int?
     var uploadDate: FlexibleNumber?
+    var isDownloaded: Bool?
+    /// When Suwayomi found the chapter, in seconds.
+    var fetchedAt: FlexibleNumber?
 }
 
 /// Access and refresh tokens for `UI_LOGIN` servers. Read synchronously by

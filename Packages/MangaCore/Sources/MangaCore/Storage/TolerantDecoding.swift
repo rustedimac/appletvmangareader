@@ -17,6 +17,14 @@ extension KeyedDecodingContainer {
         (try? decodeIfPresent(T.self, forKey: key)) ?? nil
     }
 
+    /// Whether there's a value that can't be read as `type`, for fields
+    /// where the default would show or unlock something. Missing or null
+    /// is false.
+    func isUnreadable<T: Decodable>(_ key: Key, as type: T.Type) -> Bool {
+        do { _ = try decodeIfPresent(type, forKey: key) } catch { return true }
+        return false
+    }
+
     /// The elements that can be read; unreadable ones are skipped.
     func tolerantArray<T: Decodable>(_ key: Key) -> [T] {
         ((try? decodeIfPresent([Lossy<T>].self, forKey: key)) ?? nil)?.compactMap(\.value) ?? []
@@ -26,4 +34,15 @@ extension KeyedDecodingContainer {
     func tolerantDictionary<T: Decodable>(_ key: Key) -> [String: T] {
         ((try? decodeIfPresent([String: Lossy<T>].self, forKey: key)) ?? nil)?.compactMapValues(\.value) ?? [:]
     }
+}
+
+/// Set while decoding when content levels that can't be read were replaced
+/// by stricter ones, so `AppStateUpgrade.decode` has the original kept.
+final class ReplacedLevels: @unchecked Sendable {
+    static let key = CodingUserInfoKey(rawValue: "replacedLevels")!
+    var any = false
+}
+
+extension Decoder {
+    func noteReplacedLevels() { (userInfo[ReplacedLevels.key] as? ReplacedLevels)?.any = true }
 }

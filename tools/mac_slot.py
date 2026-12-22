@@ -129,7 +129,27 @@ def alive(pid):
 
 
 class Queue:
+    # Stop signals wait until the lock is free again. `run`'s handler opens
+    # the queue itself, and flock on a second open file waits for the first
+    # one, even in the same process: a waiting job stopped in the middle of
+    # a poll held the line for everyone for 5 minutes on 2026-12-22.
+    STOP = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
+
     def __enter__(self):
+        self.mask = signal.pthread_sigmask(signal.SIG_BLOCK, self.STOP)
+        try:
+            return self._open()
+        except BaseException:
+            signal.pthread_sigmask(signal.SIG_SETMASK, self.mask)
+            raise
+
+    def __exit__(self, *a):
+        try:
+            self._close()
+        finally:
+            signal.pthread_sigmask(signal.SIG_SETMASK, self.mask)
+
+    def _open(self):
         os.makedirs(DIR, exist_ok=True)
         self.f = open(LOCK, "a+")
         fcntl.flock(self.f, fcntl.LOCK_EX)
@@ -142,7 +162,7 @@ class Queue:
         self.q["jobs"] = [j for j in self.q["jobs"] if alive(j["pid"])]
         return self
 
-    def __exit__(self, *a):
+    def _close(self):
         tmp = STATE + ".tmp"
         with open(tmp, "w") as s:
             json.dump(self.q, s, indent=1)
@@ -545,6 +565,21 @@ def shutdown(sims):
         subprocess.run(["xcrun", "simctl", "shutdown", udid], capture_output=True)
 
 
+# Only a thread's launch has this argument; one the maintainer opens doesn't.
+THREAD_SIM_APP = r"^/[^ ]*/Simulator\.app/Contents/MacOS/Simulator .*-CurrentDeviceUDID"
+
+
+def quit_leftover_simulator_app(jobs):
+    """Quit a Simulator app a thread left open. It adds a window for every
+    simulator that boots, CI's too, and keeps it after shutdown (about 70 on
+    John's screen, 2026-12-22). Quitting shuts down every booted simulator, so
+    only with no test running and all of them off. KILL, since that one had
+    stopped responding. Call it holding the queue."""
+    if (not any(j.get("started") and lane(j) == "test" for j in jobs)
+            and {state for _, state in sim_info().values()} == {"Shutdown"}):
+        subprocess.run(["pkill", "-KILL", "-f", THREAD_SIM_APP])
+
+
 # A throwaway --dd is deleted when the run ends, so it must be a DerivedData
 # folder and nothing else: `--dd .` or `--dd ~` would have removed a checkout
 # or the home folder (audit 2026-12-06).
@@ -618,6 +653,7 @@ def run(argv, kind="test"):
         shutdown(sims)
         with Queue() as q:
             q.q["jobs"] = [j for j in q.q["jobs"] if j["ticket"] != ticket]
+            quit_leftover_simulator_app(q.q["jobs"])
         shared = os.path.join(HOME, "Developer", "Agentic", "_derived")
         if dd and os.path.isdir(dd) and not os.path.realpath(dd).startswith(os.path.realpath(shared)):
             # Keep it while any other queued or running job names it.
@@ -1843,11 +1879,69 @@ def moved_sim_self_test():
     return 0
 
 
+def signal_self_test():
+    """A job stopped while it holds the queue lock leaves the line, and the
+    line stays open. `alarm` ends a child that locks itself out."""
+    import tempfile
+    global DIR, STATE, LOCK
+    keep = DIR, STATE, LOCK
+    with tempfile.TemporaryDirectory() as t:
+        DIR, STATE, LOCK = t, os.path.join(t, "queue.json"), os.path.join(t, "queue.lock")
+        try:
+            for sig in Queue.STOP:
+                pid = os.fork()
+                if pid == 0:
+                    signal.signal(signal.SIGALRM, signal.SIG_DFL)
+                    signal.alarm(10)
+
+                    def stop(*_):
+                        with Queue() as q:
+                            q.q["jobs"] = []
+                        os._exit(7)
+                    signal.signal(sig, stop)
+                    with Queue() as q:
+                        q.q["jobs"].append({"ticket": 1, "pid": os.getpid()})
+                        os.kill(os.getpid(), sig)
+                        time.sleep(0.05)
+                    os._exit(1)  # the signal got lost
+                code = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
+                if code != 7:
+                    print(f"FAIL {signal.Signals(sig).name} while holding the queue: exit {code}"
+                          " (-14: it locked itself out)")
+                    return 1
+                with open(STATE) as f:
+                    if json.load(f)["jobs"]:
+                        print(f"FAIL {signal.Signals(sig).name}: the stopped job stayed in the line")
+                        return 1
+        finally:
+            DIR, STATE, LOCK = keep
+    print("queue signal self-test passed")
+    return 0
+
+
+def simulator_app_self_test():
+    from unittest import mock
+    off, on, test = {"A": ("a", "Shutdown")}, {"A": ("a", "Booted")}, {"started": 1, "lane": "test"}
+    for sims, jobs, quits in ((off, [], True), (off, [dict(test, started=None)], True),
+                              (off, [test], False), (on, [], False), ({}, [], False)):  # {}: simctl failed
+        with mock.patch(f"{__name__}.sim_info", return_value=sims), mock.patch("subprocess.run") as ran:
+            quit_leftover_simulator_app(jobs)
+        if ran.called != quits:
+            print(f"FAIL Simulator app quit={ran.called} with {sims}, {jobs}")
+            return 1
+    app = "/Applications/Xcode.app/Contents/Developer/Applications/Simulator.app/Contents/MacOS/Simulator"
+    if not re.search(THREAD_SIM_APP, app + " -CurrentDeviceUDID X") or re.search(THREAD_SIM_APP, app):
+        print("FAIL Simulator app: must match a thread's launch only")
+        return 1
+    print("leftover Simulator app self-test passed")
+    return 0
+
+
 def main():
     if len(sys.argv) == 2 and sys.argv[1] == "self-test":
         # Runs on Linux in CI's UI lint job: a broken mac_slot.py would
         # otherwise merge and then fail every Mac job.
-        return dd_self_test() or moved_sim_self_test() or ac_self_test()
+        return dd_self_test() or moved_sim_self_test() or signal_self_test() or simulator_app_self_test() or ac_self_test()
     if len(sys.argv) == 3 and sys.argv[1] == "in-use":
         return in_use(sys.argv[2])
     if len(sys.argv) >= 3 and sys.argv[1] == "delete-sim":

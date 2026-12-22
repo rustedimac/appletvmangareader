@@ -57,6 +57,7 @@ Status of every fixture and demo source (inventory 2026-12-06).
 | `Fixtures/FreeLibrary/peppercarrot_episodes.json` | Pepper&Carrot episode list (ep 1–2) | CC BY 4.0 |
 | `Fixtures/LookupDictionary/fixture.json`, `tools/learner-dict/testdata/*` | JMdict, KANJIDIC2, Kanjium, JLPT extracts | CC BY-SA 4.0 (see their NOTICE.md) |
 | `tools/learner-dict/testdata/krdict.json` | 7 entries of the Basic Korean Dictionary (KRDict, National Institute of Korean Language), only their English and Japanese equivalents kept | CC BY-SA 2.0 KR (see `testdata/NOTICE.md`) |
+| `Fixtures/lookup-pack-index.json` | The index of the Look Up packs published 2026-12-15: names, sizes, checksums and credit lines, no dictionary data | Our own |
 | `Fixtures/libarchive/rar4.rar`, `rar5.rar`, `rar-overflow.rar` | libarchive's own test archives | BSD 2-clause |
 | `MangaCore/Demo/SampleBookFile.swift`, `App/Sources/Reader/Demo/DemoBook.swift` | Alice's Adventures in Wonderland text (1865) | Public domain |
 | `App/Resources/Tutorial/*.jpg` | Pepper&Carrot Ep 1 pages 1–3 | CC BY 4.0 (to be replaced, John) |
@@ -67,7 +68,7 @@ Status of every fixture and demo source (inventory 2026-12-06).
 
 | Fixture | Made-up content | Plan |
 |---|---|---|
-| Komga, OPDS 1/2, Stump, Calibre-Web, Codex JSON/XML (`komga-*.json`, `opds1-*.xml`, `opds2-*.json`) | Invented series ("Lantern Courier", "Paper Moon Post", "Harbor Lights") in real server response shapes | **Keep for now.** These test response parsing; titles are labels. Renaming them to public-domain titles touches about 50 files and 80 assertions that many open PRs also edit, so it waits until the PR queue is short. |
+| Kavita, Suwayomi, Komga, OPDS 1/2, Stump, Calibre-Web, Codex JSON/XML (`kavita-*.json`, `suwayomi-*.json`, `komga-*.json`, `opds1-*.xml`, `opds2-*.json`) | Invented series ("Lantern Courier", "Paper Moon Post", "Harbor Lights") in real server response shapes | **Keep for now.** These test response parsing; titles are labels. Renaming them to public-domain titles touches about 50 files and 80 assertions that many open PRs also edit, so it waits until the PR queue is short. |
 | `Fixtures/Calibre/*.json` | Calibre library metadata ("Test_Library", "The Lamp Keeper") | Keep with the server fixtures above. |
 | `Fixtures/pages-deflated.cbz`, `pages-stored.cbz` | Text bytes named `.jpg`/`.png` | **Keep.** They test ZIP ordering, junk folders and storage modes, not pictures. |
 | `Fixtures/libarchive/cb7-*.cb7`, `two-pages.pdf` | Flat-colour PNGs, a hand-written two-page PDF | **Keep.** Code-made test patterns for archive and PDF structure. |

@@ -242,6 +242,11 @@ final class ReaderSession {
     var pageJump: PageJump?
 
     @ObservationIgnored let model: AppModel
+    /// Who opened the reader.
+    @ObservationIgnored private let profile: UUID
+    /// Their profile is still the active one. Once it isn't, nothing more
+    /// is saved: a page can still move while the reader goes away.
+    var belongsToActiveProfile: Bool { model.activeProfile.id == profile }
     #if os(iOS)
     /// A hold just opened the page menu: the finger's release isn't a tap.
     @ObservationIgnored var holdConsumesRelease = false
@@ -280,7 +285,6 @@ final class ReaderSession {
         // Word List (docs/WORD_LIST.md): a page's identity is its image
         // address; saved words remember the chapter and page it is.
         lookup.wordSource = { [weak self] page in self?.wordListSource(page) }
-        WordListModel.shared.bind(model)
         return lookup
     }()
 
@@ -319,12 +323,16 @@ final class ReaderSession {
     @ObservationIgnored var dwell = PageDwell()
     @ObservationIgnored var paceAnchor: PaceAnchor?
     @ObservationIgnored var paceNeedsSave = false
-    @ObservationIgnored private let initialPage: Int?
+    /// The page the last `load` was asked to open at (nil resumes), so Try
+    /// Again (`retry`) opens the chapter there.
+    @ObservationIgnored private var requestedPage: Int?
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var lastSaved: SavedProgress?
     /// Last position written to local state.
     @ObservationIgnored private var lastLocal: SavedProgress?
+    /// Which chapters this time in the reader has counted as finished.
+    @ObservationIgnored private let visit = ReadingVisit()
     /// Where each chapter was left during this session, by chapter id.
     @ObservationIgnored private var visitedPages: [String: Int] = [:]
     @ObservationIgnored private var started = false
@@ -364,6 +372,7 @@ final class ReaderSession {
          start: Chapter, startPage: Int? = nil, tutorial: ReadingMode? = nil,
          pipeline: (any ImageLoading)? = nil, thumbnailSize: CGSize = .zero) {
         self.model = model
+        self.profile = model.activeProfile.id
         self.server = server
         // Lists like Recently Updated and Continue Reading don't say a
         // series' format; the chapter does. Fill it in so PDFs open left to
@@ -381,7 +390,7 @@ final class ReaderSession {
         self.releaseGroup = inRelease ? ReleaseGroups.resolved(choice, in: chapters).group : nil
         self.chapters = list.isEmpty ? [start] : list
         self.chapter = start
-        self.initialPage = startPage
+        self.requestedPage = startPage
         self.tutorial = tutorial.map { ReaderTutorial.Progress(mode: $0) }
         let settings = tutorial.map(TutorialSample.settings(for:)) ?? model.readerSettings(for: series)
         self.settings = settings
@@ -404,6 +413,7 @@ final class ReaderSession {
             }
             self.preloader = preloader
         }
+        model.openReaders.add(self)
     }
 
     // MARK: Derived state
@@ -561,7 +571,7 @@ final class ReaderSession {
         BookReadAloud.shared.stop()
         #endif
         if !isTutorial { model.noteReading(series) }
-        await load(chapter: chapter, startPage: initialPage)
+        await load(chapter: chapter, startPage: requestedPage)
     }
 
     /// Opens a chapter. `startPage` nil resumes saved progress (or page 0 if
@@ -572,6 +582,7 @@ final class ReaderSession {
         // The first chapter's open is timed from init (the tap).
         if !openTiming.isTiming { openTiming.begin() }
         self.chapter = chapter
+        requestedPage = startPage
         isAutoScrolling = false
         stopAutoTurn()
         loadState = .loading
@@ -625,7 +636,7 @@ final class ReaderSession {
     }
 
     func retry() async {
-        await load(chapter: chapter, startPage: initialPage)
+        await load(chapter: chapter, startPage: requestedPage)
     }
 
     private func noteDownload(received: Int64, expected: Int64?, chapter: Chapter) {
@@ -1379,7 +1390,7 @@ final class ReaderSession {
     // MARK: Progress
 
     private var pendingProgress: SavedProgress? {
-        guard loadState == .loaded, pageCount > 0 else { return nil }
+        guard loadState == .loaded, pageCount > 0, belongsToActiveProfile else { return nil }
         return SavedProgress(chapterID: chapter.id,
                              page: min(navigator.progressPage, pageCount - 1),
                              completed: navigator.isChapterComplete)
@@ -1409,7 +1420,7 @@ final class ReaderSession {
     /// about 0.17 mm on iPhone and iPad and about 0.6 mm on a living-room
     /// TV, so the distance is roughly what the eye followed.
     func noteScrolled(points: CGFloat) {
-        guard !isTutorial else { return }
+        guard !isTutorial, belongsToActiveProfile else { return }
         #if os(tvOS)
         let metresPerPoint = 0.0006
         #else
@@ -1434,7 +1445,8 @@ final class ReaderSession {
         visitedPages[progress.chapterID] = progress.page
         guard progress != lastLocal else { return }
         lastLocal = progress
-        model.recordLocalProgress(chapter: chapter, series: series, page: progress.page, completed: progress.completed)
+        model.recordLocalProgress(chapter: chapter, series: series, page: progress.page, completed: progress.completed,
+                                  visit: visit)
     }
 
     private func scheduleSave() {
@@ -1467,7 +1479,8 @@ final class ReaderSession {
         let series = self.series
         let model = self.model
         model.startRecordingProgress(chapter: chapter, series: series,
-                                     page: progress.page, completed: progress.completed)
+                                     page: progress.page, completed: progress.completed, visit: visit,
+                                     quietly: !progress.completed)
     }
 
     @ObservationIgnored private var refreshedOnClose = false
@@ -1477,9 +1490,11 @@ final class ReaderSession {
     func close() {
         flushProgress()
         if !isTutorial { model.stopReadingClock() }
+        model.showQuietChanges()
         loadTask?.cancel()
         preloader?.stop()
         stopAutoTurn()
+        isAutoScrolling = false
         holdFlipTask?.cancel()
         returnOfferTask?.cancel()
         directionCueTask?.cancel()
@@ -1510,3 +1525,5 @@ final class ReaderSession {
                                page: progress.page, pageCount: pageCount)
     }
 }
+
+extension ReaderSession: OpenReader {}

@@ -196,8 +196,8 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
 
     public func seriesIDs(in category: MangaCategory) async throws -> [String]? {
         if filter.hiddenCategoryIDs.contains(category.id) { return [] }
-        let hidden = try await hiddenIDs()
-        return try await base.seriesIDs(in: category)?.filter { !hidden.contains($0) }
+        let gate = try await gate()
+        return try await base.seriesIDs(in: category)?.filter { gate.level(of: $0) != .hidden }
     }
 
     public var categoriesShareSeries: Bool { base.categoriesShareSeries }
@@ -232,7 +232,7 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
     }
 
     public func chapterCount(seriesID: String) async throws -> SeriesCount {
-        if try await hiddenIDs().contains(seriesID) { throw MangaError.notFound }
+        if try await gate().level(of: seriesID) == .hidden { throw MangaError.notFound }
         return try await base.chapterCount(seriesID: seriesID)
     }
 

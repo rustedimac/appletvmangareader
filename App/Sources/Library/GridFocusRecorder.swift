@@ -59,8 +59,8 @@ final class GridBuiltItems {
 }
 
 #if os(tvOS)
-/// Watches one grid's focus and the screen's frames. A view of its own,
-/// so a focus move updates only it, not the grid.
+/// Watches one grid's focus and the screen's frames. Reads focus with
+/// `FocusReader`, so a move updates only this view, not the grid.
 struct GridFocusRecorder: View {
     var focus: FocusState<SeriesRef?>.Binding
     let series: [SeriesSummary]
@@ -68,15 +68,16 @@ struct GridFocusRecorder: View {
     let built: GridBuiltItems
 
     var body: some View {
-        Color.clear
-            .onChange(of: focus.wrappedValue) { old, ref in
+        FocusReader(focus) {
+            Color.clear.onChange(of: $0) { old, ref in
                 if let ref, let index = series.firstIndex(where: { $0.ref == ref }) {
                     GridFocusRecording.focus(index: index, columns: columns, built: built)
                 } else if let old, series.contains(where: { $0.ref == old }) {
                     GridFocusRecording.left()
                 }
             }
-            .background(FrameGapWatcher())
+        }
+        .background(FrameGapWatcher())
     }
 }
 
