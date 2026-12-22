@@ -74,6 +74,7 @@ final class BookTypographyUITests: XCTestCase {
             body()
         }
         XCUIDevice.shared.orientation = .portrait
+        sleep(1) // a tap placed while the screen still turns lands outside it
     }
 
     /// English book: Latin fonts, text colors only where they read well,
