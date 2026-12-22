@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: FolderUITests/testStumpFormShowsItsAPIKeyField
+Commit: 6ea1c698057c168fca4def3e42d63f9c503ee47b
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51049622767
+Tests passed: no (exit 65)

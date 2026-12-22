@@ -1,0 +1,6 @@
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  ↪︎Find: Descendants matching type SegmentedControl
+    ↪︎Find: Elements matching predicate '"serverEditor.kind" IN identifiers'
+      ↪︎Find: Descendants matching type Button
+        ↪︎Find: Elements matching predicate '"Stump" IN identifiers'
