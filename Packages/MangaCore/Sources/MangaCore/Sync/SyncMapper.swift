@@ -15,7 +15,8 @@ import Foundation
 ///   the profile's own lists of series (Collection > Lists) and their default sort,
 /// - whether the built-in Free Library was removed.
 ///
-/// Secrets stay in the device's Keychain. New features add a `Domain` to
+/// Secrets stay in the device's Keychain, and a server whose address holds
+/// one stays on the device (`serversKeptOnThisDevice`). New features add a `Domain` to
 /// `domains` with their own kind; nothing else in sync has to change.
 public enum SyncMapper {
     /// A kind of record: how to read it from state and write it back.
@@ -77,6 +78,9 @@ public enum SyncMapper {
     struct SyncedServerSettings: Codable, Equatable {
         var syncProgressToServer: Bool
         var selectedCategoryIDs: [String]?
+        /// Whether the record says which libraries: `null` is all of them,
+        /// a missing field no choice, which leaves the device's own alone.
+        var saysLibraries = true
         /// Whether the profile turned the server off. Optional, so records
         /// from older builds still read.
         var turnedOff: Bool?
@@ -87,9 +91,32 @@ public enum SyncMapper {
             turnedOff = s.turnedOff
         }
 
+        private enum CodingKeys: String, CodingKey { case syncProgressToServer, selectedCategoryIDs, turnedOff }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            syncProgressToServer = try c.decode(Bool.self, forKey: .syncProgressToServer)
+            selectedCategoryIDs = try c.decodeIfPresent([String].self, forKey: .selectedCategoryIDs)
+            saysLibraries = c.contains(.selectedCategoryIDs)
+            turnedOff = try c.decodeIfPresent(Bool.self, forKey: .turnedOff)
+        }
+
+        func encode(to encoder: Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.encode(syncProgressToServer, forKey: .syncProgressToServer)
+            if saysLibraries { try c.encode(selectedCategoryIDs, forKey: .selectedCategoryIDs) }
+            try c.encodeIfPresent(turnedOff, forKey: .turnedOff)
+        }
+
+        /// Records from before `null` was written count as unchanged.
+        static func == (a: Self, b: Self) -> Bool {
+            a.syncProgressToServer == b.syncProgressToServer && a.selectedCategoryIDs == b.selectedCategoryIDs
+                && a.turnedOff == b.turnedOff
+        }
+
         func apply(to s: inout ProfileServerSettings) {
             s.syncProgressToServer = syncProgressToServer
-            s.selectedCategoryIDs = selectedCategoryIDs.map(Set.init)
+            if saysLibraries { s.selectedCategoryIDs = selectedCategoryIDs.map(Set.init) }
             s.turnedOff = turnedOff
         }
     }
@@ -471,6 +498,7 @@ public enum SyncMapper {
 
     /// key → (kind, payload) for everything in the state that syncs.
     public static func payloads(from state: AppState) -> [String: (kind: SyncKind, payload: Data)] {
+        let state = state.withoutServersKeptHere
         var out: [String: (kind: SyncKind, payload: Data)] = [:]
         for d in domains {
             for (id, payload) in d.values(state) { out[SyncRecord.key(d.kind, id)] = (d.kind, payload) }
@@ -506,12 +534,15 @@ public enum SyncMapper {
             effects.credentialMoves = patch.remap.credentialMoves(in: state)
             patch.remap.apply(to: &state)
         }
+        let kept = state.serversKeptOnThisDevice
+        let before = kept.isEmpty ? nil : state
         let sorted = patch.records.compactMap { r in byKind[r.kind].map { (r, $0) } }
             .sorted { $0.1.order < $1.1.order }
         for (record, domain) in sorted {
             domain.apply(&state, record.id, record.payload, &effects)
             effects.appliedCount[record.kind, default: 0] += 1
         }
+        if let before { state.putBack(keptServers: kept, from: before) }
         return effects
     }
 }
@@ -526,7 +557,8 @@ struct SyncedReadingList: Codable, Equatable {
     var name: String
     var items: [Item]
     var sort: ReadingListSort?
-    var order: Int
+    /// Nil: no place of its own, so it goes last.
+    var order: Int?
     var createdAt: Date
     var modifiedAt: Date?
     /// A smart list's rules (it has no items).
@@ -544,7 +576,7 @@ struct SyncedReadingList: Codable, Equatable {
             series[item.ref.storageKey].map { Item(series: $0, addedAt: item.addedAt) }
         }
         sort = list.sort
-        order = list.order
+        order = list.order == .max ? nil : list.order
         createdAt = list.createdAt
         modifiedAt = list.modifiedAt
         rules = list.rules
@@ -557,7 +589,7 @@ struct SyncedReadingList: Codable, Equatable {
         let unique = items.filter { seen.insert($0.series.ref).inserted }
         return ReadingList(id: id, name: ReadingList.cleanName(name) ?? ReadingList.untitledName,
                            items: unique.map { ReadingListItem(ref: $0.series.ref, addedAt: $0.addedAt) },
-                           sort: sort, order: order, createdAt: createdAt, modifiedAt: modifiedAt, rules: rules,
+                           sort: sort, order: order ?? .max, createdAt: createdAt, modifiedAt: modifiedAt, rules: rules,
                            skipsFinished: skipsFinished, moveOnAfter: moveOnAfter)
     }
 }

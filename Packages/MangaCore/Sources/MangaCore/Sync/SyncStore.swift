@@ -6,6 +6,10 @@ import Foundation
 ///
 /// Every method may throw `SyncStoreError`.
 public protocol SyncStore: Sendable {
+    /// What messages call it, such as "iCloud".
+    var serviceName: String { get }
+    /// The most records `save` gets at once.
+    var batchSize: Int { get }
     /// Whether there's an account to sync with. `userID` changes when the
     /// person signs in to a different account.
     func accountStatus() async throws -> SyncAccountStatus
@@ -13,7 +17,8 @@ public protocol SyncStore: Sendable {
     /// once, and again after `SyncStoreError.zoneMissing`.
     func prepare() async throws
     /// Records changed since `token` (nil = everything). Call again with the
-    /// returned token while `moreComing` is true.
+    /// returned token while `moreComing` is true. A store that keeps a copy
+    /// per device returns all of a changed record's versions, unmerged.
     func fetchChanges(since token: Data?) async throws -> SyncChangeBatch
     /// Saves records. A record another device changed since this device
     /// last saw it comes back as `.conflict` with the stored version.
@@ -23,6 +28,8 @@ public protocol SyncStore: Sendable {
 }
 
 public extension SyncStore {
+    var serviceName: String { "iCloud" }
+    var batchSize: Int { 200 }
     func reset() async {}
 }
 
@@ -40,8 +47,11 @@ public struct SyncChangeBatch: Sendable {
     public var records: [SyncRecord]
     public var token: Data?
     public var moreComing: Bool
+    /// The time on the server's clock when it answered, if it says.
+    public var serverTime: Date?
 
-    public init(records: [SyncRecord], token: Data?, moreComing: Bool = false) {
+    public init(records: [SyncRecord], token: Data?, moreComing: Bool = false, serverTime: Date? = nil) {
+        self.serverTime = serverTime
         self.records = records
         self.token = token
         self.moreComing = moreComing
@@ -94,6 +104,10 @@ public final class InMemoryCloudStore: @unchecked Sendable {
     public var minimumToken = 0
     /// Makes saves (only) fail, e.g. to test the offline queue.
     public var saveFailure: SyncStoreError?
+    public var serviceName = "iCloud"
+    public var batchSize = 200
+    /// Its clock, if it tells.
+    public var serverTime: Date?
     /// Runs at the start of every save, e.g. to simulate another device
     /// saving between this device's fetch and save.
     public var beforeSave: (() -> Void)?
@@ -131,6 +145,8 @@ public final class InMemoryCloudStore: @unchecked Sendable {
         /// The version of each record this client last saw.
         private var seen: [String: Int] = [:]
         public private(set) var prepared = 0
+        public var serviceName: String { cloud.serviceName }
+        public var batchSize: Int { cloud.batchSize }
 
         init(cloud: InMemoryCloudStore) { self.cloud = cloud }
 
@@ -157,7 +173,7 @@ public final class InMemoryCloudStore: @unchecked Sendable {
             lock.lock()
             for s in changed { seen[s.record.key] = s.tag }
             lock.unlock()
-            return SyncChangeBatch(records: changed.map(\.record), token: Data(String(cloud.seq).utf8))
+            return SyncChangeBatch(records: changed.map(\.record), token: Data(String(cloud.seq).utf8), serverTime: cloud.serverTime)
         }
 
         public func save(_ records: [SyncRecord]) async throws -> [String: SyncSaveOutcome] {

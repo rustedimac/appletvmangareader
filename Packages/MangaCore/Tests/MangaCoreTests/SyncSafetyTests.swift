@@ -1,0 +1,250 @@
+import XCTest
+@testable import MangaCore
+
+/// What keeps a sync from losing or leaking things: the question before many
+/// deletions, the backup before the first sync, corrected clocks, and what
+/// never leaves the device.
+final class SyncSafetyTests: XCTestCase {
+    let cloud = InMemoryCloudStore()
+
+    /// A synced device with `count` favorites besides the fixture's one.
+    func device(favorites count: Int) async throws -> SyncTestDevice {
+        var state = SyncFixtures.populated()
+        for i in 0..<count {
+            state.setFavorite(SyncFixtures.series(state.servers[0].id, "more\(i)"), true, profile: state.activeProfile!.id)
+        }
+        let device = SyncTestDevice(cloud: cloud, state: state, deviceID: "A")
+        try await device.sync()
+        device.advance()
+        return device
+    }
+
+    func removeFavorites(_ count: Int, on device: SyncTestDevice) {
+        device.change { state in
+            for favorite in state.favorites(profile: device.profile).prefix(count) {
+                state.setFavorite(favorite.series, false, profile: device.profile)
+            }
+        }
+    }
+
+    // MARK: Many deletions
+
+    func testManyDeletionsStopAndAsk() async throws {
+        let a = try await device(favorites: 40)
+        let before = cloud.all
+        removeFavorites(30, on: a)
+        do {
+            try await a.sync()
+            XCTFail("should ask")
+        } catch let stopped as SyncStopped {
+            XCTAssertEqual(stopped.missing, 30)
+            XCTAssertEqual(stopped.total, before.count)
+        }
+        XCTAssertEqual(cloud.all, before)
+        let message = await a.engine.lastError
+        XCTAssertEqual(message, "30 of \(before.count) synced items are missing here. Nothing was changed.")
+
+        try await a.sync(missing: .delete)
+        XCTAssertEqual(cloud.all.filter(\.isDeleted).count, 30)
+        let again = try await a.sync()
+        XCTAssertEqual(again.uploaded, 0)
+    }
+
+    func testPutBackRestoresWhatIsMissing() async throws {
+        let a = try await device(favorites: 40)
+        let before = cloud.all, favorites = Set(a.state.favorites(profile: a.profile).map(\.series.ref))
+        removeFavorites(30, on: a)
+        try await a.sync(missing: .putBack)
+        XCTAssertEqual(Set(a.state.favorites(profile: a.profile).map(\.series.ref)), favorites)
+        XCTAssertEqual(cloud.all.filter { !$0.isDeleted }.count, before.count)
+        let again = try await a.sync()
+        XCTAssertEqual(again.uploaded + again.downloaded, 0)
+    }
+
+    func testTwentyDeletionsOrAQuarterDoNotAsk() async throws {
+        let a = try await device(favorites: 40)
+        removeFavorites(20, on: a) // more than a quarter, but not more than 20
+        try await a.sync()
+        XCTAssertEqual(cloud.all.filter(\.isDeleted).count, 20)
+    }
+
+    func testMoreThanTwentyInALargeLibraryDoNotAsk() async throws {
+        let a = try await device(favorites: 200)
+        removeFavorites(30, on: a)
+        try await a.sync()
+        XCTAssertEqual(cloud.all.filter(\.isDeleted).count, 30)
+    }
+
+    // MARK: The backup
+
+    func testOnlyTheFirstSyncSavesABackup() async throws {
+        _ = try await device(favorites: 0)
+        let b = SyncTestDevice(cloud: cloud, deviceID: "B")
+        let before = b.state
+        try await b.sync()
+        XCTAssertEqual(b.backups, [before], "from before anything changed")
+        XCTAssertNotEqual(b.state, before)
+        try await b.sync()
+        // Only the ledger is lost: the first backup is the one to keep.
+        await b.engine.resetLedger()
+        try await b.sync()
+        XCTAssertEqual(b.backups.count, 1)
+        cloud.status = .available(userID: "user-2")
+        try await b.sync()
+        XCTAssertEqual(b.backups.count, 2, "the first sync with another account")
+    }
+
+    func testNothingSyncsWithoutTheBackup() async throws {
+        _ = try await device(favorites: 0)
+        let cloudBefore = cloud.all
+        let b = SyncTestDevice(cloud: cloud, state: SyncFixtures.populated(), deviceID: "B")
+        let before = b.state
+        b.backupError = CocoaError(.fileWriteOutOfSpace)
+        do {
+            try await b.sync()
+            XCTFail("should stop")
+        } catch {}
+        XCTAssertEqual(b.state, before)
+        XCTAssertEqual(cloud.all, cloudBefore)
+        b.backupError = nil
+        try await b.sync()
+        XCTAssertEqual(b.backups, [before])
+    }
+
+    // MARK: Clocks
+
+    func testEveryStampIsInWholeMilliseconds() async throws {
+        let a = SyncTestDevice(cloud: cloud, state: SyncFixtures.populated(), deviceID: "A",
+                               start: Date(timeIntervalSince1970: 1_800_000_000.123_456))
+        try await a.sync()
+        a.advance(0.987_654)
+        removeFavorites(1, on: a)
+        try await a.sync()
+        for record in cloud.all {
+            XCTAssertEqual(record.modifiedAt, Date(milliseconds: record.modifiedAt.milliseconds), record.key)
+        }
+    }
+
+    func testAWrongClockIsCorrectedByTheServers() async throws {
+        for offBy in [-7200.0, 7200] {
+            let cloud = InMemoryCloudStore()
+            let right = Date(timeIntervalSince1970: 1_800_000_000)
+            cloud.serverTime = right
+            let a = SyncTestDevice(cloud: cloud, state: SyncFixtures.populated(), deviceID: "A", start: right + offBy)
+            try await a.sync()
+            let ref = SeriesRef(serverID: a.state.servers[0].id, seriesID: "1")
+            a.change { $0.recordProgress(ref, chapterID: "c3", page: 9, completed: true, profile: a.profile, now: a.now) }
+            removeFavorites(1, on: a)
+            try await a.sync()
+            let changed = cloud.all.filter { $0.isDeleted || $0.kind == .progress }
+            XCTAssertEqual(changed.count, 2)
+            for record in changed { XCTAssertEqual(record.modifiedAt.timeIntervalSince(right), 0, accuracy: 1, "off by \(offBy)") }
+            let place = try XCTUnwrap(a.state.progress(ref, profile: a.profile))
+            XCTAssertEqual(place.chapterID, "c3")
+            XCTAssertEqual(place.updatedAt.timeIntervalSince(right), 0, accuracy: 1, "off by \(offBy)")
+            let again = try await a.sync()
+            XCTAssertEqual(again.uploaded + again.downloaded, 0, "off by \(offBy)")
+        }
+    }
+
+    // MARK: The store's own limits and name
+
+    func testTheStoreSetsBatchSizeAndName() async throws {
+        let state = SyncFixtures.populated()
+        let records = SyncMapper.payloads(from: state).count
+        for (size, calls) in [(3, (records + 2) / 3), (.max, 1)] {
+            let cloud = InMemoryCloudStore()
+            cloud.batchSize = size
+            cloud.serviceName = "Test Cloud"
+            let a = SyncTestDevice(cloud: cloud, state: state, deviceID: "A")
+            try await a.sync()
+            XCTAssertEqual(cloud.saveCalls, calls)
+            XCTAssertEqual(cloud.all.count, records)
+            cloud.failure = .notSignedIn
+            _ = try? await a.sync()
+            cloud.failure = nil
+            cloud.saveFailure = .quotaExceeded
+            removeFavorites(1, on: a)
+            _ = try? await a.sync()
+            let message = await a.engine.lastError
+            XCTAssertEqual(message, "Test Cloud storage is full.")
+        }
+    }
+
+    // MARK: Servers that stay here
+
+    func testAddressesThatHoldAKey() {
+        for address in ["http://shelf.example/api/opds/some-key", "http://shelf.example/opds?apiKey=alice",
+                        "http://reader:pass@shelf.example/opds", "http://shelf.example/opds?access_token=x",
+                        "http://shelf.example/f/a1b2c3d4e5f6a7b8/feed"] {
+            XCTAssertTrue(URL(string: address)!.holdsKey, address)
+        }
+        for address in ["http://shelf.example:8080/opds", "http://shelf.example/opds/v1.2/catalog", "http://shelf.example/opds?author=ada",
+                        "http://shelf.example/opds?key=", "http://shelf.example/library/science-fiction-2024"] {
+            XCTAssertFalse(URL(string: address)!.holdsKey, address)
+        }
+    }
+
+    func testAServerWithAKeyInItsAddressStaysHere() async throws {
+        let a = try await device(favorites: 0)
+        let b = SyncTestDevice(cloud: cloud, deviceID: "B")
+        try await b.sync()
+        let p = a.profile, home = a.state.servers[0].id
+        let shelf = ServerConfig(kind: .opds, name: "Shelf", baseURL: URL(string: "http://shelf.example/api/opds/some-key")!)
+        let kept = SyncFixtures.series(shelf.id, "http://shelf.example/api/opds/some-key/series/1", "Kept Here")
+        var list: UUID!
+        a.change { state in
+            state.addServer(shelf)
+            state.setFavorite(kept, true, profile: p)
+            state.recordProgress(kept.ref, chapterID: "k1", page: 2, completed: false, profile: p, now: a.now)
+            list = state.createReadingList(named: "Weekend", profile: p, now: a.now)!.id
+            state.setSeries(SyncFixtures.series(home, "1"), inReadingList: list, true, profile: p, now: a.now)
+            state.setSeries(kept, inReadingList: list, true, profile: p, now: a.now)
+        }
+        try await a.sync()
+        let backup = MangaBackup.export(state: a.state)
+        for data in try cloud.all.compactMap(\.payload) + [backup] {
+            let text = String(decoding: data, as: UTF8.self).replacingOccurrences(of: "\\/", with: "/")
+            XCTAssertFalse(text.contains("some-key") || text.contains(shelf.id.uuidString), text)
+        }
+
+        // Another device changes the list; what was kept here is still in it.
+        try await b.sync()
+        XCTAssertEqual(b.state.readingLists(profile: p).map(\.items.count), [1])
+        b.advance(300)
+        b.change { $0.setSeries(SyncFixtures.series(home, "2"), inReadingList: list, true, profile: p, now: b.now) }
+        try await b.sync()
+        try await a.sync()
+        XCTAssertEqual(Set(a.state.readingLists(profile: p)[0].items.map(\.ref.seriesID)), ["1", "2", kept.ref.seriesID])
+        XCTAssertTrue(a.state.isFavorite(kept.ref, profile: p))
+        XCTAssertEqual(a.state.progress(kept.ref, profile: p)?.chapterID, "k1")
+        let again = try await a.sync()
+        XCTAssertEqual(again.uploaded + again.downloaded, 0)
+    }
+
+    // MARK: Library choice
+
+    func testSettingsWithoutALibraryChoiceKeepTheDevicesOwn() throws {
+        var state = SyncFixtures.populated()
+        let p = state.activeProfile!.id, server = state.servers[0].id
+        var settings = ProfileServerSettings()
+        settings.selectedCategoryIDs = ["1", "4"]
+        state.setServerSettings(settings, profile: p, server: server)
+        func restore(_ json: String) -> ProfileServerSettings? {
+            let record = SyncRecord(key: "serverSettings/\(p.uuidString)/\(server.uuidString)", kind: .serverSettings,
+                                    payload: Data(json.utf8), modifiedAt: .now, deviceID: "phone")
+            var restored = state
+            SyncMapper.apply(MangaBackup.restorePatch(state: restored, backup: [record]), to: &restored)
+            XCTAssertEqual(MangaBackup.restorePatch(state: restored, backup: [record]).records, [], "restoring again changes nothing")
+            return restored.profileData[p.uuidString]?.serverSettings[server.uuidString]
+        }
+        let silent = restore(#"{"syncProgressToServer":true,"turnedOff":true}"#)
+        XCTAssertEqual(silent?.selectedCategoryIDs, ["1", "4"])
+        XCTAssertEqual(silent?.turnedOff, true)
+        let all = restore(#"{"syncProgressToServer":true,"selectedCategoryIDs":null}"#)
+        XCTAssertNotNil(all)
+        XCTAssertNil(all?.selectedCategoryIDs, "null: every library")
+        XCTAssertTrue(String(decoding: SyncMapper.encode(SyncMapper.SyncedServerSettings(ProfileServerSettings())), as: UTF8.self)
+            .contains(#""selectedCategoryIDs":null"#), "all libraries is written out")
+    }
+}

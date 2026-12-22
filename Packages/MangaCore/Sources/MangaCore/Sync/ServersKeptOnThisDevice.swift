@@ -1,0 +1,68 @@
+import Foundation
+
+/// An OPDS address can hold a login key (Kavita's `/api/opds/<key>`,
+/// `?apiKey=…`), and so can the ids and covers of everything in the feed.
+/// Such a server, and everything saved from it, stays on this device: it is
+/// in no synced record and in no backup.
+extension AppState {
+    var serversKeptOnThisDevice: [UUID] {
+        servers.filter { server in
+            server.addresses.contains { $0.password != nil || server.kind == .opds && $0.holdsKey }
+        }.map(\.id)
+    }
+
+    /// The state without those servers.
+    var withoutServersKeptHere: AppState {
+        var state = self
+        for id in serversKeptOnThisDevice { state.removeServer(id) }
+        return state
+    }
+
+    /// Lists and Home preferences sync whole, so another device's version
+    /// arrives without what this one kept back. Puts it in again.
+    mutating func putBack(keptServers: [UUID], from old: AppState) {
+        for (profile, was) in old.profileData {
+            guard var data = profileData[profile] else { continue }
+            for id in keptServers where server(id) != nil {
+                let prefix = id.uuidString + "|"
+                if let browse = was.browse, data.browse != nil {
+                    data.browse?.libraries.merge(browse.libraries.filter { $0.key.hasPrefix(prefix) }) { new, _ in new }
+                    data.browse?.dismissedContinueReading
+                        .merge(browse.dismissedContinueReading.filter { $0.key.hasPrefix(prefix) }) { new, _ in new }
+                    let known = Set(data.browse?.caughtUp.map(\.series.ref) ?? [])
+                    data.browse?.caughtUp += browse.caughtUp.filter { $0.series.ref.serverID == id && !known.contains($0.series.ref) }
+                }
+                for list in was.readingLists?.lists ?? [] {
+                    guard let i = data.readingLists?.lists.firstIndex(where: { $0.id == list.id }) else { continue }
+                    for item in list.items where item.ref.serverID == id && data.readingLists?.lists[i].contains(item.ref) == false {
+                        data.readingLists?.lists[i].items.append(item)
+                        data.readingLists?.series[item.ref.storageKey] = was.readingLists?.series[item.ref.storageKey]
+                    }
+                }
+            }
+            profileData[profile] = data
+        }
+    }
+}
+
+extension URL {
+    /// Whether an OPDS address looks like it holds a key: a login, Kavita's
+    /// `/api/opds/<key>`, a query value named like one, or a long part that
+    /// mixes letters and digits like a random one.
+    var holdsKey: Bool {
+        if user != nil { return true }
+        if path.range(of: "/api/opds/[^/]", options: [.regularExpression, .caseInsensitive]) != nil { return true }
+        let query = URLComponents(url: self, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        return query.contains { item in
+            let value = item.value ?? ""
+            return Self.looksRandom(value) || !value.isEmpty && item.name
+                .range(of: "key|token|auth(?!or)|pass|pwd|secret", options: [.regularExpression, .caseInsensitive]) != nil
+        } || pathComponents.contains(where: Self.looksRandom)
+    }
+
+    /// 16 characters or more, changing between letters and digits at least 3 times.
+    private static func looksRandom(_ text: String) -> Bool {
+        let kinds = text.filter { $0.isLetter || $0.isNumber }.map(\.isNumber)
+        return text.count >= 16 && zip(kinds, kinds.dropFirst()).filter { $0 != $1 }.count >= 3
+    }
+}

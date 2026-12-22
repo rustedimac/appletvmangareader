@@ -20,7 +20,8 @@ import Foundation
 /// Same records and merge rules as iCloud sync. Restoring merges: favorites
 /// and servers are added, progress keeps the furthest-along position and
 /// every read chapter, and settings take the backup's values. Nothing is
-/// deleted. Logins and API keys are never in a backup.
+/// deleted. Logins and API keys are never in a backup, and neither is a
+/// server whose address holds one.
 public enum MangaBackup {
     public static let format = "mangareader-backup"
     public static let version = 1
@@ -46,8 +47,11 @@ public enum MangaBackup {
     /// outside `AppState`: one `wordListEntry` record per entry.
     public static func export(state: AppState, wordLists: [UUID: WordList] = [:], appVersion: String? = nil,
                               deviceID: String = "backup", now: Date = Date()) -> Data {
+        let kept = state.serversKeptOnThisDevice
         let words = wordLists.flatMap { profile, list in
-            list.entries.map { entry in
+            var list = list
+            kept.forEach { list.removeServer($0) }
+            return list.entries.map { entry in
                 SyncRecord(key: SyncRecord.key(.wordListEntry, "\(profile.uuidString)/\(entry.id)"), kind: .wordListEntry,
                            payload: try? JSONEncoder().encode(entry), modifiedAt: entry.updatedAt, deviceID: deviceID)
             } + (list.playlists ?? []).map { playlist in
@@ -173,6 +177,7 @@ public enum MangaBackup {
             .union(readable.filter { $0.kind == .profile }.compactMap { UUID(uuidString: id(of: $0)) })
         let incoming = readable.compactMap { record -> SyncRecord? in
             if record.kind == .server { return keepingAddressAndUsers(record, in: state) }
+            if record.kind == .serverSettings { return keepingLibraries(record, in: state) }
             guard record.kind != .profile,
                   let owner = UUID(uuidString: String(id(of: record).prefix { $0 != "/" })) else { return record }
             return profiles.contains(owner) ? record : nil
@@ -207,6 +212,19 @@ public enum MangaBackup {
         value.baseURL = local.baseURL
         value.alternateURLs = local.alternateURLs
         value.onlyForProfileID = local.onlyForProfileID
+        var out = record
+        out.payload = SyncMapper.encode(value)
+        return out
+    }
+
+    /// Settings that say nothing about libraries take this device's choice,
+    /// so restoring them again changes nothing.
+    static func keepingLibraries(_ record: SyncRecord, in state: AppState) -> SyncRecord {
+        guard let (profile, server) = SyncMapper.split(id(of: record)), let payload = record.payload,
+              var value = SyncMapper.decode(SyncMapper.SyncedServerSettings.self, payload), !value.saysLibraries,
+              let mine = state.profileData[profile.uuidString]?.serverSettings[server] else { return record }
+        value.selectedCategoryIDs = mine.selectedCategoryIDs?.sorted()
+        value.saysLibraries = true
         var out = record
         out.payload = SyncMapper.encode(value)
         return out
