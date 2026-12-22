@@ -766,7 +766,8 @@ final class SyncSafetyTests: XCTestCase {
         let p = state.activeProfile!.id
         let address = URL(string: "http://shelf.example/f/a1b2c3d4e5f6a7b8/feed")!
         let shelf = ServerConfig(kind: .opds, name: "Shelf", baseURL: address)
-        let fine = ["f:http://shelf.example/series/1", "f:http://shelf.example/series/3f2b9c1e-7a4d-4e6b-9c0d-1a2b3c4d5e6f"]
+        let fine = ["f:http://shelf.example/series/1", "f:http://shelf.example/opds/Star%20Harbor%20v01%20c002",
+                    "f:http://shelf.example/28697b96f0ac5858be2614ed10ca47742c9522fd", "f:http://shelf.example/series/3f2b9c1e-7a4d-4e6b-9c0d-1a2b3c4d5e6f"]
         let json = #"{"title":"One","file":"http://shelf.example/api/opds/some-key/file/1.cbz","authors":[]}"#
         let named = ["f:\(address.absoluteString)/1", "f:http://shelf.example/api/opds/some-key/1", "f:http://shelf.example/opds?apiKey=some-key",
                      OPDSSeriesID.book(try JSONDecoder().decode(OPDSBook.self, from: Data(json.utf8))).rawValue]
@@ -785,6 +786,24 @@ final class SyncSafetyTests: XCTestCase {
         XCTAssertEqual(Set(listed.items.map(\.series.ref.seriesID)), Set(fine))
         let browse = try XCTUnwrap(sent["browse/\(p.uuidString)"]?.payload.flatMap { SyncMapper.decode(BrowsePreferences.self, $0) })
         XCTAssertEqual(Set(browse.seriesGroupsByVolume.keys), Set(fine.map { "\(shelf.id.uuidString)|\($0)" }))
+    }
+
+    /// A login goes into the address of a feed right at /api/opds.
+    func testAFeedsOwnIDsStayInSyncedLists() throws {
+        var state = SyncFixtures.populated()
+        let p = state.activeProfile!.id
+        var archive = ServerConfig(kind: .opds, name: "Archive", baseURL: URL(string: "http://archive.example/api/opds")!)
+        state.addServer(archive)
+        let list = state.createReadingList(named: "Weekend", profile: p, now: .now)!.id
+        let id = "f:http://archive.example/api/opds/28697b96f0ac5858be2614ed10ca47742c9522fd"
+        state.setSeries(SyncFixtures.series(archive.id, id), inReadingList: list, true, profile: p, now: .now)
+        let synced = SyncMerge.localRecords(state: state, reference: [:], deviceID: "A", now: .now, joining: false)
+        archive.baseURL = URL(string: "http://reader:pass@archive.example/api/opds")!
+        state.updateServer(archive)
+        XCTAssertEqual(state.serversKeptOnThisDevice, [archive.id])
+        let key = "readingList/\(p.uuidString)/\(list.uuidString)"
+        XCTAssertNotNil(synced[key])
+        XCTAssertEqual(SyncMerge.localRecords(state: state, reference: synced, deviceID: "A", now: .now + 9, joining: false)[key], synced[key])
     }
 
     /// Series saved under the old address still hold what was in it.

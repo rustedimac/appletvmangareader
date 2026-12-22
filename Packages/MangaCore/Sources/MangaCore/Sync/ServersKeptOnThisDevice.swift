@@ -15,8 +15,7 @@ extension AppState {
     /// The ids of what was saved keep the address it was saved from.
     private func savedSeriesNameAKey(of config: ServerConfig) -> Bool {
         let server = config.id
-        // A feed right at /api/opds has its ids where another has its key.
-        let idsFollow = config.addresses.contains { $0.path.range(of: "/api/opds/?$", options: [.regularExpression, .caseInsensitive]) != nil }
+        let idsFollow = config.idsFollowOPDS
         func namesAKey(_ id: String) -> Bool { OPDSSeriesID.texts(id).contains { URL(string: $0)?.namesKey(idsFollowOPDS: idsFollow) == true } }
         return profileData.values.contains { data in
             let series = data.favorites.map(\.series) + data.bookmarks.map(\.series) + (data.browse?.caughtUp ?? []).map(\.series)
@@ -73,8 +72,9 @@ extension AppState {
         let keys = servers.filter { kept.contains($0.id) }.flatMap(\.addresses).flatMap(\.keyParts)
         func stays(_ key: String, _ series: SeriesSummary? = nil) -> Bool {
             guard let split = key.firstIndex(where: { $0 == "|" || $0 == "/" }) else { return true }
-            return !OPDSSeriesID.texts(String(key[key.index(after: split)...])).contains { $0.namesAKey(of: keys) }
-                && series?.coverURL?.absoluteString.namesAKey(of: keys) != true
+            let idsFollow = servers.contains { key.hasPrefix($0.id.uuidString) && $0.idsFollowOPDS }
+            return !(OPDSSeriesID.texts(String(key[key.index(after: split)...])) + [series?.coverURL?.absoluteString].compactMap { $0 })
+                .contains { $0.namesAKey(of: keys, idsFollowOPDS: idsFollow) }
         }
         for (profile, was) in old.profileData {
             guard let mine = profileData[profile] else { old.profileData[profile] = nil; continue }
@@ -181,6 +181,13 @@ extension AppState {
     }
 }
 
+private extension ServerConfig {
+    /// A feed right at /api/opds has its ids where another has its key.
+    var idsFollowOPDS: Bool {
+        addresses.contains { $0.path.range(of: "/api/opds/?$", options: [.regularExpression, .caseInsensitive]) != nil }
+    }
+}
+
 extension OPDSSeriesID {
     /// The addresses in a series or chapter id, or the id itself.
     static func texts(_ id: String) -> [String] {
@@ -198,12 +205,9 @@ extension OPDSSeriesID {
 }
 
 private extension String {
-    /// Whether this address or id holds one of `keys`, or looks like it holds
-    /// another. A UUID in a series' address is only its id.
-    func namesAKey(of keys: [String]) -> Bool {
-        if keys.contains(where: contains) { return true }
-        guard let url = URL(string: self) else { return false }
-        return url.namesKey || url.randomParts.contains { UUID(uuidString: String($0.prefix { $0 != "." })) == nil }
+    /// Whether this address or id holds one of `keys` or names another.
+    func namesAKey(of keys: [String], idsFollowOPDS: Bool) -> Bool {
+        keys.contains(where: contains) || URL(string: self)?.namesKey(idsFollowOPDS: idsFollowOPDS) == true
     }
 }
 

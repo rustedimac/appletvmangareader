@@ -74,7 +74,7 @@ struct ICloudSyncView: View {
 
             Section {
                 Text("Profiles, server addresses, favorites, reading progress, library choices and reader settings.")
-                Text("Logins and API keys stay on this \(Platform.isTV ? "Apple TV" : "device"), and so does an OPDS server with a key in its address. Enter them once on each device.")
+                Text("Logins and API keys stay on this \(Platform.isTV ? "Apple TV" : "device"), and so does a server with a login or key in its address. Enter them once on each device.")
                     .foregroundStyle(.secondary)
             } header: {
                 SettingsHeader("What Syncs")
