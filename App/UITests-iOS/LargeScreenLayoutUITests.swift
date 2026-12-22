@@ -521,7 +521,10 @@ final class LargeScreenLayoutUITests: XCTestCase {
         tab("Collection").tap()
         let sort = app.buttons["favorites.sort.menu"]
         XCTAssertTrue(sort.waitForExistence(slow: 10), "No Sort:\n\(app.debugDescription)")
-        XCTAssertGreaterThanOrEqual(sort.frame.height, 44 - 0.01, "Sort is a short target: \(sort.frame)")
+        // Alone in the bar (iPhone) Sort is the system's own button, whose
+        // frame is 36 pt but whose touch is larger (docs/DESIGN_GUIDE.md).
+        sort.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 0, dy: 20)).tap()
+        XCTAssertTrue(app.buttons["Random"].firstMatch.waitForExistence(slow: 5), "Sort is a short target: \(sort.frame)")
         app.terminate()
         openSeries()
         let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'")).firstMatch

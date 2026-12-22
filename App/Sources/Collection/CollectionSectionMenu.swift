@@ -68,6 +68,8 @@ struct CollectionSectionMenu: View {
         // Bar text keeps its size, like the system's own bar buttons: larger
         // text would fold Sort and this into a "…" menu.
         .dynamicTypeSize(...DynamicTypeSize.large)
+        // One element: the menu's own button inside has no name.
+        .accessibilityElement(children: .combine)
         .accessibilityLabel("Section")
         .accessibilityValue(section.title)
         .accessibilityIdentifier("collection.sections")
