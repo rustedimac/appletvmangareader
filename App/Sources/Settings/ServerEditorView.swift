@@ -565,10 +565,10 @@ struct ServerEditorView: View {
             draft = ServerDraft(editing: editing, credential: model.credential(for: editing),
                                 syncProgress: model.syncsProgress(to: editing.id))
             progressOwner = model.state.progressOwner(of: editing.id)
-        } else {
-            progressOwner = model.activeProfile.id // like a new server always did
             savedConnectionKey = connectionKey
             if draft.isValid { loadCategories() }
+        } else {
+            progressOwner = model.activeProfile.id // like a new server always did
         }
     }
 
