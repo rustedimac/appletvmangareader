@@ -302,7 +302,9 @@ which used to vanish entirely for a filtered profile.
 
 **Fails closed**: if the app can't work out what to hide on a server (it's
 offline, or the server type doesn't support filters), it shows nothing from
-that server rather than everything.
+that server rather than everything. If the saved levels themselves can't be
+read, the lowest age limit applies and unrated series are hidden, until
+someone sets the levels again.
 
 **Strongest option for Kavita**: give a child their own Kavita login with
 Kavita's per-user age restriction and library access. Logins are per

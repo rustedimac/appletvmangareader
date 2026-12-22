@@ -60,7 +60,10 @@ booleans and numbers.
 2. **One bad entry costs that entry, never the list.** Lists and
    dictionaries of entries use `tolerantArray` / `tolerantDictionary`, or in
    `AppState` the salvage pass in `AppStateUpgrade` (which also keeps the
-   original bytes under `StateStore.backupKey`).
+   original bytes under `StateStore.backupKey`). The salvage pass reads the
+   other top-level fields with the same code as a normal load
+   (`AppState.readTolerantFields`), so put a new one there. Content levels
+   that can't be read become the strictest age limit, never none.
 3. **Add a snapshot whenever you change what is saved.** Copy the newest
    fixture to a new file named for today (`appstate-v1-YYYY-MM-DD.json`),
    add your field as the app writes it, and append the name to
@@ -88,6 +91,8 @@ booleans and numbers.
   one no build knows, and no profile, server, favorite, bookmark, progress
   entry or list item may be lost. Exceptions, with reasons, are in
   `SavedFormats.unknownValueLosses`.
+- **One unreadable server costs only that server**: every other field of the
+  newest snapshot comes back (`testDamagedStateKeepsEveryOtherField`).
 - **The newest fixture covers every field**: every field of every saved
   MangaCore type must be set somewhere in it, and the app may not write a
   key the fixture lacks. This is the check that fails when you add a field

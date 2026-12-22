@@ -192,6 +192,10 @@ public struct ContentFilter: Codable, Hashable, Sendable {
 
     public static let none = ContentFilter()
 
+    /// Stands in for a saved filter that can't be read: the lowest age
+    /// limit, unrated series included. Never "no limit".
+    static let unreadable = ContentFilter(maxAgeRating: AgeRating.allCases.min(), hideUnrated: true)
+
     enum CodingKeys: String, CodingKey {
         case hiddenGenres, hiddenTags, maxAgeRating, hideUnrated, blurredGenres, blurredTags, ageLimitLevel
         case mildGenres = "genreLevels", mildTags = "tagLevels"
@@ -199,7 +203,8 @@ public struct ContentFilter: Codable, Hashable, Sendable {
 
     /// Tolerant, like all saved data (see `TolerantDecoding.swift`): a
     /// missing field or an age rating from a newer build falls back
-    /// instead of losing the filter.
+    /// instead of losing the filter, and a value that isn't a filter at all
+    /// becomes `unreadable`.
     ///
     /// Saved filters from before Blurred existed have only `hiddenGenres`
     /// and `hiddenTags`, and those stay Hidden. Blurred names are saved in
@@ -209,7 +214,7 @@ public struct ContentFilter: Codable, Hashable, Sendable {
     /// `tagLevels`); a level this build can't read leaves its name Hidden.
     /// A saved `blurredGenres` name is Blurred and Locked, as it always was.
     public init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
+        guard let c = try? decoder.container(keyedBy: CodingKeys.self) else { self = .unreadable; return }
         let blurredG = Set(c.tolerantArray(.blurredGenres) as [String])
         let blurredT = Set(c.tolerantArray(.blurredTags) as [String])
         let blurredGKeys = Set(blurredG.map(Self.normalize)), blurredTKeys = Set(blurredT.map(Self.normalize))

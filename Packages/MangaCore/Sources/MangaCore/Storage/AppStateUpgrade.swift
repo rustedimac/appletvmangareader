@@ -113,6 +113,7 @@ struct SalvagedAppState: Decodable {
         state.activeProfileID = c.lossy(UUID.self, "activeProfileID")
         state.servers = c.lossyArray(ServerConfig.self, "servers")
         state.profileData = c.lossyDictionary(SalvagedProfileData.self, "profileData").mapValues(\.data)
+        try state.readTolerantFields(from: decoder)
         // Progress is worth more than a profile's name: if the profile list
         // was unreadable, bring back a profile for each set of data.
         let known = Set(state.profiles.map(\.id.uuidString))

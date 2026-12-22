@@ -247,6 +247,60 @@ final class AppStateUpgradeTests: XCTestCase {
         XCTAssertEqual(s.progress(SeriesRef(serverID: suwayomi, seriesID: "7"), profile: kid)?.page, 4)
     }
 
+    /// Content levels that are there but can't be read become the strictest
+    /// age limit, never none. Everything else still loads.
+    func testUnreadableContentLevelsAreTheStrictestNotNone() throws {
+        let saved = try XCTUnwrap(SavedJSON.parse(Data(F.v1LibrarySelection.utf8)) as? [String: Any])
+        let newer: [String: Any] = ["id": UUID().uuidString, "kind": "fromANewerBuild", "name": "New", "baseURL": "http://new.local"]
+        func check(_ rules: Any, extraServer: Bool = false, _ outcome: AppStateUpgrade.Outcome, line: UInt = #line) throws -> ContentFilter {
+            var json = saved
+            json["contentRules"] = rules
+            if extraServer { json["servers"] = try XCTUnwrap(json["servers"] as? [Any]) + [newer] }
+            let (state, got) = try AppStateUpgrade.decode(SavedJSON.data(json))
+            XCTAssertEqual(got, outcome, line: line)
+            XCTAssertEqual(state.servers.map(\.id), [kavita, suwayomi], line: line)
+            XCTAssertEqual(state.profiles.map(\.id), [me, kid], line: line)
+            let filter = state.contentFilter(profile: kid, server: kavita)
+            XCTAssertEqual(filter.maxAgeRating, AgeRating.allCases.min(), line: line)
+            XCTAssertEqual(filter.ageLimitLevel, .hidden, line: line)
+            XCTAssertTrue(filter.hidesRating(nil), "unrated series are hidden", line: line)
+            XCTAssertTrue(filter.hidesRating(.everyone), line: line)
+            return filter
+        }
+        _ = try check("fromANewerBuild", .decoded)
+        _ = try check("fromANewerBuild", extraServer: true, .salvaged)
+        // Only the genres, tags and age limit are damaged: library levels stay.
+        let filter = try check(["filter": 7, "categoryLevels": [F.kavitaID: ["1": "hidden"]]], .decoded)
+        XCTAssertEqual(filter.hiddenCategoryIDs, ["1"])
+    }
+
+    /// A profile's own levels, for servers only it uses, follow the same rule.
+    func testUnreadableProfileLevelsAreTheStrictestNotNone() throws {
+        var json = try XCTUnwrap(SavedJSON.parse(Data(F.v1LibrarySelection.utf8)) as? [String: Any])
+        var data = try XCTUnwrap(json["profileData"] as? [String: [String: Any]])
+        data[F.kidID]?["contentFilter"] = "fromANewerBuild"
+        json["profileData"] = data
+        let (state, _) = try AppStateUpgrade.decode(SavedJSON.data(json))
+        XCTAssertTrue(state.contentFilter(profile: kid).hidesRating(nil))
+        XCTAssertTrue(state.contentFilter(profile: kid).hidesRating(.everyone))
+    }
+
+    /// Levels nobody has set stay that way, and the next save holds none.
+    func testStateWithoutContentLevelsStaysWithoutThem() throws {
+        let saved = try XCTUnwrap(SavedJSON.parse(Data(F.v1LibrarySelection.utf8)) as? [String: Any])
+        for (rules, damaged) in [(nil, false), (NSNull(), false), (nil, true)] as [(Any?, Bool)] {
+            var json = saved
+            json["contentRules"] = rules
+            if damaged { json["servers"] = [["kind": "fromANewerBuild"]] }
+            let (state, outcome) = try AppStateUpgrade.decode(SavedJSON.data(json))
+            XCTAssertEqual(outcome, damaged ? .salvaged : .decoded)
+            XCTAssertNil(state.contentRules)
+            XCTAssertEqual(state.contentFilter(profile: kid, server: kavita), .none)
+            let again = try XCTUnwrap(SavedJSON.parse(JSONEncoder().encode(state)) as? [String: Any])
+            XCTAssertNil(again["contentRules"])
+        }
+    }
+
     func testGarbageStartsFreshButIsKept() {
         let garbage = Data("{not json".utf8)
         let backing = InMemoryKeyValueStore()
