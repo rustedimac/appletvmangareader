@@ -1,5 +1,6 @@
 import SwiftUI
 import MangaCore
+import UserNotifications
 
 @main
 struct MangaReaderApp: App {
@@ -31,7 +32,11 @@ struct MangaReaderApp: App {
             // Siri relearns the recent and favorite series by name.
             if phase == .background { MangaReaderShortcuts.updateAppShortcutParameters() }
             #if os(iOS)
-            if phase == .background { NewChaptersRefresh.schedule(model: model) }
+            if phase == .background {
+                NewChaptersRefresh.schedule(model: model)
+                // Chapters read since the last check leave the waiting one.
+                ChapterNotifier.shared.update(from: model, quietly: true)
+            }
             #endif
         }
     }
@@ -113,6 +118,8 @@ final class AppLaunch {
         SyncAppDelegate.controller = cloudSync
         #if os(iOS)
         NewChaptersRefresh.model = model
+        // Here, not earlier: it reads what it saved.
+        UNUserNotificationCenter.current().delegate = ChapterNotifier.shared
         #endif
         // Siri and Shortcuts commands run in this process (docs/SHORTCUTS.md).
         ShortcutRouter.shared.model = model
