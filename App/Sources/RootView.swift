@@ -101,6 +101,7 @@ struct RootView: View {
             .listFavoriteOffer(model)
             .fullScreenCover(item: $link) { route in
                 DeepLinkHost(route: route)
+                    .environment(\.openedBy, route.profile)
                     // The root's alert can't show over this cover.
                     .listFavoriteOffer(model)
                     #if os(iOS)

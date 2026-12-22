@@ -34,7 +34,8 @@ struct ReaderHost: View {
 }
 
 extension EnvironmentValues {
-    /// Who opened the cover this is in, if the tabs did (`opened(from:)`).
+    /// Who opened the cover this is in (`opened(from:)`), or who a link's
+    /// cover is for (`DeepLinkRoute.profile`).
     @Entry var openedBy: UUID? = nil
 }
 

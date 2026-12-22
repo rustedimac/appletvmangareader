@@ -334,8 +334,8 @@ final class AppModel {
         return activeProfile.id
     }
 
-    /// Whether whoever opened a reader is still the one reading (nil: it
-    /// isn't in the tabs, as a link's).
+    /// Whether whoever opened a reader is still the one reading (nil: no
+    /// cover said who, as in the reader demo).
     func isReading(_ opener: UUID?) -> Bool { opener == nil || opener == activeProfile.id }
 
     /// Someone else is about to read: a note being typed on a highlight is
