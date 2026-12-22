@@ -91,6 +91,14 @@ final class ServerAddressTests: XCTestCase {
         let old = try XCTUnwrap(URL(string: "http://kavita.old:5000/api/Image/series-cover?seriesId=5"))
         XCTAssertEqual(client.imageRequest(old).url?.absoluteString,
                        "http://kavita.home:5000/api/Image/series-cover?apiKey=KEY&seriesId=5")
+        // The same host, but a path was added to the address, or taken away.
+        let bare = "http://kavita.home:5000", nested = bare + "/manga"
+        for (before, now) in [(bare, nested), (nested, bare), (nested, nested + "/")] {
+            let edited = ServerConfig(id: UUID(), kind: .kavita, name: "Kavita", baseURL: try XCTUnwrap(URL(string: now)))
+            let cover = try XCTUnwrap(URL(string: before + "/api/Image/series-cover?seriesId=5"))
+            XCTAssertEqual(KavitaClient(config: edited, apiKey: "KEY", transport: FlakyNetwork()).imageRequest(cover).url?.absoluteString,
+                           (now == bare ? bare : nested) + "/api/Image/series-cover?apiKey=KEY&seriesId=5")
+        }
     }
 
     // MARK: Saved shape

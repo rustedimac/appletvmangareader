@@ -460,10 +460,11 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     /// address in use now. Any other address as it is.
     private func currentAddress(ofCover url: URL) -> URL {
         let text = url.absoluteString
-        guard !config.isOwnAddress(url),
-              let path = text.range(of: "/api/Image/", options: .caseInsensitive) else { return url }
-        var base = ServerAddressRouter.shared.currentAddress(for: config).absoluteString
-        while base.hasSuffix("/") { base.removeLast() }
+        guard let path = text.range(of: "/api/Image/", options: .caseInsensitive),
+              !config.addresses.contains(where: {
+                  ServerAddressRouter.trimmed($0.absoluteString) == text[..<path.lowerBound]
+              }) else { return url }
+        let base = ServerAddressRouter.trimmed(ServerAddressRouter.shared.currentAddress(for: config).absoluteString)
         return URL(string: base + text[path.lowerBound...]) ?? url
     }
 
