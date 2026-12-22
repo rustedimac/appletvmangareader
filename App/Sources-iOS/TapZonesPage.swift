@@ -80,12 +80,15 @@ struct TapZonesPage: View {
                 .padding(.top, Space.l)
                 .screenMargins()
             } else {
+                // The reader's half-height iPhone sheet: Preview as goes beside
+                // the diagram, so the diagram stays readable and Invert shows.
+                let short = geo.size.height < 480
                 VStack(spacing: 0) {
-                    previewPane(height: max(150, min(geo.size.height * 0.42, 340)))
+                    previewPane(height: short ? 130 : min(geo.size.height * 0.42, 340), beside: short)
                         .padding(.vertical, Space.s)
                         .screenMargins()
                     Divider()
-                    ScrollView { controls.padding(.vertical, Space.l).screenMargins() }
+                    ScrollView { controls.padding(.vertical, short ? Space.s : Space.l).screenMargins() }
                 }
             }
         }
@@ -96,30 +99,34 @@ struct TapZonesPage: View {
 
     // MARK: Diagram
 
-    private func previewPane(height: CGFloat) -> some View {
+    private func previewPane(height: CGFloat, beside: Bool = false) -> some View {
         let window = OnDeckZoom.windowSize
         let aspect = window.width > 0 && window.height > 0 ? window.width / window.height : 0.5
-        return VStack(spacing: Space.m) {
+        let arrangement = beside ? AnyLayout(HStackLayout(spacing: Space.l)) : AnyLayout(VStackLayout(spacing: Space.m))
+        return arrangement {
             // Fits the column's width too (a wide iPad shape in a narrow column).
-            TapZoneDiagram(grid: preview.grid(layout, invert: shownInvert), labeled: true)
+            TapZoneDiagram(grid: preview.grid(layout, invert: shownInvert), labeled: true, compact: beside)
                 .aspectRatio(aspect, contentMode: .fit)
+                .frame(width: beside ? min(height * aspect, 140) : nil)
                 .frame(maxHeight: height)
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: preview.grid(layout, invert: shownInvert))
                 .accessibilityIdentifier("tapZones.diagram")
-            Segments(options: Preview.allCases.map { ($0, $0.title) }, selection: preview,
-                     identifier: "tapZones.preview") { preview = $0 }
-            // Always one line's height, whatever the note, so the choices
-            // below never move (John, 2026-12-21).
-            ZStack {
-                Text(" ").hidden()
-                Text(preview.note)
-                    .lineLimit(1) // full-text: one fixed line, so the choices below never move
-                    .minimumScaleFactor(0.7)
-                    .accessibilityIdentifier("tapZones.preview.note")
+            VStack(spacing: Space.m) {
+                Segments(options: Preview.allCases.map { ($0, $0.title) }, selection: preview,
+                         identifier: "tapZones.preview") { preview = $0 }
+                // Always one line's height, whatever the note, so the choices
+                // below never move (John, 2026-12-21).
+                ZStack {
+                    Text(" ").hidden()
+                    Text(preview.note)
+                        .lineLimit(1) // full-text: one fixed line, so the choices below never move
+                        .minimumScaleFactor(0.7)
+                        .accessibilityIdentifier("tapZones.preview.note")
+                }
+                .font(AppFont.ui(.footnote))
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
             }
-            .font(AppFont.ui(.footnote))
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity)
         }
         .frame(maxWidth: .infinity)
     }
@@ -168,6 +175,7 @@ struct TapZonesPage: View {
                     .font(AppFont.ui(.caption))
                     .multilineTextAlignment(.center)
                     .lineLimit(2) // full-text: fixed label
+                    .padding(.horizontal, Space.xs)
                     .frame(height: 32, alignment: .top)
             }
             .frame(width: 76)
@@ -231,9 +239,11 @@ struct TapZoneDiagram: View {
     let grid: TapZoneGrid
     /// The big diagram names each area; a layout card's doesn't.
     let labeled: Bool
+    /// The big diagram at its smallest, with corners to match.
+    var compact = false
 
     var body: some View {
-        let radius: CGFloat = labeled ? Radius.group : Radius.small
+        let radius: CGFloat = !labeled ? Radius.small : compact ? Radius.inner : Radius.group
         GeometryReader { geo in
             ForEach(Array(grid.areas.enumerated()), id: \.offset) { index, area in
                 let frame = CGRect(x: area.x * geo.size.width, y: area.y * geo.size.height,
@@ -242,13 +252,13 @@ struct TapZoneDiagram: View {
                     Rectangle().fill(Self.fill(area.action))
                     Rectangle().strokeBorder(Color(uiColor: .systemBackground), lineWidth: labeled ? 1 : 0.5)
                     // Too small to read (a short sheet): VoiceOver still names it.
-                    if labeled, frame.height >= 18 {
+                    if labeled, frame.height >= 18, frame.width >= 30 {
                         Text(area.action.title)
                             .font(AppFont.ui(.footnote, weight: .semibold))
                             .foregroundStyle(Self.ink(area.action))
                             .lineLimit(1) // full-text: fixed label
                             .minimumScaleFactor(0.5)
-                            .padding(Space.xxs)
+                            .padding(.horizontal, Space.xs)
                     }
                 }
                 .frame(width: frame.width, height: frame.height)

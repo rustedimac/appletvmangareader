@@ -157,28 +157,34 @@ final class TapZonesUITests: XCTestCase {
     /// half-height options sheet shows only the first rows).
     private func tapChoice(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
         let target = element(id)
-        // The choices sit between the line under Preview as and the bottom
-        // of the options panel (or the screen in Settings). Drag only there,
-        // and down only when the target is above that band, so a drag never
-        // pulls the reader's sheet closed.
+        // The choices sit between the preview and the bottom of the options
+        // panel (or the screen in Settings), above the home indicator. Drag
+        // only there, and tap only once the whole choice is in view: a sliver
+        // at the edge counts as hittable, but the tap lands below the sheet
+        // and closes it.
         let panel = element("reader.options.panel").firstMatch
-        let top = element("tapZones.preview.note").frame.maxY + 8
         let area = (panel.exists ? panel : window).frame
-        let bottom = area.maxY - 8
+        let top = max(element("tapZones.preview.note").frame.maxY, element("tapZones.diagram").frame.maxY) + 8
+        let bottom = min(area.maxY, window.frame.maxY - 34)
         let origin = window.coordinate(withNormalizedOffset: .zero)
-        func point(_ fraction: CGFloat) -> XCUICoordinate {
-            origin.withOffset(CGVector(dx: area.midX, dy: top + (bottom - top) * fraction))
+        func drag(_ from: CGPoint, _ to: CGPoint) {
+            origin.withOffset(CGVector(dx: from.x, dy: from.y))
+                .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: to.x, dy: to.y)),
+                       withVelocity: .slow, thenHoldForDuration: 0.1)
         }
-        for _ in 0..<6 where !(target.exists && target.isHittable) {
-            if target.exists, target.frame.minY > top, target.frame.maxY < bottom, target.frame.maxX > area.maxX {
+        let high = top + (bottom - top) * 0.25, low = top + (bottom - top) * 0.75
+        for _ in 0..<6 {
+            let frame = target.frame
+            if frame.maxY > bottom {
+                drag(CGPoint(x: area.midX, y: low), CGPoint(x: area.midX, y: high))
+            } else if frame.minY < top {
+                drag(CGPoint(x: area.midX, y: high), CGPoint(x: area.midX, y: low))
+            } else if frame.maxX > area.maxX {
                 // A layout card past the right edge: slide the cards along.
-                let y = target.frame.midY
-                origin.withOffset(CGVector(dx: area.maxX - 40, dy: y))
-                    .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: area.minX + 60, dy: y)))
-                continue
+                drag(CGPoint(x: area.maxX - 40, y: frame.midY), CGPoint(x: area.minX + 60, y: frame.midY))
+            } else {
+                break
             }
-            let down = target.exists && target.frame.maxY <= top
-            point(down ? 0.25 : 0.75).press(forDuration: 0.05, thenDragTo: point(down ? 0.75 : 0.25))
         }
         XCTAssertTrue(target.isHittable, "\(id) isn't on screen:\n\(app.debugDescription)", file: file, line: line)
         target.tap()
