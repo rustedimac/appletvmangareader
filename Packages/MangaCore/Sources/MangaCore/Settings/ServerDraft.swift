@@ -210,7 +210,7 @@ public struct ServerDraft: Equatable, Sendable {
     public static func addressHelp(for kind: ServerKind) -> String {
         switch kind {
         case .kavita:
-            return "The address you open Kavita at in a browser, for example http://kavita.local:5000. The full OPDS URL from Kavita → User Settings → 3rd Party Clients works too: it ends in /api/opds/ and your key, and signs in with that key."
+            return "The address you open Kavita at in a browser, for example http://kavita.local:5000. The full OPDS URL from Kavita → User Settings → 3rd Party Clients works too."
         case .komga:
             return "The address you open Komga at in a browser, for example http://komga.local:25600."
         case .suwayomi:
@@ -218,9 +218,9 @@ public struct ServerDraft: Equatable, Sendable {
         case .opds:
             return "The catalog URL, for example http://books.local:8083/opds. Just the address works for most servers, Calibre-Web included."
         case .calibre:
-            return "The address of Calibre's content server, for example http://calibre.local:8080 (in Calibre: Connect/share → Start Content server). For Calibre-Web, choose OPDS instead."
+            return "Calibre's content server, for example http://calibre.local:8080 (Connect/share → Start Content server). For Calibre-Web, choose OPDS."
         case .folder:
-            return "The WebDAV address of the folder on your NAS, for example https://nas.local:5006/manga (Synology: WebDAV Server package; QNAP, TrueNAS and Nextcloud have WebDAV too). Each folder in it becomes a library or a series."
+            return "The folder's WebDAV address on your NAS, for example https://nas.local:5006/manga. Each folder in it becomes a library or a series."
         case .freeLibrary:
             return ""
         }

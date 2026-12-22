@@ -129,6 +129,8 @@ final class MarkReadTests: XCTestCase {
         XCTAssertEqual(d.markingRead(["2"]).chapters.map(\.isRead), [true, true, false])
         XCTAssertEqual(d.chapters(before: d.chapters[2]).map(\.id), ["1", "2"])
         XCTAssertEqual(d.chapters(before: d.chapters[0]), [])
+        XCTAssertEqual(d.chapterIDsUpToFirstUnread, ["1", "2"])
+        XCTAssertEqual(d.markingRead(["2", "3"]).chapterIDsUpToFirstUnread, ["1", "2", "3"])
         XCTAssertEqual(d.markingRead(["2"]).continueAction?.chapter.id, "3")
     }
 }

@@ -132,6 +132,11 @@ stats are built from. The Stats calendar's day page lists them by series.
   a sitting. Reading the same series again within `sessionGap` (10 minutes)
   extends the last sitting; anything else starts a new one. Reading recorded
   without a series only counts toward the day.
+- A chapter is logged each time it is finished in a new visit to the reader
+  (`ReadingVisit`: the reader opened until it closes), rereads included, and
+  once a visit. So the log's chapter counts (goals, days, recaps, the CSV)
+  grow with rereads, while the Chapters Read tile counts each chapter once,
+  because it comes from read state.
 - Saved compactly, because the whole `AppState` sits in UserDefaults (about
   1 MB on Apple TV): `seriesKeys` lists each series once and never reorders,
   and a sitting is a short list, `[series index, start minute, end minute,
@@ -260,9 +265,27 @@ never saved, so guests leave no history or stats behind.
     hidden" instead of the title, for a screen other people can see. Kept
     per device (UserDefaults `mangareader.statsHidesTitles`); UI tests start
     with it off.
-    Week, Month and Year are the last 7, 30 and 365 days ending today; All
-    starts at the first logged day. Everything below follows the range
-    (`ReadingRange`, `AppState.readingSummary`).
+    Week, Month and Year are calendar periods: a week from the region's
+    first weekday, a month, a year; the current one runs to today ("Dec 1 –
+    21, so far"). All starts at the first logged day. Everything below,
+    the share card and the More Stats pages follow the range and period
+    (`ReadingRange`, `AppState.readingSummary(at:)`); Today, Streak and the
+    goals stay on today.
+  - The period bar under the range tabs (`StatsPeriodBar`; not on All):
+    ‹ title › steps one week, month or year; › stops at the current
+    period, ‹ at the first period with reading. Off the current period the
+    line under the title is a This Week / This Month / This Year button.
+    Changing the range tab keeps the date: a past December, then Year,
+    shows that year. The period is kept while the app runs (More Stats
+    pages and the way back show the same one), not across launches.
+    iPhone and iPad: a tap on a month's title opens the year's months four
+    across (`StatsMonthGrid`), with an orange dot under each month read,
+    the month on screen filled, ‹ › for the year, and This Month; months
+    before the first reading or after this one can't be picked. Apple TV:
+    one capsule (`stats.period`) between the range tabs and the tiles;
+    Left and Right step it while it has focus, Select comes back to the
+    current period, and the text beside it says how far the current one
+    has run.
   - The range's tiles: Time Read, Pages Read, Days Read ("12 of 30"), Best
     Day (with its date) and Longest Streak inside the range. Pages Read
     counts a screen of an EPUB or text book as a page, so a book's count
@@ -433,7 +456,7 @@ never saved, so guests leave no history or stats behind.
   - Each part below the chart asks `StatsPart.isOpen` before it draws.
   - `BookmarksUITests.testStatsRangeAndDayOpen` (Apple TV) and
     `LargeScreenLayoutUITests.testStatsCalendarOpensADay` and
-    `testStatsYearInDark` (iPhone, iPad).
+    `testStatsAllInDark` (iPhone, iPad).
 - Up to Date counts series with read chapters whose summary says nothing is
   unread, as of the server's last count.
 

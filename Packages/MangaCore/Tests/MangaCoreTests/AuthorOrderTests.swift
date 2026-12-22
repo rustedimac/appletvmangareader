@@ -85,11 +85,7 @@ final class AuthorOrderTests: XCTestCase {
     // MARK: Servers
 
     func testKavitaCountReadsChapterWriters() throws {
-        let json = #"""
-        [{"id":1,"minNumber":1,"chapters":[{"id":10,"minNumber":1,"pages":20,"writers":[{"name":"Ana Lis"},{"name":"Yu Ren"}]},
-                                           {"id":11,"minNumber":2,"pages":20,"writers":[{"name":"ana lis"}]}]},
-         {"id":2,"minNumber":2,"chapters":[{"id":12,"minNumber":3,"pages":20}]}]
-        """#
+        let json = loadFixture("kavita-volumes-writers")
         let volumes = try JSONDecoder().decode([KavitaVolumeDTO].self, from: Data(json.utf8))
         XCTAssertEqual(KavitaClient.writers(volumes), ["Ana Lis", "Yu Ren"])
         XCTAssertEqual(KavitaClient.writers([]), [])
