@@ -89,7 +89,10 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
 
     /// Every library, scope ignored (content filters look at all of them).
     func allCategories() async throws -> [MangaCategory] {
-        let layout = try await rootLayout()
+        categories(in: try await rootLayout())
+    }
+
+    private func categories(in layout: FolderRootLayout) -> [MangaCategory] {
         var libraries = layout.libraries.enumerated().map { MangaCategory(id: $1.path, name: $1.name, order: $0) }
         if layout.hasRootSeries {
             let name = libraries.isEmpty ? config.name : "Other"
@@ -120,13 +123,16 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
             switch probe {
             case .success(true): layout.rootSeries.append(folder)
             case .success(false): layout.libraries.append(folder)
-            case .failure(let error): refusal = error
+            case .failure(let error):
+                layout.refused.append(folder)
+                refusal = error
             }
         }
         layout.looseBooks = root.filter { FolderLayout.kind(of: $0).isBook }
         // Nothing left to show: the login is the problem, not one folder.
         if let refusal, layout.libraries.isEmpty, !layout.hasRootSeries { throw refusal }
-        await state.setRootLayout(layout, for: root)
+        // Being let in again doesn't change the root's listing.
+        if refusal == nil { await state.setRootLayout(layout, for: root) }
         return layout
     }
 
@@ -272,9 +278,18 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
 
     public func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String> {
         guard filter.isActive else { return [] }
-        var hidden = Set<String>()
-        for category in try await allCategories() {
-            let list = try await seriesList(category.id)
+        let layout = try await rootLayout()
+        // What's in a folder that can't be opened isn't known: its id stands
+        // for everything in it (`SeriesGate.level(of:)`).
+        var hidden = Set(layout.refused.map { FolderItemID(path: $0.path, isFile: false).rawValue })
+        for category in categories(in: layout) {
+            let list: [FolderSeries]
+            do {
+                list = try await category.id == folderRootCategoryID ? layout.series : seriesList(category.id)
+            } catch where Self.isRefusal(error) {
+                hidden.insert(FolderItemID(path: category.id, isFile: false).rawValue)
+                continue
+            }
             let infos = try await allMetadata(list)
             for series in list {
                 // Not read, or damaged: any of the limits may apply to it.
@@ -300,10 +315,7 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
 
     /// The series of a library: its folders, and books lying in it.
     func seriesList(_ categoryID: String) async throws -> [FolderSeries] {
-        if categoryID == folderRootCategoryID {
-            let layout = try await rootLayout()
-            return (layout.rootSeries + layout.looseBooks).map { FolderSeries(entry: $0, categoryID: categoryID) }
-        }
+        if categoryID == folderRootCategoryID { return try await rootLayout().series }
         let entries = FolderLayout.visible(try await listing(categoryID))
         return entries.filter { $0.isDirectory || FolderLayout.kind(of: $0).isBook }
             .map { FolderSeries(entry: $0, categoryID: categoryID) }
@@ -689,9 +701,8 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         }
         let info = try await readMetadata(series)
         await state.setMetadata(info, key, version: version)
-        // A damaged file is read again at the next launch, so a repaired
-        // one is picked up.
-        if !info.isDamaged { await metadataStore?.set(info, server: config.id, series: key, version: version) }
+        await state.gotAnswer()
+        await metadataStore?.set(info, server: config.id, series: key, version: version)
         return info
     }
 
@@ -728,17 +739,21 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
 
     /// Metadata of many series, a few at a time, by series id. A series
     /// that can't be read is left out and tried again next time. A
-    /// cancelled task, or a share that no longer lists its root, fails the
-    /// call: nobody should wait for every series to time out. The root is
-    /// listed at most every `answerLifetime` and once at the end, however
-    /// many series fail.
+    /// cancelled task, a share that no longer lists its root, or one where
+    /// `concurrency` reads in a row get no answer fails the call: nobody
+    /// should wait for every series to time out. The root is listed at most
+    /// every `answerLifetime` and once at the end, however many series fail.
     func allMetadata(_ list: [FolderSeries]) async throws -> [String: ComicInfo] {
         let infos: [ComicInfo?]
+        // Counted from zero each time: one file that never answers doesn't
+        // add up over many checks.
+        await state.gotAnswer()
         do {
             infos = try await concurrentMap(list) { [self] series -> ComicInfo? in
                 do { return try await metadata(for: series) } catch {
                     try Task.checkCancellation()
                     _ = try await listing("", maxAge: Self.answerLifetime)
+                    if Self.isUnanswered(error), await state.gotNoAnswer() >= Self.concurrency { throw error }
                     return nil
                 }
             }
@@ -751,6 +766,12 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         await metadataStore?.save()
         return Dictionary(zip(list, infos).compactMap { series, info in info.map { (series.id.rawValue, $0) } },
                           uniquingKeysWith: { a, _ in a })
+    }
+
+    /// The read timed out or lost its connection, unlike an error the
+    /// server answered with.
+    static func isUnanswered(_ error: Error) -> Bool {
+        error is URLError || (error as? FolderError)?.isUnanswered == true
     }
 
     /// `transform` over `items`, `concurrency` at a time, results in order.
@@ -820,8 +841,14 @@ struct FolderRootLayout: Sendable {
     var libraries: [FolderEntry] = []
     var rootSeries: [FolderEntry] = []
     var looseBooks: [FolderEntry] = []
+    /// Folders this login may not open.
+    var refused: [FolderEntry] = []
 
     var hasRootSeries: Bool { !rootSeries.isEmpty || !looseBooks.isEmpty }
+    /// The top level's own series.
+    var series: [FolderSeries] {
+        (rootSeries + looseBooks).map { FolderSeries(entry: $0, categoryID: folderRootCategoryID) }
+    }
 }
 
 /// Per-client caches: listings and metadata.
@@ -830,6 +857,15 @@ actor FolderState {
     private var running: [String: Task<[FolderEntry], Error>] = [:]
     private var metadata: [String: (String, ComicInfo)] = [:]
     private var root: ([FolderEntry], FolderRootLayout)?
+    /// Series in a row whose read got no answer.
+    private var unanswered = 0
+
+    func gotAnswer() { unanswered = 0 }
+
+    func gotNoAnswer() -> Int {
+        unanswered += 1
+        return unanswered
+    }
 
     /// The root's layout, while the root listing is the one it came from.
     func rootLayout(for listing: [FolderEntry]) -> FolderRootLayout? {
@@ -869,7 +905,8 @@ actor FolderState {
 
 /// ComicInfo read from folder servers, kept in Caches so content filters
 /// don't read every archive again on each launch. Entries are dropped
-/// when their folder's version changes.
+/// when their folder's version changes. Damaged ones aren't written, so a
+/// repaired file is picked up at the next launch.
 public actor FolderMetadataStore {
     public static let shared = FolderMetadataStore()
 
@@ -881,6 +918,10 @@ public actor FolderMetadataStore {
     let directory: URL
     private var loaded: [UUID: [String: Stored]] = [:]
     private var dirty = Set<UUID>()
+    /// Entries set since the last save, and how many start one: a scan
+    /// that's cut short goes on from there.
+    private var unsaved = 0
+    private static let saveInterval = 50
 
     public init(directory: URL? = nil) {
         self.directory = directory ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
@@ -907,15 +948,19 @@ public actor FolderMetadataStore {
         all[series] = Stored(version: version, info: info)
         loaded[server] = all
         dirty.insert(server)
+        unsaved += 1
+        if unsaved >= Self.saveInterval { save() }
     }
 
     /// Writes what changed since the last save.
     func save() {
         for server in dirty {
-            guard let all = loaded[server], let data = try? JSONEncoder().encode(all) else { continue }
+            guard let all = loaded[server]?.filter({ !$0.value.info.isDamaged }),
+                  let data = try? JSONEncoder().encode(all) else { continue }
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try? data.write(to: file(server), options: .atomic)
         }
         dirty.removeAll()
+        unsaved = 0
     }
 }

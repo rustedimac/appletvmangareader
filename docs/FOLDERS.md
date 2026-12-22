@@ -46,7 +46,9 @@ parental PIN, guest sessions and content filters.
 - Top-level series and loose books form one more library (id `/`), named
   after the server, or **Other** when there are real libraries too.
 - A top-level folder the login may not open is left out; the others show.
-  If none can be opened, the server shows its login error.
+  It's tried again each time the libraries load, so it appears once the
+  login may open it. If none can be opened, the server shows its login
+  error.
 - A folder in a library is a **series**. Its chapters, in this order, each
   group in natural name order ("Vol 2" before "Vol 10", extensions ignored):
   1. what sits in subfolders (volumes): archives and other books one folder
@@ -208,13 +210,17 @@ damaged, the series isn't unrated: while a profile has genre, tag or age
 limits, it gets the strictest level the profile uses. It shows as usual for
 everyone else. A failed read is never kept and is tried again at the next
 check; a damaged file is read again at the next launch. The other series
-aren't affected. The whole check fails only when the share stops answering
-or a top-level folder can't be listed for a reason other than access, and
-with it the server's lists for that profile.
+aren't affected. Everything in a top-level folder the login may not open
+gets that level too, so a series saved from it earlier (Favorites, History)
+follows the same rule. The whole check fails only when the share or six
+files in a row stop answering, or a top-level folder can't be listed for a
+reason other than access, and with it the server's lists for that profile.
 
 The first filter check reads every series' ComicInfo (six at a time) and
 keeps it in Caches (`FolderMetadataStore`, one JSON file per server), keyed
 by the folder's modified date, so later launches only read changed folders.
+It saves after every 50 series, so a check that's cut short goes on from
+there at the next launch.
 
 ## SMB
 

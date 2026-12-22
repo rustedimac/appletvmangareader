@@ -487,7 +487,7 @@ actor SMB2Client {
         guard r.status == Status.success else {
             switch r.status {
             case Status.objectNameNotFound, Status.objectPathNotFound:
-                throw FolderError("“\(path.replacingOccurrences(of: "\\", with: "/"))” isn't on the share any more.")
+                throw FolderError("“\(path.replacingOccurrences(of: "\\", with: "/"))” isn't on the share any more.", isRefusal: true)
             case Status.notADirectory, Status.fileIsADirectory:
                 throw FolderError("“\(path.replacingOccurrences(of: "\\", with: "/"))” isn't a \(directory ? "folder" : "file").")
             default:

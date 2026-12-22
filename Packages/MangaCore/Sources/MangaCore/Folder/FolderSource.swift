@@ -69,13 +69,16 @@ public extension FolderSource {
 /// A problem with a folder source, worded for the person using the app.
 public struct FolderError: Error, LocalizedError, Equatable, Sendable {
     public var message: String
-    /// The answer was that this login may not open it, unlike a failed
-    /// connection or a listing that couldn't be read.
+    /// The answer was that this login may not open it, or that it's gone,
+    /// unlike a failed connection or a listing that couldn't be read.
     public var isRefusal: Bool
+    /// The connection was lost before an answer came.
+    public var isUnanswered: Bool
 
-    public init(_ message: String, isRefusal: Bool = false) {
+    public init(_ message: String, isRefusal: Bool = false, isUnanswered: Bool = false) {
         self.message = message
         self.isRefusal = isRefusal
+        self.isUnanswered = isUnanswered
     }
 
     public var errorDescription: String? { message }

@@ -580,7 +580,13 @@ public struct SeriesGate: Hashable, Sendable {
 
     public static let open = SeriesGate()
 
+    /// A series' level. A Folder server lists a top-level folder it can't
+    /// open by the folder's own id, which counts for everything in it.
     public func level(of seriesID: String) -> ContentLevel {
+        max(listedLevel(seriesID), FolderItemID(seriesID)?.topFolder.map { listedLevel($0.rawValue) } ?? .visible)
+    }
+
+    private func listedLevel(_ seriesID: String) -> ContentLevel {
         if hidden.contains(seriesID) { return .hidden }
         if blurred.contains(seriesID) { return .blurred }
         if coverBlurred.contains(seriesID) { return .coverBlurred }
