@@ -164,11 +164,16 @@ final class SyncEngineTests: XCTestCase {
     /// A device whose favorite was synced with `apiKey` in its cover address,
     /// then relaunched. Returns the record as it went up. `fetchedBack`: a
     /// later sync already saw it in the cloud's changes; otherwise the first
-    /// sync after the relaunch does.
-    private func deviceSyncedWithACoverKey(fetchedBack: Bool = false) async throws -> (SyncTestDevice, SyncRecord) {
+    /// sync after the relaunch does. `more`: other such favorites.
+    private func deviceSyncedWithACoverKey(fetchedBack: Bool = false, more: Int = 0) async throws -> (SyncTestDevice, SyncRecord) {
         let a = SyncTestDevice(cloud: cloud, state: SyncFixtures.populated(), deviceID: "A")
-        let series = KeyedCovers.series("7", server: a.state.servers[0].id)
-        a.change { $0.setFavorite(series, true, profile: a.profile, now: a.now) }
+        let server = a.state.servers[0].id
+        let series = KeyedCovers.series("7", server: server)
+        a.change { state in
+            for one in [series] + (0..<more).map({ KeyedCovers.series("more-\($0)", server: server) }) {
+                state.setFavorite(one, true, profile: a.profile, now: a.now)
+            }
+        }
         try await a.sync()
         if fetchedBack { try await a.sync() }
         let record = try XCTUnwrap(cloud.record("favorite/\(a.profile.uuidString)/\(series.ref.storageKey)"))
@@ -213,6 +218,63 @@ final class SyncEngineTests: XCTestCase {
         try await a.sync()
         XCTAssertEqual(a.state.favorites(profile: a.profile).map(\.series.title), ["Star Harbor"])
         XCTAssertEqual(cloud.record(before.key)?.isDeleted, true)
+    }
+
+    /// The cloud's copy differs only by the key, and the device no longer
+    /// knows which version it last saw (Caches were emptied).
+    func testACleanedCopyThatConflictsReplacesTheCloudsCopy() async throws {
+        let (a, before) = try await deviceSyncedWithACoverKey(fetchedBack: true)
+        await a.client.reset()
+        let report = try await a.sync()
+        XCTAssertEqual(report.conflicts, 1)
+        XCTAssertEqual(report.uploaded, 1)
+        XCTAssertEqual(report.pending, 0)
+        XCTAssertEqual(cloud.record(before.key)?.modifiedAt, before.modifiedAt)
+        XCTAssertFalse(cloud.all.compactMap(\.payload).contains(where: KeyedCovers.holdsKey))
+        XCTAssertFalse(a.persistence.ledger.synced.values.compactMap(\.payload).contains(where: KeyedCovers.holdsKey))
+    }
+
+    /// The journal shares about 1 MB of UserDefaults with the app's state on
+    /// Apple TV, so covers to send again wait in the ledger's file instead.
+    func testCoversToSendAgainStayOutOfTheJournal() async throws {
+        let (a, before) = try await deviceSyncedWithACoverKey(fetchedBack: true, more: 299)
+        func assertWaiting(_ when: String, journal: [String] = []) async {
+            let pending = await a.engine.pendingCount
+            XCTAssertEqual(pending, 300, when)
+            XCTAssertEqual(a.persistence.journal.map { $0.pending.keys.sorted() }, journal, when)
+            XCTAssertEqual(a.persistence.ledger.synced[before.key]?.modifiedAt, before.modifiedAt, when)
+            XCTAssertFalse(a.persistence.ledger.synced.values.compactMap(\.payload).contains(where: KeyedCovers.holdsKey), when)
+        }
+        await assertWaiting("launched, sync off")
+        cloud.status = .noAccount
+        try await a.sync()
+        await assertWaiting("signed out")
+        cloud.status = .available(userID: "user-1")
+        cloud.saveFailure = .network
+        _ = try? await a.sync()
+        await assertWaiting("offline")
+        a.relaunch()
+        await assertWaiting("launched again")
+        // The first batch comes back as conflicts, then the connection drops.
+        await a.client.reset()
+        cloud.saveFailure = nil
+        cloud.beforeSave = { [cloud] in cloud!.saveFailure = .network }
+        _ = try? await a.sync()
+        await assertWaiting("conflicts, then offline")
+
+        // A change made meanwhile exists nowhere else, so it is queued.
+        a.change { $0.setFavorite(KeyedCovers.series("7", server: $0.servers[0].id), false, profile: a.profile) }
+        _ = try? await a.sync()
+        await assertWaiting("a favorite removed while offline", journal: [before.key])
+
+        cloud.saveFailure = nil
+        let report = try await a.sync()
+        XCTAssertEqual(report.pending, 0)
+        XCTAssertEqual(cloud.record(before.key)?.isDeleted, true)
+        XCTAssertFalse(cloud.all.compactMap(\.payload).contains(where: KeyedCovers.holdsKey))
+        a.relaunch()
+        let again = try await a.sync()
+        XCTAssertEqual(again.uploaded, 0)
     }
 
     /// A ledger that couldn't be read loads as empty: cleaning the queue
