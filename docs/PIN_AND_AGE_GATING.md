@@ -294,7 +294,9 @@ Blurred or Hidden in Content & PIN → the server.
   any of it to Blurred if adults should still reach it with the PIN. Each
   profile's old filter stays for its own servers.
 - **Apple TV users** share the set through the user-independent keychain
-  with the servers; the set already there wins over a new user's.
+  with the servers; the set already there wins over a new user's. If its
+  levels can't be read, each user's own set stays and the lowest age limit
+  is added, until someone changes the age limit.
 
 
 **Where hidden content disappears**: Home rows, Library pages, Search,
@@ -307,7 +309,10 @@ which used to vanish entirely for a filtered profile.
 offline, or the server type doesn't support filters), it shows nothing from
 that server rather than everything. If the saved levels themselves can't be
 read, the lowest age limit applies and unrated series are hidden, until
-someone sets the levels again.
+someone changes the age limit. That goes for every server, also one added
+for a single profile; Suwayomi, Calibre and the Free Library, which have no
+age ratings, show nothing until then. A single library's level that can't be
+read is Hidden, and a profile whose "Ask for PIN to Open" can't be read asks.
 
 **Strongest option for Kavita**: give a child their own Kavita login with
 Kavita's per-user age restriction and library access. Logins are per

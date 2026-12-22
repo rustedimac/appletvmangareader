@@ -342,11 +342,13 @@ public struct AppState: Codable, Hashable, Sendable {
         seriesFacets = facets.isEmpty ? nil : facets
         let languages: [String: String] = c.tolerantDictionary(.seriesLanguages)
         seriesLanguages = languages.isEmpty ? nil : languages
-        if c.contains(.contentRules), (try? c.decodeNil(forKey: .contentRules)) != true {
+        if c.isUnreadable(.contentRules, as: ContentRules.self) {
             // Damaged levels: the profiles' own filters plus the lowest age
             // limit, never "everything shown".
-            contentRules = c.tolerant(.contentRules)
-                ?? ContentRules(filter: .strictest([Self.migratedRules(profileData).filter, .unreadable]))
+            contentRules = ContentRules(filter: .strictest([Self.migratedRules(profileData).filter, .unreadable]))
+            decoder.noteReplacedLevels()
+        } else if let saved: ContentRules = c.tolerant(.contentRules) {
+            contentRules = saved
         } else {
             // Nothing to migrate stays nil, so an untouched state saves
             // exactly as it loaded.
@@ -826,9 +828,11 @@ public struct AppState: Codable, Hashable, Sendable {
 
     /// What a profile may see on one server: the shared genre, tag and
     /// age-limit levels (or, on a server added for this profile only, the
-    /// profile's own), plus that server's library and category levels.
+    /// profile's own), plus that server's library and category levels. When
+    /// those couldn't be read, the strictest limit applies here too.
     public func contentFilter(profile: UUID, server: UUID) -> ContentFilter {
-        let base = isPrivate(server, to: profile) ? contentFilter(profile: profile) : rules.filter
+        var base = isPrivate(server, to: profile) ? contentFilter(profile: profile) : rules.filter
+        if rules.filter.isUnreadable { base = .strictest([base, .unreadable]) }
         return base.withCategories(rules.levels(server: server, under: base))
     }
 

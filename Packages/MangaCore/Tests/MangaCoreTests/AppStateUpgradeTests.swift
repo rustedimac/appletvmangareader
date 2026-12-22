@@ -267,11 +267,94 @@ final class AppStateUpgradeTests: XCTestCase {
             XCTAssertTrue(filter.hidesRating(.everyone), line: line)
             return filter
         }
-        _ = try check("fromANewerBuild", .decoded)
+        _ = try check("fromANewerBuild", .salvaged)
         _ = try check("fromANewerBuild", extraServer: true, .salvaged)
-        // Only the genres, tags and age limit are damaged: library levels stay.
-        let filter = try check(["filter": 7, "categoryLevels": [F.kavitaID: ["1": "hidden"]]], .decoded)
+        // Only one part is damaged: everything readable stays.
+        let filter = try check(["filter": 7, "categoryLevels": [F.kavitaID: ["1": "hidden"]]], .salvaged)
         XCTAssertEqual(filter.hiddenCategoryIDs, ["1"])
+        let genres = try check(["filter": ["hiddenGenres": ["Action", ["name": "Horror"]], "hiddenTags": ["Sea"]]], .salvaged)
+        XCTAssertEqual(genres.hiddenGenres, ["Action"])
+        XCTAssertEqual(genres.hiddenTags, ["Sea"])
+        _ = try check(["filter": ["hiddenGenres": [], "hiddenTags": "Sea"]], .salvaged)
+        _ = try check(["filter": [:], "categoryLevels": "fromANewerBuild"], .salvaged)
+        let libraries = try check(["filter": [:], "categoryLevels": [F.suwayomiID: 7, F.kavitaID: ["1": "hidden"]]], .salvaged)
+        XCTAssertEqual(libraries.hiddenCategoryIDs, ["1"])
+        let adult = try check(["filter": [:], "adultCategories": [F.kavitaID: ["2", 5]]], .salvaged)
+        XCTAssertEqual(adult.hiddenCategoryIDs, ["2"])
+    }
+
+    /// The same on a server only one profile uses, which otherwise follows
+    /// that profile's own levels.
+    func testUnreadableLevelsReachAServerOnlyOneProfileUses() throws {
+        for rules in ["fromANewerBuild", ["filter": [:], "categoryLevels": [F.kavitaID: 7]]] as [Any] {
+            var json = try XCTUnwrap(SavedJSON.parse(Data(F.v1LibrarySelection.utf8)) as? [String: Any])
+            json["contentRules"] = rules
+            var (state, _) = try AppStateUpgrade.decode(SavedJSON.data(json))
+            let i = try XCTUnwrap(state.servers.firstIndex { $0.id == kavita })
+            state.servers[i].onlyForProfileID = kid
+            XCTAssertTrue(state.isPrivate(kavita, to: kid))
+            XCTAssertTrue(state.contentFilter(profile: kid, server: kavita).hidesRating(.everyone), "\(rules)")
+        }
+    }
+
+    /// One library level that can't be read hides that library; the others
+    /// keep theirs, and so do the genres. The same for unrated series.
+    func testAnUnreadableLibraryLevelIsHidden() throws {
+        var json = try XCTUnwrap(SavedJSON.parse(Data(F.v1LibrarySelection.utf8)) as? [String: Any])
+        json["contentRules"] = ["filter": ["hiddenGenres": ["Horror"], "hideUnrated": "fromANewerBuild"],
+                                "categoryLevels": [F.kavitaID: ["1": "blurred", "2": 5]]]
+        let (state, outcome) = try AppStateUpgrade.decode(SavedJSON.data(json))
+        XCTAssertEqual(outcome, .salvaged)
+        XCTAssertEqual(state.rules.filter, ContentFilter(hiddenGenres: ["Horror"], hideUnrated: true))
+        XCTAssertEqual(state.rules.levels(server: kavita), ["1": .blurred, "2": .hidden])
+    }
+
+    /// What was saved is kept when content levels had to be replaced.
+    func testUnreadableContentLevelsKeepACopyOfTheOriginal() throws {
+        let unreadable: [[String: Any]] = [
+            ["hiddenGenres": "fromANewerBuild"],
+            // These names stay Hidden, so their own level is what's lost.
+            ["hiddenGenres": ["Action", "Horror"], "genreLevels": ["Action": "offHome", "Horror": 5] as [String: Any]],
+            ["hiddenTags": ["Gore"], "blurredTags": "fromANewerBuild"],
+            ["maxAgeRating": 8, "ageLimitLevel": "fromANewerBuild"],
+        ]
+        for filter in unreadable {
+            var json = try XCTUnwrap(SavedJSON.parse(Data(F.v1LibrarySelection.utf8)) as? [String: Any])
+            json["contentRules"] = ["filter": filter]
+            let saved = try SavedJSON.data(json)
+            let backing = InMemoryKeyValueStore()
+            backing.set(saved, forKey: StateStore.key)
+            _ = StateStore(backing: backing).load()
+            XCTAssertEqual(backing.data(forKey: StateStore.backupKey), saved, "\(filter)")
+        }
+    }
+
+    /// Whether a profile asks for its PIN is there but can't be read: it
+    /// asks. Never set stays off.
+    func testUnreadablePINRuleAsksForThePIN() throws {
+        for (value, asks) in [("fromANewerBuild", true), (true, true), (false, false), (NSNull(), false)] as [(Any, Bool)] {
+            var json = try XCTUnwrap(SavedJSON.parse(Data(F.v1LibrarySelection.utf8)) as? [String: Any])
+            var data = try XCTUnwrap(json["profileData"] as? [String: [String: Any]])
+            data[F.kidID]?["requiresPINToOpen"] = value
+            json["profileData"] = data
+            let (state, _) = try AppStateUpgrade.decode(SavedJSON.data(json))
+            XCTAssertEqual(state.requiresPINToOpen(profile: kid), asks, "\(value)")
+            XCTAssertFalse(state.requiresPINToOpen(profile: me))
+        }
+    }
+
+    /// The same when none of a profile's data can be read. A profile that
+    /// has none saved doesn't ask.
+    func testProfileDataThatCannotBeReadAsksForThePIN() throws {
+        let saved = try XCTUnwrap(SavedJSON.parse(Data(F.v1LibrarySelection.utf8)) as? [String: Any])
+        for (damaged, asking) in [([F.kidID: "damaged"], [kid]), ("damaged", [me, kid]), ([:], []), (NSNull(), [])] as [(Any, [UUID])] {
+            var json = saved
+            json["profileData"] = damaged
+            let (state, _) = try AppStateUpgrade.decode(SavedJSON.data(json))
+            XCTAssertEqual(state.profiles.map(\.id), [me, kid])
+            XCTAssertEqual(state.profiles.map(\.id).filter { state.requiresPINToOpen(profile: $0) }, asking, "\(damaged)")
+            XCTAssertEqual(state.profiles.map(\.id).filter { state.contentFilter(profile: $0).hidesRating(nil) }, asking, "\(damaged)")
+        }
     }
 
     /// A profile's own levels, for servers only it uses, follow the same rule.
@@ -280,7 +363,8 @@ final class AppStateUpgradeTests: XCTestCase {
         var data = try XCTUnwrap(json["profileData"] as? [String: [String: Any]])
         data[F.kidID]?["contentFilter"] = "fromANewerBuild"
         json["profileData"] = data
-        let (state, _) = try AppStateUpgrade.decode(SavedJSON.data(json))
+        let (state, outcome) = try AppStateUpgrade.decode(SavedJSON.data(json))
+        XCTAssertEqual(outcome, .salvaged)
         XCTAssertTrue(state.contentFilter(profile: kid).hidesRating(nil))
         XCTAssertTrue(state.contentFilter(profile: kid).hidesRating(.everyone))
     }

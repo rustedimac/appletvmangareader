@@ -494,6 +494,10 @@ final class SuwayomiContentFilterTests: XCTestCase {
         XCTAssertEqual(both, ["1", "4"])
         let noLimit = try await client.hiddenSeriesIDs(for: ContentFilter(hiddenGenres: ["Comedy"]))
         XCTAssertTrue(noLimit.isEmpty, "no age limit, NSFW sources show")
+        do {
+            _ = try await client.hiddenSeriesIDs(for: .unreadable)
+            XCTFail("Suwayomi has no age ratings to apply it with")
+        } catch { XCTAssertEqual(error as? MangaError, .contentFilterUnsupported) }
     }
 
     /// Only genres of manga in the ticked categories are offered; a manga in

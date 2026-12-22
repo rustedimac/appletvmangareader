@@ -21,7 +21,8 @@ public enum AppStateUpgrade {
         /// Decoded normally (after any migrations).
         case decoded
         /// Decoded only partly; some entries couldn't be read and were left
-        /// out. The original bytes are kept under `StateStore.backupKey`.
+        /// out, or content levels were replaced by stricter ones. The
+        /// original bytes are kept under `StateStore.backupKey`.
         case salvaged
     }
 
@@ -32,8 +33,10 @@ public enum AppStateUpgrade {
     /// Decodes saved state of any past version.
     public static func decode(_ data: Data) throws -> (AppState, Outcome) {
         let migrated = try migrate(data)
-        if let state = try? JSONDecoder().decode(AppState.self, from: migrated) {
-            return (state, .decoded)
+        let decoder = JSONDecoder(), replaced = ReplacedLevels()
+        decoder.userInfo[ReplacedLevels.key] = replaced
+        if let state = try? decoder.decode(AppState.self, from: migrated) {
+            return (state, replaced.any ? .salvaged : .decoded)
         }
         let salvaged = try JSONDecoder().decode(SalvagedAppState.self, from: migrated).state
         return (salvaged, .salvaged)
@@ -113,6 +116,9 @@ struct SalvagedAppState: Decodable {
         state.activeProfileID = c.lossy(UUID.self, "activeProfileID")
         state.servers = c.lossyArray(ServerConfig.self, "servers")
         state.profileData = c.lossyDictionary(SalvagedProfileData.self, "profileData").mapValues(\.data)
+        if c.isUnreadable(AnyKey("profileData"), as: [String: Lossy<SalvagedProfileData>].self) {
+            for profile in state.profiles { state.profileData[profile.id.uuidString] = SalvagedProfileData.unreadable }
+        }
         try state.readTolerantFields(from: decoder)
         // Progress is worth more than a profile's name: if the profile list
         // was unreadable, bring back a profile for each set of data.
@@ -130,12 +136,24 @@ struct SalvagedAppState: Decodable {
 struct SalvagedProfileData: Decodable {
     var data: ProfileData
 
+    /// For a profile none of whose data can be read: it asks for the PIN,
+    /// and its own levels are the strictest.
+    static let unreadable: ProfileData = {
+        var data = ProfileData()
+        data.requiresPINToOpen = true
+        data.contentFilter = .unreadable
+        return data
+    }()
+
     init(from decoder: Decoder) throws {
         if let whole = try? ProfileData(from: decoder) {
             data = whole
             return
         }
-        let c = try decoder.container(keyedBy: AnyKey.self)
+        guard let c = try? decoder.container(keyedBy: AnyKey.self) else {
+            data = Self.unreadable
+            return
+        }
         var d = ProfileData()
         d.serverSettings = c.lossyDictionary(ProfileServerSettings.self, "serverSettings")
         d.favorites = c.lossyArray(Favorite.self, "favorites")
@@ -153,7 +171,8 @@ struct SalvagedProfileData: Decodable {
         // Keep the filter and PIN rule, so a damaged save never unlocks
         // a profile or shows what it hid.
         d.contentFilter = c.lossy(ContentFilter.self, "contentFilter")
-        d.requiresPINToOpen = c.lossy(Bool.self, "requiresPINToOpen")
+        d.requiresPINToOpen = c.isUnreadable(AnyKey("requiresPINToOpen"), as: Bool.self)
+            ? true : c.lossy(Bool.self, "requiresPINToOpen")
         d.downloads = c.lossy(DownloadPreferences.self, "downloads")
         d.activity = c.lossy(ReadingActivity.self, "activity")
         d.releases = c.lossy(ReleasePreferences.self, "releases")

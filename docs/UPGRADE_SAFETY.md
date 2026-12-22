@@ -63,8 +63,11 @@ booleans and numbers.
    `AppState` the salvage pass in `AppStateUpgrade` (which also keeps the
    original bytes under `StateStore.backupKey`). The salvage pass reads the
    other top-level fields with the same code as a normal load
-   (`AppState.readTolerantFields`), so put a new one there. Content levels
-   that can't be read become the strictest age limit, never none.
+   (`AppState.readTolerantFields`), so put a new one there. Where the
+   default would show or unlock something, ask `isUnreadable` and take the
+   strict value: content levels that can't be read become the strictest age
+   limit (one library's level: Hidden), never none, and a profile's "Ask
+   for PIN to Open" becomes on. The original bytes are kept then too.
 3. **Add a snapshot whenever you change what is saved.** Copy the newest
    fixture to a new file named for today (`appstate-v1-YYYY-MM-DD.json`),
    add your field as the app writes it, and append the name to
