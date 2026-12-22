@@ -327,9 +327,10 @@ final class AppModel {
 
     /// Someone else is about to read: a note being typed on a highlight is
     /// kept, Read Aloud stops and the open readers save and close, for the
-    /// profile still active. Anything that changes who's reading calls this
-    /// first.
+    /// profile still active, and Undo for what they did goes. Anything that
+    /// changes who's reading calls this first.
     func finishReading() {
+        undoCenter.dismiss()
         for save in openNotes.values { save() }
         #if os(iOS)
         BookReadAloud.shared.stop()
@@ -1043,6 +1044,9 @@ final class AppModel {
 
     private func resolvedSeriesDetail(_ ref: SeriesRef) async throws -> SeriesDetail {
         guard let client = client(for: ref) else { throw MangaError.notFound }
+        // Whose login `client` is: another profile may be active once it
+        // answers, and only this one's queue goes out with it.
+        let profile = activeProfile.id
         let detail: SeriesDetail
         do {
             detail = try await client.seriesDetail(ref.seriesID)
@@ -1057,7 +1061,6 @@ final class AppModel {
         noteServerSeriesDetail(detail)
         #endif
         noteFacets(of: detail, for: ref)
-        let profile = activeProfile.id
         guard syncsProgress(to: ref.serverID) else {
             // What the server says is the owner's reading (a guest, or a
             // Suwayomi profile that doesn't sync), not this profile's.
