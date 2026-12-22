@@ -340,8 +340,15 @@ public actor SyncEngine {
         let gone = live.filter { local[$0.key]?.isDeleted == true && remote[$0.key]?.isDeleted != true }
         if gone.count > 20, gone.count * 4 > live.count, missing != .delete {
             guard missing == .putBack else { throw SyncStopped(missing: gone.count, total: live.count) }
-            // A device that lost its data has a new profile: it takes the old id.
-            report.effects.add(await host.apply(SyncPatch(remap: SyncRemap.matching(incoming: gone, local: state), records: gone)))
+            // A profile or server made again since takes its old id first, so
+            // what was read under the new one is merged, not replaced.
+            let remap = SyncRemap.matching(incoming: gone, local: state)
+            if !remap.isEmpty {
+                report.effects.add(await host.apply(SyncPatch(remap: remap)))
+                state = await host.currentState()
+            }
+            let back = MangaBackup.merged(gone, into: state, deviceID: journal.deviceID, now: now() + correction)
+            report.effects.add(await host.apply(SyncPatch(records: back)))
             state = await host.currentState()
             let servers = gone.filter { $0.kind == .server }.compactMap { UUID(uuidString: $0.id) }
             let more = SyncMapper.puttingBack(servers, asIn: live, into: state)

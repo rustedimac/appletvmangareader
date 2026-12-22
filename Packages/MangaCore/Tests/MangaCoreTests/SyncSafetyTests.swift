@@ -126,6 +126,36 @@ final class SyncSafetyTests: XCTestCase {
         XCTAssertEqual(back.compactMap { SyncMapper.decode([SyncMapper.SyncedSession].self, $0.payload!) }.flatMap { $0 }.map(\.series), [ref.storageKey, "x|2"])
     }
 
+    /// The server was added again, and read from, before the answer.
+    func testPutBackKeepsWhatWasReadSince() async throws {
+        let a = try await device(favorites: 40)
+        let p = a.profile, server = a.state.servers[0]
+        let ref = SeriesRef(serverID: server.id, seriesID: "1")
+        for lostEverything in [false, true] {
+            a.advance()
+            if lostEverything { a.state = .initial() } else { a.change { $0.removeServer(server.id) } }
+            let again = ServerConfig(kind: server.kind, name: "Added again", baseURL: server.baseURL)
+            let chapter = lostEverything ? "c10" : "c9"
+            a.change {
+                $0.addServer(again)
+                $0.recordProgress(SeriesRef(serverID: again.id, seriesID: "1"), chapterID: chapter, page: 7, completed: true,
+                                  profile: a.profile, now: a.now)
+            }
+            do {
+                try await a.sync()
+                XCTFail("should ask")
+            } catch { XCTAssertTrue(error is SyncStopped) }
+            try await a.sync(missing: .putBack)
+            XCTAssertEqual(a.state.servers.map(\.id), [server.id])
+            XCTAssertEqual(a.state.progress(ref, profile: p)?.chapterID, chapter)
+            XCTAssertEqual(a.state.progress(ref, profile: p)?.readChapterIDs, lostEverything ? ["c1", "c9", "c10"] : ["c1", "c9"])
+            XCTAssertEqual(a.state.favorites(profile: p).count, 41)
+            let b = SyncTestDevice(cloud: cloud, deviceID: "new\(lostEverything)")
+            try await b.sync()
+            XCTAssertEqual(b.state.progress(ref, profile: p)?.chapterID, chapter, "and it's uploaded")
+        }
+    }
+
     /// The device lost its data and started over with a new "Me".
     func testPutBackAfterLosingEverythingMakesNoSecondProfile() async throws {
         let a = try await device(favorites: 40)

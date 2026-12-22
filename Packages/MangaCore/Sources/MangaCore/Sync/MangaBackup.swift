@@ -182,7 +182,12 @@ public enum MangaBackup {
             guard profiles.contains(owner) else { return nil }
             return record.kind == .serverSettings ? keepingLibraries(record, in: state) : record
         }
-        let now = Date()
+        return SyncPatch(remap: remap, records: merged(incoming, into: state, deviceID: deviceID, now: Date()))
+    }
+
+    /// `incoming` with what is here merged in: newer values here stay, and what
+    /// would change nothing is left out.
+    static func merged(_ incoming: [SyncRecord], into state: AppState, deviceID: String, now: Date) -> [SyncRecord] {
         let local = SyncMerge.localRecords(state: state, reference: [:], deviceID: deviceID, now: now, joining: true)
         // An older backup can hold a server that stays here.
         let all = SyncMerge.localRecords(state: state, reference: [:], deviceID: deviceID, now: now, joining: true, keptHere: true)
@@ -197,7 +202,7 @@ public enum MangaBackup {
             }
             if !SyncMapper.samePayload(b.kind, merged.payload, l.payload) { records.append(merged) }
         }
-        return SyncPatch(remap: remap, records: records)
+        return records
     }
 
     /// The record's id: its key without the "<kind>/" prefix.
