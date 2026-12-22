@@ -85,6 +85,22 @@ final class BookPageBarUITests: XCTestCase {
         wait(page, "value BEGINSWITH '2.'")
     }
 
+    /// Turning back into the part before opens it at its end, also when
+    /// its section loads only after Try Again.
+    func testTryAgainOpensThePartBeforeAtItsEnd() {
+        // Part One's third section, its last, fails once.
+        launch(["-readerStartChapter", "2", "-readerPageFaults", "book.2.page=fail1"])
+        wait(page, "value BEGINSWITH '1.1'")
+        let left = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+        left.tap()
+        XCTAssertTrue(element("book.edge").waitForExistence(slow: 5), "No start card")
+        left.tap()
+        let button = app.buttons["Try Again"].firstMatch
+        XCTAssertTrue(button.waitForExistence(slow: 15), "No error card:\n\(app.debugDescription)")
+        button.tap()
+        wait(page, "value BEGINSWITH '3.'")
+    }
+
     /// BOK-32: Slide for Brightness, the page reader's setting, in the
     /// book: off by default (a slide up the edge does nothing); turned on
     /// in the options, up and down on a side edge sets the level and never
