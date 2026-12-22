@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: KomgaUITests/testAddServerOffersKomga DesignLayoutUITests/testServerTypePickerHasNoRowPlatter
+Commit: 883d7558098b235b4fdda065507c6d5464b3db1b
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51173315969
+Tests passed: yes
