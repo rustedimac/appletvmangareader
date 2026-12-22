@@ -118,8 +118,22 @@ final class PageTurnSpeedUITests: XCTestCase {
         remote.press(.select)
         let start = app.buttons["series.continue"]
         XCTAssertTrue(start.waitForExistence(timeout: 15), "No Continue button:\n\(app.debugDescription)")
-        let oldPage = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Page 6 of 20'")).firstMatch
-        XCTAssertTrue(oldPage.waitForExistence(timeout: 5), "Chapter 3 isn't at page 6:\n\(app.debugDescription)")
+        // Chapter 3's row is below the screen until focus goes down to it.
+        let row = app.buttons.matching(NSPredicate(format: "identifier MATCHES 'chapter\\\\.[0-9]+-3'")).firstMatch
+        let onPage6 = NSPredicate(format: "label CONTAINS 'Page 6 of 20'")
+        func goToRow() {
+            for _ in 0..<6 where !row.exists {
+                remote.press(.down)
+                Thread.sleep(forTimeInterval: 0.6)
+            }
+            XCTAssertTrue(row.exists, "No chapter 3 row:\n\(app.debugDescription)")
+        }
+        goToRow()
+        XCTAssertTrue(onPage6.evaluate(with: row), "Chapter 3 isn't at page 6: \(row.label)")
+        remote.press(.menu) // back to Continue
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(start.hasFocus, "Back didn't go to Continue:\n\(app.debugDescription)")
         Thread.sleep(forTimeInterval: 1)
         remote.press(.select)
         let pages = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'reader.page.'"))
@@ -151,7 +165,9 @@ final class PageTurnSpeedUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 1.5)
         }
         XCTAssertTrue(start.exists, "The reader didn't close:\n\(app.debugDescription)")
-        XCTAssertTrue(oldPage.waitForNonExistence(timeout: 10), "The series page still shows page 6 after reading")
+        goToRow()
+        let moved = XCTNSPredicateExpectation(predicate: NSCompoundPredicate(notPredicateWithSubpredicate: onPage6), object: row)
+        XCTAssertEqual(XCTWaiter().wait(for: [moved], timeout: 10), .completed, "The series page still shows page 6 after reading")
     }
 
     func testSteadyTurnsCropBorders() {
