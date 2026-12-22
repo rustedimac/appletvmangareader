@@ -22,8 +22,9 @@ import MangaCore
 ///   arrow itself only shows under `-uiTesting` with `-readerDirectionCue`)
 /// - `-readerProgressStripOff 1` turns the chapter progress bar off
 /// - `-readerStartChapter <n>` (1-based) and `-readerStartPage <n>` (0-based)
-/// - `-readerPageFaults "1.2=fail3,2.0=hang1"`: make pages fail (see
-///   `DemoPageFaults`), with `-readerAttemptTimeout <seconds>` (default 1.5)
+/// - `-readerPageFaults "1.2=fail3,2.0=hang1,2.list=fail2"`: make pages or
+///   a chapter's page list fail (see `DemoPageFaults`), with
+///   `-readerAttemptTimeout <seconds>` (default 1.5)
 /// - `-readerPreload` turns on chapter preloading (docs/PRELOADING.md),
 ///   with `-preloadConditions constrained|limited` to fake a slow network
 /// - `-readerBook` opens the book reader on `DemoBookServer` instead
@@ -140,6 +141,11 @@ enum ReaderDemo {
                     // Like ReaderHost: Automatic needs the app's look.
                     reader.readerKnowsAppLook()
                 }
+            }
+            // `-uiTestingShortcut profile:<name>`, as in the app.
+            .task {
+                await UITestingSeed.waitForReading()
+                _ = UITestingSeed.shortcut(in: model)
             }
             .onAppear {
                 if Self.inCover { coverOpen = true }
@@ -269,6 +275,7 @@ struct DemoMangaServer: MangaServer {
     func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
         guard let i = Self.chapters.firstIndex(where: { $0.id == chapter.id }) else { throw MangaError.notFound }
         try await ReaderDemo.networkDelay()
+        try await DemoPageFaults.shared.apply(key: "\(i + 1).list")
         if chapter.format == .pdf { try await Self.fakeDownload() }
         let layout = Self.layouts[i]
         return layout.sizes.enumerated().map { p, size in
@@ -501,7 +508,9 @@ enum DemoJapanesePage {
 /// `fail` (HTTP 503) or `hang` (never answers, so the attempt times out),
 /// applied to that page's first `count` requests. `1.2=fail3` fails
 /// chapter 1's third page three times, then serves it. A page listed with
-/// `fail999` never loads.
+/// `fail999` never loads. `2.list=fail2` does the same to chapter 2's page
+/// list, and `book.2=fail1` to the demo book's third section
+/// (`DemoBookServer.bookSection`).
 final class DemoPageFaults: @unchecked Sendable {
     enum Mode { case fail, hang }
 
@@ -527,7 +536,12 @@ final class DemoPageFaults: @unchecked Sendable {
     func apply(to url: URL) async throws {
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         func value(_ name: String) -> String { items.first { $0.name == name }?.value ?? "" }
-        let key = "\(value("chapter")).\(value("page"))"
+        try await apply(key: "\(value("chapter")).\(value("page"))")
+    }
+
+    /// The same for a request that isn't a page's image: `2.list` is
+    /// chapter 2's page list, `book.2` the demo book's third section.
+    func apply(key: String) async throws {
         lock.lock()
         let n = requests[key, default: 0]
         requests[key] = n + 1

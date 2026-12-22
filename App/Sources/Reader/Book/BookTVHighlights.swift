@@ -177,10 +177,14 @@ struct BookTVHighlightPanel: View {
         .accessibilityIdentifier("book.highlight")
         .onAppear {
             note = highlight.note
+            model.openNotes[highlight.id] = { save() }
             // tvOS drops a focus change made in the pass a view appears.
             DispatchQueue.main.async { focus = highlight.color.rawValue }
         }
-        .onDisappear { save() }
+        .onDisappear {
+            save()
+            model.openNotes[highlight.id] = nil
+        }
     }
 
     /// Saves the note, and a colour when one is picked, while the highlight

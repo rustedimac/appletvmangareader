@@ -17,6 +17,8 @@ extension AppModel {
     /// Starts a guest session that reads with the active profile's logins.
     func startGuestSession() {
         guard guestSession == nil else { return }
+        // Before the state is set aside, so the last saves are in it.
+        finishReading()
         let session = GuestSession(hostProfileID: activeProfile.id)
         let owner = state
         ownerState = owner
@@ -35,6 +37,7 @@ extension AppModel {
     /// them), and always when the profile asks for its PIN.
     func endGuestSession(showPicker: Bool = true) {
         guard isGuest, let owner = ownerState else { return }
+        finishReading()
         setGuestSession(nil)
         ownerState = nil
         guestBookPositions = BookPositionStore(backing: InMemoryKeyValueStore())

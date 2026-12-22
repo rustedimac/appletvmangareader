@@ -138,6 +138,25 @@ public final class BookPositionStore: @unchecked Sendable {
         backing.set(try? JSONEncoder().encode(all), forKey: Self.key)
     }
 
+    /// Places follow the ids that a sync or a restore changed; where both
+    /// ids have one, the newer stays.
+    public func apply(_ remap: SyncRemap) {
+        guard !remap.isEmpty else { return }
+        lock.lock(); defer { lock.unlock() }
+        var all: [String: BookPosition] = [:]
+        for (key, place) in load() {
+            var parts = key.split(separator: "|", maxSplits: 2, omittingEmptySubsequences: false).map(String.init)
+            if parts.count == 3, let profile = UUID(uuidString: parts[0]), let server = UUID(uuidString: parts[1]) {
+                parts[0] = remap.profile(profile).uuidString
+                parts[1] = remap.server(server).uuidString
+            }
+            let moved = parts.joined(separator: "|")
+            if place.updatedAt >= all[moved]?.updatedAt ?? .distantPast { all[moved] = place }
+        }
+        cache = all
+        backing.set(try? JSONEncoder().encode(all), forKey: Self.key)
+    }
+
     private func load() -> [String: BookPosition] {
         if let cache { return cache }
         let decoded = backing.data(forKey: Self.key).map(Self.decode) ?? [:]
