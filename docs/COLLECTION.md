@@ -22,7 +22,7 @@ Settings > History and Stats > Clear History & Stats.
   to edge with the open one kept in view; the segmented control that used
   to stand in cut "Bookmarks" short at five), their track on
   the screen margin line that the posters and row cards below start on.
-  Favorites sorts from an icon in the bar on iPhone and iPad (left of Stats, only on Favorites) and from a row under the pills on Apple TV (Sort menu, order button, Shuffle; `FavoritesSortControl`, docs/DESIGN_GUIDE.md "Sort menus"); Random keeps its order until the next shuffle, as on a list's page (the seed syncs with the sort, so the profile's other devices show the same new order); Bookmarks its grouped row cards
+  Favorites sorts from an icon in the bar on iPhone and iPad (left of Stats, only on Favorites) and from a row under the pills on Apple TV (Sort, the order button, Shuffle; `FavoritesSortControl`, docs/DESIGN_GUIDE.md "Sort menus"); Random keeps its order until the next shuffle, as on a list's page (the seed syncs with the sort, so the profile's other devices show the same new order); Bookmarks its grouped row cards
   (iPhone/iPad: grouped background while Bookmarks is open).
 - iPhone and iPad: the sections are pages side by side. A swipe left or
   right on the content follows the finger to the next or previous section,
@@ -552,7 +552,7 @@ Library.
   rest) as icons (`ListBarActions`); under the bar the count (and a smart
   list's rules) with Read, the Home Continue card's play capsule
   (`ActionCapsule`), which is Start Reading. Apple TV: name, count and More,
-  Start Reading, then the sort row (`ListSortControl`: Sort menu, order,
+  Start Reading, then the sort row (`ListSortControl`: Sort, order,
   Shuffle). Then the series as posters or rows. Shuffle switches the list to Random with a new seed; the order
   stays until the next Shuffle. A list uses the profile's default sort until
   it is given its own (Use Default goes back). Start Reading, above the sort

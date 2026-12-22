@@ -119,7 +119,7 @@ final class BrowseBarUITests: XCTestCase {
         let title = barTitle("Demo Kavita")
         XCTAssertTrue(title.exists, "The server name isn't in the bar:\n\(app.debugDescription)")
         checkBarRow(title: title, actions: ids)
-        // The chips are the only thing below the bar: no Sort & View,
+        // The chips are the only thing below the bar: no Filter & Display,
         // collections or library chips in the strip.
         let chip = app.buttons["category.all"]
         XCTAssertTrue(chip.waitForExistence(slow: 5), "No category chip")
@@ -376,7 +376,7 @@ final class BrowseBarUITests: XCTestCase {
         checkTopRow(startsWith: "Willow", "grid, slide E to T")
     }
 
-    /// Closes Sort & View like a person, now that it has no Done (John,
+    /// Closes Filter & Display like a person, now that it has no Done (John,
     /// 2026-12-01): on iPhone drags the sheet down by its top edge, the
     /// grabber strip (a drag on the tabs or rows doesn't move the sheet);
     /// on iPad taps outside the sheet.
@@ -390,16 +390,16 @@ final class BrowseBarUITests: XCTestCase {
             origin.withOffset(CGVector(dx: sheet.midX, dy: sheet.minY + 6))
                 .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: sheet.midX, dy: window.frame.maxY - 10)))
         }
-        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Sort & View didn't close")
+        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Filter & Display didn't close")
     }
 
-    /// Display → List in Sort & View.
+    /// Display → List in Filter & Display.
     private func showList() {
         let options = app.buttons["library.options"]
         XCTAssertTrue(options.waitForExistence(slow: 10))
         options.tap()
         let tabs = app.segmentedControls["libraryOptions.tabs"]
-        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Sort & View didn't open")
+        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Filter & Display didn't open")
         tabs.buttons["Display"].tap()
         let layout = app.segmentedControls["libraryOptions.layout"]
         XCTAssertTrue(layout.waitForExistence(slow: 5), "No Layout picker")
@@ -458,14 +458,14 @@ final class BrowseBarUITests: XCTestCase {
         checkBarRow(title: title, actions: ids)
     }
 
-    func testSortAndViewIsAHalfSheetOverALiveGrid() {
+    func testFilterAndDisplayIsAHalfSheetOverALiveGrid() {
         launch()
         openServer("Demo Kavita")
         let options = app.buttons["library.options"]
         XCTAssertTrue(options.waitForExistence(slow: 10))
         options.tap()
         let tabs = app.segmentedControls["libraryOptions.tabs"]
-        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Sort & View didn't open:\n\(app.debugDescription)")
+        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Filter & Display didn't open:\n\(app.debugDescription)")
         sleep(1)
         let window: CGRect = app.windows.firstMatch.frame
         // Not full height: the grid is still on screen above the sheet. An
@@ -513,14 +513,14 @@ final class BrowseBarUITests: XCTestCase {
 
     /// A tap on the grid above the half-height sheet closes the sheet and
     /// does nothing else: no series opens (John, 2026-11-30).
-    func testSortAndViewClosesOnATapOutside() {
+    func testFilterAndDisplayClosesOnATapOutside() {
         launch()
         openServer("Demo Kavita")
         let options = app.buttons["library.options"]
         XCTAssertTrue(options.waitForExistence(slow: 10))
         options.tap()
         let tabs = app.segmentedControls["libraryOptions.tabs"]
-        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Sort & View didn't open")
+        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Filter & Display didn't open")
         sleep(1)
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         let sheet: CGRect = app.drawnFrame("libraryOptions.sheet")
@@ -735,7 +735,7 @@ final class BrowseBarUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(titleFrame.minX, window.minX, "Title off screen: \(titleFrame)")
     }
 
-    /// Scrolls the half-height Sort & View sheet (down, or back `up`) until
+    /// Scrolls the half-height Filter & Display sheet (down, or back `up`) until
     /// `element` is on screen (the scope line is under the tab's options).
     /// Scrolls the sheet's rows until `element` is on screen. The drag
     /// stays inside the sheet (a few rows under its tabs): on iPad the

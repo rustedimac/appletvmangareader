@@ -586,8 +586,8 @@ Per-profile browsing preferences live in `ProfileData.browse`
 fields are encoded). `AppState+Browse.swift` and `AppModel+Browse.swift`
 hold the accessors.
 
-- **Sort & View** (`LibraryOptionsSheet` on iPhone and iPad,
-  `LibraryOptionsDrawer` on Apple TV, one per library or category, keyed by
+- **Sort, filter and display** (`SortControl` and `LibraryOptionsSheet` on
+  iPhone and iPad, `LibraryOptionsDrawer` on Apple TV, one per library or category, keyed by
   `LibraryKey`): `LibrarySort` (a field and its order in one saved value;
   menus list `LibrarySort.fields` and switch the order with `reversed`),
   the library's `LibraryReadingStyle`, `GridOrder`,
@@ -608,7 +608,7 @@ hold the accessors.
   any of them), read progress (`ReadProgressFilter`: any, not started, in
   progress, not finished, finished) and genres (names, any of them). Parts
   combine with And. Each backend says what it can filter with
-  `MangaServer.libraryFilterSupport`; Sort & View offers only those and
+  `MangaServer.libraryFilterSupport`; the filters offer only those and
   `series(in:page:pageSize:sort:filter:)` ignores the rest. Kavita sends
   FilterV2 statements (PublicationStatus 2 Contains, ReadProgress 20 as a
   percentage, Genres 18 Contains genre ids from `api/Metadata/genres`).
@@ -618,7 +618,7 @@ hold the accessors.
   its catalog. OPDS has nothing to filter on. Status mappings are in the
   `PublicationStatus` doc comment.
 - **Library Defaults** (`Settings/LibraryDefaultsView`, from Settings,
-  Customize Home and Sort & View): `BrowsePreferences.libraryDefaults`
+  Customize Home and a library's options): `BrowsePreferences.libraryDefaults`
   (`LibraryDefaults`: sort, grid order, status and read-progress filter).
   `LibraryOptions` fields stay nil until a library sets its own;
   `BrowsePreferences.resolvedOptions(for:)` fills them from the defaults.

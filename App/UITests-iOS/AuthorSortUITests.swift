@@ -142,7 +142,7 @@ final class AuthorSortUITests: XCTestCase {
         XCTAssertTrue(options.waitForExistence(slow: 10))
         options.tap()
         let tabs = app.segmentedControls["libraryOptions.tabs"]
-        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Sort & View didn't open")
+        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Filter & Display didn't open")
         tabs.buttons[tabName].tap()
     }
 
@@ -169,7 +169,7 @@ final class AuthorSortUITests: XCTestCase {
                     .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: sheet.midX, dy: window.frame.maxY - 10)))
             }
         }
-        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Sort & View didn't close")
+        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Filter & Display didn't close")
     }
 
     private func revealInSheet(_ element: XCUIElement) -> Bool {

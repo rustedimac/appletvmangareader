@@ -8,7 +8,7 @@ import XCTest
 /// - The series page's "…" button is as tall as Favorite beside it.
 /// - A chapter row's "…" target is the trailing end of the row: full row
 ///   height, at least 64 pt wide, out to the card's edge.
-/// - The Sort & View sheet's tabs sit below the grabber, not over it.
+/// - The Filter & Display sheet's tabs sit below the grabber, not over it.
 /// - The reader's Pages strip (2026-11-30) fits between the bars in both
 ///   orientations, lines up with them, and a tap outside closes it.
 /// - Poster grids keep the spacing token between posters (2026-11-30).
@@ -238,7 +238,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(item.waitForExistence(slow: 5), "No long-press menu on a chapter row:\n\(app.debugDescription)")
     }
 
-    func testSortAndViewTabsClearTheGrabber() {
+    func testFilterAndDisplayTabsClearTheGrabber() {
         launch(["-demoServers"])
         let library = tab("Library")
         XCTAssertTrue(library.waitForExistence(slow: 15), "No Library tab:\n\(app.debugDescription)")
@@ -247,12 +247,12 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(server.waitForExistence(slow: 10), "No Demo Kavita:\n\(app.debugDescription)")
         server.tap()
         let open = app.buttons["library.options"]
-        XCTAssertTrue(open.waitForExistence(slow: 10), "No Sort & View button:\n\(app.debugDescription)")
+        XCTAssertTrue(open.waitForExistence(slow: 10), "No Filter & Display button:\n\(app.debugDescription)")
         open.tap()
         let tabs = app.segmentedControls["libraryOptions.tabs"]
-        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Sort & View didn't open:\n\(app.debugDescription)")
+        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Filter & Display didn't open:\n\(app.debugDescription)")
         sleep(1)
-        XCTAssertFalse(app.buttons["libraryOptions.done"].exists, "Sort & View has no Done (John, 2026-12-01)")
+        XCTAssertFalse(app.buttons["libraryOptions.done"].exists, "Filter & Display has no Done (John, 2026-12-01)")
         // The segments show where the track is (iOS 18 reports odd frames
         // for the control itself).
         let first: CGRect = tabs.buttons.element(boundBy: 0).frame
@@ -261,7 +261,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         // with no background, so its frame is only the tabs.
         let sheet: CGRect = app.drawnFrame("libraryOptions.sheet")
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shot.name = "Sort & View sheet"
+        shot.name = "Filter & Display sheet"
         shot.lifetime = .keepAlways
         add(shot)
         // The grabber is 5 pt tall, 5 pt under the sheet's top edge, and the
@@ -283,7 +283,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         closeOptionsSheet(tabs)
     }
 
-    /// Closes Sort & View like a person, now that it has no Done (John,
+    /// Closes Filter & Display like a person, now that it has no Done (John,
     /// 2026-12-01): on iPhone drags the sheet down by its top edge, the
     /// grabber strip (a drag on the tabs or rows doesn't move the sheet);
     /// on iPad taps outside the sheet.
@@ -297,7 +297,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
             origin.withOffset(CGVector(dx: sheet.midX, dy: sheet.minY + 6))
                 .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: sheet.midX, dy: window.frame.maxY - 10)))
         }
-        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Sort & View didn't close")
+        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Filter & Display didn't close")
     }
     func testPagesStripFitsBetweenTheBarsInBothOrientations() {
         XCUIDevice.shared.orientation = .portrait

@@ -1,7 +1,7 @@
 import XCTest
 
 /// Home and Library's Look (job 5): Home with Continue Reading as posters
-/// and as a card, the server list, a server's grid and the Sort & View
+/// and as a card, the server list, a server's grid and the Filter & Display
 /// sheet, in Light and Dark, both orientations, for the look check on
 /// iPhone and iPads (screenshots.yml).
 final class HomeLibraryLookUITests: XCTestCase {
@@ -55,7 +55,7 @@ final class HomeLibraryLookUITests: XCTestCase {
             XCTAssertTrue(options.waitForExistence(slow: 10))
             options.tap()
             let tabs = app.segmentedControls["libraryOptions.tabs"]
-            XCTAssertTrue(tabs.waitForExistence(slow: 5), "Sort & View didn't open")
+            XCTAssertTrue(tabs.waitForExistence(slow: 5), "Filter & Display didn't open")
             for sheetTab in ["Filter", "Display"] {
                 tabs.buttons[sheetTab].tap()
                 snapshot("library-\(name)-\(appearance)-sheet-\(sheetTab.lowercased())")
