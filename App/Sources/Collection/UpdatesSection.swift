@@ -45,12 +45,21 @@ extension AppModel {
     }
 
     #if os(iOS)
-    /// Downloads the row's new chapters, not the older unread ones.
-    func download(_ update: FavoriteUpdate) async throws {
+    /// Downloads the new chapters of `updates`, not the older unread ones. A
+    /// series that can't load doesn't stop the rest.
+    func downloadNewChapters(_ updates: [FavoriteUpdate]) async throws {
         guard let downloads, downloads.canDownload else { return }
-        let detail = try await seriesDetail(update.series.ref)
-        let ids = Set(update.chapters.map(\.id))
-        downloads.download(detail.chapters.filter { ids.contains($0.id) }, of: detail)
+        var failure: Error?
+        for update in updates {
+            let ids = Set(update.chapters.map(\.id))
+            do {
+                let detail = try await seriesDetail(update.series.ref)
+                downloads.download(detail.chapters.filter { ids.contains($0.id) }, of: detail)
+            } catch {
+                failure = failure ?? error
+            }
+        }
+        if let failure { throw failure }
     }
     #endif
 }
@@ -148,7 +157,7 @@ struct UpdatesSection: View {
             Spacer(minLength: Space.s)
             Menu {
                 if model.downloads?.canDownload == true {
-                    Button { run { for update in updates { try await model.download(update) } } } label: {
+                    Button { run { try await model.downloadNewChapters(updates) } } label: {
                         Label("Download All New", panelImage: "arrow.down.circle")
                     }
                     .accessibilityIdentifier("updates.downloadAll")
@@ -272,7 +281,7 @@ struct UpdatesSection: View {
             ChapterDownloadButton(title: "\(count == 1 ? "1 new chapter" : "\(count) new chapters") of \(update.series.title)",
                                   identifier: "updates.download.\(ref.seriesID)",
                                   state: .combined(downloadStates(update)),
-                                  download: { run { try await model.download(update) } },
+                                  download: { run { try await model.downloadNewChapters([update]) } },
                                   delete: { downloads.delete(keys: unfinished) },
                                   retry: { downloads.resume(unfinished) },
                                   target: RowCardMetrics.trailingTarget(sizeClass))
