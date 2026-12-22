@@ -356,6 +356,7 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   reader's style goes on) has its columns on `html`, set left to right, and
   `body` keeps its direction, so the text, lists and tables stay right to
   left. It shows one column a screen, also with Columns set to Two. A
+  picture alone (a cover) is laid out as in a left-to-right book. A
   fixed-layout page's `html` is set left to right too, so the page stays in
   its place. The text VoiceOver reads (and a bookmark is named after) runs
   from the page's first letter to its last, found as Read Aloud finds them

@@ -399,7 +399,10 @@ final class BookWebSection: NSObject, BookPages {
         };
         const body = document.body;
         window.atoDeclared = said(document.documentElement) || said(body) || said(body && body.firstElementChild);
-        window.atoRightToLeft = !!body && getComputedStyle(body).direction === 'rtl';
+        // A picture alone (a cover) has no reading order and fits the
+        // screen as in any other book.
+        window.atoRightToLeft = !!body && getComputedStyle(body).direction === 'rtl'
+            && (fixed || !!body.textContent.trim() || document.images.length > 1);
     }
     const vertical = writing === 'vertical' || (writing === 'auto' && window.atoDeclared);
     window.atoVertical = vertical;
