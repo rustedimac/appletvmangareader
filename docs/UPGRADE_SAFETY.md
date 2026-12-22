@@ -44,7 +44,8 @@ that server's `untrackedCategories`; older builds read it as a library id
 that matches nothing, so they track that server as before.
 
 Not covered on purpose, because they are rebuilt: the iCloud sync ledger
-(Application Support on iPhone and iPad, Caches on Apple TV), the Top Shelf snapshot (rewritten on every launch), image caches.
+(Application Support on iPhone and iPad, Caches on Apple TV), the Top Shelf snapshot (rewritten on every launch), image caches,
+the ComicInfo kept for folder servers (`FolderMetadataStore`).
 Small flags (`mangareader.icloud.enabled`, reader hint counts) are plain
 booleans and numbers.
 

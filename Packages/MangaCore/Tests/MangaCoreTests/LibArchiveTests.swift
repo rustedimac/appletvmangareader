@@ -144,6 +144,8 @@ final class LibArchiveTests: XCTestCase {
             let whole = LibArchive.coverAndComicInfo(data, isWhole: true)
             XCTAssertEqual(ranged.cover, whole.cover, name)
             XCTAssertEqual(ranged.comicInfo, whole.comicInfo, name)
+            XCTAssertNil(ranged.error, name)
+            XCTAssertNil(whole.error, name)
         }
     }
 
@@ -153,6 +155,22 @@ final class LibArchiveTests: XCTestCase {
         let found = await ShareReader.blocking { LibArchive.coverAndComicInfo(file, comicInfo: false) }
         XCTAssertNil(found.cover, "the header at the end is past the limit")
         XCTAssertLessThanOrEqual(share.bytesFetched, 64 * 1024)
+    }
+
+    /// A failed read and a damaged file are told apart, and a healthy
+    /// archive without ComicInfo.xml gives no error.
+    func testSaysWhyNothingWasFound() async {
+        let healthy = LibArchive.coverAndComicInfo(fixture("rar4"), isWhole: true)
+        XCTAssertNil(healthy.comicInfo)
+        XCTAssertNil(healthy.error)
+
+        let failing = ShareReader(size: 5 << 20, limit: 64 << 20) { _ in throw URLError(.networkConnectionLost) }
+        let lost = await ShareReader.blocking { LibArchive.coverAndComicInfo(failing, comicInfo: true) }
+        XCTAssertEqual((lost.error as? URLError)?.code, .networkConnectionLost)
+
+        let junk = Share(Data(count: 300_000)).file()
+        let damaged = await ShareReader.blocking { LibArchive.coverAndComicInfo(junk, comicInfo: true) }
+        XCTAssertTrue(damaged.error is ZipArchive.ZipError)
     }
 
     func testNotAnArchive() {

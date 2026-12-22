@@ -17,7 +17,8 @@ import FoundationNetworking
 ///   cover picture.
 /// - Content filters read ComicInfo.xml (genres, tags, age rating) from a
 ///   series folder or its first archive. A series without one is unrated,
-///   so "hide unrated" decides. Read metadata is kept in Caches
+///   so "hide unrated" decides; one whose ComicInfo.xml couldn't be read
+///   is hidden while a filter is on. Read metadata is kept in Caches
 ///   (`FolderMetadataStore`) until the folder changes.
 /// - There's no server to keep progress, so it stays on the device.
 public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchecked Sendable {
@@ -32,6 +33,8 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
 
     /// How long a folder listing is reused before it's read again.
     static let listingLifetime: TimeInterval = 300
+    /// How long a root listing proves that the share still answers.
+    static let answerLifetime: TimeInterval = 10
     /// Folders listed at the same time when scanning a library.
     static let concurrency = 6
 
@@ -100,22 +103,38 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         let root = FolderLayout.visible(try await listing(""))
         if let known = await state.rootLayout(for: root) { return known }
         let folders = FolderLayout.sorted(root.filter(\.isDirectory))
-        let isSeries: [Bool]
+        let probes: [Result<Bool, Error>]
         if folders.count > FolderLayout.probeLimit {
             // A share with this many top-level folders is a library of
             // series (the usual "Manga/<series>" layout); probing each
             // would take a request or two per series.
-            isSeries = folders.map { _ in true }
+            probes = folders.map { _ in .success(true) }
         } else {
-            isSeries = try await concurrentMap(folders) { [self] folder in try await isSeriesFolder(folder) }
+            probes = try await concurrentMap(folders) { [self] folder -> Result<Bool, Error> in
+                do { return .success(try await isSeriesFolder(folder)) } catch where Self.isRefusal(error) { return .failure(error) }
+            }
         }
         var layout = FolderRootLayout()
-        for (folder, series) in zip(folders, isSeries) {
-            if series { layout.rootSeries.append(folder) } else { layout.libraries.append(folder) }
+        var refusal: Error?
+        for (folder, probe) in zip(folders, probes) {
+            switch probe {
+            case .success(true): layout.rootSeries.append(folder)
+            case .success(false): layout.libraries.append(folder)
+            case .failure(let error): refusal = error
+            }
         }
         layout.looseBooks = root.filter { FolderLayout.kind(of: $0).isBook }
+        // Nothing left to show: the login is the problem, not one folder.
+        if let refusal, layout.libraries.isEmpty, !layout.hasRootSeries { throw refusal }
         await state.setRootLayout(layout, for: root)
         return layout
+    }
+
+    /// The server says this login may not open the folder, or that it's
+    /// gone, so it's left out. Any other error may be the connection, so
+    /// the call fails.
+    static func isRefusal(_ error: Error) -> Bool {
+        (error as? FolderError)?.isRefusal == true || [.unauthorized, .notFound].contains(error as? MangaError)
     }
 
     /// Whether a top-level folder is a series (rather than a library of
@@ -258,7 +277,11 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
             let list = try await seriesList(category.id)
             let infos = try await allMetadata(list)
             for series in list {
-                let info = infos[series.id.rawValue] ?? ComicInfo()
+                // Not read, or damaged: any of the limits may apply to it.
+                guard let info = infos[series.id.rawValue], !info.isDamaged else {
+                    hidden.insert(series.id.rawValue)
+                    continue
+                }
                 if filter.hides(genres: info.genres, tags: info.tags, ageRating: info.ageRating, supportsAgeRating: true) {
                     hidden.insert(series.id.rawValue)
                 }
@@ -269,9 +292,9 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
 
     // MARK: Listings
 
-    /// A folder's entries, kept for `listingLifetime`.
-    func listing(_ path: String) async throws -> [FolderEntry] {
-        if let cached = await state.listing(path, maxAge: Self.listingLifetime) { return cached }
+    /// A folder's entries, listed again when they're older than `maxAge`.
+    func listing(_ path: String, maxAge: TimeInterval = listingLifetime) async throws -> [FolderEntry] {
+        if let cached = await state.listing(path, maxAge: maxAge) { return cached }
         return try await state.loading(path) { [source] in try await source.list(path) }
     }
 
@@ -623,16 +646,21 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
     /// archive. A small one is read whole; a bigger one through
     /// `ShareReader`, so only what libarchive looks at is fetched (a 7z's
     /// header at the end and its first pages, a RAR's start), up to
-    /// `archiveReadLimit`.
+    /// `archiveReadLimit`. When a failed read or a damaged file keeps it
+    /// from finding what was asked for, that error is thrown.
     func archiveStart(_ path: String, comicInfo: Bool) async throws -> (cover: Data?, comicInfo: Data?) {
         let size = try await source.size(of: path)
+        let found: (cover: Data?, comicInfo: Data?, error: Error?)
         if size <= Self.archiveWholeReadLimit {
-            return LibArchive.coverAndComicInfo(try await source.read(path, range: nil), isWhole: true)
+            found = LibArchive.coverAndComicInfo(try await source.read(path, range: nil), isWhole: true)
+        } else {
+            let file = ShareReader(size: size, limit: Self.archiveReadLimit, minimumRead: Self.archiveReadAhead) { [source] range in
+                try await source.read(path, range: range)
+            }
+            found = await ShareReader.blocking { LibArchive.coverAndComicInfo(file, comicInfo: comicInfo) }
         }
-        let file = ShareReader(size: size, limit: Self.archiveReadLimit, minimumRead: Self.archiveReadAhead) { [source] range in
-            try await source.read(path, range: range)
-        }
-        return await ShareReader.blocking { LibArchive.coverAndComicInfo(file, comicInfo: comicInfo) }
+        if (comicInfo ? found.comicInfo : found.cover) == nil, let error = found.error { throw error }
+        return (found.cover, found.comicInfo)
     }
 
     /// RAR and 7z files up to this size are read whole for their cover.
@@ -649,7 +677,8 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
     }
 
     /// A series' ComicInfo.xml: one in its folder, else the one in its
-    /// first archive. Empty when there's none.
+    /// first archive. Empty when there's none, `isDamaged` when it can't be
+    /// made out. A read that fails or is cancelled throws and isn't kept.
     func metadata(for series: FolderSeries) async throws -> ComicInfo {
         let key = series.id.rawValue
         let version = series.version ?? ""
@@ -660,7 +689,9 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         }
         let info = try await readMetadata(series)
         await state.setMetadata(info, key, version: version)
-        await metadataStore?.set(info, server: config.id, series: key, version: version)
+        // A damaged file is read again at the next launch, so a repaired
+        // one is picked up.
+        if !info.isDamaged { await metadataStore?.set(info, server: config.id, series: key, version: version) }
         return info
     }
 
@@ -671,7 +702,7 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         } else {
             let entries = FolderLayout.visible(try await listing(series.id.path))
             if let xml = entries.first(where: { !$0.isDirectory && $0.name.caseInsensitiveCompare("ComicInfo.xml") == .orderedSame }) {
-                return ComicInfo.parse(try await source.read(xml.path, range: nil)) ?? ComicInfo()
+                return ComicInfo.parse(try await source.read(xml.path, range: nil)) ?? .damaged
             }
             let first = try await chapters(of: series).first.flatMap { FolderItemID($0.id) }
             if let first, first.isFile,
@@ -680,21 +711,46 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
             }
         }
         guard let archivePath else { return ComicInfo() }
-        if let zip = try? await rangedZip(archivePath) {
+        do {
+            let zip = try await rangedZip(archivePath)
             guard let entry = zip.entry(named: "ComicInfo.xml") else { return ComicInfo() }
-            return ComicInfo.parse(try await zip.extract(entry)) ?? ComicInfo()
+            return ComicInfo.parse(try await zip.extract(entry)) ?? .damaged
+        } catch is ZipArchive.ZipError {
+            // CBR/RAR or CB7, or a ZIP only libarchive can read.
         }
-        // CBR/RAR or CB7: ComicInfo.xml is usually near the start. A damaged
-        // file, or one where it isn't found, is unrated.
-        guard let xml = try? await archiveStart(archivePath, comicInfo: true).comicInfo else { return ComicInfo() }
-        return ComicInfo.parse(xml) ?? ComicInfo()
+        do {
+            guard let xml = try await archiveStart(archivePath, comicInfo: true).comicInfo else { return ComicInfo() }
+            return ComicInfo.parse(xml) ?? .damaged
+        } catch is ZipArchive.ZipError {
+            return .damaged
+        }
     }
 
-    /// Metadata of many series, a few at a time, by series id.
+    /// Metadata of many series, a few at a time, by series id. A series
+    /// that can't be read is left out and tried again next time. A
+    /// cancelled task, or a share that no longer lists its root, fails the
+    /// call: nobody should wait for every series to time out. The root is
+    /// listed at most every `answerLifetime` and once at the end, however
+    /// many series fail.
     func allMetadata(_ list: [FolderSeries]) async throws -> [String: ComicInfo] {
-        let infos = try await concurrentMap(list) { [self] series in try await metadata(for: series) }
+        let infos: [ComicInfo?]
+        do {
+            infos = try await concurrentMap(list) { [self] series -> ComicInfo? in
+                do { return try await metadata(for: series) } catch {
+                    try Task.checkCancellation()
+                    _ = try await listing("", maxAge: Self.answerLifetime)
+                    return nil
+                }
+            }
+            if infos.contains(nil) { _ = try await listing("", maxAge: 0) }
+        } catch {
+            // What was read so far is kept, so the next try starts there.
+            await metadataStore?.save()
+            throw error
+        }
         await metadataStore?.save()
-        return Dictionary(zip(list.map(\.id.rawValue), infos), uniquingKeysWith: { a, _ in a })
+        return Dictionary(zip(list, infos).compactMap { series, info in info.map { (series.id.rawValue, $0) } },
+                          uniquingKeysWith: { a, _ in a })
     }
 
     /// `transform` over `items`, `concurrency` at a time, results in order.

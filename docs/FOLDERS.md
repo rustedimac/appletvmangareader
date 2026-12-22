@@ -45,6 +45,8 @@ parental PIN, guest sessions and content filters.
   share, where probing would cost a request per series).
 - Top-level series and loose books form one more library (id `/`), named
   after the server, or **Other** when there are real libraries too.
+- A top-level folder the login may not open is left out; the others show.
+  If none can be opened, the server shows its login error.
 - A folder in a library is a **series**. Its chapters, in this order, each
   group in natural name order ("Vol 2" before "Vol 10", extensions ignored):
   1. what sits in subfolders (volumes): archives and other books one folder
@@ -200,6 +202,15 @@ and tag filters; `AgeRating` (ComicInfo's list, the same as Kavita's) feeds
 the age limit. A series without ComicInfo is **unrated**, so the profile's
 **Hide Unrated** setting decides whether it shows: a child's profile with an
 age limit and Hide Unrated on sees only tagged, allowed series.
+
+When reading a series' ComicInfo fails, or the ComicInfo or its archive is
+damaged, the series isn't unrated: while a profile has genre, tag or age
+limits, it gets the strictest level the profile uses. It shows as usual for
+everyone else. A failed read is never kept and is tried again at the next
+check; a damaged file is read again at the next launch. The other series
+aren't affected. The whole check fails only when the share stops answering
+or a top-level folder can't be listed for a reason other than access, and
+with it the server's lists for that profile.
 
 The first filter check reads every series' ComicInfo (six at a time) and
 keeps it in Caches (`FolderMetadataStore`, one JSON file per server), keyed

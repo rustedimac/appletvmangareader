@@ -81,6 +81,47 @@ final class FolderLibraryTests: XCTestCase {
                                    routes: routes)
     }
 
+    /// The test tree read like a share: requests on the paths set with
+    /// `fail` get that error, and a cancelled task's requests fail, as
+    /// URLSession's do.
+    final class FaultyShare: FolderSource, @unchecked Sendable {
+        private let inner: LocalFolderSource
+        private let lock = NSLock()
+        private var errors: [String: Error] = [:]
+        private var paths: [String] = []
+
+        init(_ root: URL) { inner = LocalFolderSource(root: root) }
+
+        /// Paths asked for so far.
+        var asked: [String] { lock.withLock { paths } }
+        func fail(_ path: String, with error: Error?) { lock.withLock { errors[path] = error } }
+
+        private func ask(_ path: String) throws {
+            try Task.checkCancellation()
+            try lock.withLock {
+                paths.append(path)
+                if let error = errors[path] { throw error }
+            }
+        }
+        func list(_ path: String) async throws -> [FolderEntry] {
+            try ask(path)
+            return try await inner.list(path)
+        }
+        func size(of path: String) async throws -> Int {
+            try ask(path)
+            return try await inner.size(of: path)
+        }
+        func read(_ path: String, range: Range<Int>?) async throws -> Data {
+            try ask(path)
+            return try await inner.read(path, range: range)
+        }
+    }
+
+    func client(_ source: FolderSource) -> FolderLibraryClient {
+        FolderLibraryClient(config: config, source: source, archives: archives, metadataStore: metadata,
+                            coverStore: nil, routes: routes)
+    }
+
     func titles(_ c: FolderLibraryClient, _ category: String) async throws -> [String] {
         let cat = try await c.categories().first { $0.id == category }
         return try await c.series(in: XCTUnwrap(cat), page: 1, pageSize: 50).items.map(\.title)
@@ -375,6 +416,176 @@ final class FolderLibraryTests: XCTestCase {
         XCTAssertEqual(again?.ageRating, .teen)
     }
 
+    static let hidesAction = ContentFilter(hiddenGenres: ["action"])
+
+    /// A read that fails isn't "no ComicInfo": the series is hidden while
+    /// a filter is on, and read again at the next check.
+    func testAFailedInfoReadHidesTheSeriesUntilItIsRead() async throws {
+        try makeTree()
+        let share = FaultyShare(root)
+        let c = client(share)
+        share.fail("Manga/Alpha/Vol 1.cbz", with: URLError(.networkConnectionLost))
+        let unread = try await c.hiddenSeriesIDs(for: Self.hidesAction)
+        XCTAssertEqual(unread, ["d:Manga/Alpha"], "hidden while unknown; the others show")
+
+        share.fail("Manga/Alpha/Vol 1.cbz", with: nil)
+        let read = try await c.hiddenSeriesIDs(for: Self.hidesAction)
+        XCTAssertEqual(read, ["d:Manga/Alpha"], "its real genre")
+        let allowed = try await c.hiddenSeriesIDs(for: ContentFilter(hiddenGenres: ["horror"]))
+        XCTAssertEqual(allowed, [], "known now, and not limited")
+        let later = try await client(share).hiddenSeriesIDs(for: Self.hidesAction)
+        XCTAssertEqual(later, ["d:Manga/Alpha"], "nothing wrong was saved")
+    }
+
+    /// A cancelled check fails and keeps nothing it didn't read.
+    func testACancelledCheckKeepsNoWrongInfo() async throws {
+        try makeTree()
+        let c = client(FaultyShare(root))
+        let check = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await c.hiddenSeriesIDs(for: Self.hidesAction)
+        }
+        if case .success(let ids) = await check.result { XCTFail("a cancelled check answered \(ids)") }
+        let hidden = try await c.hiddenSeriesIDs(for: Self.hidesAction)
+        XCTAssertEqual(hidden, ["d:Manga/Alpha"])
+        let allowed = try await c.hiddenSeriesIDs(for: ContentFilter(hiddenGenres: ["horror"]))
+        XCTAssertEqual(allowed, [], "and nothing counts as damaged")
+    }
+
+    /// The share stops answering: the check fails, rather than answering
+    /// without the series it couldn't read.
+    func testALostConnectionFailsTheCheck() async throws {
+        try makeTree()
+        let share = FaultyShare(root)
+        let c = client(share)
+        _ = try await c.categories()
+        share.fail("", with: URLError(.timedOut))
+        share.fail("Manga/Alpha/Vol 1.cbz", with: URLError(.timedOut))
+        do {
+            let ids = try await c.hiddenSeriesIDs(for: Self.hidesAction)
+            XCTFail("answered \(ids)")
+        } catch { XCTAssertEqual((error as? URLError)?.code, .timedOut) }
+    }
+
+    /// Whether the share still answers is asked once for many failed reads,
+    /// not once for each.
+    func testManyFailedReadsListTheRootOnceMore() async throws {
+        let share = FaultyShare(root)
+        for n in 1...30 {
+            try write("Manga/Series \(n)/a.cbz", DownloadedBookTests.storedZip([("1.jpg", "1")]))
+            share.fail("Manga/Series \(n)/a.cbz", with: MangaError.unauthorized)
+        }
+        let hidden = try await client(share).hiddenSeriesIDs(for: Self.hidesAction)
+        XCTAssertEqual(hidden.count, 30)
+        XCTAssertEqual(share.asked.filter { $0 == "" }.count, 2, "the layout, then one check")
+    }
+
+    /// Damaged files hide only their own series, only from profiles with
+    /// limits, and aren't read again for every check.
+    func testDamagedFilesHideOnlyTheirSeries() async throws {
+        try makeTree()
+        try write("Manga/Cut/Cut 1.cbz", text: "an archive cut off while it was copied")
+        // The age rating comes after the bare "&", so it's never reached.
+        try write("Manga/Salt/ComicInfo.xml", text: """
+        <ComicInfo><Series>Salt</Series><Summary>Salt & pepper</Summary><AgeRating>Adults Only 18+</AgeRating></ComicInfo>
+        """)
+        try write("Manga/Salt/Salt 1.cbz", DownloadedBookTests.storedZip([("1.jpg", "1")]))
+        // The directory lists ComicInfo.xml, but its data is overwritten.
+        var torn = DownloadedBookTests.storedZip([("ComicInfo.xml", Self.comicInfo), ("1.jpg", "1")])
+        torn.replaceSubrange(0..<4, with: Data(count: 4))
+        try write("Manga/Torn/Torn 1.cbz", torn)
+
+        let share = FaultyShare(root)
+        let c = client(share)
+        let damaged: Set = ["d:Manga/Cut", "d:Manga/Salt", "d:Manga/Torn"]
+        let hidden = try await c.hiddenSeriesIDs(for: ContentFilter(maxAgeRating: .teen))
+        XCTAssertEqual(hidden, damaged, "Alpha is Teen, and series without ComicInfo stay")
+        let facets = try await c.contentFacets()
+        XCTAssertEqual(facets.genres, ["Action", "Comedy"])
+        _ = try await c.hiddenSeriesIDs(for: Self.hidesAction)
+        XCTAssertEqual(share.asked.filter { $0 == "Manga/Salt/ComicInfo.xml" }.count, 1, "read once")
+        let noLimits = try await c.hiddenSeriesIDs(for: ContentFilter())
+        XCTAssertEqual(noLimits, [])
+        let listed = try await titles(c, "Manga")
+        XCTAssertEqual(listed, ["Alpha", "Beta", "Cut", "Loose Book", "Salt", "Torn"])
+
+        // Replaced by a good copy.
+        try write("Manga/Cut/Cut 1.cbz", DownloadedBookTests.storedZip([("1.jpg", "1")]))
+        let nextLaunch = try await client(share).hiddenSeriesIDs(for: ContentFilter(maxAgeRating: .teen))
+        XCTAssertEqual(nextLaunch, damaged.subtracting(["d:Manga/Cut"]))
+    }
+
+    /// One series folder that can't be listed doesn't fail the server.
+    func testAnUnreadableSeriesFolderHidesOnlyThatSeries() async throws {
+        try makeTree()
+        let share = FaultyShare(root)
+        share.fail("Manga/Beta", with: MangaError.http(status: 500, body: ""))
+        let c = client(share)
+        let hidden = try await c.hiddenSeriesIDs(for: Self.hidesAction)
+        XCTAssertEqual(hidden, ["d:Manga/Alpha", "d:Manga/Beta"])
+        let facets = try await c.contentFacets()
+        XCTAssertEqual(facets.genres, ["Action", "Comedy"])
+    }
+
+    /// A top-level folder this login may not open is left out. One that
+    /// fails for another reason isn't: its series couldn't be checked.
+    func testATopLevelFolderThatMayNotBeOpenedIsLeftOut() async throws {
+        try makeTree()
+        let share = FaultyShare(root)
+        share.fail("Comics", with: MangaError.unauthorized)
+        let c = client(share)
+        let categories = try await c.categories()
+        XCTAssertEqual(categories.map(\.name), ["Manga", "Other"])
+        let hidden = try await c.hiddenSeriesIDs(for: Self.hidesAction)
+        XCTAssertEqual(hidden, ["d:Manga/Alpha"])
+
+        share.fail("Comics", with: URLError(.timedOut))
+        do {
+            _ = try await client(share).categories()
+            XCTFail("a lost connection isn't a folder to leave out")
+        } catch { XCTAssertEqual((error as? URLError)?.code, .timedOut) }
+
+        for folder in ["Comics", "Manga", "Root Series"] { share.fail(folder, with: MangaError.unauthorized) }
+        do {
+            _ = try await client(share).categories()
+            XCTFail("a login that opens nothing isn't an empty share")
+        } catch { XCTAssertEqual(error as? MangaError, .unauthorized) }
+    }
+
+    func testAFolderOnThisDeviceWithoutPermissionIsARefusal() async throws {
+        try XCTSkipIf(getuid() == 0, "root can open anything")
+        try write("Locked/a.jpg", text: "a")
+        let locked = root.appendingPathComponent("Locked").path
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked) }
+        do {
+            _ = try await LocalFolderSource(root: root).list("Locked")
+            XCTFail("listed")
+        } catch { XCTAssertEqual((error as? FolderError)?.isRefusal, true) }
+    }
+
+    /// Saved info that doesn't say whether the file was damaged isn't used:
+    /// the series are read again, once.
+    func testSavedInfoWithoutTheDamagedMarkIsReadAgain() async throws {
+        try makeTree()
+        let alpha = try await client().findSeries(XCTUnwrap(FolderItemID("d:Manga/Alpha")))
+        let folder = root.deletingLastPathComponent().appendingPathComponent("meta")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let saved = """
+        {"d:Manga/Alpha":{"version":"\(alpha.version ?? "")","info":
+        {"writers":[],"artists":[],"genres":[],"tags":[],"rightToLeft":false}}}
+        """
+        try Data(saved.utf8).write(to: folder.appendingPathComponent(config.id.uuidString + ".json"))
+        let hidden = try await client().hiddenSeriesIDs(for: Self.hidesAction)
+        XCTAssertEqual(hidden, ["d:Manga/Alpha"])
+
+        metadata = FolderMetadataStore(directory: folder)
+        let share = FaultyShare(root)
+        let again = try await client(share).hiddenSeriesIDs(for: Self.hidesAction)
+        XCTAssertEqual(again, ["d:Manga/Alpha"])
+        XCTAssertFalse(share.asked.contains("Manga/Alpha/Vol 1.cbz"), "kept from the first time")
+    }
+
     // MARK: Pieces
 
     func testComicInfoParsing() throws {
@@ -390,6 +601,9 @@ final class FolderLibraryTests: XCTestCase {
         XCTAssertEqual(ComicInfo.ageRating("Everyone 10+"), .everyone10Plus)
         XCTAssertEqual(ComicInfo.ageRating("Kids to Adults"), .kidsToAdults)
         XCTAssertNil(ComicInfo.ageRating("whatever"))
+        XCTAssertFalse(info.isDamaged)
+        XCTAssertEqual(ComicInfo.parse(Data("<ComicInfo/>".utf8)), ComicInfo(), "whole, with nothing in it")
+        XCTAssertNil(ComicInfo.parse(Data("<html><body/></html>".utf8)), "a web page isn't an empty ComicInfo")
     }
 
     func testRangedZipReadsDirectoryOutsideTheTail() async throws {
