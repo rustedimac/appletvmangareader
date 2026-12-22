@@ -103,6 +103,10 @@ final class PageTurnSpeedUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoProgress", "-uiTestingSeed", "heavyReader",
                                "-uiTestingReaderMode", "paged", "-uiTestingBackdropMotion",
                                "-readerDirectionCueOff", "1", "-frameTimingLog", log]
+        // Covers, so the series page has its backdrop (docs/MEASURING.md).
+        if let covers = ProcessInfo.processInfo.environment["MR_COVER_BASE"] {
+            app.launchArguments += ["-demoCoverBase", covers]
+        }
         app.launch()
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.' AND hasFocus == true")).firstMatch
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch

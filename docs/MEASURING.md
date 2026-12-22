@@ -51,6 +51,8 @@ appDataContainer` brings it back.
 On Apple TV `testTurnsOverTheApp` opens a series from Home in the real app
 with a heavy reader's saved state, turns pages and prints a `TURN-FRAMES`
 line: late frames per second of reading, from `-frameTimingLog`.
+Set `TEST_RUNNER_MR_COVER_BASE` (below) to include the backdrop: demo series
+have no covers without it.
 
 `BookOpenSpeedUITests` (iOS UI tests) is a budget, not just a report: it
 opens a long demo chapter (`-readerBookLong`) three times and fails if a
