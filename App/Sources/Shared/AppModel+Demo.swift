@@ -32,6 +32,8 @@ extension AppModel {
         // with covers served from the Mac (GridScrollSpeedUITests).
         let seriesCount = UITestingSeed.value(after: "-demoSeriesCount").flatMap { Int($0) } ?? 90
         SampleLibraryServer.coverBase = UITestingSeed.value(after: "-demoCoverBase").flatMap(URL.init(string:))
+        // `-demoPageCounts`: listings count pages, not chapters, as Kavita's do.
+        SampleLibraryServer.listsPages = ProcessInfo.processInfo.arguments.contains("-demoPageCounts")
         makeClient = { [unowned self] config, _, scope, _ in
             // Scoped copies of one instance per server share its progress.
             let account = ownProgress ? "\(config.id)|\(self.loginProfileID)" : "\(config.id)"

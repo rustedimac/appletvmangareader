@@ -229,8 +229,16 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         s.authors = Self.authors(for: n)
         (s.writers, s.artists) = credits(n)
         if Self.formatTags { s.format = n.isMultiple(of: 2) ? .pdf : .epub }
+        if Self.listsPages {
+            s.pagesRead = read * 20
+            s.chapterCount = nil
+        }
         return s
     }
+
+    /// Listings count pages, not chapters, as Kavita's do
+    /// (`-demoPageCounts`): posters ask for their chapter count.
+    public static var listsPages = false
 
     /// Format tags on the covers (`-demoCoverTags`): odd series say
     /// "EPUB", even ones "PDF", for checking the cover's bottom tags. Only

@@ -99,6 +99,50 @@ final class ProfileSwitchUITests: XCTestCase {
                        "Me's series is cached for Kid: \(size.label) \(String(describing: size.value))")
     }
 
+    /// "Switch to Kid" with a note open: it's Me's, not Kid's.
+    func testABookmarkNoteStaysWithWhoWroteIt() {
+        launch(["-demoFavorites", "-uiTestingTab", "bookmarks", "-uiTestingShortcut", "profile:Kid",
+                "-uiTestingShortcutOnReturn"])
+        let row = app.buttons["bookmark.1-2.4"]
+        XCTAssertTrue(row.waitForExistence(slow: 15), "No bookmarks:\n\(app.debugDescription)")
+        tap("bookmark.note.1-2.4")
+        let field = element("bookmarkNote.field").firstMatch
+        XCTAssertTrue(field.waitForExistence(slow: 5), "The note editor didn't open")
+        field.tap()
+        field.typeText("Harbor chase")
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        app.activate()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 15 * ciSlow), "Me's note is still open")
+        XCTAssertTrue(row.waitForExistence(slow: 15), "Kid has no bookmarks:\n\(app.debugDescription)")
+        XCTAssertFalse(row.label.contains("Harbor chase"), "Me's note is on Kid's bookmark")
+        tab("Home")
+        switchTo("Me")
+        tab("Collection")
+        XCTAssertTrue(row.waitForExistence(slow: 15), "Me has no bookmarks")
+        XCTAssertTrue(row.label.contains("Harbor chase"), "Me's note is gone: \(row.label)")
+    }
+
+    /// A poster's unread count is each person's own.
+    func testPosterCountsStartOverForTheNextPerson() {
+        launch(["-demoPageCounts", "-uiTestingTab", "library"])
+        let poster = app.buttons["poster.1"]
+        XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters:\n\(app.debugDescription)")
+        wait(poster, "value CONTAINS '2 unread'")
+        poster.tap()
+        tap("series.more")
+        let unread = app.buttons.matching(NSPredicate(format: "identifier == 'series.more.unread' OR label == 'Mark Series as Unread'")).firstMatch
+        XCTAssertTrue(unread.waitForExistence(slow: 5), "No Mark Series as Unread")
+        unread.tap()
+        wait(app.buttons["chapter.1-1"], "value == 'unread'")
+        sleep(2) // The page loads again and records the new count.
+        tab("Home")
+        switchTo("Kid")
+        tab("Library")
+        XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters for Kid")
+        wait(poster, "value CONTAINS '2 unread'") // Me's is 4.
+    }
+
     // MARK: Helpers
 
     private var undo: XCUIElement { app.buttons["undo.button"] }
