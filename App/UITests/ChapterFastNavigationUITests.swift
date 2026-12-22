@@ -66,9 +66,9 @@ final class ChapterFastNavigationUITests: XCTestCase {
         let badge = app.element("series.chapterJump")
         XCTAssertFalse(badge.exists)
 
-        // The focus engine repeats the rows, then jumps: past 30 rows the
-        // badge shows. Held well past that, as a loaded test Mac repeats
-        // late; jumps keep going while held, and 400 rows leave room below.
+        // About 5.4 s of rows, then jumps: past 30 rows the badge shows.
+        // Held well past that, as a loaded test Mac fires the steps late;
+        // jumps keep going while held, and 400 rows leave room below.
         remote.press(.down, forDuration: 12.0)
         XCTAssertTrue(badge.waitForExistence(timeout: 3), "no jump badge after a long hold; trace: \(trace)")
         let afterHold = focusedNumber()

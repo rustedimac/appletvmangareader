@@ -105,12 +105,14 @@ struct ExitOnlyFromHome: UIViewRepresentable {
         @objc private func menuPressed(_ recognizer: UITapGestureRecognizer) {
             guard recognizer.state == .ended, let window else { return }
             if focusIsInTabBar, let stack = Self.openStack(from: window.rootViewController, in: window) {
-                stack.popViewController(animated: !UIAccessibility.isReduceMotionEnabled)
-                // Off the tab bar, into the page that came back.
-                DispatchQueue.main.async {
-                    guard let page = stack.topViewController else { return }
-                    UIFocusSystem.focusSystem(for: window)?.requestFocusUpdate(to: page)
+                // Focus into the page first, so going back lands where Back
+                // from inside it does (the poster it was opened from), not
+                // on the tab bar.
+                if let page = stack.topViewController, let system = UIFocusSystem.focusSystem(for: window) {
+                    system.requestFocusUpdate(to: page)
+                    system.updateFocusIfNeeded()
                 }
+                stack.popViewController(animated: !UIAccessibility.isReduceMotionEnabled)
                 return
             }
             gate.goHome()

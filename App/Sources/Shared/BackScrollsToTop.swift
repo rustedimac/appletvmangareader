@@ -125,11 +125,14 @@ final class ScrollTopTracker {
 
     /// Scrolls to the top, then calls `done` once the top is on screen.
     /// Already at the top: just `done`, on the next turn of the run loop.
-    /// `isCurrent` false afterwards (focus has moved on) leaves the page
-    /// where tvOS scrolled it.
-    func scrollToTop(while isCurrent: @escaping () -> Bool = { true }, then done: @escaping () -> Void) {
-        guard let scrollView, isScrolledDown else { DispatchQueue.main.async(execute: done); return }
+    ///
+    /// With `isCurrent`, a page already at the top is held there too when
+    /// focus moves in `done` (tvOS scrolls down to the newly focused item),
+    /// unless it says focus has moved on since.
+    func scrollToTop(while isCurrent: (() -> Bool)? = nil, then done: @escaping () -> Void) {
+        guard let scrollView, isScrolledDown || isCurrent != nil else { DispatchQueue.main.async(execute: done); return }
         let animated = !UIAccessibility.isReduceMotionEnabled
+        let wasScrolledDown = isScrolledDown
         scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: Self.topOffset(scrollView)),
                                     animated: animated)
         // Moving focus in `done` starts tvOS's own scroll, which replaces
@@ -140,7 +143,7 @@ final class ScrollTopTracker {
         let finish = { [weak scrollView] in
             done()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak scrollView] in
-                guard let scrollView, isCurrent() else { return }
+                guard let scrollView, isCurrent?() ?? true else { return }
                 let top = Self.topOffset(scrollView)
                 guard scrollView.contentOffset.y > top + Self.tolerance, scrollView.contentOffset.y < top + 250 else { return }
                 scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: top), animated: animated)
@@ -148,7 +151,7 @@ final class ScrollTopTracker {
         }
         // UIKit's animated content-offset scroll takes about 0.3 s. Moving
         // focus during it would scroll back toward the old item.
-        if animated {
+        if animated, wasScrolledDown {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: finish)
         } else {
             DispatchQueue.main.async(execute: finish)
