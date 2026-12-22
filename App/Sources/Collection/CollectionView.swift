@@ -92,9 +92,10 @@ struct CollectionView: View {
     @State private var pagerPhase: ScrollPhase = .idle
     /// The pager's scroll offset in pages, for the section button and dots.
     @State private var pagerPosition = CollectionPagerPosition()
-    /// The window fits the title, Sort and the section button's icon side by
-    /// side (not on an iPhone SE or mini).
-    @State private var fitsSectionIcon = true
+    /// The window fits the title, Sort and the section button with its icon
+    /// side by side (the largest iPhones); on others the icon gives way to
+    /// Sort, or the bar puts both in a "…" menu.
+    @State private var fitsIconAndSort = false
     /// The page nearest the pager's middle, from its scroll offset.
     @State private var pagerIndex = 0
     /// The window's side safe areas (an iPhone in landscape), measured
@@ -106,9 +107,23 @@ struct CollectionView: View {
         NavigationStack(path: $path) {
             pages
             #if os(iOS)
+            // Before `browseBar`, so the bar puts it after Sort, at the edge.
+            .toolbar {
+                if !sectionsInBar {
+                    // Its own glass, apart from Sort's.
+                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                    ToolbarItem(placement: .topBarTrailing) {
+                        CollectionSectionMenu(sections: sections, section: $section, position: pagerPosition,
+                                              showsIcon: fitsIconAndSort || !sortsFavorites,
+                                              newChapters: model.newChapters.chapterCount,
+                                              openStats: showsStats ? { path.append(StatsPageRoute(page: nil)) } : nil)
+                    }
+                }
+            }
             .browseBar("Collection", center: sectionsInBar ? barSections : nil,
                        actionCount: (sortsFavorites ? 1 : 0) + (showsStats && sectionsInBar ? 1 : 0)) {
-                if sortsFavorites { FavoritesSortControl() }
+                // Primary like the bar's other icons, also when it's alone.
+                if sortsFavorites { FavoritesSortControl().tint(.primary) }
                 // Stats, on a page of its own (John, 2026-12-20). Show
                 // Stats off hides it. iPhone has it in the section menu.
                 if showsStats, sectionsInBar {
@@ -118,17 +133,6 @@ struct CollectionView: View {
                     // The same color alone as beside the Sort icon.
                     .tint(.primary)
                     .accessibilityIdentifier("collection.stats")
-                }
-            }
-            .toolbar {
-                if !sectionsInBar {
-                    // Its own glass, apart from Sort's.
-                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
-                    ToolbarItem(placement: .topBarTrailing) {
-                        CollectionSectionMenu(sections: sections, section: $section, position: pagerPosition,
-                                              showsIcon: fitsSectionIcon, newChapters: model.newChapters.chapterCount,
-                                              openStats: showsStats ? { path.append(StatsPageRoute(page: nil)) } : nil)
-                    }
                 }
             }
             .overlay(alignment: .bottomTrailing) { if offersCameraLookUp { cameraButton } }
@@ -269,7 +273,7 @@ struct CollectionView: View {
             }
         }
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { sideInsets = $0 }
-        .onGeometryChange(for: Bool.self) { $0.size.width >= 400 } action: { fitsSectionIcon = $0 }
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 430 } action: { fitsIconAndSort = $0 }
         .onAppear { if page == nil { page = section } }
     }
 

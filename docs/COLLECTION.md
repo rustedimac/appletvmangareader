@@ -24,9 +24,10 @@ Settings > History and Stats > Clear History & Stats.
   the screen): a section button at the trailing end of the bar
   (`CollectionSectionMenu`), the open section's icon and name with an arrow
   down. It opens the system menu: every section with its icon and a check on
-  the open one, then Stats after a line (not with Show Stats off). Windows
-  under 400 pt wide leave the icon out of the button, so the title and
-  Favorites' Sort fit beside it. Under the bar a row of dots
+  the open one, then Stats after a line (not with Show Stats off). On
+  Favorites, windows under 430 pt wide leave the icon out of the button, so
+  the title and Sort (left of it) fit; without the room the bar would fold
+  both into a "…" menu. Under the bar a row of dots
   (`CollectionPageDots`), one per section, marks the open one.
 - Favorites sorts from an icon in the bar on iPhone and iPad (left of the section button or Stats, only on Favorites) and from a row under the pills on Apple TV (Sort menu, order button, Shuffle; `FavoritesSortControl`, docs/DESIGN_GUIDE.md "Sort menus"); Random keeps its order until the next shuffle, as on a list's page (the seed syncs with the sort, so the profile's other devices show the same new order); Bookmarks its grouped row cards
   (iPhone/iPad: grouped background while Bookmarks is open).
