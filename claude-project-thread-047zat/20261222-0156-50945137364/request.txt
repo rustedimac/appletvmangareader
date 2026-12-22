@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: PageSwipeUITests/testDragPansAcrossHalvesAndStays PageSwipeUITests/testTapSlidesBetweenHalves PageSwipeUITests/testSplitPageLooks
+Commit: d1f99e289ba1276c2344c89dcbb5794e98b14d00
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50945137364
+Tests passed: yes
