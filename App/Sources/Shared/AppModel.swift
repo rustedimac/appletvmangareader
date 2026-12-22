@@ -609,14 +609,14 @@ final class AppModel {
 
     /// Writes the reader's position to this profile's saved state only. The
     /// reader calls it on every page change so a crash or a force quit
-    /// never loses the page; `recordProgress` pushes to the server.
+    /// never loses the page; `startRecordingProgress` pushes to the server.
     /// It also feeds the reading log (Collection > Stats): time on the
     /// page that was showing, a page read, and a chapter when this save
-    /// finishes it.
+    /// finishes it, a reread too, once per `visit` (`ReadingVisit`).
     ///
     /// A Not Tracked series (`isUntracked`) keeps only the page: no
     /// reading time, and reaching the last page doesn't mark it read.
-    func recordLocalProgress(chapter: Chapter, series: SeriesSummary, page: Int, completed: Bool) {
+    func recordLocalProgress(chapter: Chapter, series: SeriesSummary, page: Int, completed: Bool, visit: ReadingVisit) {
         let profile = activeProfile.id
         let now = Date()
         let untracked = isUntracked(series)
@@ -626,7 +626,10 @@ final class AppModel {
         pendingReading = .zero
         let metres = pendingMetres
         pendingMetres = 0
-        if completed, !state.hasRead(chapter.seriesRef, chapterID: chapter.id, profile: profile) { reading.chapters += 1 }
+        if visit.finishes(chapter.seriesRef, chapterID: chapter.id, completed: completed,
+                          alreadyRead: state.hasRead(chapter.seriesRef, chapterID: chapter.id, profile: profile)) {
+            reading.chapters += 1
+        }
         update {
             $0.recordProgress(chapter.seriesRef, chapterID: chapter.id, page: page, completed: completed,
                               profile: profile, now: now, series: series)
@@ -687,16 +690,12 @@ final class AppModel {
     /// Records progress locally, and on the server if this profile syncs
     /// there. A change the server doesn't confirm stays queued on the
     /// series and is retried by `seriesDetail` / `syncPendingProgress`.
-    func recordProgress(chapter: Chapter, series: SeriesSummary, page: Int, completed: Bool) async {
-        await startRecordingProgress(chapter: chapter, series: series, page: page, completed: completed).value
-    }
-
-    /// Like `recordProgress`, but returns at once with the save running.
-    /// The save is registered before this returns, so a later
-    /// `refreshSeriesProgress` waits for it (the reader closing calls both
-    /// back to back).
+    /// Returns at once with the save running. The save is registered before
+    /// this returns, so a later `refreshSeriesProgress` waits for it (the
+    /// reader closing calls both back to back).
     @discardableResult
-    func startRecordingProgress(chapter: Chapter, series: SeriesSummary, page: Int, completed: Bool) -> Task<Void, Never> {
+    func startRecordingProgress(chapter: Chapter, series: SeriesSummary, page: Int, completed: Bool,
+                                visit: ReadingVisit) -> Task<Void, Never> {
         let profile = activeProfile.id
         let ref = chapter.seriesRef
         let now = Date()
@@ -705,9 +704,10 @@ final class AppModel {
         let untracked = isUntracked(series)
         let completed = completed && !untracked
         let syncs = syncsProgress(to: ref.serverID) && !untracked
-        // The page reader already counted it in `recordLocalProgress`; the
-        // book reader saves only here.
-        let finishes = completed && !state.hasRead(ref, chapterID: chapter.id, profile: profile)
+        // The page reader already counted it in `recordLocalProgress` (same
+        // `visit`); the book reader saves only here.
+        let finishes = visit.finishes(ref, chapterID: chapter.id, completed: completed,
+                                      alreadyRead: state.hasRead(ref, chapterID: chapter.id, profile: profile))
         // A chapter finished before stays read when it's re-read and left
         // early: the save (local, queued and pushed) says finished, with
         // the page kept for where it was left.
