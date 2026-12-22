@@ -437,7 +437,12 @@ never saved, so guests leave no history or stats behind.
     series is read as a bar and a percentage (`HistoryEntry.readFraction`,
     the poster's share, or the profile's own read chapters when the saved
     listing is behind; none when the length isn't known) and have Last Read
-    and % Read tabs for the order; under the range tabs,
+    and % Read tabs for the order; Reading says over its list how many
+    chapters are left (`HistoryEntry.chaptersLeft`; "At least" when a
+    series' length isn't known) and how long they take at the usual pace
+    of the last 12 whole weeks, and at the fastest and slowest four weeks
+    in a row among them (`BacklogPace`; from four weeks of reading log);
+    under the range tabs,
     only while the range is this week, This Week vs
     Last Week (`AppState.weekOverWeek`): up to five series whose time
     changed most between this calendar week so far and the same days of
