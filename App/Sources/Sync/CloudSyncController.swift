@@ -104,6 +104,7 @@ final class CloudSyncController {
     private func saveBackup(of model: AppModel) throws {
         try FileManager.default.createDirectory(at: Self.backupURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try model.exportBackup().write(to: Self.backupURL, options: .atomic)
+        if UITestingSeed.losesFirstBackup { try FileManager.default.removeItem(at: Self.backupURL) }
         backupDate = .now
     }
 

@@ -21,6 +21,8 @@ import MangaCore
 ///   for all users, turned off for "Me".
 /// - `-uiTestingSeed sync`: sync is on, with a cloud held in memory, and 40
 ///   favorites, so removing their server stops sync with its question.
+/// - `-uiTestingLosesFirstBackup`: the backup from before the first sync is
+///   gone when it's restored.
 /// - `-uiTestingTab settings`: start on the Settings tab.
 /// - `-uiTestingAutoDownloadOffer`: favoriting asks to auto-download new
 ///   chapters, as outside tests (`AutoDownloadOfferSheet`).
@@ -124,6 +126,8 @@ enum UITestingSeed {
     }
 
     static var syncs: Bool { isUITesting && value(after: "-uiTestingSeed") == "sync" }
+    /// The backup from before the first sync is gone, as when Apple TV emptied Caches.
+    static var losesFirstBackup: Bool { isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingLosesFirstBackup") }
 
     static func state() -> AppState? {
         guard isUITesting, let seed = value(after: "-uiTestingSeed") else { return nil }

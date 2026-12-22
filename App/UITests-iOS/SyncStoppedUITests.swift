@@ -53,6 +53,20 @@ final class SyncStoppedUITests: XCTestCase {
         XCTAssertTrue(element("settings.server.Test Kavita").waitForExistence(slow: 5))
     }
 
+    /// A restore that fails says so with a warning, never a check mark.
+    func testARestoreThatFailsShowsAWarning() {
+        app.launchArguments = ["-uiTesting", "-uiTestingSeed", "sync", "-uiTestingLosesFirstBackup", "-uiTestingTab", "settings"]
+        app.launch()
+        open("settings.icloud")
+        XCTAssertTrue(upToDate.waitForExistence(slow: 15))
+        open("icloud.restoreFirst")
+        XCTAssertTrue(element("icloud.confirmRestore").waitForExistence(slow: 5))
+        element("icloud.confirmRestore").tap()
+        XCTAssertTrue(element("backup.problem").waitForExistence(slow: 10))
+        XCTAssertFalse(element("backup.restored").exists)
+        shot("sync-restore-failed")
+    }
+
     private var upToDate: XCUIElement {
         app.staticTexts.matching(NSPredicate(format: "identifier == 'icloud.status' AND label CONTAINS 'Up to date'")).firstMatch
     }

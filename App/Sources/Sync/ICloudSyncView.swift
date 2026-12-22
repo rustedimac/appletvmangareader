@@ -24,6 +24,7 @@ struct ICloudSyncView: View {
     @State private var confirmsDelete = false
     @State private var confirmsRestore = false
     @State private var restored: String?
+    @State private var problem: String?
 
     private var isOn: Binding<Bool> {
         Binding(get: { sync.isAvailableInBuild && sync.isEnabled },
@@ -111,6 +112,11 @@ struct ICloudSyncView: View {
                     Label(restored, panelImage: "checkmark.circle")
                         .accessibilityIdentifier("backup.restored")
                 }
+                if let problem {
+                    Label(problem, panelImage: "exclamationmark.triangle")
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("backup.problem")
+                }
             } header: {
                 SettingsHeader("Backup")
             } footer: {
@@ -125,10 +131,12 @@ struct ICloudSyncView: View {
     }
 
     private func restore() {
+        restored = nil
+        problem = nil
         do {
             restored = "Restored: " + (try model.restoreBackup(Data(contentsOf: CloudSyncController.backupURL)))
         } catch {
-            restored = "Couldn't restore: \(error.localizedDescription)"
+            problem = "Couldn't restore: \(error.localizedDescription)"
         }
     }
 
