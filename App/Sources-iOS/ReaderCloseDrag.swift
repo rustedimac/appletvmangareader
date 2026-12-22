@@ -138,7 +138,7 @@ private struct ReaderCloseDragEffect: ViewModifier {
 
 extension View {
     /// The book reader's swipe down: reports to the reader's
-    /// `ReaderCloseDrag` (which moves the whole reader) and closes it when
+    /// `ReaderCloseDrag` (the whole reader comes along as a card) and closes it when
     /// let go far enough down, or quickly, with the page reader's
     /// thresholds (MangaCore `ReaderTouch.swipeDownCloses`). A slanted or
     /// sideways swipe is left alone; taps still go through. With
@@ -170,11 +170,14 @@ private struct ReaderSwipeDownToClose: ViewModifier {
             .onChange(of: isEnabled) { _, enabled in if !enabled { closeDrag?.cancel() } }
             .onChange(of: slidingBrightness) { old, new in
                 if old == true, new == nil { ReaderScreenBrightness.shared.slideEnded() }
+                // A drag the system cancels never reaches `onEnded`, and the
+                // hidden reader gets no more touches to put it right. After
+                // `onEnded`, which has closed or cancelled, this does nothing.
+                if old != nil, new == nil { DispatchQueue.main.async { closeDrag?.cancel() } }
             }
     }
 
     private var drag: some Gesture {
-        // In the window: this view moves with the drag (see PagedReaderView).
         DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .updating($slidingBrightness) { value, state, _ in
                 if state == nil { state = kind(value) == .brightness }

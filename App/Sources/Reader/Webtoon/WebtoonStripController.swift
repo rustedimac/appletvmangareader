@@ -931,9 +931,9 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
 
     // MARK: Swipe right to close (docs/CONTROLS.md)
 
-    /// A drag that leans right (`ReaderTouch.isSideCloseDrag`) moves the
-    /// strip sideways with the finger, fading; let go far or fast enough and
-    /// the reader closes, otherwise the strip slides back. Returns true while
+    /// A drag that leans right (`ReaderTouch.isSideCloseDrag`) takes the
+    /// reader along as a card (`ReaderCloseDrag`); let go far or fast enough
+    /// and it closes, otherwise the card springs back. Returns true while
     /// it owns the drag. Not while Look Up or the options are open.
     private func handleClosePan(_ pan: UIPanGestureRecognizer) -> Bool {
         let sv = scrollView

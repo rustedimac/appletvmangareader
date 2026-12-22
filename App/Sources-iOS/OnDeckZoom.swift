@@ -114,6 +114,8 @@ struct OpensUnderReaderCard: ViewModifier {
                 .opacity(isRevealed ? 1 : 0)
                 .presentationBackground(.clear)
                 .onAppear { ReaderCard.opening?.onReveal = { isRevealed = true } }
+                // Closed while it still loaded: nothing left to wait for.
+                .onDisappear { ReaderCard.opening?.pageShown() }
         } else {
             content
         }
