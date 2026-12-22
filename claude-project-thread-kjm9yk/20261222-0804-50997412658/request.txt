@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: NotificationSettingsUITests/testEachWayToSendInLightAndDark
+Commit: b84f8f69070f4a8d26ac1be790047412fc01492c
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50997412658
+Tests passed: yes
