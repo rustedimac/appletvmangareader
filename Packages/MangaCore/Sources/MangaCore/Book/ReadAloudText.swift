@@ -166,7 +166,8 @@ public enum NextBookSection: Sendable {
         while n < count {
             do {
                 if try await read(n) { return .found }
-            } catch { return .ended }
+                try Task.checkCancellation()
+            } catch { return .failed }
             n += 1
         }
         return .ended

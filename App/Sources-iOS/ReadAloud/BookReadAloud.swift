@@ -45,6 +45,9 @@ final class BookReadAloud: ReadAloudPlaying {
     private(set) var speaking = false
     /// Waiting for a section or a book to load.
     private(set) var isLoading = false
+    /// A part of the book didn't load with the reader closed: the tabs say
+    /// so (`IOSMainTabs`).
+    var couldNotLoad = false
 
     @ObservationIgnored weak var model: AppModel?
     /// The open book reader; it follows along when it shows this chapter.
@@ -158,13 +161,23 @@ final class BookReadAloud: ReadAloudPlaying {
         reader?.clearReadAloud()
         self.book = book
         pausedAt = nil
+        // The last book's text is never spoken or saved under this one.
+        sentences = []
+        clips = []
+        text = ""
+        index = 0
+        self.section = section
         lastRecordedSection = section
         run += 1
         let mine = run
         isLoading = true
         defer { if mine == run { isLoading = false } }
-        let loaded = await load(section: section)
-        guard mine == run, loaded else { return }
+        let loaded = await load(section: section, run: mine)
+        guard mine == run else { return }
+        guard loaded == .found else {
+            if loaded == .failed { sayCouldNotLoad() } else { reader?.showNoMoreText() }
+            return stop()
+        }
         switch start {
         case .words(let words, let ordinal):
             index = ReadAloudText.offset(of: words, ordinal: ordinal, in: text)
@@ -175,31 +188,28 @@ final class BookReadAloud: ReadAloudPlaying {
         speak()
     }
 
-    /// The section's sentences, or the next one with any text. False past
-    /// the chapter's last section, or when the section won't load.
-    private func load(section first: Int) async -> Bool {
-        guard let book else { return false }
-        var n = first
-        while n < book.sectionCount {
-            guard let parsed = try? await book.server.bookSection(n, of: book.chapter),
-                  self.book?.chapter.id == book.chapter.id else { return false }
+    /// The section's sentences, or the next one with any text. `mine` is
+    /// the `run` it loads for: after a pause, a stop or another start,
+    /// what's being read stays as it was.
+    private func load(section first: Int, run mine: Int) async -> NextBookSection {
+        guard let book else { return .failed }
+        return await NextBookSection.find(from: first, count: book.sectionCount) { n in
+            let parsed = try await book.server.bookSection(n, of: book.chapter)
+            guard mine == run else { throw CancellationError() }
             let blocks = ReadAloudText.spokenBlocks(parsed.blocks).compactMap { $0 }
             if self.book?.language == nil {
                 self.book?.language = (parsed.language ?? BookScript.detect(in: parsed.sampleText())?.languageTag) ?? "en"
             }
             let found = ReadAloudText.sentences(in: blocks, split: Self.splitter(self.book?.language))
             let narrated = parsed.narration.map { ReadAloudText.narration($0, in: parsed) } ?? []
-            if !found.sentences.isEmpty || !narrated.isEmpty {
-                section = n
-                sentences = narrated.isEmpty ? found.sentences : narrated.map(\.sentence)
-                clips = narrated.map(\.clip)
-                text = found.text
-                index = 0
-                return true
-            }
-            n += 1
+            guard !found.sentences.isEmpty || !narrated.isEmpty else { return false }
+            section = n
+            sentences = narrated.isEmpty ? found.sentences : narrated.map(\.sentence)
+            clips = narrated.map(\.clip)
+            text = found.text
+            index = 0
+            return true
         }
-        return false
     }
 
     private static func splitter(_ language: String?) -> (String) -> [String] {
@@ -249,6 +259,7 @@ final class BookReadAloud: ReadAloudPlaying {
         }
         Self.log.info("speak \(self.index) of \(self.sentences.count) in section \(self.section)")
         speaking = true
+        couldNotLoad = false
         pausedAt = nil
         pausedSince = nil
         follow()
@@ -268,32 +279,42 @@ final class BookReadAloud: ReadAloudPlaying {
         isLoading = true
         Task {
             defer { if mine == run { isLoading = false } }
-            let loaded = await load(section: following)
+            let next = await load(section: following, run: mine)
             guard mine == run else { return }
-            if loaded {
+            switch next {
+            case .found:
                 save()
                 speak()
-            } else {
+            case .ended:
                 finish()
+            case .failed:
+                // Paused on the last sentence read; Play tries again.
+                pause()
+                sayCouldNotLoad()
             }
         }
     }
 
-    /// The chapter ended (or couldn't load): reading stops there.
+    /// The chapter ended: reading stops there.
     private func finish() {
         Self.log.info("chapter finished")
         speaking = false
         utterance = nil
         if let book, reader?.chapter.id == book.chapter.id {
             reader?.readAloudReachedEnd()
-        } else if let book, !sentences.isEmpty {
+        } else if !sentences.isEmpty {
             index = sentences.count - 1
-            save(completed: section + 1 >= book.sectionCount)
+            save(completed: true)
         }
         pausedAt = nil
         releaseAudio()
         endActivity()
         updateNowPlaying()
+    }
+
+    /// Over the book's open reader, or by the tabs with the reader closed.
+    private func sayCouldNotLoad() {
+        if let reader, reader.chapter.id == book?.chapter.id { reader.showPartNotLoaded() } else { couldNotLoad = true }
     }
 
     /// Stops the sentence or the narration.
@@ -371,7 +392,12 @@ final class BookReadAloud: ReadAloudPlaying {
 
     /// On Deck's play: the book on deck from its saved place.
     func play(_ entry: OnDeckEntry) {
-        if let book, book.series.ref == entry.series, resumes(book.chapter) { return carryOn() }
+        if let book, book.series.ref == entry.series {
+            if resumes(book.chapter) { return carryOn() }
+            // The saved place moved: a pause while this loads must not save
+            // the old sentence over it.
+            sentences = []
+        }
         guard let model, let server = model.client(for: entry.series) as? BookProviding else { return }
         run += 1
         let mine = run
@@ -380,8 +406,14 @@ final class BookReadAloud: ReadAloudPlaying {
             defer { if mine == run { isLoading = false } }
             guard let detail = try? await model.seriesDetail(entry.series),
                   let chapter = detail.chapters.first(where: { $0.id == entry.chapterID }),
-                  let manifest = try? await server.bookManifest(for: chapter), manifest.sectionCount > 0,
-                  mine == run else { return }
+                  let manifest = try? await server.bookManifest(for: chapter), manifest.sectionCount > 0 else {
+                if mine == run {
+                    couldNotLoad = true
+                    stop()
+                }
+                return
+            }
+            guard mine == run else { return }
             let saved = BookPositionStore.resume(chapter: chapter, saved: savedPosition(chapter),
                                                  sectionCount: manifest.sectionCount)
             let book = Book(server: server, series: entry.summary, chapter: chapter,
@@ -392,6 +424,8 @@ final class BookReadAloud: ReadAloudPlaying {
 
     func pause() {
         guard book != nil else { return }
+        // Nothing loaded yet: there's no sentence to pause on.
+        guard !sentences.isEmpty else { return stop() }
         run += 1
         isLoading = false
         // Paused, not stopped: Play carries on from the word it stopped on
@@ -437,7 +471,9 @@ final class BookReadAloud: ReadAloudPlaying {
     /// place. After a long pause, or when another book or a manga opens.
     func stop() {
         guard book != nil else { return }
-        if speaking || isLoading { pause() }
+        if !sentences.isEmpty, speaking || isLoading { pause() }
+        speaking = false
+        isLoading = false
         stopSpeaking()
         run += 1
         pausedSince = nil

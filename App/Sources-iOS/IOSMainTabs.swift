@@ -65,6 +65,13 @@ struct IOSMainTabs: View {
         tabs
             // One presenter for the whole tab view, not one per tab.
             .autoDownloadOffer(model)
+            .alert("Couldn't Load This Part of the Book",
+                   isPresented: Binding(get: { BookReadAloud.shared.couldNotLoad },
+                                        set: { BookReadAloud.shared.couldNotLoad = $0 })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Read Aloud stopped here and kept your place. Press Play to try again.")
+            }
             .environment(\.horizontalSizeClass, .compact)
             .environment(\.usesIPadTabMenu, usesMenu)
             .environment(\.selectionChrome, selectionChrome)

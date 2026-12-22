@@ -123,7 +123,8 @@ final class BookReaderSession {
     @ObservationIgnored private var searchTexts: [Int: String] = [:]
     /// The drawer's settings row whose choices are open (`BookReaderMenu`).
     var menuPicker: String?
-    /// Apple TV: "Bookmarked", after an Up press (`toggleBookmark`).
+    /// Apple TV: "Bookmarked", after an Up press (`toggleBookmark`). iPhone
+    /// and iPad: a part of the book that didn't load (Read Aloud, Word by Word).
     var notice: ReaderNotice?
     /// The first character on screen before a run of new sizes or
     /// settings: each relayout goes back to it, so turning sideways and
@@ -600,6 +601,9 @@ final class BookReaderSession {
         linkReturn = nil
         #if os(iOS)
         resetWeb()
+        // Word by Word reads the chapter before (a key or a controller can
+        // turn the page under it).
+        wordByWord?.close()
         #else
         highlightPick = nil
         #endif
@@ -1556,6 +1560,16 @@ extension BookReaderSession {
         edge = .end
         scheduleSave()
     }
+
+    /// Read Aloud or Word by Word couldn't load the next part.
+    func showPartNotLoaded() {
+        show(ReaderNotice(text: "Couldn't load this part of the book", systemImage: "exclamationmark.triangle"))
+    }
+
+    /// Started where no text is left (pictures to the chapter's end).
+    func showNoMoreText() {
+        show(ReaderNotice(text: "No more text in this chapter", systemImage: "text.page.slash"))
+    }
 }
 #endif
 
@@ -1625,11 +1639,12 @@ extension BookReaderSession {
         if existing.isEmpty {
             model.addBookBookmark(series: series, chapter: chapter, section: cursor.section, offset: range.lowerBound,
                                   excerpt: Self.excerpt(pageText))
-            show(ReaderNotice(text: Platform.isTV ? "Bookmarked · Press Up again to remove" : "Bookmarked",
-                              systemImage: "bookmark.fill"))
+            if Platform.isTV {
+                show(ReaderNotice(text: "Bookmarked · Press Up again to remove", systemImage: "bookmark.fill"))
+            }
         } else {
             for bookmark in existing { model.removeBookmark(bookmark) }
-            show(ReaderNotice(text: "Bookmark removed", systemImage: "bookmark.slash"))
+            if Platform.isTV { show(ReaderNotice(text: "Bookmark removed", systemImage: "bookmark.slash")) }
         }
         Haptics.stateChanged()
     }
@@ -1676,15 +1691,14 @@ extension BookReaderSession {
         return (currentLayout as? BookSectionLayout)?.text(onPage: cursor.page) ?? ""
     }
 
-    /// Apple TV: shows a notice over the page for a moment.
+    /// Shows a notice over the page for a moment.
     func show(_ notice: ReaderNotice) {
-        #if os(tvOS)
         self.notice = notice
+        UIAccessibility.post(notification: .announcement, argument: notice.text)
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(1.6))
             if self?.notice?.id == notice.id { self?.notice = nil }
         }
-        #endif
     }
 
     /// The page's first words, cut at a word under 40 characters.
