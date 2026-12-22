@@ -36,7 +36,7 @@ Library/Application Support/Downloads/
 ```
 
 - Application Support, not Caches: iOS may purge Caches; downloads must stay. The folder is excluded from iCloud/iTunes backups (`isExcludedFromBackup`), since it can be gigabytes and can be downloaded again.
-- Pages are keyed by chapter and page index, not by URL, because Kavita page URLs carry the API key and can change. `chapter.json` maps each `PageDescriptor` to its file.
+- Pages are keyed by chapter and page index, not by URL, because a server's address can change. `chapter.json` maps each `PageDescriptor` to its file.
 - A chapter is **complete** only when every page is on disk and decodes (`ImageDecoder.pixelSize`); a partial chapter is resumed, never opened as offline.
 - `ChapterPageCache` (preloading) stays separate. `ImagePipeline` asks downloads first, then the chapter cache, then `DiskImageCache`. Reading a downloaded chapter never copies it into the preload cache.
 

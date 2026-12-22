@@ -258,6 +258,15 @@ public struct LookupDictionaryFiles: Sendable {
         }
     }
 
+    /// The download's file name in the release: how the index names this pack.
+    public var assetName: String {
+        switch kind {
+        case .dictionary: return "learner-dict.sqlite.gz"
+        case .glosses(let code): return "learner-gloss-\(code).sqlite.gz"
+        case .strokes: return "learner-strokes.sqlite.gz"
+        }
+    }
+
     /// The schema a manifest must name for this kind of file.
     public var schema: String {
         switch kind {

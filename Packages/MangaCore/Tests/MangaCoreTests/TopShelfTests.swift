@@ -43,7 +43,7 @@ final class TopShelfSnapshotTests: XCTestCase {
 
     func summary(_ id: String, unread: Int? = nil, cover: Bool = true) -> SeriesSummary {
         SeriesSummary(ref: SeriesRef(serverID: kavita.id, seriesID: id), title: "Series \(id)",
-                      coverURL: cover ? URL(string: "http://kavita.local/api/Image/series-cover?seriesId=\(id)&apiKey=SECRET") : nil,
+                      coverURL: cover ? URL(string: "http://kavita.local/api/Image/series-cover?apiKey=SECRET&seriesId=\(id)") : nil,
                       unreadCount: unread, libraryID: "1")
     }
 
@@ -277,6 +277,7 @@ final class TopShelfSnapshotTests: XCTestCase {
         XCTAssertEqual(a, b)
         XCTAssertNotEqual(a, c)
         XCTAssertFalse(a.contains("AAA"))
+        XCTAssertEqual(a, TopShelfSnapshot.coverFileName(for: URL(string: "http://k/api/Image/series-cover?seriesId=1")!))
         XCTAssertTrue(a.hasSuffix(".jpg"))
     }
 
@@ -368,10 +369,12 @@ final class TopShelfSnapshotTests: XCTestCase {
         s.addServer(kavita)
         read(&s, summary("1"), chapter: "c", page: 0, at: 1)
         s.setFavorite(summary("2"), true, profile: s.activeProfile!.id)
+        // Loaded as at launch.
+        s = try JSONDecoder().decode(AppState.self, from: JSONEncoder().encode(s))
         let snap = TopShelfSnapshot.make(from: s, hidden: answered)
         // In memory the app still knows where to download each cover.
         XCTAssertEqual(snap.covers.count, 2)
-        XCTAssertTrue(snap.covers.allSatisfy { $0.url.absoluteString.contains("apiKey=SECRET") })
+        XCTAssertFalse(snap.covers.contains { $0.url.absoluteString.contains("SECRET") })
         try store.save(snap)
         let json = try String(contentsOf: store.snapshotURL, encoding: .utf8)
         XCTAssertFalse(json.contains("SECRET"))

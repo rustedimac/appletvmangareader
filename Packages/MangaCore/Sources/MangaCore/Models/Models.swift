@@ -365,12 +365,20 @@ public struct Chapter: Codable, Hashable, Identifiable, Sendable {
     /// Nil for chapters not gathered into a volume yet, and for specials.
     /// See `VolumeSections`.
     public var volume: Double?
+    /// The chapter's place in its source's list (Suwayomi's
+    /// `sourceOrder`), which its page addresses use. Nil elsewhere.
+    public var sourceOrder: Int?
+    /// Whether the server has the pages on its own disk (Suwayomi). Nil
+    /// when it doesn't say.
+    public var isDownloaded: Bool?
 
     public init(id: String, seriesRef: SeriesRef, volumeID: String? = nil, title: String, number: Double,
                 pageCount: Int, lastPageRead: Int = 0, isRead: Bool = false, updatedAt: Date? = nil,
                 format: ContentFormat? = nil, lastReadAt: Date? = nil,
                 group: String? = nil, chapterNumber: Double? = nil, volume: Double? = nil,
-                addedAt: Date? = nil) {
+                sourceOrder: Int? = nil, isDownloaded: Bool? = nil, addedAt: Date? = nil) {
+        self.sourceOrder = sourceOrder
+        self.isDownloaded = isDownloaded
         self.addedAt = addedAt
         self.volume = volume
         self.group = group
@@ -580,7 +588,9 @@ extension SeriesSummary {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         ref = try c.decode(SeriesRef.self, forKey: .ref)
         title = c.tolerant(.title, default: "")
-        coverURL = c.tolerant(.coverURL)
+        // Saved without a key, wherever it was read from.
+        let savedCover: URL? = c.tolerant(.coverURL)
+        coverURL = savedCover?.withoutCoverKey
         unreadCount = c.tolerant(.unreadCount)
         libraryID = c.tolerant(.libraryID)
         format = c.tolerant(.format)

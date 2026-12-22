@@ -146,6 +146,23 @@ final class SuwayomiClientTests: XCTestCase {
         XCTAssertNil(pages[0].size)
     }
 
+    /// A tile gets a first page only when Suwayomi has the chapter on disk,
+    /// addressed by `sourceOrder`, not by reading order.
+    func testChapterCoverOnlyForDownloadedChapters() async throws {
+        mock.onGraphQL("manga(id", body: """
+        {"data":{"manga":{"id":4,"title":"Fixture Series","chapters":{"nodes":[
+           {"id":31,"name":"Chapter 1","chapterNumber":1,"sourceOrder":7,"isDownloaded":true},
+           {"id":32,"name":"Chapter 2","chapterNumber":2,"sourceOrder":8,"isDownloaded":false},
+           {"id":33,"name":"Chapter 3","chapterNumber":3,"sourceOrder":9}
+         ]}}}}
+        """)
+        let chapters = try await client.seriesDetail("4").chapters
+        XCTAssertTrue(SuwayomiChapterDTO.fields.contains("isDownloaded"))
+        var covers: [String?] = []
+        for chapter in chapters { covers.append(await client.chapterCoverURL(for: chapter)?.absoluteString) }
+        XCTAssertEqual(covers, ["http://suwayomi.local:4567/api/v1/manga/4/chapter/7/page/0#tile-31", nil, nil])
+    }
+
     func testSaveProgressMutation() async throws {
         mock.onGraphQL("updateChapter", body: #"{"data":{"updateChapter":{"clientMutationId":null}}}"#)
         let ref = SeriesRef(serverID: config.id, seriesID: "4")
