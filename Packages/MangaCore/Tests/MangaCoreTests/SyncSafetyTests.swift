@@ -658,7 +658,9 @@ final class SyncSafetyTests: XCTestCase {
     }
 
     /// Whatever was saved from the old address keeps the server here.
-    func testAnyTraceOfTheOldAddressKeepsTheServerHere() {
+    func testAnyTraceOfTheOldAddressKeepsTheServerHere() throws {
+        let json = #"{"title":"One","file":"http://shelf.example/1.cbz?token=some-key","authors":[]}"#
+        let chapter = try JSONDecoder().decode(OPDSBook.self, from: Data(json.utf8)).chapterID
         let shelf = ServerConfig(kind: .opds, name: "Shelf", baseURL: URL(string: "http://shelf.example/opds")!)
         let ref = SeriesRef(serverID: shelf.id, seriesID: "f:http://shelf.example/api/opds/some-key/1"), series = SyncFixtures.series(shelf.id, ref.seriesID)
         var settings = ReaderSettings.default
@@ -671,6 +673,9 @@ final class SyncSafetyTests: XCTestCase {
             { $0.updateBrowse(profile: $1) { $0.seriesBookmarksSection[ref.storageKey] = .collapsed } },
             { $0.updateBrowse(profile: $1) { $0.caughtUp = [CaughtUpEntry(series: series, chapterCount: 1, caughtUpAt: .now)] } },
             { $0.profileData[$1.uuidString]?.bookSettings = BookSettings().withDirection(.leftToRight, for: ref) },
+            { $0.recordProgress(SeriesRef(serverID: shelf.id, seriesID: "f:http://shelf.example/opds/1"), chapterID: chapter, page: 1, completed: false, profile: $1, now: .now) },
+            { $0.recordProgress(SeriesRef(serverID: shelf.id, seriesID: "f:http://shelf.example/opds/1"), chapterID: chapter, page: 9, completed: true, profile: $1, now: .now) },
+            { $0.setBookmark(Bookmark(series: SyncFixtures.series(shelf.id, "f:http://shelf.example/opds/1"), chapterID: chapter, chapterTitle: "One", page: 1), true, profile: $1) },
             { state, p in
                 var choice = ProfileServerSettings()
                 choice.selectedCategoryIDs = ["http://shelf.example/api/opds/some-key/new"]
@@ -695,6 +700,12 @@ final class SyncSafetyTests: XCTestCase {
             leave(&state, state.activeProfile!.id)
             XCTAssertEqual(state.serversKeptOnThisDevice, [shelf.id], "trace \(i)")
         }
+        // A feed at /api/opds itself: what follows is an id.
+        var state = SyncFixtures.populated()
+        let archive = ServerConfig(kind: .opds, name: "Archive", baseURL: URL(string: "http://archive.example/api/opds")!)
+        state.addServer(archive)
+        state.setFavorite(SyncFixtures.series(archive.id, "f:http://archive.example/api/opds/28697b96f0ac5858be2614ed10ca47742c9522fd"), true, profile: state.activeProfile!.id)
+        XCTAssertEqual(state.serversKeptOnThisDevice, [])
     }
 
     /// Another device puts its Home and book settings back to default.

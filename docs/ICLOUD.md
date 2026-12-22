@@ -34,7 +34,8 @@ everything in that feed repeat it. Such a server stays on the device it was
 added on: neither it nor its favorites, progress, places in lists or saved
 words are in a synced record or a backup
 (`AppState.serversKeptOnThisDevice`). It also stays while something saved from
-it names an old address like that. Lists, layout
+it names an old address with a key or a login. A long random part doesn't count
+there, because ids look the same. Lists, layout
 and book settings and sittings that already synced keep their entries of such a
 server in iCloud, so they don't vanish on other devices; an entry that names a
 key itself is not sent again. Once it no longer has to stay, what other

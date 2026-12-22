@@ -8,19 +8,26 @@ extension AppState {
     var serversKeptOnThisDevice: [UUID] {
         servers.filter { server in
             server.addresses.contains { $0.password != nil || server.kind == .opds && $0.holdsKey }
-                || server.kind == .opds && savedSeriesNameAKey(of: server.id)
+                || server.kind == .opds && savedSeriesNameAKey(of: server)
         }.map(\.id)
     }
 
     /// The ids of what was saved keep the address it was saved from.
-    private func savedSeriesNameAKey(of server: UUID) -> Bool {
-        profileData.values.contains { data in
+    private func savedSeriesNameAKey(of config: ServerConfig) -> Bool {
+        let server = config.id
+        // A feed right at /api/opds has its ids where another has its key.
+        let idsFollow = config.addresses.contains { $0.path.range(of: "/api/opds/?$", options: [.regularExpression, .caseInsensitive]) != nil }
+        func namesAKey(_ id: String) -> Bool { OPDSSeriesID.texts(id).contains { URL(string: $0)?.namesKey(idsFollowOPDS: idsFollow) == true } }
+        return profileData.values.contains { data in
             let series = data.favorites.map(\.series) + data.bookmarks.map(\.series) + (data.browse?.caughtUp ?? []).map(\.series)
                 + Array((data.readingLists?.series ?? [:]).values)
             // A section's id is its address too.
             let sections = data.serverSettings[server.uuidString]?.selectedCategoryIDs ?? []
             if (sections + series.filter { $0.ref.serverID == server }.flatMap { [$0.libraryID, $0.coverURL?.absoluteString].compactMap { $0 } })
-                .contains(where: OPDSSeriesID.namesAKey) { return true }
+                .contains(where: namesAKey) { return true }
+            let chapters = data.progress.filter { $0.key.hasPrefix(server.uuidString) }.values
+                .flatMap { [$0.chapterID] + $0.readChapterIDs + $0.unreadChapterIDs }
+            if (chapters + data.bookmarks.filter { $0.series.ref.serverID == server }.map(\.chapterID)).contains(where: namesAKey) { return true }
             var keys = series.map(\.ref.storageKey) + (data.readingLists?.lists ?? []).flatMap { $0.items.map(\.ref.storageKey) }
                 + data.progress.keys + data.readerOverrides.keys
             if let browse = data.browse {
@@ -31,7 +38,7 @@ extension AppState {
                 keys += Array(book.seriesLanguages.keys) + book.seriesDirections.keys + book.seriesWritings.keys + book.seriesWordsPerMinute.keys
             }
             if let log = data.activity { keys += log.seriesKeys + log.hiddenFromHistory.keys }
-            return keys.contains { $0.hasPrefix(server.uuidString) && OPDSSeriesID.namesAKey(String($0.dropFirst(server.uuidString.count + 1))) }
+            return keys.contains { $0.hasPrefix(server.uuidString) && namesAKey(String($0.dropFirst(server.uuidString.count + 1))) }
         }
     }
 
@@ -175,19 +182,18 @@ extension AppState {
 }
 
 extension OPDSSeriesID {
-    static func namesAKey(_ seriesID: String) -> Bool {
-        texts(seriesID).contains { URL(string: $0)?.namesKey == true }
-    }
-
-    /// The addresses in a series id, or the id itself.
-    static func texts(_ seriesID: String) -> [String] {
-        switch OPDSSeriesID(seriesID) {
+    /// The addresses in a series or chapter id, or the id itself.
+    static func texts(_ id: String) -> [String] {
+        let book: OPDSBook
+        switch OPDSSeriesID(id) {
         case .folder(let url)?: return [url.absoluteString]
-        case .book(let book)?:
-            let fields = (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(book))) as? [String: Any]
-            return fields?.values.compactMap { $0 as? String }.filter { $0.contains("://") } ?? []
-        case nil: return [seriesID]
+        case .book(let one)?: book = one
+        case nil:
+            guard let one = OPDSBook(chapterID: id) else { return [id] }
+            book = one
         }
+        let fields = (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(book))) as? [String: Any]
+        return fields?.values.compactMap { $0 as? String }.filter { $0.contains("://") } ?? []
     }
 }
 
@@ -273,9 +279,11 @@ extension URL {
 
     /// As `holdsKey`, without the guess about random parts: the address of a
     /// series often has a random id.
-    var namesKey: Bool {
+    var namesKey: Bool { namesKey(idsFollowOPDS: false) }
+
+    func namesKey(idsFollowOPDS: Bool) -> Bool {
         user != nil
-            || path.range(of: "/api/opds/(?!v[0-9.]+(/|$))[^/]", options: [.regularExpression, .caseInsensitive]) != nil
+            || !idsFollowOPDS && path.range(of: "/api/opds/(?!v[0-9.]+(/|$))[^/]", options: [.regularExpression, .caseInsensitive]) != nil
             || queryItems.contains { item in
                 item.value?.isEmpty == false && Self.isKeyName(item.name)
             }
