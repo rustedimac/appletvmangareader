@@ -86,6 +86,7 @@ final class FavoritesSortUITests: XCTestCase {
             remote.press(b.midY > a.midY ? .down : .up)
             Thread.sleep(forTimeInterval: 0.35)
         }
+        keep("favorites-sort-panel-\(key)")
         remote.press(.select)
         let menu = app.buttons["favorites.sort.menu"]
         let picked = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", key), object: menu)
