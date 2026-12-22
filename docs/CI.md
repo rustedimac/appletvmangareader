@@ -35,10 +35,11 @@ Merges to main build the apps and run MangaCore, but no UI tests (John, 2026-12-
 
 ### Automatic retry (`ci-retry.yml`)
 
-After every CI and daily full run, *CI retry* (`tools/ci_retry.js`) looks at the jobs that failed:
+After every CI, daily full and screenshots run, *CI retry* (`tools/ci_retry.js`) looks at the jobs that failed:
 
 - **Retry once:** when a run's first attempt failed and every failed job was a Mac or GitHub hiccup, it re-runs the failed jobs (and the jobs after them, such as *Report main status*) once. `tools/ci_infra.js` decides, from each job's log and annotations: a failing test counts as a hiccup only if every error it printed is the app not getting a process ID, the app not stopping, or the app not launching; the hang guard (exit 124), a test runner that crashed or lost its connection before any test, a lost or shut-down runner, or a results or screenshots upload that GitHub reset or let time out count too. Any other failing test, a build error or a lint error is real, and then nothing in the run is retried. On the failed jobs of 2026-12-06 to 12-09 it would have retried 5 of 43.
-- **Never twice, never stale:** only a first attempt is retried, and not when a newer run of the same branch has started.
+- **Up to 3 times when no runner came:** GitHub drops a job that finds no free macOS machine, often after 15 minutes ("not acquired by Runner"). Nothing ran, so if that is all that went wrong, the run is retried up to 3 times (since 2026-12-22, when 6 of 9 retried jobs were dropped again).
+- **Otherwise never twice, and never stale:** any other hiccup is retried only on the first attempt, and nothing is retried when a newer run of the same branch has started. A thread that asked for screenshots therefore leaves a dropped run alone instead of asking again.
 - **Flaky tests issue:** one open issue, "Flaky tests", lists the tests that passed only on their retry inside a job (the "Flaky (passed only on its retry)" warnings) with how often and when last, and each job it retried with how the retry ended. Fix those tests; nothing is skipped or muted. Close the issue to start the list over.
 - `workflow_run` runs this file and its tools as they are on main, so a PR can't change what gets retried. Change `tools/ci_infra.js` together with its `--self-test` cases (UI lint runs them).
 
@@ -63,7 +64,7 @@ Some checks need eyes on real hardware: focus feel and motion on an Apple TV, a 
 ### For threads: working with CI
 
 - **One run per push.** A newer push cancels the older run of the same branch. Don't re-run a superseded run.
-- **Don't re-run a hiccup by hand.** *CI retry* re-runs a job that failed only because of the Mac or GitHub, once, by itself. A job that failed twice, or failed on a real test, is yours to fix.
+- **Don't re-run a hiccup by hand.** *CI retry* re-runs a job that failed only because of the Mac or GitHub, by itself. A job that ran and failed twice, or failed on a real test, is yours to fix.
 - **Read failures from the log:** `gh api repos/rustedimac/appletvmangareader/actions/jobs/<job id>/logs` and look for `error: -[` lines. Artifact downloads don't work from a thread; ask for screenshots instead (above).
 - **PRs run the smoke set.** Before a release, or for a PR that reaches screens the smoke set doesn't cover, start the daily full run by hand on the branch (Actions, *Daily full run*, Run workflow).
 - **Red main:** the "CI is red on main" issue names the failing tests and the merges since the last green run. Fix main before stacking more merges on it.
