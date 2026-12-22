@@ -10,11 +10,11 @@ name: Daily full run
 #     13-inch iPad Pro and on an iPad mini, a job each on GitHub (one job
 #     for both hit its 150 minutes on 2026-12-22: 107 for the first iPad).
 #   - Minimum OS: both smoke sets on iOS/tvOS 26.x simulators (the apps'
-#     minimum OS; everything else tests 27.2), where the tvOS pieces run,
-#     after all the pieces.
+#     minimum OS; everything else tests 27.2), on the Mac while it's
+#     online (John, 2026-12-22): GitHub's image has no 26.x runtime, and
+#     tests on a downloaded one mostly fail to launch.
 # At most 5 pieces run or wait at once (tvOS 2, iOS 3), GitHub's limit:
-# GitHub drops jobs that wait hours for a runner, as it did with both
-# minimum OS jobs on 2026-12-22.
+# GitHub drops jobs that wait too long for a runner.
 # Each platform builds once and every piece tests that build, so a piece
 # pays only for its simulator. tools/ci_pieces.py splits each suite by the
 # measured class times in tools/ui_test_seconds.json.
@@ -39,6 +39,7 @@ on:
     paths:
       - .github/workflows/daily.yml
       - tools/ci_pieces.py
+      - tools/ci_daily_build.sh
       - tools/ci_run_piece.sh
       - tools/ci_sim.py
       - tools/ci_main_issue.js
@@ -61,6 +62,7 @@ jobs:
       go: ${{ steps.when.outputs.go }}
       tvos_runs_on: ${{ steps.pieces.outputs.tvos_runs_on }}
       tvos_mac: ${{ steps.pieces.outputs.tvos_mac }}
+      compat_runs_on: ${{ steps.pieces.outputs.compat_runs_on }}
       tvos: ${{ steps.pieces.outputs.tvos }}
       ios: ${{ steps.pieces.outputs.ios }}
     steps:
@@ -114,7 +116,7 @@ jobs:
           if [ "$MAC_RUNNER" = "on" ] && [ "$OWN" = "true" ]; then
             python3 tools/ci_route.py --daily >> "$GITHUB_OUTPUT"
           else
-            echo "tvos_side=hosted" >> "$GITHUB_OUTPUT"
+            { echo "tvos_side=hosted"; echo "compat_side=hosted"; } >> "$GITHUB_OUTPUT"
           fi
       - id: pieces
         if: steps.when.outputs.go == 'true'
@@ -124,7 +126,7 @@ jobs:
           [ "${{ github.event_name }}" = "pull_request" ] && sample="--sample"
           python3 tools/ci_pieces.py tvos 3 "$side" $sample > "$RUNNER_TEMP/tvos.json"
           python3 tools/ci_pieces.py ios 4 hosted $sample > "$RUNNER_TEMP/iphone.json"
-          python3 - "$RUNNER_TEMP" "$side" "$sample" <<'PY' >> "$GITHUB_OUTPUT"
+          python3 - "$RUNNER_TEMP" "$side" "$sample" "${{ steps.route.outputs.compat_side }}" <<'PY' >> "$GITHUB_OUTPUT"
           import json, subprocess, sys
           tmp, side, sample = sys.argv[1], sys.argv[2], sys.argv[3]
           tvos = json.load(open(f"{tmp}/tvos.json"))
@@ -137,7 +139,9 @@ jobs:
               ios.append({"label": f"iPads, {kind}", "kinds": kind, "only": " ".join(ipad),
                           "classes": " ".join(a.split("/")[-1] for a in ipad)})
           mac = side == "mac"
-          print("tvos_runs_on=" + json.dumps(["self-hosted", "macOS", "mangareader-mac"] if mac else "xcode-27"))
+          on_mac = ["self-hosted", "macOS", "mangareader-mac"]
+          print("tvos_runs_on=" + json.dumps(on_mac if mac else "xcode-27"))
+          print("compat_runs_on=" + json.dumps(on_mac if sys.argv[4] == "mac" else "xcode-27"))
           print("tvos_mac=" + ("true" if mac else "false"))
           print("tvos=" + json.dumps(tvos))
           print("ios=" + json.dumps(ios))
@@ -176,37 +180,9 @@ jobs:
       - name: Generate project
         run: xcodegen generate
       - name: Build for testing
-        run: |
-          mkdir -p build
-          if [ "${{ matrix.platform }}" = "tvos" ]; then
-            scheme=MangaReader; dest='generic/platform=tvOS Simulator'
-          else
-            scheme=MangaReaderiOS; dest='generic/platform=iOS Simulator'
-          fi
-          DD="$RUNNER_TEMP/DerivedData"
-          BUILD=()
-          if [ "${{ runner.environment }}" = "self-hosted" ]; then
-            # The PR jobs' DerivedData on this runner, so the build is
-            # incremental; the queue's build lane (docs/CI.md).
-            N=""; rn="${RUNNER_NAME##*-}"; case "$rn" in ""|*[!0-9]*) ;; *) N="-$rn";; esac
-            DD="$(python3 tools/mac_slot.py where derived)/MangaReader-ci${N}"
-            [ "${{ matrix.platform }}" = "ios" ] && DD="$(python3 tools/mac_slot.py where derived)/MangaReader-ci-ios${N}"
-            BUILD=(python3 tools/mac_slot.py build --lock "$DD" --)
-          fi
-          set +e
-          "${BUILD[@]}" xcodebuild build-for-testing \
-            -project MangaReader.xcodeproj -scheme "$scheme" -destination "$dest" \
-            -derivedDataPath "$DD" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO \
-            2>&1 | tee build/build.log | grep --line-buffered -E "error:|\*\* (BUILD|TEST)"
-          status=${PIPESTATUS[0]}
-          set -e
-          if [ $status -ne 0 ]; then tail -80 build/build.log; exit $status; fi
-          # Only this platform's products and its test plan (tar keeps the
-          # app bundles' symlinks and permissions).
-          sdk=appletvsimulator; [ "${{ matrix.platform }}" = "ios" ] && sdk=iphonesimulator
-          cd "$DD/Build/Products"
-          tar -czf "$GITHUB_WORKSPACE/build/products.tgz" "Debug-$sdk" $(ls *.xctestrun | grep "$sdk")
-          ls -la "$GITHUB_WORKSPACE/build/products.tgz"
+        env:
+          CI_MAC: ${{ runner.environment == 'self-hosted' && '1' || '' }}
+        run: tools/ci_daily_build.sh ${{ matrix.platform }}
       - uses: actions/upload-artifact@v7
         with:
           name: daily-${{ matrix.platform }}-products
@@ -336,21 +312,17 @@ jobs:
   # runner after that = red, with what to install.
   compat:
     name: Minimum OS (26) smoke tests, ${{ matrix.platform == 'tvos' && 'Apple TV' || 'iPhone' }}
-    # After the pieces, red or green, so it doesn't wait in line with them.
-    needs: [plan, build, tvos, ios]
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    needs: plan
+    if: needs.plan.outputs.go == 'true'
     strategy:
       fail-fast: false
       matrix:
         platform: [tvos, ios]
-    runs-on: ${{ fromJSON(needs.plan.outputs.tvos_runs_on) }}
-    timeout-minutes: 90
+    runs-on: ${{ fromJSON(needs.plan.outputs.compat_runs_on) }}
+    # The limit includes the wait for a Mac slot.
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: daily-${{ matrix.platform }}-products
-          path: ${{ runner.temp }}/dl
       - name: Select Xcode
         if: runner.environment == 'github-hosted'
         run: |
@@ -368,6 +340,16 @@ jobs:
             done
           fi
           xcrun simctl list runtimes | grep -E "OS 26" || true
+      - name: Install XcodeGen
+        run: command -v xcodegen || brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      # Its own build: GitHub's Xcode can be newer than the Mac's, and the
+      # Mac can't run tests built with a newer one.
+      - name: Build for testing
+        env:
+          CI_MAC: ${{ runner.environment == 'self-hosted' && '1' || '' }}
+        run: tools/ci_daily_build.sh ${{ matrix.platform }}
       - name: Test
         env:
           CI_MAC: ${{ runner.environment == 'self-hosted' && '1' || '' }}
@@ -386,7 +368,7 @@ jobs:
           ONLY=$(for c in $classes; do printf -- "-only-testing:%s/%s " "$target" "$c"; done)
           P="$RUNNER_TEMP/compat-$PLATFORM/Build/Products"
           rm -rf "$RUNNER_TEMP/compat-$PLATFORM"; mkdir -p "$P"
-          tar -xzf "$RUNNER_TEMP/dl/products.tgz" -C "$P"
+          tar -xzf build/products.tgz -C "$P"
           tools/ci_run_piece.sh "$PLATFORM" "$kind" "$P" $ONLY
       - uses: actions/upload-artifact@v7
         if: always()
@@ -402,7 +384,7 @@ jobs:
           kind="Apple TV"; [ "${{ matrix.platform }}" = "ios" ] && kind="iPhone"
           xcrun simctl shutdown "CI $kind 26$N" 2>/dev/null || true
           python3 tools/mac_slot.py erase-sims "CI $kind 26$N" || true
-          rm -rf build "$RUNNER_TEMP/compat-${{ matrix.platform }}" "$RUNNER_TEMP/dl"
+          rm -rf build "$RUNNER_TEMP/compat-${{ matrix.platform }}"
 
   report:
     name: Report main status
