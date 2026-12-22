@@ -26,6 +26,7 @@ const TEST_HICCUPS = [
   /Timed out while (?:enabling automation mode|loading accessibility)/,
 ];
 
+const NO_RUNNER = 'no runner picked the job up';
 const JOB_HICCUPS = [
   [/hung: no output for \d+ min/, 'the test run hung and the hang guard stopped it'],
   [/test runner crashed while preparing to run tests/, 'the test runner crashed before any test ran'],
@@ -36,7 +37,7 @@ const JOB_HICCUPS = [
   [/lost communication with the server/, 'the runner lost its connection to GitHub'],
   [/The runner has received a shutdown signal/, 'the runner was shut down'],
   [/Unable to boot (?:the )?(?:Simulator|device)/i, "the simulator wouldn't start"],
-  [/was not acquired by Runner of type \S+ even after multiple attempts/, 'no runner picked the job up'],
+  [/was not acquired by Runner of type \S+ even after multiple attempts/, NO_RUNNER],
 ];
 
 // Strips the timestamp GitHub puts on every log line.
@@ -74,7 +75,17 @@ function classify(text) {
   return { infra: false, reason: 'no hiccup found in the log' };
 }
 
-module.exports = { classify, failingTests };
+// Whether CI retry may re-run the failed jobs. `verdicts`: classify() of each.
+// Every one must be a hiccup. A first attempt always gets one retry; when the
+// only trouble is that no runner picked the jobs up (nothing ran), up to
+// MAX_NO_RUNNER_RETRIES: on 2026-12-22 GitHub dropped 6 of 9 retried jobs too.
+const MAX_NO_RUNNER_RETRIES = 3;
+function mayRetry(attempt, verdicts) {
+  if (!verdicts.length || !verdicts.every(v => v.infra)) return false;
+  return attempt === 1 || (attempt <= MAX_NO_RUNNER_RETRIES && verdicts.every(v => v.reason === NO_RUNNER));
+}
+
+module.exports = { classify, failingTests, mayRetry };
 
 if (require.main === module && process.argv.includes('--self-test')) {
   const assert = require('assert');
@@ -126,5 +137,16 @@ if (require.main === module && process.argv.includes('--self-test')) {
     const got = classify(log.join('\n'));
     assert.strictEqual(got.infra, want, `${name}: got ${JSON.stringify(got)}`);
   }
-  console.log(`ci_infra self-test: ${cases.length} cases pass`);
+  const drop = classify('The job was not acquired by Runner of type hosted even after multiple attempts');
+  const hang = classify('hung: no output for 15 min');
+  const real = classify('** BUILD FAILED **');
+  const retries = [
+    [1, [], false], [1, [hang], true], [1, [drop, hang], true], [1, [drop, real], false],
+    [2, [drop, drop], true], [2, [hang], false], [2, [drop, hang], false], [2, [drop, real], false],
+    [3, [drop], true], [4, [drop], false],
+  ];
+  for (const [attempt, verdicts, want] of retries) {
+    assert.strictEqual(mayRetry(attempt, verdicts), want, `retry after attempt ${attempt}: ${JSON.stringify(verdicts)}`);
+  }
+  console.log(`ci_infra self-test: ${cases.length + retries.length} cases pass`);
 }

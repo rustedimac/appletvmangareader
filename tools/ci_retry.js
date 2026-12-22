@@ -1,17 +1,18 @@
-// Runs after every CI and daily full run (.github/workflows/ci-retry.yml):
+// Runs after every CI, daily full and screenshots run (.github/workflows/ci-retry.yml):
 //
 //   await require('./tools/ci_retry.js')({ github, context, core });
 //
-// 1. Retry: when a run's first attempt failed and every failed job was a
-//    Mac or GitHub hiccup (tools/ci_infra.js), it re-runs the failed jobs
-//    once. A real failure anywhere in the run means no retry, and a run
-//    that a newer push to the same branch has replaced is left alone.
+// 1. Retry: when a run failed and every failed job was a Mac or
+//    GitHub hiccup (tools/ci_infra.js), it re-runs the failed jobs
+//    once, or up to 3 times when no runner picked them up. A real failure
+//    anywhere in the run means no retry, and a run that a newer one of the
+//    same branch has replaced is left alone.
 // 2. Flaky tests issue: it keeps one open issue, "Flaky tests", listing
 //    the tests that passed only on a retry (the "Flaky (passed only on its
 //    retry)" warnings tools/ci_run_piece.sh and ci.yml's hosted iOS step
 //    print) and the jobs it retried, with how each retry ended. Nothing is
 //    skipped or muted: the list is for fixing the tests.
-const { classify } = require('./ci_infra.js');
+const { classify, mayRetry } = require('./ci_infra.js');
 
 const TITLE = 'Flaky tests';
 const DATA = /<!-- flaky-data: (\S*) -->/;
@@ -61,7 +62,7 @@ module.exports = async ({ github, context, core }) => {
     }
   }
 
-  // Retry a first attempt that failed only because of hiccups. A job that
+  // Retry a run that failed only because of hiccups (mayRetry). A job that
   // no runner picked up ends cancelled, not failed, so it counts too.
   const failed = [];
   const notes = new Map();
@@ -72,7 +73,7 @@ module.exports = async ({ github, context, core }) => {
       if (a.some(m => /was not acquired by Runner/.test(m))) { failed.push(j); notes.set(j.id, a); }
     }
   }
-  if (run.conclusion === 'failure' && run.run_attempt === 1 && failed.length) {
+  if (run.conclusion === 'failure' && failed.length) {
     const verdicts = [];
     for (const j of failed) {
       const text = [...(notes.get(j.id) || await annotations(j)), await log(j)].join('\n');
@@ -84,8 +85,8 @@ module.exports = async ({ github, context, core }) => {
     const replaced = newer.workflow_runs.some(r => r.id !== run.id &&
       new Date(r.created_at) > new Date(run.created_at) &&
       r.head_repository && run.head_repository && r.head_repository.full_name === run.head_repository.full_name);
-    if (!verdicts.every(v => v.infra)) {
-      core.info('A job failed for a real reason, so nothing is retried.');
+    if (!mayRetry(run.run_attempt, verdicts)) {
+      core.info(verdicts.every(v => v.infra) ? 'Its retries are used up.' : 'A job failed for a real reason, so nothing is retried.');
     } else if (replaced) {
       core.info('A newer run of this branch replaced this one, so it is not retried.');
     } else {
