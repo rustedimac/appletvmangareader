@@ -153,6 +153,23 @@ final class OnDeckTests: XCTestCase {
         XCTAssertTrue(reloaded.isEnabled(profile: kid))
     }
 
+    /// The entry and the switch follow a profile, and the entry a server,
+    /// that gets another id.
+    func testEntryAndSwitchFollowNewIDs() {
+        let me = UUID(), mine = UUID(), kid = UUID(), child = UUID(), server = UUID(), shared = UUID()
+        let entry = OnDeckEntry(series: SeriesRef(serverID: server, seriesID: "1"), title: "Harbor Lights", author: nil,
+                                coverURL: nil, chapterID: "c", label: "Chapter 3", format: nil,
+                                closedAt: Date(timeIntervalSince1970: 0))
+        let store = OnDeckStore(backing: InMemoryKeyValueStore())
+        store.setEntry(entry, profile: me)
+        store.setEnabled(false, profile: kid)
+        store.apply(SyncRemap(servers: [server: shared], profiles: [me: mine, kid: child]))
+        XCTAssertEqual(store.entry(profile: mine)?.series, SeriesRef(serverID: shared, seriesID: "1"))
+        XCTAssertNil(store.entry(profile: me))
+        XCTAssertFalse(store.isEnabled(profile: child))
+        XCTAssertTrue(store.isEnabled(profile: mine))
+    }
+
     func testUnreadableEntryCostsOnlyThatEntry() throws {
         let backing = InMemoryKeyValueStore()
         let me = UUID(), kid = UUID()

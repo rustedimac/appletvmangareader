@@ -158,7 +158,9 @@ To turn sync back off, build from `project.yml` (`xcodegen generate`).
 ## Follow-ups
 
 - The in-chapter position of EPUB/text books (`BookPositionStore`) is kept
-  outside `AppState` and doesn't sync yet; the chapter does.
+  outside `AppState` and doesn't sync yet; the chapter does. On this device
+  it and the On Deck entry follow a profile or server that adopts the
+  cloud's id.
 - Tracker accounts and series links (`TrackerStore`, docs/TRACKERS.md)
   are device-local; tracker tokens never sync (Keychain, this device only).
 - Servers shared between Apple TV users (#18) come from the user-independent

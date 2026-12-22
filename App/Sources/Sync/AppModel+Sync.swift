@@ -14,6 +14,9 @@ extension AppModel {
         if after.activeProfile?.id != activeProfile.id { finishReading() }
         var effects = SyncApplyEffects()
         update { effects = SyncMapper.apply(patch, to: &$0) }
+        // Kept outside `AppState`: the places in books and On Deck.
+        bookPositionStore.apply(patch.remap)
+        onDeck.apply(patch.remap)
         effects.applyCredentials(to: secrets, servers: state.servers.map(\.id),
                                  profiles: Array(Set(profilesBefore + state.profiles.map(\.id))))
         // Removed on another device: their tokens, ink and downloads go too.
