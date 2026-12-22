@@ -97,6 +97,18 @@ final class BookFixedLayoutUITests: XCTestCase {
         XCTAssertTrue(text("Caucus-Race").waitForExistence(slow: 8), "Page 3 isn't beside it")
     }
 
+    /// A spread whose second page never loads can still be turned back from.
+    func testTurnsBackFromASpreadWithAPageThatDoesNotLoad() {
+        launch(["-readerPageFaults", "book.2.page=fail999"])
+        turnForward()
+        wait(page, "value == '2.1'")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(text("Pool of Tears").waitForExistence(slow: 8), "Page 2 isn't on screen")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap()
+        wait(page, "value == '1.1'")
+    }
+
     /// Portrait: one page at a time.
     func testPortraitShowsOnePage() {
         launch(appearance: "dark")

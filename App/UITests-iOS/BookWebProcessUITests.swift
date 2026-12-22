@@ -16,6 +16,11 @@ final class BookWebProcessUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
+    override func tearDown() {
+        XCUIDevice.shared.orientation = .portrait
+        super.tearDown()
+    }
+
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
 
     private func wait(_ element: XCUIElement, _ format: String, timeout: TimeInterval = 10,
@@ -32,17 +37,98 @@ final class BookWebProcessUITests: XCTestCase {
     /// The long demo book, a few pages in, so the place in the section is
     /// checked too.
     private func openAFewPagesIn(_ extra: [String] = []) {
-        app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook", "-readerBookLong", "-bookWebKillInBackground"] + extra
-        app.launch()
+        launch(["-readerBookLong"] + extra)
         let page = element("book.page")
-        XCTAssertTrue(page.waitForExistence(slow: 15), "The book didn't load:\n\(app.debugDescription)")
-        // The page's first block of text, as VoiceOver reads it.
-        wait(element("book.block.0"), "label != ''")
         for _ in 0..<6 where (page.value as? String) != "1.3" {
             turnForward()
             Thread.sleep(forTimeInterval: 0.6)
         }
+    }
+
+    private func launch(_ extra: [String]) {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook", "-bookWebKillInBackground"] + extra
+        app.launch()
+        XCTAssertTrue(element("book.page").waitForExistence(slow: 15), "The book didn't load:\n\(app.debugDescription)")
+        // The page's first block of text, as VoiceOver reads it.
+        wait(element("book.block.0"), "label != ''")
+    }
+
+    private func goToTheBackgroundAndBack() {
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 2)
+        app.activate()
+    }
+
+    /// The words in a text block VoiceOver reads on the page.
+    private func text(_ words: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH 'book.block.' AND label CONTAINS %@", words)).firstMatch
+    }
+
+    private func checkBothPagesShow(_ when: String) {
+        XCTAssertTrue(text("Pool of Tears").waitForExistence(slow: 30), "No page 2 \(when):\n\(app.debugDescription)")
+        XCTAssertTrue(text("Caucus-Race").waitForExistence(slow: 15), "No page 3 \(when):\n\(app.debugDescription)")
+    }
+
+    /// Both pages of a fixed-layout spread come back.
+    func testBothPagesOfASpreadComeBack() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        launch(["-readerBookFixed"])
+        turnForward()
+        checkBothPagesShow("in the spread")
+        goToTheBackgroundAndBack()
+        checkBothPagesShow("after the background")
+    }
+
+    /// Upright only one page is on screen; the other one comes when the
+    /// screen turns.
+    func testTheOtherPageOfASpreadComesWhenTheScreenTurns() {
+        launch(["-readerBookFixed"])
+        turnForward()
+        wait(element("book.page"), "value == '2.1'")
+        goToTheBackgroundAndBack()
+        XCTAssertTrue(text("Pool of Tears").waitForExistence(slow: 30), "Page 2 didn't come back:\n\(app.debugDescription)")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        checkBothPagesShow("after the screen turned")
+    }
+
+    /// The page doesn't load at once and the screen turns meanwhile: it
+    /// comes back at the same place in the text, not at the same number.
+    /// Here a turn brings it back.
+    func testThePlaceIsKeptWhenTheScreenTurnsBeforeThePageIsBack() throws {
+        try checkThePlaceIsKept(faults: "book.0.page=fail6after1")
+    }
+
+    /// The same when turning the screen brings it back.
+    func testThePlaceIsKeptWhenTurningTheScreenBringsThePageBack() throws {
+        try checkThePlaceIsKept(faults: "book.0.page=fail1after1")
+    }
+
+    private func checkThePlaceIsKept(faults: String) throws {
+        launch(["-readerBookLong", "-readerPageFaults", faults])
+        let page = element("book.page"), slider = element("book.bar.slider")
+        XCTAssertTrue(slider.waitForExistence(slow: 5), "No slider")
+        // By coordinates, as in BookPageBarUITests: the slider is the app's own.
+        func point(_ x: CGFloat) -> XCUICoordinate { slider.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)) }
+        func number() throws -> Int { try XCTUnwrap((page.value as? String)?.split(separator: ".").last.flatMap { Int($0) }) }
+        // Each of the three sections is a third of the slider. A drag while
+        // the book is still settling can be lost: drag again.
+        for _ in 0..<3 where try number() < 10 {
+            point(0.02).press(forDuration: 0.05, thenDragTo: point(0.2))
+            Thread.sleep(forTimeInterval: 1)
+        }
+        let upright = try number()
+        XCTAssertGreaterThan(upright, 10, "The slider didn't move")
+
+        goToTheBackgroundAndBack()
+        XCTAssertTrue(page.waitForNonExistence(timeout: 15 * ciSlow), "The page is still there")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 2)
+        for _ in 0..<20 where !page.exists { turnForward() }
+        XCTAssertTrue(page.waitForExistence(slow: 15), "The page didn't come back:\n\(app.debugDescription)")
+        // Sideways the section has about twice the pages.
+        XCTAssertGreaterThan(try number(), upright * 3 / 2, "The page came back by its number")
     }
 
     func testPageComesBackAfterTheWebProcessEnds() {
@@ -53,9 +139,7 @@ final class BookWebProcessUITests: XCTestCase {
         let text = first.label
         XCTAssertFalse(text.isEmpty, "No page text before the background")
 
-        XCUIDevice.shared.press(.home)
-        Thread.sleep(forTimeInterval: 2)
-        app.activate()
+        goToTheBackgroundAndBack()
 
         // A new page process starts first: seconds on a busy test Mac.
         XCTAssertTrue(page.waitForExistence(slow: 30), "The page didn't come back:\n\(app.debugDescription)")
@@ -72,9 +156,7 @@ final class BookWebProcessUITests: XCTestCase {
         let page = element("book.page")
         XCTAssertEqual(page.value as? String, "1.3")
 
-        XCUIDevice.shared.press(.home)
-        Thread.sleep(forTimeInterval: 2)
-        app.activate()
+        goToTheBackgroundAndBack()
 
         XCTAssertTrue(page.waitForNonExistence(timeout: 15 * ciSlow), "The page is still there")
         var told = false
