@@ -51,7 +51,9 @@ Fixed rules on top:
     iOS tests now wait longer and retry once on GitHub, PR #368). Set the
     repo variable CI_IOS_ON_GITHUB=off to keep them on the Mac again.
 
-The Mac's runners are its 3 simulator slots (mac_slot.py, John's RAM limit);
+The Mac's runners are its 3 simulator slots (mac_slot.py, John's RAM limit).
+Three of its 4 runners take the UI jobs, and the fourth runs only MangaCore
+(John, 2026-12-22), so MangaCore jobs don't count in the Mac's line.
 GitHub's free plan runs at most 5 macOS jobs at once. GitHub's jobs use the
 `xcode-27` image (Xcode 27, iOS/tvOS 27 simulators). See docs/CI.md.
 
@@ -73,12 +75,12 @@ import os
 import sys
 import urllib.request
 
-# Runners per side: the Mac's simulator slots (MangaCore needs no slot, but
-# shares the Mac's 4 runners; 3 keeps the estimate honest) and GitHub's
-# free-plan limit of 5 macOS jobs.
+# Runners per side: the Mac's 3 simulator slots, which are also its 3 runners
+# for UI jobs, and GitHub's free-plan limit of 5 macOS jobs.
 MAC_CAP = int(os.environ.get("CI_MAC_CAP", "3"))
 HOSTED_CAP = int(os.environ.get("CI_HOSTED_CAP", "5"))
 MAC_LABEL = "mangareader-mac"
+CORE_LABEL = "mangareader-core"  # the Mac runner kept for MangaCore
 IOS_ON_GITHUB = os.environ.get("CI_IOS_ON_GITHUB", "") != "off"
 
 # Typical minutes per job: medians of passing PR jobs, 2026-12-12/13
@@ -226,7 +228,8 @@ def runners_online(token):
 def load():
     """({"mac": minutes, "hosted": minutes}, counts, mac_jobs, hosted_jobs,
     drops): the typical minutes of other runs' macOS jobs still waiting,
-    plus half for those running, (status, created_at) of each Mac and
+    plus half for those running (not the MangaCore runner's jobs: no UI
+    job waits behind them), (status, created_at) of each Mac and
     GitHub job, and completed_at of GitHub jobs dropped with no runner in
     the last DROP_BRAKE_MIN minutes."""
     me = os.environ.get("GITHUB_RUN_ID", "")
@@ -252,6 +255,10 @@ def load():
             if j["status"] not in ("queued", "in_progress", "waiting"):
                 continue
             labels = j.get("labels") or []
+            if CORE_LABEL in labels:
+                mac_jobs.append((j["status"], j.get("created_at")))
+                counts["mac"] += 1
+                continue
             if MAC_LABEL in labels:
                 side = "mac"
                 mac_jobs.append((j["status"], j.get("created_at")))

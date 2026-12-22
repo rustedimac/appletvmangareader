@@ -105,6 +105,7 @@ final class SuwayomiClientTests: XCTestCase {
         XCTAssertEqual(d.chapters[1].pageCount, 0) // -1 means "not fetched yet"
         XCTAssertEqual(d.chapters[1].lastPageRead, 3)
         XCTAssertEqual(d.chapters[0].updatedAt, Date(timeIntervalSince1970: 1_690_000_000))
+        XCTAssertEqual(d.chapters[1].addedAt, Date(timeIntervalSince1970: 1_700_500_000), "when Suwayomi found it, in seconds")
         XCTAssertEqual(d.authors, ["Fixture Author", "Fixture Artist"])
         XCTAssertEqual(d.status, "Ongoing")
         XCTAssertEqual(d.continueChapter?.id, "12")

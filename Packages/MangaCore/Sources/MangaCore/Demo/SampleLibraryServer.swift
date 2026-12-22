@@ -42,6 +42,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         var releases = false
         var longText = false
         var volumes = false
+        var newChapters = false
         var pageBase: URL?
     }
 
@@ -71,6 +72,15 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         get { store.lock.withLock { store.volumes } }
         set { store.lock.withLock { store.volumes = newValue } }
     }
+
+    /// New chapters of favorites (`-demoUpdates`): the last chapters of
+    /// series 1 to 4 arrived hours before launch (2, 3, 1 and 2 of them,
+    /// series 1's most recently). Shared by every scoped copy.
+    public var hasNewChapters: Bool {
+        get { store.lock.withLock { store.newChapters } }
+        set { store.lock.withLock { store.newChapters = newValue } }
+    }
+    private static let launch = Date()
 
     /// Background-download checks (`-downloadsDemoPageHost`): page URLs on
     /// this host instead of the demo address, so a real HTTP server serves
@@ -264,13 +274,16 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         }
         let count = Self.chapterCount(for: n)
         let volumes = groupsVolumes
+        let new = hasNewChapters && n <= 4 ? n % 3 + 1 : 0
         return (1...count).map { c in
             let id = "\(n)-\(c)"
             let p = store.lock.withLock { store.progress[id] }
             return Chapter(id: id, seriesRef: ref, title: "Chapter \(c)", number: Double(c), pageCount: 20,
                            lastPageRead: p?.page ?? 0, isRead: p?.completed ?? false,
                            updatedAt: base.addingTimeInterval(Double(n * 1000 + c)), format: servesBooks ? .epub : nil,
-                           volume: volumes && c < count ? Double((c + 1) / 2) : nil)
+                           chapterNumber: new > 0 ? Double(c) : nil,
+                           volume: volumes && c < count ? Double((c + 1) / 2) : nil,
+                           addedAt: c > count - new ? Self.launch.addingTimeInterval(Double(c - count - n * 3) * 3600) : nil)
         }
     }
 

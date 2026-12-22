@@ -8,8 +8,8 @@ import MangaCore
 //
 // 1. The whole title and lines, with Copy (`FullTextSection`, iPhone/iPad).
 // 2. Select, where the page can select.
-// 3. The place's own items (`extras`: Remove from Continue Reading, Go to
-//    Series, Remove from History, ...).
+// 3. The place's own items (`extras`: Remove from Continue Reading, Remove
+//    from Pick Up Again, Go to Series, Remove from History, ...).
 // 4. Favorite, Add to List (and Move, Remove from List on a list's page).
 // 5. Mark Series as Read, Mark Series as Unread: at once with Undo on
 //    iPhone and iPad; Apple TV asks first (docs/CONTROLS.md).

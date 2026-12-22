@@ -95,6 +95,7 @@ struct KomgaBookDTO: Decodable {
     var libraryId: String?
     var name: String
     var number: Double?
+    var created: Date?
     var lastModified: Date?
     var media: Media?
     var metadata: Metadata?
