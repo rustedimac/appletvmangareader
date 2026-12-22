@@ -777,6 +777,9 @@ final class AppModel {
     func saveBookPlace(chapter: Chapter, series: SeriesSummary, section: Int, path: Task<String?, Never>) {
         let ref = chapter.seriesRef
         guard syncsProgress(to: ref.serverID), !isUntracked(series),
+              // The place goes out as an unfinished chapter's.
+              !state.keepsFinished(ref, chapterID: chapter.id, completed: false, serverSaysRead: chapter.isRead,
+                                   profile: activeProfile.id),
               let client = client(for: ref)?.unfiltered as? BookScrollSaving else { return }
         let previous = progressSaves[ref]
         progressSaves[ref] = Task {
