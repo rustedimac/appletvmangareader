@@ -254,5 +254,6 @@ public extension AppState {
             guard let at = $0.refreshedAt else { return true }
             return now.timeIntervalSince(at) > maxAge
         }
+        .sorted { ($0.refreshedAt ?? .distantPast) < ($1.refreshedAt ?? .distantPast) }
     }
 }

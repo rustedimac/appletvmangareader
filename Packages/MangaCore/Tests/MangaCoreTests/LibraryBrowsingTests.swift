@@ -575,6 +575,43 @@ final class BrowsePreferencesTests: XCTestCase {
                        "Reset to Default goes back to left to right")
     }
 
+    func testPDFDefaultsGoTheirOwnWayOnceChanged() {
+        var state = AppState.initial()
+        let p = state.activeProfile!.id
+        var pdf = series("4", "Atlas", library: "docs")
+        pdf.format = .pdf
+        let manga = series("6", "Ember", library: "docs")
+
+        state.setDefaultReaderSettings(ReaderSettings(background: .gray), profile: p)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).background, .gray, "follows until changed")
+
+        state.setPDFReaderSettings(state.pdfReaderSettings(profile: p).with(\.background, .white), profile: p)
+        state.setDefaultReaderSettings(ReaderSettings(mode: .webtoon, background: .black), profile: p)
+        XCTAssertEqual(state.readerSettings(for: manga, profile: p).background, .black)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).background, .white)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).mode, .paged)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).direction, .leftToRight)
+
+        // What every page reader shares follows the profile default.
+        state.setDefaultReaderSettings(ReaderSettings(background: .black, lookUpLanguage: "de", fourKoma: .off), profile: p)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).lookUpLanguage, "de")
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).fourKoma, .off, "the PDF page has no 4-Koma row")
+        // Set as Default on a PDF leaves manga's pages alone.
+        state.setDefaultReaderSettings(state.readerSettings(for: pdf, profile: p).with(\.fit, .width).with(\.lookUpLanguage, "fr"),
+                                       from: pdf, profile: p)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).fit, .width)
+        XCTAssertEqual(state.readerSettings(for: manga, profile: p).fit, .screen)
+        XCTAssertEqual(state.readerSettings(for: manga, profile: p).background, .black)
+        XCTAssertEqual(state.readerSettings(for: manga, profile: p).lookUpLanguage, "fr")
+
+        var tankobon = pdf
+        tankobon.serverReadingStyle = .rightToLeft
+        XCTAssertEqual(state.readerSettings(for: tankobon, profile: p).direction, .rightToLeft,
+                       "the server's direction still counts while the PDF default has the app's own")
+        state.setPDFReaderSettings(state.pdfReaderSettings(profile: p).with(\.direction, .rightToLeft), profile: p)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).direction, .rightToLeft)
+    }
+
     func testDismissedContinueReadingReturnsWhenReadAgain() {
         var state = AppState.initial()
         let p = state.activeProfile!.id

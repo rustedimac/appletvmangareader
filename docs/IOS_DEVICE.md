@@ -36,7 +36,7 @@ Device Management** > your Apple ID under Developer App > **Trust**.
 | --- | --- | --- |
 | How long an install works | **7 days**, then the app won't open until you install it again from the Mac (your data stays) | 1 year (development), 90 days (TestFlight) |
 | Devices | Your own, at most 3 apps signed this way per device | Up to 100 devices per type, TestFlight for anyone |
-| iCloud sync, App Groups, push | Not available, so iCloud Sync stays off (`MR_ICLOUD_CONTAINER` empty) | Available; see ICLOUD.md |
+| iCloud sync, push | Not available, so iCloud Sync stays off (`MR_ICLOUD_CONTAINER` empty) | Available; see ICLOUD.md |
 
 **Renewing after 7 days:** run the install script again with the device
 unlocked. Nothing is lost: settings, servers, logins and progress are kept

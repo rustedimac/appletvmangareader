@@ -242,6 +242,7 @@ struct ScrubberThumbnail: View {
             }
         }
         .pictureAdjustments(session.shownPicture)
+        .dimmedInDarkMode(session)
         .task(id: session.page(page)?.url) { await load() }
     }
 

@@ -434,6 +434,8 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// Flip spread pairing by one page, for when pairs come out wrong.
     public var shiftPairing: Bool
     public var background: ReaderBackground
+    /// Draw pages a little darker while the app is dark. Off by default.
+    public var dimsInDarkMode: Bool
     /// Webtoon column width as a fraction of screen width (0.3...1.0).
     public var webtoonWidth: Double
     /// Points scrolled per remote press in webtoon mode, as a fraction of
@@ -498,6 +500,10 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// "zh-Hans"); empty follows the device's language (`LookupLanguage`).
     /// Ignored on Apple TV.
     public var lookUpLanguage: String
+    /// Look Up: the language a held page is read in. Automatic reads it as
+    /// Japanese and, when that finds none, as Korean (John, 2026-12-22).
+    /// Ignored on Apple TV.
+    public var lookUpPageLanguage: LookUpPageLanguage
     /// iPad: whether the Apple Pencil draws on a page at any time or only
     /// while Annotate is on. Ignored on iPhone and Apple TV.
     public var pencilDraws: ApplePencilDraws
@@ -537,10 +543,12 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 brightnessSlide: Bool = false,
                 lookUp: Bool = true,
                 lookUpLanguage: String = "",
+                lookUpPageLanguage: LookUpPageLanguage = .automatic,
                 pencilDraws: ApplePencilDraws = .always,
                 showsProgressStrip: Bool = true,
                 fourKoma: FourKoma = .tagged,
-                komaView: KomaView = .strip) {
+                komaView: KomaView = .strip,
+                dimsInDarkMode: Bool = false) {
         self.mode = mode
         self.direction = direction
         self.layout = layout
@@ -566,10 +574,12 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.brightnessSlide = brightnessSlide
         self.lookUp = lookUp
         self.lookUpLanguage = lookUpLanguage
+        self.lookUpPageLanguage = lookUpPageLanguage
         self.pencilDraws = pencilDraws
         self.showsProgressStrip = showsProgressStrip
         self.fourKoma = fourKoma
         self.komaView = komaView
+        self.dimsInDarkMode = dimsInDarkMode
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -581,12 +591,14 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         case brightnessSlide
         case lookUp = "holdLookUp"
         case lookUpLanguage
+        case lookUpPageLanguage
         case pencilDraws
         case halfPageZoom
         case pageTimerBorder
         case showsProgressStrip
         case fourKoma
         case komaView
+        case dimsInDarkMode
     }
 
     /// Missing or unknown values fall back to the defaults, so settings
@@ -623,10 +635,12 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         brightnessSlide = value(.brightnessSlide, d.brightnessSlide)
         lookUp = value(.lookUp, d.lookUp)
         lookUpLanguage = value(.lookUpLanguage, d.lookUpLanguage)
+        lookUpPageLanguage = value(.lookUpPageLanguage, d.lookUpPageLanguage)
         pencilDraws = value(.pencilDraws, d.pencilDraws)
         showsProgressStrip = value(.showsProgressStrip, d.showsProgressStrip)
         fourKoma = value(.fourKoma, d.fourKoma)
         komaView = value(.komaView, d.komaView)
+        dimsInDarkMode = value(.dimsInDarkMode, d.dimsInDarkMode)
     }
 
     public static let `default` = ReaderSettings()

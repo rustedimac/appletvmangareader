@@ -273,6 +273,10 @@ final class ReaderTouchTests: XCTestCase {
     func testPortraitColumnFillsTheWidth() {
         XCTAssertEqual(ReaderTouch.effectiveWebtoonWidth(0.6, portrait: true), 1.0)
         XCTAssertEqual(ReaderTouch.effectiveWebtoonWidth(0.6, portrait: false), 0.6)
+        // A folding iPhone open wide: the default is as wide as the closed phone.
+        XCTAssertEqual(ReaderTouch.effectiveWebtoonWidth(0.6, portrait: false, foldsWide: true), 0.5)
+        XCTAssertEqual(ReaderTouch.effectiveWebtoonWidth(0.7, portrait: false, foldsWide: true), 0.7)
+        XCTAssertEqual(ReaderTouch.effectiveWebtoonWidth(0.6, portrait: true, foldsWide: true), 1.0)
     }
 
     func testTapZonesDecodeTolerantly() throws {
@@ -508,15 +512,15 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(paged.map(\.items), [
             [.mode, .direction],
             [.layout, .firstPageAlone, .splitWidePages, .fourKoma, .komaView],
-            [.fit, .cropBorders, .background, .directionCue, .progressStrip, .orientationLock],
-            [.tapZones, .brightnessSlide, .lookUp, .doubleTapZoom, .zoom],
+            [.fit, .cropBorders, .background, .dimInDarkMode, .directionCue, .progressStrip, .orientationLock],
+            [.tapZones, .brightnessSlide, .lookUp, .lookUpPageLanguage, .doubleTapZoom, .zoom],
         ])
         let webtoon = ReaderMenuOptions.touchSections(for: .webtoonDefault)
         XCTAssertEqual(webtoon.map(\.section), [.reading, .display, .touch, .verticalScroll])
         XCTAssertEqual(webtoon.map(\.items), [
             [.mode],
-            [.background, .directionCue, .progressStrip, .orientationLock],
-            [.tapZones, .lookUp],
+            [.background, .dimInDarkMode, .directionCue, .progressStrip, .orientationLock],
+            [.tapZones, .lookUp, .lookUpPageLanguage],
             [.webtoonWidth, .autoScroll],
         ])
         // The same titles, in the same order, as Default Reader Settings.
@@ -557,7 +561,7 @@ final class ReaderTouchTests: XCTestCase {
     func testAppleTVRowsUnchanged() {
         XCTAssertEqual(ReaderMenuOptions.items(for: ReaderSettings(layout: .double)),
                        [.mode, .layout, .direction, .firstPageAlone, .fit, .cropBorders, .zoom, .keepZoom,
-                        .naturalScrolling, .background, .directionCue, .pageTimerBorder])
+                        .naturalScrolling, .background, .dimInDarkMode, .directionCue, .pageTimerBorder])
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.doubleTapZoom))
         XCTAssertEqual(ReaderMenuItem.zoom.title, "Click to Zoom")
     }

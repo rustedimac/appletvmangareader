@@ -9,7 +9,7 @@ import XCTest
 final class SyncCoverageTests: XCTestCase {
     /// `ProfileData` fields with a `SyncMapper` domain.
     static let syncedProfileFields: Set<String> = [
-        "serverSettings", "favorites", "progress", "defaultReaderSettings", "readerOverrides", "browse",
+        "serverSettings", "favorites", "progress", "defaultReaderSettings", "pdfReaderSettings", "readerOverrides", "browse",
         // Added by the first-run welcome PR (#43) with its own `welcome` kind.
         "welcomeCompleted",
         // Own kinds since the paid-membership PR: bookmark, bookSettings,
@@ -127,7 +127,7 @@ final class SyncCoverageTests: XCTestCase {
         let p = state.activeProfile!.id
         state.profileData[p.uuidString] = Self.fullyPopulatedProfileData()
         let kinds = Set(SyncMapper.payloads(from: state).values.map { $0.kind })
-        for kind in [SyncKind.serverSettings, .favorite, .progress, .readerDefaults, .readerOverride, .browse,
+        for kind in [SyncKind.serverSettings, .favorite, .progress, .readerDefaults, .pdfReaderDefaults, .readerOverride, .browse,
                      .bookmark, .bookSettings, .favoritesSort, .autoScroll,
                      .readingDay, .readingSessions, .historyHidden, .historyCleared, .readingList, .readingListSort,
                      .readingListSkipsFinished, .readingListMoveOnAfter, .readingListOffersFavorites] {
@@ -257,6 +257,7 @@ final class SyncCoverageTests: XCTestCase {
             recentSeries: [ref.storageKey: series],
             browse: BrowsePreferences())
         data.webtoonAutoScrollLevel = 4
+        data.pdfReaderSettings = ReaderSettings(direction: .leftToRight)
         data.downloads = DownloadPreferences(removeAfterReading: .oneWeek,
                                              removeAfterReadingOverrides: [ref.storageKey: .afterFinishing],
                                              keepNextUnread: 3, keepNextUnreadOverrides: [ref.storageKey: 5],

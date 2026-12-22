@@ -294,6 +294,8 @@ final class AppModel {
     /// Starts or ends a guest session. Only `AppModel+Guest.swift` calls it.
     func setGuestSession(_ session: GuestSession?) {
         guestSession = session
+        // The profile that started it needs its PIN to get back in.
+        if let session { locks.lock(session.hostProfileID) }
         // A guest's preloaded chapters go to a temporary folder that is
         // emptied now and when the session ends (docs/PRELOADING.md).
         ImagePipeline.shared.chapterCache?.setEphemeral(session != nil)
@@ -459,6 +461,7 @@ final class AppModel {
         FileWordListStore.recentRoot().map(FileWordListStore.init(root:))?.removeProfile(id)
         #if os(iOS)
         downloads?.removeOwner(id)
+        ChapterNotifier.shared.forget(profile: id)
         #endif
     }
 
@@ -1215,6 +1218,29 @@ final class AppModel {
         update { $0.setDefaultReaderSettings(settings, profile: profile) }
     }
 
+    /// The active profile's default for PDFs.
+    var pdfReaderSettings: ReaderSettings { state.pdfReaderSettings(profile: activeProfile.id) }
+
+    func setPDFReaderSettings(_ settings: ReaderSettings) {
+        let profile = activeProfile.id
+        update { $0.setPDFReaderSettings(settings, profile: profile) }
+    }
+
+    /// Both defaults together, for Reset and Undo.
+    var readerDefaults: ReaderDefaults {
+        get { state.readerDefaults(profile: activeProfile.id) }
+        set {
+            let profile = activeProfile.id
+            update { $0.setReaderDefaults(newValue, profile: profile) }
+        }
+    }
+
+    /// Set as Default while reading `series`.
+    func setDefaultReaderSettings(_ settings: ReaderSettings, from series: SeriesSummary) {
+        let profile = activeProfile.id
+        update { $0.setDefaultReaderSettings(settings, from: series, profile: profile) }
+    }
+
     // MARK: Content filter
 
     /// What the active profile may see on a server (`AppState.contentFilter(profile:server:)`):
@@ -1307,22 +1333,22 @@ final class AppModel {
     /// fail stay missing, so their series stay hidden.
     func refreshHiddenSeries() async {
         let key = contentFilterKey
-        let targets = servers.map { (client(for: $0), contentFilter(for: $0.id)) }
-        guard targets.contains(where: { $0.1.needsGate }) else {
-            if !contentGates.isEmpty { contentGates = [:] }
-            return
-        }
-        let loaded = await withTaskGroup(of: (UUID, SeriesGate?).self) { group in
-            for (c, filter) in targets where filter.needsGate {
+        let targets = servers.map { (client(for: $0), contentFilter(for: $0.id)) }.filter { $0.1.needsGate }
+        // Every poster reads the gates, and each Home reload comes through
+        // here: only a change is written. A server that needs none any more
+        // drops its own.
+        let needing = Set(targets.map(\.0.config.id))
+        if !needing.isSuperset(of: contentGates.keys) { contentGates = contentGates.filter { needing.contains($0.key) } }
+        await withTaskGroup(of: (UUID, SeriesGate?).self) { group in
+            for (c, filter) in targets {
                 group.addTask { (c.config.id, try? await c.seriesGate(for: filter)) }
             }
-            var out: [UUID: SeriesGate] = [:]
-            for await (id, gate) in group { if let gate { out[id] = gate } }
-            return out
+            // As each answers: a long first scan of a folder server doesn't
+            // hold up the others.
+            for await (id, gate) in group where key == contentFilterKey && contentGates[id] != gate {
+                contentGates[id] = gate
+            }
         }
-        guard key == contentFilterKey else { return }
-        // Every poster reads it, and each Home reload comes through here.
-        if contentGates != loaded { contentGates = loaded }
     }
 
     /// Series from local data that may show on Home (Continue Reading
