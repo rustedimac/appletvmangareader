@@ -47,14 +47,18 @@ downloads) have narration.
   Chapters, reads from the first sentence on the page in view and
   turns into Pause while it reads this book. Pause, then Play again,
   carries on from the word it paused on (the synthesizer is paused, not
-  stopped); when the saved place moved meanwhile it starts from there.
+  stopped), also after the screen turned or the text size changed; when pages
+  were turned meanwhile it starts from the page in view.
 - **On Deck:** an EPUB on deck shows back / play / forward
   (docs/ON_DECK.md). Play reads from the book's saved place; after a pause it
   picks up at the same sentence, unless the place moved since (the reader
-  was opened and turned).
+  was opened and turned). A downloaded book, or one in the Look-Ahead
+  Cache, is read from the device, so it works offline.
 - **Lock Screen, Control Center, headphones:** Now Playing shows the chapter,
   the series, the cover and how far through the chapter; play, pause, next
-  and previous track (next and previous sentence) work. Taking headphones
+  and previous track (next and previous sentence) work. After a pause they
+  go on from the paused sentence, or from the page turned to by hand since;
+  the Live Activity's buttons do the same. Taking headphones
   out, a call or Voice Search pauses it. A pause keeps the audio session
   (as a music app does), so Play from the Lock Screen or Dynamic Island
   works with the app in the background; the chapter's end hands the audio
@@ -144,4 +148,6 @@ and the chapter as read when it ends.
 `EPUBDetailsTests.testNarrationPieces` (W3C `mol-timing-synchronization`) in
 MangaCore; iOS `ReadAloudUITests` reads the
 demo book, and with `-readerBookNarration` plays narration to the end card
-and opens the page's audio in the player (TESTING_GUIDE IOS-85).
+and opens the page's audio in the player (TESTING_GUIDE IOS-85);
+`BookDownloadsUITests` plays a downloaded book from On Deck with the server
+gone.

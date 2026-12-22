@@ -85,7 +85,8 @@ router.
 ## Testing
 
 `-uiTestingShortcut open:<screen>`, `continue`, `unread` or
-`profile[:<name>]` runs a command at launch the way its intent does, or with
+`profile[:<name>]` runs a command at launch the way its intent does
+(`readAloud`, iPhone and iPad: the Lock Screen's play button), or with
 `-uiTestingShortcutWhenReading [<seconds>]` that long (5 s) after the image
 reader shows its chapter or Read Aloud starts to speak
 (`UITestingSeed+Shortcuts.swift`). UI tests:
