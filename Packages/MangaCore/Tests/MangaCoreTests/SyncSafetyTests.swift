@@ -214,7 +214,13 @@ final class SyncSafetyTests: XCTestCase {
             list = state.createReadingList(named: "Weekend", profile: p, now: a.now)!.id
             state.setSeries(SyncFixtures.series(home, "1"), inReadingList: list, true, profile: p, now: a.now)
             state.setSeries(kept, inReadingList: list, true, profile: p, now: a.now)
+            state.updateBrowse(profile: p) {
+                $0.seriesBookmarksSection[kept.ref.storageKey] = .collapsed
+                $0.seriesGroupsByVolume[kept.ref.storageKey] = false
+                $0.seriesChapterLayout[kept.ref.storageKey] = .grid
+            }
         }
+        let layout = a.state.browse(profile: p)
         try await a.sync()
         let backup = MangaBackup.export(state: a.state)
         for data in try cloud.all.compactMap(\.payload) + [backup] {
@@ -226,12 +232,19 @@ final class SyncSafetyTests: XCTestCase {
         try await b.sync()
         XCTAssertEqual(b.state.readingLists(profile: p).map(\.items.count), [1])
         b.advance(300)
-        b.change { $0.setSeries(SyncFixtures.series(home, "2"), inReadingList: list, true, profile: p, now: b.now) }
+        b.change {
+            $0.setSeries(SyncFixtures.series(home, "2"), inReadingList: list, true, profile: p, now: b.now)
+            $0.updateBrowse(profile: p) { $0.seriesGroupsByVolume["other"] = false }
+        }
         try await b.sync()
         try await a.sync()
         XCTAssertEqual(Set(a.state.readingLists(profile: p)[0].items.map(\.ref.seriesID)), ["1", "2", kept.ref.seriesID])
         XCTAssertTrue(a.state.isFavorite(kept.ref, profile: p))
         XCTAssertEqual(a.state.progress(kept.ref, profile: p)?.chapterID, "k1")
+        let browse = a.state.browse(profile: p)
+        XCTAssertEqual(browse.seriesGroupsByVolume, ["other": false, kept.ref.storageKey: false])
+        XCTAssertEqual(browse.seriesBookmarksSection, layout.seriesBookmarksSection)
+        XCTAssertEqual(browse.seriesChapterLayout, layout.seriesChapterLayout)
         let again = try await a.sync()
         XCTAssertEqual(again.uploaded + again.downloaded, 0)
     }
@@ -261,6 +274,22 @@ final class SyncSafetyTests: XCTestCase {
         a.change { $0.removeServer(shelf.id) }
         try await a.sync()
         XCTAssertEqual(cloud.record(key)?.isDeleted, true, "removing the server removes the old copy")
+    }
+
+    /// Builds before servers were kept here put them in backups.
+    func testAnOldBackupOfAKeptServerDoesNotUndoReading() {
+        var state = SyncFixtures.populated()
+        let p = state.activeProfile!.id
+        let shelf = ServerConfig(kind: .opds, name: "Shelf", baseURL: URL(string: "http://shelf.example/api/opds/some-key")!)
+        let ref = SeriesRef(serverID: shelf.id, seriesID: "1"), now = Date(timeIntervalSince1970: 1_800_000_000)
+        state.addServer(shelf)
+        state.recordProgress(ref, chapterID: "k9", page: 2, completed: true, profile: p, now: now)
+        let old = SyncedProgress(chapterID: "k1", page: 5, positionAt: now - 500, marks: ["k1": ReadMark(read: true, at: now - 500)])
+        let record = SyncRecord(key: "progress/\(p.uuidString)/\(ref.storageKey)", kind: .progress,
+                                payload: SyncMapper.encode(old), modifiedAt: now - 500, deviceID: "backup")
+        SyncMapper.apply(MangaBackup.restorePatch(state: state, backup: [record]), to: &state)
+        XCTAssertEqual(state.progress(ref, profile: p)?.chapterID, "k9")
+        XCTAssertEqual(state.progress(ref, profile: p)?.readChapterIDs, ["k1", "k9"])
     }
 
     // MARK: Lists without an order

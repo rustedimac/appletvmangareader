@@ -151,9 +151,9 @@ public enum SyncMerge {
     /// - Values in `reference` that are gone locally become deletions, except
     ///   those of a server that never leaves this device.
     public static func localRecords(state: AppState, reference: [String: SyncRecord], deviceID: String,
-                                    now: Date, joining: Bool) -> [String: SyncRecord] {
+                                    now: Date, joining: Bool, keptHere: Bool = false) -> [String: SyncRecord] {
         var out: [String: SyncRecord] = [:]
-        let payloads = SyncMapper.payloads(from: state)
+        let payloads = SyncMapper.payloads(from: state, keptHere: keptHere)
         for (key, item) in payloads {
             let ref = reference[key]
             var payload = item.payload

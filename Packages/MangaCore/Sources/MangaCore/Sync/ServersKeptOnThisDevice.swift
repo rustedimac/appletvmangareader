@@ -29,6 +29,12 @@ extension AppState {
                     data.browse?.libraries.merge(browse.libraries.filter { $0.key.hasPrefix(prefix) }) { new, _ in new }
                     data.browse?.dismissedContinueReading
                         .merge(browse.dismissedContinueReading.filter { $0.key.hasPrefix(prefix) }) { new, _ in new }
+                    data.browse?.seriesBookmarksSection
+                        .merge(browse.seriesBookmarksSection.filter { $0.key.hasPrefix(prefix) }) { new, _ in new }
+                    data.browse?.seriesGroupsByVolume
+                        .merge(browse.seriesGroupsByVolume.filter { $0.key.hasPrefix(prefix) }) { new, _ in new }
+                    data.browse?.seriesChapterLayout
+                        .merge(browse.seriesChapterLayout.filter { $0.key.hasPrefix(prefix) }) { new, _ in new }
                     let known = Set(data.browse?.caughtUp.map(\.series.ref) ?? [])
                     data.browse?.caughtUp += browse.caughtUp.filter { $0.series.ref.serverID == id && !known.contains($0.series.ref) }
                 }

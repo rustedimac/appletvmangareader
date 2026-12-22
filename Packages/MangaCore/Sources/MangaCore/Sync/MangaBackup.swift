@@ -182,11 +182,13 @@ public enum MangaBackup {
             guard profiles.contains(owner) else { return nil }
             return record.kind == .serverSettings ? keepingLibraries(record, in: state) : record
         }
-        let local = SyncMerge.localRecords(state: state, reference: [:], deviceID: deviceID,
-                                           now: Date(), joining: true)
+        let now = Date()
+        let local = SyncMerge.localRecords(state: state, reference: [:], deviceID: deviceID, now: now, joining: true)
+        // An older backup can hold a server that stays here.
+        let all = SyncMerge.localRecords(state: state, reference: [:], deviceID: deviceID, now: now, joining: true, keptHere: true)
         var records: [SyncRecord] = []
         for b in incoming {
-            guard let l = local[b.key] else { records.append(b); continue }
+            guard let l = local[b.key] ?? all[b.key] else { records.append(b); continue }
             let merged: SyncRecord
             if b.kind == .progress {
                 merged = SyncMerge.merge(l, b)

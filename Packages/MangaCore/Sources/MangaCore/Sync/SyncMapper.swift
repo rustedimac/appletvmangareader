@@ -497,8 +497,9 @@ public enum SyncMapper {
     // MARK: Public API
 
     /// key → (kind, payload) for everything in the state that syncs.
-    public static func payloads(from state: AppState) -> [String: (kind: SyncKind, payload: Data)] {
-        let state = state.withoutServersKeptHere
+    /// `keptHere`: also what never leaves this device, to compare with.
+    public static func payloads(from state: AppState, keptHere: Bool = false) -> [String: (kind: SyncKind, payload: Data)] {
+        let state = keptHere ? state : state.withoutServersKeptHere
         var out: [String: (kind: SyncKind, payload: Data)] = [:]
         for d in domains {
             for (id, payload) in d.values(state) { out[SyncRecord.key(d.kind, id)] = (d.kind, payload) }
