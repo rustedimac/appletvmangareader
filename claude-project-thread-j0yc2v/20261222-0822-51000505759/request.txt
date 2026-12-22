@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: SearchFlowUITests/testSearchFiltersPage SearchFlowUITests/testBrowseYearAndLanguage SearchFlowUITests/testHoldSurpriseMePicksAGenre
+Commit: b2146fbfed1d3fff3417ab824b64653b9ef95e18
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51000505759
+Tests passed: yes
