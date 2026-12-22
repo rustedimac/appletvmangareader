@@ -904,6 +904,11 @@ final class AppModel {
         state.hasPending(servers: syncingServerIDs, profile: activeProfile.id)
     }
 
+    /// Stats' footnote while progress is stuck here.
+    var unsentProgressLine: String? {
+        state.unsentProgressLine(servers: servers.filter { syncsProgress(to: $0.id) }, profile: activeProfile.id)
+    }
+
     private func pushSucceeded() {
         if !hasPendingProgress {
             pushFailures = 0

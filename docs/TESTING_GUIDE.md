@@ -343,7 +343,7 @@ server behaviour is worth a look.
 
 | ID | Lvl | Check | Pass when | Covered by |
 | --- | --- | --- | --- | --- |
-| SYN-01 | A | Progress sync logic | Kavita page progress and Suwayomi chapter progress are sent, queued on failure and retried; a profile that doesn't sync keeps local Continue Reading | `ProgressSyncTests`, `ProgressSyncUITests`, `RetryPolicyTests` |
+| SYN-01 | A | Progress sync logic | Kavita page progress and Suwayomi chapter progress are sent, queued on failure and retried; a profile that doesn't sync keeps local Continue Reading; progress waiting over ten minutes for a server is told in Stats' footnote | `ProgressSyncTests`, `ProgressSyncUITests`, `RetryPolicyTests` |
 | SYN-02 | S | Live progress | Read a few pages of a Kavita chapter, leave: Kavita's web UI shows the same page. Finish it: Kavita marks it read and Home updates. Same in Suwayomi for the syncing profile | manual |
 | SYN-03 | S | Quit mid-chapter | Quit from the app switcher, reopen: same page | manual |
 | SYN-10 | A | Restore onto a device already in use | A server (same kind, address and audience) or profile (same name) that is already here keeps its id, so content levels, downloads, ink, trackers and logins stay with it, and who can use a server stays as set here; the backup's favorites, progress, lists, settings and Word List entries join it under that id; restoring the same file again changes nothing; on a new install the profile takes the backup's id, so logins still in the Keychain work again | `MangaBackupTests` |

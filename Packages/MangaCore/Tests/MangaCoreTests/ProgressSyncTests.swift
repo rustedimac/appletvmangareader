@@ -16,6 +16,30 @@ final class ProgressSyncTests: XCTestCase {
                      authors: [], genres: [], status: nil, chapters: chapters)
     }
 
+    // MARK: Stats' footnote
+
+    func testUnsentProgressLine() {
+        let profile = UUID()
+        let a = ServerConfig(id: server, kind: .kavita, name: "Kavita", baseURL: URL(string: "http://a.test")!)
+        let b = ServerConfig(id: UUID(), kind: .komga, name: "Komga", baseURL: URL(string: "http://b.test")!)
+        var state = AppState()
+        func queue(_ chapter: String, on server: ServerConfig) {
+            state.queuePending(PendingProgress(chapterID: chapter, page: 3, completed: false, at: t0),
+                               for: SeriesRef(serverID: server.id, seriesID: "7"), profile: profile)
+        }
+        func line(after seconds: TimeInterval, _ servers: [ServerConfig]) -> String? {
+            state.unsentProgressLine(servers: servers, profile: profile, now: t0.addingTimeInterval(seconds))
+        }
+        queue("1", on: a)
+        XCTAssertNil(line(after: 60, [a, b]), "A save on its way isn't stuck")
+        XCTAssertEqual(line(after: 900, [a, b]),
+                       "Progress in 1 chapter hasn't reached Kavita yet. It's sent once the server answers.")
+        XCTAssertNil(line(after: 900, [b]), "Only servers the profile syncs to count")
+        queue("2", on: b)
+        XCTAssertEqual(line(after: 900, [a, b]),
+                       "Progress in 2 chapters hasn't reached 2 servers yet. It's sent once they answer.")
+    }
+
     // MARK: Reconcile
 
     func testLocalChangeNewerThanServerWinsAndIsPushed() {

@@ -211,4 +211,20 @@ public extension AppState {
     func hasPending(servers: [UUID], profile: UUID) -> Bool {
         servers.contains { !seriesWithPending(server: $0, profile: profile).isEmpty }
     }
+
+    /// Stats' footnote while progress has waited over ten minutes for a
+    /// server (a save on its way takes seconds); nil when none has.
+    /// `servers`: the ones the profile syncs to.
+    func unsentProgressLine(servers: [ServerConfig], profile: UUID, now: Date = Date()) -> String? {
+        let waiting = servers.map { server in
+            (server.name, seriesWithPending(server: server.id, profile: profile)
+                .flatMap { pending($0, profile: profile) }
+                .filter { now.timeIntervalSince($0.at) > 600 }.count)
+        }.filter { $0.1 > 0 }
+        guard let first = waiting.first else { return nil }
+        let count = waiting.reduce(0) { $0 + $1.1 }
+        let place = waiting.count == 1 ? first.0 : "\(waiting.count) servers"
+        return "Progress in \(count.formatted()) \(count == 1 ? "chapter" : "chapters") hasn't reached \(place) yet. "
+            + "It's sent once \(waiting.count == 1 ? "the server answers" : "they answer")."
+    }
 }
