@@ -30,6 +30,27 @@ final class HTTPClientTests: XCTestCase {
         }
     }
 
+    #if !canImport(FoundationNetworking)
+    func testServerAnswersAreNotKeptOnDisk() throws {
+        let before = URLCache.shared
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer {
+            URLCache.shared = before
+            try? FileManager.default.removeItem(at: dir)
+        }
+        let old = URLCache(memoryCapacity: 1_000_000, diskCapacity: 5_000_000, directory: dir)
+        URLCache.shared = old
+        let request = URLRequest(url: try XCTUnwrap(URL(string: "http://kavita.local:5000/api/Series/1")))
+        let response = try XCTUnwrap(HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil))
+        old.storeCachedResponse(CachedURLResponse(response: response, data: Data("{}".utf8)), for: request)
+        XCTAssertNotNil(old.cachedResponse(for: request))
+
+        URLSessionTransport.keepAnswersOffDisk()
+        XCTAssertNil(old.cachedResponse(for: request))
+        XCTAssertEqual(URLCache.shared.diskCapacity, 0)
+    }
+    #endif
+
     func testDateParsing() {
         XCTAssertEqual(DateParsing.parse("2024-05-01T00:00:00Z"), Date(timeIntervalSince1970: 1_714_521_600))
         XCTAssertEqual(DateParsing.parse("2024-05-01T00:00:00.1234567")?.timeIntervalSince1970 ?? 0, 1_714_521_600.123, accuracy: 0.01)

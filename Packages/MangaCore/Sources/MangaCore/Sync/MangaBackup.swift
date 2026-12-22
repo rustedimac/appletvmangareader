@@ -112,27 +112,72 @@ public enum MangaBackup {
         })
     }
 
-    /// The changes that restoring `backup` makes to `state`.
+    /// The backup with this device's ids for the servers and profiles both
+    /// have, so a restore changes no id here: content levels, downloads,
+    /// ink, trackers and logins are kept under them. On a new install the
+    /// profile takes the backup's id instead (`newInstallRemap`).
+    ///
+    /// Ids are UUIDs, so replacing their text reaches every place a record
+    /// holds one: keys, refs, "server|series" strings, and folder cover
+    /// URLs, which write it in lower case.
+    public static func withLocalIDs(_ backup: [SyncRecord], in state: AppState) -> [SyncRecord] {
+        var remap = SyncRemap.matching(incoming: backup, local: state)
+        if isNewInstall(state) { remap.profiles = [:] }
+        guard !remap.isEmpty else { return backup }
+        let ids = (Array(remap.servers) + Array(remap.profiles)).flatMap { pair in
+            let ours = pair.key.uuidString, theirs = pair.value.uuidString
+            return [(theirs, ours), (theirs.lowercased(), ours.lowercased())]
+        }
+        func local(_ text: String) -> String {
+            ids.reduce(text) { $0.replacingOccurrences(of: $1.0, with: $1.1) }
+        }
+        return backup.map { record in
+            var record = record
+            record.key = local(record.key)
+            record.payload = record.payload.map { Data(local(String(decoding: $0, as: UTF8.self)).utf8) }
+            return record
+        }
+    }
+
+    /// One profile, with nothing added or read yet.
+    static func isNewInstall(_ state: AppState) -> Bool {
+        state.profiles.count == 1
+            && state.servers.allSatisfy { [FreeLibrary.serverID, BooksLibrary.serverID].contains($0.id) }
+            && state.profileData.values.allSatisfy {
+                $0.progress.isEmpty && $0.favorites.isEmpty && $0.bookmarks.isEmpty && $0.activity == nil
+            }
+    }
+
+    /// On a new install, the backup's id for the profile: logins left in
+    /// the keychain, ink and downloads may still be here under it.
+    static func newInstallRemap(_ backup: [SyncRecord], in state: AppState) -> SyncRemap {
+        guard isNewInstall(state) else { return SyncRemap() }
+        return SyncRemap(profiles: SyncRemap.matching(incoming: backup, local: state).profiles)
+    }
+
+    /// The changes that restoring `backup` makes to `state`. No id here
+    /// changes (`withLocalIDs`), except on a new install.
     ///
     /// A backup arrives from any device on the Wi-Fi that has the page's
     /// code, so it never moves a server that's already here to another
-    /// address (its saved login would follow, to whoever runs that address),
-    /// and never writes data for a profile that neither exists here nor
-    /// comes in the backup.
+    /// address (its saved login would follow, to whoever runs that address)
+    /// or changes who can use it (which content levels apply there would
+    /// change too), and never writes data for a profile that neither exists
+    /// here nor comes in the backup.
     public static func restorePatch(state: AppState, backup: [SyncRecord], deviceID: String = "local") -> SyncPatch {
-        let readable = backup.filter { !$0.isDeleted && SyncMapper.canRead($0) }
-        let remap = SyncRemap.matching(incoming: readable, local: state)
-        var remapped = state
-        if !remap.isEmpty { remap.apply(to: &remapped) }
-        let profiles = Set(remapped.profiles.map(\.id))
+        let remap = newInstallRemap(backup, in: state)
+        var state = state
+        remap.apply(to: &state)
+        let readable = withLocalIDs(backup, in: state).filter { !$0.isDeleted && SyncMapper.canRead($0) }
+        let profiles = Set(state.profiles.map(\.id))
             .union(readable.filter { $0.kind == .profile }.compactMap { UUID(uuidString: id(of: $0)) })
         let incoming = readable.compactMap { record -> SyncRecord? in
-            if record.kind == .server { return keepingAddress(record, in: remapped) }
+            if record.kind == .server { return keepingAddressAndUsers(record, in: state) }
             guard record.kind != .profile,
                   let owner = UUID(uuidString: String(id(of: record).prefix { $0 != "/" })) else { return record }
             return profiles.contains(owner) ? record : nil
         }
-        let local = SyncMerge.localRecords(state: remapped, reference: [:], deviceID: deviceID,
+        let local = SyncMerge.localRecords(state: state, reference: [:], deviceID: deviceID,
                                            now: Date(), joining: true)
         var records: [SyncRecord] = []
         for b in incoming {
@@ -153,13 +198,15 @@ public enum MangaBackup {
         String(record.key.dropFirst(record.kind.rawValue.count + 1))
     }
 
-    /// A server record with the address of the same server here, if any.
-    static func keepingAddress(_ record: SyncRecord, in state: AppState) -> SyncRecord? {
+    /// A server record with the address of the same server here, if any,
+    /// and who can use it.
+    static func keepingAddressAndUsers(_ record: SyncRecord, in state: AppState) -> SyncRecord? {
         guard let uuid = UUID(uuidString: id(of: record)), let local = state.server(uuid) else { return record }
         guard let payload = record.payload, var value = SyncMapper.decode(ServerConfig.self, payload) else { return nil }
         // Every address: an alternate is one the login goes to as well.
         value.baseURL = local.baseURL
         value.alternateURLs = local.alternateURLs
+        value.onlyForProfileID = local.onlyForProfileID
         var out = record
         out.payload = SyncMapper.encode(value)
         return out

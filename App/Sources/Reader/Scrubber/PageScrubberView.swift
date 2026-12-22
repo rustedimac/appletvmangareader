@@ -25,6 +25,8 @@ struct PageScrubberView: View {
     @FocusState private var focusedPage: Int?
     /// The page the progress bar and label follow (the focused one).
     @State private var shownPage: Int = 0
+    /// Where a 10-page hop is going, until its focus has settled there.
+    @State private var hopTarget: Int?
 
     static let thumbnailHeight: CGFloat = 240
 
@@ -121,7 +123,15 @@ struct PageScrubberView: View {
                 focus(current, proxy: proxy)
             }
             .onChange(of: focusedPage) { _, page in
-                if let page { shownPage = page }
+                guard let page else { return }
+                // The hop scrolls the focused thumbnail away, and the focus
+                // engine may pick another one on the way: only the target,
+                // or a step from it, is where someone went.
+                if let hopTarget {
+                    guard abs(page - hopTarget) <= 1 else { return }
+                    if page != hopTarget { self.hopTarget = nil }
+                }
+                shownPage = page
             }
             #if os(tvOS)
             .background(holdCatcher(proxy: proxy))
@@ -169,7 +179,7 @@ struct PageScrubberView: View {
     private func hop(_ direction: RemoteMoveDirection, pages: Int, proxy: ScrollViewProxy) -> Bool {
         // `shownPage` is ahead of focus while a hop's focus is on its way
         // (a far thumbnail is scrolled in first), so steps never stall.
-        guard focusedPage != nil else { return false }
+        guard focusedPage != nil || hopTarget != nil else { return false }
         let from = shownPage
         let forward: Bool
         switch direction {
@@ -182,6 +192,7 @@ struct PageScrubberView: View {
         let target = ScrubberHold.target(from: from, by: pages, forward: forward, pageCount: pageCount)
         guard target != from else { return false }
         shownPage = target
+        hopTarget = target
         withAnimation { proxy.scrollTo(target, anchor: .center) }
         focus(target, proxy: proxy)
         return true
@@ -197,6 +208,11 @@ struct PageScrubberView: View {
                 proxy.scrollTo(page, anchor: .center)
                 focusedPage = page
             }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            guard hopTarget == page else { return }
+            hopTarget = nil
+            if let focusedPage { shownPage = focusedPage }
         }
     }
 }

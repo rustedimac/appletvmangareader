@@ -49,7 +49,7 @@ final class KavitaCollectionsTests: XCTestCase {
         XCTAssertEqual(lists.first?.caption, "12 items · Promoted")
         XCTAssertEqual(lists.last?.caption, "1 item")
         XCTAssertEqual(lists.first?.coverURL?.absoluteString,
-                       "http://kavita.local:5000/api/Image/readinglist-cover?apiKey=KEY&readingListId=3")
+                       "http://kavita.local:5000/api/Image/readinglist-cover?readingListId=3")
         let url = try XCTUnwrap(mock.lastRequest(containing: "ReadingList/lists")?.url?.absoluteString)
         XCTAssertTrue(url.contains("includePromoted=true"), url)
         XCTAssertTrue(url.contains("pageSize=0"), url) // 0 = everything
@@ -64,7 +64,7 @@ final class KavitaCollectionsTests: XCTestCase {
         XCTAssertEqual(tags[0].summary, "Boats.")
         XCTAssertEqual(tags[0].caption, "5 series")
         XCTAssertEqual(tags[0].coverURL?.absoluteString,
-                       "http://kavita.local:5000/api/Image/collection-cover?apiKey=KEY&collectionTagId=7")
+                       "http://kavita.local:5000/api/Image/collection-cover?collectionTagId=7")
         XCTAssertTrue(mock.lastRequest(containing: "api/Collection")?.url?.absoluteString.contains("ownedOnly=false") == true)
     }
 
@@ -166,7 +166,7 @@ final class KavitaCollectionsTests: XCTestCase {
         XCTAssertEqual(entries[1].progress ?? 0, 0.15, accuracy: 0.001)
         XCTAssertTrue(entries[0].isRead)
         XCTAssertEqual(entries[1].coverURL?.absoluteString,
-                       "http://kavita.local:5000/api/Image/chapter-cover?apiKey=KEY&chapterId=102")
+                       "http://kavita.local:5000/api/Image/chapter-cover?chapterId=102")
         XCTAssertTrue(mock.lastRequest(containing: "items")?.url?.absoluteString.contains("readingListId=3") == true)
         XCTAssertEqual(ReadingListEntry.resumeEntry(in: entries)?.itemID, "21")
         XCTAssertEqual(ReadingListEntry.resumeLabel(in: entries), "Continue")

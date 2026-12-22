@@ -8,8 +8,15 @@ extension AppModel {
     func applySync(_ patch: SyncPatch) -> SyncApplyEffects {
         guard !patch.isEmpty, !isGuest else { return SyncApplyEffects() }
         let profilesBefore = state.profiles.map(\.id)
+        // Removes or replaces the profile that's reading?
+        var after = state
+        _ = SyncMapper.apply(patch, to: &after)
+        if after.activeProfile?.id != activeProfile.id { finishReading() }
         var effects = SyncApplyEffects()
         update { effects = SyncMapper.apply(patch, to: &$0) }
+        // Kept outside `AppState`: the places in books and On Deck.
+        bookPositionStore.apply(patch.remap)
+        onDeck.apply(patch.remap)
         effects.applyCredentials(to: secrets, servers: state.servers.map(\.id),
                                  profiles: Array(Set(profilesBefore + state.profiles.map(\.id))))
         // Removed on another device: their tokens, ink and downloads go too.
@@ -40,13 +47,14 @@ extension AppModel {
     /// Restores (merges) a backup file, Word Lists included. Returns a
     /// summary for the person.
     func restoreBackup(_ data: Data) throws -> String {
-        let records = try MangaBackup.parse(data)
+        // Before `applySync`: the Word Lists need the same ids.
+        let records = MangaBackup.withLocalIDs(try MangaBackup.parse(data), in: state)
         let patch = restorePatch(records)
         let effects = applySync(patch)
         var words = 0
         #if os(iOS)
         if !isGuest {
-            words = WordListModel.shared.restore(MangaBackup.wordLists(in: records), remap: patch.remap, model: self)
+            words = WordListModel.shared.restore(MangaBackup.wordLists(in: records), moved: patch.remap.profiles, model: self)
         }
         #endif
         return MangaBackup.summary(effects, savedWords: words)

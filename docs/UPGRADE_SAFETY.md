@@ -43,8 +43,16 @@ numbers. A Not Tracked entry for a whole server is saved as the id `*` in
 that server's `untrackedCategories`; older builds read it as a library id
 that matches nothing, so they track that server as before.
 
+Kavita cover addresses are saved without `apiKey`. `StateStore.load()`,
+`OnDeckStore`, `SavedCoverKeys` and `SyncEngine` take one out of what is
+already saved, kept unreadable copies included, without decoding it, so
+nothing else changes. The fixture `appstate-v1-2026-12-21-cover-keys` checks
+it. Only that address shape is matched: never widen it, because ids must stay
+exactly as saved.
+
 Not covered on purpose, because they are rebuilt: the iCloud sync ledger
-(Application Support on iPhone and iPad, Caches on Apple TV), the Top Shelf snapshot (rewritten on every launch), image caches.
+(Application Support on iPhone and iPad, Caches on Apple TV), the Top Shelf snapshot (rewritten on every launch), image caches,
+the ComicInfo kept for folder servers (`FolderMetadataStore`).
 Small flags (`mangareader.icloud.enabled`, reader hint counts) are plain
 booleans and numbers.
 
@@ -60,7 +68,13 @@ booleans and numbers.
 2. **One bad entry costs that entry, never the list.** Lists and
    dictionaries of entries use `tolerantArray` / `tolerantDictionary`, or in
    `AppState` the salvage pass in `AppStateUpgrade` (which also keeps the
-   original bytes under `StateStore.backupKey`).
+   original bytes under `StateStore.backupKey`). The salvage pass reads the
+   other top-level fields with the same code as a normal load
+   (`AppState.readTolerantFields`), so put a new one there. Where the
+   default would show or unlock something, ask `isUnreadable` and take the
+   strict value: content levels that can't be read become the strictest age
+   limit (one library's level: Hidden), never none, and a profile's "Ask
+   for PIN to Open" becomes on. The original bytes are kept then too.
 3. **Add a snapshot whenever you change what is saved.** Copy the newest
    fixture to a new file named for today (`appstate-v1-YYYY-MM-DD.json`),
    add your field as the app writes it, and append the name to
@@ -74,6 +88,13 @@ booleans and numbers.
    step.
 6. **Fixtures are fictional.** Made-up titles, generic hosts
    (`kavita.local`), fake keys. Never real servers, keys or manga titles.
+7. **Never save over data that couldn't be read.** iOS can start the app
+   before the first unlock after a restart (a Live Activity does), when
+   UserDefaults, files and the Keychain all read as empty. `AppLaunch` makes
+   the model only once `UserDefaultsStore.canRead` says that nil really means
+   nothing is saved, so no store is read or written before then: a new store
+   made at launch goes behind it too. `StateStore` also refuses to save after
+   a load that couldn't read.
 
 ## The tests
 
@@ -88,6 +109,8 @@ booleans and numbers.
   one no build knows, and no profile, server, favorite, bookmark, progress
   entry or list item may be lost. Exceptions, with reasons, are in
   `SavedFormats.unknownValueLosses`.
+- **One unreadable server costs only that server**: every other field of the
+  newest snapshot comes back (`testDamagedStateKeepsEveryOtherField`).
 - **The newest fixture covers every field**: every field of every saved
   MangaCore type must be set somewhere in it, and the app may not write a
   key the fixture lacks. This is the check that fails when you add a field
@@ -96,4 +119,5 @@ booleans and numbers.
 `AppStateUpgradeTests` covers migration, salvage, garbage data and
 downgrades (state from a newer build). `SyncCoverageTests` covers the sync
 classification. `MangaBackupTests` and `testBackupRestoresIntoAFreshInstall`
-cover backup files.
+cover backup files. `AppStateTests` covers rule 7: telling a locked phone from
+a new install, and never saving over what couldn't be read.

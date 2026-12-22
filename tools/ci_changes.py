@@ -33,6 +33,8 @@ NONE = (
     "tools/test-servers/",
     "tools/book-bench/",
     "tools/ci_changes.py",
+    "tools/ci_infra.js",
+    "tools/ci_retry.js",
     "tools/ci_route.py",
     "tools/mac_runner_setup.sh",
     "tools/mac_slot.py",
@@ -105,6 +107,7 @@ def self_test():
     cases = [
         (["docs/CI.md", "README.md"], (False, False, False)),
         (["tools/check_design_tokens.py"], (False, False, False)),
+        (["tools/ci_infra.js", "tools/ci_retry.js"], (False, False, False)),
         (["App/Sources-iOS/IOSMainTabs.swift", "docs/IOS.md"], (False, False, True)),
         (["App/UITests-iOS/SmokeUITests.swift"], (False, False, True)),
         (["App/UITests/HomeUITests.swift"], (False, True, False)),
