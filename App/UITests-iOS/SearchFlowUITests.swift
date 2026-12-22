@@ -171,15 +171,17 @@ final class SearchFlowUITests: XCTestCase {
         filters.tap()
         XCTAssertTrue(element("searchFilters.-genre:horror").waitForExistence(slow: 5))
         keepShot("search-filters")
-        XCUIDevice.shared.orientation = .landscapeLeft
-        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
         for _ in 0..<12 where !element("searchFilters.collection:classics").isHittable { app.swipeUp() }
         XCTAssertTrue(element("searchFilters.collection:classics").exists)
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(1) // let the form lay out on its side
         keepShot("search-filters-end-landscape")
     }
 
     private func keepShot(_ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
+        // The whole screen: on its side, `app.screenshot()` cuts the picture off.
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
