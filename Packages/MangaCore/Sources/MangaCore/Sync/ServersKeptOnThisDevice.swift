@@ -65,7 +65,9 @@ extension SyncMapper {
         new.putBack(keptServers: servers, from: old)
         var without = old
         servers.forEach { without.removeServer($0) }
-        let was = payloads(from: old), stripped = payloads(from: without), now = payloads(from: state), merged = payloads(from: new)
+        // These records are only applied here, so what stays here is in them.
+        let was = payloads(from: old, keptHere: true), stripped = payloads(from: without, keptHere: true)
+        let now = payloads(from: state, keptHere: true), merged = payloads(from: new, keptHere: true)
         return now.compactMap { key, item in
             guard let before = was[key], let less = stripped[key], !samePayload(item.kind, before.payload, less.payload) else { return nil }
             var value = merged[key]?.payload ?? item.payload
@@ -94,7 +96,7 @@ extension URL {
     /// mixes letters and digits like a random one.
     var holdsKey: Bool {
         if user != nil { return true }
-        if path.range(of: "/api/opds/[^/]", options: [.regularExpression, .caseInsensitive]) != nil { return true }
+        if path.range(of: "/api/opds/(?!v[0-9.]+(/|$))[^/]", options: [.regularExpression, .caseInsensitive]) != nil { return true }
         let query = URLComponents(url: self, resolvingAgainstBaseURL: false)?.queryItems ?? []
         return query.contains { item in
             let value = item.value ?? ""

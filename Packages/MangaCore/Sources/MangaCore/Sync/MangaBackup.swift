@@ -198,7 +198,9 @@ public enum MangaBackup {
             if b.kind == .progress {
                 merged = SyncMerge.merge(l, b)
             } else if let here = secondsRead(l), let there = secondsRead(b) {
-                merged = here >= there ? l : b // one device's day only grows
+                // One device's day only grows. With equal times the backup may
+                // still name series that a removed server took along.
+                merged = here > there ? l : b
             } else {
                 merged = l.modifiedAt > b.modifiedAt ? l : b
             }

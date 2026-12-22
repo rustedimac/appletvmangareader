@@ -120,10 +120,14 @@ final class SyncSafetyTests: XCTestCase {
             SyncRecord(key: $0.key, kind: $0.value.kind, payload: $0.value.payload, modifiedAt: .now, deviceID: "A")
         }
         state.removeServer(server)
-        SyncMapper.apply(SyncPatch(records: [record([sitting("", 10), sitting("x|2", 50)])]), to: &state)
+        // One of them is from a server that stays on this device.
+        let shelf = ServerConfig(kind: .opds, name: "Shelf", baseURL: URL(string: "http://shelf.example/api/opds/some-key")!)
+        state.addServer(shelf)
+        let kept = SeriesRef(serverID: shelf.id, seriesID: "2").storageKey
+        SyncMapper.apply(SyncPatch(records: [record([sitting("", 10), sitting(kept, 50)])]), to: &state)
         SyncMapper.apply(SyncPatch(records: synced.filter { $0.kind == .server }), to: &state)
         let back = SyncMapper.puttingBack([server], asIn: synced, into: state).filter { $0.kind == .readingSessions }
-        XCTAssertEqual(back.compactMap { SyncMapper.decode([SyncMapper.SyncedSession].self, $0.payload!) }.flatMap { $0 }.map(\.series), [ref.storageKey, "x|2"])
+        XCTAssertEqual(back.compactMap { SyncMapper.decode([SyncMapper.SyncedSession].self, $0.payload!) }.flatMap { $0 }.map(\.series), [ref.storageKey, kept])
     }
 
     /// The server was added again, and read from, before the answer.
@@ -160,8 +164,8 @@ final class SyncSafetyTests: XCTestCase {
     func testRestoringKeepsTheLongerReadingDay() {
         var state = SyncFixtures.populated()
         let p = state.activeProfile!.id.uuidString
-        func day(_ seconds: Int) -> [SyncRecord] {
-            let sitting = SyncMapper.SyncedSession(series: "", session: ReadingSession(series: 0, start: 600, end: 700, seconds: Double(seconds), pages: 1, chapters: 0, metres: 0))
+        func day(_ seconds: Int, series: String = "") -> [SyncRecord] {
+            let sitting = SyncMapper.SyncedSession(series: series, session: ReadingSession(series: 0, start: 600, end: 700, seconds: Double(seconds), pages: 1, chapters: 0, metres: 0))
             return [SyncRecord(key: "readingDay/\(p)/2026-12-20|D", kind: .readingDay, payload: Data(#"{"seconds":\#(seconds),"pages":1,"chapters":0}"#.utf8),
                                modifiedAt: .now, deviceID: "backup"),
                     SyncRecord(key: "readingSessions/\(p)/2026-12-20|D", kind: .readingSessions, payload: SyncMapper.encode([sitting]),
@@ -170,6 +174,9 @@ final class SyncSafetyTests: XCTestCase {
         SyncMapper.apply(SyncPatch(records: day(4200)), to: &state)
         XCTAssertEqual(MangaBackup.restorePatch(state: state, backup: day(600)).records, [])
         XCTAssertEqual(MangaBackup.restorePatch(state: state, backup: day(6000)).records.count, 2)
+        // Same time, but the backup still knows the series.
+        let named = day(4200, series: "x|1")
+        XCTAssertEqual(MangaBackup.restorePatch(state: state, backup: named).records.map(\.payload), [named[1].payload])
     }
 
     /// The device lost its data and started over with a new "Me".
@@ -369,7 +376,8 @@ final class SyncSafetyTests: XCTestCase {
                         "http://shelf.example/f/a1b2c3d4e5f6a7b8/feed"] {
             XCTAssertTrue(URL(string: address)!.holdsKey, address)
         }
-        for address in ["http://shelf.example:8080/opds", "http://shelf.example/opds/v1.2/catalog", "http://shelf.example/opds?author=ada",
+        for address in ["http://shelf.example:8080/opds", "http://shelf.example/opds/v1.2/catalog", "http://shelf.example/api/opds/v1.2",
+                        "http://shelf.example/api/opds/v1.2/", "http://shelf.example/opds?author=ada",
                         "http://shelf.example/opds?key=", "http://shelf.example/library/science-fiction-2024"] {
             XCTAssertFalse(URL(string: address)!.holdsKey, address)
         }
