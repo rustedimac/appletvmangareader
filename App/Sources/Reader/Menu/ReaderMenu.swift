@@ -861,7 +861,7 @@ struct ReaderMenu: View {
             case .upscaling:
                 return spec(key, item.title, PictureUpscaling.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: picture.upscaling,
-                            footnote: "Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen with crisper line art.") {
+                            footnote: Self.upscalingHelp) {
                     set(\.picture.upscaling, $0)
                 }.previewing(previewer(\.upscaling))
             case .brightness:
