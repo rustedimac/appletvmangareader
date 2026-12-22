@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: SyncStoppedUITests
+Commit: 3a8ecef47aaa494d31bccdcd069c825d8267c29f
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51102154046
+Tests passed: yes
