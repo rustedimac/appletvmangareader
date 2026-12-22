@@ -925,11 +925,12 @@ private struct GridFocusLogger: View {
     let columns: Int
 
     var body: some View {
-        Color.clear
-            .onChange(of: focus.wrappedValue) { _, ref in
+        FocusReader(focus) {
+            Color.clear.onChange(of: $0) { _, ref in
                 guard let ref, let index = series.firstIndex(where: { $0.ref == ref }) else { return }
                 FrameTimingLog.note("focus=\(index) cols=\(columns)")
             }
+        }
     }
 }
 
@@ -974,8 +975,8 @@ struct PosterSlot: View {
 /// it each Down, even held, waited about 0.6 s for the slide, and quick
 /// Ups fell out of the grid and flew the page to the top. Ups less than
 /// 0.4 s apart (quick presses, Up held) scroll at once: the 0.3 s slide
-/// fell behind them and focus fell out anyway. A view of its own, so only
-/// it updates with each focus move, not the grid.
+/// fell behind them and focus fell out anyway. Reads focus with
+/// `FocusReader`, so a move updates only this view, not the grid.
 private struct GridFocusFollower: View {
     var focus: FocusState<SeriesRef?>.Binding
     let series: [SeriesSummary]
@@ -986,8 +987,8 @@ private struct GridFocusFollower: View {
     @State private var lastUp = Date.distantPast
 
     var body: some View {
-        Color.clear
-            .onChange(of: focus.wrappedValue) { old, new in
+        FocusReader(focus) {
+            Color.clear.onChange(of: $0) { old, new in
                 guard let old, let new,
                       let from = series.firstIndex(where: { $0.ref == old }),
                       let to = series.firstIndex(where: { $0.ref == new }),
@@ -1009,6 +1010,7 @@ private struct GridFocusFollower: View {
                     withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(ref, anchor: anchor) }
                 }
             }
+        }
     }
 }
 #endif

@@ -2290,8 +2290,8 @@ struct ChapterMenuItems: View {
 }
 
 #if os(tvOS)
-// The page's focus is read in these small views and not in the page's own
-// body, so moving between two buttons doesn't redraw the whole page.
+// These follow the page's focus with `FocusReader`, so moving between two
+// buttons doesn't redraw the whole page.
 
 /// Calls `action` as focus moves.
 private struct FocusMoves<Field: Hashable>: View {
@@ -2299,7 +2299,7 @@ private struct FocusMoves<Field: Hashable>: View {
     let action: (_ old: Field?, _ new: Field?) -> Void
 
     var body: some View {
-        Color.clear.onChange(of: focus.wrappedValue, action)
+        FocusReader(focus) { Color.clear.onChange(of: $0, action) }
     }
 }
 
@@ -2309,7 +2309,7 @@ private struct FocusEntry<Field: Hashable>: ViewModifier {
     let entry: (Field?) -> Field?
 
     func body(content: Content) -> some View {
-        content.defaultFocus(focus, entry(focus.wrappedValue), priority: .userInitiated)
+        FocusReader(focus) { content.defaultFocus(focus, entry($0), priority: .userInitiated) }
     }
 }
 
@@ -2321,7 +2321,7 @@ private struct BackToItem<Field: Hashable>: ViewModifier {
     let action: () -> Void
 
     func body(content: Content) -> some View {
-        content.onExitCommand(perform: item != nil && focus.wrappedValue != item ? action : nil)
+        FocusReader(focus) { content.onExitCommand(perform: item != nil && $0 != item ? action : nil) }
     }
 }
 #endif

@@ -89,10 +89,12 @@ full-screen cover), and every poster reads `AppModel.state`. So:
 - **No live `.blur` on anything that moves.** It is redone on every frame.
   The series page's backdrop blurs its cover once into a picture, and stops
   drifting while the reader covers it.
-- **Read focus in a small view, not in a page's or drawer's body.** A
-  `focus` read (an `.onChange(of: focus)` too) redraws the view that reads
-  it at every press. Pass `$focus` to a child view or modifier that reads it
-  (`FocusEntry` on the series page, `GridFocusFollower`).
+- **Never read `focus` in a body; use `FocusReader`.** On Apple TV a
+  `focus.wrappedValue` read while drawing (an `.onChange(of: focus)` too)
+  redraws the view that owns the `@FocusState` at every press, even when a
+  small child view reads the binding. `FocusReader(focus) { … }` reads it
+  outside of drawing, so only its own content updates. Reading or setting
+  `focus` in an action is fine.
 - **System font sizes are looked up once** (`AppFont.tvSystem`), not each
   time a text redraws.
 - **No `.shadow` on a whole panel.** With rows moving inside, it is worked
