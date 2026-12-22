@@ -312,9 +312,12 @@ enum SavedFormats {
         // Adds `offersFavorites` to lists (Don't Ask Again on "Also Add to
         // Favorites?"). Built on the list-move-on fixture.
         "appstate-v1-2026-12-21-list-favorite-offer",
+        // Adds `updates` to favorites (their new chapters). Built on the
+        // list-favorite-offer fixture.
+        "appstate-v1-2026-12-21-favorite-updates",
         // Adds the book text settings (Bold Text, Publisher Styles, Margins,
         // First-line Indent, Hyphenation, Dark Theme) and a series' own
-        // (`seriesStyles`). Built on the list-favorite-offer fixture.
+        // (`seriesStyles`). Built on the favorite-updates fixture.
         "appstate-v1-2026-12-21-book-style",
     ]
     static var newestAppState: String { appStateFixtures.last! }
@@ -329,6 +332,8 @@ enum SavedFormats {
         // A series is identified by its ref.
         "profileData.*.favorites[].series", "profileData.*.favorites[].series.ref",
         "profileData.*.favorites[].series.ref.serverID", "profileData.*.favorites[].series.ref.seriesID",
+        // A new chapter is its id; without it the entry is skipped.
+        "profileData.*.favorites[].updates.chapters[].id", "profileData.*.favorites[].updates.next.id",
         "profileData.*.bookmarks[].series", "profileData.*.bookmarks[].series.ref",
         "profileData.*.bookmarks[].series.ref.serverID", "profileData.*.bookmarks[].series.ref.seriesID",
         "profileData.*.bookmarks[].chapterID", "profileData.*.bookmarks[].page",
@@ -919,6 +924,16 @@ final class SavedDataUpgradeTests: XCTestCase {
         let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-list-favorite-offer"))
         let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
         XCTAssertFalse(state.readingListOffersFavorites(profile: me))
+    }
+
+    /// A favorite's new chapters show at once after a restart.
+    func testFavoriteUpdatesSurviveARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-favorite-updates"))
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        let update = try XCTUnwrap(state.favoriteUpdates(profile: me, now: Date(timeIntervalSinceReferenceDate: 785_000_600)).first)
+        XCTAssertEqual(update.series.title, "Tidewater Notes")
+        XCTAssertEqual(update.summaryLine, "2 new · Vol. 8–9")
+        XCTAssertFalse(update.nextIsNew)
     }
 
     /// Fails when the code saves a field the newest fixture doesn't have:
