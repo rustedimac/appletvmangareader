@@ -316,7 +316,7 @@ struct ContinueReadingCard: View {
         if let card { return card.place }
         let server = model.posterServerLabel == .off ? nil : model.state.server(series.ref.serverID)?.name
         let library = model.libraryNames.name(server: series.ref.serverID, library: series.libraryID)
-        let place = [server, library].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        let place = [server, library == server ? nil : library].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
         return place.isEmpty ? " " : place
     }
 

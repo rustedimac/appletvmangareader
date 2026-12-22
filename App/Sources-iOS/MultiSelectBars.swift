@@ -207,6 +207,8 @@ struct ChapterSelectionBar: ViewModifier {
     let detail: SeriesDetail?
     /// Off while the page shows its saved copy: nothing new downloads.
     let isOffline: Bool
+    /// False for a series in Books: its books are already on the device.
+    var offersDownload: Bool = true
     let mark: @MainActor ([Chapter], _ read: Bool) -> Void
     @State private var confirmsDelete = false
     @State private var pending: [Chapter] = []
@@ -232,7 +234,7 @@ struct ChapterSelectionBar: ViewModifier {
     private var bar: some View {
         let picked = session.selectedItems
         let none = picked.isEmpty
-        if let downloads = model.downloads, downloads.canDownload {
+        if let downloads = model.downloads, downloads.canDownload, offersDownload {
             Button {
                 if let detail { downloads.download(picked, of: detail) }
                 session.end()
