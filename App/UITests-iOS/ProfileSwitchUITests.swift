@@ -1,0 +1,157 @@
+import XCTest
+
+/// Two people on one device, with servers that take 4 s to answer: what one
+/// started stays theirs when the other is picked before the answer. Each has
+/// an account of their own on the demo servers (`-demoOwnProgress`).
+final class ProfileSwitchUITests: XCTestCase {
+    private var app: XCUIApplication!
+    private let slow = ["-demoLatency", "4000"]
+
+    override func setUp() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    /// Kid is picked before the series has loaded: nothing is marked for Kid.
+    func testMarkingASeriesStopsWhenSomeoneElseIsPicked() {
+        launch(slow)
+        let poster = firstPoster()
+        let id = poster.identifier, before = poster.value as? String
+        markSeriesRead(poster)
+        switchTo("Kid")
+        XCTAssertFalse(undo.waitForExistence(slow: 15), "Kid is offered Undo for what Me marked")
+        XCTAssertEqual(app.buttons[id].firstMatch.value as? String, before, "The series was marked for Kid")
+    }
+
+    /// Kid is picked while the server marks it: Undo doesn't show to Kid.
+    func testUndoDoesNotShowToTheNextPerson() {
+        launch(slow)
+        markSeriesRead(firstPoster())
+        sleep(5) // The series has loaded; the mark is on its way.
+        switchTo("Kid")
+        XCTAssertFalse(undo.waitForExistence(slow: 12), "Kid is offered Undo for what Me marked")
+    }
+
+    /// The same for On Deck, whose bar moves on for Me.
+    func testOnDeckMarkStaysWithWhoMadeIt() {
+        launch(slow + ["-demoOnDeck"])
+        let bar = element("onDeck.open").firstMatch
+        XCTAssertTrue(bar.waitForExistence(slow: 20), "No On Deck bar:\n\(app.debugDescription)")
+        bar.press(forDuration: 1.0)
+        let mark = element("onDeck.menu.markRead")
+        XCTAssertTrue(mark.waitForExistence(slow: 5), "No Mark Chapter as Read")
+        mark.tap()
+        sleep(5)
+        switchTo("Kid")
+        XCTAssertFalse(undo.waitForExistence(slow: 12), "Kid is offered Undo for what Me marked")
+        switchTo("Me")
+        XCTAssertTrue(bar.waitForExistence(slow: 15), "Me's On Deck bar is gone")
+        XCTAssertTrue((bar.value as? String ?? "").hasPrefix("Chapter 4"),
+                      "Me's bar didn't move on: \(String(describing: bar.value))")
+    }
+
+    /// Several series marked unread: the ones left aren't changed for Kid.
+    func testMarkingSeveralSeriesStopsWhenSomeoneElseIsPicked() {
+        launch(slow + ["-uiTestingTab", "library"])
+        let first = app.buttons["poster.1"], other = app.buttons["poster.9"]
+        XCTAssertTrue(first.waitForExistence(slow: 20), "No posters:\n\(app.debugDescription)")
+        first.press(forDuration: 1.0)
+        tap("poster.menu.select")
+        XCTAssertTrue(app.buttons["select.done"].waitForExistence(slow: 5), "Select didn't start selecting")
+        other.tap()
+        tap("select.more")
+        tap("select.unread")
+        tap("select.unread.confirm")
+        tab("Home")
+        switchTo("Kid")
+        tab("Library")
+        XCTAssertTrue(other.waitForExistence(slow: 20), "No posters for Kid")
+        sleep(15) // Past every answer Me was waiting for.
+        // Chapters 1 and 2 of each are read (`-demoProgress`): 2 of 4 and 10 of 12 left.
+        for (poster, unread) in [(first, "2 unread"), (other, "10 unread")] {
+            XCTAssertTrue((poster.value as? String ?? "").contains(unread),
+                          "\(poster) changed for Kid: \(String(describing: poster.value))")
+        }
+    }
+
+    /// Kid turns on Look-Ahead Cache, which starts with the series last
+    /// opened in the reader: not with the one Me was reading.
+    func testLookAheadCacheDoesNotStartWithTheLastPersonsSeries() {
+        launch(["-downloadsDemo", "-uiTestingShortcut", "profile:Kid",
+                "-uiTestingShortcutWhenReading", "\(3 * ciSlow)"])
+        firstPoster().tap()
+        tap("series.continue")
+        let reader = element("reader.paged")
+        XCTAssertTrue(reader.waitForExistence(slow: 15), "The reader didn't open")
+        XCTAssertTrue(reader.waitForNonExistence(timeout: 15 * ciSlow), "Me's reader is still open")
+        wait(app.buttons["home.switchProfile"], "label == 'Switch Profile, Kid'")
+        tab("Settings")
+        tap("settings.downloads")
+        let picker = app.buttons["settings.downloads.lookAheadCache"]
+        XCTAssertTrue(picker.scrolledIntoView(in: app), "No Look-Ahead Cache")
+        picker.tap()
+        tap("Next 3")
+        let size = element("settings.downloads.lookAheadCacheSize").firstMatch
+        XCTAssertTrue(size.waitForExistence(slow: 5), "Look-Ahead Cache didn't turn on")
+        let filled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "NOT (label CONTAINS ' 0 KB' OR value == '0 KB')"),
+                                               object: size)
+        XCTAssertEqual(XCTWaiter().wait(for: [filled], timeout: 10 * ciSlow), .timedOut,
+                       "Me's series is cached for Kid: \(size.label) \(String(describing: size.value))")
+    }
+
+    // MARK: Helpers
+
+    private var undo: XCUIElement { app.buttons["undo.button"] }
+    private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
+
+    private func launch(_ extra: [String]) {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-uiTestingSeed", "profiles", "-sharedDevice", "-demoServers",
+                               "-demoOneServer", "-demoProgress", "-demoOwnProgress"] + extra
+        app.launch()
+        pick("Me")
+    }
+
+    private func firstPoster() -> XCUIElement {
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(poster.waitForExistence(slow: 25), "No posters on Home:\n\(app.debugDescription)")
+        return poster
+    }
+
+    private func markSeriesRead(_ poster: XCUIElement) {
+        poster.press(forDuration: 1.5)
+        // A long-press menu can drop its items' identifiers.
+        let read = app.buttons.matching(NSPredicate(format: "identifier == 'poster.menu.seriesRead' OR label == 'Mark Series as Read'")).firstMatch
+        XCTAssertTrue(read.waitForExistence(slow: 5), "No Mark Series as Read")
+        read.tap()
+    }
+
+    private func tab(_ name: String) { app.tabBars.buttons[name].tap() }
+
+    private func tap(_ id: String) {
+        let button = app.buttons[id].firstMatch
+        XCTAssertTrue(button.waitForExistence(slow: 15), "No \(id):\n\(app.debugDescription)")
+        button.tap()
+    }
+
+    private func pick(_ profile: String) {
+        let tile = app.buttons["profilePicker.\(profile)"]
+        XCTAssertTrue(tile.waitForExistence(slow: 15), "\"Who's reading?\" didn't show \(profile):\n\(app.debugDescription)")
+        tile.tap()
+    }
+
+    /// Home's Switch Profile button, which then names the new profile.
+    private func switchTo(_ profile: String) {
+        let button = app.buttons["home.switchProfile"]
+        XCTAssertTrue(button.waitForExistence(slow: 10), "No Switch Profile button")
+        button.tap()
+        pick(profile)
+        wait(button, "label == 'Switch Profile, \(profile)'")
+    }
+
+    private func wait(_ element: XCUIElement, _ format: String, file: StaticString = #filePath, line: UInt = #line) {
+        let matched = XCTNSPredicateExpectation(predicate: NSPredicate(format: format), object: element)
+        XCTAssertEqual(XCTWaiter().wait(for: [matched], timeout: 15 * ciSlow), .completed,
+                       "\(element) never matched \(format): \(String(describing: element.value))", file: file, line: line)
+    }
+}

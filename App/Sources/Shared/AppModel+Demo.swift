@@ -13,7 +13,10 @@ extension AppModel {
     /// and the Library tab gets its "!" badge (`ServerIssue`). `-demoLatency 4000` makes every
     /// demo call take that many milliseconds (a slow LAN server).
     func installDemoServers() {
-        var demos: [UUID: SampleLibraryServer] = [:]
+        var demos: [String: SampleLibraryServer] = [:]
+        // `-demoOwnProgress`: each profile has an account of its own on the
+        // demo servers, as on Kavita. Without it they share one.
+        let ownProgress = ProcessInfo.processInfo.arguments.contains("-demoOwnProgress")
         let seedsProgress = ProcessInfo.processInfo.arguments.contains("-demoProgress")
         let seedsContinueReading = ProcessInfo.processInfo.arguments.contains("-demoContinueReading")
         let signedOut = ProcessInfo.processInfo.arguments.contains("-demoSignedOut")
@@ -29,9 +32,10 @@ extension AppModel {
         // with covers served from the Mac (GridScrollSpeedUITests).
         let seriesCount = UITestingSeed.value(after: "-demoSeriesCount").flatMap { Int($0) } ?? 90
         SampleLibraryServer.coverBase = UITestingSeed.value(after: "-demoCoverBase").flatMap(URL.init(string:))
-        makeClient = { config, _, scope, _ in
+        makeClient = { [unowned self] config, _, scope, _ in
             // Scoped copies of one instance per server share its progress.
-            let base = demos[config.id] ?? {
+            let account = ownProgress ? "\(config.id)|\(self.loginProfileID)" : "\(config.id)"
+            let base = demos[account] ?? {
                 let failure: MangaError? = signedOut && config.kind == .kavita ? .missingCredential : nil
                 let server = SampleLibraryServer(config: config, seriesCount: seriesCount, latency: latency ?? .milliseconds(150), failure: failure)
                 if seedsProgress { server.seedProgress(read: 2, inProgressPage: 5) }
@@ -48,11 +52,12 @@ extension AppModel {
                 if updates && config.kind == .kavita { server.hasNewChapters = true }
                 return server
             }()
-            demos[config.id] = base
+            demos[account] = base
             return base.scoped(to: scope)
         }
         // Kavita sign-in accepts reader / secret.
         kavitaSignIn = { _, username, password, _ in
+            if let latency { try await Task.sleep(for: latency) }
             guard username.lowercased() == "reader", password == "secret" else { throw MangaError.unauthorized }
             return ServerCredential(apiKey: "demo-key", username: "reader")
         }

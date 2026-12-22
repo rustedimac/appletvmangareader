@@ -443,6 +443,17 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         }
     }
 
+    /// One request for all of them, as on Kavita and Suwayomi.
+    public func markRead(chapters: [Chapter], libraryID: String?) async throws {
+        guard let first = chapters.first else { return }
+        try await wait()
+        store.lock.withLock {
+            for chapter in chapters { store.progress[chapter.id] = (max(0, chapter.pageCount - 1), true) }
+            store.lastReadSeries.removeAll { $0 == first.seriesRef.seriesID }
+            store.lastReadSeries.insert(first.seriesRef.seriesID, at: 0)
+        }
+    }
+
     /// Puts the first `count` series on Continue Reading, newest first, at
     /// different places: odd series partway through a chapter, even ones
     /// between two chapters (`-demoContinueReading`, for Home's Continue
