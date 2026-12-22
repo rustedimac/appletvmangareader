@@ -45,6 +45,9 @@ final class PickUpAgainTests: XCTestCase {
             prefs.dismissFromContinueReading(self.series("removed").ref, at: self.now)
         }
         XCTAssertEqual(row, ["waiting"])
+        // Read after it was removed, then left again: offered again.
+        read(series("removed"), daysAgo: -1)
+        XCTAssertTrue(state.pickUpAgain(profile: me, now: now.addingTimeInterval(62 * 86_400)).contains { $0.ref.seriesID == "removed" })
     }
 
     func testAServerThatIsGoneTakesItsSeriesAlong() {

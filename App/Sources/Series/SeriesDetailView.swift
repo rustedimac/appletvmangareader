@@ -87,6 +87,11 @@ private struct SeriesDetailContent: View {
     #endif
     /// Share Book… from a chapter's hold menu.
     @State private var bookShare: BookShareRequest?
+    /// Delete Book from a Books chapter's hold menu asks first.
+    @State private var bookToDelete: Chapter?
+    @State private var bookDeleteError: String?
+    /// Closes the page when Delete Book took its series with it.
+    @Environment(\.dismiss) private var dismiss
     #endif
     #if os(iOS)
     @Environment(\.openURL) private var openURL
@@ -244,6 +249,7 @@ private struct SeriesDetailContent: View {
         .selectionTopBar(chapterSelection)
         .modifier(ChapterSelectionBar(session: chapterSelection, detail: detail,
                                       isOffline: model.downloads?.isShowingSavedCopy(series.ref) ?? false,
+                                      offersDownload: !isBooks,
                                       mark: { markSelected($0, read: $1) }))
         // The chapters a tap or a slide can pick, in the page's order.
         .onChange(of: selectableChapterIDs, initial: true) {
@@ -256,6 +262,17 @@ private struct SeriesDetailContent: View {
             model.downloads?.deleteAll(of: series.ref)
         }
         .bookShare($bookShare)
+        .confirmDestructive("Delete \u{201C}\(bookToDelete?.title ?? "")\u{201D}?",
+                            isPresented: Binding(get: { bookToDelete != nil }, set: { if !$0 { bookToDelete = nil } }),
+                            action: "Delete Book", actionID: "series.deleteBook.confirm",
+                            message: "It's deleted from this \(Platform.deviceName). Open it in \(AppName.written) from another app to add it back.") {
+            if let chapter = bookToDelete { deleteBook(chapter) }
+        }
+        .alert("Couldn't delete the book", isPresented: Binding(get: { bookDeleteError != nil }, set: { if !$0 { bookDeleteError = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(bookDeleteError ?? "")
+        }
         #endif
         .task { await load() }
         .fullScreenCover(item: $reader, onDismiss: {
@@ -952,7 +969,7 @@ private struct SeriesDetailContent: View {
         HStack(spacing: Space.m) {
             continueButton
                 .buttonStyle(SeriesPrimaryButtonStyle())
-            if let detail, let downloads = model.downloads, downloads.canDownload {
+            if let detail, let downloads = model.downloads, downloads.canDownload, !isBooks {
                 downloadButton(detail, downloads: downloads)
             }
         }
@@ -1421,8 +1438,10 @@ private struct SeriesDetailContent: View {
     private func downloadContext(_ chapter: Chapter, detail: SeriesDetail) -> ChapterDownloadContext? {
         guard let downloads = model.downloads else { return nil }
         let offline = downloads.isShowingSavedCopy(series.ref)
-        // Books download as one file, from servers that hand them out.
-        let canDownload = downloads.canDownload && (!(chapter.format?.isText ?? false) || model.offersBookFiles(series.ref))
+        // Books download as one file, from servers that hand them out. A
+        // book in Books is already on the device.
+        let canDownload = downloads.canDownload && !isBooks
+            && (!(chapter.format?.isText ?? false) || model.offersBookFiles(series.ref))
         let title = series.title
         return ChapterDownloadContext(
             state: downloads.rowState(for: chapter),
@@ -1433,7 +1452,26 @@ private struct SeriesDetailContent: View {
             download: { downloads.download([chapter], of: detail) },
             delete: { downloads.delete([chapter]) },
             retry: { downloads.retry(chapter) },
-            shareBook: model.offersBookShare(chapter) ? { bookShare = model.bookShare(chapter, seriesTitle: title) } : nil)
+            shareBook: model.offersBookShare(chapter) ? { bookShare = model.bookShare(chapter, seriesTitle: title) } : nil,
+            deleteBook: isBooks ? { bookToDelete = chapter } : nil)
+    }
+
+    /// The series is in Books (`BooksLibrary`): its books are files the app
+    /// copied in, so there's nothing to download and Delete Book removes one.
+    private var isBooks: Bool { BooksLibrary.isBooks(series.ref.serverID) }
+
+    /// Delete Book, confirmed: the copy goes, and the page closes when its
+    /// series went with it.
+    private func deleteBook(_ chapter: Chapter) {
+        do {
+            if try model.deleteBook(chapter) {
+                dismiss()
+            } else {
+                Task { await load() }
+            }
+        } catch {
+            bookDeleteError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
     }
 
     private var deleteDownloadsTitle: String {
@@ -2256,6 +2294,7 @@ struct ChapterMenuItems: View {
                         .accessibilityIdentifier("\(prefix).download")
                 }
                 shareBookItem(prefix: prefix, download: download)
+                deleteBookItem(prefix: prefix, download: download)
             case .failed, .paused:
                 Button(action: download.retry) { Label("Retry Download", panelImage: "arrow.clockwise") }
                     .accessibilityIdentifier("\(prefix).retryDownload")
@@ -2274,6 +2313,15 @@ struct ChapterMenuItems: View {
         if let share = download.shareBook {
             Button(action: share) { Label("Share Book…", panelImage: "square.and.arrow.up") }
                 .accessibilityIdentifier("\(prefix).shareBook")
+        }
+    }
+
+    /// Books: deletes the book's copy in the app, after a confirmation.
+    @ViewBuilder
+    private func deleteBookItem(prefix: String, download: ChapterDownloadContext) -> some View {
+        if let deleteBook = download.deleteBook {
+            Button(role: .destructive, action: deleteBook) { Label("Delete Book", panelImage: "trash") }
+                .accessibilityIdentifier("\(prefix).deleteBook")
         }
     }
 

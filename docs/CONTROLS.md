@@ -579,8 +579,8 @@ bar) shows the same menu, built once in `App/Sources/Series/SeriesMenu.swift`
 
 1. The whole title and lines, with Copy (iPhone and iPad).
 2. Select, where the page can select.
-3. The place's own items: Remove from Continue Reading, Open Series, Go to
-   Series, Remove from History, Mark Chapter as Read (On Deck).
+3. The place's own items: Remove from Continue Reading, Remove from Pick Up
+   Again (that Home row only), Open Series, Go to Series, Remove from History, Mark Chapter as Read (On Deck).
 4. Favorite, Add to List (and Move, Remove from List on a list's page).
 5. Mark New Chapters as Read (only on a favorite with new chapters,
    docs/COLLECTION.md), Mark Series as Read, Mark Series as Unread (Undo, see
@@ -604,11 +604,11 @@ One rule for actions that change or remove saved things:
 | The action | iPhone and iPad | Apple TV |
 | --- | --- | --- |
 | Can be put back exactly: Mark Series as Read / Unread (series page and every series long-press menu), Mark New Chapters as Read and Updates' Mark All as Read, Mark Previous as Read and a chapter's Mark as Read / Unread on the series page, Reset to Defaults (Default Reader Settings, Library Defaults) | Happens at once; a notice with **Undo** shows at the bottom, above the tab bar or the iPad menu, for about 6 seconds. A swipe down puts it away; it never blocks a tap elsewhere (`UndoCenter`, `UndoBar`) | Asks first, with Cancel |
-| Takes one thing out of a list: Remove from Continue Reading, Remove from History, removing a favorite (the heart or a menu), Remove from List, Remove Bookmark (its note goes with it), Remove on a Word List word, a highlight's Remove (book and PDF highlight card) | Happens at once, with the same **Undo** notice (`AppModel.offerUndo`); Undo puts it back exactly, in its old place | Remove from History asks first, with Cancel (John 2026-12-13); the rest happen at once (Remove from Continue Reading is undone by reading the series again) |
+| Takes one thing out of a list: Remove from Continue Reading, Remove from Pick Up Again, Remove from History, removing a favorite (the heart or a menu), Remove from List, Remove Bookmark (its note goes with it), Remove on a Word List word, a highlight's Remove (book and PDF highlight card) | Happens at once, with the same **Undo** notice (`AppModel.offerUndo`); Undo puts it back exactly, in its old place | Remove from History asks first, with Cancel (John 2026-12-13); the rest happen at once (Remove from Continue Reading is undone by reading the series again) |
 | Set as Default in the reader options | Happens at once; "Now the default for every series" with Undo shows in place of the buttons. Set as Default and Reset to Default are greyed while the series already uses the default | Asks first, with Cancel |
 | A full swipe right on a chapter row (series page) | Marks it read (Mark as Read), or unread on a read chapter, with the app's own swipe (`rowSwipe`, a short swipe shows the button), and Undo like the menu items; nothing stays open, nothing downloads | No swipe; the row's menu has the items |
 | Swiping the On Deck bar away (iPhone and iPad) | Happens at once, with no Undo notice (John 2026-12-14: it only clears a shortcut; reading the series again brings it back) | No On Deck bar |
-| Can't be put back: Remove Server, Remove Free Library, Clear History & Stats, Delete (n) downloads, Delete All Downloads, Delete Downloads on the series page or in a series long-press menu, Delete Profile, Delete the Look Up dictionary, Sign Out of a tracker, Delete Preset (Picture Presets) | Asks first: an alert that names what is lost, with Cancel (`confirmDestructive`) | The system dialog, with Cancel |
+| Can't be put back: Remove Server, Remove Free Library, Clear History & Stats, Remove Books, Delete Book (a Books chapter's hold menu), Delete (n) downloads, Delete All Downloads, Delete Downloads on the series page or in a series long-press menu, Delete Profile, Delete the Look Up dictionary, Sign Out of a tracker, Delete Preset (Picture Presets) | Asks first: an alert that names what is lost, with Cancel (`confirmDestructive`) | The system dialog, with Cancel |
 
 Undo of a read-state change restores this device's read marks and resume
 page exactly; on a server the profile syncs to, each changed chapter gets

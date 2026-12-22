@@ -140,11 +140,13 @@ extension AppModel {
         state.filterContinueReading(series, profile: activeProfile.id)
     }
 
-    func removeFromContinueReading(_ ref: SeriesRef) {
+    /// Also Pick Up Again's remove (`row` names it in the Undo notice): one
+    /// removal keeps a series out of both rows until it's read again.
+    func removeFromContinueReading(_ ref: SeriesRef, row: HomeRowKind = .continueReading) {
         let profile = activeProfile.id
         let old = browsePreferences.dismissedContinueReading[ref.storageKey]
         updateBrowse { $0.dismissFromContinueReading(ref, at: Date()) }
-        offerUndo("Removed from Continue Reading") { [weak self] in
+        offerUndo("Removed from \(row.title)") { [weak self] in
             self?.update { $0.updateBrowse(profile: profile) { $0.dismissedContinueReading[ref.storageKey] = old } }
         }
     }

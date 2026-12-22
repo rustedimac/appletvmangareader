@@ -312,15 +312,12 @@ enum SavedFormats {
         // Adds `offersFavorites` to lists (Don't Ask Again on "Also Add to
         // Favorites?"). Built on the list-move-on fixture.
         "appstate-v1-2026-12-21-list-favorite-offer",
-<<<<<<< HEAD
-        // A library on Last Updated, oldest first (sorts got a reverse
-        // order). Built on the list-favorite-offer fixture.
-        "appstate-v1-2026-12-21-sort-order",
-=======
         // Adds `updates` to favorites (their new chapters). Built on the
         // list-favorite-offer fixture.
         "appstate-v1-2026-12-21-favorite-updates",
->>>>>>> origin/claude/project-thread-kjm9yk
+        // A library on Last Updated, oldest first (sorts got a reverse
+        // order). Built on the list-favorite-offer fixture.
+        "appstate-v1-2026-12-21-sort-order",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
