@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: FolderUITests/testStumpFormShowsItsAPIKeyField
+Commit: 883d7558098b235b4fdda065507c6d5464b3db1b
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51067713045
+Tests passed: yes
