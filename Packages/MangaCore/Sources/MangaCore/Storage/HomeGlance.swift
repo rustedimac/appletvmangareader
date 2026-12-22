@@ -95,4 +95,16 @@ public extension AppState {
                           streak: activity?.streak(today: now, calendar: calendar) ?? 0,
                           nudge: includesNudge ? activity.flatMap { HomeGlance.Nudge.closest(to: $0.total) } : nil)
     }
+
+    /// The Home Screen widget's numbers: today, tomorrow (nothing read yet,
+    /// the streak still standing) and the day after (the streak gone).
+    func statsWidget(profile: UUID, includesGoal: Bool, now: Date = Date(),
+                     calendar: Calendar = .current) -> StatsWidgetSnapshot {
+        let today = calendar.startOfDay(for: now)
+        return StatsWidgetSnapshot(days: (0...2).compactMap { ahead in
+            guard let start = calendar.date(byAdding: .day, value: ahead, to: today) else { return nil }
+            let glance = homeGlance(profile: profile, includesGoal: includesGoal, now: start, calendar: calendar)
+            return .init(start: start, minutes: glance.todayMinutes, goal: glance.daily?.goal, streak: glance.streak)
+        })
+    }
 }
