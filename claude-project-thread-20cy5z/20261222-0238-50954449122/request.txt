@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: TapZonesUITests ReaderTouchUITests/testOptionsOpenWithTapZones ReaderTouchUITests/testOptionsLeaveThePageInViewAndScroll
+Commit: c53ba341fdbf3a6f71f508e1af6fb33530b6cfc7
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50954449122
+Tests passed: yes
