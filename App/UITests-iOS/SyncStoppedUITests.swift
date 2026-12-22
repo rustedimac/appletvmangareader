@@ -22,7 +22,7 @@ final class SyncStoppedUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-uiTestingSeed", "sync", "-uiTestingTab", "settings", "-uiTestingAppearance", appearance]
         app.launch()
         open("settings.icloud")
-        XCTAssertTrue(app.staticTexts["Up to date"].waitForExistence(slow: 15))
+        XCTAssertTrue(upToDate.waitForExistence(slow: 15))
         app.backButton().tap()
 
         open("settings.servers")
@@ -40,7 +40,7 @@ final class SyncStoppedUITests: XCTestCase {
         shot("sync-confirm-delete-\(appearance)")
         app.alerts.buttons["Cancel"].tap()
         open("icloud.putBack")
-        XCTAssertTrue(app.staticTexts["Up to date"].waitForExistence(slow: 15))
+        XCTAssertTrue(upToDate.waitForExistence(slow: 15))
 
         open("icloud.restoreFirst")
         XCTAssertTrue(element("icloud.confirmRestore").waitForExistence(slow: 5))
@@ -51,6 +51,10 @@ final class SyncStoppedUITests: XCTestCase {
         app.backButton().tap()
         open("settings.servers")
         XCTAssertTrue(element("settings.server.Test Kavita").waitForExistence(slow: 5))
+    }
+
+    private var upToDate: XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "identifier == 'icloud.status' AND label CONTAINS 'Up to date'")).firstMatch
     }
 
     private func element(_ id: String) -> XCUIElement {
