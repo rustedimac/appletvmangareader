@@ -672,6 +672,17 @@ final class SyncSafetyTests: XCTestCase {
             { $0.updateBrowse(profile: $1) { $0.caughtUp = [CaughtUpEntry(series: series, chapterCount: 1, caughtUpAt: .now)] } },
             { $0.profileData[$1.uuidString]?.bookSettings = BookSettings().withDirection(.leftToRight, for: ref) },
             { state, p in
+                var choice = ProfileServerSettings()
+                choice.selectedCategoryIDs = ["http://shelf.example/api/opds/some-key/new"]
+                state.setServerSettings(choice, profile: p, server: shelf.id)
+            },
+            { $0.updateBrowse(profile: $1) { $0.libraries["\(shelf.id.uuidString)|http://shelf.example/api/opds/some-key/new"] = LibraryOptions() } },
+            { state, p in
+                var plain = SyncFixtures.series(shelf.id, "f:http://shelf.example/opds/1")
+                plain.libraryID = "http://shelf.example/api/opds/some-key/new"
+                state.setFavorite(plain, true, profile: p)
+            },
+            { state, p in
                 var log = ReadingActivity()
                 log.add(ReadingDay(seconds: 60), series: ref.storageKey, at: .now)
                 state.profileData[p.uuidString]?.activity = log

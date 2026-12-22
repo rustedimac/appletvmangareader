@@ -15,12 +15,17 @@ extension AppState {
     /// The ids of what was saved keep the address it was saved from.
     private func savedSeriesNameAKey(of server: UUID) -> Bool {
         profileData.values.contains { data in
-            let refs = data.favorites.map(\.series.ref) + data.bookmarks.map(\.series.ref)
-                + (data.readingLists?.lists ?? []).flatMap { $0.items.map(\.ref) } + (data.browse?.caughtUp ?? []).map(\.series.ref)
-            var keys = refs.map(\.storageKey) + data.progress.keys + data.readerOverrides.keys
+            let series = data.favorites.map(\.series) + data.bookmarks.map(\.series) + (data.browse?.caughtUp ?? []).map(\.series)
+                + Array((data.readingLists?.series ?? [:]).values)
+            // A section's id is its address too.
+            let sections = data.serverSettings[server.uuidString]?.selectedCategoryIDs ?? []
+            if (sections + series.filter { $0.ref.serverID == server }.flatMap { [$0.libraryID, $0.coverURL?.absoluteString].compactMap { $0 } })
+                .contains(where: OPDSSeriesID.namesAKey) { return true }
+            var keys = series.map(\.ref.storageKey) + (data.readingLists?.lists ?? []).flatMap { $0.items.map(\.ref.storageKey) }
+                + data.progress.keys + data.readerOverrides.keys
             if let browse = data.browse {
                 keys += Array(browse.seriesBookmarksSection.keys) + browse.seriesGroupsByVolume.keys + browse.seriesChapterLayout.keys
-                    + browse.dismissedContinueReading.keys
+                    + browse.dismissedContinueReading.keys + browse.libraries.keys
             }
             if let book = data.bookSettings {
                 keys += Array(book.seriesLanguages.keys) + book.seriesDirections.keys + book.seriesWritings.keys + book.seriesWordsPerMinute.keys
