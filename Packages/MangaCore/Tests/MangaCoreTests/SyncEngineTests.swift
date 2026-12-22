@@ -1,11 +1,16 @@
 import XCTest
 @testable import MangaCore
 
-final class SyncEngineTests: XCTestCase {
-    var cloud: InMemoryCloudStore!
+/// On the fake iCloud here; `DriveSyncEngineTests` runs them on Google Drive.
+class SyncEngineTests: XCTestCase {
+    var cloud: (any TestCloud)!
+    /// Drive has no conflicts: what another device saved arrives with the next sync.
+    var reportsConflicts: Bool { true }
+
+    func makeCloud() -> any TestCloud { InMemoryCloudStore() }
 
     override func setUp() {
-        cloud = InMemoryCloudStore()
+        cloud = makeCloud()
     }
 
     /// A syncs a populated state, B joins from a fresh install.
@@ -187,7 +192,7 @@ final class SyncEngineTests: XCTestCase {
 
     func testCoversSyncedWithTheKeyGoUpAgainWithoutIt() async throws {
         for fetchedBack in [false, true] {
-            cloud = InMemoryCloudStore()
+            cloud = makeCloud()
             let (a, before) = try await deviceSyncedWithACoverKey(fetchedBack: fetchedBack)
             let queued = await a.engine.pendingCount
             XCTAssertEqual(queued, 1, "only the records that held a key")
@@ -226,7 +231,7 @@ final class SyncEngineTests: XCTestCase {
         let (a, before) = try await deviceSyncedWithACoverKey(fetchedBack: true)
         await a.client.reset()
         let report = try await a.sync()
-        XCTAssertEqual(report.conflicts, 1)
+        XCTAssertEqual(report.conflicts, reportsConflicts ? 1 : 0)
         XCTAssertEqual(report.uploaded, 1)
         XCTAssertEqual(report.pending, 0)
         XCTAssertEqual(cloud.record(before.key)?.modifiedAt, before.modifiedAt)
@@ -286,7 +291,7 @@ final class SyncEngineTests: XCTestCase {
                                                    payload: SyncMapper.encode(KeyedCovers.series("7")),
                                                    modifiedAt: Date(timeIntervalSince1970: 5), deviceID: "A")
         persistence.saveJournal(journal)
-        _ = SyncEngine(store: cloud.client(), persistence: persistence)
+        _ = SyncEngine(store: cloud.store(deviceID: "A"), persistence: persistence)
         let pending = try XCTUnwrap(persistence.loadJournal()?.pending["favorite/x"])
         XCTAssertFalse(KeyedCovers.holdsKey(try XCTUnwrap(pending.payload)))
         XCTAssertEqual(pending.modifiedAt, Date(timeIntervalSince1970: 5))
@@ -310,7 +315,8 @@ final class SyncEngineTests: XCTestCase {
                                   modifiedAt: a.now.addingTimeInterval(30), deviceID: "C"))
         }
         let report = try await a.sync()
-        XCTAssertEqual(report.conflicts, 1)
+        XCTAssertEqual(report.conflicts, reportsConflicts ? 1 : 0)
+        if !reportsConflicts { try await a.sync() }
         XCTAssertEqual(a.state.profileData[p.uuidString]?.defaultReaderSettings, theirs)
         XCTAssertEqual(report.pending, 0)
     }
@@ -340,6 +346,7 @@ final class SyncEngineTests: XCTestCase {
             cloud!.beforeSave = nil
         }
         try await a.sync()
+        if !reportsConflicts { try await a.sync() }
         let progress = try XCTUnwrap(a.state.progress(ref, profile: p))
         XCTAssertTrue(progress.readChapterIDs.contains("c3"), "finishing chapter 3 during the upload is kept")
         XCTAssertEqual(progress.page, 30)
@@ -429,7 +436,7 @@ final class SyncEngineTests: XCTestCase {
         var p = a.state.profiles[0]; p.symbol = "star.fill"
         a.change { $0.updateProfile(p) }
         try await a.sync()
-        cloud.minimumToken = Int.max
+        cloud.expireTokens()
         try await b.sync()
         XCTAssertEqual(b.state.profiles[0].symbol, "star.fill")
     }

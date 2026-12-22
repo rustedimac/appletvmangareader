@@ -1,6 +1,6 @@
 # Sync test files
 
-What two or more devices saved, and what merging it must give. `SyncSharedFilesTests` reads them. They hold plain JSON and nothing Swift, so any other reader of these records can run the same cases. If you copy them, change a case here first.
+What two or more devices saved, and what merging it must give. `SyncSharedFilesTests` reads them, and `GoogleDriveSyncTests` runs them through Google Drive files. They hold plain JSON and nothing Swift, so any other reader of these records can run the same cases. If you copy them, change a case here first.
 
 ## Files
 

@@ -89,33 +89,3 @@ final class SyncSharedFilesTests: XCTestCase {
         }
     }
 }
-
-/// Reads one device's file from `Fixtures/AtoSync` (its README has the format).
-enum SyncDeviceFile {
-    static let format = "ato-sync"
-    static let version = 1
-
-    enum ReadError: Error, Equatable {
-        case notASyncFile
-        case newerVersion(Int)
-    }
-
-    /// Records of unknown kinds and fields are kept as they are.
-    static func records(in data: Data) throws -> [SyncRecord] {
-        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              root["format"] as? String == format, let version = root["version"] as? Int else { throw ReadError.notASyncFile }
-        guard version <= Self.version else { throw ReadError.newerVersion(version) }
-        guard let items = root["records"] as? [[String: Any]] else { throw ReadError.notASyncFile }
-        return try items.map { item in
-            guard let key = item["key"] as? String, let kind = item["kind"] as? String, key.hasPrefix(kind + "/"),
-                  let time = item["modifiedAtMs"] as? Double, let device = item["deviceID"] as? String
-            else { throw ReadError.notASyncFile }
-            var payload: Data?
-            if item["deleted"] as? Bool != true {
-                guard let value = item["value"] else { throw ReadError.notASyncFile }
-                payload = try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys, .fragmentsAllowed])
-            }
-            return SyncRecord(key: key, kind: SyncKind(kind), payload: payload, modifiedAt: Date(milliseconds: time), deviceID: device)
-        }
-    }
-}

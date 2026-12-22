@@ -32,6 +32,7 @@ Every third-party piece the app uses that needs credit, and where that credit mu
 | zlib (system library) | Archives | Apple system library | Nothing | — | No | OK |
 | Pepper&Carrot (David Revoy) | Free Library series, reader tutorial pages (`App/Resources/Tutorial`) | CC BY 4.0 | Author, title, licence, link; note changes. Author also says no AI derivation (don't feed it to the on-device model) | A, C, E, tutorial's last step | Yes | Done |
 | Internet Archive public-domain comics (13 in `FreeLibrary/catalog.json`) | Free Library | Public domain (US) | Nothing legally; credit the Internet Archive as source | A, C | Yes | Done |
+| Google Drive API | Sync through the person's own Drive (`GoogleDriveSyncStore`; no SDK, and no screen uses it) | Google APIs Terms of Service | No implied endorsement; name the service | - | No | OK |
 | AniList API | Tracker sync | AniList API terms | No implied endorsement; name the service | A, Trackers settings | Yes | Check terms |
 | MyAnimeList API | Tracker sync | MAL API licence agreement | Check its attribution clause before release | A, Trackers settings | Yes | **Check terms** |
 | Kavita, Komga, Suwayomi, Calibre, OPDS (names) | Server types | Trademarks of their projects | Name them only to describe compatibility; say "not affiliated" in store text | A, E, F | Yes | Done (store draft, site footer, Acknowledgements) |

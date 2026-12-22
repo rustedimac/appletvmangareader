@@ -1086,6 +1086,14 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertTrue(journal.pending.values.contains { $0.isDeleted })
     }
 
+    /// Which Google Drive files this device wrote and read.
+    func testSyncDriveFile() throws {
+        try checkFormat("sync-drive-file-v1", as: GoogleDriveSyncStore.Saved.self, required: [], unknownLosses: [])
+        // A state this build doesn't know never makes a second file.
+        let unknown = Data(#"{"id":"x","state":"paused"}"#.utf8)
+        XCTAssertEqual(try JSONDecoder().decode(GoogleDriveSyncStore.Saved.self, from: unknown).state, .saved)
+    }
+
     // MARK: Cover addresses
 
     /// The newest snapshot with `apiKey` in its Kavita covers' addresses: it

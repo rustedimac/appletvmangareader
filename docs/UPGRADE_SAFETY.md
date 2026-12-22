@@ -17,6 +17,7 @@ app saves, the rules for changing it, and the tests that enforce them.
 | Tracker accounts, series links, queued tracker pushes (docs/TRACKERS.md) | UserDefaults `mangareader.trackers.v1` | `[String: TrackerProfileData]` | `trackers-v1.json` |
 | Tracker sign-ins, per profile and service | keychain (`com.rustedimac.MangaReader.trackers`, this device only) | `TrackerToken` | none (rebuilt by signing in again) |
 | iCloud offline queue | UserDefaults `mangareader.sync.journal.v1` | `SyncJournal` | `sync-journal-v1.json` |
+| This device's Google Drive sync file (its ID, account and whether it was deleted) and the files it read before it had one | UserDefaults `mangareader.sync.drive.v1` | `GoogleDriveSyncStore.Saved` | `sync-drive-file-v1.json` |
 | Backup files people export | a file | `MangaBackup` | `backup-v1.json`, `backup-v2.json` (adds Home's Continue Reading style), `backup-v3.json` (adds a sparse series override) |
 
 Reader settings that only some devices use (Apple Pencil Draws on iPad,
@@ -51,7 +52,8 @@ it. Only that address shape is matched: never widen it, because ids must stay
 exactly as saved.
 
 Not covered on purpose, because they are rebuilt: the iCloud sync ledger
-(Application Support on iPhone and iPad, Caches on Apple TV), the Top Shelf snapshot (rewritten on every launch), image caches,
+(Application Support on iPhone and iPad, Caches on Apple TV), the copies of
+Google Drive sync files (Caches), the Top Shelf snapshot (rewritten on every launch), image caches,
 the ComicInfo kept for folder servers (`FolderMetadataStore`).
 Small flags (`mangareader.icloud.enabled`, reader hint counts) are plain
 booleans and numbers.

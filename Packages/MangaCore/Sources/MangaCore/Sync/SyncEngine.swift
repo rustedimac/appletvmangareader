@@ -227,6 +227,20 @@ public actor SyncEngine {
         await store.reset()
     }
 
+    /// Every sign-in to a store that keeps a file per device starts with this.
+    /// A backup or a phone-to-phone copy brings the old device's ID along, and
+    /// two devices with one ID would write over each other's file. The next run
+    /// is a first sync; changes still waiting go up with it. Not during a sync.
+    public func startAsNewDevice() async {
+        let account = ledger.accountID, pending = journal.pending
+        ledger = SyncLedger()
+        ledger.accountID = account // so another account never gets `pending`
+        journal = SyncJournal()
+        journal.pending = pending
+        persist()
+        await store.startAsNewDevice(journal.deviceID)
+    }
+
     private func persist() {
         persistence.saveLedger(ledger)
         persistence.saveJournal(journal)
@@ -247,18 +261,18 @@ public actor SyncEngine {
 
     @discardableResult
     public func sync(host: SyncHost, missing: MissingRecords = .ask) async throws -> SyncReport {
-        let status = try await store.accountStatus()
-        guard case .available(let userID) = status else { return SyncReport(status: status) }
-        if let userID, let known = ledger.accountID, known != userID {
-            // A different account: start over, and don't send the
-            // previous account's queued changes to this one.
-            ledger = SyncLedger()
-            journal.pending = [:]
-            journal.lastSuccessAt = nil
-            await store.reset()
-        }
-        if let userID { ledger.accountID = userID }
         do {
+            let status = try await store.accountStatus()
+            guard case .available(let userID) = status else { return SyncReport(status: status) }
+            if let userID, let known = ledger.accountID, known != userID {
+                // A different account: start over, and don't send the
+                // previous account's queued changes to this one.
+                ledger = SyncLedger()
+                journal.pending = [:]
+                journal.lastSuccessAt = nil
+                await store.reset()
+            }
+            if let userID { ledger.accountID = userID }
             let report = try await run(host: host, status: status, missing: missing)
             journal.lastError = report.pending > 0 ? "\(report.pending) changes are waiting to upload." : nil
             if report.pending == 0 { journal.lastSuccessAt = now() }
@@ -280,6 +294,7 @@ public actor SyncEngine {
         case .notSignedIn?: return "Not signed in to \(service)."
         case .quotaExceeded?: return "\(service) storage is full."
         case .tokenExpired?, .zoneMissing?: return "\(service) data was reset. Sync will start over."
+        case .syncedDataDeleted?: return "The synced data was deleted from \(service). Sync is off on this device."
         case .other(let message)?: return message
         case nil: return error.localizedDescription
         }
@@ -301,9 +316,12 @@ public actor SyncEngine {
         var restarts = 0
         while true {
             do {
+                let asked = now()
                 let batch = try await store.fetchChanges(since: token)
                 for r in batch.records { versions[r.key, default: []].append(r) }
-                correction = SyncMerge.clockCorrection(device: now(), server: batch.serverTime)
+                // The server answered somewhere between `asked` and now: a slow
+                // download doesn't make the clock wrong.
+                correction = SyncMerge.clockCorrection(device: min(max(batch.serverTime ?? asked, asked), now()), server: batch.serverTime)
                 token = batch.token
                 if !batch.moreComing { break }
             } catch SyncStoreError.tokenExpired where restarts < 2 {

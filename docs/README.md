@@ -50,7 +50,7 @@ section to it instead. A new page gets a row here in the same PR
 | [CONTROLS.md](CONTROLS.md) | The current remote and controller button map |
 | [READER_CONTROLS.md](READER_CONTROLS.md) | Why the controls are the way they are (design record; current map is CONTROLS.md) |
 | [PIN_AND_AGE_GATING.md](PIN_AND_AGE_GATING.md) | Parental PIN and content levels |
-| [ICLOUD.md](ICLOUD.md) | iCloud sync and backup, off until the paid team |
+| [ICLOUD.md](ICLOUD.md) | iCloud sync and backup, off until the paid team; the Google Drive store |
 | [PROGRESS_SYNC.md](PROGRESS_SYNC.md) | Reading progress sync with Kavita and Suwayomi |
 | [TRACKERS.md](TRACKERS.md) | AniList and MyAnimeList |
 | [RELEASE_GROUPS.md](RELEASE_GROUPS.md) | Picking a scanlation team per series |

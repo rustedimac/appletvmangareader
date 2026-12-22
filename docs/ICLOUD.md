@@ -68,7 +68,8 @@ Code: `Packages/MangaCore/Sources/MangaCore/Sync`, app side in
 - A change is dated in whole milliseconds, always after the version it
   replaces. When the store says its server's time (`SyncChangeBatch.serverTime`)
   and this device's clock is more than two minutes off, the server's counts.
-  CloudKit doesn't say.
+  A sync that takes longer than that doesn't make a right clock wrong.
+  CloudKit doesn't say; Google Drive does.
 - Before a device's first sync changes anything, it saves a backup
   (`BeforeFirstSync.json` in Application Support; in Caches on Apple TV,
   which may empty it). If that fails, nothing syncs. Settings → iCloud Sync
@@ -97,7 +98,8 @@ Code: `Packages/MangaCore/Sources/MangaCore/Sync`, app side in
   Keychain logins, saved series and its libraries' content levels to match,
   so a fresh install's "Me" doesn't show up twice.
 - `SyncStore` is the cloud side. It also sets the batch size for uploads and
-  the service's name in messages. `CloudKitSyncStore` uses the private
+  the service's name in messages. `GoogleDriveSyncStore` is
+  described below. `CloudKitSyncStore` uses the private
   database, one custom zone `MangaReaderSync`, one record type
   `SyncRecord`, `.ifServerRecordUnchanged` saves and a zone subscription for
   silent pushes. `LocalOnlySyncStore` is used when the build has no iCloud;
@@ -108,6 +110,48 @@ Code: `Packages/MangaCore/Sources/MangaCore/Sync`, app side in
   (CloudKit stops an app that uses it without the entitlement): the
   Info.plist key `MRCloudKitContainer` must hold an `iCloud.` container id,
   and a development build's provisioning profile must list it.
+
+### Google Drive
+
+`GoogleDriveSyncStore` is a `SyncStore` on the hidden app folder
+(`appDataFolder`) of the person's own Google Drive. No screen uses it. It calls
+the Drive API over HTTPS, without Google's SDK, and never signs in: the caller
+gives it an access token, which needs the `drive.appdata` permission only.
+
+- **One file per device**, `ato-sync-<device id>.json.gz`: gzipped JSON in the
+  format of `Fixtures/AtoSync/README.md`. A device writes only its own file and
+  reads everyone's. Its file holds everything it has merged, so there are no
+  conflicts: what two devices save at once is merged by the next sync.
+- **Reading:** a sync lists the folder and downloads only files whose version
+  changed. For each record that changed it hands the engine the versions from
+  all files. The change token is the version of each file. Downloaded files are
+  kept in Caches and downloaded again if they are gone. A list that is out of
+  date (a file missing, or an older version) changes nothing.
+- **Writing:** at most one upload per sync, and none when a sync only received
+  changes. The file's ID comes from Drive and is saved in UserDefaults before
+  the file is created with it; `409 fileIdInUse` means an earlier try got
+  through, so that file is updated.
+- **Deleted data:** when Drive answers 404 for this device's own file, asked for
+  by its ID, sync turns off on this device (`SyncStoreError.syncedDataDeleted`)
+  and nothing is uploaded, until `SyncEngine.resetLedger()` or the next sign-in.
+  A device that never uploaded has no file. It remembers the IDs of the files it
+  read (UserDefaults): all of them gone means the data was deleted, none ever
+  read means the folder was always empty. With iCloud, a missing zone is made
+  again and everything is uploaded again.
+- **Every sign-in is a new device:** it starts with
+  `SyncEngine.startAsNewDevice()`, which takes a new device ID, forgets the file
+  ID and makes the next sync a first sync. A backup or a phone-to-phone copy
+  brings both IDs to the new phone, and two phones writing one file would lose
+  changes. The old file stays, because the old phone may still use it. Changes
+  waiting to upload are kept.
+- **Errors:** a 401, or `invalid_grant` when the caller renews the token, is
+  `notSignedIn`. A file with a higher format version, or one that can't be read,
+  stops sync with a message and changes nothing.
+- **Account:** `accountStatus` gives Drive's own ID for the person
+  (`permissionId`), so another Google account starts over.
+- **Never revoke access** to sign one device out: Google then signs out all of
+  the person's devices.
+- Google's clock (the `Date` header) corrects a device's wrong one, as above.
 
 ### Backup over Wi‑Fi
 
