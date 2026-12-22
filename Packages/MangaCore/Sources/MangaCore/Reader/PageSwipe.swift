@@ -58,6 +58,22 @@ public enum PageSwipe {
         neighborX(offset: offset, pitch: pitch(width: width))
     }
 
+    /// A swipe at a fold (`SpreadFold`) turns one page at the spine instead
+    /// of sliding the spread: how each of the two spreads is drawn when the
+    /// swipe has moved `offset` of a whole `width`. The page on the side the
+    /// swipe brings in lifts and swings over the fold; past halfway its back
+    /// is the new spread's page, which comes down on the other half.
+    public static func leaf(offset: Double, width: Double) -> (current: SpreadLeaf, neighbor: SpreadLeaf)? {
+        guard width > 0, let side = showing(offset: offset) else { return nil }
+        let done = min(1, abs(offset) / width)
+        // The right page swings toward the reader at negative angles.
+        let sign: Double = side == .right ? -1 : 1
+        let other: ScreenDirection = side == .right ? .left : .right
+        let lifting = done < 0.5
+        return (SpreadLeaf(side: side, degrees: lifting ? sign * 180 * done : nil, isOnTop: lifting),
+                SpreadLeaf(side: other, degrees: lifting ? nil : -sign * 180 * (1 - done), isOnTop: !lifting))
+    }
+
     /// The side the neighbor on screen comes from: dragging left brings in
     /// what's on the right, like pressing right. Nil at rest.
     public static func showing(offset: Double) -> ScreenDirection? {
@@ -190,5 +206,22 @@ public struct SwipeSpring: Equatable, Sendable {
         position = target + x
         velocity = v
         return false
+    }
+}
+
+/// One spread of a page turning at the spine (`PageSwipe.leaf`).
+public struct SpreadLeaf: Hashable, Sendable {
+    /// Which of its pages is the turning one.
+    public var side: ScreenDirection
+    /// How far that page is swung around the fold; nil while its other face
+    /// shows instead.
+    public var degrees: Double?
+    /// Drawn over the other spread.
+    public var isOnTop: Bool
+
+    /// Whether the page at `frame` in a spread `width` wide is the turning
+    /// one. By its middle: whole pixels can put its edge just past the fold.
+    public func turns(_ frame: PageFrame, width: Double) -> Bool {
+        (side == .right) == (frame.x + frame.width / 2 >= width / 2)
     }
 }

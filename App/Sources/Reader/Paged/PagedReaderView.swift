@@ -132,7 +132,7 @@ struct PagedReaderView: View {
                 // by what they show, so the incoming spread keeps its view
                 // (and loaded images) when the turn lands.
                 ForEach(slots(width: geo.size.width)) { slot in
-                    slotView(slot.item, viewport: slot.viewport, transform: slot.transform, size: geo.size)
+                    slotView(slot.item, viewport: slot.viewport, transform: slot.transform, leaf: slot.leaf, size: geo.size)
                         #if os(iOS)
                         // Where the slot's picture is drawn, for layout UI
                         // tests (`PageSwipeUITests` checks the pictures touch).
@@ -148,6 +148,7 @@ struct PagedReaderView: View {
                         // Nothing a slot draws reaches into the one beside it.
                         .clipped()
                         .offset(x: slot.x, y: slot.y)
+                        .zIndex(slot.leaf?.isOnTop == true ? 1 : 0)
                         // Spreads come and go with no fade: a neighbor
                         // that faded in during a fast swipe left a black
                         // blank and ghosted pages (John, 2026-12-05).
@@ -372,6 +373,8 @@ struct PagedReaderView: View {
         var transform: ZoomTransform? = nil
         var x: CGFloat
         var y: CGFloat = 0
+        /// A page turning at a folding iPhone's fold.
+        var leaf: SpreadLeaf? = nil
         var id: PageNeighbor { item }
     }
 
@@ -394,7 +397,12 @@ struct PagedReaderView: View {
         if swipeOffset == 0 { swipeJoins.decided.removeAll() }
         if swipeOffset != 0, width > 0 {
             let toward: ScreenDirection = swipeOffset < 0 ? .right : .left
-            if let neighbor = swipeNeighbor(toward: toward), let pitch = swipePitch(toward: toward) {
+            if let neighbor = swipeNeighbor(toward: toward), turnsAtFold(to: neighbor.item),
+               let leaf = PageSwipe.leaf(offset: Double(x), width: Double(width)) {
+                result[0].x = 0
+                result[0].leaf = leaf.current
+                result.append(Slot(item: neighbor.item, viewport: neighbor.viewport, x: 0, leaf: leaf.neighbor))
+            } else if let neighbor = swipeNeighbor(toward: toward), let pitch = swipePitch(toward: toward) {
                 result.append(Slot(item: neighbor.item, viewport: neighbor.viewport,
                                    x: CGFloat(PageSwipe.neighborX(offset: Double(x), pitch: pitch))))
             }
@@ -419,12 +427,24 @@ struct PagedReaderView: View {
         return (neighbor, forward ? .start(settings.direction) : .end(settings.direction))
     }
 
+    /// Swiping to `neighbor` turns one page at the fold (`PageSwipe.leaf`):
+    /// both spreads keep to their halves. A wide picture or a chapter card
+    /// spans both, so it slides in, as everything does with Reduce Motion.
+    private func turnsAtFold(to neighbor: PageNeighbor) -> Bool {
+        guard !reduceMotion, let currentItem else { return false }
+        return [currentItem, neighbor].allSatisfy { item in
+            guard case .spread(let spread) = item else { return false }
+            return spreadLayout(spread, in: container).canvas.meetsAtMiddle
+        }
+    }
+
     /// How far the neighbor toward `side` sits from the current spread:
     /// pictures touching where art meets art on the facing edges, else a
     /// screen apart, keeping the space beside each (`PageSwipe.joins`).
     private func swipePitch(toward side: ScreenDirection) -> Double? {
         guard let current = currentItem, let neighbor = swipeNeighbor(toward: side),
               container.width > 0 else { return nil }
+        if turnsAtFold(to: neighbor.item) { return PageSwipe.pitch(width: Double(container.width)) }
         let back: ScreenDirection = side == .right ? .left : .right
         let key = SwipeJoins.Key(current: current, neighbor: neighbor.item)
         let measured = PageSwipe.joins(currentEdgeBlank: edgeIsBlank(current, side: side),
@@ -508,7 +528,7 @@ struct PagedReaderView: View {
 
     @ViewBuilder
     private func slotView(_ item: PageNeighbor, viewport: PagedViewport, transform: ZoomTransform?,
-                          size: CGSize) -> some View {
+                          leaf: SpreadLeaf?, size: CGSize) -> some View {
         switch item {
         case .transition(let edge):
             #if os(iOS)
@@ -523,8 +543,8 @@ struct PagedReaderView: View {
             #endif
         case .spread(let spread):
             SpreadView(session: session, layout: spreadLayout(spread, in: size), images: images(for: size),
-                       viewport: viewport, transform: transform, container: size, scale: displayScale,
-                       ink: neighborInk(item))
+                       viewport: viewport, transform: transform, leaf: leaf, container: size, scale: displayScale,
+                       ink: leaf == nil ? neighborInk(item) : nil)
         }
     }
 
@@ -561,6 +581,8 @@ struct PagedReaderView: View {
             .inkFollowsNight(session.shownPicture)
             .frame(width: size.width, height: size.height)
             .offset(x: swipeOffset + komaShift.width, y: komaShift.height)
+            // Ink comes back once a page turning at the fold lies flat.
+            .opacity(slots(width: size.width).first?.leaf == nil ? 1 : 0)
             .allowsHitTesting(annotations.takesInput && !session.isMenuPresented)
             .accessibilityHidden(true)
     }
@@ -1714,6 +1736,8 @@ private struct SpreadView: View {
     let viewport: PagedViewport
     /// Drawn instead of `viewport` while a pinch stretches it (iOS).
     var transform: ZoomTransform? = nil
+    /// One of its pages is turning at the fold.
+    var leaf: SpreadLeaf? = nil
     let container: CGSize
     let scale: CGFloat
     #if os(iOS)
@@ -1741,6 +1765,7 @@ private struct SpreadView: View {
                               size: CGSize(width: frame.width, height: frame.height),
                               scale: scale)
                     .frame(width: frame.width, height: frame.height)
+                    .modifier(LeafTurn(leaf: leaf, frame: frame, canvas: canvas))
                     .offset(x: frame.x - origin.x, y: frame.y - origin.y)
             }
         }
@@ -1764,6 +1789,27 @@ private struct SpreadView: View {
             }
         }
         #endif
+    }
+}
+
+/// Swings the turning page of a spread around the fold (`SpreadLeaf`).
+private struct LeafTurn: ViewModifier {
+    let leaf: SpreadLeaf?
+    let frame: PageFrame
+    let canvas: SpreadCanvas
+
+    func body(content: Content) -> some View {
+        // Only spreads on a fold: no 3D layer under any other page.
+        if canvas.meetsAtMiddle { swung(content) } else { content }
+    }
+
+    private func swung(_ content: Content) -> some View {
+        let fold = canvas.size.width / 2
+        let turns = leaf?.turns(frame, width: canvas.size.width) ?? false
+        return content
+            .rotation3DEffect(.degrees(turns ? leaf?.degrees ?? 0 : 0), axis: (x: 0, y: 1, z: 0),
+                              anchor: UnitPoint(x: (fold - frame.x) / max(1, frame.width), y: 0.5), perspective: 0.4)
+            .opacity(turns && leaf?.degrees == nil ? 0 : 1)
     }
 }
 

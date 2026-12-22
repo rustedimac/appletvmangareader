@@ -36,6 +36,19 @@ final class ReaderFoldUITests: XCTestCase {
         return frames
     }
 
+    /// Mid-swipe one page stands up at the fold; the page beside it stays.
+    func testSwipeTurnsOnePageAtTheFold() {
+        let rest = open("flat", pages: [1, 2])
+        app.terminate()
+        for hold in [150, 600] {
+            // Right to left: a swipe to the right goes on to the next spread.
+            let pages = open("flat", pages: [1], extra: ["-uiTestingSwipeHold", "\(hold)"])
+            XCTAssertTrue(app.descendants(matching: .any)["reader.slot.neighbor"].exists)
+            if hold == 150 { XCTAssertEqual(pages[0].minX, rest[0].minX, accuracy: 0.5, "The resting page moved") }
+            app.terminate()
+        }
+    }
+
     private func frame(_ id: String) -> CGRect {
         let element = app.descendants(matching: .any)[id].firstMatch
         XCTAssertTrue(element.waitForExistence(slow: 10), "No \(id):\n\(app.debugDescription)")

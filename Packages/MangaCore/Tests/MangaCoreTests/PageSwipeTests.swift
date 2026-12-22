@@ -212,4 +212,31 @@ final class PageSwipeTests: XCTestCase {
         XCTAssertFalse(other.advance(-1))
         XCTAssertEqual(other.position, -10)
     }
+
+    // MARK: A page turning at a fold
+
+    /// At the open iPhone Duo's size the right page starts a third of a
+    /// point left of the fold; it is still the right page.
+    func testOnePageTurnsAtTheDuosWidth() {
+        let pages = [PageFrame(x: 0, y: 0, width: 1426 / 3, height: 669), PageFrame(x: 1426 / 3, y: 0, width: 1427 / 3, height: 669)]
+        for (side, turning) in [(ScreenDirection.left, [true, false]), (.right, [false, true])] {
+            let leaf = SpreadLeaf(side: side, degrees: 10, isOnTop: true)
+            XCTAssertEqual(pages.map { leaf.turns($0, width: 951) }, turning)
+        }
+    }
+
+    /// The page on the side being brought in lifts from flat to upright,
+    /// then the new spread's facing page comes down from upright to flat.
+    func testLeafTurnsOverTheFold() throws {
+        XCTAssertNil(PageSwipe.leaf(offset: 0, width: 900))
+        for (sign, side, other) in [(-1.0, ScreenDirection.right, ScreenDirection.left), (1, .left, .right)] {
+            let early = try XCTUnwrap(PageSwipe.leaf(offset: sign * 225, width: 900))
+            XCTAssertEqual(early.current, SpreadLeaf(side: side, degrees: sign * 45, isOnTop: true))
+            XCTAssertEqual(early.neighbor, SpreadLeaf(side: other, degrees: nil, isOnTop: false))
+            let late = try XCTUnwrap(PageSwipe.leaf(offset: sign * 675, width: 900))
+            XCTAssertEqual(late.current, SpreadLeaf(side: side, degrees: nil, isOnTop: false))
+            XCTAssertEqual(late.neighbor, SpreadLeaf(side: other, degrees: -sign * 45, isOnTop: true))
+            XCTAssertEqual(try XCTUnwrap(PageSwipe.leaf(offset: sign * 900, width: 900)?.neighbor.degrees), 0, accuracy: 1e-9)
+        }
+    }
 }
