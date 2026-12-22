@@ -337,10 +337,18 @@ public actor SyncEngine {
         var local = SyncMerge.localRecords(state: state, reference: reference, deviceID: journal.deviceID,
                                            now: now() + correction, joining: joining)
         let live = reference.values.filter { !$0.isDeleted }
-        let gone = live.filter { local[$0.key]?.isDeleted == true }
+        let gone = live.filter { local[$0.key]?.isDeleted == true && remote[$0.key]?.isDeleted != true }
         if gone.count > 20, gone.count * 4 > live.count, missing != .delete {
             guard missing == .putBack else { throw SyncStopped(missing: gone.count, total: live.count) }
-            report.effects.add(await host.apply(SyncPatch(records: gone)))
+            // Removing a server also took its series out of lists and settings
+            // that are still here.
+            let servers = gone.filter { $0.kind == .server }.map(\.id)
+            let changed = live.filter { record in
+                guard let now = local[record.key], !now.isDeleted, !SyncMerge.sameContent(now, record) else { return false }
+                let value = String(decoding: record.payload ?? Data(), as: UTF8.self)
+                return servers.contains { value.contains($0) }
+            }
+            report.effects.add(await host.apply(SyncPatch(records: gone + changed)))
             state = await host.currentState()
             local = SyncMerge.localRecords(state: state, reference: reference, deviceID: journal.deviceID,
                                            now: now() + correction, joining: joining)

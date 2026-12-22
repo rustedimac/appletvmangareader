@@ -72,7 +72,8 @@ Code: `Packages/MangaCore/Sources/MangaCore/Sync`, app side in
 - A sync that would delete more than 20 records and more than a quarter of
   what this device last synced stops and changes nothing (`SyncStopped`).
   Settings shows Stopped, and asks: Put Back on This Device brings them back
-  from the ledger (a removed server's login has to be entered again), Delete on
+  from the ledger, with a removed server's series in lists and settings (its
+  login has to be entered again), Delete on
   All Devices goes ahead. Changes don't sync until
   one is picked.
 - Server settings: `selectedCategoryIDs: null` means every library, and a

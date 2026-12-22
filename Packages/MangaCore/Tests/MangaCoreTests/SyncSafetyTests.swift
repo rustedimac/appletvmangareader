@@ -61,6 +61,47 @@ final class SyncSafetyTests: XCTestCase {
         XCTAssertEqual(again.uploaded + again.downloaded, 0)
     }
 
+    /// Removing a server also takes its series out of lists and layouts, which
+    /// are changed, not missing.
+    func testPutBackRestoresWhatARemovedServerTookFromLists() async throws {
+        let a = try await device(favorites: 40)
+        let p = a.profile, server = a.state.servers[0].id
+        a.change { state in
+            let list = state.createReadingList(named: "Weekend", profile: p, now: a.now)!.id
+            for i in 0..<5 { state.setSeries(SyncFixtures.series(server, "more\(i)"), inReadingList: list, true, profile: p, now: a.now) }
+            state.updateBrowse(profile: p) { $0.seriesGroupsByVolume[SeriesRef(serverID: server, seriesID: "1").storageKey] = false }
+        }
+        try await a.sync()
+        let b = SyncTestDevice(cloud: cloud, deviceID: "B")
+        try await b.sync()
+        a.advance()
+        a.change { $0.removeServer(server) }
+        do {
+            try await a.sync()
+            XCTFail("should ask")
+        } catch { XCTAssertTrue(error is SyncStopped) }
+        try await a.sync(missing: .putBack)
+        try await b.sync()
+        for device in [a, b] {
+            XCTAssertEqual(device.state.readingLists(profile: p).map(\.items.count), [5])
+            XCTAssertEqual(device.state.browse(profile: p).seriesGroupsByVolume.count, 1)
+            XCTAssertEqual(device.state.favorites(profile: p).count, 41)
+        }
+        let again = try await a.sync()
+        XCTAssertEqual(again.uploaded + again.downloaded, 0)
+    }
+
+    func testDeletionsAnotherDeviceMadeTooDoNotAsk() async throws {
+        let a = try await device(favorites: 40)
+        let b = SyncTestDevice(cloud: cloud, deviceID: "B")
+        try await b.sync()
+        b.advance()
+        for device in [a, b] { removeFavorites(30, on: device) }
+        try await a.sync(missing: .delete)
+        try await b.sync()
+        XCTAssertEqual(b.state.favorites(profile: b.profile).count, 11)
+    }
+
     func testTwentyDeletionsOrAQuarterDoNotAsk() async throws {
         let a = try await device(favorites: 40)
         removeFavorites(20, on: a) // more than a quarter, but not more than 20
