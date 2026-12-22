@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: TopBarButtonsUITests
+Commit: 100ed6891d664efb7e40eb4883e98b11b4989ab1
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51109561994
+Tests passed: yes
