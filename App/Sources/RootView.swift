@@ -73,7 +73,12 @@ struct RootView: View {
             }
             // Another profile's Home loads from scratch (and the first one
             // only loads once the picker or the welcome is done): mask it too.
-            .onChange(of: model.activeProfile.id) { _, _ in armSplash() }
+            .onChange(of: model.activeProfile.id) { _, id in
+                armSplash()
+                // What the last person opened from a link closes, as their
+                // tabs do.
+                if let link, link.profile != id { self.link = nil }
+            }
             .onChange(of: showsMainTabs) { _, shown in
                 if shown { armSplash() }
                 runShortcut()
@@ -96,6 +101,7 @@ struct RootView: View {
             .listFavoriteOffer(model)
             .fullScreenCover(item: $link) { route in
                 DeepLinkHost(route: route)
+                    .environment(\.openedBy, route.profile)
                     // The root's alert can't show over this cover.
                     .listFavoriteOffer(model)
                     #if os(iOS)
@@ -138,6 +144,7 @@ struct RootView: View {
                 model.startTopShelf()
                 #endif
                 if let test = UITestingSeed.openLink(in: model) { link = model.route(for: test) }
+                await UITestingSeed.waitForReading()
                 if let test = UITestingSeed.shortcut(in: model) { shortcuts.send(test) }
             }
             .task {
@@ -209,6 +216,8 @@ struct RootView: View {
             link = model.route(for: deepLink)
         case .pickProfile:
             shortcuts.pending = nil
+            // It would cover "Who's reading?".
+            link = nil
             model.openProfilePicker()
         case .recap(let route):
             guard showsMainTabs else { return }

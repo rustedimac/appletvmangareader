@@ -66,8 +66,15 @@ downloads) have narration.
   Playing go and the audio is handed back. On Deck's play starts again
   from the saved place. A force-quit ends the Live Activity when iOS tells
   the app (best effort); one left over ends at the next launch.
+- **Another profile:** switching profile, or starting or ending a guest
+  session, saves the place for the person who was listening and stops.
 - It stops at the end of the chapter. With the reader open the end card
   shows, as when turning past the last page.
+- **A part that doesn't load:** reading pauses on the last sentence, keeps
+  the place and says so (a short notice in the reader, an alert with it
+  closed); Play tries again. When the first part doesn't load, it stops and
+  says so the same way. Neither marks the chapter read. Started where only pictures
+  are left, it stops, and the reader says there's no more text.
 
 ## Live Activity (Lock Screen and Dynamic Island)
 
@@ -132,7 +139,8 @@ and the chapter as read when it ends.
 
 ## Tests
 
-`ReadAloudTextTests` and `EPUBDetailsTests.testNarrationPieces` (W3C
-`mol-timing-synchronization`) in MangaCore; iOS `ReadAloudUITests` reads the
+`ReadAloudTextTests` (also the search for the next section with text) and
+`EPUBDetailsTests.testNarrationPieces` (W3C `mol-timing-synchronization`) in
+MangaCore; iOS `ReadAloudUITests` reads the
 demo book, and with `-readerBookNarration` plays narration to the end card
 and opens the page's audio in the player (TESTING_GUIDE IOS-85).

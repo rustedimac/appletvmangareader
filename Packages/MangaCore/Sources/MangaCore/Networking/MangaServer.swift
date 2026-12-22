@@ -133,8 +133,8 @@ public protocol MangaServer: Sendable {
     /// list. The default saves each chapter's progress as completed.
     func markRead(chapters: [Chapter], libraryID: String?) async throws
 
-    /// Adds any auth headers the server needs to fetch an image URL it
-    /// returned (covers and pages).
+    /// Adds what the server needs to fetch an image URL it returned (covers
+    /// and pages): auth headers, or Kavita's key.
     func authorize(_ request: URLRequest) -> URLRequest
 
     /// The genres and tags used on the server, for the content filter
@@ -170,8 +170,8 @@ public extension MangaServer {
     func readingStyle(for series: SeriesSummary) async -> LibraryReadingStyle? { series.serverReadingStyle }
 
     /// None: finding a first page through `pages(for:)` opens the chapter
-    /// (Calibre downloads the book, Suwayomi has the server fetch it from
-    /// its source), too much for every tile of a grid.
+    /// (Calibre downloads the book, Suwayomi may have to fetch it from its
+    /// source), too much for every tile of a grid.
     func chapterCoverURL(for chapter: Chapter) async -> URL? { nil }
 
     /// Backends without genre data offer nothing to filter on.
