@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: CollectionSwipeUITests BrowseBarUITests/testTitlesSitInTheBarRowOnEveryTab CollectionLookUITests OnDeckUITests/testCollectionPagesStartUnderTheBar
+Commit: d9feae52c25acf18aa06312f1bee9d45e10a219e
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50960694700
+Tests passed: yes
