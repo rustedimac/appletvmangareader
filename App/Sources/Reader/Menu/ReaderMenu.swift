@@ -1722,7 +1722,8 @@ extension ReaderMenuGroup {
     var icon: String {
         switch self {
         case .display: return "square.grid.2x2"      // panel.pages
-        case .touch: return "hand.tap"               // panel.tap
+        // "Zoom" on Apple TV, "Taps and Zoom" on touch screens.
+        case .touch: return Platform.isTV ? "plus.magnifyingglass" : "hand.tap" // panel.zoom, panel.tap
         case .annotations: return "pencil"           // panel.pencil
         case .picture: return "photo.on.rectangle"   // panel.image
         }
