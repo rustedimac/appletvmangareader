@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: NotificationSettingsUITests SettingsSwitchStabilityUITests/testSettingsSubpageSwitchesKeepRowsAboveInPlace
+Commit: aee74f3e5484fba62f7c18d964f90548953392df
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50989404804
+Tests passed: no (exit 65)
