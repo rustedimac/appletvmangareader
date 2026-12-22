@@ -465,6 +465,24 @@ never saved, so guests leave no history or stats behind.
 - Up to Date counts series with read chapters whose summary says nothing is
   unread, as of the server's last count.
 
+### Home Screen widget
+
+iPhone and iPad: Reading Today, a small widget (`ReadingTodayWidget` in
+App/Widgets-iOS) with today's minutes inside the 。 ring against the daily
+goal, or on their own without a goal, and the streak from two days. Numbers
+only: no series, no covers. A tap opens Stats (`atoreader://stats`).
+
+- The app writes the numbers (`StatsWidgetSnapshot`) to the App Group when it
+  leaves the screen, after the reading clock stops, and reloads the widget
+  only when they changed (`AppModel.publishStatsWidget`). The snapshot also
+  holds tomorrow and the day after, so the widget turns over at midnight and
+  drops a broken streak without the app.
+- It shows the profile that was active last. During a guest session, or while
+  Show Stats is off, it says "No reading to show". The ring needs
+  `statsGoals`, as on Stats.
+- It uses the Live Activity's midnight, ivory and ring in Light and Dark; a
+  tinted Home Screen tints the ring.
+
 ## Bookmark notes and search
 
 - `Bookmark.note` (MangaCore/Storage/Bookmarks.swift): the reader's own note,

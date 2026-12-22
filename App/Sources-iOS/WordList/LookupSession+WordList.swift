@@ -21,7 +21,8 @@ extension LookupSession {
 
     /// The selected word as a Word List entry.
     var wordEntry: WordListEntry? {
-        guard let card, let match = selection?.match else { return nil }
+        // The Word List is for Japanese words.
+        guard let card, let match = selection?.match, match.korean == nil else { return nil }
         let code = LookupLanguage.jmdictCode(for: target)
         let inTarget = card.meaningSource == .target
         return .word(entryID: match.entry.id, text: card.word, reading: card.reading,
