@@ -38,8 +38,17 @@ public enum KoreanDictionaryRelease {
 }
 
 /// KRDict's word levels.
-public enum KoreanLevel: Int, Codable, Sendable {
+public enum KoreanLevel: Int, Codable, Sendable, CaseIterable {
     case beginner = 0, intermediate = 1, advanced = 2
+
+    /// The Word List's automatic tag (English, like "N3" and "Verb").
+    public var title: String {
+        switch self {
+        case .beginner: return "Beginner"
+        case .intermediate: return "Intermediate"
+        case .advanced: return "Advanced"
+        }
+    }
 }
 
 public struct KoreanSense: Codable, Sendable, Equatable {

@@ -159,11 +159,14 @@ struct LookupSourcesView: View {
 struct LookupVoiceSettingsView: View {
     @AppStorage(LookupVoices.voiceKey) private var voiceID = ""
     @AppStorage(LookupVoices.rateKey) private var rate = 1.0
+    @AppStorage(LookupVoices.voiceKey(for: LookupVoices.korean)) private var koreanVoiceID = ""
     @State private var voices: [AVSpeechSynthesisVoice] = []
+    @State private var koreanVoices: [AVSpeechSynthesisVoice] = []
     @State private var synthesizer = AVSpeechSynthesizer()
     @Environment(\.openURL) private var openURL
 
     private static let sample = "今日はいい天気ですね。"
+    private static let koreanSample = "오늘은 날씨가 좋네요."
 
     var body: some View {
         Form {
@@ -178,6 +181,14 @@ struct LookupVoiceSettingsView: View {
                     return "\(voice.name) · \(LookupVoices.qualityLabel(voice))"
                 }
                 .accessibilityIdentifier("lookupVoice.voice")
+                // Korean pages (docs/LOOKUP.md, "Korean pages").
+                SettingsPicker("Korean Voice", selection: $koreanVoiceID, options: [""] + koreanVoices.map(\.identifier),
+                               systemImage: "speaker.wave.2") { id in
+                    if id.isEmpty { return koreanVoices.first.map { "Best: \($0.name)" } ?? "Best Installed" }
+                    guard let voice = koreanVoices.first(where: { $0.identifier == id }) else { return id }
+                    return "\(voice.name) · \(LookupVoices.qualityLabel(voice))"
+                }
+                .accessibilityIdentifier("lookupVoice.koreanVoice")
                 SettingsPicker("Speaking Rate", selection: $rate, options: LookupVoices.rates,
                                systemImage: "gauge.with.dots.needle.50percent") { LookupVoices.rateLabel($0) }
                     .accessibilityIdentifier("lookupVoice.rate")
@@ -191,6 +202,16 @@ struct LookupVoiceSettingsView: View {
                     Label("Play Sample", panelImage: "play.circle")
                 }
                 .accessibilityIdentifier("lookupVoice.sample")
+                Button {
+                    synthesizer.stopSpeaking(at: .immediate)
+                    let utterance = AVSpeechUtterance(string: Self.koreanSample)
+                    utterance.voice = LookupVoices.voice(for: LookupVoices.korean)
+                    utterance.rate = LookupVoices.rate
+                    synthesizer.speak(utterance)
+                } label: {
+                    Label("Play Korean Sample", panelImage: "play.circle")
+                }
+                .accessibilityIdentifier("lookupVoice.koreanSample")
             } header: {
                 SettingsHeader("Speak")
             } footer: {
@@ -220,12 +241,15 @@ struct LookupVoiceSettingsView: View {
         .settingsPage("Voice", systemImage: "speaker.wave.2")
         .onAppear {
             voices = LookupVoices.voices(for: LookupVoices.japanese)
+            koreanVoices = LookupVoices.voices(for: LookupVoices.korean)
+            if LookupVoices.isEloquence(identifier: koreanVoiceID) { koreanVoiceID = "" }
             // A voice chosen before Eloquence voices were left out goes back to Best Installed.
             if LookupVoices.isEloquence(identifier: voiceID) { voiceID = "" }
         }
         // Back from the Settings app with a new voice downloaded.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             voices = LookupVoices.voices(for: LookupVoices.japanese)
+            koreanVoices = LookupVoices.voices(for: LookupVoices.korean)
         }
     }
 }
