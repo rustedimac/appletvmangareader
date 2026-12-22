@@ -291,6 +291,9 @@ final class SyncSafetyTests: XCTestCase {
             XCTAssertEqual(MangaBackup.restorePatch(state: restored, backup: [record]).records, [], "restoring again changes nothing")
             return restored.profileData[p.uuidString]?.serverSettings[server.uuidString]
         }
+        let stranger = SyncRecord(key: "serverSettings/\(UUID().uuidString)/\(server.uuidString)", kind: .serverSettings,
+                                  payload: Data(#"{"syncProgressToServer":true}"#.utf8), modifiedAt: .now, deviceID: "phone")
+        XCTAssertEqual(MangaBackup.restorePatch(state: state, backup: [stranger]).records, [], "no such profile here")
         let silent = restore(#"{"syncProgressToServer":true,"turnedOff":true}"#)
         XCTAssertEqual(silent?.selectedCategoryIDs, ["1", "4"])
         XCTAssertEqual(silent?.turnedOff, true)

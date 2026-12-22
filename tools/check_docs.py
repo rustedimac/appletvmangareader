@@ -21,6 +21,7 @@ STALE = {
     "features check": "the Features check moved to rustedimac/ato-reader-marketing (PR #357)",
     "profile or server here to the backup's": "a restore keeps this device's ids (ICLOUD.md)",
     "features.csv": "the feature list lives in rustedimac/ato-reader-marketing (PR #357)",
+    "closes the options so the new zones show": "the Tap Zones row opens its own page in the options (TapZonesPage, 2026-12-21)",
     "a goes forward like enter": "a controller's A is the click on iPhone and iPad too, as on Apple TV (CONTROLS.md)",
 }
 LINK = re.compile(r"\]\(([^)#\s]+\.md)(?:#[^)]*)?\)")

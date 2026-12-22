@@ -177,10 +177,10 @@ public enum MangaBackup {
             .union(readable.filter { $0.kind == .profile }.compactMap { UUID(uuidString: id(of: $0)) })
         let incoming = readable.compactMap { record -> SyncRecord? in
             if record.kind == .server { return keepingAddressAndUsers(record, in: state) }
-            if record.kind == .serverSettings { return keepingLibraries(record, in: state) }
             guard record.kind != .profile,
                   let owner = UUID(uuidString: String(id(of: record).prefix { $0 != "/" })) else { return record }
-            return profiles.contains(owner) ? record : nil
+            guard profiles.contains(owner) else { return nil }
+            return record.kind == .serverSettings ? keepingLibraries(record, in: state) : record
         }
         let local = SyncMerge.localRecords(state: state, reference: [:], deviceID: deviceID,
                                            now: Date(), joining: true)

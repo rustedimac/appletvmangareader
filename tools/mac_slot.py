@@ -565,6 +565,21 @@ def shutdown(sims):
         subprocess.run(["xcrun", "simctl", "shutdown", udid], capture_output=True)
 
 
+# Only a thread's launch has this argument; one the maintainer opens doesn't.
+THREAD_SIM_APP = r"^/[^ ]*/Simulator\.app/Contents/MacOS/Simulator .*-CurrentDeviceUDID"
+
+
+def quit_leftover_simulator_app(jobs):
+    """Quit a Simulator app a thread left open. It adds a window for every
+    simulator that boots, CI's too, and keeps it after shutdown (about 70 on
+    John's screen, 2026-12-22). Quitting shuts down every booted simulator, so
+    only with no test running and all of them off. KILL, since that one had
+    stopped responding. Call it holding the queue."""
+    if (not any(j.get("started") and lane(j) == "test" for j in jobs)
+            and {state for _, state in sim_info().values()} == {"Shutdown"}):
+        subprocess.run(["pkill", "-KILL", "-f", THREAD_SIM_APP])
+
+
 # A throwaway --dd is deleted when the run ends, so it must be a DerivedData
 # folder and nothing else: `--dd .` or `--dd ~` would have removed a checkout
 # or the home folder (audit 2026-12-06).
@@ -638,6 +653,7 @@ def run(argv, kind="test"):
         shutdown(sims)
         with Queue() as q:
             q.q["jobs"] = [j for j in q.q["jobs"] if j["ticket"] != ticket]
+            quit_leftover_simulator_app(q.q["jobs"])
         shared = os.path.join(HOME, "Developer", "Agentic", "_derived")
         if dd and os.path.isdir(dd) and not os.path.realpath(dd).startswith(os.path.realpath(shared)):
             # Keep it while any other queued or running job names it.
@@ -1903,11 +1919,29 @@ def signal_self_test():
     return 0
 
 
+def simulator_app_self_test():
+    from unittest import mock
+    off, on, test = {"A": ("a", "Shutdown")}, {"A": ("a", "Booted")}, {"started": 1, "lane": "test"}
+    for sims, jobs, quits in ((off, [], True), (off, [dict(test, started=None)], True),
+                              (off, [test], False), (on, [], False), ({}, [], False)):  # {}: simctl failed
+        with mock.patch(f"{__name__}.sim_info", return_value=sims), mock.patch("subprocess.run") as ran:
+            quit_leftover_simulator_app(jobs)
+        if ran.called != quits:
+            print(f"FAIL Simulator app quit={ran.called} with {sims}, {jobs}")
+            return 1
+    app = "/Applications/Xcode.app/Contents/Developer/Applications/Simulator.app/Contents/MacOS/Simulator"
+    if not re.search(THREAD_SIM_APP, app + " -CurrentDeviceUDID X") or re.search(THREAD_SIM_APP, app):
+        print("FAIL Simulator app: must match a thread's launch only")
+        return 1
+    print("leftover Simulator app self-test passed")
+    return 0
+
+
 def main():
     if len(sys.argv) == 2 and sys.argv[1] == "self-test":
         # Runs on Linux in CI's UI lint job: a broken mac_slot.py would
         # otherwise merge and then fail every Mac job.
-        return dd_self_test() or moved_sim_self_test() or signal_self_test() or ac_self_test()
+        return dd_self_test() or moved_sim_self_test() or signal_self_test() or simulator_app_self_test() or ac_self_test()
     if len(sys.argv) == 3 and sys.argv[1] == "in-use":
         return in_use(sys.argv[2])
     if len(sys.argv) >= 3 and sys.argv[1] == "delete-sim":

@@ -14,6 +14,10 @@ final class LookupUITests: XCTestCase {
     private static let fixture: String = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("Packages/MangaCore/Tests/MangaCoreTests/Fixtures/LookupDictionary/fixture.json").path
+    /// A published index of packs (`LookupPackIndex`).
+    private static var packIndex: String {
+        URL(fileURLWithPath: fixture).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("lookup-pack-index.json").path
+    }
     /// A made-up stroke drawing for 猫 (the real one comes from KanjiVG).
     private static var strokesFixture: String {
         (fixture as NSString).deletingLastPathComponent + "/strokes.json"
@@ -1035,8 +1039,16 @@ final class LookupUITests: XCTestCase {
     /// the language, hold and voice rows, the dictionary page and the
     /// credits the dictionary's licences ask for.
     func testSettingsShowTheDictionaryAndItsSources() {
+        checkDictionarySettings(.portrait, "light")
+        checkDictionarySettings(.landscapeLeft, "dark")
+    }
+
+    private func checkDictionarySettings(_ orientation: UIDeviceOrientation, _ appearance: String) {
+        XCUIDevice.shared.orientation = orientation
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let way = "\(appearance) \(orientation == .portrait ? "portrait" : "landscape")"
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-lookupDictionaryFixture", Self.fixture]
+        app.launchArguments = ["-uiTesting", "-uiTestingAppearance", appearance, "-lookupDictionaryFixture", Self.fixture, "-lookupPackIndex", Self.packIndex]
         app.launch()
         let tab = app.tabBars.buttons["Settings"].exists ? app.tabBars.buttons["Settings"] : app.buttons["Settings"].firstMatch
         XCTAssertTrue(tab.waitForExistence(slow: 10), "No Settings tab")
@@ -1050,27 +1062,35 @@ final class LookupUITests: XCTestCase {
         for id in ["readerDefaults.lookUp", "readerDefaults.lookUpLanguage", "readerDefaults.lookUpHold",
                    "readerDefaults.lookUpVoice", "readerDefaults.lookUpDictionary"] {
             let row = element(id)
-            for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp() }
-            XCTAssertTrue(row.exists, id == "readerDefaults.lookUp" ? "No Look Up switch" : "No \(id) row")
+            XCTAssertTrue(row.scrolledIntoView(in: app, swipes: 14), id == "readerDefaults.lookUp" ? "No Look Up switch" : "No \(id) row")
         }
         let dictionary = element("readerDefaults.lookUpDictionary")
         dictionary.tap()
         XCTAssertTrue(element("lookupSettings.installed").waitForExistence(slow: 5), "Test dictionary not shown as installed")
         // The test file can't be deleted.
         XCTAssertFalse(element("lookupSettings.delete").exists)
+        // Every language of the index, with its size and a Download button.
+        let meanings = element("lookupSettings.meanings")
+        XCTAssertTrue(meanings.scrolledIntoView(in: app), "No Meanings in Other Languages row")
+        meanings.tap()
+        XCTAssertTrue(element("lookupMeanings.ger.button").waitForExistence(slow: 5), "German isn't listed")
+        XCTAssertEqual(element("lookupMeanings.ger.status").label, "4.3 MB")
+        attachScreenshot("Meanings in Other Languages, \(way)")
+        app.navigationBars.buttons.firstMatch.tap()
         let sources = element("lookupSettings.sources")
-        for _ in 0..<4 where !(sources.exists && sources.isHittable) { app.swipeUp() }
+        XCTAssertTrue(sources.scrolledIntoView(in: app), "No Dictionary Sources row")
         sources.tap()
         // Checked as each one comes on screen: the form drops rows that scroll away.
         let credits = [("lookupSources.edrdg", "Electronic Dictionary Research and Development Group"),
                        ("lookupSources.kanjium", "Kanjium"), ("lookupSources.jlpt", "unofficial"),
-                       ("lookupSources.database", "CC BY-SA 4.0")]
+                       ("lookupSources.database", "CC BY-SA 4.0"),
+                       ("lookupSources.file.learner-gloss-kor.sqlite.gz", "National Institute of Korean Language")]
         for (id, text) in credits {
             let credit = element(id)
-            for _ in 0..<6 where !credit.exists { app.swipeUp() }
-            XCTAssertTrue(credit.exists, "No \(id) credit:\n\(app.debugDescription)")
+            XCTAssertTrue(credit.scrolledIntoView(in: app, swipes: 24), "No \(id) credit:\n\(app.debugDescription)")
             XCTAssertTrue(credit.label.contains(text), "\(id) reads: \(credit.label)")
         }
+        attachScreenshot("Dictionary Sources files, \(way)")
     }
 
     /// Settings > Default Reader Settings > Japanese Look Up > Word Chip
