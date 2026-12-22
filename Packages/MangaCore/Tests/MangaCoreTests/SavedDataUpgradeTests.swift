@@ -1083,6 +1083,39 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertTrue(journal.pending.values.contains { $0.isDeleted })
     }
 
+    // MARK: Cover addresses
+
+    /// The newest snapshot with `apiKey` in its Kavita covers' addresses: it
+    /// leaves the saved text and nothing else does, and what the app writes
+    /// from that state holds none.
+    func testCoverKeysLeaveTheSavedState() throws {
+        let coverKey = "apiKey=fixture-kavita-key&"
+        let saved = String(decoding: try SavedJSON.load("appstate-v1-2026-12-21-cover-keys"), as: UTF8.self)
+        XCTAssertEqual(saved.components(separatedBy: coverKey).count - 1, 3)
+        let backing = InMemoryKeyValueStore()
+        backing.set(Data(saved.utf8), forKey: StateStore.key)
+        let store = StateStore(backing: backing)
+        let state = store.load()
+
+        let clean = saved.replacingOccurrences(of: coverKey, with: "")
+        XCTAssertEqual(store.lastLoad, .decoded)
+        XCTAssertEqual(backing.data(forKey: StateStore.key).map { String(decoding: $0, as: UTF8.self) }, clean)
+        XCTAssertEqual(state, try decodeState(Data(clean.utf8)).0)
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let shelf = TopShelfStore(directory: folder)
+        var reader = state
+        reader.activeProfileID = try XCTUnwrap(state.profiles.first { !state.favorites(profile: $0.id).isEmpty }).id
+        let snapshot = TopShelfSnapshot.make(from: reader, hidden: Dictionary(uniqueKeysWithValues: state.servers.map { ($0.id, []) }))
+        XCTAssertFalse(snapshot.covers.isEmpty)
+        try shelf.save(snapshot)
+        for (name, data) in ["state": try JSONEncoder().encode(state), "backup": MangaBackup.export(state: state),
+                             "Top Shelf": try Data(contentsOf: shelf.snapshotURL)] {
+            XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("fixture-kavita-key"), name)
+        }
+    }
+
     /// A backup file restores into a fresh install: one exported by this
     /// version (`backup-v3`) brings back everything, and older ones
     /// (`backup-v1`, from before Home's Continue Reading style, with

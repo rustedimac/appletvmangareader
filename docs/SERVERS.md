@@ -100,7 +100,8 @@ Addresses**; clear a field to remove it.
   when a request can't connect, checks again and retries once on the next
   one. `MangaServer.imageRequest` rewrites covers and pages the same way.
   URLs a server hands out with one of its other addresses (OPDS links) are
-  rewritten too.
+  rewritten too. A Kavita cover saved before the server's address was edited
+  loads from the address in use.
 - The chosen address per server is remembered in UserDefaults
   (`mangareader.serverAddresses.lastGood`), so images go to the right place
   right after launch. That memory is per device and isn't synced.

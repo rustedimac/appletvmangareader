@@ -133,8 +133,8 @@ public protocol MangaServer: Sendable {
     /// list. The default saves each chapter's progress as completed.
     func markRead(chapters: [Chapter], libraryID: String?) async throws
 
-    /// Adds any auth headers the server needs to fetch an image URL it
-    /// returned (covers and pages).
+    /// Adds what the server needs to fetch an image URL it returned (covers
+    /// and pages): auth headers, or Kavita's key.
     func authorize(_ request: URLRequest) -> URLRequest
 
     /// The genres and tags used on the server, for the content filter

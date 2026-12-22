@@ -583,7 +583,9 @@ extension SeriesSummary {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         ref = try c.decode(SeriesRef.self, forKey: .ref)
         title = c.tolerant(.title, default: "")
-        coverURL = c.tolerant(.coverURL)
+        // Saved without a key, wherever it was read from.
+        let savedCover: URL? = c.tolerant(.coverURL)
+        coverURL = savedCover?.withoutCoverKey
         unreadCount = c.tolerant(.unreadCount)
         libraryID = c.tolerant(.libraryID)
         format = c.tolerant(.format)
