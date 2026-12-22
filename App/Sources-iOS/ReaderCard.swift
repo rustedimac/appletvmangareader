@@ -64,7 +64,7 @@ final class ReaderCard: UIView {
     private let screen = UIView()
     private let row = UIView()
     private let screenRadius: CGFloat
-    /// When it set off for the bar.
+    /// When it set off for the bar, or off the screen.
     private var setOff = 0.0
     /// Springing back to the full screen, with no finger on it.
     private var isGoingBack = false
@@ -100,11 +100,18 @@ final class ReaderCard: UIView {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    /// The screen turned under a card on its way into the bar (a series can
-    /// hold its reader in landscape until it closes): its place is stale.
+    /// The screen turned under a card on its way (a series can hold its
+    /// reader in landscape while it is open): its size and place are stale,
+    /// so what it stands for shows at once.
     override func layoutSubviews() {
         super.layoutSubviews()
-        if setOff > 0, bounds.size != dim.bounds.size { handOver(over: 0) }
+        guard bounds.size != dim.bounds.size else { return }
+        if Self.opening === self {
+            isFull = true
+            pageShown()
+        } else if setOff > 0 {
+            handOver(over: 0)
+        }
     }
 
     // MARK: Closing
@@ -135,7 +142,7 @@ final class ReaderCard: UIView {
         }
         if UITestingSeed.isUITesting {
             isAccessibilityElement = true
-            accessibilityIdentifier = "onDeck.closing"
+            accessibilityIdentifier = "reader.card"
         }
     }
 
@@ -180,6 +187,7 @@ final class ReaderCard: UIView {
     func land(on bar: CGRect, velocity: CGVector) {
         isGoingBack = false
         setOff = CACurrentMediaTime()
+        if UITestingSeed.isUITesting { accessibilityIdentifier = "onDeck.closing" }
         let swiped = velocity != .zero
         spring(card, "position.y", to: bar.minY, Pace.top, damping: swiped ? 0.8 : 1, velocity: velocity.dy)
         spring(card, "position.x", to: bar.minX, Pace.sides, velocity: velocity.dx)
@@ -208,6 +216,7 @@ final class ReaderCard: UIView {
     /// No bar to go into: off the screen, the way the finger was going.
     func leave(velocity: CGVector) {
         isGoingBack = false
+        setOff = CACurrentMediaTime()
         CATransaction.begin()
         CATransaction.setCompletionBlock { [weak self] in self?.handOver(over: 0) }
         if card.layer.position.x > card.layer.position.y {

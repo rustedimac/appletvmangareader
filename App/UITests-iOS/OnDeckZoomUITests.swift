@@ -198,7 +198,7 @@ final class OnDeckZoomUITests: XCTestCase {
         let start = reader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 60)),
                     withVelocity: .slow, thenHoldForDuration: 0.5)
-        XCTAssertTrue(element("onDeck.closing").waitForNonExistence(timeout: 15), "The card didn't go back")
+        XCTAssertTrue(element("reader.card").waitForNonExistence(timeout: 15), "The card didn't go back")
         XCTAssertTrue(reader.exists, "A short swipe closed the reader")
         XCTAssertTrue(element("reader.chrome.close").isHittable, "The bars didn't come back with the reader")
     }
