@@ -69,13 +69,14 @@ final class LaunchSplashUITests: XCTestCase {
     func testWaitsUntilSavedDataCanBeRead() {
         let app = XCUIApplication()
         // As when iOS starts the app before the first unlock after a restart.
-        app.launchArguments = ["-uiTesting", "-sharedDevice", "-uiTestingSeed", "pins", "-uiTestingSavedDataLocked", "5"]
+        // 15 s, since the app takes up to 9 s to come in without a wait.
+        app.launchArguments = ["-uiTesting", "-sharedDevice", "-uiTestingSeed", "pins", "-uiTestingSavedDataLocked", "15"]
         let started = Date()
         app.launch()
         if splash(app).exists { attachScreenshot(app, name: "Waiting for saved data") }
         XCTAssertTrue(app.descendants(matching: .any)["profilePicker.Me"].waitForExistence(slow: 20),
                       "The app never came in after saved data could be read")
-        XCTAssertGreaterThan(Date().timeIntervalSince(started), 5, "The app came in before saved data could be read")
+        XCTAssertGreaterThan(Date().timeIntervalSince(started), 15, "The app came in before saved data could be read")
         attachScreenshot(app, name: "Who's reading after the wait")
     }
 

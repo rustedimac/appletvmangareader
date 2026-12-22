@@ -51,8 +51,8 @@ import MangaCore
 ///   default. Without it UI tests open them oldest first (they look for a
 ///   series' first chapters near the top); Chapter Order set to Oldest
 ///   First, or the sort arrow, still works either way.
-/// - `-uiTestingSavedDataLocked 5`: saved data can't be read for the first
-///   5 s, as before the first unlock after a restart (`AppLaunch`).
+/// - `-uiTestingSavedDataLocked 15`: saved data can't be read for the first
+///   15 s, as before the first unlock after a restart (`AppLaunch`).
 enum UITestingSeed {
     static var arguments: [String] { ProcessInfo.processInfo.arguments }
 
