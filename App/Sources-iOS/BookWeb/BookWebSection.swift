@@ -218,7 +218,7 @@ final class BookWebSection: NSObject, BookPages {
         webView.scrollView.setContentOffset(start, animated: false)
         let result = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.showScript, arguments: [
             "x": Double(start.x), "y": Double(start.y), "width": Double(box.width), "height": Double(box.height),
-            "minimum": BookPictureZoom.minimumSide,
+            "minimum": BookPictureZoom.minimumSide, "fixed": fixed != nil,
         ], in: nil, contentWorld: .defaultClient)
         // A relayout's scroll to the start (`layoutScript`) can reach the
         // scroll view after the offset above: put the page back.
@@ -715,7 +715,12 @@ final class BookWebSection: NSObject, BookPages {
     // grouped by their block. Furigana (rt) is left out.
     const blocks = [];
     let page = null;
-    if (window.atoRightToLeft && !window.atoVertical) {
+    if (fixed && document.body) {
+        // All of a fixed page is on screen. Its corners can't be asked for
+        // yet: the size it named goes a moment after the app replaces it.
+        page = document.createRange();
+        page.selectNodeContents(document.body);
+    } else if (window.atoRightToLeft && !window.atoVertical) {
         // The caret at a corner is a line off here: a point beside a line
         // gives its left end, where the line stops.
         const R = atoIndex(), first = atoFirst(R, x), next = atoFirst(R, x + width);
@@ -753,11 +758,13 @@ final class BookWebSection: NSObject, BookPages {
         }
     }
     const shown = [];
+    // A fixed page hides what runs past its edges.
+    const sheet = fixed ? document.documentElement.getBoundingClientRect() : { left: 0, top: 0, right: width, bottom: height };
     for (const block of blocks) {
         const text = block.text.replace(/\\s+/g, ' ').trim();
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
         for (const r of block.range.getClientRects()) {
-            if (r.width === 0 || r.right <= 0 || r.left >= width || r.bottom <= 0 || r.top >= height) continue;
+            if (r.width === 0 || r.right <= sheet.left || r.left >= sheet.right || r.bottom <= sheet.top || r.top >= sheet.bottom) continue;
             x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
         }
         if (!text || x0 === Infinity) continue;

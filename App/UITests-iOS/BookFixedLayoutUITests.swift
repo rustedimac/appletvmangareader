@@ -112,6 +112,8 @@ final class BookFixedLayoutUITests: XCTestCase {
     /// Portrait: one page at a time.
     func testPortraitShowsOnePage() {
         launch(appearance: "dark")
+        XCTAssertTrue(text("nothing so very remarkable").waitForExistence(slow: 8), "Page 1 has no text for VoiceOver")
+        XCTAssertFalse(text("never once considering").exists, "VoiceOver reads text the page cuts off")
         shot("fixed-cover-dark")
         turnForward()
         wait(page, "value == '2.1'")
