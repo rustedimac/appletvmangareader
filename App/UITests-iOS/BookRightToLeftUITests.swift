@@ -58,8 +58,16 @@ final class BookRightToLeftUITests: XCTestCase {
         XCTAssertTrue(short.waitForExistence(slow: 8), "No text on the first page")
         XCTAssertGreaterThan(short.frame.minX, app.windows.firstMatch.frame.midX, "A short line isn't on the right")
         shot("book-right-to-left-1")
+        let first = app.descendants(matching: .any)["book.block.0"]
+        XCTAssertTrue(first.label.hasPrefix("في الصباح"), "The first page's text doesn't start the section: \(first.label)")
+        let start = first.frame.minY, words = first.label
         tap(0.9)
         wait("value == '1.2'", "The section's second page didn't open")
+        // The first page starts below its paragraph's margin; the second
+        // goes on at the very top, and its text for VoiceOver with it.
+        let next = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", words), object: first)
+        XCTAssertEqual(XCTWaiter().wait(for: [next], timeout: 8 * ciSlow), .completed, "The second page has the first one's text")
+        XCTAssertLessThan(first.frame.minY, start, "The second page's text doesn't start at its first line")
         shot("book-right-to-left-2")
         for _ in 0..<40 {
             guard let at = page.value as? String, at.hasPrefix("1.") else { break }
