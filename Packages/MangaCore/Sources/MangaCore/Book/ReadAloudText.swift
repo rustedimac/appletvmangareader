@@ -147,3 +147,28 @@ public enum ReadAloudText {
         return found.location == NSNotFound ? nil : found.location
     }
 }
+
+/// The search for a book's next section with something to read (Read Aloud,
+/// Word by Word).
+public enum NextBookSection: Sendable {
+    case found
+    /// Past the chapter's last section: nothing is left to read.
+    case ended
+    /// A section didn't load, or the search was cancelled. Not the end.
+    case failed
+
+    /// Goes through the sections from `first` until `read` finds something
+    /// to read in one. Runs on the caller's actor, so nothing (a pause)
+    /// comes between what `read` keeps and the caller's next line.
+    public static func find(from first: Int, count: Int, isolation: isolated (any Actor)? = #isolation,
+                            read: (Int) async throws -> Bool) async -> NextBookSection {
+        var n = first
+        while n < count {
+            do {
+                if try await read(n) { return .found }
+            } catch { return .ended }
+            n += 1
+        }
+        return .ended
+    }
+}

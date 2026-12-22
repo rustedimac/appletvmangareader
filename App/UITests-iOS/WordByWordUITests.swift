@@ -83,4 +83,54 @@ final class WordByWordUITests: XCTestCase {
         XCTAssertTrue(element("wordByWord.word").waitForExistence(slow: 5))
         shot("word-by-word-japanese-dark")
     }
+
+    /// Opens the demo book, whose chapter III doesn't load for Word by Word,
+    /// at chapter `number` ("2" or "3").
+    private func openWithAMissingPart(at number: Int) {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook", "-readerBookSectionFails", "2"]
+        app.launch()
+        XCTAssertTrue(element("book.page").waitForExistence(slow: 15), "The book didn't load")
+        element("book.bar.chapters").tap()
+        XCTAssertTrue(element("book.chapter.next").waitForExistence(slow: 5))
+        // One tap at a time: a tap while the last chapter loads is lost.
+        for chapter in 2...number {
+            element("book.chapter.next").tap()
+            let turned = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH %@", "\(chapter)."),
+                                                   object: element("book.page"))
+            XCTAssertEqual(XCTWaiter().wait(for: [turned], timeout: 8 * ciSlow), .completed, "Chapter \(chapter) didn't open")
+        }
+        element("book.bar.chapters").tap()
+        XCTAssertTrue(element("book.bar.wordByWord").waitForExistence(slow: 5), "No Word by Word button")
+        element("book.bar.wordByWord").tap()
+    }
+
+    /// Started on a part that doesn't load: back on the page, no end card.
+    func testAPartThatWontLoadDoesNotEndTheBook() {
+        openWithAMissingPart(at: 3)
+        XCTAssertFalse(element("book.edge").waitForExistence(timeout: 3 * ciSlow), "The end card shows")
+        XCTAssertFalse(element("wordByWord.close").exists, "Word by Word is still up")
+        XCTAssertEqual((element("book.page").value as? String)?.hasPrefix("3."), true, "The page moved")
+        XCTAssertTrue(element("book.bar.wordByWord").exists, "No button to try again with")
+    }
+
+    /// The next part doesn't load: it pauses on the last word, and Play
+    /// tries that part again.
+    func testANextPartThatWontLoadPauses() {
+        openWithAMissingPart(at: 2)
+        XCTAssertTrue(element("wordByWord.word").waitForExistence(slow: 10), "No word showed")
+        // Chapter II is about 110 words: some 25 seconds at 300 a minute.
+        let paused = NSPredicate(format: "exists == true AND label == %@", "Play")
+        let play = element("wordByWord.play")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: paused, object: play)], timeout: 60 * ciSlow),
+                       .completed, "Word by Word didn't pause at the end of chapter II (end card: \(element("book.edge").exists))")
+        XCTAssertTrue(element("wordByWord.word").exists, "The last word is gone")
+        XCTAssertFalse(element("book.edge").exists, "The end card shows")
+
+        play.tap()
+        XCTAssertFalse(element("book.edge").waitForExistence(timeout: 3 * ciSlow), "The end card shows after Play")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: paused, object: play)], timeout: 8 * ciSlow),
+                       .completed, "Word by Word didn't pause again")
+        XCTAssertTrue(element("wordByWord.word").exists, "The last word is gone after Play")
+    }
 }
