@@ -223,7 +223,7 @@ struct StatsMonthGrid: View {
                 ForEach(1...12, id: \.self) { month in cell(month) }
             }
             HStack {
-                Text("Orange dot: you read that month")
+                Text("Dot: you read that month")
                     .font(AppFont.ui(.footnote))
                     .foregroundStyle(.secondary)
                 Spacer(minLength: Space.s)

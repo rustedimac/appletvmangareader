@@ -321,8 +321,13 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertFalse(element("stats.weekCompare").exists, "This Week vs Last Week shows under All")
         attachScreenshot("stats-what-you-read")
 
-        // A state tile takes focus and lists its series; Back returns to the page.
-        let tile = ["stats.reading", "stats.paused", "stats.finished"].map { element($0) }.first { $0.exists }
+        // A state tile takes focus and lists its series; Back returns to the
+        // page. The tiles come last, built as Down scrolls to them.
+        var tile: XCUIElement? { ["stats.reading", "stats.paused", "stats.finished"].map { element($0) }.first { $0.exists } }
+        for _ in 0..<10 where tile == nil {
+            remote.press(.down)
+            Thread.sleep(forTimeInterval: 0.6)
+        }
         XCTAssertNotNil(tile, "No Reading, Paused or Finished tile")
         if let tile {
             choose(tile)
@@ -361,6 +366,11 @@ final class BookmarksUITests: XCTestCase {
 
         // Achievements (FAV-27): the demo's reading passes the first hour.
         XCTAssertTrue(element("stats.more.achievements").waitForExistence(timeout: 10), "Back didn't return to Stats")
+        // The page's end: its last row brings the footnote on screen.
+        moveFocus(to: element("stats.more.allTime"))
+        Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertLessThanOrEqual(element("stats.footnote").frame.maxY, app.frame.maxY, "The footnote stays under the screen's edge")
+        attachScreenshot("stats-page-end")
         choose(element("stats.more.achievements"))
         let time = element("stats.achievement.timeRead")
         XCTAssertTrue(time.waitForExistence(timeout: 10), "Achievements didn't open")
