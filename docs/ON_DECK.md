@@ -64,7 +64,7 @@ while the reader itself is hidden and saved, torn down or built out of sight.
 **Swipe to close** (down, or right in the vertical reader; `ReaderCloseDrag`):
 the card comes along with the finger from where the page is, keeps the finger's
 speed when let go (with a slight bounce on the bar), and a swipe that doesn't
-close springs back; a finger can catch it on the way. Close and ⌘W take the
+close springs back. Close and ⌘W take the
 same path without the bounce; Escape on a keyboard during the opening turns
 the same card around.
 

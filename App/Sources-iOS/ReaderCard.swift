@@ -165,16 +165,8 @@ final class ReaderCard: UIView {
         dim.alpha = Self.dimOpacity * (1 - min(1, max(offset.width / bounds.width, offset.height / bounds.height)))
     }
 
-    /// The finger caught the card springing back: where it is now.
-    func grab() -> CGSize {
-        isGoingBack = false
-        let at = card.layer.presentation()?.position ?? card.layer.position
-        for view in [card, dim] { view.layer.removeAllAnimations() }
-        return CGSize(width: at.x, height: at.y)
-    }
-
     /// The swipe didn't close: back to the full screen, then `done`, unless
-    /// a finger caught it on the way.
+    /// it closes after all.
     func putBack(done: @escaping () -> Void) {
         isGoingBack = true
         CATransaction.begin()

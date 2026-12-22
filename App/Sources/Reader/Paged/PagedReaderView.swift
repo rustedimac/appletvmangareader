@@ -1077,7 +1077,7 @@ struct PagedReaderView: View {
             settleSwipe(to: nil)
             return
         }
-        if !caught, !panned, !viewport.isZoomed, closeDragAllowed,
+        if !value.isCancelled, !caught, !panned, !viewport.isZoomed, closeDragAllowed,
            ReaderTouch.swipeDownCloses(dx: Double(translation.width),
                                        dy: Double(translation.height),
                                        velocity: Double(value.velocity.height),

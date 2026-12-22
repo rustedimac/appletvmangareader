@@ -36,8 +36,8 @@ final class ReaderCloseDrag {
     /// Where the page is drawn in the window; nil for text and strips.
     @ObservationIgnored var pageFrame: () -> CGRect? = { nil }
     @ObservationIgnored private var card: ReaderCard?
-    /// The finger's translation when it took the card, less how far the card
-    /// already was; nil with no finger on it. The card starts from where the
+    /// The finger's translation when it took the card; nil with no finger on
+    /// it. The card starts from where the
     /// page is, not from where the finger is by the time it counts as a drag.
     @ObservationIgnored private var start: CGSize?
     @ObservationIgnored private var velocity = CGVector.zero
@@ -51,12 +51,7 @@ final class ReaderCloseDrag {
             pickUp()
             start = translation
         }
-        guard let card else { return }
-        if start == nil {
-            let at = card.grab()
-            start = CGSize(width: translation.width - at.width, height: translation.height - at.height)
-        }
-        guard let start else { return }
+        guard let card, let start else { return } // no start: on its way back
         card.follow(CGSize(width: max(0, translation.width - start.width),
                            height: max(0, translation.height - start.height)))
     }

@@ -321,8 +321,10 @@ public enum ReaderTouch {
 
     /// The drag leans vertical and down enough to be (the start of) a swipe
     /// to close, so the page follows the finger down instead of sideways.
+    /// Not in the first 12 points: a sideways swipe can start downward, and
+    /// a reader that has been picked up doesn't turn its page.
     public static func isCloseDrag(dx: Double, dy: Double) -> Bool {
-        dy > 0 && dy >= abs(dx) * 1.5
+        dy > 12 && dy >= abs(dx) * 1.5
     }
 
     /// Vertical reader: how far right (a fraction of the screen width) a
