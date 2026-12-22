@@ -158,6 +158,8 @@ final class BookWebSection: NSObject, BookPages {
             // A fixed page keeps the book's own style and writing.
             "css": fixed.map { Self.fixedCSS($0, settings: settings) } ?? Self.css(settings, script: script, viewport: viewport, vertical: false),
             "verticalCSS": Self.css(settings, script: script, viewport: viewport, vertical: true),
+            "rightToLeftCSS": fixed.map { Self.fixedCSS($0, settings: settings, rightToLeft: true) }
+                ?? Self.css(settings, script: script, viewport: viewport, rightToLeft: true),
             "writing": fixed != nil ? "horizontal" : either ? "auto" : writing.isVertical(declared: false, script: script) ? "vertical" : "horizontal",
             "width": Double(box.width),
             "height": Double(box.height),
@@ -250,9 +252,10 @@ final class BookWebSection: NSObject, BookPages {
         return String(format: "#%02x%02x%02x", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
     }
 
-    static func css(_ settings: BookSettings, script: BookScript, viewport: CGSize, vertical: Bool = false) -> String {
+    static func css(_ settings: BookSettings, script: BookScript, viewport: CGSize, vertical: Bool = false,
+                    rightToLeft: Bool = false) -> String {
         let geometry = BookPageGeometry.make(viewport: viewport,
-                                             columns: vertical ? 1 : settings.columns(width: viewport.width, height: viewport.height))
+                                             columns: vertical || rightToLeft ? 1 : settings.columns(width: viewport.width, height: viewport.height))
         let size = CGFloat(settings.fontSize) * BookPageGeometry.textScale
         let left = geometry.origins.first?.x ?? 0
         let top = geometry.origins.first?.y ?? 0
@@ -309,6 +312,18 @@ final class BookWebSection: NSObject, BookPages {
             body * { writing-mode: horizontal-tb !important; -webkit-writing-mode: horizontal-tb !important; }
             """
         }
+        // Columns run the way their box's direction says, and pages are
+        // counted from the left. In a right-to-left section `html` carries
+        // the columns, so `body` and its text keep their own direction; one
+        // column a screen, as two would start on the left.
+        let direction = rightToLeft ? """
+            html { direction: ltr !important; box-sizing: border-box !important;
+                   padding: \(top)px \(left)px \(bottom)px \(left)px !important;
+                   column-width: \(geometry.columnSize.width)px !important; column-gap: \(gap)px !important;
+                   column-fill: auto !important; column-count: auto !important; }
+            body { direction: rtl !important; padding: 0 !important; height: auto !important;
+                   column-width: auto !important; }
+            """ : "html, body { direction: ltr !important; }"
         // One screen is `origins.count` columns: column width plus gap
         // repeats every (viewport width / columns), so one viewport of
         // scroll lands on a column edge.
@@ -316,6 +331,7 @@ final class BookWebSection: NSObject, BookPages {
         \(BookWebFonts.fontFaces)
         \(quote)
         \(page)
+        \(direction)
         body { font-size: \(size)px !important; line-height: \(settings.lineSpacing.multiple) !important;
                font-family: \(family);
                color: \(text) !important; background: transparent !important;
@@ -347,17 +363,17 @@ final class BookWebSection: NSObject, BookPages {
     /// styles (the reader's text settings don't apply), then moved and
     /// scaled into its place. The page is white unless the book colours
     /// it; around it is the theme's ground.
-    static func fixedCSS(_ fixed: BookFixedLayout.Placement, settings: BookSettings) -> String {
+    static func fixedCSS(_ fixed: BookFixedLayout.Placement, settings: BookSettings, rightToLeft: Bool = false) -> String {
         let ground = hex(settings.theme.backgroundColor)
         return """
         html { margin: 0 !important; padding: 0 !important; overflow: hidden !important;
                width: \(fixed.pageWidth)px !important; height: \(fixed.pageHeight)px !important;
                min-width: 0 !important; max-width: none !important; min-height: 0 !important;
-               transform-origin: 0 0 !important;
+               direction: ltr !important; transform-origin: 0 0 !important;
                transform: translate(\(fixed.x)px, \(fixed.y)px) scale(\(fixed.scale)) !important;
                background: \(ground) !important;
                -webkit-text-size-adjust: none !important; text-size-adjust: none !important; }
-        :where(body) { margin: 0; width: 100%; height: 100%; overflow: hidden; background-color: #fff; }
+        :where(body) { margin: 0; width: 100%; height: 100%; overflow: hidden; background-color: #fff;\(rightToLeft ? " direction: rtl;" : "") }
         """
     }
 
@@ -373,7 +389,8 @@ final class BookWebSection: NSObject, BookPages {
     /// whether there's anything to show, and the page of every `id` and
     /// picture. Pages are viewport-sized slices of the column strip.
     /// `writing` is "horizontal", "vertical", or "auto": vertical when the
-    /// section's own style is (read before the reader's style goes on).
+    /// section's own style is (read before the reader's style goes on). A
+    /// section whose text runs right to left gets `rightToLeftCSS`.
     private static let layoutScript = alongScript + """
     if (window.atoDeclared === undefined) {
         const said = (el) => {
@@ -382,6 +399,7 @@ final class BookWebSection: NSObject, BookPages {
         };
         const body = document.body;
         window.atoDeclared = said(document.documentElement) || said(body) || said(body && body.firstElementChild);
+        window.atoRightToLeft = !!body && getComputedStyle(body).direction === 'rtl';
     }
     const vertical = writing === 'vertical' || (writing === 'auto' && window.atoDeclared);
     window.atoVertical = vertical;
@@ -391,7 +409,7 @@ final class BookWebSection: NSObject, BookPages {
         style.id = 'ato-page';
         (document.head || document.documentElement).appendChild(style);
     }
-    style.textContent = vertical ? verticalCSS : css;
+    style.textContent = vertical ? verticalCSS : window.atoRightToLeft ? rightToLeftCSS : css;
     // Characters Chinese, Japanese and Korean share take the book's
     // regional form; a page that names its language keeps it.
     if (!document.documentElement.getAttribute('lang') && !document.documentElement.getAttribute('xml:lang')) {

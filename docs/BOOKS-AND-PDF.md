@@ -349,6 +349,14 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   a share of the section's pages, as before. Apple TV draws books across
   (TextKit); the Writing rows are iPhone/iPad only. Not built: two
   vertical pages side by side on a wide screen.
+- **Right-to-left text.** Pages are counted from the left, and CSS columns
+  follow the direction of the box that carries them. A section whose `body`
+  is right to left (`dir`, or `direction` in its style, read before the
+  reader's style goes on) has its columns on `html`, set left to right, and
+  `body` keeps its direction, so the text, lists and tables stay right to
+  left. It shows one column a screen, also with Columns set to Two. A
+  fixed-layout page's `html` is set left to right too, so the page stays in
+  its place. Which way pages turn is up to Book Direction, not the page.
 - **Fonts.** The page's font is the one picked for the book's script
   (`BookFontLibrary`), with the other CJK picks as fallbacks; Korean
   block quotes use the quote face. WebKit can't see fonts the app
