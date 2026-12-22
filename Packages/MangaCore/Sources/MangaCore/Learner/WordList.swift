@@ -344,6 +344,7 @@ public extension WordListStoring {
         list.merge(moving.entries)
         list.mergePlaylists(moving.playlists ?? [])
         save(list, profile: new)
+        (self as? FileWordListStore)?.moveCrops(from: old, to: new)
         removeProfile(old)
     }
 }
@@ -421,6 +422,14 @@ public final class FileWordListStore: WordListStoring, @unchecked Sendable {
 
     public func cropURL(_ name: String, profile: UUID) -> URL {
         crops(profile).appendingPathComponent(name)
+    }
+
+    /// Names are UUIDs, so none is in both folders.
+    func moveCrops(from old: UUID, to new: UUID) {
+        lock.lock(); defer { lock.unlock() }
+        guard let names = try? files.contentsOfDirectory(atPath: crops(old).path) else { return }
+        try? files.createDirectory(at: crops(new), withIntermediateDirectories: true)
+        for name in names { try? files.moveItem(at: cropURL(name, profile: old), to: cropURL(name, profile: new)) }
     }
 
     /// Writes a crop; returns its file name for `WordListEntry.crop`.

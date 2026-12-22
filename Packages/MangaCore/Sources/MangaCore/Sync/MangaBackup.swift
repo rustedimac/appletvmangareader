@@ -143,7 +143,9 @@ public enum MangaBackup {
     static func isNewInstall(_ state: AppState) -> Bool {
         state.profiles.count == 1
             && state.servers.allSatisfy { [FreeLibrary.serverID, BooksLibrary.serverID].contains($0.id) }
-            && state.profileData.values.allSatisfy { $0.progress.isEmpty && $0.favorites.isEmpty && $0.bookmarks.isEmpty }
+            && state.profileData.values.allSatisfy {
+                $0.progress.isEmpty && $0.favorites.isEmpty && $0.bookmarks.isEmpty && $0.activity == nil
+            }
     }
 
     /// On a new install, the backup's id for the profile: logins left in

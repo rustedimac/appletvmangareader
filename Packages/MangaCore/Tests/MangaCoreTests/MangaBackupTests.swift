@@ -60,7 +60,13 @@ final class MangaBackupTests: XCTestCase {
         XCTAssertTrue(restored.requiresPINToOpen(profile: theirs))
         XCTAssertEqual(restored.rules.filter.maxAgeRating, .teen)
 
+        // Its server is gone, but someone has read here.
         let me = fresh.activeProfile!.id
+        var used = fresh
+        used.recordReading(ReadingDay(seconds: 60), profile: me)
+        SyncMapper.apply(MangaBackup.restorePatch(state: used, backup: backup), to: &used)
+        XCTAssertEqual(used.profiles.map(\.id), [me])
+
         fresh.setFavorite(SyncFixtures.series(FreeLibrary.serverID, "1"), true, profile: me)
         SyncMapper.apply(MangaBackup.restorePatch(state: fresh, backup: backup), to: &fresh)
         XCTAssertEqual(fresh.profiles.map(\.id), [me])
