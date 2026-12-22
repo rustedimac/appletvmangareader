@@ -103,6 +103,14 @@ struct CollectionView: View {
     @State private var sideInsets = EdgeInsets()
     #endif
 
+    #if os(iOS)
+    /// Pinned from iOS 27, so a narrow bar or larger text puts Sort in the
+    /// bar's "…" menu and never the way to the other sections.
+    private static var sectionMenuPlacement: ToolbarItemPlacement {
+        if #available(iOS 27.0, *) { .topBarPinnedTrailing } else { .topBarTrailing }
+    }
+    #endif
+
     var body: some View {
         NavigationStack(path: $path) {
             pages
@@ -111,8 +119,8 @@ struct CollectionView: View {
             .toolbar {
                 if !sectionsInBar {
                     // Its own glass, apart from Sort's.
-                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
-                    ToolbarItem(placement: .topBarTrailing) {
+                    if #unavailable(iOS 27.0) { ToolbarSpacer(.fixed, placement: .topBarTrailing) }
+                    ToolbarItem(placement: Self.sectionMenuPlacement) {
                         CollectionSectionMenu(sections: sections, section: $section, position: pagerPosition,
                                               showsIcon: fitsIconAndSort || !sortsFavorites,
                                               newChapters: model.newChapters.chapterCount,
