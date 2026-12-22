@@ -73,9 +73,9 @@ struct TapZonesPage: View {
             // would be tiny.
             if !inReader, sizeClass == .regular || heightClass == .compact {
                 HStack(alignment: .top, spacing: Space.xxl) {
-                    previewPane(height: min(geo.size.height * 0.62, 560))
+                    previewPane(height: min(geo.size.height * 0.62, 560), width: geo.size.width * 0.4)
                         .frame(width: geo.size.width * 0.4)
-                    ScrollView { controls.padding(.vertical, Space.l) }
+                    ScrollView { controls.padding(.bottom, Space.l) }
                 }
                 .padding(.top, Space.l)
                 .screenMargins()
@@ -84,7 +84,8 @@ struct TapZonesPage: View {
                 // the diagram, so the diagram stays readable and Invert shows.
                 let short = geo.size.height < 480
                 VStack(spacing: 0) {
-                    previewPane(height: short ? 130 : min(geo.size.height * 0.42, 340), beside: short)
+                    previewPane(height: short ? 130 : min(geo.size.height * 0.42, 340),
+                                width: short ? 140 : geo.size.width * 0.8, beside: short)
                         .padding(.vertical, Space.s)
                         .screenMargins()
                     Divider()
@@ -99,16 +100,16 @@ struct TapZonesPage: View {
 
     // MARK: Diagram
 
-    private func previewPane(height: CGFloat, beside: Bool = false) -> some View {
+    private func previewPane(height: CGFloat, width: CGFloat, beside: Bool = false) -> some View {
         let window = OnDeckZoom.windowSize
         let aspect = window.width > 0 && window.height > 0 ? window.width / window.height : 0.5
+        // The largest screen shape that fits, sized exactly: no empty band
+        // over or under it.
+        let fit = min(height * aspect, width)
         let arrangement = beside ? AnyLayout(HStackLayout(spacing: Space.l)) : AnyLayout(VStackLayout(spacing: Space.m))
         return arrangement {
-            // Fits the column's width too (a wide iPad shape in a narrow column).
             TapZoneDiagram(grid: preview.grid(layout, invert: shownInvert), labeled: true, compact: beside)
-                .aspectRatio(aspect, contentMode: .fit)
-                .frame(width: beside ? min(height * aspect, 140) : nil)
-                .frame(maxHeight: height)
+                .frame(width: fit, height: fit / aspect)
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: preview.grid(layout, invert: shownInvert))
                 .accessibilityIdentifier("tapZones.diagram")
             VStack(spacing: Space.m) {
