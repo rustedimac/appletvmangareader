@@ -67,7 +67,9 @@ final class KoreanLookupModel {
         LookupDictionaryFiles(directory: lookup.directory, kind: kind)
     }
 
-    var isReady: Bool { finder != nil }
+    /// Read from `state`, which is observed and set after `finder`, so a view
+    /// waiting on it hears the download finish.
+    var isReady: Bool { state.isInstalled }
 
     /// A language's meanings, when downloaded.
     func glosses(for code: String) -> KoreanGlossDictionary? { glosses[code] }

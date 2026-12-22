@@ -108,8 +108,17 @@ final class LookupSession {
     /// The same, for a Korean bubble: the Korean dictionary isn't here yet.
     private(set) var needsKoreanDictionary = false
     /// The series' Page Language (`ReaderSettings.lookUpPageLanguage`): how
-    /// a held page is read.
-    var pageLanguage = LookUpPageLanguage.automatic
+    /// a held page is read. A change forgets what was read in the other
+    /// language, so the next hold reads again.
+    var pageLanguage = LookUpPageLanguage.automatic {
+        didSet {
+            guard pageLanguage != oldValue else { return }
+            texts = [:]
+            readAreas = [:]
+            refinement?.task?.cancel()
+            refinement = nil
+        }
+    }
     var translation: Translation = .none
     /// Bumped to ask the panel's translation task to run.
     private(set) var translationRequest = 0
@@ -667,8 +676,8 @@ final class LookupSession {
         needsDictionary = false
         guard let finder = korean.finder else {
             needsKoreanDictionary = true
+            // The prompt shows the size; nothing downloads until Download is tapped.
             pendingKorean = Hit(page: page, bubble: bubble, x: x, y: y, frame: frame ?? .zero)
-            if !isGuest { korean.downloadOnce(meanings: KoreanDictionaryRelease.packCode(for: target)) }
             return
         }
         needsKoreanDictionary = false

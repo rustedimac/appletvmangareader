@@ -572,10 +572,15 @@ Look Up also reads Korean (KRDict words, explained in the panel's language).
 **Which language a page is.** Each series has a **Page Language** setting
 under Look Up (reader menu, and Default Reader Settings for the global
 default): Automatic, Japanese or Korean (`LookUpPageLanguage`). Automatic
-reads the page as Japanese first; when that finds text but too few kana for
-Japanese (under a quarter of its Japanese characters,
-`LookUpPageLanguage.looksJapanese`), it reads the page again as Korean and
-keeps that if it has Hangul (`PageTextRecognizer.firstLines`). Korean skips
+reads the page as Japanese first and stops there when that read is mostly
+kana (a quarter or more of its Japanese characters) with a mean confidence
+of 0.5 or more (`japaneseIsSure`). Otherwise it reads the page as Korean
+too and keeps the read with more of its own script (kana and kanji, or
+Hangul), each line weighted by its confidence; Japanese wins ties
+(`prefersKorean`), so a kanji-only bubble stays Japanese. Japanese
+recognition often reads Hangul as nothing, so an empty Japanese read still
+gets a Korean one (`PageTextRecognizer.firstLines`). Changing Page Language
+forgets what was already read on the page. Korean skips
 the second, furigana read. Korean lines keep their spaces
 (`PageText.withoutSpaces`), so words stay apart.
 
@@ -604,8 +609,9 @@ card shows the Korean definitions.
 
 **Downloads** (`KoreanLookupModel`). Nothing Korean ships in the app. The
 first hold on Korean text with no Korean dictionary shows a prompt in the
-panel with the download size; Download fetches `learner-ko` and the
-meanings file for the panel's language. A card in a language whose file is
+panel with the download size, and nothing downloads until Download is
+tapped. Once `learner-ko` is in, the first card fetches the meanings file
+for the panel's language. A card in a language whose file is
 missing starts that download once a launch. Settings > Default Reader
 Settings > Japanese Look Up > Korean Dictionary shows the base file and each
 language's file with its size, to download or delete. Files come from the

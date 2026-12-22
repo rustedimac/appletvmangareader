@@ -291,20 +291,20 @@ actor PageTextRecognizer {
     }
 
     /// The first read of an image in the page's language, and whether it
-    /// is Korean. Automatic reads Japanese first; when under a quarter of
-    /// what that finds is kana (Japanese recognition reads Hangul as stray
-    /// kanji with the odd kana, and Japanese speech is mostly kana) it reads
-    /// Korean too and keeps that when it finds Hangul (John, 2026-12-22:
-    /// Automatic, with a series setting to choose).
+    /// is Korean (John, 2026-12-22: Automatic, with a series setting to
+    /// choose). Automatic reads Japanese first and stops there when that
+    /// read is mostly kana and sure of itself; otherwise it reads Korean too
+    /// and keeps whichever read has more of its own script, weighted by
+    /// confidence, Japanese winning ties (`LookUpPageLanguage.prefersKorean`).
+    /// Japanese recognition often reads Hangul as nothing at all, so an empty
+    /// Japanese read still gets a Korean one.
     static func firstLines(in image: CGImage, language: LookUpPageLanguage) async throws -> (lines: [PageTextLine], korean: Bool) {
         if language == .korean { return (try await lines(in: image, language: "ko-KR"), true) }
         let japanese = try await lines(in: image)
-        // Nothing read at all: there is no text to try Korean on either.
-        guard language == .automatic, !japanese.isEmpty,
-              !LookUpPageLanguage.looksJapanese(japanese.map(\.text).joined()) else { return (japanese, false) }
+        guard language == .automatic, !LookUpPageLanguage.japaneseIsSure(japanese) else { return (japanese, false) }
         try Task.checkCancellation()
         let korean = try await lines(in: image, language: "ko-KR")
-        return korean.contains(where: { KoreanText.hasHangul($0.text) }) ? (korean, true) : (japanese, false)
+        return LookUpPageLanguage.prefersKorean(japanese: japanese, korean: korean) ? (korean, true) : (japanese, false)
     }
 
     private static func lines(in image: CGImage, language: String = "ja-JP") async throws -> [PageTextLine] {

@@ -282,4 +282,27 @@ final class KoreanDictionaryTests: XCTestCase {
         XCTAssertFalse(LookUpPageLanguage.looksJapanese("口卜叶 曰リ"))
         XCTAssertFalse(LookUpPageLanguage.looksJapanese("OK!"))
     }
+
+    /// Automatic's choice between the Japanese and the Korean read, with
+    /// reads like the ones recognition gave in the PR 739 review.
+    func testAutomaticPicksTheReadOfItsOwnScript() {
+        func read(_ text: String, _ confidence: Double) -> [PageTextLine] {
+            [PageTextLine(text: text, box: TextBox(x: 0, y: 0, width: 1, height: 1), characterBoxes: [],
+                          isVertical: false, confidence: confidence)]
+        }
+        // A sure Japanese read needs no Korean one; an unsure one does.
+        XCTAssertTrue(LookUpPageLanguage.japaneseIsSure(read("学校に行った", 0.9)))
+        XCTAssertFalse(LookUpPageLanguage.japaneseIsSure(read("計のフトスト！", 0.3)))
+        XCTAssertFalse(LookUpPageLanguage.japaneseIsSure([]))
+        XCTAssertFalse(LookUpPageLanguage.japaneseIsSure(read("行方不明", 1)))
+        // Korean that Japanese recognition read as nothing, or as kana.
+        XCTAssertTrue(LookUpPageLanguage.prefersKorean(japanese: [], korean: read("안녕하세요", 0.5)))
+        XCTAssertTrue(LookUpPageLanguage.prefersKorean(japanese: read("計のフトスト！", 0.3), korean: read("학교에 가자!", 0.8)))
+        // A kanji-only Japanese bubble that Korean recognition turns into
+        // stray Hangul stays Japanese, ties included.
+        XCTAssertFalse(LookUpPageLanguage.prefersKorean(japanese: read("行方不明", 0.5), korean: read("소소스스", 0.3)))
+        XCTAssertFalse(LookUpPageLanguage.prefersKorean(japanese: read("父上", 0.5), korean: read("소노", 0.5)))
+        // Nothing in either: Japanese.
+        XCTAssertFalse(LookUpPageLanguage.prefersKorean(japanese: [], korean: []))
+    }
 }

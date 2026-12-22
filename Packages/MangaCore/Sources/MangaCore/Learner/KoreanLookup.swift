@@ -122,6 +122,31 @@ public enum LookUpPageLanguage: String, Codable, CaseIterable, Sendable {
         return !japanese.isEmpty && japanese.filter(JapaneseText.isKana).count * 4 >= japanese.count
     }
 
+    /// Automatic's first read (Japanese) settles it alone: it is mostly kana
+    /// (`looksJapanese`) and recognition is sure of it (mean confidence 0.5
+    /// or more). Otherwise the page is read as Korean too and the reads
+    /// compared (`prefersKorean`).
+    public static func japaneseIsSure(_ lines: [PageTextLine]) -> Bool {
+        guard !lines.isEmpty, looksJapanese(lines.map(\.text).joined()) else { return false }
+        return lines.map(\.confidence).reduce(0, +) / Double(lines.count) >= 0.5
+    }
+
+    /// How much of a read is its language: Japanese (kana and kanji) or
+    /// Hangul characters, line by line, times the line's confidence.
+    public static func score(_ lines: [PageTextLine], korean: Bool) -> Double {
+        lines.reduce(0) { total, line in
+            let count = line.text.filter { korean ? KoreanText.isHangul($0) : JapaneseText.isJapanese($0) }.count
+            return total + Double(count) * line.confidence
+        }
+    }
+
+    /// Automatic keeps the Korean read only when it scores higher than the
+    /// Japanese one; Japanese wins ties, so a kanji-only bubble Korean
+    /// recognition turns into stray Hangul stays Japanese.
+    public static func prefersKorean(japanese: [PageTextLine], korean: [PageTextLine]) -> Bool {
+        score(korean, korean: true) > score(japanese, korean: false)
+    }
+
     public var title: String {
         switch self {
         case .automatic: return "Automatic"
