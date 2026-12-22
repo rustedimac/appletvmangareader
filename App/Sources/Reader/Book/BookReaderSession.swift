@@ -123,8 +123,8 @@ final class BookReaderSession {
     @ObservationIgnored private var searchTexts: [Int: String] = [:]
     /// The drawer's settings row whose choices are open (`BookReaderMenu`).
     var menuPicker: String?
-    /// Apple TV: "Bookmarked", after an Up press (`toggleBookmark`). iPhone
-    /// and iPad: a part of the book that didn't load (Read Aloud, Word by Word).
+    /// A part of the book that didn't load (`showPartNotLoaded`). Apple TV:
+    /// also "Bookmarked", after an Up press (`toggleBookmark`).
     var notice: ReaderNotice?
     /// The first character on screen before a run of new sizes or
     /// settings: each relayout goes back to it, so turning sideways and
@@ -741,7 +741,13 @@ final class BookReaderSession {
             fetches[index] = task
         }
         let chapterID = chapter.id
-        guard let section = await task.value, chapter.id == chapterID else { return false }
+        guard let section = await task.value else {
+            // Asked for again next time. Only this task goes: another
+            // chapter's may be in its place by now.
+            if fetches[index] == task { fetches[index] = nil }
+            return false
+        }
+        guard chapter.id == chapterID else { return false }
         sections[index] = section
         noteScript(of: section)
         guard viewport.width > 0 else { return true } // Laid out once the size is known.
@@ -918,7 +924,12 @@ final class BookReaderSession {
             case .needsSection(let index, _):
                 // Usually already prefetched; otherwise wait for it, then
                 // try the same move again.
-                guard await ensureLayout(index) else { return }
+                let chapterID = chapter.id
+                guard await ensureLayout(index) else {
+                    // Not when the reader closed or opened another chapter meanwhile.
+                    if chapter.id == chapterID, !refreshedOnClose { showPartNotLoaded() }
+                    return
+                }
             case .atEnd:
                 edge = .end
                 scheduleSave()
@@ -1580,11 +1591,6 @@ extension BookReaderSession {
         scheduleSave()
     }
 
-    /// Read Aloud or Word by Word couldn't load the next part.
-    func showPartNotLoaded() {
-        show(ReaderNotice(text: "Couldn't load this part of the book", systemImage: "exclamationmark.triangle"))
-    }
-
     /// Started where no text is left (pictures to the chapter's end).
     func showNoMoreText() {
         show(ReaderNotice(text: "No more text in this chapter", systemImage: "text.page.slash"))
@@ -1718,6 +1724,11 @@ extension BookReaderSession {
             try? await Task.sleep(for: .seconds(1.6))
             if self?.notice?.id == notice.id { self?.notice = nil }
         }
+    }
+
+    /// A turn, Read Aloud or Word by Word needs a part that didn't load.
+    func showPartNotLoaded() {
+        show(ReaderNotice(text: "Couldn't load this part of the book", systemImage: "exclamationmark.triangle"))
     }
 
     /// The page's first words, cut at a word under 40 characters.

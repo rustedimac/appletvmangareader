@@ -161,7 +161,9 @@ Suwayomi goes through the image readers; format labels don't apply.
     Automatic by default (one upright, two on a wide screen, like the
     manga reader's Page Layout), or One or Two. Left/right turns the page and
     crosses into the next or previous section seamlessly; the next section
-    is fetched ahead of time.
+    is fetched ahead of time. One that didn't load is asked for again on the
+    next turn, and a turn that needs it says "Couldn't load this part of the
+    book".
   - Settings apply live and are saved per profile, like a Kindle, not per
     book, in three groups: Text (size, Language, Font), Color (theme
     Automatic / Dark / Sepia / Light, Text Color, Dim Pictures on Dark: pictures at 80%
