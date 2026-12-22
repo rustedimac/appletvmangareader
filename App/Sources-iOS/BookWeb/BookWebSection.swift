@@ -216,7 +216,7 @@ final class BookWebSection: NSObject, BookPages {
     func show(page: Int) async {
         let start = offset(ofPage: page)
         webView.scrollView.setContentOffset(start, animated: false)
-        let result = try? await webView.callAsyncJavaScript(Self.showScript, arguments: [
+        let result = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.showScript, arguments: [
             "x": Double(start.x), "y": Double(start.y), "width": Double(box.width), "height": Double(box.height),
             "minimum": BookPictureZoom.minimumSide,
         ], in: nil, contentWorld: .defaultClient)
@@ -708,16 +708,26 @@ final class BookWebSection: NSObject, BookPages {
     }
 
     // The text on the page, one block per paragraph, heading, list item
-    // and so on: the text nodes between the page's first and last caret,
+    // and so on: the text nodes between the page's first and last letter,
     // grouped by their block. Furigana (rt) is left out.
     const blocks = [];
-    // Text starts top left, or top right when the lines run down.
-    const a = window.atoVertical ? document.caretRangeFromPoint(width - 2, 2) : document.caretRangeFromPoint(2, 2);
-    const b = window.atoVertical ? document.caretRangeFromPoint(2, height - 2) : document.caretRangeFromPoint(width - 2, height - 2);
-    if (a && b) {
-        const page = document.createRange();
-        page.setStart(a.startContainer, a.startOffset);
-        page.setEnd(b.endContainer, b.endOffset);
+    let page = null;
+    if (window.atoRightToLeft && !window.atoVertical) {
+        // The caret at a corner is a line off here: a point beside a line
+        // gives its left end, where the line stops.
+        const R = atoIndex(), first = atoFirst(R, x), next = atoFirst(R, x + width);
+        if (first < next) page = atoRange(R, first, next);
+    } else {
+        // Text starts top left, or top right when the lines run down.
+        const a = window.atoVertical ? document.caretRangeFromPoint(width - 2, 2) : document.caretRangeFromPoint(2, 2);
+        const b = window.atoVertical ? document.caretRangeFromPoint(2, height - 2) : document.caretRangeFromPoint(width - 2, height - 2);
+        if (a && b) {
+            page = document.createRange();
+            page.setStart(a.startContainer, a.startOffset);
+            page.setEnd(b.endContainer, b.endOffset);
+        }
+    }
+    if (page) {
         const kinds = 'h1,h2,h3,h4,h5,h6,[role=heading],p,li,dt,dd,blockquote,pre,figcaption,caption,td,th,div,section,body';
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
         let current = null;
@@ -869,50 +879,42 @@ extension BookWebSection {
         r.setEnd(R.nodes[end - 1], R.offsets[end - 1] + 1);
         return r;
     };
-
-    """
-
-    /// The first character on or after the page's start (characters run
-    /// along the page strip in order; `x` is the page's start along it),
-    /// then the words from there.
-    private static let firstWordsScript = """
-    const R = atoIndex();
-    const n = R.text.length;
-    if (!n) return null;
-    const left = (i) => {
-        const rect = atoRange(R, i, i + 1).getClientRects()[0];
-        return rect ? atoAlong(rect) : -1;
-    };
-    let lo = 0, hi = n;
-    while (lo < hi) {
-        const mid = (lo + hi) >> 1;
-        if (left(mid) + 1 < x) lo = mid + 1; else hi = mid;
-    }
-    if (lo >= n) return null;
-    const words = R.text.substr(lo, 16);
-    let ordinal = 0;
-    for (let at = R.text.indexOf(words); at >= 0 && at < lo; at = R.text.indexOf(words, at + words.length)) ordinal++;
-    return { words: words, ordinal: ordinal };
-    """
-
-    /// The first character at or past each edge of the page.
-    private static let rangeScript = """
-    const R = atoIndex();
-    const n = R.text.length;
-    if (!n) return null;
-    const left = (i) => {
-        const rect = atoRange(R, i, i + 1).getClientRects()[0];
-        return rect ? atoAlong(rect) : -1;
-    };
-    const first = (edge) => {
-        let lo = 0, hi = n;
+    // The first character at or past `edge` along the page strip
+    // (characters run along it in order).
+    const atoFirst = (R, edge) => {
+        const left = (i) => {
+            const rect = atoRange(R, i, i + 1).getClientRects()[0];
+            return rect ? atoAlong(rect) : -1;
+        };
+        let lo = 0, hi = R.text.length;
         while (lo < hi) {
             const mid = (lo + hi) >> 1;
             if (left(mid) + 1 < edge) lo = mid + 1; else hi = mid;
         }
         return lo;
     };
-    return [first(x), first(x + width)];
+
+    """
+
+    /// The first character on or after the page's start (`x`, along the
+    /// page strip), then the words from there.
+    private static let firstWordsScript = """
+    const R = atoIndex();
+    const n = R.text.length;
+    if (!n) return null;
+    const first = atoFirst(R, x);
+    if (first >= n) return null;
+    const words = R.text.substr(first, 16);
+    let ordinal = 0;
+    for (let at = R.text.indexOf(words); at >= 0 && at < first; at = R.text.indexOf(words, at + words.length)) ordinal++;
+    return { words: words, ordinal: ordinal };
+    """
+
+    /// The first character at or past each edge of the page.
+    private static let rangeScript = """
+    const R = atoIndex();
+    if (!R.text.length) return null;
+    return [atoFirst(R, x), atoFirst(R, x + width)];
     """
 
     /// Where character `offset` (or the last one) sits along the page strip.

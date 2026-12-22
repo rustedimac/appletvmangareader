@@ -357,7 +357,10 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   `body` keeps its direction, so the text, lists and tables stay right to
   left. It shows one column a screen, also with Columns set to Two. A
   fixed-layout page's `html` is set left to right too, so the page stays in
-  its place. Which way pages turn is up to Book Direction, not the page.
+  its place. The text VoiceOver reads (and a bookmark is named after) runs
+  from the page's first letter to its last, found as Read Aloud finds them
+  (`readAloudIndex`). Which way pages turn is up to Book Direction, not the
+  page.
 - **Fonts.** The page's font is the one picked for the book's script
   (`BookFontLibrary`), with the other CJK picks as fallbacks; Korean
   block quotes use the quote face. WebKit can't see fonts the app
