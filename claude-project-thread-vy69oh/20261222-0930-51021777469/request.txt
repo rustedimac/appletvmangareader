@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: TopBarButtonsUITests LargeScreenLayoutUITests/testSmallControlsAreFullTargets CollectionSwipeUITests
+Commit: aae6682ea221505b5109e72e6034768a12f6ca58
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51021777469
+Tests passed: no (exit 65)
