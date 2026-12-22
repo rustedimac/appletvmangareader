@@ -125,7 +125,9 @@ final class ScrollTopTracker {
 
     /// Scrolls to the top, then calls `done` once the top is on screen.
     /// Already at the top: just `done`, on the next turn of the run loop.
-    func scrollToTop(then done: @escaping () -> Void) {
+    /// `isCurrent` false afterwards (focus has moved on) leaves the page
+    /// where tvOS scrolled it.
+    func scrollToTop(while isCurrent: @escaping () -> Bool = { true }, then done: @escaping () -> Void) {
         guard let scrollView, isScrolledDown else { DispatchQueue.main.async(execute: done); return }
         let animated = !UIAccessibility.isReduceMotionEnabled
         scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: Self.topOffset(scrollView)),
@@ -138,7 +140,7 @@ final class ScrollTopTracker {
         let finish = { [weak scrollView] in
             done()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak scrollView] in
-                guard let scrollView else { return }
+                guard let scrollView, isCurrent() else { return }
                 let top = Self.topOffset(scrollView)
                 guard scrollView.contentOffset.y > top + Self.tolerance, scrollView.contentOffset.y < top + 250 else { return }
                 scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: top), animated: animated)
@@ -156,7 +158,7 @@ final class ScrollTopTracker {
 
 /// A zero-size view inside the scroll content that hands the enclosing
 /// `UIScrollView` to the tracker.
-private struct ScrollViewFinder: UIViewRepresentable {
+struct ScrollViewFinder: UIViewRepresentable {
     let tracker: ScrollTopTracker
 
     func makeUIView(context: Context) -> FinderView {

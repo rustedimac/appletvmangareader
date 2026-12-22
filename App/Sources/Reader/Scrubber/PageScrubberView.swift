@@ -51,8 +51,10 @@ struct PageScrubberView: View {
     /// 3 seconds (until then the focus engine moves page by page).
     private func holdCatcher(proxy: ScrollViewProxy) -> some View {
         RemoteHoldCatcher(arrows: [.up, .down, .left, .right],
-                          holdDelay: { $0 == .up || $0 == .down ? ScrubberHold.holdDelay : ScrubberHold.skipAfter },
                           isEnabled: { focusedPage != nil },
+                          takesOver: { arrow, held in
+                              held >= (arrow == .up || arrow == .down ? ScrubberHold.holdDelay : ScrubberHold.skipAfter)
+                          },
                           onStep: { arrow, held in
                               let vertical = arrow == .up || arrow == .down
                               let step = ScrubberHold.step(vertical: vertical, held: held)

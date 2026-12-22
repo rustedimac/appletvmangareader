@@ -182,6 +182,72 @@ final class SeriesFocusUITests: XCTestCase {
         assertBackLeaves()
     }
 
+    /// Up and Down stop at every row of the header, whichever tag is focused:
+    /// Up from "+N", with nothing right above it, used to skip to the tab
+    /// bar or go nowhere, and Down from the tab bar landed on the title or
+    /// on Continue by chance (John, 2026-12-22).
+    func testHeaderRowsFromTheTabBarAndBack() {
+        continueAfterFailure = true
+        app = XCUIApplication.launched(extra: ["-demoServers", "-demoManyTags"])
+        openFocusedPoster(app)
+        waitForFocus(continueButton, timeout: 10)
+        let synopsis = app.buttons["series.synopsis"]
+        let firstTag = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'")).firstMatch
+        let moreTags = app.buttons["series.tags.more"]
+        let author = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.author.'")).firstMatch
+        let location = app.buttons["series.location"]
+        let tab = app.tabBars.buttons["Home"]
+        for _ in 0..<3 {
+            press(.up, goesTo: synopsis)
+            press(.up, goesTo: firstTag)
+            for _ in 0..<6 where !hasFocus(moreTags) {
+                remote.press(.right)
+                Thread.sleep(forTimeInterval: 0.4)
+            }
+            press(.up, goesTo: location)
+            press(.up, goesTo: author)
+            press(.up, goesTo: title)
+            press(.up, goesTo: tab)
+            press(.down, goesTo: continueButton)
+            // It stays there.
+            Thread.sleep(forTimeInterval: 0.8)
+            waitForFocus(continueButton, timeout: 0.5)
+        }
+        press(.up, goesTo: synopsis)
+        press(.up, goesTo: firstTag)
+        press(.down, goesTo: synopsis)
+        press(.down, goesTo: continueButton)
+        shot("header")
+    }
+
+    /// Back from the chapters shows the page's whole top: focus on Continue,
+    /// the title back in place and the tab bar on screen (John, 2026-12-22).
+    func testBackToContinueShowsTheTabBar() {
+        app = XCUIApplication.launched(extra: ["-demoServers", "-demoLongSeries", "60"])
+        openFocusedPoster(app)
+        waitForFocus(continueButton, timeout: 10)
+        let tab = app.tabBars.buttons["Home"]
+        press(.up, goesTo: app.buttons["series.synopsis"])
+        for _ in 0..<5 where !hasFocus(tab) {
+            remote.press(.up)
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        let top = title.frame.midY, bar = tab.frame.midY
+        for presses in [3, 14] {
+            focus(continueButton)
+            for _ in 0..<presses {
+                remote.press(.down)
+                Thread.sleep(forTimeInterval: 0.4)
+            }
+            press(.menu, goesTo: continueButton)
+            Thread.sleep(forTimeInterval: 1.5)
+            XCTAssertTrue(continueButton.hasFocus, "Continue lost focus: \(focusedDescription())")
+            XCTAssertEqual(title.frame.midY, top, accuracy: 12, "the page isn't at its top after \(presses) rows")
+            XCTAssertEqual(tab.frame.midY, bar, accuracy: 12, "the tab bar isn't back after \(presses) rows")
+            shot("Back after \(presses) rows")
+        }
+    }
+
     /// Pencil and paintbrush icons before the author buttons when the server
     /// names an artist (John, 2026-12-20); series 7 has a long artist name.
     func testWriterAndArtistRoles() {
@@ -271,9 +337,7 @@ final class SeriesFocusUITests: XCTestCase {
             shot("\(appearance): description open")
             remote.press(.select)
             Thread.sleep(forTimeInterval: 0.6)
-            // Down from the description lands on the button row.
-            remote.press(.down)
-            focus(continueButton, .left)
+            press(.down, goesTo: continueButton)
             press(.down, goesTo: bookmark)
             press(.right, goesTo: release)
             Thread.sleep(forTimeInterval: 0.5)

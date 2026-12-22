@@ -66,9 +66,9 @@ final class ChapterFastNavigationUITests: XCTestCase {
         let badge = app.element("series.chapterJump")
         XCTAssertFalse(badge.exists)
 
-        // About 5.4 s of rows, then jumps: past 30 rows the badge shows.
-        // Held well past that, as a loaded test Mac fires the steps late;
-        // jumps keep going while held, and 400 rows leave room below.
+        // The focus engine repeats the rows, then jumps: past 30 rows the
+        // badge shows. Held well past that, as a loaded test Mac repeats
+        // late; jumps keep going while held, and 400 rows leave room below.
         remote.press(.down, forDuration: 12.0)
         XCTAssertTrue(badge.waitForExistence(timeout: 3), "no jump badge after a long hold; trace: \(trace)")
         let afterHold = focusedNumber()
@@ -98,5 +98,34 @@ final class ChapterFastNavigationUITests: XCTestCase {
         remote.press(.up)
         XCTAssertEqual(focusedNumber(), start)
         XCTAssertFalse(app.element("series.chapterJump").exists)
+    }
+
+    /// Group by Volume puts a header between two rows, here after every
+    /// second one: the jumps used to stop at one, with the badge counting on
+    /// and focus staying (John, 2026-12-22).
+    func testJumpsCrossVolumeHeaders() {
+        app = XCUIApplication.launched(extra: ["-demoServers", "-demoLongSeries", "400", "-demoVolumes",
+                                               "-uiTestingOpenLink", "series:Demo Kavita:7"])
+        XCTAssertTrue(app.element("series.continue").waitForExistence(timeout: 15))
+        for _ in 0..<12 where !focusedChapter.exists {
+            remote.press(.down)
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        let start = focusedNumber()
+        remote.press(.down, forDuration: 12.0)
+        let badge = app.element("series.chapterJump")
+        XCTAssertTrue(badge.waitForExistence(timeout: 3), "no jump badge after a long hold; trace: \(trace)")
+        var at = focusedNumber()
+        XCTAssertGreaterThanOrEqual(abs(at - start), 30, "hold moved \(start) -> \(at); trace: \(trace)")
+        for button in [XCUIRemote.Button.down, .down, .up, .down] {
+            remote.press(button)
+            let next = focusedNumber()
+            XCTAssertEqual(abs(next - at), 10, "jump moved \(at) -> \(next); trace: \(trace)")
+            at = next
+        }
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "jumping across volumes"
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 }
