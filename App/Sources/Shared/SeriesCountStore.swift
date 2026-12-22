@@ -45,7 +45,12 @@ final class SeriesCountStore {
 
     /// Counts Search fetched from the servers: the same request as the
     /// posters', so they replace what was known.
-    func save(_ fetched: [SeriesRef: SeriesCount]) { counts.merge(fetched) { $1 } }
+    func save(_ fetched: [SeriesRef: SeriesCount]) {
+        for (ref, count) in fetched { entry(ref).count = count }
+    }
+
+    /// Every count known so far, for Search's `chapters:`, `volumes:` and `pages:`.
+    var counts: [SeriesRef: SeriesCount] { entries.compactMapValues(\.count) }
 
     /// Queues a request for `ref` unless it's known, queued or failed.
     func request(_ ref: SeriesRef, client: MangaServer) {
