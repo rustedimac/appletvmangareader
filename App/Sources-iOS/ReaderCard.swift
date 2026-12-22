@@ -217,7 +217,9 @@ final class ReaderCard: UIView {
     /// Lying on the bar at `bar`, `ground` the reader's page color.
     convenience init(rising bar: CGRect, in window: UIWindow, ground: UIColor) {
         let thumbnail = OnDeckZoom.thumbnailFrame(in: bar)
-        let picture = window.resizableSnapshotView(from: thumbnail, afterScreenUpdates: false, withCapInsets: .zero)
+        // From inside its round corners, which would grow with it.
+        let picture = window.resizableSnapshotView(from: thumbnail.insetBy(dx: 2, dy: 2 / OnDeckMetrics.coverAspect),
+                                                   afterScreenUpdates: false, withCapInsets: .zero)
         self.init(window: window)
         Self.opening = self
         place(bar, radius: bar.height / 2)
@@ -228,6 +230,7 @@ final class ReaderCard: UIView {
         cover.frame = thumbnail.offsetBy(dx: 0, dy: -bar.minY)
         cover.layer.cornerRadius = OnDeckMetrics.coverRadius
         if let picture {
+            picture.frame = cover.bounds
             cover.addSubview(picture)
             page = picture
         }
