@@ -979,11 +979,11 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
   contrast on a bright cover) and fades out before the
   chapter list. It scrolls away with the page. Reduce Transparency, or no
   cover, shows the plain page. The art drifts along a circle (radius 4 % of
-  the page width, one turn in 40 s, redrawn 30 times a second); only the
-  finished blurred layer moves, never the blur. Settings > Display > Moving
+  the page width, one turn in 40 s, redrawn 30 times a second); the
+  cover is blurred once into a picture and only that picture moves. Settings > Display > Moving
   Backdrop (on by default, this device) turns it off; Reduce Motion keeps it
-  still, Low Power Mode and the app leaving the foreground pause it where it
-  is. Any change to the drift re-checks 4.5:1 at every point of the circle.
+  still, Low Power Mode, a full-screen page over it (the reader) and the app
+  leaving the foreground pause it where it is. Any change to the drift re-checks 4.5:1 at every point of the circle.
 - **Tags on the series page**: one line, as many as fit and three at most,
   then "+N" (tint text on iPhone and iPad, a chip on Apple TV) that brings
   in the rest with "Less" after them. On iPhone the line sits beside the
