@@ -575,7 +575,7 @@ private struct BookReaderSurface: View {
                     // What VoiceOver reads: the page's text, links and
                     // pictures, in the book's order (`BookAccessibilityPage`).
                     BookAccessibilityPageView(session: session)
-                    ForEach(Array((session.currentWebSection?.media ?? []).enumerated()), id: \.offset) { index, media in
+                    ForEach(Array(session.webMedia.enumerated()), id: \.offset) { index, media in
                         Color.clear
                             .frame(width: media.rect.width, height: media.rect.height)
                             .position(x: media.rect.midX, y: media.rect.midY)

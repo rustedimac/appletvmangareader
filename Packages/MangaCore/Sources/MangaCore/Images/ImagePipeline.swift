@@ -346,8 +346,8 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
         lock.unlock()
     }
 
-    /// The URL without Kavita's `apiKey`, so the cache survives key changes
-    /// and different profiles share entries.
+    /// The URL without an `apiKey` (book pictures have one), so the cache
+    /// survives key changes and different profiles share entries.
     static func cacheKey(_ url: URL) -> String {
         guard var components = URLComponents(url: url, resolvingAgainstBaseURL: false),
               let items = components.queryItems, items.contains(where: { $0.name.lowercased() == "apikey" }) else {

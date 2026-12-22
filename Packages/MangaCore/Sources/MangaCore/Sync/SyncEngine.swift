@@ -22,6 +22,10 @@ public struct SyncLedger: Codable, Sendable, Equatable {
     public var zonePrepared = false
     /// The last version of each record both sides agree on.
     public var synced: [String: SyncRecord] = [:]
+    /// Keys in `synced` to upload again as they are. Kept here, not in the
+    /// journal: there can be hundreds, and the journal shares about 1 MB of
+    /// UserDefaults with the app's state on Apple TV.
+    public var resend: Set<String>?
 
     public init() {}
 
@@ -163,6 +167,20 @@ public actor SyncEngine {
         ledger = persistence.loadLedger()
         if let j = persistence.loadJournal() {
             journal = j
+            // Covers are kept without `apiKey`. A record that held one goes
+            // up again, with its own date, so a newer change elsewhere still
+            // wins.
+            let synced = ledger.synced.compactMapValues(\.withoutCoverKeys)
+            if !synced.isEmpty {
+                ledger.synced.merge(synced) { _, clean in clean }
+                ledger.resend = (ledger.resend ?? []).union(synced.keys)
+                persistence.saveLedger(ledger)
+            }
+            let queued = j.pending.compactMapValues(\.withoutCoverKeys)
+            if !queued.isEmpty {
+                journal.pending.merge(queued) { _, clean in clean }
+                persistence.saveJournal(journal)
+            }
         } else {
             journal = SyncJournal()
             persistence.saveJournal(journal)
@@ -171,7 +189,7 @@ public actor SyncEngine {
 
     public var lastSuccessAt: Date? { journal.lastSuccessAt }
     public var lastError: String? { journal.lastError }
-    public var pendingCount: Int { journal.pending.count }
+    public var pendingCount: Int { (ledger.resend ?? []).union(journal.pending.keys).count }
     public var deviceID: String { journal.deviceID }
 
     public func accountStatus() async -> SyncAccountStatus {
@@ -188,6 +206,19 @@ public actor SyncEngine {
     private func persist() {
         persistence.saveLedger(ledger)
         persistence.saveJournal(journal)
+    }
+
+    /// Both sides agree on `record`: nothing is left to send for it.
+    private func settle(_ record: SyncRecord) {
+        ledger.synced[record.key] = record
+        ledger.resend?.remove(record.key)
+        journal.pending[record.key] = nil
+    }
+
+    /// Queues a change made here until it's uploaded. A record that only
+    /// goes up again is in the ledger already.
+    private func enqueue(_ record: SyncRecord) {
+        if ledger.synced[record.key] != record { journal.pending[record.key] = record }
     }
 
     @discardableResult
@@ -273,9 +304,11 @@ public actor SyncEngine {
         let reference = ledger.synced.merging(journal.pending) { _, pending in pending }
         let local = SyncMerge.localRecords(state: state, reference: reference, deviceID: journal.deviceID,
                                            now: now(), joining: joining)
+        // `local` leaves out records this build can't read: those are never sent.
+        ledger.resend?.formIntersection(local.keys)
         let dirty = Set(local.compactMap { key, record in
             ledger.synced[key].map { SyncMerge.sameContent($0, record) } == true ? nil : key
-        })
+        }).union(ledger.resend ?? [])
 
         var toApply: [SyncRecord] = []
         var toUpload: [String: SyncRecord] = [:]
@@ -286,9 +319,10 @@ public actor SyncEngine {
                 // own, never beats what's already in the cloud.
                 let merged = l.modifiedAt == .distantPast && l.kind != .progress ? r : SyncMerge.merge(l, r)
                 if !SyncMapper.samePayload(merged.kind, merged.payload, l.payload) { toApply.append(merged) }
-                if SyncMerge.sameContent(merged, r) {
-                    ledger.synced[key] = r
-                    journal.pending[key] = nil
+                // Two copies that differ only by a saved cover key count as
+                // the same content; the one without it still goes up.
+                if SyncMerge.sameContent(merged, r), merged == r || r.withoutCoverKeys == nil {
+                    settle(r)
                 } else {
                     toUpload[key] = merged
                 }
@@ -297,8 +331,7 @@ public actor SyncEngine {
                    !SyncMapper.samePayload(r.kind, l?.payload, r.payload) {
                     toApply.append(r)
                 }
-                ledger.synced[key] = r
-                journal.pending[key] = nil
+                settle(r)
             } else if let l {
                 toUpload[key] = l
             }
@@ -317,7 +350,7 @@ public actor SyncEngine {
             var record = record
             if record.modifiedAt == .distantPast { record.modifiedAt = stamp }
             toUpload[key] = record
-            journal.pending[key] = record
+            enqueue(record)
         }
         persist()
 
@@ -336,8 +369,7 @@ public actor SyncEngine {
                 for record in chunk {
                     switch results[record.key] {
                     case .saved(let saved)?:
-                        ledger.synced[record.key] = saved
-                        journal.pending[record.key] = nil
+                        settle(saved)
                         report.uploaded += 1
                     case .conflict(let server)?:
                         report.conflicts += 1
@@ -347,12 +379,12 @@ public actor SyncEngine {
                             conflictApply.append(merged)
                             uploaded[record.key] = record
                         }
-                        if SyncMerge.sameContent(merged, server) {
-                            ledger.synced[record.key] = server
-                            journal.pending[record.key] = nil
+                        // As in step 3.
+                        if SyncMerge.sameContent(merged, server), merged == server || server.withoutCoverKeys == nil {
+                            settle(server)
                         } else {
                             retry[record.key] = merged
-                            journal.pending[record.key] = merged
+                            enqueue(merged)
                         }
                     case .failed?, nil:
                         break // stays queued
@@ -367,7 +399,7 @@ public actor SyncEngine {
             }
             queue = retry
         }
-        report.pending = journal.pending.count
+        report.pending = pendingCount
         return report
     }
 
@@ -387,6 +419,16 @@ public actor SyncEngine {
             guard record.kind == .progress, let local = current[record.key] else { return record }
             return SyncMerge.merge(local, record)
         }
+    }
+}
+
+private extension SyncRecord {
+    /// Nil when its value holds no login key in a cover address.
+    var withoutCoverKeys: SyncRecord? {
+        guard let clean = payload?.withoutCoverKeys() else { return nil }
+        var record = self
+        record.payload = clean
+        return record
     }
 }
 

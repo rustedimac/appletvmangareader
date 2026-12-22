@@ -161,6 +161,13 @@ final class AppModel {
         }
     }
 
+    /// False until the first unlock after a restart: nothing may load, or
+    /// save, before then (`AppLaunch`).
+    static var canReadSavedData: Bool {
+        if UITestingSeed.isUITesting { return UITestingSeed.savedDataLockedUntil.map { $0 <= Date() } ?? true }
+        return UserDefaultsStore().canRead(StateStore.key)
+    }
+
     static func live() -> AppModel {
         if ProcessInfo.processInfo.arguments.contains("-uiTesting") {
             let store = StateStore(backing: InMemoryKeyValueStore())
@@ -209,6 +216,8 @@ final class AppModel {
             #endif
             return model
         }
+        URLSessionTransport.keepAnswersOffDisk()
+        SavedCoverKeys.cleanFilesOnce()
         let model = AppModel(stateStore: StateStore(backing: UserDefaultsStore()), secrets: KeychainSecretStore(),
                              pins: KeychainPINStore(),
                              identity: Self.deviceIdentity,

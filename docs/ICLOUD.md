@@ -86,6 +86,7 @@ or Mac version can read the same file. A backup made on iPhone or iPad also
 holds each profile's Word List (`wordListEntry` and `wordPlaylist`
 records, docs/WORD_LIST.md),
 which iCloud doesn't sync; the Apple TV has none to add.
+Kavita cover addresses are saved and restored without a key.
 
 An upload is applied only after the Apple TV asks "Restore from This
 Backup?" with what it would change, and someone picks Restore. Leaving the

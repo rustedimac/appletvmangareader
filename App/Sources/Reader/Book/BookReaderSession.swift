@@ -214,6 +214,9 @@ final class BookReaderSession {
     private(set) var webPictures: [BookWebPicture] = []
     /// The links on the WebKit page in view (VoiceOver, link taps).
     private(set) var webLinks: [BookWebLink] = []
+    /// The audio and video on the WebKit page in view (VoiceOver); empty
+    /// until the page has been measured.
+    private(set) var webMedia: [BookWebMedia] = []
     /// The characters on the page in view (`BookWebSection.textRange`), for
     /// bookmarks; nil until measured, and on pages that aren't web pages.
     private(set) var webPageRange: Range<Int>?
@@ -1276,6 +1279,7 @@ extension BookReaderSession {
         webBlocks = []
         webPictures = []
         webLinks = []
+        webMedia = []
     }
 
     /// Loads section `index` into its own web view. `.noDocument` when the
@@ -1435,6 +1439,7 @@ extension BookReaderSession {
         clearTextSelection()
         webPictures = []
         webLinks = []
+        webMedia = []
         webPageRange = nil
         webHighlightBoxes = []
         webShowToken += 1
@@ -1464,6 +1469,7 @@ extension BookReaderSession {
             }
             self.webPictures = pictures
             self.webLinks = links
+            self.webMedia = web.media
             BookOpenTiming.shown(engine: "webkit")
             self.measureHighlights()
             let range = await web.textRange(page: page)

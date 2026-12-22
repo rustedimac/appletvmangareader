@@ -38,7 +38,7 @@ public struct TopShelfSnapshot: Codable, Hashable, Sendable {
         /// Opens the reader.
         public var playURL: URL
 
-        /// `coverURL` is left out on purpose. Kavita cover URLs carry the
+        /// `coverURL` is left out on purpose. A cover URL may carry a
         /// login's `?apiKey=`, and the snapshot is saved as plain JSON in
         /// the App Group, where the Top Shelf extension (and anything else
         /// signed into the group) can read it. The extension only needs
@@ -175,9 +175,9 @@ public struct TopShelfSnapshot: Codable, Hashable, Sendable {
              displayURL: DeepLink.series(s.ref, profile: profile).url, playURL: play.url)
     }
 
-    /// A file name for a cover that doesn't contain the URL (Kavita cover
-    /// URLs carry an API key). Query parameters named `apiKey` are dropped
-    /// first so a changed key doesn't re-download every cover.
+    /// A file name for a cover that doesn't contain the URL (it may carry an
+    /// API key). Query parameters named `apiKey` are dropped first so a
+    /// changed key doesn't re-download every cover.
     public static func coverFileName(for url: URL) -> String {
         var key = url.absoluteString
         if var c = URLComponents(url: url, resolvingAgainstBaseURL: false) {

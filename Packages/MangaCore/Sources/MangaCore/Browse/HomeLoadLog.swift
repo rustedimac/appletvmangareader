@@ -113,6 +113,11 @@ public final class HomeLoadLog: @unchecked Sendable {
         if let url = error as? URLError {
             return String("URLError \(url.code.rawValue): \(url.localizedDescription)".prefix(300))
         }
+        // Described whole, a system error lists the address it asked for.
+        if type(of: error) is NSError.Type {
+            let system = error as NSError
+            return String("\(system.domain) \(system.code): \(system.localizedDescription)".prefix(300))
+        }
         return String(String(describing: error).prefix(300))
     }
 

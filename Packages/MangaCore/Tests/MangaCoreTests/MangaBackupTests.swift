@@ -89,6 +89,38 @@ final class MangaBackupTests: XCTestCase {
         XCTAssertTrue(MangaBackup.preview(patch).contains("1 server"))
     }
 
+    func testABackupHoldsNoCoverKey() throws {
+        let backing = InMemoryKeyValueStore()
+        backing.set(try JSONEncoder().encode(KeyedCovers.state()), forKey: StateStore.key)
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let lists = FileWordListStore(root: root)
+        let state = StateStore(backing: backing).load()
+        let me = try XCTUnwrap(state.activeProfile).id
+        lists.save(KeyedCovers.words(), profile: me)
+
+        let backup = MangaBackup.export(state: state, wordLists: [me: lists.load(profile: me)])
+        XCTAssertFalse(KeyedCovers.holdsKey(backup))
+        let kinds = Set(try MangaBackup.parse(backup).map(\.kind))
+        XCTAssertTrue(kinds.isSuperset(of: [.favorite, .bookmark, .wordListEntry]), "\(kinds)")
+    }
+
+    func testRestoredCoversHoldNoKey() throws {
+        let source = KeyedCovers.state()
+        let me = try XCTUnwrap(source.activeProfile).id
+        let file = MangaBackup.export(state: source, wordLists: [me: KeyedCovers.words()])
+        XCTAssertTrue(KeyedCovers.holdsKey(file))
+
+        let records = try MangaBackup.parse(file)
+        var fresh = AppState.initial()
+        SyncMapper.apply(MangaBackup.restorePatch(state: fresh, backup: records), to: &fresh)
+        XCTAssertEqual(fresh.favorites(profile: try XCTUnwrap(fresh.activeProfile).id).count, 1)
+        XCTAssertFalse(KeyedCovers.holdsKey(try JSONEncoder().encode(fresh)))
+        let words = MangaBackup.wordLists(in: records)
+        XCTAssertEqual(words[me]?.entries.count, 1)
+        XCTAssertFalse(KeyedCovers.holdsKey(try JSONEncoder().encode(words)))
+    }
+
     func testRejectsOtherFiles() {
         XCTAssertThrowsError(try MangaBackup.parse(Data("{\"hello\":1}".utf8))) {
             XCTAssertEqual($0 as? MangaBackup.BackupError, .notABackup)
