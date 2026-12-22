@@ -178,6 +178,8 @@ final class OfflineReadingTests: XCTestCase {
         XCTAssertEqual(image.pixelSize, PageSize(width: 20, height: 30))
         let size = try await pipeline.preloadPage(page.url, server: ImageStubServer(), thumbnailSize: CGSize(width: 10, height: 10))
         XCTAssertEqual(size, PageSize(width: 20, height: 30))
+        let bytes = try await pipeline.downloadPage(page.url, server: ImageStubServer())
+        XCTAssertEqual(ImageDecoder.pixelSize(of: bytes), PageSize(width: 20, height: 30))
         XCTAssertTrue(transport.requests.isEmpty)
         XCTAssertEqual(pipeline.diskUsage, 0, "downloaded pages aren't copied into the image cache")
     }
