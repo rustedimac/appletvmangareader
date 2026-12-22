@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: CollectionSwipeUITests CollectionLookUITests/testCollectionPortrait BrowseBarUITests/testTitlesSitInTheBarRowOnEveryTab
+Commit: 2ba4f9e23345e385f2ef2955ea055e65876fc25a
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50989525221
+Tests passed: yes
