@@ -54,7 +54,7 @@ struct PageScrubberView: View {
     private func holdCatcher(proxy: ScrollViewProxy) -> some View {
         RemoteHoldCatcher(arrows: [.up, .down, .left, .right],
                           holdDelay: { $0 == .up || $0 == .down ? ScrubberHold.holdDelay : ScrubberHold.skipAfter },
-                          isEnabled: { focusedPage != nil },
+                          isEnabled: { focusedPage != nil || hopTarget != nil },
                           onStep: { arrow, held in
                               let vertical = arrow == .up || arrow == .down
                               let step = ScrubberHold.step(vertical: vertical, held: held)
@@ -123,14 +123,10 @@ struct PageScrubberView: View {
                 focus(current, proxy: proxy)
             }
             .onChange(of: focusedPage) { _, page in
-                guard let page else { return }
                 // The hop scrolls the focused thumbnail away, and the focus
-                // engine may pick another one on the way: only the target,
-                // or a step from it, is where someone went.
-                if let hopTarget {
-                    guard abs(page - hopTarget) <= 1 else { return }
-                    if page != hopTarget { self.hopTarget = nil }
-                }
+                // engine may pick another one on the way, even the target's
+                // neighbour: until the hop settles only the target counts.
+                guard let page, hopTarget == nil || page == hopTarget else { return }
                 shownPage = page
             }
             #if os(tvOS)
@@ -167,9 +163,14 @@ struct PageScrubberView: View {
         }
     }
 
-    /// Up and down jump 10 pages. Left and right are the focus engine's.
+    /// Up and down jump 10 pages. Left and right are the focus engine's,
+    /// and end a hop that is still settling: the page follows focus again.
     private func move(_ direction: RemoteMoveDirection, proxy: ScrollViewProxy) {
-        guard direction == .up || direction == .down else { return }
+        guard direction == .up || direction == .down else {
+            hopTarget = nil
+            if let focusedPage { shownPage = focusedPage }
+            return
+        }
         _ = hop(direction, pages: ScrubberHold.skipPages, proxy: proxy)
     }
 
