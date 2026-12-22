@@ -966,6 +966,8 @@ final class AppModel {
         await waitForProgressSaves(ref)
         guard let detail = try? await seriesDetail(ref), profile == activeProfile.id else { return }
         noteProgress(of: detail, for: ref)
+        // What's still new after reading or marking.
+        if isFavorite(ref) { update { $0.updateFavorite(from: detail, profile: profile) } }
     }
 
     /// Records fresh progress from a series detail resolved for the active
