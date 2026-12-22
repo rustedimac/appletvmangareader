@@ -50,6 +50,27 @@ Settings > History and Stats > Clear History & Stats.
   `mangareader.collection.section.<profile>`; not for a guest, not in UI
   tests). Tests open a section with `-uiTestingTab favorites|lists|bookmarks`.
 
+## New chapters of favorites
+
+`Favorite.updates` (`FavoriteUpdates`, MangaCore) holds each favorite's new
+chapters, worked out from its chapter list every time that loads
+(`AppState.updateFavorite(from:)`), so it needs no extra requests.
+`AppState.favoriteUpdates(profile:)` lists the favorites that have some,
+the newest arrival first. No screen shows it yet.
+
+- **New** means it arrived on the server after the series was favorited,
+  in the last 30 days, and isn't read. The arrival date is
+  `Chapter.addedAt` (Suwayomi `fetchedAt`, Kavita and Komga created date);
+  OPDS, Calibre and folders use the file's date, so an old file added today
+  doesn't count.
+- Two teams' releases of one chapter count once, and a series set to one
+  release counts only that release (docs/RELEASE_GROUPS.md).
+- When every chapter is newer than the last start date, the server rebuilt
+  its library: nothing is new, and counting starts again from there.
+- Reading or marking a chapter read takes it out at once.
+- UI tests: `-demoServers -demoFavorites -demoUpdates` gives the four demo
+  favorites 2, 3, 1 and 2 new chapters.
+
 ## Where the data lives
 
 The Collection tab didn't move or reformat anything: favorites

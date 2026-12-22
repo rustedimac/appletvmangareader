@@ -326,7 +326,8 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
                 lastReadAt: progress.flatMap { $0.lastModified ?? $0.readDate },
                 // ComicInfo `Translator` (Mihon/Suwayomi: the scanlation team).
                 group: book.metadata?.authors?.first { $0.role?.lowercased() == "translator" }?.name,
-                chapterNumber: book.metadata?.numberSort
+                chapterNumber: book.metadata?.numberSort,
+                addedAt: book.created
             )
         }
     }
