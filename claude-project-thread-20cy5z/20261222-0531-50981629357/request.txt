@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: TapZonesUITests/testEditorInSettings TapZonesUITests/testEditorDiagramFollowsTheChoices
+Commit: 0b36581281925600560e7b1b44b953b62a9230ea
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50981629357
+Tests passed: yes
