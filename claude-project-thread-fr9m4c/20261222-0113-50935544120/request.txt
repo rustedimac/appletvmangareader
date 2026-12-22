@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: BrowseBarUITests/testChooseLibrariesLinksToContentFilters
+Commit: 802c51dbac92efc1123df866a5add0902cd80015
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50935544120
+Tests passed: yes
