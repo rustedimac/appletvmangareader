@@ -54,6 +54,33 @@ extension AppState {
     }
 }
 
+extension SyncMapper {
+    /// Removing a server also takes its series out of lists, settings and
+    /// sittings that stay. The records that put them in again, as they were in
+    /// `synced`, with everything changed here since then kept.
+    static func puttingBack(_ servers: [UUID], asIn synced: [SyncRecord], into state: AppState) -> [SyncRecord] {
+        guard !servers.isEmpty else { return [] }
+        var old = AppState(), new = state
+        apply(SyncPatch(records: synced), to: &old)
+        new.putBack(keptServers: servers, from: old)
+        var without = old
+        servers.forEach { without.removeServer($0) }
+        let was = payloads(from: old), stripped = payloads(from: without), now = payloads(from: state), merged = payloads(from: new)
+        return now.compactMap { key, item in
+            guard let before = was[key], let less = stripped[key], !samePayload(item.kind, before.payload, less.payload) else { return nil }
+            var value = merged[key]?.payload ?? item.payload
+            if samePayload(item.kind, item.payload, less.payload) {
+                value = before.payload // nothing else changed: exactly as it was
+            } else if item.kind == .readingSessions, let sittings = decode([SyncedSession].self, item.payload),
+                      let named = decode([SyncedSession].self, before.payload) {
+                value = encode(sittings.map { one in one.series.isEmpty ? named.first { $0.start == one.start } ?? one : one })
+            }
+            return samePayload(item.kind, value, item.payload) ? nil
+                : SyncRecord(key: key, kind: item.kind, payload: value, modifiedAt: .distantPast, deviceID: "")
+        }
+    }
+}
+
 private extension Dictionary where Key == String {
     /// The entries of `old` under `prefix` that aren't here.
     mutating func putBack(_ prefix: String, from old: Self) {

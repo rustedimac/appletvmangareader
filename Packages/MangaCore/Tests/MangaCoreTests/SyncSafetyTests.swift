@@ -74,21 +74,73 @@ final class SyncSafetyTests: XCTestCase {
         try await a.sync()
         let b = SyncTestDevice(cloud: cloud, deviceID: "B")
         try await b.sync()
-        a.advance()
-        a.change { $0.removeServer(server) }
+        for more in [0, 2] {
+            a.advance()
+            let items = a.state.readingLists(profile: p)[0].items
+            a.change { $0.removeServer(server) }
+            do {
+                try await a.sync()
+                XCTFail("should ask")
+            } catch { XCTAssertTrue(error is SyncStopped) }
+            // Changed before answering: that stays too.
+            let other = ServerConfig(kind: .komga, name: "Other", baseURL: URL(string: "http://komga.example")!)
+            a.change { state in
+                let list = state.readingLists(profile: p)[0].id
+                for i in 0..<more { state.setSeries(SyncFixtures.series(other.id, "new\(i)"), inReadingList: list, true, profile: p, now: a.now) }
+            }
+            try await a.sync(missing: .putBack)
+            try await b.sync()
+            for device in [a, b] {
+                let list = device.state.readingLists(profile: p)[0]
+                XCTAssertEqual(list.items.count, 5 + more)
+                XCTAssertTrue(items.allSatisfy { list.contains($0.ref) })
+                if more == 0 { XCTAssertEqual(list.items, items, "in the same order") }
+                XCTAssertEqual(device.state.browse(profile: p).seriesGroupsByVolume.count, 1)
+                XCTAssertEqual(device.state.favorites(profile: p).count, 41)
+            }
+        }
+        let again = try await a.sync()
+        XCTAssertEqual(again.uploaded + again.downloaded, 0)
+    }
+
+    /// A sitting keeps its series, and one added before the answer stays.
+    func testPutBackNamesTheSittingsAgain() async throws {
+        var state = SyncFixtures.populated()
+        let p = state.activeProfile!.id, server = state.servers[0].id
+        let day = "2026-12-20", ref = SeriesRef(serverID: server, seriesID: "1")
+        func sitting(_ series: String, _ start: Int) -> SyncMapper.SyncedSession {
+            SyncMapper.SyncedSession(series: series, session: ReadingSession(series: 0, start: start, end: start + 5, seconds: 60, pages: 3, chapters: 0, metres: 0))
+        }
+        func record(_ list: [SyncMapper.SyncedSession]) -> SyncRecord {
+            SyncRecord(key: "readingSessions/\(p.uuidString)/\(day)|D", kind: .readingSessions, payload: SyncMapper.encode(list),
+                       modifiedAt: .now, deviceID: "A")
+        }
+        SyncMapper.apply(SyncPatch(records: [record([sitting(ref.storageKey, 10)])]), to: &state)
+        let synced = SyncMapper.payloads(from: state).map {
+            SyncRecord(key: $0.key, kind: $0.value.kind, payload: $0.value.payload, modifiedAt: .now, deviceID: "A")
+        }
+        state.removeServer(server)
+        SyncMapper.apply(SyncPatch(records: [record([sitting("", 10), sitting("x|2", 50)])]), to: &state)
+        SyncMapper.apply(SyncPatch(records: synced.filter { $0.kind == .server }), to: &state)
+        let back = SyncMapper.puttingBack([server], asIn: synced, into: state).filter { $0.kind == .readingSessions }
+        XCTAssertEqual(back.compactMap { SyncMapper.decode([SyncMapper.SyncedSession].self, $0.payload!) }.flatMap { $0 }.map(\.series), [ref.storageKey, "x|2"])
+    }
+
+    /// The device lost its data and started over with a new "Me".
+    func testPutBackAfterLosingEverythingMakesNoSecondProfile() async throws {
+        let a = try await device(favorites: 40)
+        let p = a.profile
+        a.state = .initial()
+        XCTAssertNotEqual(a.profile, p)
         do {
             try await a.sync()
             XCTFail("should ask")
         } catch { XCTAssertTrue(error is SyncStopped) }
         try await a.sync(missing: .putBack)
-        try await b.sync()
-        for device in [a, b] {
-            XCTAssertEqual(device.state.readingLists(profile: p).map(\.items.count), [5])
-            XCTAssertEqual(device.state.browse(profile: p).seriesGroupsByVolume.count, 1)
-            XCTAssertEqual(device.state.favorites(profile: p).count, 41)
-        }
-        let again = try await a.sync()
-        XCTAssertEqual(again.uploaded + again.downloaded, 0)
+        XCTAssertEqual(a.state.profiles.map(\.id), [p])
+        XCTAssertEqual(a.profile, p)
+        XCTAssertEqual(a.state.favorites(profile: p).count, 41)
+        XCTAssertEqual(cloud.all.filter { $0.kind == .profile && !$0.isDeleted }.count, 1)
     }
 
     func testDeletionsAnotherDeviceMadeTooDoNotAsk() async throws {
