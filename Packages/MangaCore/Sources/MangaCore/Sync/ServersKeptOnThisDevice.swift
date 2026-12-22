@@ -39,6 +39,15 @@ extension AppState {
         let whole: Set<SyncKind> = [.readingList, .browse, .bookSettings, .readingSessions]
         let before = kept.isEmpty ? [] : synced.values.filter { whole.contains($0.kind) && !$0.isDeleted }
         var out = withoutServersKeptHere
+        // Nothing but what stays here: not a change for the others.
+        for profile in kept.isEmpty ? [] : Array(out.profileData.keys) {
+            if out.profileData[profile]?.browse?.isDefault == true, synced[SyncRecord.key(.browse, profile)]?.isDeleted != false {
+                out.profileData[profile]?.browse = nil
+            }
+            if out.profileData[profile]?.bookSettings == BookSettings(), synced[SyncRecord.key(.bookSettings, profile)]?.isDeleted != false {
+                out.profileData[profile]?.bookSettings = nil
+            }
+        }
         guard !before.isEmpty else { return out }
         var old = AppState()
         SyncMapper.apply(SyncPatch(records: before), to: &old)
@@ -116,14 +125,18 @@ extension AppState {
             guard var data = profileData[profile] else { continue }
             for id in keptServers where anyServer || server(id) != nil {
                 let prefix = id.uuidString + "|"
-                if let book = was.bookSettings, data.bookSettings != nil {
+                if let book = was.bookSettings {
                     let prefix = id.uuidString + "/"
-                    data.bookSettings?.seriesLanguages.putBack(prefix, from: book.seriesLanguages)
-                    data.bookSettings?.seriesDirections.putBack(prefix, from: book.seriesDirections)
-                    data.bookSettings?.seriesWritings.putBack(prefix, from: book.seriesWritings)
-                    data.bookSettings?.seriesWordsPerMinute.putBack(prefix, from: book.seriesWordsPerMinute)
+                    // Another device may have reset them.
+                    var mine = BookSettings()
+                    mine.takeSeries(prefix, from: book)
+                    if data.bookSettings == nil, mine != BookSettings() { data.bookSettings = mine }
+                    data.bookSettings?.takeSeries(prefix, from: book)
                 }
-                if let browse = was.browse, data.browse != nil {
+                if let browse = was.browse {
+                    var mine = browse
+                    mine.removeServer(id)
+                    if data.browse == nil, mine != browse { data.browse = BrowsePreferences() }
                     data.browse?.libraries.putBack(prefix, from: browse.libraries)
                     data.browse?.dismissedContinueReading.putBack(prefix, from: browse.dismissedContinueReading)
                     data.browse?.seriesBookmarksSection.putBack(prefix, from: browse.seriesBookmarksSection)
@@ -198,6 +211,15 @@ extension SyncMapper {
             return samePayload(item.kind, value, item.payload) ? nil
                 : SyncRecord(key: key, kind: item.kind, payload: value, modifiedAt: .distantPast, deviceID: "")
         }
+    }
+}
+
+private extension BookSettings {
+    mutating func takeSeries(_ prefix: String, from old: BookSettings) {
+        seriesLanguages.putBack(prefix, from: old.seriesLanguages)
+        seriesDirections.putBack(prefix, from: old.seriesDirections)
+        seriesWritings.putBack(prefix, from: old.seriesWritings)
+        seriesWordsPerMinute.putBack(prefix, from: old.seriesWordsPerMinute)
     }
 }
 

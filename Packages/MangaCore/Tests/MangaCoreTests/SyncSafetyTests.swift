@@ -496,15 +496,23 @@ final class SyncSafetyTests: XCTestCase {
         let a = try await device(favorites: 1)
         let other = ServerConfig(kind: .komga, name: "Other", baseURL: URL(string: "http://komga.example")!)
         let others = (0..<30).map { SyncFixtures.series(other.id, "other\($0)") }
+        let p = a.profile, plain = a.state.servers[0], ref = SeriesRef(serverID: plain.id, seriesID: "1")
+        let bookmark = Bookmark(series: SyncFixtures.series(plain.id, "1"), chapterID: "c1", chapterTitle: "One", page: 3, createdAt: a.now)
+        func setWebtoon(_ direction: ReadingDirection, on device: SyncTestDevice) {
+            var settings = ReaderSettings.default
+            (settings.mode, settings.direction) = (.webtoon, direction)
+            device.change { $0.setReaderSettings(settings, for: ref, profile: p) }
+        }
         a.change { state in
             state.addServer(other)
             others.forEach { state.setFavorite($0, true, profile: a.profile, now: a.now) }
+            state.setBookmark(bookmark, true, profile: p)
         }
+        setWebtoon(.rightToLeft, on: a)
         try await a.sync()
         let b = SyncTestDevice(cloud: cloud, deviceID: "B")
         try await b.sync()
-        let p = a.profile, plain = a.state.servers[0]
-        let ref = SeriesRef(serverID: plain.id, seriesID: "1"), gone = SyncFixtures.series(plain.id, "more0")
+        let gone = SyncFixtures.series(plain.id, "more0")
         func setAddress(_ address: String) {
             var server = plain
             server.baseURL = URL(string: address)!
@@ -512,7 +520,10 @@ final class SyncSafetyTests: XCTestCase {
         }
         setAddress("http://reader:pass@kavita.example:5000")
         try await a.sync()
+        // The cloud also sent back what this device uploaded: that's no news.
+        a.change { $0.setBookmarkNote("Look closer", bookmarkID: bookmark.id, profile: p) }
         b.advance(600)
+        setWebtoon(.leftToRight, on: b)
         b.change {
             $0.setFavorite(SyncFixtures.series(plain.id, "new"), true, profile: p, now: b.now)
             $0.setFavorite(gone, false, profile: p, now: b.now)
@@ -535,6 +546,8 @@ final class SyncSafetyTests: XCTestCase {
             XCTAssertEqual(Set(device.state.favorites(profile: p).map(\.series.ref.seriesID)), ["1", "new"])
             XCTAssertEqual(device.state.progress(ref, profile: p)?.chapterID, "c4")
             XCTAssertEqual(device.state.progress(ref, profile: p)?.readChapterIDs, ["c1", "c3", "c4"])
+            XCTAssertEqual(device.state.bookmarks(profile: p).map(\.note), ["Look closer"])
+            XCTAssertEqual(device.state.readerSettings(for: ref, profile: p).direction, .leftToRight, "changed on B only")
             XCTAssertEqual(device.state.server(plain.id)?.baseURL.absoluteString, "http://kavita.example:5001", "the edit made last")
         }
         let again = try await a.sync()
@@ -584,6 +597,58 @@ final class SyncSafetyTests: XCTestCase {
         XCTAssertFalse(String(decoding: MangaBackup.export(state: a.state), as: UTF8.self).contains(plain.id.uuidString), "a backup has none of it")
         let again = try await a.sync()
         XCTAssertEqual(again.uploaded + again.downloaded, 0)
+    }
+
+    /// Another device puts its Home and book settings back to default.
+    func testAResetElsewhereLeavesTheLayoutOfAServerKeptHere() async throws {
+        let a = try await device(favorites: 0)
+        let p = a.profile, shelf = ServerConfig(kind: .opds, name: "Shelf", baseURL: URL(string: "http://shelf.example/opds?apiKey=some-key")!)
+        let ref = SeriesRef(serverID: shelf.id, seriesID: "f:http://shelf.example/series/1")
+        let b = SyncTestDevice(cloud: cloud, deviceID: "B")
+        try await b.sync()
+        a.change { state in
+            state.addServer(shelf)
+            state.updateBrowse(profile: p) { $0.seriesGroupsByVolume[ref.storageKey] = false }
+            state.profileData[p.uuidString]?.bookSettings = BookSettings().withDirection(.rightToLeft, for: ref)
+        }
+        let before = cloud.all
+        try await a.sync()
+        XCTAssertEqual(cloud.all, before, "nothing but what stays here: no change for the others")
+        for large in [true, false] {
+            b.advance(600)
+            b.change { state in
+                state.updateBrowse(profile: p) { $0.seriesGroupsByVolume = large ? ["other": false] : [:] }
+                state.profileData[p.uuidString]?.bookSettings = large ? BookSettings().withWordsPerMinute(300, for: SeriesRef(serverID: UUID(), seriesID: "x")) : nil
+            }
+            try await b.sync()
+            try await a.sync()
+            XCTAssertEqual(a.state.browse(profile: p).seriesGroupsByVolume[ref.storageKey], false)
+            XCTAssertEqual(a.state.profileData[p.uuidString]?.bookSettings?.seriesDirection(for: ref), .rightToLeft)
+            let again = try await a.sync()
+            XCTAssertEqual(again.uploaded + again.downloaded, 0)
+        }
+    }
+
+    /// Two people whose names differ only in case.
+    func testPutBackNeverMergesTwoPeople() async throws {
+        let a = try await device(favorites: 0)
+        a.change { state in
+            for name in ["Sam", "sam"] { state.addProfile(name: name, symbol: "star.fill", colorIndex: 1) }
+            let sam = state.profiles[1].id
+            for i in 0..<60 { state.setFavorite(SyncFixtures.series(state.servers[0].id, "s\(i)"), true, profile: sam) }
+        }
+        try await a.sync()
+        let ids = a.state.profiles.map(\.id)
+        a.advance()
+        a.change { $0.removeProfile(ids[1]) }
+        do {
+            try await a.sync()
+            XCTFail("should ask")
+        } catch { XCTAssertTrue(error is SyncStopped) }
+        try await a.sync(missing: .putBack)
+        XCTAssertEqual(Set(a.state.profiles.map(\.id)), Set(ids))
+        XCTAssertEqual(a.state.favorites(profile: ids[1]).count, 60)
+        XCTAssertEqual(a.state.favorites(profile: ids[2]).count, 0)
     }
 
     /// Builds from before put entries that name a key in the cloud.

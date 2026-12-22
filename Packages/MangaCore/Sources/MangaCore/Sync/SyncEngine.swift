@@ -359,7 +359,8 @@ public actor SyncEngine {
             guard missing == .putBack else { throw SyncStopped(missing: gone.count, total: live.count) }
             // A profile or server made again since takes its old id first, so
             // what was read under the new one is merged, not replaced.
-            let remap = SyncRemap.matching(incoming: gone, local: state)
+            let known = live.filter { remote[$0.key]?.isDeleted != true }
+            let remap = SyncRemap.matching(incoming: known, local: state)
             if !remap.isEmpty {
                 report.effects.add(await host.apply(SyncPatch(remap: remap)))
                 state = await host.currentState()
@@ -416,7 +417,8 @@ public actor SyncEngine {
                 }
             } else if let r {
                 if keptHere.contains(where: key.contains) {
-                    ledger.skipped = (ledger.skipped ?? []).union([key])
+                    // Not what this device sent itself.
+                    if ledger.synced[key].map({ SyncMerge.sameContent($0, r) }) != true { ledger.skipped = (ledger.skipped ?? []).union([key]) }
                 } else if SyncMapper.canRead(r), !(l == nil && r.isDeleted),
                    !SyncMapper.samePayload(r.kind, l?.payload, r.payload) {
                     toApply.append(r)

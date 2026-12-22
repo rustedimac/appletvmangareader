@@ -149,7 +149,8 @@ public enum SyncMerge {
     ///   then they get their own timestamp or the distant past, so what's
     ///   already in the cloud wins over a fresh install's defaults.
     /// - Values under `arriving` keys, news about a server that was kept on
-    ///   this device, get their own timestamp too, if they have one.
+    ///   this device, get their own timestamp too, or lose. The server's address
+    ///   was changed here just now, so that wins.
     /// - Values in `reference` that are gone locally become deletions, except
     ///   those of a server that never leaves this device.
     public static func localRecords(state: AppState, reference: [String: SyncRecord], deviceID: String,
@@ -167,8 +168,8 @@ public enum SyncMerge {
                 out[key] = ref
                 continue
             }
-            let own = joining || arriving.contains(key) ? SyncMapper.naturalDate(item.kind, payload) : nil
-            let date = ref == nil ? min(own ?? (joining ? .distantPast : now), now) : now
+            let dated = ref == nil && (joining || arriving.contains(key) && item.kind != .server)
+            let date = dated ? min(SyncMapper.naturalDate(item.kind, payload) ?? .distantPast, now) : now
             out[key] = SyncRecord(key: key, kind: item.kind, payload: payload,
                                   modifiedAt: stamp(date, after: ref?.modifiedAt), deviceID: deviceID)
         }
