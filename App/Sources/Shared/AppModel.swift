@@ -321,10 +321,16 @@ final class AppModel {
     /// The reader sessions there are, held weakly (`finishReading`).
     @ObservationIgnored let openReaders = NSHashTable<AnyObject>.weakObjects()
 
-    /// Someone else is about to read: Read Aloud stops and the open readers
-    /// save and close, for the profile still active. Anything that changes
-    /// who's reading calls this first.
+    /// Keeps the note as typed on each open highlight card, by highlight
+    /// (`finishReading`).
+    @ObservationIgnored var openNotes: [UUID: () -> Void] = [:]
+
+    /// Someone else is about to read: a note being typed on a highlight is
+    /// kept, Read Aloud stops and the open readers save and close, for the
+    /// profile still active. Anything that changes who's reading calls this
+    /// first.
     func finishReading() {
+        for save in openNotes.values { save() }
         #if os(iOS)
         BookReadAloud.shared.stop()
         #endif
