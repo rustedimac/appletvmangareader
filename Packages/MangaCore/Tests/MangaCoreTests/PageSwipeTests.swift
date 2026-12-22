@@ -97,6 +97,14 @@ final class PageSwipeTests: XCTestCase {
         XCTAssertEqual(PageSwipe.release(offset: 100 - 40, dx: -40, velocity: -1200, width: width), .right)
     }
 
+    func testHelpingACaughtPageAlongDoesNotUndoIt() {
+        // The turn to the left was caught past halfway, 120 short of its
+        // place, and dragged 40 further the same way: it lands.
+        XCTAssertNil(PageSwipe.release(offset: -120 + 40, dx: 40, velocity: 50, width: width))
+        // Pulled the other way instead, the old spread comes back.
+        XCTAssertEqual(PageSwipe.release(offset: -120 - 40, dx: -40, velocity: -50, width: width), .right)
+    }
+
     func testReleaseIgnoresBadInput() {
         XCTAssertNil(PageSwipe.release(offset: -200, dx: -200, velocity: -900, width: 0))
         XCTAssertNil(PageSwipe.release(offset: .nan, dx: -200, velocity: -900, width: width))
