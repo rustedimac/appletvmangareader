@@ -40,7 +40,7 @@ final class BookTypographyUITests: XCTestCase {
     private func expectValue(_ row: String, _ value: String, file: StaticString = #filePath, line: UInt = #line) {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value),
                                             object: app.buttons["book.menu.\(row)"])
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5 * ciSlow), .completed,
                        "\(row) is \(String(describing: app.buttons["book.menu.\(row)"].value)), not \(value)",
                        file: file, line: line)
     }
