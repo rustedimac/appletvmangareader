@@ -933,9 +933,10 @@ owner's data.
   published to the Top Shelf. Book positions go to an in-memory store.
 - Anything that changes who's reading (a guest session starting or ending,
   `switchProfile`, `removeProfile`, `applySync`) calls
-  `AppModel.finishReading` first: a note being typed on a highlight is kept,
-  Read Aloud stops, and the open readers save and close, for the profile
-  still active. A reader session saves only while the profile that opened it
+  `AppModel.finishReading` first: a note being typed (highlight, bookmark,
+  saved word) is kept, Read Aloud stops, and the open readers save and
+  close, for the profile still active; what the servers told that person
+  (poster counts, library names) is dropped. A reader session saves only while the profile that opened it
   is the active one, and a cover that SwiftUI builds again as its tabs go
   opens no reader (`opened(from:)`, on every cover that can show one).
   A server's answer that comes after the change is dropped: `seriesDetail`

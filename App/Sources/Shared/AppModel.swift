@@ -380,8 +380,8 @@ final class AppModel {
     /// The reader sessions there are, held weakly (`finishReading`).
     @ObservationIgnored let openReaders = NSHashTable<AnyObject>.weakObjects()
 
-    /// Keeps the note as typed on each open highlight card, by highlight
-    /// (`finishReading`).
+    /// Keeps the note as typed in each open editor (`finishReading`): a
+    /// highlight card's by highlight, a sheet's by an id of its own.
     @ObservationIgnored var openNotes: [UUID: () -> Void] = [:]
 
     /// Who was active when a cover opened, by its route (`opened(from:)`).
@@ -397,10 +397,10 @@ final class AppModel {
     /// cover said who, as in the reader demo).
     func isReading(_ opener: UUID?) -> Bool { opener == nil || opener == activeProfile.id }
 
-    /// Someone else is about to read: a note being typed on a highlight is
-    /// kept, Read Aloud stops and the open readers save and close, for the
-    /// profile still active, and Undo for what they did goes. Anything that
-    /// changes who's reading calls this first.
+    /// Someone else is about to read: a note being typed is kept, Read
+    /// Aloud stops and the open readers save and close, for the profile
+    /// still active, and Undo for what they did and what the servers told
+    /// them go. Anything that changes who's reading calls this first.
     func finishReading() {
         undoCenter.dismiss()
         for save in openNotes.values { save() }
@@ -410,6 +410,12 @@ final class AppModel {
         BookReadAloud.shared.couldNotLoad = false
         #endif
         for reader in openReaders.allObjects { (reader as? OpenReader)?.close() }
+        // New stores, so an answer still on its way doesn't reach the next
+        // person. After the readers, whose close reads the counts.
+        seriesCounts = SeriesCountStore()
+        libraryNames = LibraryNameStore()
+        listedSeriesRefreshedAt = [:]
+        facetsAsked = []
         #if os(iOS)
         // The Look-Ahead Cache starts with what the next person reads.
         downloads?.noteReading(nil)
@@ -981,7 +987,7 @@ final class AppModel {
         let series: SeriesRef
     }
     /// Chapter counts for poster captions (see `SeriesCountStore`).
-    let seriesCounts = SeriesCountStore()
+    private(set) var seriesCounts = SeriesCountStore()
     /// The reader shrunk to a bar above the tab bar (iPhone and iPad, see
     /// `OnDeckController`). UI tests start with none on deck.
     let onDeck = OnDeckController(saved: OnDeckStore(
@@ -993,7 +999,7 @@ final class AppModel {
     /// at once (UI tests start with none).
     @ObservationIgnored let homeRows = HomeRowsStore(fileURL: UITestingSeed.isUITesting ? nil : HomeRowsCache.defaultURL)
     /// Library names for the line under Home posters.
-    let libraryNames = LibraryNameStore()
+    private(set) var libraryNames = LibraryNameStore()
     /// Chapter and page for Home's Continue Reading cards.
     let continueCards = ContinueCardStore()
 
@@ -1155,7 +1161,8 @@ final class AppModel {
             throw error
         }
         #if os(iOS)
-        noteServerSeriesDetail(detail)
+        // Saved for whoever is active, so only while that's who asked.
+        if activeProfile.id == profile { noteServerSeriesDetail(detail) }
         #endif
         noteFacets(of: detail, for: ref)
         guard syncs else {
