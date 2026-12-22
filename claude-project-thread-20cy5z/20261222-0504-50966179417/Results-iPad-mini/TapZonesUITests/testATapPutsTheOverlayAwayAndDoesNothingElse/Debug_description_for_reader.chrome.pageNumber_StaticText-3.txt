@@ -1,0 +1,62 @@
+Attributes: StaticText, 0x1092aad00, {{650.0, 1105.0}, {24.0, 16.0}}, identifier: 'reader.chrome.pageNumber', label: '2 / 6'
+Element subtree:
+ →StaticText, 0x1092aad00, {{650.0, 1105.0}, {24.0, 16.0}}, identifier: 'reader.chrome.pageNumber', label: '2 / 6'
+Path to element:
+ →Application, 0x10929c3c0, pid: 8919, label: 'Ato Reader'
+  ↳Window (Main), 0x10929c280, {{0.0, 0.0}, {756.0, 1158.0}}
+   ↳Other, 0x10929c140, {{0.0, 0.0}, {756.0, 1158.0}}
+    ↳Other, 0x1092aa940, {{0.0, 0.0}, {756.0, 1158.0}}
+     ↳Other, 0x1092aaa80, {{0.0, 0.0}, {756.0, 1158.0}}
+      ↳Other, 0x1092aabc0, {{0.0, 0.0}, {756.0, 1158.0}}
+       ↳StaticText, 0x1092aad00, {{650.0, 1105.0}, {24.0, 16.0}}, identifier: 'reader.chrome.pageNumber', label: '2 / 6'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x107452580, pid: 8919, label: 'Ato Reader'
+  }
+  ↪︎Find: Descendants matching type Any
+    Output: {
+      Window (Main), 0x1092aa1c0, {{0.0, 0.0}, {756.0, 1158.0}}
+      Window, 0x107452800, {{0.0, 0.0}, {756.0, 1158.0}}
+      Other, 0x1092aa300, {{0.0, 0.0}, {756.0, 1158.0}}
+      Other, 0x107451180, {{0.0, 0.0}, {756.0, 1158.0}}
+      Other, 0x1092aa440, {{0.0, 0.0}, {756.0, 1158.0}}
+      Other, 0x107452440, {{0.0, 0.0}, {756.0, 1158.0}}
+      Other, 0x1092aa800, {{0.0, 0.0}, {756.0, 1158.0}}
+      Other, 0x1092aa6c0, {{0.0, 0.0}, {756.0, 1158.0}}
+      Other, 0x1092aa580, {{-1000.0, -968.0}, {2756.0, 3106.0}}
+      Other, 0x10929e940, {{0.0, 0.0}, {756.0, 1155.0}}, identifier: 'reader.paged'
+      Other, 0x1045ccf00, {{0.0, 32.0}, {756.0, 1106.0}}
+      Other, 0x1045cd040, {{0.0, 32.0}, {756.0, 1106.0}}
+      Other, 0x1045cf700, {{0.0, 32.0}, {756.0, 1106.0}}
+      Other, 0x1045cf840, {{40.0, 36.0}, {676.0, 48.0}}, identifier: 'reader.chrome'
+      Other, 0x1074512c0, {{377.5, 584.5}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 0, active n...
+      Other, 0x107450a00, {{378.0, 585.0}, {0.0, 0.0}}
+      Other, 0x107451f40, {{378.0, 585.0}, {0.0, 0.0}}
+      Other, 0x107451a40, {{378.0, 585.0}, {0.0, 0.0}}
+      Other, 0x107451900, {{378.0, 585.0}, {0.0, 0.0}}
+      Other, 0x107451540, {{378.0, 585.0}, {0.0, 0.0}}
+      Button, 0x1074517c0, {{46.0, 1091.0}, {36.0, 44.0}}, identifier: 'reader.chrome.play', label: 'Page Timer'
+      Button, 0x1074521c0, {{82.0, 1091.0}, {36.0, 44.0}}, identifier: 'reader.chrome.pages', label: 'Pages'
+      Button, 0x107450500, {{674.0, 1091.0}, {36.0, 44.0}}, identifier: 'reader.chrome.options', label: 'Reader Options'
+      Slider, 0x107452a80, {{118.0, 1091.0}, {528.0, 44.0}}, identifier: 'reader.chrome.slider', value: Page 2 of 6
+      StaticText, 0x1074526c0, {{650.0, 1105.0}, {24.0, 16.0}}, identifier: 'reader.chrome.pageNumber', label: '2 / 6'
+      Other, 0x10929ea80, {{0.0, 0.0}, {756.0, 1158.0}}
+      Other, 0x10929ebc0, {{0.0, 0.0}, {756.0, 1158.0}}, identifier: 'reader.slot.current'
+      Other, 0x10929e800, {{0.0, 0.0}, {756.0, 1158.0}}
+      Other, 0x10929e080, {{0.0, 12.0}, {756.0, 1134.0}}, identifier: 'reader.page.1', label: 'Page 2', value: loaded
+      Image, 0x10929db80, {{0.0, 12.0}, {756.0, 1134.0}}
+      Other, 0x10929e580, {{252.0, 386.0}, {252.0, 386.0}}
+      Button, 0x1045cf980, {{42.0, 38.0}, {44.0, 44.0}}, identifier: 'reader.chrome.close', label: 'Close'
+      Button, 0x107453200, {{638.0, 38.0}, {36.0, 44.0}}, identifier: 'reader.chrome.bookmark', label: 'Bookmark This Page'
+      Button, 0x107452f80, {{674.0, 38.0}, {36.0, 44.0}}, identifier: 'reader.chrome.annotate', label: 'Annotate'
+      Other, 0x107452bc0, {{114.0, 51.0}, {492.0, 18.0}}, identifier: 'reader.chrome.title'
+      ScrollView, 0x10929e6c0, {{0.0, 12.0}, {756.0, 1134.0}}
+      Button, 0x107452300, {{114.0, 38.0}, {88.0, 44.0}}, identifier: 'reader.chrome.titleButton', label: 'Demo Series'
+      StaticText, 0x107452e40, {{114.0, 51.0}, {88.0, 18.0}}, label: 'Demo Series'
+      StaticText, 0x107452d00, {{210.0, 55.0}, {47.5, 13.5}}, identifier: 'reader.chrome.subtitle', label: 'Chapter 1'
+    }
+    ↪︎Find: Elements matching predicate '"reader.chrome.pageNumber" IN identifiers'
+      Output: {
+        StaticText, 0x1092a9b80, {{650.0, 1105.0}, {24.0, 16.0}}, identifier: 'reader.chrome.pageNumber', label: '2 / 6'
+      }

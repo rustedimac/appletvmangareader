@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: TapZonesUITests
+Commit: e4ae76beea0894ec7be630c147e67412c54ab522
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/50966179417
+Tests passed: yes
