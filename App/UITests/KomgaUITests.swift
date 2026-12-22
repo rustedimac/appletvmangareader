@@ -7,9 +7,10 @@ final class KomgaUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launch(tab: String? = nil) -> XCUIApplication {
+    private func launch(tab: String? = nil, look: String = "light") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-mockKomga"] + (tab.map { ["-uiTestingTab", $0] } ?? [])
+        app.launchArguments = ["-uiTesting", "-mockKomga", "-uiTestingAppearance", look]
+            + (tab.map { ["-uiTestingTab", $0] } ?? [])
         app.launch()
         return app
     }
@@ -56,12 +57,18 @@ final class KomgaUITests: XCTestCase {
     }
 
     func testAddServerOffersKomga() {
-        let app = launch(tab: "settings")
-        select(app.element("settings.addServer"))
-        let komga = app.buttons["Komga"]
-        XCTAssertTrue(komga.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Kavita"].exists)
-        XCTAssertTrue(app.buttons["Stump"].exists)
-        XCTAssertTrue(app.buttons["Suwayomi"].exists)
+        for look in ["light", "dark"] {
+            let app = launch(tab: "settings", look: look)
+            select(app.element("settings.addServer"))
+            let komga = app.buttons["Komga"]
+            XCTAssertTrue(komga.waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["Kavita"].exists)
+            XCTAssertTrue(app.buttons["Stump"].exists)
+            XCTAssertTrue(app.buttons["Suwayomi"].exists)
+            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            shot.name = "add-server-\(look)"
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
     }
 }
