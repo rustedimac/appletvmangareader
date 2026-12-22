@@ -78,6 +78,7 @@ final class ReaderCard: UIView {
         screenRadius = window.screenCornerRadius
         super.init(frame: window.bounds)
         isUserInteractionEnabled = false
+        autoresizingMask = [.flexibleWidth, .flexibleHeight]
         layer.zPosition = 1
         layer.speed = Float(1 / OnDeckZoom.timeScale)
         dim.backgroundColor = .black
@@ -98,6 +99,13 @@ final class ReaderCard: UIView {
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    /// The screen turned under a card on its way into the bar (a series can
+    /// hold its reader in landscape until it closes): its place is stale.
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        if setOff > 0, bounds.size != dim.bounds.size { handOver(over: 0) }
+    }
 
     // MARK: Closing
 

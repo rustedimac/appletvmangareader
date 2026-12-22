@@ -1037,6 +1037,9 @@ struct PagedReaderView: View {
     }
 
     private func dragEnded(_ value: PageSwipeRecognizer.Value) {
+        // However this ends, a reader pulled down and not closing comes back:
+        // it is hidden under its card and gets no more touches.
+        defer { closeDrag?.cancel() }
         dragActive = false
         session.touchDragActive = false
         let start = value.startLocation, end = CGPoint(x: start.x + value.translation.width,
@@ -1071,7 +1074,6 @@ struct PagedReaderView: View {
         // read as a fast swipe (CI, 2026-12-04: a pinch out of 4x
         // turned to page 2).
         if sawPinch || recentPinch {
-            closeDrag?.cancel()
             settleSwipe(to: nil)
             return
         }
@@ -1087,9 +1089,7 @@ struct PagedReaderView: View {
             }
             return
         }
-        let pulled = closeDrag?.isPulled == true
-        closeDrag?.cancel()
-        if pulled { return }
+        if closeDrag?.isPulled == true { return }
         if panned, settleKoma(dx: Double(translation.width), dy: Double(translation.height),
                               velocity: Double(value.velocity.width)) {
             return
