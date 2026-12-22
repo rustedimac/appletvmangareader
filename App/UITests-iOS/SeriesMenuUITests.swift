@@ -76,6 +76,34 @@ final class SeriesMenuUITests: XCTestCase {
         XCTAssertTrue(undo.waitForNonExistence(timeout: 5), "Undo didn't close the notice")
     }
 
+    /// Home's Pick Up Again row (series 6 and 7) has its own Remove, before
+    /// the shared items; other rows' menus don't. Undo puts the poster back.
+    func testRemoveFromPickUpAgain() {
+        let remove = "poster.menu.removeFromPickUpAgain|Remove from Pick Up Again"
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoPickUpAgain", "-uiTestingAppearance", "dark"]
+        app.launch()
+        let row = app.descendants(matching: .any).matching(identifier: "shelfRow.pickUpAgain").firstMatch
+        XCTAssertTrue(row.waitForExistence(slow: 15), "No Pick Up Again row:\n\(app.debugDescription)")
+        let poster = row.buttons["poster.6"]
+        poster.press(forDuration: 1.5)
+        expectMenu([remove] + Self.shared)
+        snapshot("series-menu-pick-up-again-dark")
+        item(remove).tap()
+        let undo = app.buttons["undo.button"]
+        XCTAssertTrue(undo.waitForExistence(slow: 10), "No Undo notice:\n\(app.debugDescription)")
+        XCTAssertFalse(poster.exists, "The removed series is still in the row")
+        XCTAssertTrue(row.buttons["poster.7"].exists, "The other series left too")
+        snapshot("series-menu-pick-up-again-undo-dark")
+        undo.tap()
+        XCTAssertTrue(poster.waitForExistence(timeout: 5), "Undo didn't put the series back")
+
+        let updated = app.descendants(matching: .any).matching(identifier: "shelfRow.recentlyUpdated").firstMatch
+        updated.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch.press(forDuration: 1.5)
+        expectMenu(Self.shared)
+        XCTAssertFalse(item(remove).exists, "Another row offers Remove from Pick Up Again")
+    }
+
     // MARK: Helpers
 
     /// A menu item by identifier or, where iOS drops it, by name.

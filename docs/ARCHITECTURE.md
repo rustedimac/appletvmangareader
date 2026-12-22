@@ -740,7 +740,8 @@ hold the accessors.
 - **Pick Up Again.** `AppState.pickUpAgain`: series and books with saved
   progress last read `PickUpAgain.days` (60) or more ago, most recently
   read first, at most 30. Finished ones (the saved listing, or Up to Date),
-  ones removed from Continue Reading and not read since, and servers or
+  ones removed from it or from Continue Reading and not read since (one
+  removal, `dismissedContinueReading`, covers both rows), and servers or
   libraries the profile doesn't show are left out; `AppModel.pickUpAgainSeries`
   keeps what is Visible on Home. Reading one again takes it out of the row.
 - **At a Glance.** `AppState.homeGlance` (`HomeGlance`): today against the
