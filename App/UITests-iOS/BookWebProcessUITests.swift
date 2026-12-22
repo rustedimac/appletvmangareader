@@ -2,11 +2,12 @@ import XCTest
 
 /// The web book page when things go wrong. iOS may end WebKit's page
 /// process while the app is in the background: the page then loads again
-/// at the same place instead of staying blank
-/// (`BookWebSection.onProcessEnded`; `-bookWebKillInBackground`, debug
-/// builds, ends it whenever the app goes to the background). Without the
-/// rules that block the web (`BookWebRules`), a book opens in the native
-/// renderer instead of WebKit (`-bookWebRulesMissing`).
+/// at the same place instead of staying blank, or at the next turn when it
+/// doesn't load at once (`BookWebSection.onProcessEnded`;
+/// `-bookWebKillInBackground`, debug builds, ends it whenever the app goes
+/// to the background). Without the rules that block the web
+/// (`BookWebRules`), a book opens in the native renderer instead of WebKit
+/// (`-bookWebRulesMissing`).
 final class BookWebProcessUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -24,20 +25,30 @@ final class BookWebProcessUITests: XCTestCase {
                        "\(element) never matched \(format)", file: file, line: line)
     }
 
-    func testPageComesBackAfterTheWebProcessEnds() {
+    private func turnForward() {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+    }
+
+    /// The long demo book, a few pages in, so the place in the section is
+    /// checked too.
+    private func openAFewPagesIn(_ extra: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook", "-readerBookLong", "-bookWebKillInBackground"]
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook", "-readerBookLong", "-bookWebKillInBackground"] + extra
         app.launch()
         let page = element("book.page")
-        // The page's first block of text, as VoiceOver reads it.
-        let first = element("book.block.0")
         XCTAssertTrue(page.waitForExistence(slow: 15), "The book didn't load:\n\(app.debugDescription)")
-        wait(first, "label != ''")
-        // Move a few pages in, so the place in the section is checked too.
+        // The page's first block of text, as VoiceOver reads it.
+        wait(element("book.block.0"), "label != ''")
         for _ in 0..<6 where (page.value as? String) != "1.3" {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+            turnForward()
             Thread.sleep(forTimeInterval: 0.6)
         }
+    }
+
+    func testPageComesBackAfterTheWebProcessEnds() {
+        openAFewPagesIn()
+        let page = element("book.page")
+        let first = element("book.block.0")
         let value = page.value as? String
         let text = first.label
         XCTAssertFalse(text.isEmpty, "No page text before the background")
@@ -51,6 +62,30 @@ final class BookWebProcessUITests: XCTestCase {
         wait(first, "label != ''", timeout: 15)
         XCTAssertEqual(page.value as? String, value, "The page moved after its process ended")
         XCTAssertEqual(first.label, text, "A different page came back after its process ended")
+    }
+
+    /// The page didn't load again either: a turn asks for it and stays at
+    /// the same place instead of going on to the next section.
+    func testATurnLoadsThePageThatDidNotComeBack() {
+        // The first section loads once, then fails 6 times.
+        openAFewPagesIn(["-readerPageFaults", "book.0.page=fail6after1"])
+        let page = element("book.page")
+        XCTAssertEqual(page.value as? String, "1.3")
+
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 2)
+        app.activate()
+
+        XCTAssertTrue(page.waitForNonExistence(timeout: 15 * ciSlow), "The page is still there")
+        var told = false
+        for _ in 0..<20 where !page.exists {
+            turnForward()
+            if element("reader.notice").exists { told = true }
+        }
+        XCTAssertTrue(page.waitForExistence(slow: 15), "The page didn't come back:\n\(app.debugDescription)")
+        // A tap just as the page comes back turns it.
+        wait(page, "value IN {'1.3', '1.4'}")
+        XCTAssertTrue(told, "Nothing said the page didn't load")
     }
 
     func testBookOpensNativelyWithoutWebRules() {

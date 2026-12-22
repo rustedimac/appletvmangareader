@@ -511,14 +511,15 @@ enum DemoJapanesePage {
 /// chapter 1's third page three times, then serves it. A page listed with
 /// `fail999` never loads. `2.list=fail2` does the same to chapter 2's page
 /// list, and `book.2=fail1` or `book.2.page=fail1` to the demo book's third
-/// section (`DemoBookServer`).
+/// section (`DemoBookServer`). `fail2after1` serves the first request and
+/// fails the next two.
 final class DemoPageFaults: @unchecked Sendable {
     enum Mode { case fail, hang }
 
     static let shared = DemoPageFaults(spec: UserDefaults.standard.string(forKey: "readerPageFaults") ?? "")
 
     private let lock = NSLock()
-    private var rules: [String: (mode: Mode, count: Int)] = [:]
+    private var rules: [String: (mode: Mode, requests: Range<Int>)] = [:]
     private var requests: [String: Int] = [:]
 
     init(spec: String) {
@@ -528,8 +529,9 @@ final class DemoPageFaults: @unchecked Sendable {
             let key = parts[0].trimmingCharacters(in: .whitespaces)
             let rule = parts[1].trimmingCharacters(in: .whitespaces)
             let mode: Mode = rule.hasPrefix("hang") ? .hang : .fail
-            let count = Int(rule.drop(while: { $0.isLetter })) ?? 1
-            rules[key] = (mode, count)
+            let numbers = rule.drop(while: { $0.isLetter }).components(separatedBy: "after").map { Int($0) }
+            let start = numbers.count > 1 ? numbers[1] ?? 0 : 0
+            rules[key] = (mode, start..<start + (numbers[0] ?? 1))
         }
     }
 
@@ -549,7 +551,7 @@ final class DemoPageFaults: @unchecked Sendable {
         requests[key] = n + 1
         let rule = rules[key]
         lock.unlock()
-        guard let rule, n < rule.count else { return }
+        guard let rule, rule.requests.contains(n) else { return }
         switch rule.mode {
         case .fail:
             throw MangaError.http(status: 503, body: "demo fault")

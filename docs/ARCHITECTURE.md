@@ -370,7 +370,8 @@ draws `demo://` pages, so it runs the real image path.
 `-readerAttemptTimeout`, default 1.5 s). `2.list=fail2` fails chapter 2's
 page list, and with `-readerBook` `book.2=fail1` the text of the book's third
 section (Apple TV's pages; Read Aloud and Word by Word on iPhone and iPad) and
-`book.2.page=fail1` its page on iPhone and iPad.
+`book.2.page=fail1` its page on iPhone and iPad. `fail2after1` serves the
+first request and fails the next two.
 
 ## Live servers in the simulator
 
