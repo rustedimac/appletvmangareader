@@ -123,7 +123,8 @@ final class BookReaderSession {
     @ObservationIgnored private var searchTexts: [Int: String] = [:]
     /// The drawer's settings row whose choices are open (`BookReaderMenu`).
     var menuPicker: String?
-    /// Apple TV: "Bookmarked", after an Up press (`toggleBookmark`).
+    /// Apple TV: "Bookmarked", after an Up press (`toggleBookmark`). iPhone
+    /// and iPad: a part of the book that didn't load (Read Aloud, Word by Word).
     var notice: ReaderNotice?
     /// The first character on screen before a run of new sizes or
     /// settings: each relayout goes back to it, so turning sideways and
@@ -239,6 +240,11 @@ final class BookReaderSession {
     var isPictureZoomed = false
 
     @ObservationIgnored let model: AppModel
+    /// Who opened the book.
+    @ObservationIgnored private let profile: UUID
+    /// Their profile is still the active one. Once it isn't, nothing more
+    /// is saved: a page can still turn while the reader goes away.
+    var belongsToActiveProfile: Bool { model.activeProfile.id == profile }
     @ObservationIgnored let pipeline: any ImageLoading
     @ObservationIgnored private var viewport: CGSize = .zero
     @ObservationIgnored private var sections: [Int: BookSection] = [:]
@@ -269,6 +275,7 @@ final class BookReaderSession {
     init(model: AppModel, server: BookProviding, series: SeriesSummary, chapters: [Chapter], start: Chapter,
          appIsDark: Bool = true, pipeline: any ImageLoading = ImagePipeline.shared) {
         self.model = model
+        self.profile = model.activeProfile.id
         self.server = server
         self.series = series
         self.chapters = chapters.isEmpty ? [start] : chapters
@@ -282,6 +289,7 @@ final class BookReaderSession {
         // Compiled once and stored by WebKit; ready before the first page.
         Task { _ = await BookWebRules.list() }
         #endif
+        model.openReaders.add(self)
     }
 
     // MARK: Language and fonts
@@ -603,6 +611,9 @@ final class BookReaderSession {
         linkReturn = nil
         #if os(iOS)
         resetWeb()
+        // Word by Word reads the chapter before (a key or a controller can
+        // turn the page under it).
+        wordByWord?.close()
         #else
         highlightPick = nil
         #endif
@@ -1138,7 +1149,7 @@ final class BookReaderSession {
     @ObservationIgnored let visit = ReadingVisit()
 
     private var pending: Saved? {
-        guard loadState == .loaded, sectionCount > 0 else { return nil }
+        guard loadState == .loaded, sectionCount > 0, belongsToActiveProfile else { return nil }
         let completed = edge == .end || isAtEnd
         return Saved(chapterID: chapter.id, section: cursor.section, page: cursor.page, completed: completed)
     }
@@ -1178,7 +1189,7 @@ final class BookReaderSession {
     /// so a screen counts as a page read and for at most
     /// `ReadingClock.idleLimit`.
     private func noteScreenShown() {
-        guard loadState == .loaded else { return }
+        guard loadState == .loaded, belongsToActiveProfile else { return }
         model.notePageShown(chapter: chapter, series: series, page: cursor.section * 100_000 + cursor.page)
     }
 
@@ -1186,23 +1197,22 @@ final class BookReaderSession {
 
     /// Tells a server that keeps it (Kavita) which paragraph is at the top
     /// of the screen, once as the book closes, so its own reader opens
-    /// there. Off the reading path: nothing waits for it.
+    /// there. Off the reading path: only this series' next save or reload
+    /// waits for it.
     private func sendPlace() {
         #if os(iOS)
-        guard loadState == .loaded, cursor != placeSent, !(edge == .end || isAtEnd),
+        guard loadState == .loaded, belongsToActiveProfile, cursor != placeSent, !(edge == .end || isAtEnd),
               let web = currentLayout as? BookWebSection else { return }
         placeSent = cursor
         let place = cursor
-        let chapter = self.chapter
-        let series = self.series
-        let model = self.model
-        Task {
-            guard let path = await web.scrollPath(page: place.page) else {
+        let path = Task {
+            let path = await web.scrollPath(page: place.page)
+            if path == nil {
                 Logger(subsystem: "com.rustedimac.MangaReader", category: "Book").notice("No place found to send to the server")
-                return
             }
-            model.saveBookPlace(chapter: chapter, series: series, section: place.section, path: path)
+            return path
         }
+        model.saveBookPlace(chapter: chapter, series: series, section: place.section, path: path)
         #endif
     }
 
@@ -1222,6 +1232,7 @@ final class BookReaderSession {
         galleryTask?.cancel()
         searchTask?.cancel()
         #if os(iOS)
+        wordByWord?.pause()
         // The pages stay on screen while the reader slides away.
         for task in webLoads.values { task.cancel() }
         webRelayout?.cancel()
@@ -1251,6 +1262,8 @@ final class BookReaderSession {
                                sectionTitle: currentTOCEntry?.title)
     }
 }
+
+extension BookReaderSession: OpenReader {}
 
 #if os(iOS)
 // MARK: - WebKit pages (iPhone and iPad)
@@ -1566,6 +1579,16 @@ extension BookReaderSession {
         edge = .end
         scheduleSave()
     }
+
+    /// Read Aloud or Word by Word couldn't load the next part.
+    func showPartNotLoaded() {
+        show(ReaderNotice(text: "Couldn't load this part of the book", systemImage: "exclamationmark.triangle"))
+    }
+
+    /// Started where no text is left (pictures to the chapter's end).
+    func showNoMoreText() {
+        show(ReaderNotice(text: "No more text in this chapter", systemImage: "text.page.slash"))
+    }
 }
 #endif
 
@@ -1635,11 +1658,12 @@ extension BookReaderSession {
         if existing.isEmpty {
             model.addBookBookmark(series: series, chapter: chapter, section: cursor.section, offset: range.lowerBound,
                                   excerpt: Self.excerpt(pageText))
-            show(ReaderNotice(text: Platform.isTV ? "Bookmarked · Press Up again to remove" : "Bookmarked",
-                              systemImage: "bookmark.fill"))
+            if Platform.isTV {
+                show(ReaderNotice(text: "Bookmarked · Press Up again to remove", systemImage: "bookmark.fill"))
+            }
         } else {
             for bookmark in existing { model.removeBookmark(bookmark) }
-            show(ReaderNotice(text: "Bookmark removed", systemImage: "bookmark.slash"))
+            if Platform.isTV { show(ReaderNotice(text: "Bookmark removed", systemImage: "bookmark.slash")) }
         }
         Haptics.stateChanged()
     }
@@ -1686,15 +1710,14 @@ extension BookReaderSession {
         return (currentLayout as? BookSectionLayout)?.text(onPage: cursor.page) ?? ""
     }
 
-    /// Apple TV: shows a notice over the page for a moment.
+    /// Shows a notice over the page for a moment.
     func show(_ notice: ReaderNotice) {
-        #if os(tvOS)
         self.notice = notice
+        UIAccessibility.post(notification: .announcement, argument: notice.text)
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(1.6))
             if self?.notice?.id == notice.id { self?.notice = nil }
         }
-        #endif
     }
 
     /// The page's first words, cut at a word under 40 characters.
@@ -1733,7 +1756,8 @@ extension BookReaderSession {
     func syncHighlights() async {
         guard !model.isGuest, let sync = server.unfiltered as? BookHighlightSyncing else { return }
         let chapter = self.chapter
-        guard let list = try? await sync.bookHighlights(for: chapter), self.chapter.id == chapter.id else { return }
+        guard let list = try? await sync.bookHighlights(for: chapter), self.chapter.id == chapter.id,
+              belongsToActiveProfile else { return }
         model.mergeServerHighlights(list, series: series, chapter: chapter)
         #if os(iOS)
         for case let web as BookWebSection in layouts.values { await settleHighlights(in: web) }

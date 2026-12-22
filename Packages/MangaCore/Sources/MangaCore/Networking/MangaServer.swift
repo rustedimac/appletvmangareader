@@ -170,8 +170,8 @@ public extension MangaServer {
     func readingStyle(for series: SeriesSummary) async -> LibraryReadingStyle? { series.serverReadingStyle }
 
     /// None: finding a first page through `pages(for:)` opens the chapter
-    /// (Calibre downloads the book, Suwayomi has the server fetch it from
-    /// its source), too much for every tile of a grid.
+    /// (Calibre downloads the book, Suwayomi may have to fetch it from its
+    /// source), too much for every tile of a grid.
     func chapterCoverURL(for chapter: Chapter) async -> URL? { nil }
 
     /// Backends without genre data offer nothing to filter on.
