@@ -68,9 +68,20 @@ struct NotificationSettingsPage: View {
     }
 
     /// Like a `MenuValueRow`, but several days can be checked, so the menu
-    /// stays open.
+    /// stays open. The whole row opens it.
     private var daysRow: some View {
-        LabeledContent("Days") {
+        let row = HStack(spacing: Space.xs) {
+            Text("Days")
+                .foregroundStyle(Color.primary)
+            Spacer(minLength: Space.s)
+            Text(notifier.settings.daysTitle)
+                .lineLimit(1) // full-text: menu lists it
+            Image(panelName: "chevron.up.chevron.down")
+                .font(AppFont.ui(.footnote, weight: .semibold))
+                .padding(.trailing, -MenuValueRowMetrics.chevronBearing)
+        }
+        .foregroundStyle(.tint)
+        return row.hidden().overlay {
             Menu {
                 Button("Every Day") { notifier.settings.days = ChapterNotificationSettings.everyDay }
                 Button("Weekdays") { notifier.settings.days = ChapterNotificationSettings.weekdays }
@@ -82,16 +93,9 @@ struct NotificationSettingsPage: View {
                                          set: { _ in notifier.settings.toggle(day: day) }))
                 }
             } label: {
-                HStack(spacing: Space.xs) {
-                    Text(notifier.settings.daysTitle)
-                        .lineLimit(1) // full-text: menu lists it
-                    Image(panelName: "chevron.up.chevron.down")
-                        .font(AppFont.ui(.footnote, weight: .semibold))
-                        .accessibilityHidden(true)
-                        .padding(.trailing, -MenuValueRowMetrics.chevronBearing)
-                }
-                .foregroundStyle(.tint)
-                .formRowTouchTarget()
+                row.frame(maxWidth: .infinity, minHeight: Size.minTarget)
+                    .contentShape(Rectangle())
+                    .transaction { $0.animation = nil }
             }
             .menuActionDismissBehavior(.disabled)
             .accessibilityLabel("Days")
@@ -120,7 +124,7 @@ struct NotificationSettingsPage: View {
 
     private func timePicker(_ title: String, minutes: Binding<Int>) -> some View {
         let start = Calendar.current.startOfDay(for: Date())
-        return DatePicker(title, selection: Binding(
+        let date = Binding(
             get: {
                 Calendar.current.date(bySettingHour: minutes.wrappedValue / 60, minute: minutes.wrappedValue % 60,
                                       second: 0, of: start) ?? start
@@ -129,7 +133,12 @@ struct NotificationSettingsPage: View {
                 let parts = Calendar.current.dateComponents([.hour, .minute], from: $0)
                 minutes.wrappedValue = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
             }
-        ), displayedComponents: .hourAndMinute)
+        )
+        // The name sets the row's height: the picker's capsule made its rows
+        // 66 pt beside 52 pt ones.
+        return Text(title).frame(maxWidth: .infinity, alignment: .leading).hidden().overlay {
+            DatePicker(title, selection: date, displayedComponents: .hourAndMinute)
+        }
     }
 
     private var footer: String {

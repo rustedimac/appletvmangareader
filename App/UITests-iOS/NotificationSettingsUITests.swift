@@ -88,7 +88,7 @@ final class NotificationSettingsUITests: XCTestCase {
 
     private func shot(_ name: String) {
         Thread.sleep(forTimeInterval: 0.6)
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
