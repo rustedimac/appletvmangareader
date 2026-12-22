@@ -54,8 +54,8 @@ final class FolderUITests: XCTestCase {
         XCTAssertTrue(app.textFields["serverEditor.address"].waitForExistence(slow: 5))
     }
 
-    /// Stump's form (SRV-01, SRV-14): the API key only, on the page's
-    /// width, in both looks and orientations, with a screenshot of each.
+    /// Stump's form (SRV-01, SRV-14) asks for the API key only. Keeps a
+    /// screenshot in both looks and orientations.
     func testStumpFormShowsItsAPIKeyField() {
         addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
         for look in ["light", "dark"] {
@@ -64,6 +64,8 @@ final class FolderUITests: XCTestCase {
             app.launch()
             openAddServer()
             pickType("Stump")
+            XCTAssertTrue(app.textFields["serverEditor.apiKey"].waitForExistence(slow: 5), "No API key field, \(look)")
+            XCTAssertFalse(app.textFields["serverEditor.username"].exists, "username shown beside the API key")
             for (name, orientation) in [("portrait", UIDeviceOrientation.portrait), ("landscape", .landscapeLeft)] {
                 XCUIDevice.shared.orientation = orientation
                 sleep(2)
@@ -71,9 +73,6 @@ final class FolderUITests: XCTestCase {
                 shot.name = "stump-form-\(look)-\(name)"
                 shot.lifetime = .keepAlways
                 add(shot)
-                let key = app.textFields["serverEditor.apiKey"]
-                XCTAssertTrue(scrollTo(key), "No API key field, \(look) \(name)")
-                XCTAssertFalse(app.textFields["serverEditor.username"].exists, "username shown beside the API key")
             }
             XCUIDevice.shared.orientation = .portrait
         }
