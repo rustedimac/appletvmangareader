@@ -332,6 +332,7 @@
         "brightnessSlide": false,
         "cropBorders": false,
         "direction": "rightToLeft",
+        "dimsInDarkMode": true,
         "doubleTapZoom": "everywhere",
         "firstPageAlone": true,
         "fit": "screen",
