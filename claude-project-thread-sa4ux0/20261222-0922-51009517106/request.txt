@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: KeyboardProbeUITests ReadAloudUITests/testAudioOnThePageOpensThePlayer ScrollIndicatorUITests
+Commit: e85e0ca4092c37a7bd1b4578e399d14c71b6b45c
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51009517106
+Tests passed: no (exit 65)

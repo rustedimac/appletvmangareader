@@ -1,0 +1,192 @@
+failed - PROBE reader: keyboard=(0.0, 590.0, 402.0, 226.0) window=(0.0, 0.0, 402.0, 874.0) focus=
+APP EVENT UIKeyboardWillShowNotification NSRect: {{0, 573}, {402, 301}}
+FIRST CatcherView > UIKitPlatformViewHost<PlatformViewRepresentableAdaptor<ReaderKeyCatcher>> > _UIHostingView<ModifiedContent<LazyView<ModifiedContent<ModifiedContent<ModifiedContent<Group<_ConditionalContent<RootView, RootView>>, _EnvironmentKeyWritingModifier<Optional<AppModel>>>, _EnvironmentKeyWritingModifier<Optional<CloudSyncController>>>, AppAppearanceModifier>>, RootModifier>> > UIKitKeyPressResponder > UIHostingController<ModifiedContent<LazyView<ModifiedContent<ModifiedContent<ModifiedContent<Group<_ConditionalContent<RootView, RootView>>, _EnvironmentKeyWritingModifier<Optional<AppModel>>>, _EnvironmentKeyWritingModifier<Optional<CloudSyncController>>>, AppAppearanceModifier>>, RootModifier>> > UITransitionView > UIWindow > UIWindowScene > SwiftUIApplication > AppDelegate > keyInput=false textInput=false super=Optional(UIView)
+STACK MangaReader.debug.dylib 0x00000001078410e8 $s11MangaReader13KeyboardProbeO6recordyySSFZ + 2132
+MangaReader.debug.dylib 0x0000000107840878 $s11MangaReader13KeyboardProbeO5startyyFZy10Foundation12Notificatio
+MangaReader.debug.dylib 0x00000001078436e4 $s11MangaReader13KeyboardProbeO5startyyFZy10Foundation12Notificatio
+MangaReader.debug.dylib 0x0000000106d7fe20 $sxs5Error_pIgrzo_xsAA_pIegrzo_s8SendableRzlTR + 24
+MangaReader.debug.dylib 0x0000000106d8e348 $sxs5Error_pIgrzo_xsAA_pIegrzo_s8SendableRzlTRTA + 40
+MangaReader.debug.dylib 0x0000000106d7fe78 $sScM14assumeIsolated_4file4linexxyKScMYcXE_s12StaticStringVSutKs8S
+MangaReader.debug.dylib 0x0000000106d60264 $sScM14assumeIsolated_4file4linexxyKScMYcXE_s12StaticStringVSutKs8S
+MangaReader.debug.dylib 0x00000001078404e0 $s11MangaReader13KeyboardProbeO5startyyFZy10Foundation12Notificatio
+MangaReader.debug.dylib 0x0000000106d5fde0 $s10Foundation12NotificationVIeghn_So14NSNotificationCIeyBhy_TR + 1
+CoreFoundation 0x00000001c01aca90 __CFNOTIFICATIONCENTER_IS_CALLING_OUT_TO_AN_OBSERVER__ + 120
+CoreFoundation 0x00000001c01ac9c8 ___CFXRegistrationPost_block_invoke + 88
+CoreFoundation 0x00000001c01ab6a0 _CFXRegistrationPost + 408
+CoreFoundation 0x00000001c01ab3f8 _CFXNotificationPost + 672
+Foundation 0x00000001c0575f64 -[NSNotificationCenter postNotificationName:object:userInfo:] + 88
+TextInputUI 0x00000001d191dea8 -[TUIKeyboardTrackingCoordinator postNotificationWithName:userInfo:] + 216
+TextInputUI 0x00000001d191e2bc -[TUIKeyboardTrackingCoordinator _postNotificationsWithAnimationInfo:type:start
+TextInputUI 0x00000001d191dd9c -[TUIKeyboardTrackingCoordinator postNotificationType:forStart:] + 136
+UIKitCore 0x00000001c4903ec4 __78-[UITrackingElementWindowController postValidatedStartNotifications:withInfo:
+UIKitCore 0x00000001c4903b88 -[UITrackingElementWindowController postValidatedStartNotifications:withInfo:] + 
+UIKitCore 0x00000001c4903ab0 -[UITrackingElementWindowController postStartNotifications:withInfo:] + 68
+UIKitCore 0x00000001c4909a2c __87-[UITrackingElementWindowController moveFromPlacement:toPlacement:starting:co
+UIKitCore 0x00000001c4db2db0 +[UIView(UIViewAnimationWithBlocksPrivate) _modifyAnimationsWithPreferredFrameRat
+UIKitCore 0x00000001c4db19f8 +[UIView(UIViewAnimationWithBlocks) _setupAnimationWithDuration:delay:view:option
+UIKitCore 0x00000001c4db1fa0 +[UIView(UIViewAnimationWithBlocks) _animateWithDuration:delay:options:factory:an
+UIKitCore 0x00000001c4250704 -[UIInputViewAnimationStyle launchAnimation:afterStarted:completion:forHost:fromC
+UIKitCore 0x00000001c4908e28 -[UITrackingElementWindowController moveFromPlacement:toPlacement:starting:comple
+UIKitCore 0x00000001c490fdc8 -[UITrackingElementWindowController setInputViewSet:] + 2444
+UIKitCore 0x00000001c490669c -[UITrackingElementWindowController performOperations:withAnimationStyle:] + 60
+UIKitCore 0x00000001c413c6bc -[UIKeyboardSceneDelegate _setKeyWindowSceneInputViews:animationStyle:] + 3340
+UIKitCore 0x00000001c413c9d0 __70-[UIKeyboardSceneDelegate setKeyWindowSceneInputViews:animationStyle:]_block_
+UIKitCore 0x00000001c4c6849c -[_UIKeyboardFocusAssistant performWhenReadyForResponder:needsFocus:precedence:re
+UIKitCore 0x00000001c413c920 -[UIKeyboardSceneDelegate setKeyWindowSceneInputViews:animationStyle:] + 284
+UIKitCore 0x00000001c413b980 __56-[UIKeyboardSceneDelegate setInputViews:animationStyle:]_block_invoke + 76
+UIKitCore 0x00000001c4c6849c -[_UIKeyboardFocusAssistant performWhenReadyForResponder:needsFocus:precedence:re
+UIKitCore 0x00000001c413b864 -[UIKeyboardSceneDelegate setInputViews:animationStyle:] + 360
+UIKit 0x00000001c8c3a170 -[UIKeyboardSceneDelegateAccessibility setInputViews:animationStyle:] + 112
+UIKitCore 0x00000001c413cecc -[UIKeyboardSceneDelegate setInputViews:animated:] + 72
+UIKitCore 0x00000001c413cf1c -[UIKeyboardSceneDelegate setInputViews:] + 52
+UIKitCore 0x00000001c4139b14 __102-[UIKeyboardSceneDelegate _reloadInputViewsForKeyWindowSceneResponder:force:
+UIKitCore 0x00000001c45bb42c __65-[UIPeripheralHost(UIKitInternal) queueDelayedTask:forKey:delay:]_block_invok
+UIKitCore 0x00000001c45bb3f8 __65-[UIPeripheralHost(UIKitInternal) queueDelayedTask:forKey:delay:]_block_invok
+libdispatch.dylib 0x00000001e673ffb8 _dispatch_client_callout + 12
+libdispatch.dylib 0x00000001e672a078 _dispatch_continuation_pop + 776
+libdispatch.dylib 0x00000001e673d060 _dispatch_source_invoke + 1804
+libdispatch.dylib 0x00000001e6734c34 _dispatch_main_queue_drain + 644
+
+EVENT UIKeyboardWillShowNotification NSRect: {{0, 573}, {402, 301}}
+FIRST CatcherView > UIKitPlatformViewHost<PlatformViewRepresentableAdaptor<ReaderKeyCatcher>> > _UIHostingView<ModifiedContent<LazyView<ModifiedContent<ModifiedContent<ModifiedContent<Group<_ConditionalContent<RootView, RootView>>, _EnvironmentKeyWritingModifier<Optional<AppModel>>>, _EnvironmentKeyWritingModifier<Optional<CloudSyncController>>>, AppAppearanceModifier>>, RootModifier>> > UIKitKeyPressResponder > UIHostingController<ModifiedContent<LazyView<ModifiedContent<ModifiedContent<ModifiedContent<Group<_ConditionalContent<RootView, RootView>>, _EnvironmentKeyWritingModifier<Optional<AppModel>>>, _EnvironmentKeyWritingModifier<Optional<CloudSyncController>>>, AppAppearanceModifier>>, RootModifier>> > UITransitionView > UIWindow > UIWindowScene > SwiftUIApplication > AppDelegate > keyInput=false textInput=false super=Optional(UIView)
+STACK MangaReader.debug.dylib 0x00000001078410e8 $s11MangaReader13KeyboardProbeO6recordyySSFZ + 2132
+MangaReader.debug.dylib 0x0000000107840878 $s11MangaReader13KeyboardProbeO5startyyFZy10Foundation12Notificatio
+MangaReader.debug.dylib 0x00000001078436e4 $s11MangaReader13KeyboardProbeO5startyyFZy10Foundation12Notificatio
+MangaReader.debug.dylib 0x0000000106d7fe20 $sxs5Error_pIgrzo_xsAA_pIegrzo_s8SendableRzlTR + 24
+MangaReader.debug.dylib 0x0000000106d8e348 $sxs5Error_pIgrzo_xsAA_pIegrzo_s8SendableRzlTRTA + 40
+MangaReader.debug.dylib 0x0000000106d7fe78 $sScM14assumeIsolated_4file4linexxyKScMYcXE_s12StaticStringVSutKs8S
+MangaReader.debug.dylib 0x0000000106d60264 $sScM14assumeIsolated_4file4linexxyKScMYcXE_s12StaticStringVSutKs8S
+MangaReader.debug.dylib 0x00000001078404e0 $s11MangaReader13KeyboardProbeO5startyyFZy10Foundation12Notificatio
+MangaReader.debug.dylib 0x0000000106d5fde0 $s10Foundation12NotificationVIeghn_So14NSNotificationCIeyBhy_TR + 1
+CoreFoundation 0x00000001c01aca90 __CFNOTIFICATIONCENTER_IS_CALLING_OUT_TO_AN_OBSERVER__ + 120
+CoreFoundation 0x00000001c01ac9c8 ___CFXRegistrationPost_block_invoke + 88
+CoreFoundation 0x00000001c01ab6a0 _CFXRegistrationPost + 408
+CoreFoundation 0x00000001c01ab3f8 _CFXNotificationPost + 672
+Foundation 0x00000001c0575f64 -[NSNotificationCenter postNotificationName:object:userInfo:] + 88
+TextInputUI 0x00000001d191dea8 -[TUIKeyboardTrackingCoordinator postNotificationWithName:userInfo:] + 216
+TextInputUI 0x00000001d191e2bc -[TUIKeyboardTrackingCoordinator _postNotificationsWithAnimationInfo:type:start
+TextInputUI 0x00000001d191dd9c -[TUIKeyboardTrackingCoordinator postNotificationType:forStart:] + 136
+UIKitCore 0x00000001c4903ec4 __78-[UITrackingElementWindowController postValidatedStartNotifications:withInfo:
+UIKitCore 0x00000001c4903b88 -[UITrackingElementWindowController postValidatedStartNotifications:withInfo:] + 
+UIKitCore 0x00000001c4903ab0 -[UITrackingElementWindowController postStartNotifications:withInfo:] + 68
+UIKitCore 0x00000001c4905d78 __58-[UITrackingElementWindowController viewDidLayoutSubviews]_block_invoke + 165
+UIKitCore 0x00000001c49018d8 -[UITrackingElementWindowController performWithSafeTransitionFrames:] + 228
+UIKitCore 0x00000001c49056c8 -[UITrackingElementWindowController viewDidLayoutSubviews] + 456
+UIKitCore 0x00000001c52f03f0 block_destroy_helper + 28472
+UIKitCore 0x00000001c52f0728 block_destroy_helper + 29296
+UIKitCore 0x00000001c4dba530 -[UIView(CALayerDelegate) layoutSublayersOfLayer:] + 3228
+QuartzCore 0x00000001c39a348c -[CALayer layoutSublayers] + 324
+QuartzCore 0x00000001c39a2cd4 _ZN2CA5Layer15perform_update_EPS0_P7CALayerjNS_17LayerUpdateReasonEPNS_11Transac
+QuartzCore 0x00000001c3991a00 _ZN2CA5Layer17update_if_needed_EPNS_11TransactionENS_17LayerUpdateReasonE + 600
+UIKitCore 0x00000001c4daa89c -[UIView(Hierarchy) layoutBelowIfNeeded] + 312
+UIKitCore 0x00000001c490ade4 __92-[UITrackingElementWindowController updateToPlacement:withNormalAnimationsAnd
+UIKitCore 0x00000001c490ac88 -[UITrackingElementWindowController updateToPlacement:withNormalAnimationsAndNoti
+UIKitCore 0x00000001c49094cc __87-[UITrackingElementWindowController moveFromPlacement:toPlacement:starting:co
+UIKitCore 0x00000001c4250728 -[UIInputViewAnimationStyle launchAnimation:afterStarted:completion:forHost:fromC
+UIKitCore 0x00000001c4908e28 -[UITrackingElementWindowController moveFromPlacement:toPlacement:starting:comple
+UIKitCore 0x00000001c49101f4 __53-[UITrackingElementWindowController setInputViewSet:]_block_invoke_7 + 192
+UIKitCore 0x00000001c49017d8 -[UITrackingElementWindowController performOperations:withTemplateNotificationInf
+UIKitCore 0x00000001c490fcc8 -[UITrackingElementWindowController setInputViewSet:] + 2188
+UIKitCore 0x00000001c490669c -[UITrackingElementWindowController performOperations:withAnimationStyle:] + 60
+UIKitCore 0x00000001c413c6bc -[UIKeyboardSceneDelegate _setKeyWindowSceneInputViews:animationStyle:] + 3340
+UIKitCore 0x00000001c413c9d0 __70-[UIKeyboardSceneDelegate setKeyWindowSceneInputViews:animationStyle:]_block_
+UIKitCore 0x00000001c4c6849c -[_UIKeyboardFocusAssistant performWhenReadyForResponder:needsFocus:precedence:re
+UIKitCore 0x00000001c413c920 -[UIKeyboardSceneDelegate setKeyWindowSceneInputViews:animationStyle:] + 284
+UIKitCore 0x00000001c413b980 __56-[UIKeyboardSceneDelegate setInputViews:animationStyle:]_block_invoke + 76
+UIKitCore 0x00000001c4c6849c -[_UIKeyboardFocusAssistant performWhenReadyForResponder:needsFocus:precedence:re
+
+EVENT UIKeyboardWillShowNotification NSRect: {{0, 573}, {402, 301}}
+FIRST CatcherView > UIKitPlatformViewHost<PlatformViewRepresentableAdaptor<ReaderKeyCatcher>> > _UIHostingView<ModifiedContent<LazyView<ModifiedContent<ModifiedContent<ModifiedContent<Group<_ConditionalContent<RootView, RootView>>, _EnvironmentKeyWritingModifier<Optional<AppModel>>>, _EnvironmentKeyWritingModifier<Optional<CloudSyncController>>>, AppAppearanceModifier>>, RootModifier>> > UIKitKeyPressResponder > UIHostingController<ModifiedContent<LazyView<ModifiedContent<ModifiedContent<ModifiedContent<Group<_ConditionalContent<RootView, RootView>>, _EnvironmentKeyWritingModifier<Optional<AppModel>>>, _EnvironmentKeyWritingModifier<Optional<CloudSyncController>>>, AppAppearanceModifier>>, RootModifier>> > UITransitionView > UIWindow > UIWindowScene > SwiftUIApplication > AppDelegate > keyInput=false textInput=false super=Optional(UIView)
+STACK MangaReader.debug.dylib 0x00000001078410e8 $s11MangaReader13KeyboardProbeO6recordyySSFZ + 2132
+MangaReader.debug.dylib 0x0000000107840878 $s11MangaReader13KeyboardProbeO5startyyFZy10Foundation12Notificatio
+MangaReader.debug.dylib 0x00000001078436e4 $s11MangaReader13KeyboardProbeO5startyyFZy10Foundation12Notificatio
+MangaReader.debug.dylib 0x0000000106d7fe20 $sxs5Error_pIgrzo_xsAA_pIegrzo_s8SendableRzlTR + 24
+MangaReader.debug.dylib 0x0000000106d8e348 $sxs5Error_pIgrzo_xsAA_pIegrzo_s8SendableRzlTRTA + 40
+MangaReader.debug.dylib 0x0000000106d7fe78 $sScM14assumeIsolated_4file4linexxyKScMYcXE_s12StaticStringVSutKs8S
+MangaReader.debug.dylib 0x0000000106d60264 $sScM14assumeIsolated_4file4linexxyKScMYcXE_s12StaticStringVSutKs8S
+MangaReader.debug.dylib 0x00000001078404e0 $s11MangaReader13KeyboardProbeO5startyyFZy10Foundation12Notificatio
+MangaReader.debug.dylib 0x0000000106d5fde0 $s10Foundation12NotificationVIeghn_So14NSNotificationCIeyBhy_TR + 1
+CoreFoundation 0x00000001c01aca90 __CFNOTIFICATIONCENTER_IS_CALLING_OUT_TO_AN_OBSERVER__ + 120
+CoreFoundation 0x00000001c01ac9c8 ___CFXRegistrationPost_block_invoke + 88
+CoreFoundation 0x00000001c01ab6a0 _CFXRegistrationPost + 408
+CoreFoundation 0x00000001c01ab3f8 _CFXNotificationPost + 672
+Foundation 0x00000001c0575f64 -[NSNotificationCenter postNotificationName:object:userInfo:] + 88
+TextInputUI 0x00000001d191dea8 -[TUIKeyboardTrackingCoordinator postNotificationWithName:userInfo:] + 216
+TextInputUI 0x00000001d191e2bc -[TUIKeyboardTrackingCoordinator _postNotificationsWithAnimationInfo:type:start
+TextInputUI 0x00000001d191dd9c -[TUIKeyboardTrackingCoordinator postNotificationType:forStart:] + 136
+UIKitCore 0x00000001c4903ec4 __78-[UITrackingElementWindowController postValidatedStartNotifications:withInfo:
+UIKitCore 0x00000001c4903b88 -[UITrackingElementWindowController postValidatedStartNotifications:withInfo:] + 
+UIKitCore 0x00000001c4903ab0 -[UITrackingElementWindowController postStartNotifications:withInfo:] + 68
+UIKitCore 0x00000001c4905d78 __58-[UITrackingElementWindowController viewDidLayoutSubviews]_block_invoke + 165
+UIKitCore 0x00000001c49018d8 -[UITrackingElementWindowController performWithSafeTransitionFrames:] + 228
+UIKitCore 0x00000001c49056c8 -[UITrackingElementWindowController viewDidLayoutSubviews] + 456
+UIKitCore 0x00000001c52f03f0 block_destroy_helper + 28472
+UIKitCore 0x00000001c52f0728 block_destroy_helper + 29296
+UIKitCore 0x00000001c4dba530 -[UIView(CALayerDelegate) layoutSublayersOfLayer:] + 3228
+QuartzCore 0x00000001c39a348c -[CALayer layoutSublayers] + 324
+QuartzCore 0x00000001c39a2cd4 _ZN2CA5Layer15perform_update_EPS0_P7CALayerjNS_17LayerUpdateReasonEPNS_11Transac
+QuartzCore 0x00000001c3991a00 _ZN2CA5Layer17update_if_needed_EPNS_11TransactionENS_17LayerUpdateReasonE + 600
+UIKitCore 0x00000001c4daa89c -[UIView(Hierarchy) layoutBelowIfNeeded] + 312
+UIKitCore 0x00000001c490ade4 __92-[UITrackingElementWindowController updateToPlacement:withNormalAnimationsAnd
+UIKitCore 0x00000001c490ac88 -[UITrackingElementWindowController updateToPlacement:withNormalAnimationsAndNoti
+UIKitCore 0x00000001c49094cc __87-[UITrackingElementWindowController moveFromPlacement:toPlacement:starting:co
+UIKitCore 0x00000001c4250728 -[UIInputViewAnimationStyle launchAnimation:afterStarted:completion:forHost:fromC
+UIKitCore 0x00000001c4908e28 -[UITrackingElementWindowController moveFromPlacement:toPlacement:starting:comple
+UIKitCore 0x00000001c49101f4 __53-[UITrackingElementWindowController setInputViewSet:]_block_invoke_7 + 192
+UIKitCore 0x00000001c49017d8 -[UITrackingElementWindowController performOperations:withTemplateNotificationInf
+UIKitCore 0x00000001c490fcc8 -[UITrackingElementWindowController setInputViewSet:] + 2188
+UIKitCore 0x00000001c490669c -[UITrackingElementWindowController performOperations:withAnimationStyle:] + 60
+UIKitCore 0x00000001c413c6bc -[UIKeyboardSceneDelegate _setKeyWindowSceneInputViews:animationStyle:] + 3340
+UIKitCore 0x00000001c413c9d0 __70-[UIKeyboardSceneDelegate setKeyWindowSceneInputViews:animationStyle:]_block_
+UIKitCore 0x00000001c4c6849c -[_UIKeyboardFocusAssistant performWhenReadyForResponder:needsFocus:precedence:re
+UIKitCore 0x00000001c413c920 -[UIKeyboardSceneDelegate setKeyWindowSceneInputViews:animationStyle:] + 284
+UIKitCore 0x00000001c413b980 __56-[UIKeyboardSceneDelegate setInputViews:animationStyle:]_block_invoke + 76
+UIKitCore 0x00000001c4c6849c -[_UIKeyboardFocusAssistant performWhenReadyForResponder:needsFocus:precedence:re
+
+EVENT UIKeyboardWillShowNotification NSRect: {{0, 573}, {402, 301}}
+FIRST CatcherView > UIKitPlatformViewHost<PlatformViewRepresentableAdaptor<ReaderKeyCatcher>> > _UIHostingView<ModifiedContent<LazyView<ModifiedContent<ModifiedContent<ModifiedContent<Group<_ConditionalContent<RootView, RootView>>, _EnvironmentKeyWritingModifier<Optional<AppModel>>>, _EnvironmentKeyWritingModifier<Optional<CloudSyncController>>>, AppAppearanceModifier>>, RootModifier>> > UIKitKeyPressResponder > UIHostingController<ModifiedContent<LazyView<ModifiedContent<ModifiedContent<ModifiedContent<Group<_ConditionalContent<RootView, RootView>>, _EnvironmentKeyWritingModifier<Optional<AppModel>>>, _EnvironmentKeyWritingModifier<Optional<CloudSyncController>>>, AppAppearanceModifier>>, RootModifier>> > UITransitionView > UIWindow > UIWindowScene > SwiftUIApplication > AppDelegate > keyInput=false textInput=false super=Optional(UIView)
+STACK MangaReader.debug.dylib 0x00000001078410e8 $s11MangaReader13KeyboardProbeO6recordyySSFZ + 2132
+MangaReader.debug.dylib 0x0000000107840878 $s11MangaReader13KeyboardProbeO5startyyFZy10Foundation12Notificatio
+MangaReader.debug.dylib 0x00000001078436e4 $s11MangaReader13KeyboardProbeO5startyyFZy10Foundation12Notificatio
+MangaReader.debug.dylib 0x0000000106d7fe20 $sxs5Error_pIgrzo_xsAA_pIegrzo_s8SendableRzlTR + 24
+MangaReader.debug.dylib 0x0000000106d8e348 $sxs5Error_pIgrzo_xsAA_pIegrzo_s8SendableRzlTRTA + 40
+MangaReader.debug.dylib 0x0000000106d7fe78 $sScM14assumeIsolated_4file4linexxyKScMYcXE_s12StaticStringVSutKs8S
+MangaReader.debug.dylib 0x0000000106d60264 $sScM14assumeIsolated_4file4linexxyKScMYcXE_s12StaticStringVSutKs8S
+MangaReader.debug.dylib 0x00000001078404e0 $s11MangaReader13KeyboardProbeO5startyyFZy10Foundation12Notificatio
+MangaReader.debug.dylib 0x0000000106d5fde0 $s10Foundation12NotificationVIeghn_So14NSNotificationCIeyBhy_TR + 1
+CoreFoundation 0x00000001c01aca90 __CFNOTIFICATIONCENTER_IS_CALLING_OUT_TO_AN_OBSERVER__ + 120
+CoreFoundation 0x00000001c01ac9c8 ___CFXRegistrationPost_block_invoke + 88
+CoreFoundation 0x00000001c01ab6a0 _CFXRegistrationPost + 408
+CoreFoundation 0x00000001c01ab3f8 _CFXNotificationPost + 672
+Foundation 0x00000001c0575f64 -[NSNotificationCenter postNotificationName:object:userInfo:] + 88
+TextInputUI 0x00000001d191dea8 -[TUIKeyboardTrackingCoordinator postNotificationWithName:userInfo:] + 216
+TextInputUI 0x00000001d191e2bc -[TUIKeyboardTrackingCoordinator _postNotificationsWithAnimationInfo:type:start
+TextInputUI 0x00000001d191dd9c -[TUIKeyboardTrackingCoordinator postNotificationType:forStart:] + 136
+UIKitCore 0x00000001c4903ec4 __78-[UITrackingElementWindowController postValidatedStartNotifications:withInfo:
+UIKitCore 0x00000001c4903b88 -[UITrackingElementWindowController postValidatedStartNotifications:withInfo:] + 
+UIKitCore 0x00000001c4903ab0 -[UITrackingElementWindowController postStartNotifications:withInfo:] + 68
+UIKitCore 0x00000001c4905d78 __58-[UITrackingElementWindowController viewDidLayoutSubviews]_block_invoke + 165
+UIKitCore 0x00000001c49018d8 -[UITrackingElementWindowController performWithSafeTransitionFrames:] + 228
+UIKitCore 0x00000001c49056c8 -[UITrackingElementWindowController viewDidLayoutSubviews] + 456
+UIKitCore 0x00000001c52f03f0 block_destroy_helper + 28472
+UIKitCore 0x00000001c52f0728 block_destroy_helper + 29296
+UIKitCore 0x00000001c4dba530 -[UIView(CALayerDelegate) layoutSublayersOfLayer:] + 3228
+QuartzCore 0x00000001c39a348c -[CALayer layoutSublayers] + 324
+QuartzCore 0x00000001c39a2cd4 _ZN2CA5Layer15perform_update_EPS0_P7CALayerjNS_17LayerUpdateReasonEPNS_11Transac
+QuartzCore 0x00000001c3991a00 _ZN2CA5Layer17update_if_needed_EPNS_11TransactionENS_17LayerUpdateReasonE + 600
+UIKitCore 0x00000001c4daa89c -[UIView(Hierarchy) layoutBelowIfNeeded] + 312
+UIKitCore 0x00000001c490ade4 __92-[UITrackingElementWindowController updateToPlacement:withNormalAnimationsAnd
+UIKitCore 0x00000001c490ac88 -[UITrackingElementWindowController updateToPlacement:withNormalAnimationsAndNoti
+UIKitCore 0x00000001c49094cc __87-[UITrackingElementWindowController moveFromPlacement:toPlacement:starting:co
+UIKitCore 0x00000001c4250728 -[UIInputViewAnimationStyle launchAnimation:afterStarted:completion:forHost:fromC
+UIKitCore 0x00000001c4908e28 -[UITrackingElementWindowController moveFromPlacement:toPlacement:starting:comple
+UIKitCore 0x00000001c49101f4 __53-[UITrackingElementWindowController setInputViewSet:]_block_invoke_7 + 192
+UIKitCore 0x00000001c49017d8 -[UITrackingElementWindowController performOperations:withTemplateNotificationInf
+UIKitCore 0x00000001c490fcc8 -[UITrackingElementWindowController setInputViewSet:] + 2188
+UIKitCore 0x00000001c490669c -[UITrackingElementWindowController performOperations:withAnimationStyle:] + 60
+UIKitCore 0x00000001c413c6bc -[UIKeyboardSceneDelegate _setKeyWindowSceneInputViews:animationStyle:] + 3340
+UIKitCore 0x00000001c413c9d0 __70-[UIKeyboardSceneDelegate setKeyWindowSceneInputViews:animationStyle:]_block_
+UIKitCore 0x00000001c4c6849c -[_UIKeyboardFocusAssistant performWhenReadyForResponder:needsFocus:precedence:re
+UIKitCore 0x00000001c413c920 -[UIKeyboardSceneDelegate setKeyWindowSceneInputViews:animationStyle:] + 284
+UIKitCore 0x00000001c413b980 __56-[UIKeyboardSceneDelegate setInputViews:animationStyle:]_block_invoke + 76
+UIKitCore 0x00000001c4c6849c -[_UIKeyboardFocusAssistant performWhenReadyForResponder:needsFocus:precedence:re
