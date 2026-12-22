@@ -69,6 +69,9 @@ final class ReaderCard: UIView {
     /// Springing back to the full screen, with no finger on it.
     private var isGoingBack = false
 
+    /// Pulled: a touch on the card. The hidden reader gets none, so a pull
+    /// whose end went missing would stay up for good without it.
+    var onTouch: (() -> Void)?
     /// Opening: called once the card is full and the page is up.
     var onReveal: (() -> Void)?
     private var isFull = false
@@ -114,6 +117,8 @@ final class ReaderCard: UIView {
         }
     }
 
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { onTouch?() }
+
     // MARK: Closing
 
     /// The reader on screen, picked up as a card. `page` is where its page is
@@ -126,6 +131,7 @@ final class ReaderCard: UIView {
             window.resizableSnapshotView(from: $0, afterScreenUpdates: false, withCapInsets: .zero)
         }
         self.init(window: window)
+        isUserInteractionEnabled = true
         place(bounds, radius: screenRadius)
         screen.addSubview(picture)
         cover.frame = frame ?? OnDeckZoom.fullCoverFrame(in: bounds)
@@ -187,6 +193,7 @@ final class ReaderCard: UIView {
     func land(on bar: CGRect, velocity: CGVector) {
         isGoingBack = false
         setOff = CACurrentMediaTime()
+        isUserInteractionEnabled = false
         if UITestingSeed.isUITesting { accessibilityIdentifier = "onDeck.closing" }
         let swiped = velocity != .zero
         spring(card, "position.y", to: bar.minY, Pace.top, damping: swiped ? 0.8 : 1, velocity: velocity.dy)
@@ -217,9 +224,11 @@ final class ReaderCard: UIView {
     func leave(velocity: CGVector) {
         isGoingBack = false
         setOff = CACurrentMediaTime()
+        isUserInteractionEnabled = false
         CATransaction.begin()
         CATransaction.setCompletionBlock { [weak self] in self?.handOver(over: 0) }
-        if card.layer.position.x > card.layer.position.y {
+        // By its speed too: a flick can close before the card has moved.
+        if velocity.dx > velocity.dy || card.layer.position.x > card.layer.position.y {
             spring(card, "position.x", to: bounds.width, Pace.top, velocity: velocity.dx)
         } else {
             spring(card, "position.y", to: bounds.height, Pace.top, velocity: velocity.dy)

@@ -801,6 +801,13 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     @objc private func handlePan(_ pan: UIPanGestureRecognizer) {
         let sv = scrollView
         if driver.autoLevel != nil {
+            #if os(iOS)
+            // It came on in the middle of a swipe to close.
+            if panKind == .close {
+                panKind = .scroll
+                closeDrag?.cancel()
+            }
+            #endif
             // While auto-scrolling, a swipe up speeds it up and down slows it.
             if pan.state == .ended {
                 changeAutoScrollSpeed(by: WebtoonAutoScroll.levelChange(forSwipe: Double(pan.translation(in: sv).y)))
@@ -1050,9 +1057,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             // A swipe to close the pinch interrupted slides back.
             if panKind == .close {
                 panKind = .scroll
-                #if os(iOS)
                 closeDrag?.cancel()
-                #endif
             }
             // Scale from the fingers' first spread, so a quick pinch isn't cut short.
             let p = PinchZoom(start: currentTransform(), anchorX: Double(location.x), anchorY: Double(location.y))

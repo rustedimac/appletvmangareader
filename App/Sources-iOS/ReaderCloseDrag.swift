@@ -29,7 +29,7 @@ final class ReaderCloseDrag {
         // Downloads the cover now, so a series' first close has it.
         didSet {
             if let reader, let url = reader.series.coverURL, let server = reader.model.client(for: reader.series.ref) {
-                ImagePipeline.shared.prefetch([url], server: server, targetSize: nil, onPixelSize: nil)
+                ImagePipeline.shared.prefetch([url], server: server)
             }
         }
     }
@@ -106,6 +106,7 @@ final class ReaderCloseDrag {
         guard let reader, let card = ReaderCard.turnAround() ?? ReaderCard(pickingUp: pageFrame(), ground: reader.ground())
         else { return }
         card.loadCover(of: reader.series, model: reader.model)
+        card.onTouch = { [weak self] in self?.cancel() }
         self.card = card
         isPulled = true
     }
