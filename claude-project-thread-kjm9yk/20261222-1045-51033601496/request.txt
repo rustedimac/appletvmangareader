@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: NotificationSettingsUITests/testEachWayToSendInLightAndDark
+Commit: 5dd71c2a5569aec779afe66f85477476eedc444a
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51033601496
+Tests passed: yes
