@@ -104,6 +104,7 @@ final class ExitOnlyFromHomeUITests: XCTestCase {
         for tab in ["home", "library"] {
             launch(tab: tab)
             if tab == "library" {
+                select(app.buttons["library.server.Demo Kavita"])
                 XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
                     .waitForExistence(timeout: 15), "no posters in the Library")
             }

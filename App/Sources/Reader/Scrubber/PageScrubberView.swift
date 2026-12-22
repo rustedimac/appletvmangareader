@@ -25,6 +25,8 @@ struct PageScrubberView: View {
     @FocusState private var focusedPage: Int?
     /// The page the progress bar and label follow (the focused one).
     @State private var shownPage: Int = 0
+    /// The page a jump's focus is on its way to.
+    @State private var jumpTarget: Int?
 
     static let thumbnailHeight: CGFloat = 240
 
@@ -121,7 +123,11 @@ struct PageScrubberView: View {
                 focus(current, proxy: proxy)
             }
             .onChange(of: focusedPage) { _, page in
-                if let page { shownPage = page }
+                guard let page else { return }
+                if page == jumpTarget { jumpTarget = nil }
+                // On the way, the thumbnail that had focus scrolls off and
+                // tvOS focuses one near it: not where the jump is going.
+                if jumpTarget == nil { shownPage = page }
             }
             #if os(tvOS)
             .background(holdCatcher(proxy: proxy))
@@ -182,8 +188,15 @@ struct PageScrubberView: View {
         let target = ScrubberHold.target(from: from, by: pages, forward: forward, pageCount: pageCount)
         guard target != from else { return false }
         shownPage = target
+        jumpTarget = target
         withAnimation { proxy.scrollTo(target, anchor: .center) }
         focus(target, proxy: proxy)
+        // Never got there: the jump ends where focus is.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            guard jumpTarget == target else { return }
+            jumpTarget = nil
+            if let focusedPage { shownPage = focusedPage }
+        }
         return true
     }
 
