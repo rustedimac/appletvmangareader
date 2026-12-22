@@ -177,13 +177,6 @@ struct ReaderKeyCatcher: UIViewRepresentable {
 
         override var canBecomeFirstResponder: Bool { true }
 
-        /// Nothing to type here, so no software keyboard: on iOS 27 one came
-        /// up over a pop-up menu opened while this view held the keys.
-        private let noKeyboard = UIView()
-        override var inputView: UIView? {
-            ProcessInfo.processInfo.arguments.contains("-noInputView") ? nil : noKeyboard
-        }
-
         /// A key's release goes to the first responder: once another view
         /// takes the keys (the ink canvas when Annotate turns on, a field),
         /// a key held here would never report its release and would repeat
@@ -191,26 +184,22 @@ struct ReaderKeyCatcher: UIViewRepresentable {
         override func resignFirstResponder() -> Bool {
             let resigned = super.resignFirstResponder()
             if resigned { coordinator?.releaseHeldKey() }
-            KeyboardProbe.record("resign \(resigned)")
             return resigned
         }
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
             if window != nil { coordinator?.attach() } else { coordinator?.detach() }
-            if window != nil { KeyboardProbe.start() }
             takeKeys()
         }
 
         /// Keys go to the first responder: be it whenever the reader is in
         /// front. Something presented over the reader keeps its own.
         func takeKeys() {
-            if ProcessInfo.processInfo.arguments.contains("-noKeyCatcher") { return }
             DispatchQueue.main.async { [weak self] in
                 guard let self, takesKeys, window != nil, !isFirstResponder,
                       coordinator?.isCovered == false else { return }
-                let took = becomeFirstResponder()
-                KeyboardProbe.record("take \(took)")
+                becomeFirstResponder()
             }
         }
 
@@ -324,46 +313,5 @@ struct ReaderKeyCatcher: UIViewRepresentable {
             repeatTimer = nil
             held = nil
         }
-    }
-}
-
-
-@MainActor
-enum KeyboardProbe {
-    static var started = false
-    static var lines: [String] = []
-    static func start() {
-        guard !started, ProcessInfo.processInfo.arguments.contains("-kbProbe") else { return }
-        started = true
-        for name in [UIResponder.keyboardWillShowNotification, UIResponder.keyboardDidHideNotification] {
-            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { note in
-                let what = note.name.rawValue
-                let frame = "\(note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] ?? "-")"
-                MainActor.assumeIsolated { record("\(what) \(frame)") }
-            }
-        }
-    }
-    static func record(_ what: String) {
-        guard ProcessInfo.processInfo.arguments.contains("-kbProbe") else { return }
-        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
-        var chain: [String] = []
-        for window in windows {
-            if let first = find(window) {
-                var responder: UIResponder? = first
-                while let current = responder, chain.count < 14 {
-                    chain.append(String(describing: type(of: current)))
-                    responder = current.next
-                }
-                chain.append("keyInput=\(first is UIKeyInput) textInput=\(first is UITextInput) super=\(String(describing: first.superclass))")
-            }
-        }
-        let stack = Thread.callStackSymbols.prefix(45).map { $0.split(separator: " ").dropFirst().joined(separator: " ").prefix(110) }
-        lines.append("EVENT \(what)\nFIRST \(chain.joined(separator: " > "))\nSTACK \(stack.joined(separator: "\n"))")
-        try? lines.joined(separator: "\n\n").write(toFile: "/tmp/kbprobe.txt", atomically: true, encoding: .utf8)
-    }
-    static func find(_ view: UIView) -> UIView? {
-        if view.isFirstResponder { return view }
-        for sub in view.subviews { if let hit = find(sub) { return hit } }
-        return nil
     }
 }
