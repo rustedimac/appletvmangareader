@@ -153,6 +153,20 @@ final class OnDeckTests: XCTestCase {
         XCTAssertTrue(reloaded.isEnabled(profile: kid))
     }
 
+    func testSavedCoverLosesTheLoginKey() throws {
+        let backing = InMemoryKeyValueStore()
+        let me = UUID()
+        var entry = OnDeckEntry(series: ref, title: "Harbor Lights", author: "Mina Sato",
+                                coverURL: KeyedCovers.series("7").coverURL, chapterID: "c", label: "Chapter 3",
+                                format: nil, closedAt: Date(timeIntervalSince1970: 0))
+        OnDeckStore(backing: backing).setEntry(entry, profile: me)
+        XCTAssertTrue(KeyedCovers.holdsKey(try XCTUnwrap(backing.data(forKey: OnDeckStore.key))))
+
+        entry.coverURL = URL(string: "http://kavita.local:5000/api/Image/series-cover?seriesId=7")
+        XCTAssertEqual(OnDeckStore(backing: backing).entry(profile: me), entry, "only the key goes")
+        XCTAssertFalse(KeyedCovers.holdsKey(try XCTUnwrap(backing.data(forKey: OnDeckStore.key))))
+    }
+
     func testUnreadableEntryCostsOnlyThatEntry() throws {
         let backing = InMemoryKeyValueStore()
         let me = UUID(), kid = UUID()

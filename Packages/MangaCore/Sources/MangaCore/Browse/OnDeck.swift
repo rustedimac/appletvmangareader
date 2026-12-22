@@ -190,7 +190,7 @@ public final class OnDeckStore: @unchecked Sendable {
 
     private func load() -> (entries: [String: OnDeckEntry], off: Set<String>) {
         if let cache { return cache }
-        let saved = backing.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }
+        let saved = backing.dataWithoutCoverKeys(forKey: Self.key).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }
         let loaded = (entries: saved?.entries.compactMapValues(\.value) ?? [:], off: saved?.off ?? [])
         cache = loaded
         return loaded

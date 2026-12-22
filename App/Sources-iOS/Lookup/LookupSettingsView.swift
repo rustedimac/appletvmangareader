@@ -12,7 +12,7 @@ struct LookupSettingsView: View {
     var body: some View {
         Form {
             Section(settingsHeader: "About") {
-                Text("Look Up finds the words in a speech bubble you tap and shows their dictionary entries. Reading the page and looking up words happen on this \(Platform.deviceName); only the dictionary download uses the internet.")
+                Text("Tap a speech bubble to see its words in the dictionary. It all happens on this \(Platform.deviceName); only the dictionary is downloaded.")
                     .settingsInfoText()
                     .accessibilityIdentifier("lookupSettings.about")
             }
@@ -30,7 +30,7 @@ struct LookupSettingsView: View {
             } header: {
                 SettingsHeader("Dictionary")
             } footer: {
-                Text("The dictionary is downloaded once, about 20 MB, and takes about 65 MB on this \(Platform.deviceName). The app looks for a newer one once a month while Look Up is in use.")
+                Text("About 20 MB to download and 65 MB on this \(Platform.deviceName). Checks for a newer one once a month.")
                     .font(TextStyle.fineDetail)
             }
 
@@ -179,7 +179,7 @@ struct LookupVoiceSettingsView: View {
             } header: {
                 SettingsHeader("Speak")
             } footer: {
-                Text("Speak uses the voices installed on this \(Platform.deviceName). Enhanced and Premium voices sound much more natural than the default one. Siri's voices aren't available to apps, and the robotic Eloquence voices (Eddy, Flo and others) are left out.")
+                Text("Enhanced and Premium voices on this \(Platform.deviceName) sound the most natural. Siri's voices aren't available to apps.")
                     .font(TextStyle.fineDetail)
             }
 
@@ -197,7 +197,7 @@ struct LookupVoiceSettingsView: View {
                     SettingsHeader(voices.isEmpty ? "Get a Japanese Voice" : "Get a Better Voice")
                 } footer: {
                     SettingsFooter((voices.isEmpty ? "No Japanese voice is installed, so Speak can't read aloud yet. " : "")
-                                   + "In the Settings app, go to Accessibility > Read & Speak (Spoken Content on older iOS) > Voices > Japanese, and download an Enhanced or Premium voice such as Kyoko or O-Ren. Come back here and choose it, or leave the Best choice on to use it.")
+                                   + "To add one, open the Settings app > Accessibility > Read & Speak (Spoken Content on older iOS) > Voices > Japanese.")
                         .accessibilityIdentifier("lookupVoice.tip")
                 }
             }
@@ -241,7 +241,7 @@ struct LookupChipColorsPage: View {
                         .accessibilityAddTraits(chipColors == option ? .isSelected : [])
                 }
             } footer: {
-                SettingsFooter("Color never carries the meaning alone: the ⓘ after the chips names what each color means, and VoiceOver reads it with the word. The colors are cool hues, so orange stays reading progress and red stays problems.")
+                SettingsFooter("Tap the ⓘ after the chips to see what each color means.")
             }
         }
         .settingsPage("Word Chip Colors", systemImage: "paintpalette")

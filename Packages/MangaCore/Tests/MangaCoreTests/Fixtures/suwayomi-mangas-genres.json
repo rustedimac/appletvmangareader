@@ -1,0 +1,6 @@
+{"data":{"mangas":{"nodes":[
+  {"id":1,"genre":["Action"],"categories":{"nodes":[{"id":2}]}},
+  {"id":2,"genre":["Horror"],"categories":{"nodes":[{"id":5}]}},
+  {"id":3,"genre":["Slice of Life"],"categories":{"nodes":[]}},
+  {"id":4,"genre":["Comedy"],"categories":{"nodes":[{"id":5},{"id":2}]}}
+]}}}

@@ -106,6 +106,14 @@ public extension SeriesDetail {
         return Array(chapters[..<i])
     }
 
+    /// The chapters with nothing unread before them in reading order. Worked
+    /// out once for a whole list: `chapters(before:)` per row is a pass over
+    /// every chapter for each row.
+    var chapterIDsUpToFirstUnread: Set<String> {
+        let end = chapters.firstIndex { !$0.isRead } ?? chapters.count - 1
+        return Set(chapters.prefix(end + 1).map(\.id))
+    }
+
     /// Unread count for a poster badge: the server's count when it has one,
     /// otherwise the number of unread chapters.
     var posterUnreadCount: Int {

@@ -201,4 +201,55 @@ final class ProfilePINTests: XCTestCase {
         other.refresh(hasPIN: true, generation: locks.generation)
         XCTAssertFalse(other.isOpen(hasPIN: true, generation: locks.generation))
     }
+
+    func testAPINThatCannotBeReadStillLocks() {
+        let store = UnreadablePINStore()
+        let me = UUID()
+        store.pins.setParentalPIN("1111", iterations: 10)
+        store.unreadable = [ParentalPIN.id]
+        var locks = ProfileLocks()
+        XCTAssertTrue(store.hasParentalPIN)
+        XCTAssertFalse(locks.isUnlocked(me, store: store))
+        XCTAssertNotEqual(locks.attempt("1111", opening: me, store: store), .unlocked(me))
+        store.unreadable = []
+        XCTAssertEqual(locks.attempt("1111", opening: me, store: store), .unlocked(me))
+
+        store.pins.setParentalPIN(nil)
+        XCTAssertTrue(ProfileLocks().isUnlocked(me, store: store), "no PIN, nothing to unlock")
+    }
+
+    func testAnOldPINNeverReplacesOneThatCannotBeRead() {
+        let store = UnreadablePINStore()
+        let me = UUID()
+        store.pins.setParentalPIN("5555", iterations: 10)
+        store.pins.setPIN("1111", profile: me, iterations: 10)
+        store.unreadable = [ParentalPIN.id]
+        XCTAssertNil(ParentalPIN.adoptLegacyPINs(profiles: [me], store: store))
+        XCTAssertTrue(store.hasPIN(profile: me), "kept: it wasn't carried over")
+        store.unreadable = []
+        XCTAssertTrue(store.verifyParental("5555"))
+    }
+
+    #if canImport(Security)
+    func testOnlyAMissingItemOrNoKeychainMeansNoPIN() {
+        XCTAssertTrue(KeychainPINStore.meansNoPIN(errSecItemNotFound))
+        XCTAssertTrue(KeychainPINStore.meansNoPIN(errSecMissingEntitlement))
+        XCTAssertTrue(KeychainPINStore.meansNoPIN(errSecNotAvailable))
+        XCTAssertFalse(KeychainPINStore.meansNoPIN(errSecInteractionNotAllowed))
+        XCTAssertFalse(KeychainPINStore.meansNoPIN(errSecAuthFailed))
+        XCTAssertFalse(KeychainPINStore.meansNoPIN(errSecSuccess))
+    }
+    #endif
+}
+
+/// A Keychain that can't return some saved PINs right now.
+private final class UnreadablePINStore: PINStore, @unchecked Sendable {
+    let pins = InMemoryPINStore()
+    var unreadable: Set<UUID> = []
+
+    func hasPIN(profile: UUID) -> Bool { unreadable.contains(profile) || pins.hasPIN(profile: profile) }
+    func record(profile: UUID) -> PINRecord? { unreadable.contains(profile) ? nil : pins.record(profile: profile) }
+    func setRecord(_ record: PINRecord?, profile: UUID) -> Bool { pins.setRecord(record, profile: profile) }
+    func attemptLimiter() -> PINAttemptLimiter? { pins.attemptLimiter() }
+    func setAttemptLimiter(_ limiter: PINAttemptLimiter?) -> Bool { pins.setAttemptLimiter(limiter) }
 }

@@ -38,7 +38,7 @@ struct FreeLibrarySettingsView: View {
             } header: {
                 SettingsHeader("Collections")
             } footer: {
-                SettingsFooter("Progress in the Free Library is kept on this \(Platform.deviceName), separately for each profile.")
+                SettingsFooter("Progress is kept on this \(Platform.deviceName), separately for each profile.")
             }
 
             Section {

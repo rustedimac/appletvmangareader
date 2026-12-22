@@ -376,10 +376,10 @@ struct PINSetupView: View {
         .settingsPage("Choose a Parental PIN", systemImage: "lock")
     }
 
-    static let digitsExplanation = "Four digits on a number pad on screen. Anyone watching the TV can follow the highlight and read it. Choose Remote Buttons for a PIN that doesn't show on screen."
+    static let digitsExplanation = "Anyone watching the TV can read this PIN as you enter it. Remote Buttons doesn't show it on screen."
 
     static func buttonsExplanation(length: Int) -> String {
         let count = ProfilePIN.buttonCombinations(length: length).formatted()
-        return "Your PIN is a sequence of presses on the remote: Up, Down, Left, Right and the center button. The screen shows only dots, so nobody watching the TV can read it. Keep the remote out of sight while you press. A longer sequence is harder to guess: \(length) presses have \(count) possible sequences."
+        return "Press Up, Down, Left, Right or the center button; the screen shows only dots. \(length) presses have \(count) possible sequences."
     }
 }

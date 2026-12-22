@@ -49,14 +49,14 @@ struct TrackersSettingsView: View {
             } header: {
                 SettingsHeader("Accounts")
             } footer: {
-                SettingsFooter("Each profile signs in to its own accounts. Sign-ins stay in this \(Platform.deviceName)'s Keychain and aren't synced or backed up.")
+                SettingsFooter("Each profile signs in separately. Sign-ins stay on this \(Platform.deviceName).")
             }
 
             Section {
                 Toggle("Update Progress Automatically", isOn: $model.updatesTrackersAutomatically)
                     .accessibilityIdentifier("trackers.autoUpdate")
             } footer: {
-                SettingsFooter("When you finish a chapter, the series moves forward on your tracker if it's linked there. It never goes backwards, and paused, dropped or completed series are left alone.")
+                SettingsFooter("Finishing a chapter updates linked series. Progress never goes backwards, and paused, dropped or completed series are left alone.")
             }
         }
         .settingsPage(Self.title, systemImage: "chart.line.uptrend.xyaxis")

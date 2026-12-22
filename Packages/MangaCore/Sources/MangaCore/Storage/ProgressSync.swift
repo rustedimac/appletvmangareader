@@ -165,8 +165,8 @@ public extension AppState {
 }
 
 public extension SeriesSummary {
-    /// A copy safe to keep in `AppState`: Kavita cover URLs carry the
-    /// user's API key, which must not leave the Keychain.
+    /// A copy safe to keep in `AppState`: an API key in the cover URL must
+    /// not leave the Keychain.
     var withoutSecrets: SeriesSummary {
         var s = self
         if let url = coverURL, var components = URLComponents(url: url, resolvingAgainstBaseURL: false),
