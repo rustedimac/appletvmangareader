@@ -681,6 +681,14 @@ class SyncSafetyTests: XCTestCase {
             { $0.recordProgress(SeriesRef(serverID: shelf.id, seriesID: "f:http://shelf.example/opds/1"), chapterID: chapter, page: 9, completed: true, profile: $1, now: .now) },
             { $0.setBookmark(Bookmark(series: SyncFixtures.series(shelf.id, "f:http://shelf.example/opds/1"), chapterID: chapter, chapterTitle: "One", page: 1), true, profile: $1) },
             { state, p in
+                let plain = SyncFixtures.series(shelf.id, "f:http://shelf.example/opds/1")
+                state.setFavorite(plain, true, profile: p, now: .now - 100)
+                let new = [("c1", -500.0), (chapter, -10)].map {
+                    Chapter(id: $0.0, seriesRef: plain.ref, title: "", number: 1, pageCount: 9, lastPageRead: 0, isRead: false, updatedAt: .now + $0.1, format: nil)
+                }
+                state.updateFavorite(from: SeriesDetail(summary: plain, synopsis: nil, authors: [], genres: [], status: nil, chapters: new), profile: p)
+            },
+            { state, p in
                 var choice = ProfileServerSettings()
                 choice.selectedCategoryIDs = ["http://shelf.example/api/opds/some-key/new"]
                 state.setServerSettings(choice, profile: p, server: shelf.id)
@@ -710,6 +718,33 @@ class SyncSafetyTests: XCTestCase {
         state.addServer(archive)
         state.setFavorite(SyncFixtures.series(archive.id, "f:http://archive.example/api/opds/28697b96f0ac5858be2614ed10ca47742c9522fd"), true, profile: state.activeProfile!.id)
         XCTAssertEqual(state.serversKeptOnThisDevice, [])
+    }
+
+    /// Saved covers still have the login that was in the server's address.
+    func testALoginInASavedCoverIsNotSent() async throws {
+        let a = try await device(favorites: 0)
+        let p = a.profile
+        var series = SyncFixtures.series(a.state.servers[0].id, "covered")
+        series.coverURL = URL(string: "http://reader:some-pass@kavita.example:5000/cover?seriesId=1")
+        a.change { state in
+            state.setFavorite(series, true, profile: p, now: a.now)
+            state.setBookmark(Bookmark(series: series, chapterID: "c1", chapterTitle: "One", page: 1), true, profile: p)
+            state.updateBrowse(profile: p) { $0.caughtUp = [CaughtUpEntry(series: series, chapterCount: 1, caughtUpAt: a.now)] }
+            let list = state.createReadingList(named: "Weekend", profile: p, now: a.now)!.id
+            state.setSeries(series, inReadingList: list, true, profile: p, now: a.now)
+        }
+        try await a.sync()
+        for data in cloud.all.compactMap(\.payload) + [MangaBackup.export(state: a.state)] {
+            XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("some-pass"))
+        }
+        XCTAssertEqual(a.state.favorites(profile: p).first { $0.series.ref == series.ref }?.series.coverURL, series.coverURL, "it still loads here")
+        let b = SyncTestDevice(cloud: cloud, deviceID: "B")
+        try await b.sync()
+        XCTAssertEqual(b.state.favorites(profile: p).first { $0.series.ref == series.ref }?.series.coverURL?.absoluteString, "http://kavita.example:5000/cover?seriesId=1")
+        for device in [a, b] {
+            let again = try await device.sync()
+            XCTAssertEqual(again.uploaded + again.downloaded, 0)
+        }
     }
 
     /// Another device puts its Home and book settings back to default.
