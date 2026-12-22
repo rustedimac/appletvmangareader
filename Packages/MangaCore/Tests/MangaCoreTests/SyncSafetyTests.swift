@@ -177,6 +177,9 @@ final class SyncSafetyTests: XCTestCase {
         // Same time, but the backup still knows the series.
         let named = day(4200, series: "x|1")
         XCTAssertEqual(MangaBackup.restorePatch(state: state, backup: named).records.map(\.payload), [named[1].payload])
+        // Or the names are here and the backup, from when the server stayed here, has none.
+        SyncMapper.apply(SyncPatch(records: named), to: &state)
+        XCTAssertEqual(MangaBackup.restorePatch(state: state, backup: day(4200)).records, [])
     }
 
     /// The device lost its data and started over with a new "Me".

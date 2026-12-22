@@ -394,10 +394,10 @@ public actor SyncEngine {
         }
         // Not before the question: a stopped sync must not forget them.
         for key in arriving { ledger.synced[key] = nil }
-        ledger.skipped = skipped.filter { key in state.serversKeptOnThisDevice.contains { key.contains($0.uuidString) } }
         // Copies an older build uploaded never replace what stays here, and
         // what it queued is never sent.
         let keptHere = state.serversKeptOnThisDevice.map(\.uuidString)
+        ledger.skipped = skipped.filter { key in keptHere.contains(where: key.contains) }
         journal.pending = journal.pending.filter { key, _ in !keptHere.contains(where: key.contains) }
         // `local` leaves out records this build can't read: those are never sent.
         ledger.resend?.formIntersection(local.keys)

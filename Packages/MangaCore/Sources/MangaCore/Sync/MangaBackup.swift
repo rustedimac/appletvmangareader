@@ -197,10 +197,11 @@ public enum MangaBackup {
             let merged: SyncRecord
             if b.kind == .progress {
                 merged = SyncMerge.merge(l, b)
-            } else if let here = secondsRead(l), let there = secondsRead(b) {
-                // One device's day only grows. With equal times the backup may
-                // still name series that a removed server took along.
-                merged = here > there ? l : b
+            } else if let here = dayRead(l), let there = dayRead(b) {
+                // One device's day only grows. With equal times, the copy that
+                // names more series: a removed server takes its names along, and
+                // a backup leaves out those of a server that stays here.
+                merged = here >= there ? l : b
             } else {
                 merged = l.modifiedAt > b.modifiedAt ? l : b
             }
@@ -209,12 +210,15 @@ public enum MangaBackup {
         return records
     }
 
-    /// The reading time in a day's total or its sittings, nil for other kinds.
-    private static func secondsRead(_ record: SyncRecord) -> Double? {
+    /// The reading time in a day's total or its sittings and how many of them
+    /// name their series, nil for other kinds.
+    private static func dayRead(_ record: SyncRecord) -> (seconds: Double, named: Int)? {
         guard let payload = record.payload else { return nil }
         switch record.kind {
-        case .readingDay: return SyncMapper.decode(ReadingDay.self, payload).map(\.seconds)
-        case .readingSessions: return SyncMapper.decode([SyncMapper.SyncedSession].self, payload).map { Double($0.map(\.seconds).reduce(0, +)) }
+        case .readingDay: return SyncMapper.decode(ReadingDay.self, payload).map { ($0.seconds, 0) }
+        case .readingSessions: return SyncMapper.decode([SyncMapper.SyncedSession].self, payload).map { list in
+            (Double(list.map(\.seconds).reduce(0, +)), list.filter { !$0.series.isEmpty }.count)
+        }
         default: return nil
         }
     }
