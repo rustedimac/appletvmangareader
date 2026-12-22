@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: ChapterNotificationUITests
+Commit: ccd0458d8720c0fb22f9c9543cbff19c347e28ce
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51159947051
+Tests passed: no (exit 65)
