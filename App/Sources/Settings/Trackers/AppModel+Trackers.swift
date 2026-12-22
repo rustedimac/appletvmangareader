@@ -52,8 +52,9 @@ extension AppModel {
                                profile: UUID) async throws -> TrackerAccount {
         let account = try await trackers.completeSignIn(attempt, outcome: outcome, profile: profile, isGuest: isGuest)
         trackerRevision += 1
-        // Anything queued while signed out goes now.
-        await pushTrackerProgress()
+        // Anything queued while signed out goes now; the sign-in page
+        // doesn't wait for it.
+        Task { await pushTrackerProgress() }
         return account
     }
 
@@ -62,7 +63,7 @@ extension AppModel {
         try await trackers.signInToMangaUpdates(userName: userName, password: password,
                                                 profile: activeProfile.id, isGuest: isGuest)
         trackerRevision += 1
-        await pushTrackerProgress()
+        Task { await pushTrackerProgress() }
     }
 
     func signOutOfTracker(_ service: TrackerService) {
