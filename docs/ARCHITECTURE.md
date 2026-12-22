@@ -68,8 +68,9 @@ editor shows the checklist once a connection test succeeds, and right away
 when editing; the Library tab's "Choose Libraries/Categories" button opens
 the same list (`CategorySelectionView`), whose first row links to the
 server's content filters (`CategoryLevelsView`). `CategorySelection` holds the
-rules: everything ticked is stored as nil so libraries added to the server
-later show up too, and at least one must be ticked.
+rules: ticking everything is stored as nil so libraries added to the server
+later show up too, a list opened without a change keeps what was saved, and
+at least one must be ticked.
 
 `AppModel.client(for:)` builds clients limited to the selection
 (`MangaServerFactory.make(categoryScope:)`), so Home, Library, Search and
@@ -944,8 +945,8 @@ owner's data.
 - Settings hides servers, logins, iCloud and backups, and profile
   switching; reader, Home and library settings work but last only for
   the session. "End Guest Session" restores the saved state (with in-app
-  profiles, back to "Who's reading?"). Quitting the app or opening a Top
-  Shelf link ends it too.
+  profiles, or when the profile asks for its PIN, back to "Who's
+  reading?"). Quitting the app or opening a Top Shelf link ends it too.
 - UI tests: `GuestUITests`.
 
 ## Bookmarks

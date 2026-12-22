@@ -94,7 +94,7 @@ struct CategoryChecklist: View {
             return live ? "Pick at least one to import. Until you do, the last choice stays." : "Pick at least one to import."
         }
         let base = "\(selection.summary(kind: kind)). Home, Library, Search and Favorites only show what's ticked."
-        return selection.allSelected ? base + " New \(noun) on the server are added automatically." : base
+        return selection.includesNew ? base + " New \(noun) on the server are added automatically." : base
     }
 }
 
