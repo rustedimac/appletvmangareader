@@ -5,7 +5,7 @@ import AuthenticationServices
 #endif
 
 /// Settings → Sync and Backup → Trackers: the active profile's AniList,
-/// MyAnimeList and MangaUpdates accounts, and whether reading updates them (docs/TRACKERS.md).
+/// MyAnimeList, MangaUpdates and Hardcover accounts, and whether reading updates them (docs/TRACKERS.md).
 struct TrackersSettingsView: View {
     @Environment(AppModel.self) private var model
 
@@ -82,6 +82,7 @@ enum TrackerSymbol {
         case .aniList: return "list.bullet.rectangle"
         case .myAnimeList: return "books.vertical"
         case .mangaUpdates: return "checklist"
+        case .hardcover: return "book.closed"
         }
     }
 }
@@ -121,6 +122,14 @@ struct TrackerAccountView: View {
             Section {
                 if service.signsInWithPassword {
                     passwordRows(again: account != nil)
+                } else if service.signsInWithCode {
+                    NavigationLink {
+                        TrackerCodeSignInView(service: service)
+                    } label: {
+                        RowActionLabel(account == nil ? "Sign In to \(service.displayName)" : "Sign In Again",
+                                       systemImage: "person.crop.circle.badge.checkmark")
+                    }
+                    .accessibilityIdentifier("tracker.signIn")
                 } else {
                     signInRow(again: account != nil)
                 }
@@ -133,6 +142,8 @@ struct TrackerAccountView: View {
                     SettingsFooter(problem).accessibilityIdentifier("tracker.problem")
                 } else if service.signsInWithPassword {
                     SettingsFooter("Your password goes only to \(service.displayName), to sign in, and isn't saved. \(AppName.written) only reads and updates your reading lists." as String)
+                } else if service.signsInWithCode {
+                    SettingsFooter("You allow a code on \(service.displayName)'s website. \(AppName.written) marks the books and volumes you finish as read, and changes nothing else in your library." as String)
                 } else {
                     #if os(iOS)
                     SettingsFooter("Opens \(service.displayName)'s sign-in page. \(AppName.written) only reads and updates your manga list." as String)

@@ -57,9 +57,12 @@ public struct ReadingSession: Codable, Hashable, Sendable {
     /// `metres`: the build that began keeping them came out the evening
     /// before. Earlier sittings decode with none, scrolled or not.
     public static let metresSince = "2026-12-20"
+    /// Text read in a book. Saved as an 8th and a 9th element (words, then
+    /// characters) only when there is some.
+    public var text: BookText
 
     public init(series: Int, start: Int, end: Int, seconds: Double = 0, pages: Int = 0, chapters: Int = 0,
-                metres: Double = 0) {
+                metres: Double = 0, text: BookText = .zero) {
         self.series = series
         self.start = start
         self.end = end
@@ -67,6 +70,7 @@ public struct ReadingSession: Codable, Hashable, Sendable {
         self.pages = pages
         self.chapters = chapters
         self.metres = metres
+        self.text = text
     }
 
     public var reading: ReadingDay { ReadingDay(seconds: seconds, pages: pages, chapters: chapters) }
@@ -80,6 +84,8 @@ public struct ReadingSession: Codable, Hashable, Sendable {
         pages = try c.decode(Int.self)
         chapters = try c.decode(Int.self)
         metres = c.isAtEnd ? 0 : Double(max(try c.decode(Int.self), 0)) / 100
+        text = BookText(words: c.isAtEnd ? 0 : max(try c.decode(Int.self), 0),
+                        characters: c.isAtEnd ? 0 : max(try c.decode(Int.self), 0))
         guard series >= 0, (0..<1440).contains(start), (start..<1440).contains(end), seconds >= 0 else {
             throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "bad session"))
         }
@@ -95,7 +101,11 @@ public struct ReadingSession: Codable, Hashable, Sendable {
         try c.encode(pages)
         try c.encode(chapters)
         let centimetres = Int((metres * 100).rounded())
-        if centimetres > 0 { try c.encode(centimetres) }
+        if centimetres > 0 || !text.isEmpty { try c.encode(centimetres) }
+        if !text.isEmpty {
+            try c.encode(text.words)
+            try c.encode(text.characters)
+        }
     }
 }
 
@@ -281,9 +291,10 @@ public struct ReadingActivity: Codable, Hashable, Sendable {
 
     /// Adds to this device's entry for the day `at` falls on, and, when
     /// the series is known, to its sitting (`sessions`). `metres`:
-    /// distance scrolled in the vertical reader, kept on the sitting only.
+    /// distance scrolled in the vertical reader; `text`: read in a book.
+    /// Both are kept on the sitting only.
     public mutating func add(_ reading: ReadingDay, series: String? = nil, at date: Date,
-                             calendar: Calendar = .current, metres: Double = 0) {
+                             calendar: Calendar = .current, metres: Double = 0, text: BookText = .zero) {
         guard !reading.isEmpty || metres > 0 else { return }
         let key = Self.dayKey(for: date, calendar: calendar)
         if !reading.isEmpty {
@@ -305,9 +316,10 @@ public struct ReadingActivity: Codable, Hashable, Sendable {
             list[last].pages += reading.pages
             list[last].chapters += reading.chapters
             list[last].metres += metres
+            list[last].text = list[last].text + text
         } else {
             list.append(ReadingSession(series: index, start: min(began, minute), end: minute, seconds: reading.seconds,
-                                       pages: reading.pages, chapters: reading.chapters, metres: metres))
+                                       pages: reading.pages, chapters: reading.chapters, metres: metres, text: text))
         }
         sessions[key, default: [:]][deviceID] = list
     }
@@ -435,13 +447,15 @@ public final class ReadingVisit {
 /// per open reader; `AppModel` feeds it every page change and stops it when
 /// the reader closes or the app leaves the foreground.
 public struct ReadingClock: Sendable {
-    /// The most one page counts for. Longer means the reader was left open.
+    /// The most one page counts for, unless its text takes a slow reader
+    /// longer (`showing`). Longer means the reader was left open.
     public static let idleLimit: TimeInterval = 120
     /// How long the last page must stay on screen to count as read when
     /// the reader closes on it.
     public static let lastPageMinimum: TimeInterval = 3
 
     private var last: (chapterID: String, page: Int, at: Date)?
+    private var limit = idleLimit
 
     public init() {}
 
@@ -457,7 +471,12 @@ public struct ReadingClock: Sendable {
         // The same page again (a re-save): keep timing from its first show.
         guard previous.chapterID != chapterID || previous.page != page else { return .zero }
         last = (chapterID, page, now)
-        return ReadingDay(seconds: Self.span(from: previous.at, to: now), pages: 1)
+        return ReadingDay(seconds: span(from: previous.at, to: now), pages: 1)
+    }
+
+    /// The page on screen is a book's, with this text.
+    public mutating func showing(_ text: BookText) {
+        limit = max(Self.idleLimit, text.slowReadingTime)
     }
 
     /// The reader closed or went to the background: counts the page that
@@ -465,12 +484,14 @@ public struct ReadingClock: Sendable {
     public mutating func stop(at now: Date = Date()) -> ReadingDay {
         guard let previous = last else { return .zero }
         last = nil
-        let seconds = Self.span(from: previous.at, to: now)
+        let seconds = span(from: previous.at, to: now)
         return ReadingDay(seconds: seconds, pages: seconds >= Self.lastPageMinimum ? 1 : 0)
     }
 
-    private static func span(from start: Date, to end: Date) -> Double {
-        min(max(end.timeIntervalSince(start), 0), idleLimit)
+    /// The time a page counts for. The next page starts at `idleLimit`.
+    private mutating func span(from start: Date, to end: Date) -> Double {
+        defer { limit = Self.idleLimit }
+        return min(max(end.timeIntervalSince(start), 0), limit)
     }
 }
 
@@ -479,13 +500,16 @@ public extension AppState {
     /// With `series`, the time also goes to that series' sitting, which is
     /// what per-series stats are made of. Nothing is added while the
     /// profile has Pause Stats on (`StatsPreferences`). `metres`: distance
-    /// scrolled in the vertical reader (Webtoon Distance).
+    /// scrolled in the vertical reader (Webtoon Distance). `text`: read in
+    /// a book.
     mutating func recordReading(_ reading: ReadingDay, series: SeriesRef? = nil, profile: UUID,
-                                at date: Date = Date(), calendar: Calendar = .current, metres: Double = 0) {
+                                at date: Date = Date(), calendar: Calendar = .current, metres: Double = 0,
+                                text: BookText = .zero) {
         guard !reading.isEmpty || metres > 0, !statsPreferences(profile: profile).pausesRecording else { return }
         mutateData(profile) { data in
             var activity = data.activity ?? ReadingActivity()
-            activity.add(reading, series: series?.storageKey, at: date, calendar: calendar, metres: metres)
+            activity.add(reading, series: series?.storageKey, at: date, calendar: calendar, metres: metres,
+                         text: text)
             data.activity = activity
         }
     }

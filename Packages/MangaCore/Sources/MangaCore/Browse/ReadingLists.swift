@@ -16,17 +16,17 @@ import Foundation
 
 /// What a list can be sorted by.
 public enum ReadingListSortKey: String, Codable, CaseIterable, Identifiable, Sendable {
-    /// The order the person arranged (new series go last).
-    case listOrder
     case title
-    /// When the series was added to this list.
-    case dateAdded
     /// When the newest chapter was added to the server ("Last Updated").
     case latestChapter
     /// When the series was added to the server ("Date Added").
     case serverAdded
     /// When this profile last read the series.
     case lastRead
+    /// The order the person arranged (new series go last).
+    case listOrder
+    /// When the series was added to this list.
+    case dateAdded
     /// Unread chapter count.
     case unread
     /// Shuffled by the sort's seed (`RandomOrder`).
@@ -621,7 +621,7 @@ public extension AppState {
     func visibleReadingListEntries(_ id: UUID, profile: UUID) -> [ListedSeries] {
         readingListEntries(id, profile: profile).filter {
             !hidesServer($0.series.ref.serverID, from: profile)
-                && serverSettings(profile: profile, server: $0.series.ref.serverID).includes($0.series)
+                && imports($0.series, profile: profile)
         }
     }
 
@@ -669,7 +669,7 @@ public extension AppState {
         let facts: [SeriesFacts] = data.favorites.compactMap { f in
             let server = f.series.ref.serverID
             guard !hidesServer(server, from: profile),
-                  serverSettings(profile: profile, server: server).includes(f.series) else { return nil }
+                  imports(f.series, profile: profile) else { return nil }
             let facts = f.facts ?? SeriesFacts(authors: f.series.authors ?? [])
             let filter = contentFilter(profile: profile, server: server)
             guard filter.level(genres: facts.genres, tags: facts.tags) < .hidden else { return nil }

@@ -55,6 +55,16 @@ public enum BookSearch {
         ranges(of: query, in: text).count
     }
 
+    /// `query` as a pattern for a page's own text, which still has the file's
+    /// line breaks and soft hyphens (`text(of:)` doesn't), so the n-th place
+    /// on the page is the n-th in the list.
+    /// shortcut: a line break in `<pre>` counts as a space here and not in
+    /// the list; read those apart if picks after one land a place early.
+    public static func pagePattern(for query: String) -> String {
+        query.map { $0 == " " ? #"[^\S\u00A0]+"# : NSRegularExpression.escapedPattern(for: String($0)) }
+            .joined(separator: #"\u00AD*"#)
+    }
+
     /// Up to `limit` hits in one section's text.
     public static func hits(section: Int, text: String, query: String, limit: Int = maxHits) -> [BookSearchHit] {
         ranges(of: query, in: text).prefix(max(0, limit)).enumerated().map { ordinal, range in

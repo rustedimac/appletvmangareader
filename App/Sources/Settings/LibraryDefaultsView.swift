@@ -2,8 +2,8 @@ import SwiftUI
 import MangaCore
 
 /// "Library Defaults": the sort, filters and grid order every library uses
-/// until its own Sort & View sets something else. Opened from Settings,
-/// Customize Home and each library's Sort & View.
+/// until it sets something else itself. Opened from Settings, Customize
+/// Home and each library's own options.
 struct LibraryDefaultsView: View {
     @Environment(AppModel.self) private var model
     /// Apple TV: Reset to Defaults waits for OK.
@@ -22,31 +22,24 @@ struct LibraryDefaultsView: View {
         }
     }
 
-    private func flipSort() { model.updateLibraryDefaults { $0.sort = $0.sort.reversed } }
-
     var body: some View {
         let defaults = model.libraryDefaults
         Form {
             Section {
-                ForEach(LibrarySort.fields) { sort in
-                    ChoiceRow(title: sort.title, isSelected: defaults.sort.field == sort,
-                              identifier: "libraryDefaults.sort.\(sort.rawValue)") {
-                        model.updateLibraryDefaults { $0.sort = $0.sort.selecting(sort) }
+                SettingsPicker("Sort By", selection: Binding(get: { defaults.sort.field }, set: { field in
+                    model.updateLibraryDefaults { $0.sort = $0.sort.selecting(field) }
+                }), options: LibrarySort.fields, systemImage: "arrow.up.arrow.down") { $0.title }
+                    .accessibilityIdentifier("libraryDefaults.sort")
+                if defaults.sort.directionLabel != nil {
+                    SettingsPicker("Order", selection: Binding(get: { defaults.sort }, set: { sort in
+                        model.updateLibraryDefaults { $0.sort = sort }
+                    }), options: [defaults.sort.field, defaults.sort.field.reversed], systemImage: "list.number") {
+                        $0.directionLabel ?? ""
                     }
+                    .accessibilityIdentifier("libraryDefaults.sort.direction")
                 }
-                #if os(tvOS)
-                if let order = defaults.sort.directionLabel {
-                    Button(action: flipSort) { SettingsValueRow(title: "Order", value: order, showsChevron: false) }
-                        .accessibilityIdentifier("libraryDefaults.sort.direction")
-                }
-                #endif
             } header: {
-                #if os(tvOS)
-                SettingsHeader("Sort By")
-                #else
-                SortByHeader(order: defaults.sort.directionLabel, ascending: defaults.sort.ascending,
-                             identifier: "libraryDefaults.sort.direction", flip: flipSort)
-                #endif
+                SettingsHeader("Sort")
             }
 
             // Genres are per library, so the default has none.
@@ -74,10 +67,10 @@ struct LibraryDefaultsView: View {
                     Button("Reset", role: .destructive) { model.updateLibraryDefaults { $0 = .default } }
                     Button("Cancel", role: .cancel) {}
                 } message: {
-                    Text("A library's own Sort & View choices win over these. Filters need Kavita, Komga or Suwayomi.")
+                    Text("A library's own choices win over these. Filters need Kavita, Komga or Suwayomi.")
                 }
             } footer: {
-                SettingsFooter("A library's own Sort & View choices win over these. Filters need Kavita, Komga or Suwayomi.")
+                SettingsFooter("A library's own choices win over these. Filters need Kavita, Komga or Suwayomi.")
             }
         }
         .settingsPage("Library Defaults", systemImage: "square.grid.3x3")

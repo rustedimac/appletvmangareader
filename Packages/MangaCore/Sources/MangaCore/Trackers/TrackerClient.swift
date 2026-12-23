@@ -4,7 +4,7 @@ import FoundationNetworking
 #endif
 
 /// One signed-in tracker account. Implementations: `AniListClient`,
-/// `MyAnimeListClient`, `MangaUpdatesClient`. Tests use `MockTransport`.
+/// `MyAnimeListClient`, `MangaUpdatesClient`, `HardcoverClient`. Tests use `MockTransport`.
 public protocol TrackerClient: Sendable {
     var service: TrackerService { get }
     /// Who the token belongs to (also the check that it still works).
@@ -15,6 +15,10 @@ public protocol TrackerClient: Sendable {
     /// The series on the person's list, or nil when it isn't there.
     func entry(mediaID: Int) async throws -> TrackerEntry?
     func save(_ entry: TrackerEntry) async throws
+    /// Moves the entry up to `target`. Returns what was written, if
+    /// anything.
+    @discardableResult
+    func push(_ target: TrackerProgress.Target, mediaID: Int, totalChapters: Int?, totalVolumes: Int?) async throws -> TrackerEntry?
 }
 
 public extension TrackerClient {

@@ -271,7 +271,8 @@ final class SyncCoverageTests: XCTestCase {
                                         historyClearedAt: Date(timeIntervalSince1970: 1_700_000_000),
                                         seriesKeys: [ref.storageKey],
                                         sessions: ["2026-11-30": ["device-a": [
-                                            ReadingSession(series: 0, start: 600, end: 610, seconds: 600, pages: 40, chapters: 2),
+                                            ReadingSession(series: 0, start: 600, end: 610, seconds: 600, pages: 40, chapters: 2,
+                                                           text: BookText(words: 900, characters: 40)),
                                         ]]])
         data.readingLists = ReadingLists(
             lists: [ReadingList(name: "Fixture List",

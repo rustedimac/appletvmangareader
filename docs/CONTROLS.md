@@ -404,7 +404,7 @@ the first time a book opens after each launch of the app (John, 2026-12-04); a t
 nothing else (or they go by themselves after a couple of seconds).
 
 **Every slide-up sheet closes with a tap outside it**: Pages, the reader
-options on iPhone, Sort & View in a library, and the share sheet. That
+options on iPhone, Filter & Display in a library, and the share sheet. That
 includes a tap on the page or the grid behind the sheet, and that tap only
 closes the sheet: it never also turns the page, shows or hides the reader's
 bars, or opens a series. Dragging the grabber down still works too. On iPad
@@ -421,15 +421,15 @@ panels) and, on Apple TV, `onRemoteExit` / `ReaderSession.back()`.
 | What it is | iPhone and iPad | Mac (and a keyboard on iPad) | Apple TV |
 | --- | --- | --- | --- |
 | A pushed page (series, a server's library, collections, search results, Settings pages, server editor, PIN gates) | Back button, or swipe from the left edge (iOS 26: from anywhere on the page). The app never hides the system back button, so the swipe always works, except while picking items with Select: then the back button hides, so a sideways slide picks items instead of going back, and Done ends the selection (docs/IOS.md, "Selecting several") | Back button | Menu goes back one page; in the tab bar with a page pushed it goes back a page too; at a tab's top Menu moves to the tab bar; from Library, Collection, Search or Settings there it goes to Home, and only Menu on Home leaves the app (below). On Home, Library (the server list and a server's page), Collection, series pages and Search results (also author, tag and genre results), Menu on a scrolled-down page first scrolls it to the top and puts focus on the top left item; the next Menu does the above (`backScrollsToTop()`, Apple TV's stand-in for tapping the status bar) |
-| A slide-up sheet (Sort & View, reader options on iPhone, Pages, Look Up on iPhone) | Drag down by the grabber, or tap anywhere outside it; that tap does nothing else | Escape | Menu (Sort & View drawer, reader options, thumbnails) |
+| A slide-up sheet (Filter & Display, reader options on iPhone, Pages, Look Up on iPhone) | Drag down by the grabber, or tap anywhere outside it; that tap does nothing else | Escape | Menu (Sort & View drawer, reader options, thumbnails) |
 | A popover (reader options on iPad and sideways iPhone, the full title) | Tap outside | Escape, click outside | – |
 | Collection's Downloads sheet | Drag down | Escape | – |
 | The enlarged cover | Tap outside the cover, or swipe the cover down (it follows the finger, the page behind brightens) | Escape, click outside | Menu or Select |
 | Look Up panel (side or bottom on iPad) | Its ✕, or tap the page anywhere that isn't a bubble | Escape (before the reader's own Escape) | – |
 | Menus, context menus, alerts, confirmation dialogs | Tap outside, or Cancel (the system's) | Escape | Menu |
-| Page reader | Close (✕) in the top bar; swipe straight down | Escape (closes the options or Pages, the zoom and the page timer first) | Menu, one layer at a time: options or thumbnails, page number, zoom, timer, then the reader |
+| Page reader | Close (✕) in the top bar, also while the chapter opens; swipe straight down | Escape (closes the options or Pages, the zoom and the page timer first) | Menu, one layer at a time: options or thumbnails, page number, zoom, timer, then the reader |
 | Vertical reader | Close (✕); swipe right (down scrolls) | Escape (closes the options and auto-scroll first) | Menu: options, page number, auto-scroll, then the reader |
-| Book reader (EPUB, text) | Close (✕); swipe straight down | Escape | Menu: the drawer, then the book |
+| Book reader (EPUB, text) | Close (✕), also while the book opens and when it can't; swipe straight down | Escape | Menu: the drawer, then the book |
 | On Deck's Go to Series page (it zooms out of the bar) | ✕, or swipe down (the system's zoom: it shrinks back into the bar) | ✕, Escape | – |
 | A Top Shelf / `atoreader://` link's series page, PIN screen, loading or error screen | ✕ at the top leading corner | ✕, Escape | Menu |
 | Settings choice panel | – (system pop-up menu) | – | Menu |
@@ -461,7 +461,7 @@ swipe there is to the right, the same direction as the system's swipe back.
 Every pushed page keeps the system's edge swipe back, as in Settings, Mail
 and Books' library: Paperback and Panels do the same, and Mihon on Android
 leans on the system Back gesture. Sheets follow Apple's own: drag down, tap
-outside on the dimmed page (Sort & View works like Suwayomi's web UI and
+outside on the dimmed page (Filter & Display works like Suwayomi's web UI and
 Kavita, where a click outside or Escape closes a dialog). A full-screen page
 with no way to swipe it away gets a visible ✕ where iOS puts Cancel, as the
 Netflix and TV app players do, so it's never a dead end. On the Mac and with

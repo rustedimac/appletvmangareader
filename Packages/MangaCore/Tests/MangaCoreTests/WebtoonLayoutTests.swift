@@ -39,6 +39,14 @@ final class WebtoonLayoutTests: XCTestCase {
         XCTAssertEqual(WebtoonGeometry.estimatedAspect(known: [a, b]), 0.6, accuracy: 1e-9)
     }
 
+    func testAPageSizeNoPictureHasCountsAsUnknown() {
+        let broken = PageSize(width: 612, height: 1e30)
+        XCTAssertEqual(WebtoonGeometry.pageHeightPixels(broken, columnPixels: 700, estimate: 0.7), 1000)
+        XCTAssertEqual(WebtoonGeometry.estimatedAspect(known: [broken]), SpreadGeometry.placeholderAspect)
+        let layout = WebtoonLayout(segments: [seg("a", [broken, nil, strip])], columnPixels: 800, breakHeight: 0)
+        XCTAssertEqual(layout.totalHeight, 3 * 1280)
+    }
+
     // MARK: Layout
 
     func testPagesJoinWithNoGapsOrOverlaps() {
