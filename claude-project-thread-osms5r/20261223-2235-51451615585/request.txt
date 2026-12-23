@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: SettingsTitleUITests IPadTabMenuUITests/testSelectedTabTappedAgainGoesBackThenToTheTop
+Commit: 0319cee90318949c5a914fef2ac08dde216034fe
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51451615585
+Tests passed: yes
