@@ -200,6 +200,22 @@ final class StatsSettingsUITests: XCTestCase {
                           "The month grid opened out of sight in landscape")
     }
 
+    /// Stats blurs the covers History blurs (series 5).
+    func testABlurredSeriesHasItsCoverBlurred() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingSeed", "coverBlurred",
+                               "-uiTestingTab", "stats"]
+        app.launch()
+        XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+        show("stats.range.all").tap() // The month may have begun after series 5 was read.
+        XCTAssertEqual(show("stats.mostRead.5").value as? String, "blurred")
+        XCTAssertEqual(show("stats.mostRead.1").value as? String ?? "", "")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "stats-blurred-cover"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     /// Hide Titles (FAV-22): Most Read keeps its rows and numbers but no
     /// title; Show Titles brings them back.
     func testHideTitlesKeepsTheNumbers() {
@@ -281,8 +297,9 @@ final class StatsSettingsUITests: XCTestCase {
         wait(for: [expectation(for: off, evaluatedWith: element("settings.showStats"))], timeout: 5 * ciSlow)
 
         tab("Collection")
-        XCTAssertTrue(element("collection.section.history").waitForExistence(slow: 10),
+        XCTAssertTrue(app.collectionItem("collection.section.history", "History").waitForExistence(slow: 10),
                       "Collection never showed:\n\(app.debugDescription)")
-        XCTAssertFalse(element("collection.stats").exists, "Collection's bar still has Stats")
+        let stats = NSPredicate(format: "identifier == 'collection.stats' OR label == 'Stats'")
+        XCTAssertFalse(app.buttons.matching(stats).firstMatch.exists, "Collection still has Stats")
     }
 }

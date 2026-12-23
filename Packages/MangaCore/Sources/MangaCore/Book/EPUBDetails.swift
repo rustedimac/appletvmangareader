@@ -173,6 +173,9 @@ public struct EPUBDetails: Hashable, Sendable {
 
     /// The IDPF font obfuscation algorithm, which the app can undo.
     public static let fontObfuscation = "http://www.idpf.org/2008/embedding"
+    /// Font obfuscation (IDPF's, and Adobe's older one) only hides fonts;
+    /// the book itself is readable. Anything else is copy protection.
+    static let fontObfuscations: Set<String> = [fontObfuscation, "http://ns.adobe.com/pdf/enc#RC"]
 
     /// Any spine item is a fixed page.
     public var hasFixedPages: Bool { spine.contains { $0.layout == .fixed } }
@@ -182,7 +185,7 @@ public struct EPUBDetails: Hashable, Sendable {
     public var hasNarration: Bool { spine.contains { $0.mediaOverlay != nil } }
     /// The book is protected by something other than font obfuscation
     /// (DRM): the app can't read it.
-    public var hasDRM: Bool { encrypted.values.contains { $0 != Self.fontObfuscation } }
+    public var hasDRM: Bool { encrypted.values.contains { !Self.fontObfuscations.contains($0) } }
 
     /// Sections reached by turning pages, in order.
     public var readingOrder: [Int] { spine.indices.filter { spine[$0].isLinear } }

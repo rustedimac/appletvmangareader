@@ -12,7 +12,7 @@ extension KavitaClient {
     }
 
     /// Kavita filters on the server too (FilterV2 statements, combined with And).
-    public var libraryFilterSupport: LibraryFilterSupport { LibraryFilterSupport.all.union([.publishers, .formats]) }
+    public var libraryFilterSupport: LibraryFilterSupport { LibraryFilterSupport.all.union([.publishers, .formats, .missingNames, .years, .languages, .authors]) }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter libraryFilter: LibraryFilter) async throws -> Paged<SeriesSummary> {
@@ -44,6 +44,13 @@ extension KavitaClient {
             if publisherIDs.isEmpty { return Paged(items: [], hasMore: false) }
         }
         filter.statements += Self.statements(for: wanted, genreIDs: genreIDs, tagIDs: tagIDs, publisherIDs: publisherIDs)
+        if !wanted.authors.isEmpty {
+            let names = Set(wanted.authors.map(LibraryFilter.fold))
+            let ids = try await libraryWriters(category).filter { names.contains(LibraryFilter.fold($0.name)) }.map(\.id).sorted()
+            if ids.isEmpty { return Paged(items: [], hasMore: false) }
+            filter.statements.append(.init(comparison: KavitaFilterV2.Comparison.contains, field: KavitaFilterV2.Field.writers,
+                                           value: ids.map(String.init).joined(separator: ",")))
+        }
         filter.sortOptions = Self.sortOptions(sort)
         guard sort == .oldestRead else {
             return try await seriesPage(filter, in: category, page: page, pageSize: pageSize)
@@ -135,9 +142,20 @@ extension KavitaClient {
             out.append(.init(comparison: C.contains, field: F.publisher,
                              value: publisherIDs.map(String.init).joined(separator: ",")))
         }
+        for kind in filter.missing.sorted(by: { $0.rawValue < $1.rawValue }) {
+            out.append(.init(comparison: C.isEmpty, field: kind == .genre ? F.genres : F.tags, value: ""))
+        }
         let formats = filter.formats.flatMap(\.kavitaValues).sorted()
         if !formats.isEmpty {
             out.append(.init(comparison: C.contains, field: F.formats, value: formats.map(String.init).joined(separator: ",")))
+        }
+        if !filter.languages.isEmpty {
+            out.append(.init(comparison: C.contains, field: F.languages, value: filter.languages.sorted().joined(separator: ",")))
+        }
+        // Contains isn't allowed for the year.
+        if let years = filter.years {
+            out.append(.init(comparison: C.greaterThanEqual, field: F.releaseYear, value: String(years.lowerBound)))
+            out.append(.init(comparison: C.lessThanEqual, field: F.releaseYear, value: String(years.upperBound)))
         }
         return out
     }

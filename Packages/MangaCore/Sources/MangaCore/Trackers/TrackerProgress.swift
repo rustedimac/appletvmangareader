@@ -9,20 +9,25 @@ public enum TrackerProgress {
         public var chapters: Int?
         /// Highest whole volume finished, when volumes are numbered.
         public var volumes: Int?
+        /// The books finished, for a service that tracks books: their
+        /// volume numbers, 0 for a book without one. Nil for the others.
+        public var books: [Double]?
 
-        public init(chapters: Int? = nil, volumes: Int? = nil) {
+        public init(chapters: Int? = nil, volumes: Int? = nil, books: [Double]? = nil) {
             self.chapters = chapters
             self.volumes = volumes
+            self.books = books
         }
 
-        public var isEmpty: Bool { (chapters ?? 0) <= 0 && (volumes ?? 0) <= 0 }
+        public var isEmpty: Bool { (chapters ?? 0) <= 0 && (volumes ?? 0) <= 0 && (books ?? []).isEmpty }
 
-        private enum CodingKeys: String, CodingKey { case chapters, volumes }
+        private enum CodingKeys: String, CodingKey { case chapters, volumes, books }
 
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             chapters = c.tolerant(.chapters)
             volumes = c.tolerant(.volumes)
+            books = c.tolerant(.books)
         }
     }
 
@@ -50,13 +55,41 @@ public enum TrackerProgress {
             let n = numbers(inTitle: chapter.title)
             // A title with no number in it ("The Storm", a folder's "c001")
             // falls back to the chapter's own number when the server knows
-            // it (Folder servers read it from file names).
-            if let c = n.chapter ?? chapter.chapterNumber { target.chapters = max(target.chapters ?? 0, Int(c.rounded(.down))) }
+            // it (Folder servers read it from file names). 100,000 or more
+            // isn't a chapter (`FolderChapterName` has the same limit).
+            if let c = n.chapter ?? chapter.chapterNumber, (0..<100_000).contains(c) {
+                target.chapters = max(target.chapters ?? 0, Int(c.rounded(.down)))
+            }
             if let v = n.volume { target.volumes = max(target.volumes ?? 0, Int(v.rounded(.down))) }
         }
         if target.chapters == 0 { target.chapters = nil }
         if target.volumes == 0 { target.volumes = nil }
         return target
+    }
+
+    /// The finished books, for a service that tracks books: whole volumes
+    /// and book files. A chapter, even one inside a volume, finishes none.
+    public static func books(finished chapters: [Chapter]) -> [Double] {
+        var books = Set<Double>()
+        for chapter in chapters where chapter.isRead {
+            let n = numbers(inTitle: chapter.title)
+            let volume = n.volume ?? chapter.volume
+            // Komga numbers whole volumes too: a title with only a volume
+            // ("Vol. 3") is one. Not on Suwayomi (the servers with a
+            // `sourceOrder`), where "Vol. 3 Epilogue" is a chapter.
+            let isVolume = n.volume != nil && n.chapter == nil && chapter.sourceOrder == nil
+            let number = n.chapter ?? (isVolume ? nil : chapter.chapterNumber)
+            let isBook = chapter.format == .epub || chapter.format == .text
+            switch (volume, number) {
+            case (let v?, nil): books.insert(v)
+            // "Book 3.epub" numbers the book, "Chapter 3" of images doesn't.
+            case (nil, let n?): if isBook { books.insert(n) }
+            case (nil, nil): if isBook || chapter.format == .pdf { books.insert(0) }
+            // "Harbor #4" at place 4 of its Calibre series.
+            case (let v?, let n?): if isBook, v == n, chapter.chapterNumber == nil { books.insert(v) }
+            }
+        }
+        return books.sorted()
     }
 
     /// The entry to write, or nil when the tracker already has as much (or

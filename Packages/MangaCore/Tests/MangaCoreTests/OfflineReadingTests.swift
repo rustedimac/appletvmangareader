@@ -232,6 +232,11 @@ final class OfflineReadingTests: XCTestCase {
         var entry = DownloadEntry(key: key, seriesTitle: "", chapterTitle: "", chapterNumber: 1, owners: [alice],
                                   pageCount: 20, addedAt: Date())
         XCTAssertEqual(DownloadRowState(nil), .none)
+        // One mark for several chapters (Collection > Updates).
+        XCTAssertEqual(DownloadRowState.combined([.downloaded, .none]), .none)
+        XCTAssertEqual(DownloadRowState.combined([.downloaded, .downloaded]), .downloaded)
+        XCTAssertEqual(DownloadRowState.combined([.downloaded, .downloading(fraction: 0.5)]), .downloading(fraction: 0.75))
+        XCTAssertEqual(DownloadRowState.combined([.queued(), .failed(message: "No")]), .failed(message: "No"))
         XCTAssertEqual(DownloadRowState(entry), .queued())
         entry.state = .downloading
         entry.pagesDone = 5
@@ -301,6 +306,8 @@ final class RecordingServer: MangaServer, @unchecked Sendable {
     private let lock = NSLock()
     private(set) var pageCalls = 0
     private(set) var saved: [String] = []
+    /// Thrown instead of recording a save, by chapter id.
+    var failures: [String: Error] = [:]
 
     init(config: ServerConfig) { self.config = config }
 
@@ -315,6 +322,7 @@ final class RecordingServer: MangaServer, @unchecked Sendable {
         return [PageDescriptor(index: 0, url: URL(string: "http://stub/\(chapter.id)/0")!)]
     }
     func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws {
+        if let failure = failures[chapter.id] { throw failure }
         lock.withLock { saved.append("\(chapter.id):\(page)") }
     }
     func markUnread(chapters: [Chapter]) async throws {}

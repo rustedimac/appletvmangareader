@@ -761,6 +761,7 @@ final class BookReaderSession {
         guard chapter.id == chapterID else { return false }
         sections[index] = section
         noteScript(of: section)
+        BookOpenTiming.mark("text")
         guard viewport.width > 0 else { return true } // Laid out once the size is known.
         if layouts[index] == nil {
             layouts[index] = BookLayoutEngine.layout(section, settings: settings, script: script, viewport: viewport,
@@ -811,7 +812,7 @@ final class BookReaderSession {
         let keep = (cursor.section - max(2, nearbyReach))...(cursor.section + max(2, nearbyReach))
         for index in layouts.keys where !keep.contains(index) {
             #if os(iOS)
-            if let web = layouts[index] as? BookWebSection { BookWebPool.shared.give(web.webView) }
+            if let web = layouts[index] as? BookWebSection { BookWebPool.shared.give(web) }
             webLoads[index] = nil
             #endif
             layouts[index] = nil
@@ -1212,7 +1213,13 @@ final class BookReaderSession {
         return Saved(chapterID: chapter.id, section: cursor.section, page: cursor.page, completed: completed)
     }
 
-    private func scheduleSave() {
+    /// How often the reader was moved by hand (turns, jumps, Word by Word).
+    /// Read Aloud compares it after a pause: the page number also changes when the
+    /// screen turns or the text size does.
+    @ObservationIgnored private(set) var moves = 0
+
+    private func scheduleSave(byHand: Bool = true) {
+        if byHand { moves += 1 }
         saveTask?.cancel()
         let delay = saveDelay
         saveTask = Task { [weak self] in
@@ -1244,11 +1251,15 @@ final class BookReaderSession {
 
     /// A screen of the book is showing: times it for Stats the way the
     /// page reader times a page (`AppModel.notePageShown`, `ReadingClock`),
-    /// so a screen counts as a page read and for at most
-    /// `ReadingClock.idleLimit`.
+    /// so a screen counts as a page read. Its text counts as words read and
+    /// sets how long the screen may count for (`ReadingClock.showing`); a
+    /// web page's arrives later (`showWebPage`).
     private func noteScreenShown() {
         guard loadState == .loaded, belongsToActiveProfile else { return }
         model.notePageShown(chapter: chapter, series: series, page: cursor.section * 100_000 + cursor.page)
+        if let layout = currentLayout as? BookSectionLayout {
+            model.noteScreenText(BookText(layout.textToRead(onPage: cursor.page), script: script))
+        }
     }
 
     @ObservationIgnored private var refreshedOnClose = false
@@ -1380,11 +1391,11 @@ extension BookReaderSession {
                     try await web.load(document, settings: self.settings, script: self.script,
                                        writing: self.bookWriting, viewport: self.viewport)
                 } catch {
-                    BookWebPool.shared.give(web.webView)
+                    BookWebPool.shared.give(web)
                     return .failed
                 }
                 guard self.chapter.id == chapter.id, !Task.isCancelled else {
-                    BookWebPool.shared.give(web.webView)
+                    BookWebPool.shared.give(web)
                     return .failed
                 }
                 return .section(web)
@@ -1482,7 +1493,7 @@ extension BookReaderSession {
         web.onProcessEnded = nil
         layouts[index] = nil
         webLoads[index] = nil
-        BookWebPool.shared.give(web.webView)
+        BookWebPool.shared.give(web)
         guard webScreen(cursor.section).contains(index) else { return }
         Task { [weak self] in await self?.loadScreen() }
     }
@@ -1518,6 +1529,9 @@ extension BookReaderSession {
                 }
             }
             self.webBlocks = blocks
+            if self.loadState == .loaded, self.belongsToActiveProfile {
+                self.model.noteScreenText(BookText(self.pageText, script: self.script))
+            }
             var pictures = web.pictures.map { $0.shown(in: web) }
             var links = web.links.map { $0.shown(in: web) }
             for partner in partners {
@@ -1573,7 +1587,22 @@ extension BookReaderSession {
 
 // MARK: - Read Aloud (iPhone and iPad)
 
-extension BookReaderSession {
+extension BookReaderSession: ReadAloudReader {
+    var readAloudBook: BookReadAloud.Book? {
+        BookReadAloud.Book(server: server, series: series, chapter: chapter, sectionCount: sectionCount, language: speechLanguage)
+    }
+
+    var readAloudTitle: String? { currentTOCEntry?.title }
+
+    var readAloudPlace: BookPosition? {
+        pageCount > 0 ? BookPosition(section: cursor.section, fraction: cursor.fraction(pageCount: pageCount)) : nil
+    }
+
+    func shows(_ place: BookPosition) -> Bool {
+        pageCount > 0 && cursor == BookCursor(section: place.section,
+                                              page: BookCursor.page(forFraction: place.fraction, pageCount: pageCount))
+    }
+
     /// The language Read Aloud speaks: the book's, else its script's.
     var speechLanguage: String { manifest?.language ?? script.languageTag }
 
@@ -1602,6 +1631,8 @@ extension BookReaderSession {
         guard loadState == .loaded else { return }
         readAloudToken += 1
         let token = readAloudToken
+        // Word by Word turns the pages with this too, for its reader.
+        let byHand = wordByWord != nil
         Task { [weak self] in
             guard let self, await self.ensureLayout(section), token == self.readAloudToken,
                   let web = self.layouts[section] as? BookWebSection else { return }
@@ -1620,7 +1651,7 @@ extension BookReaderSession {
             self.edge = nil
             guard target != self.cursor else { return }
             self.cursor = target
-            self.scheduleSave()
+            self.scheduleSave(byHand: byHand)
             self.prefetchNeighbors()
         }
     }
@@ -1638,7 +1669,7 @@ extension BookReaderSession {
     func readAloudReachedEnd() {
         clearReadAloud()
         edge = .end
-        scheduleSave()
+        scheduleSave(byHand: false)
     }
 
     /// Started where no text is left (pictures to the chapter's end).

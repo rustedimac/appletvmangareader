@@ -86,9 +86,12 @@ private struct Titles: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(context.attributes.seriesTitle)
-                .font(Brand.font("Pretendard-SemiBold", 15, relativeTo: .subheadline))
-                .lineLimit(1)
+            // Empty for a Blurred book (`ReadAloudCard`).
+            if !context.attributes.seriesTitle.isEmpty {
+                Text(context.attributes.seriesTitle)
+                    .font(Brand.font("Pretendard-SemiBold", 15, relativeTo: .subheadline))
+                    .lineLimit(1)
+            }
             Text(context.state.title)
                 .font(Brand.font("Pretendard-Regular", 13, relativeTo: .footnote))
                 .opacity(0.75)

@@ -71,6 +71,28 @@ else
   echo "::warning::KRDict download failed; building without Korean meanings this time"
 fi
 
+# Chinese Wiktionary's Japanese entries (CC BY-SA 4.0), as Kaikki.org's
+# wiktextract JSONL: the pages filed under 日语 and under 日語 are two files.
+# build.py --zhwikt turns them into Chinese meanings (learner-gloss-zho). Kaikki
+# publishes no checksum; each file must be JSON lines and the build checks the
+# entry count. A failed download only skips Chinese, like KRDict.
+mkdir -p "$dest/zhwikt"
+zhwikt_ok=1
+for pair in 日语:ja-hans 日語:ja-hant; do
+  name="${pair%%:*}" file="$dest/zhwikt/${pair#*:}.jsonl"
+  url="https://kaikki.org/zhwiktionary/$(python3 -c 'import sys, urllib.parse; n = urllib.parse.quote(sys.argv[1]); print(n + "/kaikki.org-dictionary-" + n + ".jsonl")' "$name")"
+  if ! curl -fsSL --connect-timeout 30 --retry 2 --max-time 600 -o "$file" "$url" \
+     || ! python3 -c 'import json, sys; json.loads(open(sys.argv[1], encoding="utf-8").readline())' "$file"; then
+    zhwikt_ok=0
+  fi
+done
+if [ "$zhwikt_ok" = 1 ]; then
+  echo "Chinese Wiktionary: $(cat "$dest"/zhwikt/*.jsonl | wc -l) entries"
+else
+  rm -rf "$dest/zhwikt"
+  echo "::warning::Chinese Wiktionary download failed; building without Chinese meanings this time"
+fi
+
 # Kanjium pitch accents and the JLPT word lists rarely change: pinned to a
 # commit, with a checksum per file (audit 2026-12-06). To update, change the
 # commit and the checksums in the same PR.

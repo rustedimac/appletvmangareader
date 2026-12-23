@@ -10,6 +10,9 @@ enum ReaderMenuPicker: Hashable {
     case picture(PictureMenuItem)
     /// Picture Presets (`PicturePreset`).
     case picturePreset
+    #if os(iOS)
+    case readAloud(ReadAloudSetting)
+    #endif
 }
 
 enum ReaderOverlay: Equatable {
@@ -333,7 +336,7 @@ final class ReaderSession {
     /// Last position written to local state.
     @ObservationIgnored private var lastLocal: SavedProgress?
     /// Which chapters this time in the reader has counted as finished.
-    @ObservationIgnored private let visit = ReadingVisit()
+    @ObservationIgnored let visit = ReadingVisit()
     /// Where each chapter was left during this session, by chapter id.
     @ObservationIgnored private var visitedPages: [String: Int] = [:]
     @ObservationIgnored private var started = false
@@ -567,10 +570,6 @@ final class ReaderSession {
     func start() async {
         guard !started else { return }
         started = true
-        #if os(iOS)
-        // A manga opens: Read Aloud's book is done (its Live Activity goes).
-        BookReadAloud.shared.stop()
-        #endif
         if !isTutorial { model.noteReading(series) }
         await load(chapter: chapter, startPage: requestedPage)
     }
@@ -583,6 +582,12 @@ final class ReaderSession {
         // The first chapter's open is timed from init (the tap).
         if !openTiming.isTiming { openTiming.begin() }
         self.chapter = chapter
+        #if os(iOS)
+        // Another chapter or a manga opens: what Read Aloud was reading is
+        // done (its Live Activity goes).
+        BookReadAloud.shared.readerOpened(self)
+        lookup.readAloudPDF = nil
+        #endif
         requestedPage = startPage
         isAutoScrolling = false
         stopAutoTurn()
@@ -623,6 +628,7 @@ final class ReaderSession {
                     try await policy.run(timingEachAttempt: !isPDF) { _ in try await server.pages(for: chapter) }
                 }
                 try Task.checkCancellation()
+                guard !loaded.isEmpty else { throw DownloadError.noPages }
                 self.openTiming.mark("fetched")
                 self.apply(pages: loaded, chapter: chapter, startPage: startPage)
             } catch is CancellationError {
@@ -664,6 +670,9 @@ final class ReaderSession {
         loadState = .loaded
         preloader?.open(chapter, pages: ordered, at: navigator.currentPage)
         loadOutline(chapter: chapter, pages: ordered)
+        #if os(iOS)
+        loadReadAloud(chapter: chapter)
+        #endif
         notePaceAfterMove()
         if ReaderHUDPolicy.pinned { showHUD() }
         showDirectionCueOnOpen()
@@ -706,6 +715,11 @@ final class ReaderSession {
         flushProgress()
         loadTask?.cancel()
         self.chapter = chapter
+        #if os(iOS)
+        BookReadAloud.shared.readerOpened(self)
+        lookup.readAloudPDF = nil
+        loadReadAloud(chapter: chapter)
+        #endif
         let ordered = loaded.sorted { $0.index < $1.index }
         pages = ordered
         sizes = known
@@ -1026,6 +1040,10 @@ final class ReaderSession {
         let now = CACurrentMediaTime()
         guard now - lastPlayToggle > 0.3 else { return }
         lastPlayToggle = now
+        #if os(iOS)
+        // Only one of them turns the pages.
+        if BookReadAloud.shared.isPlaying(chapter: chapter, series: series.ref) { BookReadAloud.shared.pause() }
+        #endif
         if settings.mode == .webtoon {
             // While annotating the strip holds still (`pageTurnsLocked`).
             guard !pageTurnsLocked else { return }
@@ -1484,12 +1502,15 @@ final class ReaderSession {
                                      quietly: !progress.completed)
     }
 
-    @ObservationIgnored private var refreshedOnClose = false
+    @ObservationIgnored private(set) var refreshedOnClose = false
 
     /// Call when the reader closes. Posters of the series pick up the new
     /// progress once the save lands.
     func close() {
         flushProgress()
+        #if os(iOS)
+        BookReadAloud.shared.readerClosed(self)
+        #endif
         if !isTutorial { model.stopReadingClock() }
         model.showQuietChanges()
         loadTask?.cancel()

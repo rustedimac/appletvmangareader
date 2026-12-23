@@ -62,11 +62,13 @@ public struct WordList: Codable, Hashable, Sendable {
         entries.sort(by: WordListEntry.newestFirst)
     }
 
-    /// Entries on a server that was removed go with it, like bookmarks.
-    /// An entry with no page left on another server stays.
+    /// The pages words were saved from on a removed server go. The words
+    /// stay, without their picture, which may be of one of those pages.
     public mutating func removeServer(_ server: UUID) {
         for index in entries.indices {
+            let pages = entries[index].appearances.count
             entries[index].appearances.removeAll { $0.series.ref.serverID == server }
+            if entries[index].appearances.count < pages { entries[index].crop = nil }
         }
     }
 
@@ -291,10 +293,11 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
         // Hiragana first: the width transform would turn katakana half-width.
         let hiragana = JapaneseText.toHiragana(s)
         let folded = (hiragana.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? hiragana).lowercased()
-        let dropped = CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters)
-            .union(CharacterSet(charactersIn: "・〜~!?！？…‥"))
         return String(folded.unicodeScalars.filter { !dropped.contains($0) })
     }
+
+    private static let dropped = CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters)
+        .union(CharacterSet(charactersIn: "・〜~!?！？…‥"))
 
     func matches(_ key: String) -> Bool {
         var fields = [text, reading ?? "", translation ?? "", note ?? ""] + meanings
@@ -366,6 +369,20 @@ public extension WordListStoring {
         save(list, profile: new)
         (self as? FileWordListStore)?.moveCrops(from: old, to: new)
         removeProfile(old)
+    }
+
+    /// A server was removed: the pages and pictures its words were saved
+    /// from go; the words stay.
+    func removeServer(_ id: UUID, profiles: [UUID]) {
+        for profile in profiles {
+            let list = load(profile: profile)
+            var kept = list
+            kept.removeServer(id)
+            // Nothing changes in a file that can't be read: it loads empty.
+            guard kept != list else { continue }
+            save(kept, profile: profile)
+            (self as? FileWordListStore)?.pruneCrops(keeping: kept, profile: profile)
+        }
     }
 }
 

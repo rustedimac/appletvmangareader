@@ -480,12 +480,17 @@ public struct AppState: Codable, Hashable, Sendable {
             data.serverSettings[id.uuidString] = nil
             data.favorites.removeAll { $0.series.ref.serverID == id }
             data.bookmarks.removeAll { $0.series.ref.serverID == id }
+            data.bookHighlights.removeAll { $0.series.ref.serverID == id }
+            data.search?.recents.removeAll { $0.series?.ref.serverID == id }
             data.progress = data.progress.filter { !$0.key.hasPrefix(prefix) }
             data.readerOverrides = data.readerOverrides.filter { !$0.key.hasPrefix(prefix) }
             data.recentSeries = data.recentSeries?.filter { !$0.key.hasPrefix(prefix) }
             data.browse?.removeServer(id)
+            data.bookSettings?.removeServer(id)
             if var downloads = data.downloads {
                 downloads.removeAfterReadingOverrides = downloads.removeAfterReadingOverrides.filter { !$0.key.hasPrefix(prefix) }
+                downloads.keepNextUnreadOverrides = downloads.keepNextUnreadOverrides.filter { !$0.key.hasPrefix(prefix) }
+                downloads.autoDownloadNewOverrides = downloads.autoDownloadNewOverrides.filter { !$0.key.hasPrefix(prefix) }
                 data.downloads = downloads.isEmpty ? nil : downloads
             }
             if var releases = data.releases {
@@ -591,7 +596,7 @@ public struct AppState: Codable, Hashable, Sendable {
     public func visibleFavorites(profile: UUID) -> [Favorite] {
         favorites(profile: profile).filter {
             !hidesServer($0.series.ref.serverID, from: profile)
-                && serverSettings(profile: profile, server: $0.series.ref.serverID).includes($0.series)
+                && imports($0.series, profile: profile)
         }
     }
 
@@ -843,7 +848,7 @@ public struct AppState: Codable, Hashable, Sendable {
     public func contentFilter(profile: UUID, server: UUID) -> ContentFilter {
         var base = isPrivate(server, to: profile) ? contentFilter(profile: profile) : rules.filter
         if rules.filter.isUnreadable { base = .strictest([base, .unreadable]) }
-        return base.withCategories(rules.levels(server: server, under: base))
+        return base.withCategories(atEveryAddress(rules.levels(server: server, under: base), server: server))
     }
 
     /// The Top Shelf's filter for one server: the profile's, made Top Shelf

@@ -127,14 +127,13 @@ public enum LibArchive {
         return ordered.count
     }
 
-    /// The first page (natural order when the whole archive is here, else
-    /// archive order) and ComicInfo.xml, from the whole file or just its
-    /// start. Either can be nil, e.g. when `data` ends before them. Without
+    /// The first page, in natural order, and ComicInfo.xml of a whole file.
+    /// Either can be nil, e.g. when the archive is damaged. Without
     /// `cover` the pages aren't unpacked, so a damaged one doesn't matter,
     /// nor does a damaged ComicInfo.xml without `comicInfo`.
-    static func coverAndComicInfo(_ data: Data, isWhole: Bool, cover wantsCover: Bool = true, comicInfo wantsInfo: Bool = true)
+    static func coverAndComicInfo(_ data: Data, cover wantsCover: Bool = true, comicInfo wantsInfo: Bool = true)
         -> (cover: Data?, comicInfo: Data?, error: Error?) {
-        coverAndComicInfo(isWhole: isWhole, wantsCover: wantsCover, wantsInfo: wantsInfo) { visit in
+        coverAndComicInfo(isWhole: true, wantsCover: wantsCover, wantsInfo: wantsInfo) { visit in
             try forEachFile(in: data, visit)
         }
     }

@@ -98,6 +98,95 @@ final class SearchFlowUITests: XCTestCase {
         }
     }
 
+    /// Holding Surprise Me offers genres; one opens a series of it (SRC-05).
+    func testHoldSurpriseMePicksAGenre() {
+        launch()
+        let surprise = element("discover.surprise")
+        XCTAssertTrue(element("discover.chip.Mystery").waitForExistence(slow: 20), "no genres loaded")
+        for _ in 0..<4 where !surprise.isHittable { app.swipeUp() }
+        surprise.press(forDuration: 1.2)
+        let mystery = app.buttons["Mystery"].firstMatch
+        let item = element("discover.surprise.Mystery")
+        XCTAssertTrue(item.waitForExistence(slow: 5) || mystery.isHittable, "no genres in the menu:\n\(app.debugDescription)")
+        keepShot("surprise-genres")
+        (item.exists ? item : mystery).tap()
+        XCTAssertTrue(element("series.title").waitForExistence(slow: 20), "no series opened")
+    }
+
+    /// Browse > Year opens a year's series with Sort and Filter; Language
+    /// lists the servers' languages (SRC-04).
+    func testBrowseYearAndLanguage() {
+        launch()
+        let year = element("browse.tile.year")
+        XCTAssertTrue(year.waitForExistence(slow: 10), "no Year tile")
+        year.tap()
+        let tile = element("browse.year.2013")
+        XCTAssertTrue(tile.waitForExistence(slow: 10))
+        XCTAssertTrue(element("browse.year.1990s").exists)
+        keepShot("browse-year")
+        tile.tap()
+        XCTAssertTrue(app.staticTexts["shelf.search.Demo Kavita"].waitForExistence(slow: 15), "2013 lists nothing")
+        XCTAssertTrue(element("facet.sort.menu").waitForExistence(slow: 5), "the year page has no Sort")
+        XCTAssertTrue(element("facet.filter").exists)
+        keepShot("browse-year-2013")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        let language = element("browse.tile.language")
+        XCTAssertTrue(language.waitForExistence(slow: 10))
+        language.tap()
+        let japanese = element("browse.row.Japanese")
+        XCTAssertTrue(japanese.waitForExistence(slow: 15), "no languages:\n\(app.debugDescription)")
+        keepShot("browse-language")
+        japanese.tap()
+        XCTAssertTrue(app.staticTexts["shelf.search.Demo Kavita"].waitForExistence(slow: 15))
+    }
+
+    /// Nothing matched: the filter can be taken out in one tap (SRC-03).
+    func testNoResultsOffersTheSearchWithoutItsFilter() {
+        launch()
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("Lantern genre:nosuch\n")
+        let without = element("search.without.genre:nosuch")
+        XCTAssertTrue(without.waitForExistence(slow: 20), "no way out of no results:\n\(app.debugDescription)")
+        keepShot("search-no-results")
+        without.tap()
+        XCTAssertTrue(app.staticTexts["shelf.search.Demo Kavita"].waitForExistence(slow: 15))
+        XCTAssertEqual(field.value as? String, "Lantern")
+    }
+
+    /// Settings > Search > Search Filters lists the operators (SRC-03).
+    func testSearchFiltersPage() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-uiTestingTab", "settings",
+                               "-uiTestingAppearance", "dark"]
+        app.launch()
+        let search = element("settings.search")
+        for _ in 0..<4 where !(search.waitForExistence(timeout: 3) && search.isHittable) { app.swipeUp() }
+        search.tap()
+        let filters = element("settings.searchFilters")
+        XCTAssertTrue(filters.waitForExistence(slow: 5))
+        keepShot("settings-search")
+        filters.tap()
+        XCTAssertTrue(element("searchFilters.-genre:horror").waitForExistence(slow: 5))
+        keepShot("search-filters")
+        for _ in 0..<12 where !element("searchFilters.collection:classics").isHittable { app.swipeUp() }
+        XCTAssertTrue(element("searchFilters.collection:classics").exists)
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(1) // let the form lay out on its side
+        keepShot("search-filters-end-landscape")
+    }
+
+    private func keepShot(_ name: String) {
+        // The whole screen: on its side, `app.screenshot()` cuts the picture off.
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     /// A genre suggestion picked mid-query joins the query as `genre:`
     /// instead of opening the genre's page (John, 2026-12-15).
     func testGenrePickedMidQueryJoinsTheQuery() {
@@ -137,19 +226,19 @@ final class SearchFlowUITests: XCTestCase {
         let mystery = element("browse.genre.Mystery")
         XCTAssertTrue(mystery.waitForExistence(slow: 15), "Genres lists no Mystery:\n\(app.debugDescription)")
         mystery.tap()
-        let sort = element("facet.sort")
+        let sort = element("facet.sort.menu")
         XCTAssertTrue(sort.waitForExistence(slow: 15), "the genre page has no Sort")
         XCTAssertTrue(element("facet.filter").exists)
         sort.tap()
         let order = app.buttons["A to Z"].firstMatch
-        XCTAssertTrue(order.waitForExistence(slow: 5), "no order button in the Sort menu:\n\(app.debugDescription)")
+        XCTAssertTrue(order.waitForExistence(slow: 5), "no order button in the sort panel:\n\(app.debugDescription)")
         order.tap()
-        XCTAssertTrue(app.buttons["Z to A"].firstMatch.waitForExistence(slow: 5), "the order didn't switch in the open menu")
+        XCTAssertTrue(app.buttons["Z to A"].firstMatch.waitForExistence(slow: 5), "the order didn't switch in the open panel")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "genre-sort-menu"
         shot.lifetime = .keepAlways
         add(shot)
-        app.buttons["Title"].firstMatch.tap()
+        app.closePopover(app.buttons["facet.sort.titleAscending"])
         element("facet.filter").tap()
         XCTAssertTrue(app.buttons["Reset"].firstMatch.waitForExistence(slow: 5), "a changed sort offers no Reset")
     }
@@ -161,7 +250,7 @@ final class SearchFlowUITests: XCTestCase {
         let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'discover.chip.'")).firstMatch
         XCTAssertTrue(chip.waitForExistence(slow: 15), "Discover shows no genre chips:\n\(app.debugDescription)")
         chip.tap()
-        XCTAssertTrue(element("facet.sort").waitForExistence(slow: 15), "a chip didn't open its genre page")
+        XCTAssertTrue(element("facet.sort.menu").waitForExistence(slow: 15), "a chip didn't open its genre page")
         app.navigationBars.buttons.firstMatch.tap()
         let surprise = element("discover.surprise")
         XCTAssertTrue(surprise.waitForExistence(slow: 10))

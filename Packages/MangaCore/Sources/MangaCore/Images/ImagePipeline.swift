@@ -233,7 +233,7 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
         chapterCache?.dropOlderThumbnails()
     }
 
-    /// Empties the memory and disk caches (Settings → "Clear image cache").
+    /// Empties the memory and disk caches (a server was removed).
     public func clearAll() {
         memory.removeAll()
         disk?.removeAll()

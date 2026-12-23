@@ -5,6 +5,8 @@ import MangaCore
 /// things, never a server's.
 enum CollectionSection: String, CaseIterable, Identifiable {
     case favorites
+    /// New chapters of favorites (`UpdatesSection`); not for guests.
+    case updates
     /// The profile's own lists of series (`ListsSection`).
     case lists
     case bookmarks
@@ -37,6 +39,7 @@ enum CollectionSection: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .favorites: "Favorites"
+        case .updates: "Updates"
         case .lists: "Lists"
         case .bookmarks: "Bookmarks"
         case .wordList: "Word List"
@@ -45,14 +48,27 @@ enum CollectionSection: String, CaseIterable, Identifiable {
         case .stats: "Stats"
         }
     }
+
+    /// The icon in the iPhone's section button and menu.
+    var symbolName: String {
+        switch self {
+        case .favorites: "heart"
+        case .updates: "tray"
+        case .lists: "list.bullet"
+        case .bookmarks: "bookmark"
+        case .wordList: "panel.save-word"
+        case .history: "clock"
+        case .downloads: "arrow.down.to.line"
+        case .stats: "chart.line.uptrend.xyaxis"
+        }
+    }
 }
 
-/// The Collection tab: Favorites, Lists, Bookmarks, Word List, History and
+/// The Collection tab: Favorites, Updates, Lists, Bookmarks, Word List, History and
 /// Downloads (Stats instead of the last two on Apple TV) as sections under
-/// one title,
-/// switched with the section tabs (`SectionTabBar`, as in the reader menu).
-/// The section bar sits at the content's leading edge, on the same line as
-/// the posters and rows below it.
+/// one title, switched with the section tabs (`SectionTabBar`, as in the
+/// reader menu) on Apple TV, the segments in the bar on iPad and the bar's
+/// section button on iPhone (`CollectionSectionMenu`).
 ///
 /// The open section is remembered per profile on this device
 /// (`AppModel.collectionSection`).
@@ -74,6 +90,13 @@ struct CollectionView: View {
     /// and a swipe picks the section only while the finger (or the fling
     /// after it) moves the pages.
     @State private var pagerPhase: ScrollPhase = .idle
+    /// The pager's scroll offset in pages, for the section button and dots.
+    @State private var pagerPosition = CollectionPagerPosition()
+    /// The window's width. Beside Favorites' Sort the section button has
+    /// room for its icon and name on the largest iPhones only: others show
+    /// the name, and an iPhone SE or mini (375 pt) the icon. With more, the
+    /// bar folds the button into a "…" menu.
+    @State private var windowWidth: CGFloat = 0
     /// The page nearest the pager's middle, from its scroll offset.
     @State private var pagerIndex = 0
     /// The window's side safe areas (an iPhone in landscape), measured
@@ -85,12 +108,27 @@ struct CollectionView: View {
         NavigationStack(path: $path) {
             pages
             #if os(iOS)
+            // Before `browseBar`, so the bar puts it after Sort, at the edge.
+            .toolbar {
+                if !sectionsInBar {
+                    // Its own glass, apart from Sort's.
+                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                    ToolbarItem(placement: .topBarTrailing) {
+                        CollectionSectionMenu(sections: sections, section: $section, position: pagerPosition,
+                                              showsIcon: !sortsFavorites || windowWidth < 390 || windowWidth >= 430,
+                                              showsName: !sortsFavorites || windowWidth >= 390,
+                                              newChapters: model.newChapters.chapterCount,
+                                              openStats: showsStats ? { path.append(StatsPageRoute(page: nil)) } : nil)
+                    }
+                }
+            }
             .browseBar("Collection", center: sectionsInBar ? barSections : nil,
-                       actionCount: (sortsFavorites ? 1 : 0) + (showsStats ? 1 : 0)) {
-                if sortsFavorites { FavoritesSortControl() }
+                       actionCount: (sortsFavorites ? 1 : 0) + (showsStats && sectionsInBar ? 1 : 0)) {
+                // Primary like the bar's other icons, also when it's alone.
+                if sortsFavorites { FavoritesSortControl().tint(.primary) }
                 // Stats, on a page of its own (John, 2026-12-20). Show
-                // Stats off hides it.
-                if showsStats {
+                // Stats off hides it. iPhone has it in the section menu.
+                if showsStats, sectionsInBar {
                     Button { path.append(StatsPageRoute(page: nil)) } label: {
                         Label("Stats", panelImage: "chart.line.uptrend.xyaxis")
                     }
@@ -154,7 +192,7 @@ struct CollectionView: View {
     private var pages: some View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 0) {
-                sectionPicker
+                tabs
                     // The whole width is one focus area, so Down from the
                     // tab bar and Up from the sort row (which reaches far
                     // past the pills) land on the pills.
@@ -174,21 +212,15 @@ struct CollectionView: View {
     #else
     /// iPhone and iPad: the sections side by side as pages, so a swipe left
     /// or right on the content follows the finger to the next section
-    /// (John, 2026-12-15). The tabs stay above the pages and switch to the
-    /// page under the finger as it passes halfway. Each page scrolls on its
+    /// (John, 2026-12-15). The bar's section button (iPad: its segments)
+    /// switches to the page under the finger as it passes halfway. Each page scrolls on its
     /// own, in the reading column, on its own background. Nothing in a
     /// section but Downloads (whose page doesn't swipe) reacts to a
     /// sideways drag, so the swipe takes nothing away.
     private var pages: some View {
         VStack(spacing: 0) {
             if !sectionsInBar {
-                sectionPicker
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, Space.s)
-                    .iPadReadingScrollColumn()
-                    // The pills aren't a page: the room for the On Deck bar
-                    // under them pushed the pages down by its height.
-                    .outsideTabMenu()
+                CollectionPageDots(count: sections.count, position: pagerPosition)
             }
             ScrollViewReader { proxy in
                 ScrollView(.horizontal) {
@@ -210,7 +242,7 @@ struct CollectionView: View {
                 .scrollTargetBehavior(.paging)
                 .scrollPosition(id: $page)
                 // Downloads' rows swipe left to delete, which the pager would
-                // take; the section tabs still leave it.
+                // take; the section button still leaves it.
                 .scrollDisabled(page == .downloads)
                 .scrollIndicators(.hidden)
                 .accessibilityIdentifier("collection.pages")
@@ -222,6 +254,11 @@ struct CollectionView: View {
                     let settled = sections[pagerIndex]
                     if page != settled { page = settled }
                     if section != settled { section = settled }
+                }
+                .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                    (geometry.contentOffset.x + geometry.contentInsets.leading) / max(geometry.containerSize.width, 1)
+                } action: { _, pages in
+                    pagerPosition.value = pages
                 }
                 .onScrollGeometryChange(for: Int.self) { geometry in
                     let width = max(geometry.containerSize.width, 1)
@@ -239,6 +276,7 @@ struct CollectionView: View {
             }
         }
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { sideInsets = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { windowWidth = $0 }
         .onAppear { if page == nil { page = section } }
     }
 
@@ -251,8 +289,14 @@ struct CollectionView: View {
                 // The pager's scrollDisabled would reach the list too.
                 .environment(\.isScrollEnabled, true)
         } else {
-            ScrollView(.vertical) {
-                content(s).frame(maxWidth: .infinity)
+            Group {
+                if s == .updates {
+                    // Pulling down checks for new chapters.
+                    ScrollView(.vertical) { content(s).frame(maxWidth: .infinity) }
+                        .refreshable { await model.refreshStaleFavorites(maxAge: 0) }
+                } else {
+                    ScrollView(.vertical) { content(s).frame(maxWidth: .infinity) }
+                }
             }
             // iPad: the reading column, centered (the look update's iPad
             // shell); iPhone: the screen margins.
@@ -381,10 +425,12 @@ struct CollectionView: View {
     }
 
     /// The sections shown: without Stats when the profile turned Show Stats
-    /// off (Settings > History and Stats), without Downloads for a guest.
+    /// off (Settings > History and Stats), without Updates and Downloads for
+    /// a guest.
     private var sections: [CollectionSection] {
         CollectionSection.available.filter { s in
             if s == .stats { return !model.statsPreferences.hidesSection }
+            if s == .updates { return !model.isGuest }
             #if os(iOS)
             if s == .downloads { return model.downloads?.canDownload == true }
             #endif
@@ -397,39 +443,19 @@ struct CollectionView: View {
         if !sections.contains(section) { section = .favorites }
     }
 
+    #if os(tvOS)
     private var tabs: some View {
         SectionTabBar(tabs: sections, selection: $section, title: \.title,
                       identifier: { "collection.section.\($0.rawValue)" }, focus: $focus,
                       focusKey: { "section.\($0.rawValue)" }, trackIdentifier: "collection.sections")
     }
-
-    /// The section tabs. On an iPhone too narrow for all the pills they
-    /// scroll sideways from window edge to window edge, with the open one
-    /// kept in view. The system segmented control was the fallback for
-    /// four, but at five it cut "Bookmarks" short.
-    @ViewBuilder
-    private var sectionPicker: some View {
-        #if os(tvOS)
-        tabs
-        #else
-        ViewThatFits(in: .horizontal) {
-            tabs
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal) { tabs }
-                    .edgeToEdgeStrip()
-                    .onAppear { proxy.scrollTo(section.id, anchor: .center) }
-                    .onChange(of: section) { _, new in
-                        withAnimation { proxy.scrollTo(new.id, anchor: .center) }
-                    }
-            }
-        }
-        #endif
-    }
+    #endif
 
     @ViewBuilder
     private func content(_ section: CollectionSection) -> some View {
         switch section {
         case .favorites: FavoritesSection()
+        case .updates: UpdatesSection(path: $path)
         case .lists: ListsSection(path: $path)
         case .bookmarks: BookmarksSection(path: $path)
         case .wordList:

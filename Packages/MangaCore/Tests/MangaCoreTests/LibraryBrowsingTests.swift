@@ -178,7 +178,7 @@ final class LibrarySortTests: XCTestCase {
     /// field but Random.
     func testFieldsAndOrder() {
         XCTAssertEqual(LibrarySort.fields.map(\.title),
-                       ["Title", "Author", "Date Added", "Last Updated", "Last Read", "Random"])
+                       ["Title", "Author", "Last Updated", "Date Added", "Last Read", "Random"])
         XCTAssertEqual(Set(LibrarySort.fields.flatMap { [$0, $0.reversed] }), Set(LibrarySort.allCases))
         for sort in LibrarySort.allCases {
             XCTAssertEqual(sort.reversed.reversed, sort)
@@ -370,8 +370,13 @@ final class PosterBadgesTests: XCTestCase {
         func chapter(_ format: ContentFormat?) -> Chapter {
             Chapter(id: UUID().uuidString, seriesRef: ref, title: "", number: 1, pageCount: 1, format: format)
         }
-        XCTAssertEqual(SeriesCount(chapters: [chapter(nil), chapter(.images)]), SeriesCount(count: 2, unit: .chapter, unread: 2))
-        XCTAssertEqual(SeriesCount(chapters: [chapter(.epub), chapter(.pdf)]), SeriesCount(count: 2, unit: .book, unread: 2))
+        func two(_ unit: SeriesCountUnit) -> SeriesCount {
+            var count = SeriesCount(count: 2, unit: unit, unread: 2)
+            count.pages = 2 // one page a chapter
+            return count
+        }
+        XCTAssertEqual(SeriesCount(chapters: [chapter(nil), chapter(.images)]), two(.chapter))
+        XCTAssertEqual(SeriesCount(chapters: [chapter(.epub), chapter(.pdf)]), two(.book))
         XCTAssertEqual(SeriesCount(chapters: [chapter(nil)], seriesFormat: .epub).unit, .book)
         XCTAssertEqual(SeriesCount(chapters: []).count, 0)
     }

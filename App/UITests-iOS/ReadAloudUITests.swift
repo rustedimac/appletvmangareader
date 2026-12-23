@@ -60,6 +60,33 @@ final class ReadAloudUITests: XCTestCase {
         XCTAssertTrue(element("book.edge").waitForExistence(slow: 40), "Reading didn't reach the end card after a pause")
     }
 
+    /// Paused, two pages turned by hand, then the Lock Screen's Play (its
+    /// action, from a test hook): it reads there, not back on page 1.
+    func testLockScreenPlayReadsFromThePageTurnedTo() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "Chapter I has fewer pages on iPad")
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook", "-uiTestingShortcut", "readAloud",
+                               "-uiTestingShortcutWhenReading", "\(20 * ciSlow)"]
+        app.launch()
+        let page = element("book.page")
+        XCTAssertTrue(page.waitForExistence(slow: 15), "The book didn't load")
+        let speaker = element("book.bar.readAloud")
+        XCTAssertTrue(speaker.waitForExistence(slow: 5), "No Read Aloud button")
+        speaker.tap()
+        wait(speaker, label: "Pause Read Aloud")
+        speaker.tap()
+        wait(speaker, label: "Read Aloud")
+        for place in ["1.2", "1.3"] {
+            page.swipeLeft()
+            let turned = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH %@", place), object: page)
+            XCTAssertEqual(XCTWaiter().wait(for: [turned], timeout: 8 * ciSlow), .completed, "Page \(place) didn't open")
+        }
+        wait(speaker, label: "Pause Read Aloud", timeout: 30)
+        // The first sentence on page 3 may start on page 2, never on page 1.
+        let back = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH '1.1'"), object: page)
+        XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 3 * ciSlow), .timedOut, "Play went back to the old page")
+    }
+
     /// While it reads, a tap on the text at the page's edge reads on from
     /// there instead of turning the page; paused, it turns.
     func testTapOnASentenceReadsFromThere() {
@@ -145,5 +172,24 @@ final class ReadAloudUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [closed], timeout: 5 * ciSlow), .completed, "The options didn't close")
         speaker.tap()
         XCTAssertTrue(element("book.edge").waitForExistence(slow: 40), "Reading with words marked didn't reach the end card")
+    }
+
+    /// A PDF: its words are read from the page in view, and the pages turn
+    /// by themselves to the end card. The demo's six pages have two short
+    /// sentences each.
+    func testPDFReadsToTheEndCard() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerDemoPDF", "1"]
+        app.launch()
+        let speaker = element("reader.chrome.readAloud")
+        XCTAssertTrue(speaker.waitForExistence(slow: 20), "No Read Aloud button")
+        speaker.tap()
+        // The first speech on a new simulator can take most of a minute.
+        wait(speaker, label: "Pause Read Aloud", timeout: 20)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "pdf-read-aloud"
+        shot.lifetime = .keepAlways
+        add(shot)
+        XCTAssertTrue(element("reader.transition").waitForExistence(slow: 40), "The pages didn't turn to the end card")
     }
 }

@@ -182,10 +182,10 @@ struct SettingsView: View {
                     ICloudSyncView()
                 }
             } label: {
-                Label("iCloud Sync and Backup", panelImage: "icloud")
+                ICloudSyncLabel()
             }
             .accessibilityIdentifier("settings.icloud")
-            // AniList, MyAnimeList and MangaUpdates, per profile
+            // AniList, MyAnimeList, MangaUpdates and Hardcover, per profile
             // (docs/TRACKERS.md).
             if model.showsTrackers {
                 NavigationLink {
@@ -510,6 +510,14 @@ struct SearchSettingsSection: View {
             Toggle("Keep Recent Searches", isOn: Binding(get: { model.searchPreferences.keepsRecents },
                                                          set: { model.setKeepsRecentSearches($0) }))
                 .accessibilityIdentifier("settings.keepRecentSearches")
+            #if os(iOS)
+            NavigationLink {
+                SearchFiltersPage()
+            } label: {
+                Text("Search Filters")
+            }
+            .accessibilityIdentifier("settings.searchFilters")
+            #endif
         } header: {
             SettingsHeader("Search")
         } footer: {

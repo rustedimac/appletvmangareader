@@ -165,20 +165,38 @@ public final class ServerAddressRouter: @unchecked Sendable {
     }
 
     /// `url` with any of the server's addresses at its start replaced by
-    /// `target`. URLs elsewhere are left alone.
+    /// `target`, one of those addresses. URLs elsewhere are left alone.
     public static func rewrite(_ url: URL, for config: ServerConfig, to target: URL) -> URL {
         guard config.hasAlternateAddresses else { return url }
         let string = url.absoluteString
-        let targetString = trimmed(target.absoluteString)
+        let moved = rewrite(string, for: config, to: target)
+        return moved == string ? url : URL(string: moved) ?? url
+    }
+
+    /// The same for text that isn't a whole URL (a page link with
+    /// `{pageNumber}` in it).
+    static func rewrite(_ string: String, for config: ServerConfig, to target: URL) -> String {
+        let addresses = config.addresses
+        guard addresses.count > 1, let index = addresses.firstIndex(of: target) else { return string }
+        let roots = roots(addresses)
         // Longest first, so "http://host/opds" wins over "http://host".
-        for address in config.addresses.map({ trimmed($0.absoluteString) }).sorted(by: { $0.count > $1.count }) {
-            guard string.hasPrefix(address) else { continue }
-            let rest = string.dropFirst(address.count)
-            guard rest.isEmpty || rest.hasPrefix("/") || rest.hasPrefix("?") else { continue }
-            if address == targetString { return url }
-            return URL(string: targetString + rest) ?? url
+        for root in roots.sorted(by: { $0.count > $1.count }) where string.hasPrefix(root) {
+            let rest = string.dropFirst(root.count)
+            if rest.isEmpty || rest.hasPrefix("/") || rest.hasPrefix("?") { return roots[index] + rest }
         }
-        return url
+        return string
+    }
+
+    /// The addresses without the folders they all end in: a catalog typed
+    /// as ".../opds/v1.2/catalog" links to ".../opds/v1.2/series".
+    private static func roots(_ addresses: [URL]) -> [String] {
+        var roots = addresses.map { trimmed($0.absoluteString) }
+        // Never the scheme and the host, the first two parts.
+        while let last = roots[0].split(separator: "/").last,
+              roots.allSatisfy({ $0.split(separator: "/").count > 2 && $0.hasSuffix("/" + last) }) {
+            roots = roots.map { trimmed(String($0.dropLast(last.count))) }
+        }
+        return roots
     }
 
     /// Same, to the address in use right now.

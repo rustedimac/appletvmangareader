@@ -78,6 +78,11 @@ final class LookupSession {
     /// A PDF chapter's highlights by page address, where their lines are
     /// on the page (`PDFTextSelection.marks`); the page draws them.
     var pdfMarks: [String: [PDFHighlightMark]] = [:]
+    /// The open PDF's words for Read Aloud, once its file is whole on the
+    /// device.
+    var readAloudPDF: PDFReadAloud?
+    /// What Read Aloud says, by page address, as `pdfMarks`.
+    var spokenMarks: [String: [PDFSpokenMark]] = [:]
     private(set) var selection: Selection?
     private(set) var card: LookupCard? {
         didSet {
@@ -1010,7 +1015,7 @@ final class LookupSession {
         let picked = modelPicks[Self.modelKey(selection)]
         card = LookupCard(match: match, dictionary: finder.dictionary,
                           meaningLanguage: code ?? "", glosses: code.flatMap { model.glosses(for: $0) },
-                          usage: selection.token?.usage,
+                          script: LookupChineseScript(target: target), usage: selection.token?.usage,
                           translation: contextTranslations[selection.bubble.text],
                           modelSense: picked?.candidate == selection.candidate ? picked?.sense : nil)
     }
@@ -1075,7 +1080,7 @@ final class LookupSession {
         return LookupCandidates.undecided(candidates, usage: selection.token?.usage, translation: english).map { i in
             let m = candidates[i]
             let card = LookupCard(match: m, dictionary: finder.dictionary, meaningLanguage: LookupLanguage.jmdictCode(for: target) ?? "",
-                                  glosses: glosses)
+                                  glosses: glosses, script: LookupChineseScript(target: target))
             return SameReading(candidate: i, word: card.word, meaning: card.senses.first?.glosses.prefix(3).joined(separator: "; ") ?? "")
         }
     }
