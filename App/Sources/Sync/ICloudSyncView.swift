@@ -17,6 +17,17 @@ struct ICloudSyncLabel: View {
     }
 }
 
+extension View {
+    /// Says why a restore failed.
+    func restoreFailureAlert(_ problem: Binding<String?>) -> some View {
+        alert("Couldn't Restore", isPresented: Binding(get: { problem.wrappedValue != nil }, set: { if !$0 { problem.wrappedValue = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(problem.wrappedValue ?? "")
+        }
+    }
+}
+
 /// Settings → iCloud Sync and Backup.
 struct ICloudSyncView: View {
     @Environment(AppModel.self) private var model
@@ -32,6 +43,10 @@ struct ICloudSyncView: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in form(proxy) }
+    }
+
+    private func form(_ proxy: ScrollViewProxy) -> some View {
         Form {
             Section {
                 Toggle("Sync with iCloud", isOn: isOn)
@@ -101,7 +116,7 @@ struct ICloudSyncView: View {
                     }
                     .accessibilityIdentifier("icloud.restoreFirst")
                     .alert("Restore from Before the First Sync?", isPresented: $confirmsRestore) {
-                        Button("Restore") { restore() }
+                        Button("Restore") { restore(proxy) }
                             .accessibilityIdentifier("icloud.confirmRestore")
                         Button("Cancel", role: .cancel) {}
                     } message: {
@@ -111,11 +126,7 @@ struct ICloudSyncView: View {
                 if let restored {
                     Label(restored, panelImage: "checkmark.circle")
                         .accessibilityIdentifier("backup.restored")
-                }
-                if let problem {
-                    Label(problem, panelImage: "exclamationmark.triangle")
-                        .foregroundStyle(.secondary)
-                        .accessibilityIdentifier("backup.problem")
+                        .id(Self.restoredID)
                 }
             } header: {
                 SettingsHeader("Backup")
@@ -127,16 +138,20 @@ struct ICloudSyncView: View {
                 #endif
             }
         }
+        .restoreFailureAlert($problem)
         .settingsPage("iCloud Sync and Backup", systemImage: "icloud")
     }
 
-    private func restore() {
+    private static let restoredID = "restored"
+
+    private func restore(_ proxy: ScrollViewProxy) {
         restored = nil
-        problem = nil
         do {
             restored = "Restored: " + (try model.restoreBackup(Data(contentsOf: CloudSyncController.backupURL)))
+            // Once the row is there: it's the last one, behind the tab bar.
+            DispatchQueue.main.async { withAnimation { proxy.scrollTo(Self.restoredID, anchor: .center) } }
         } catch {
-            problem = "Couldn't restore: \(error.localizedDescription)"
+            problem = error.localizedDescription
         }
     }
 

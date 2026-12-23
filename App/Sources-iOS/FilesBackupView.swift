@@ -11,8 +11,13 @@ struct FilesBackupView: View {
     @State private var importing = false
     @State private var result: String?
     @State private var problem: String?
+    @State private var restoreProblem: String?
 
     var body: some View {
+        ScrollViewReader { proxy in form(proxy) }
+    }
+
+    private func form(_ proxy: ScrollViewProxy) -> some View {
         Form {
             Section {
                 Button {
@@ -35,6 +40,7 @@ struct FilesBackupView: View {
                 Section {
                     Label(result, panelImage: "checkmark.circle")
                         .accessibilityIdentifier("backup.restored")
+                        .id(Self.restoredID)
                 }
             }
             if let problem {
@@ -54,11 +60,14 @@ struct FilesBackupView: View {
             if case .failure(let error) = outcome { problem = error.localizedDescription }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .data]) { outcome in
-            restore(outcome)
+            restore(outcome, proxy)
         }
+        .restoreFailureAlert($restoreProblem)
     }
 
-    private func restore(_ outcome: Result<URL, Error>) {
+    private static let restoredID = "restored"
+
+    private func restore(_ outcome: Result<URL, Error>, _ proxy: ScrollViewProxy) {
         problem = nil
         result = nil
         do {
@@ -66,8 +75,9 @@ struct FilesBackupView: View {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             result = "Restored: " + (try model.restoreBackup(Data(contentsOf: url)))
+            DispatchQueue.main.async { withAnimation { proxy.scrollTo(Self.restoredID, anchor: .center) } }
         } catch {
-            problem = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            restoreProblem = error.localizedDescription
         }
     }
 }
