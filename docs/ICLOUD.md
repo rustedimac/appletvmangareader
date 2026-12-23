@@ -102,7 +102,9 @@ Code: `Packages/MangaCore/Sources/MangaCore/Sync`, app side in
 - `SyncEngine` runs a sync: fetch changes since the last change token,
   compare local state with the ledger of what was last synced, merge, apply,
   upload. Saves that race another device come back as conflicts, get merged
-  with the cloud's copy and are saved again. Changes that can't upload wait
+  with the cloud's copy, are applied here and are saved again. If a guest
+  session starts meanwhile, the sync stops at the first thing it would change
+  here, and the next one brings it. Changes that can't upload wait
   in an offline queue (kept in UserDefaults with their original time); the
   ledger is a file (Application Support, Caches on Apple TV) and can be lost
   safely (the next sync acts like a first sync).

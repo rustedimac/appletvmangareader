@@ -70,10 +70,20 @@ extension View {
     }
 
     /// Keeps a layer as wide as the window on one half of an open folding
-    /// iPhone held wide; the whole width everywhere else (nil).
+    /// iPhone held wide; the whole width everywhere else (nil). Layers keep
+    /// a 16 pt margin of their own; the bend takes 20 pt, so 4 more there.
     func onFoldHalf(_ half: HorizontalEdge?) -> some View {
-        padding(.leading, half == .trailing ? FoldLine.current?.leadingWidth ?? 0 : 0)
-            .padding(.trailing, half == .leading ? FoldLine.current?.trailingWidth ?? 0 : 0)
+        let bend: CGFloat = FoldLine.current?.isBent == true ? 4 : 0
+        return padding(.leading, half == .trailing ? (FoldLine.current?.leadingWidth ?? 0) + bend : 0)
+            .padding(.trailing, half == .leading ? (FoldLine.current?.trailingWidth ?? 0) + bend : 0)
+    }
+
+    /// What floats over the tabs keeps to `FoldLine.tabsHalf`. With its own
+    /// 16 pt at the sides it starts on the page's content line, 20 pt past
+    /// the mirrored side bar (`Layout.mirroredInset`).
+    func onTabsHalf() -> some View {
+        padding(.leading, FoldLine.tabsHalf == nil ? 0 : (FoldLine.current?.trailingInset ?? 0) + Space.xs)
+            .onFoldHalf(FoldLine.tabsHalf)
     }
 }
 

@@ -124,9 +124,10 @@ final class CloudSyncController {
         let showsProgress = stopped == nil || missing != .ask
         if showsProgress { phase = .checking }
         let host = SyncHost(
-            currentState: { await MainActor.run { model.state } },
+            currentState: { await MainActor.run { model.savedState } },
             apply: { [weak self] patch in
-                await MainActor.run {
+                try await MainActor.run {
+                    if model.isGuest { throw GuestIsReading() }
                     self?.applyingRemote = true
                     defer { self?.applyingRemote = false }
                     return model.applySync(patch)
@@ -155,7 +156,7 @@ final class CloudSyncController {
                 let pending = await engine.pendingCount
                 await MainActor.run {
                     self.pendingCount = pending
-                    self.phase = (error as? SyncStopped).map(Phase.stopped) ?? .failed(message)
+                    self.phase = (error as? SyncStopped).map(Phase.stopped) ?? (error is GuestIsReading ? .waiting(message) : .failed(message))
                 }
             }
             await MainActor.run {
