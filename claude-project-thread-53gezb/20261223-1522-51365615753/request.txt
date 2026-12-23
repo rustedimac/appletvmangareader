@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: ListsUITests/testRulePagesInLightAndDark ListsUITests/testASmartListFromTheWholeLibraryCountsAsRulesChange
+Commit: f37f8211cdeabcf2919ae68ee829469eaa9c5e8c
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51365615753
+Tests passed: yes
