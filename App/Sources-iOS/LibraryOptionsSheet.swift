@@ -7,7 +7,7 @@ import MangaCore
 /// tap outside the sheet closes it (`slideUpSheet()`).
 /// Three tabs: Filter, Sort, Display. Under each tab's options, a line
 /// says whether the library uses Library Defaults for them or its own,
-/// with Reset to Default when it has its own. tvOS keeps `LibraryOptionsView`.
+/// with Reset to Default when it has its own. tvOS has `LibraryOptionsDrawer`.
 struct LibraryOptionsSheet: View {
     @Environment(AppModel.self) private var model
     let server: ServerConfig
@@ -165,24 +165,27 @@ struct LibraryOptionsSheet: View {
     private var sortTab: some View {
         let sort = options.sort ?? defaults.sort
         Section {
-            ForEach(LibrarySort.allCases) { option in
-                OptionRow(title: option.title, isOn: sort == option, style: .radio,
+            ForEach(LibrarySort.fields) { option in
+                OptionRow(title: option.title, isOn: sort.field == option, style: .radio,
                           identifier: "libraryOptions.sort.\(option.rawValue)") {
                     if option == .random && sort == .random {
                         // Picking Random again shuffles again.
                         model.reshuffle(server, category)
                     } else {
-                        model.updateLibraryOptions(server, category) { $0.sort = option }
+                        model.updateLibraryOptions(server, category) { $0.sort = sort.selecting(option) }
                     }
                 }
             }
         } header: {
-            SettingsHeader("Sort By")
+            SortByHeader(order: sort.directionLabel, ascending: sort.ascending,
+                         identifier: "libraryOptions.sort.direction") {
+                model.updateLibraryOptions(server, category) { $0.sort = sort.reversed }
+            }
         } footer: {
             Text(sort == .random
                  ? "Random keeps its order while you scroll. Tap it again for a new one."
                  : sort.isTitleOrder ? "The A–Z index beside the grid jumps to a letter."
-                 : sort == .authorAscending ? "Series without an author go last. A big library takes a moment to sort the first time." : "")
+                 : sort.field == .authorAscending ? "Series without an author go last. A big library takes a moment to sort the first time." : "")
                 .font(TextStyle.fineDetail)
         }
     }
@@ -256,7 +259,7 @@ struct LibraryOptionsSheet: View {
                          identifier: "filter") { $0.filter = nil }
         case .sort:
             return Scope(isOwn: options.sort != nil,
-                         usingDefaults: "Using Library Defaults: \(defaults.sort.title).",
+                         usingDefaults: "Using Library Defaults: \(defaults.sort.summary).",
                          own: "\(category.name) has its own sort order.",
                          identifier: "sort") { $0.sort = nil }
         case .display:

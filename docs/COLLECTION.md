@@ -22,7 +22,7 @@ Settings > History and Stats > Clear History & Stats.
   to edge with the open one kept in view; the segmented control that used
   to stand in cut "Bookmarks" short at five), their track on
   the screen margin line that the posters and row cards below start on.
-  Favorites keeps its sort bar under them (a row of options on Apple TV, one "Sort: …" menu on iPhone and iPad, then the direction and Shuffle, which switches to Random with a new seed that keeps the order until the next press, as on a list's page; the seed syncs with the sort, so the profile's other devices show the same new order); Bookmarks its grouped row cards
+  Favorites sorts from an icon in the bar on iPhone and iPad (left of Stats, only on Favorites) and from a row under the pills on Apple TV (Sort menu, order button, Shuffle; `FavoritesSortControl`, docs/DESIGN_GUIDE.md "Sort menus"); Random keeps its order until the next shuffle, as on a list's page (the seed syncs with the sort, so the profile's other devices show the same new order); Bookmarks its grouped row cards
   (iPhone/iPad: grouped background while Bookmarks is open).
 - iPhone and iPad: the sections are pages side by side. A swipe left or
   right on the content follows the finger to the next or previous section,
@@ -44,7 +44,7 @@ Settings > History and Stats > Clear History & Stats.
   bar) on iPhone; on iPad on the menu's trailing line, 16 pt above its
   Search circle. The Word List gets room at its end so its last row stops
   16 pt above the button, never under it.
-- Favorites sort by Newly Updated, newest first, until the profile picks
+- Favorites sort by Last Updated, newest first, until the profile picks
   another sort; Home's Favorites row follows the same sort.
 - The open section is remembered per profile on this device (UserDefaults
   `mangareader.collection.section.<profile>`; not for a guest, not in UI
@@ -555,12 +555,12 @@ Library.
   Hidden), the name and the count, and pushes the list's page. Holding a row
   offers Rename, Duplicate and Delete List (which asks first).
 - **A list's page** (`ListPage`). iPhone and iPad, laid out like a
-  library: the name in the bar with Shuffle, Sort (a menu with the sort, its
-  Order and Use Default) and More (Rename, Duplicate, Delete List and the
+  library: the name in the bar with Shuffle, Sort (a menu with the fields, the
+  order button and Use Default) and More (Rename, Duplicate, Delete List and the
   rest) as icons (`ListBarActions`); under the bar the count (and a smart
   list's rules) with Read, the Home Continue card's play capsule
   (`ActionCapsule`), which is Start Reading. Apple TV: name, count and More,
-  Start Reading, then the sort row (`ListSortBar`: Sort menu, direction,
+  Start Reading, then the sort row (`ListSortControl`: Sort menu, order,
   Shuffle). Then the series as posters or rows. Shuffle switches the list to Random with a new seed; the order
   stays until the next Shuffle. A list uses the profile's default sort until
   it is given its own (Use Default goes back). Start Reading, above the sort

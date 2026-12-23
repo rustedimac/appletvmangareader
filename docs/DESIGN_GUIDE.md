@@ -924,13 +924,35 @@ pages built from a `ScrollView` (Customize Home).
 - **Never draw a setting's values as side-by-side chips** (radio rings,
   `OptionButton`). Labels of different lengths wrap to different heights, a
   row of chips reads as separate actions, and the list scrolls more.
-  `OptionButton` is left only for the Favorites sort toggle beside the grid;
-  sections use `SectionTabBar`. `tools/check_option_chips.py` enforces this.
+  Sections use `SectionTabBar`. `tools/check_option_chips.py` enforces this.
 
 Identifiers: the row is `<prefix>.<setting>` with the value as its
 accessibility value; its choices are `<prefix>.<setting>.<option>`, and the
 list's title `<prefix>.<setting>.title`. UI tests drive them with
 `MenuRowDriver` (`pick("layout.single")`, `setToggle`, `expectValue`).
+
+### Sort menus
+
+Every sort in the app works the same way (John, 2026-12-21;
+`SortControls.swift`):
+
+- The menu lists each **field once**, named for what it sorts by: Title,
+  Author, Date Added, Last Updated, Last Read, Random. Never an entry per
+  direction (one for A to Z, one for Z to A) or a name with the direction in it ("Newly Added").
+- **One order button** switches the direction of whichever field is picked.
+  It names the order in use ("A to Z", "Newest First") with an arrow
+  (`SortOrderButton`). Random has no order: the button goes away, or
+  Shuffle Again takes its place.
+- Picking a field starts it in its usual order (titles A to Z, dates newest
+  first); picking the current one again changes nothing. Series without the
+  value go last in both orders.
+- iPhone and iPad: a page's sort is one **icon in the bar**
+  (`arrow.up.arrow.down`), never a row of text buttons over the content. The
+  order button is the menu's last item and leaves the menu open. In a sheet
+  or settings page it's at the trailing end of the Sort By header
+  (`SortByHeader`).
+- Apple TV: the order button sits beside the Sort menu (`SortBar`), or is an
+  Order row right under Sort By in a drawer or settings page.
 
 ### Uniform heights and headroom
 
@@ -940,7 +962,7 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
   A control that can't be 44 pt tall without changing the design (a tag
   chip) keeps its look and gets `.contentShape(MinTargetShape())`: a hit
   area at least 44 pt, centred on it, with no change to layout. A plain
-  text button or menu (Collection's Sort menu and direction) takes
+  text button or menu takes
   `.frame(minHeight: Size.minTarget)` inside its label: an outer frame or
   content shape on the button doesn't widen its touch. Exceptions: the reader bar's grouped
   buttons (36 pt wide by design, #202) and a single system bar button
@@ -1375,6 +1397,10 @@ then the drawer, and focus goes back to Sort & View.
   default for the profile, on the matching settings screen: reader settings
   in Default Reader Settings, library sort, grid order and filters in Library
   Defaults (linked from Settings, Customize Home and every Sort & View).
+- Manga and PDFs each have a default for how pages open
+  (`AppState.pdfReaderSettings(profile:)`): until a PDF setting is changed,
+  PDFs follow manga's, left to right. Everything else in `ReaderSettings` is
+  shared, on All Readers. Set as Default on a PDF sets the PDF default.
 - The narrower value only overrides, one setting at a time: a series saves
   only the settings changed for it (`ReaderSettingsOverride`, never a full
   copy), so changing the global default changes every series that didn't

@@ -5,13 +5,15 @@ import MangaCore
 /// The book reader's drawer, on the right like the image reader's menu so
 /// the page stays in view and changes show behind it as they're made.
 ///
-/// Settings, in three groups: text (size, language, font), color (theme,
-/// with Automatic following the app and its Light Theme row, text color)
-/// and layout (direction, line, character and word spacing, columns,
-/// justification). They
+/// Settings, in three groups: text (size, language, font, bold, publisher
+/// styles), color (theme, with Automatic following the app and its Light
+/// and Dark Theme rows, text color) and layout (direction, margins,
+/// indent, line, character and word spacing, columns, justification,
+/// hyphenation). They
 /// apply live and are saved for the profile. Fonts are kept per language
 /// (the Font row picks for the book's language), text colors per theme,
-/// and Language and Direction per series (Automatic follows the book;
+/// and Language, Direction and the `BookSeriesStyle` rows per series
+/// (Automatic follows the book;
 /// Direction's Default is Settings > Default Reader Settings > Book
 /// Direction). Contents (Apple
 /// TV): the book's table of contents (or its sections when it has none);
@@ -50,7 +52,10 @@ struct BookReaderMenu: View {
 
     typealias Tab = BookMenuTab
 
+    /// As this series reads them, for what the rows show; edits start from
+    /// `saved`, the profile's.
     private var settings: BookSettings { session.settings }
+    private var saved: BookSettings { session.saved }
 
     /// tvOS: a drawer on the right. iPhone/iPad: the options popover/sheet.
     @ViewBuilder
@@ -65,7 +70,7 @@ struct BookReaderMenu: View {
                 // Light and Sepia pages would show through the glass and
                 // wash out the rows: a dark ground under it (John, 2026-12-04).
                 // (tvOS has no systemBackground; this is its dark ground.)
-                .background(settings.theme == .dark ? Color.clear : Color(white: 0.11))
+                .background(settings.theme.isDark ? Color.clear : Color(white: 0.11))
                 // A row's choices slide in over the drawer; the rows behind
                 // keep their place, so focus returns to the same row.
                 .choicePanel(isPresented: openSpec != nil) {
@@ -164,7 +169,7 @@ struct BookReaderMenu: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.s) {
                 row("Text Size") {
-                    Button { set(settings.smaller()) } label: {
+                    Button { set(saved.smaller()) } label: {
                         Image(panelName: "textformat.size.smaller").lineHeightLabel()
                             // A 44 pt target on touch screens.
                             .frame(minWidth: RowMetrics.minHeight, minHeight: RowMetrics.minHeight)
@@ -178,7 +183,7 @@ struct BookReaderMenu: View {
                         .font(AppFont.numbers(.callout))
                         .frame(minWidth: ReaderMenu.MenuMetrics.stepperValue)
                         .accessibilityIdentifier("book.menu.size.value")
-                    Button { set(settings.larger()) } label: {
+                    Button { set(saved.larger()) } label: {
                         Image(panelName: "textformat.size.larger").lineHeightLabel()
                             // A 44 pt target on touch screens.
                             .frame(minWidth: RowMetrics.minHeight, minHeight: RowMetrics.minHeight)
@@ -193,16 +198,19 @@ struct BookReaderMenu: View {
                 pickerRow("language")
                 pickerRow("font")
                 fontFootnote
+                pickerRow("boldText")
+                pickerRow("publisherStyles")
                 groupDivider
                 pickerRow("theme")
-                // Automatic's theme while the app is light; only shown
-                // under Automatic, below its switch (DESIGN_GUIDE).
+                // Automatic's themes while the app is light and dark; only
+                // shown under Automatic, below its switch (DESIGN_GUIDE).
                 if settings.automaticTheme {
                     pickerRow("lightTheme")
+                    pickerRow("darkTheme")
                 }
                 pickerRow("color")
                 PanelValueRow(title: "Dim Pictures on Dark", isOn: settings.dimsPictures) {
-                    var s = settings; s.dimsPictures.toggle(); set(s)
+                    var s = saved; s.dimsPictures.toggle(); set(s)
                 }
                 .focused($focus, equals: "dimPictures")
                 .accessibilityIdentifier("book.menu.dimPictures")
@@ -219,6 +227,8 @@ struct BookReaderMenu: View {
                 #if os(iOS)
                 pickerRow("writing")
                 #endif
+                pickerRow("margins")
+                pickerRow("firstLineIndent")
                 pickerRow("spacing")
                 pickerRow("characterSpacing")
                 // Japanese and Chinese have no spaces between words.
@@ -227,10 +237,14 @@ struct BookReaderMenu: View {
                 }
                 pickerRow("columns")
                 PanelValueRow(title: "Justify", isOn: settings.justified) {
-                    var s = settings; s.justified.toggle(); set(s)
+                    var s = saved; s.justified.toggle(); set(s)
                 }
                 .focused($focus, equals: "justify")
                 .accessibilityIdentifier("book.menu.justify")
+                // Chinese, Japanese and Korean lines don't hyphenate.
+                if !session.script.isCJK {
+                    pickerRow("hyphenation")
+                }
                 #if os(iOS)
                 groupDivider
                 pickerRow("voice")
@@ -377,41 +391,49 @@ struct BookReaderMenu: View {
                 + BookTextColor.choices(for: settings.theme).map { ($0.id, $0.id, $0.title) }
             return makeSpec(key, "Text Color", options,
                             selected: settings.textColor(for: settings.theme)?.id ?? BookTextColor.themeID) {
-                set(settings.withTextColor($0, for: settings.theme))
+                set(saved.withTextColor($0, for: settings.theme))
             }
         case "spacing":
             return makeSpec(key, "Line Spacing", BookLineSpacing.allCases.map { ($0, $0.rawValue, $0.title) },
                           selected: settings.lineSpacing) {
-                var s = settings; s.lineSpacing = $0; set(s)
+                var s = saved; s.lineSpacing = $0; set(s)
             }
         case "characterSpacing":
             return makeSpec(key, "Character Spacing", BookTextSpacing.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.characterSpacing) {
-                var s = settings; s.characterSpacing = $0; set(s)
+                var s = saved; s.characterSpacing = $0; set(s)
             }
         case "wordSpacing":
             return makeSpec(key, "Word Spacing", BookTextSpacing.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.wordSpacing) {
-                var s = settings; s.wordSpacing = $0; set(s)
+                var s = saved; s.wordSpacing = $0; set(s)
             }
         case "theme":
             // Automatic follows the app: the Light Theme pick while it's
-            // light, Dark while it's dark.
-            let automatic = "automatic"
-            let options = [(automatic, automatic, "Automatic")]
-                + BookTheme.allCases.map { ($0.rawValue, $0.rawValue, $0.title) }
-            return makeSpec(key, "Theme", options,
-                            selected: settings.automaticTheme ? automatic : settings.theme.rawValue) {
-                if $0 == automatic {
-                    var s = settings; s.automaticTheme = true; set(s)
-                } else if let theme = BookTheme(rawValue: $0) {
-                    set(settings.withTheme(theme))
-                }
+            // light, the Dark Theme pick while it's dark.
+            return styleSpec(key, "Theme", BookThemeChoice.allCases.map { ($0, $0.rawValue, $0.title) },
+                             \.theme, standard: saved.themeChoice)
+        case "boldText":
+            return styleSpec(key, "Bold Text", Self.onOff, \.boldText, standard: saved.boldText)
+        case "publisherStyles":
+            return styleSpec(key, "Publisher Styles", Self.onOff, \.publisherStyles, standard: saved.publisherStyles)
+        case "hyphenation":
+            return styleSpec(key, "Hyphenation", Self.onOff, \.hyphenation, standard: saved.hyphenation)
+        case "margins":
+            return styleSpec(key, "Margins", BookMargins.allCases.map { ($0, $0.rawValue, $0.title) },
+                             \.margins, standard: saved.margins)
+        case "firstLineIndent":
+            return styleSpec(key, "First-line Indent", BookIndent.allCases.map { ($0, $0.rawValue, $0.title) },
+                             \.firstLineIndent, standard: saved.firstLineIndent)
+        case "darkTheme":
+            return makeSpec(key, "Dark Theme", BookTheme.darkThemes.map { ($0, $0.rawValue, $0.title) },
+                            selected: settings.darkTheme) {
+                var s = saved; s.darkTheme = $0; set(s)
             }
         case "lightTheme":
             return makeSpec(key, "Light Theme", BookTheme.lightThemes.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.lightTheme) {
-                var s = settings; s.lightTheme = $0; set(s)
+                var s = saved; s.lightTheme = $0; set(s)
             }
         #if os(iOS)
         case "voice":
@@ -438,8 +460,21 @@ struct BookReaderMenu: View {
         default:
             return makeSpec(key, "Columns", [(BookSettings.automaticColumns, "auto", "Automatic"), (1, "1", "One"), (2, "2", "Two")],
                             selected: settings.columnsChoice) {
-                var s = settings; s.columns = $0; set(s)
+                var s = saved; s.columns = $0; set(s)
             }
+        }
+    }
+
+    private static let onOff: [(Bool, String, String)] = [(true, "on", "On"), (false, "off", "Off")]
+
+    /// A row for this series alone; Default follows Settings > Default
+    /// Reader Settings > Books.
+    private func styleSpec<T: Equatable>(_ key: String, _ title: String, _ options: [(T, String, String)],
+                                         _ path: WritableKeyPath<BookSeriesStyle, T?>, standard: T) -> ChoiceSpec {
+        let name = options.first { $0.0 == standard }?.2 ?? ""
+        let all: [(T?, String, String)] = [(nil, "default", "Default: \(name)")] + options.map { ($0.0, $0.1, $0.2) }
+        return makeSpec(key, title, all, selected: saved.seriesStyle(for: session.series.ref)[keyPath: path]) {
+            set(saved.withSeriesStyle(path, $0, for: session.series.ref))
         }
     }
 

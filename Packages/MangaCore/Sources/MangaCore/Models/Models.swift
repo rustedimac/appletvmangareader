@@ -271,11 +271,11 @@ public struct SeriesSummary: Codable, Hashable, Identifiable, Sendable {
     public var artists: [String]? = nil
     /// When the series was added to its server, when the listing says
     /// (Kavita `created`, Suwayomi `inLibraryAt`, Komga `created`, Calibre's
-    /// first book). The Newly Added sort of Favorites and Lists.
+    /// first book). The Date Added sort of Favorites and Lists.
     public var serverAddedAt: Date? = nil
     /// When the server last added a chapter, when the listing says (Kavita
     /// `lastChapterAdded`, Suwayomi's newest fetched chapter, Calibre's
-    /// newest book). The Newly Updated sort of Favorites and Lists.
+    /// newest book). The Last Updated sort of Favorites and Lists.
     public var latestChapterAt: Date? = nil
     /// Set by `ContentFilteredServer` on series the profile's filter puts
     /// at a partial level (Not on Home, Blurred, Blurred and Locked).

@@ -346,12 +346,14 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         let ids: [Int]
         switch sort {
         case .titleAscending, .random: ids = byTitle
-        case .authorAscending: ids = AuthorOrder.sorted(byTitle.map(summary)).compactMap { Int($0.ref.seriesID) }
+        case .authorAscending, .authorDescending:
+            ids = AuthorOrder.sorted(byTitle.map(summary), ascending: sort.ascending).compactMap { Int($0.ref.seriesID) }
         case .titleDescending: ids = byTitle.reversed()
         case .recentlyAdded, .recentlyUpdated: ids = inCategory.sorted(by: >)
-        case .recentlyRead:
+        case .oldestAdded, .oldestUpdated: ids = inCategory
+        case .recentlyRead, .oldestRead:
             let read = store.lock.withLock { store.lastReadSeries }.compactMap { Int($0) }.filter { inCategory.contains($0) }
-            ids = read + byTitle.filter { !read.contains($0) }
+            ids = (sort.ascending ? read.reversed() : read) + byTitle.filter { !read.contains($0) }
         }
         let start = max(0, (page - 1) * pageSize)
         guard start < ids.count else { return Paged(items: [], hasMore: false) }
