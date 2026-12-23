@@ -95,7 +95,8 @@ struct WordByWordView: View {
             tick
             HStack(spacing: 0) {
                 Text(before).frame(maxWidth: .infinity, alignment: .trailing)
-                Text(letter).foregroundStyle(Color.accentColor)
+                // `Color.accentColor` is white on Apple TV.
+                Text(letter).foregroundStyle(Color("AccentColor"))
                 Text(after).frame(maxWidth: .infinity, alignment: .leading)
             }
             // Both sides get the same room, so the focus letter sits on
@@ -126,8 +127,13 @@ struct WordByWordView: View {
 
     private var progress: some View {
         HStack(spacing: Space.s) {
+            #if os(tvOS)
+            // The system bar's track can't be seen on a dark page.
+            TitleProgressBar(fraction: player.progress)
+            #else
             ProgressView(value: player.progress)
                 .tint(Color(uiColor: settings.pageTextColor).opacity(0.6))
+            #endif
             Text(verbatim: "\(Int((player.progress * 100).rounded()))%")
                 .font(AppFont.numbers(.footnote))
                 .foregroundStyle(Color(uiColor: settings.pageTextColor).opacity(0.7))
@@ -149,10 +155,13 @@ struct WordByWordView: View {
         HStack(spacing: Space.l) {
             Label("Sentence", panelImage: "arrow.left.arrow.right")
             Label("\(player.speed) wpm", panelImage: "arrow.up.arrow.down")
+                .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Speed")
                 .accessibilityValue("\(player.speed) words a minute")
                 .accessibilityIdentifier("wordByWord.speed")
             Label(player.playing ? "Pause" : "Play", panelImage: player.playing ? "pause.fill" : "play.fill")
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(player.playing ? "Pause" : "Play")
                 .accessibilityIdentifier("wordByWord.play")
         }
         .bookRemoteHint()
