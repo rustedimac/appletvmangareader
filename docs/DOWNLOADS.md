@@ -50,6 +50,7 @@ Library/Application Support/Downloads/
 ## 5. Offline reading and sync
 
 - `OfflineServer` wraps a server's client (like `ContentFilteredServer`): `seriesDetail` and `pages(for:)` return the saved copy when the server can't be reached (or straight away for a downloaded chapter's pages), with the profile's local progress applied (`ProgressSync.reconcile`).
+- A chapter on the device waits at most 2 seconds for the server to say how its series reads (`ReaderView`), then opens in the saved or default direction.
 - Progress read offline already queues as `PendingProgress` (latest wins per chapter); bookmarks added offline already wait as pending uploads. New: a network monitor calls `syncPendingProgress()` and `syncAllBookmarks()` when a server becomes reachable again, and when the app comes to the foreground.
 - Kavita/Suwayomi deleting a chapter: the download stays readable and its row says "Removed from server"; the person can delete it.
 
