@@ -7,17 +7,17 @@ final class ReaderMenuOptionsTests: XCTestCase {
         let tv = ReaderMenuOptions.plan(for: ReaderSettings(mode: .paged, layout: .double))
         XCTAssertEqual(tv.everyday, [.mode, .layout, .direction, .firstPageAlone, .fit])
         XCTAssertEqual(tv.groups.map(\.group), [.display, .touch])
-        XCTAssertEqual(tv.groups[0].items, [.cropBorders, .background, .directionCue, .pageTimerBorder])
+        XCTAssertEqual(tv.groups[0].items, [.cropBorders, .background, .dimInDarkMode, .directionCue, .pageTimerBorder])
         XCTAssertEqual(tv.groups[1].items, [.zoom, .keepZoom, .naturalScrolling])
 
         let single = ReaderMenuOptions.plan(for: ReaderSettings(mode: .paged, layout: .single))
         XCTAssertEqual(single.everyday, [.mode, .layout, .direction, .fit])
-        XCTAssertEqual(single.groups[0].items, [.cropBorders, .splitWidePages, .fourKoma, .komaView, .background, .directionCue,
+        XCTAssertEqual(single.groups[0].items, [.cropBorders, .splitWidePages, .fourKoma, .komaView, .background, .dimInDarkMode, .directionCue,
                                                  .pageTimerBorder])
 
         let touch = ReaderMenuOptions.plan(for: ReaderSettings(mode: .paged, layout: .single), touch: true)
         XCTAssertEqual(touch.everyday, [.mode, .layout, .direction, .fit])
-        XCTAssertEqual(touch.groups[0].items, [.splitWidePages, .fourKoma, .komaView, .cropBorders, .background, .directionCue,
+        XCTAssertEqual(touch.groups[0].items, [.splitWidePages, .fourKoma, .komaView, .cropBorders, .background, .dimInDarkMode, .directionCue,
                                                 .progressStrip, .orientationLock])
         XCTAssertEqual(touch.groups[1].items.first, .tapZones)
 
@@ -53,7 +53,7 @@ final class ReaderMenuOptionsTests: XCTestCase {
         let s = ReaderSettings(mode: .paged, layout: .double)
         XCTAssertEqual(ReaderMenuOptions.items(for: s),
                        [.mode, .layout, .direction, .firstPageAlone,
-                        .fit, .cropBorders, .zoom, .keepZoom, .naturalScrolling, .background, .directionCue,
+                        .fit, .cropBorders, .zoom, .keepZoom, .naturalScrolling, .background, .dimInDarkMode, .directionCue,
                         .pageTimerBorder])
     }
 
@@ -62,12 +62,12 @@ final class ReaderMenuOptionsTests: XCTestCase {
         XCTAssertEqual(ReaderMenuOptions.items(for: s),
                        [.mode, .layout, .direction, .fit, .cropBorders, .zoom, .keepZoom, .naturalScrolling,
                         .splitWidePages, .fourKoma, .komaView,
-                        .background, .directionCue, .pageTimerBorder])
+                        .background, .dimInDarkMode, .directionCue, .pageTimerBorder])
     }
 
     func testWebtoonShowsWidthAndHidesPagedRows() {
         let s = ReaderSettings(mode: .webtoon, layout: .double)
-        XCTAssertEqual(ReaderMenuOptions.items(for: s), [.mode, .webtoonWidth, .autoScroll, .background, .directionCue])
+        XCTAssertEqual(ReaderMenuOptions.items(for: s), [.mode, .webtoonWidth, .autoScroll, .background, .dimInDarkMode, .directionCue])
     }
 
     /// The page timer's border: Apple TV's page reader only (the vertical

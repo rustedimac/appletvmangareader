@@ -52,7 +52,7 @@ section to it instead. A new page gets a row here in the same PR
 | [PIN_AND_AGE_GATING.md](PIN_AND_AGE_GATING.md) | Parental PIN and content levels |
 | [ICLOUD.md](ICLOUD.md) | iCloud sync and backup, off until the paid team |
 | [PROGRESS_SYNC.md](PROGRESS_SYNC.md) | Reading progress sync with Kavita and Suwayomi |
-| [TRACKERS.md](TRACKERS.md) | AniList and MyAnimeList |
+| [TRACKERS.md](TRACKERS.md) | AniList, MyAnimeList and MangaUpdates |
 | [RELEASE_GROUPS.md](RELEASE_GROUPS.md) | Picking a scanlation team per series |
 | [SERVERS.md](SERVERS.md) | Supported servers and how a new one plugs in |
 | [FOLDERS.md](FOLDERS.md) | The Folder server type: local files, WebDAV, SMB |

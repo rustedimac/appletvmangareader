@@ -27,6 +27,13 @@ extension View {
 }
 
 extension View {
+    /// Dim in Dark Mode: the page at 80% while the app is dark, as pictures
+    /// in books are (`BookSettings.pictureBrightness`). Not while comparing
+    /// with the original.
+    func dimmedInDarkMode(_ session: ReaderSession) -> some View {
+        modifier(DimInDark(on: session.settings.dimsInDarkMode && !session.comparesOriginal))
+    }
+
     /// Ink follows Night (Invert) with the page, so it keeps the same
     /// contrast with the artwork (John, 2026-12-07); the other picture
     /// controls never recolor it. Saved ink and exports stay as drawn.
@@ -41,6 +48,16 @@ extension PictureSettings {
     /// brightness replaces there (`ReaderScreenBrightness`); the saved
     /// value stays for Apple TV.
     var onThisDevice: PictureSettings { Platform.isTV ? self : withoutBrightness }
+}
+
+private struct DimInDark: ViewModifier {
+    @Environment(\.appIsDark) private var appIsDark
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        // Always applied, like the tint, so the switch never rebuilds the page.
+        content.colorMultiply(Color(white: on && appIsDark ? 0.8 : 1))
+    }
 }
 
 private struct InvertIf: ViewModifier {
