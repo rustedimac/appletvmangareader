@@ -364,7 +364,7 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
             FolderChapterName($0, seriesTitle: book.seriesTitle, trailingNumber: false).hasNumbers
         }
         // "Lantern Courier v2 012" is an issue: its last number is the chapter.
-        return numbered.map { FolderChapterName($0, seriesTitle: book.seriesTitle).chapter == nil } ?? false
+        return numbered.map { FolderChapterName($0, seriesTitle: book.seriesTitle) }.map { $0.chapter == nil && !$0.hasOtherNumber } ?? false
     }
 
     static func uniqueAuthors(_ authors: [KomgaAuthorDTO]) -> [String] {

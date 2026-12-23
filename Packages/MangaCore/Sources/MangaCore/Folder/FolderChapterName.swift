@@ -32,6 +32,9 @@ public struct FolderChapterName: Equatable, Sendable {
     /// The last chapter of a range or list ("08-09화" → 9).
     public var chapterEnd: Double?
     public var isSpecial = false
+    /// Another number, outside brackets, that isn't clearly the chapter's:
+    /// "v2 012 - The Pier".
+    var hasOtherNumber = false
     /// The name with the series title and digit-free tags taken off, or,
     /// when only Latin markers and numbers are left, "Volume 1 · Chapter 3".
     public var title = ""
@@ -81,6 +84,7 @@ public struct FolderChapterName: Equatable, Sendable {
                   let m = Self.firstMatch(Self.bareNumber, in: Self.droppingBrackets(work)) {
             setChapter(m.groups[0] ?? "", end: m.groups[1], list: nil, splitsParts: false)
         }
+        hasOtherNumber = chapter == nil && Self.droppingBrackets(work).rangeOfCharacter(from: .decimalDigits) != nil
         // A special keeps a number it's written with ("07화 번외편", the
         // extra of chapter 7) for ordering, but never as a release number.
         isSpecial = special

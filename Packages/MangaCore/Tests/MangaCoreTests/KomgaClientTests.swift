@@ -257,6 +257,15 @@ final class KomgaClientTests: XCTestCase {
         XCTAssertEqual(chapters.map(\.isWholeVolume), [true, true, nil, nil, nil])
         XCTAssertEqual(TrackerProgress.target(finished: chapters), .init(volumes: 6), "also where the title has no number")
 
+        // The chapter's number may stand elsewhere than at the end.
+        let odd = try HTTPClient.decode([KomgaBookDTO].self, from: Data(("[" + [
+            book("a", "Lantern Courier v2 012 - The Pier", "Lantern Courier v2 012 - The Pier", 12),
+            book("b", "Lantern Courier 013 (v2)", "Lantern Courier 013 (v2)", 13),
+            book("c", "Lantern Courier v03 (2019) (Digital)", "Lantern Courier v03 (2019) (Digital)", 3)].joined(separator: ",") + "]").utf8))
+        let oddChapters = KomgaClient.chapters(from: odd, seriesRef: SeriesRef(serverID: config.id, seriesID: "s"))
+        XCTAssertEqual(oddChapters.map { "\(Int($0.chapterNumber ?? 0)) \($0.isWholeVolume ?? false)" }.sorted(), ["12 false", "13 false", "3 true"])
+        XCTAssertEqual(TrackerProgress.target(finished: oddChapters), .init(chapters: 13, volumes: 3))
+
         // A number in the series title is no chapter.
         let area = [book("a", "Area 51 v05", "Area 51 v05", 5), book("b", "Area 51 012", "Area 51 012", 12, read: false)]
             .map { $0.replacingOccurrences(of: #""seriesId":"s""#, with: #""seriesId":"s","seriesTitle":"Area 51""#) }
