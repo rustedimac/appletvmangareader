@@ -142,6 +142,23 @@ final class OfflineReadingTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: store.chapterDirectory(key).path))
     }
 
+    /// Cancelled as a page is saved, which makes the chapter's folder again: nothing may stay for the next launch to find.
+    func testDeletedAsAPageIsSavedLeavesNoFiles() async {
+        let c = chapter(6, pages: 3)
+        let key = DownloadKey(c)
+        store.mutate { $0.enqueue([c], seriesTitle: "Harbor", owner: alice) }
+        let store = self.store!, owner = alice, d = downloader(PageSource())
+        let run = Task {
+            try await d.run(c, onProgress: {
+                guard store.index[key]?.pagesDone == 1 else { return }
+                store.mutate { _ = $0.remove([key], owner: owner) }
+                withUnsafeCurrentTask { $0?.cancel() }
+            })
+        }
+        do { _ = try await run.value; XCTFail("should stop") } catch {}
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.chapterDirectory(key).path))
+    }
+
     // MARK: OfflineServer
 
     func testOfflineServerServesDownloadedPagesAndForwardsTheRest() async throws {

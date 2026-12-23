@@ -393,15 +393,14 @@ final class DownloadManager {
     }
 
     /// Empties the cache when the app has been away long enough that the
-    /// trip is over. An open reader may be showing one of its chapters:
-    /// then it goes when that closes.
+    /// trip is over (`LookAheadCache.afterAway`).
     private func clearLookAheadCacheIfAway(now: Date = Date()) {
-        guard model?.openReaders.allObjects.isEmpty != false else { return }
-        let awaySince = UserDefaults.standard.object(forKey: LookAheadCache.awaySinceKey) as? Date
+        let next = LookAheadCache.afterAway(since: UserDefaults.standard.object(forKey: LookAheadCache.awaySinceKey) as? Date,
+                                            whileReading: model?.openReaders.allObjects.isEmpty == false, now: now)
+        guard next != .clearWhenTheReaderCloses else { return }
         // Back in the foreground: the away time is used up.
         UserDefaults.standard.removeObject(forKey: LookAheadCache.awaySinceKey)
-        guard LookAheadCache.shouldClear(awaySince: awaySince, now: now),
-              store.index.entries.values.contains(where: { !$0.cachedFor.isEmpty }) else { return }
+        guard next == .clear, store.index.entries.values.contains(where: { !$0.cachedFor.isEmpty }) else { return }
         clearLookAheadCache()
     }
 
@@ -448,26 +447,34 @@ final class DownloadManager {
         // The Look-Ahead Cache first: a stop on a ride is short.
         let ahead = ready.filter { index[$0]?.cachedFor.isEmpty == false }
         let next = ahead + ready.filter { index[$0]?.cachedFor.isEmpty != false }
-        // Down the list until two run: one that doesn't fit waits for room.
-        for key in next where running.count < Self.concurrentChapters { start(key) }
+        // Down the list until two run. What doesn't fit waits for room, all
+        // marked at once: a queue can hold hundreds.
+        let used = index.downloadBytes, free = Self.freeBytes()
+        var averages: [SeriesRef: Int] = [:], tooBig: [DownloadKey] = []
+        for key in next where running.count < Self.concurrentChapters {
+            guard let entry = index[key] else { continue }
+            let average = averages[key.seriesRef] ?? averagePageBytes(of: key.seriesRef) ?? DownloadSpace.defaultPageBytes
+            averages[key.seriesRef] = average
+            let pages = entry.pageCount > 0 ? entry.pageCount : chapter(for: key)?.pageCount ?? 0
+            // The Look-Ahead Cache is outside the storage limit (it holds a few
+            // chapters and empties itself) but still leaves room on the device.
+            if DownloadSpace.canStart(estimatedBytes: DownloadSpace.estimate(pageCount: pages, averagePageBytes: average),
+                                      usedBytes: used, limitBytes: entry.isLookAheadCacheOnly ? nil : settings.limitBytes,
+                                      freeBytes: free) {
+                start(key)
+            } else {
+                tooBig.append(key)
+            }
+        }
+        guard !tooBig.isEmpty else { return }
+        store.mutate { index in for key in tooBig { index.setState(.waitingForSpace, for: key) } }
+        refresh()
     }
 
     private func start(_ key: DownloadKey) {
         guard let entry = index[key], let model, let config = model.savedState.server(key.serverID),
               let chapter = chapter(for: key) else {
             store.mutate { $0.setState(.failed, for: key, error: "The server or chapter is gone.") }
-            refresh()
-            return
-        }
-        // Room for it, guessing from what is already downloaded.
-        let estimate = DownloadSpace.estimate(pageCount: max(entry.pageCount, chapter.pageCount),
-                                              averagePageBytes: averagePageBytes(of: key.seriesRef))
-        // The Look-Ahead Cache is outside the storage limit (it holds a few
-        // chapters and empties itself) but still leaves room on the device.
-        guard DownloadSpace.canStart(estimatedBytes: estimate, usedBytes: index.downloadBytes,
-                                     limitBytes: entry.isLookAheadCacheOnly ? nil : settings.limitBytes,
-                                     freeBytes: Self.freeBytes()) else {
-            store.mutate { $0.setState(.waitingForSpace, for: key) }
             refresh()
             return
         }

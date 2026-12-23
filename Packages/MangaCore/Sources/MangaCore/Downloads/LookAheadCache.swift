@@ -97,4 +97,14 @@ public enum LookAheadCache {
         guard let awaySince else { return false }
         return now.timeIntervalSince(awaySince) >= clearAfterAway
     }
+
+    /// What happens to the cache when the app is back, or a reader closed.
+    public enum AfterAway { case keep, clear, clearWhenTheReaderCloses }
+
+    /// An open reader may be showing a cached chapter, so the cache waits
+    /// for it. Only the time out of the foreground counts, not the reading.
+    public static func afterAway(since: Date?, whileReading: Bool, now: Date = Date()) -> AfterAway {
+        guard shouldClear(awaySince: since, now: now) else { return .keep }
+        return whileReading ? .clearWhenTheReaderCloses : .clear
+    }
 }

@@ -193,4 +193,12 @@ final class LookAheadCacheTests: XCTestCase {
         XCTAssertTrue(LookAheadCache.shouldClear(awaySince: now.addingTimeInterval(-2 * 3600), now: now))
         XCTAssertFalse(LookAheadCache.shouldClear(awaySince: nil, now: now), "foreground when it stopped")
     }
+
+    func testAnOpenReaderKeepsTheCacheUntilItCloses() {
+        let long = now.addingTimeInterval(-3 * 3600)
+        XCTAssertEqual(LookAheadCache.afterAway(since: long, whileReading: true, now: now), .clearWhenTheReaderCloses)
+        XCTAssertEqual(LookAheadCache.afterAway(since: long, whileReading: false, now: now), .clear)
+        // Ten seconds away, then hours of reading: the time away is used up at once.
+        XCTAssertEqual(LookAheadCache.afterAway(since: now.addingTimeInterval(-10), whileReading: true, now: now), .keep)
+    }
 }
