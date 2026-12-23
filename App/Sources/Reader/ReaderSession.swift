@@ -10,6 +10,9 @@ enum ReaderMenuPicker: Hashable {
     case picture(PictureMenuItem)
     /// Picture Presets (`PicturePreset`).
     case picturePreset
+    #if os(iOS)
+    case readAloud(ReadAloudSetting)
+    #endif
 }
 
 enum ReaderOverlay: Equatable {
@@ -44,7 +47,7 @@ protocol WebtoonInputTarget: AnyObject {
 /// Contract for the readers:
 /// - Call `start()` once (ReaderView does this).
 /// - Paged: call `turn(_:)` for remote presses. Webtoon: call
-///   `reportVisiblePage(_:)` as the strip scrolls.
+///   `reportVisiblePage(_:atEnd:)` as the strip scrolls.
 /// - Call `reportSize(_:forPage:)` when an image arrives and its pixel size
 ///   is known. Spreads re-lay out and the current page stays on screen.
 /// - Menu: call `updateSettings(_:)`; it applies live and saves per series.
@@ -333,7 +336,7 @@ final class ReaderSession {
     /// Last position written to local state.
     @ObservationIgnored private var lastLocal: SavedProgress?
     /// Which chapters this time in the reader has counted as finished.
-    @ObservationIgnored private let visit = ReadingVisit()
+    @ObservationIgnored let visit = ReadingVisit()
     /// Where each chapter was left during this session, by chapter id.
     @ObservationIgnored private var visitedPages: [String: Int] = [:]
     @ObservationIgnored private var started = false
@@ -543,6 +546,8 @@ final class ReaderSession {
     func openUpNext(after index: Int? = nil) -> Bool {
         guard let upNext,
               let next = index.map({ upNextSeries(after: $0) }) ?? upNextSeries else { return false }
+        // Moving on finishes the chapter, as in `load`.
+        if index == nil || index == chapterIndex { navigator.finishStrip() }
         close()
         upNext.open(next)
         return true
@@ -567,10 +572,6 @@ final class ReaderSession {
     func start() async {
         guard !started else { return }
         started = true
-        #if os(iOS)
-        // A manga opens: Read Aloud's book is done (its Live Activity goes).
-        BookReadAloud.shared.stop()
-        #endif
         if !isTutorial { model.noteReading(series) }
         await load(chapter: chapter, startPage: requestedPage)
     }
@@ -578,11 +579,19 @@ final class ReaderSession {
     /// Opens a chapter. `startPage` nil resumes saved progress (or page 0 if
     /// the chapter is read). Pass `Int.max` to open on the last page.
     func load(chapter: Chapter, startPage: Int? = nil) async {
+        // Vertical reader: moving on from the last image finishes the chapter.
+        if chapter.id == nextChapterInList?.id { navigator.finishStrip() }
         flushProgress()
         loadTask?.cancel()
         // The first chapter's open is timed from init (the tap).
         if !openTiming.isTiming { openTiming.begin() }
         self.chapter = chapter
+        #if os(iOS)
+        // Another chapter or a manga opens: what Read Aloud was reading is
+        // done (its Live Activity goes).
+        BookReadAloud.shared.readerOpened(self)
+        lookup.readAloudPDF = nil
+        #endif
         requestedPage = startPage
         isAutoScrolling = false
         stopAutoTurn()
@@ -665,6 +674,9 @@ final class ReaderSession {
         loadState = .loaded
         preloader?.open(chapter, pages: ordered, at: navigator.currentPage)
         loadOutline(chapter: chapter, pages: ordered)
+        #if os(iOS)
+        loadReadAloud(chapter: chapter)
+        #endif
         notePaceAfterMove()
         if ReaderHUDPolicy.pinned { showHUD() }
         showDirectionCueOnOpen()
@@ -702,11 +714,17 @@ final class ReaderSession {
     /// Webtoon reader: makes `chapter` current using pages the strip has
     /// already loaded, without a loading state, when the reader scrolls
     /// across a chapter boundary. Saves progress for the chapter it leaves.
-    func adopt(chapter: Chapter, pages loaded: [PageDescriptor], sizes known: [Int: PageSize], page: Int) {
+    /// `atEnd`: as in `reportVisiblePage`.
+    func adopt(chapter: Chapter, pages loaded: [PageDescriptor], sizes known: [Int: PageSize], page: Int, atEnd: Bool) {
         guard chapter.id != self.chapter.id else { return }
         flushProgress()
         loadTask?.cancel()
         self.chapter = chapter
+        #if os(iOS)
+        BookReadAloud.shared.readerOpened(self)
+        lookup.readAloudPDF = nil
+        loadReadAloud(chapter: chapter)
+        #endif
         let ordered = loaded.sorted { $0.index < $1.index }
         pages = ordered
         sizes = known
@@ -716,11 +734,16 @@ final class ReaderSession {
         pageFailures = [:]
         let sizeList: [PageSize?] = (0..<ordered.count).map { known[$0] }
         navigator = ReaderNavigator(sizes: sizeList, settings: layoutSettings, startPage: page)
+        // Before the first save: scrolled back up into, a read chapter isn't being read again.
+        if atEnd { navigator.finishStrip() }
         clearPageReturn()
         lastSaved = nil
         lastLocal = nil
+        pdfOutline = []
+        textSearch.reset()
         loadState = .loaded
         preloader?.open(chapter, pages: ordered, at: navigator.currentPage)
+        loadOutline(chapter: chapter, pages: ordered)
         progressChanged()
     }
 
@@ -865,12 +888,15 @@ final class ReaderSession {
         }
     }
 
-    /// Webtoon reader: the page now at the top of the screen.
-    func reportVisiblePage(_ page: Int) {
-        guard loadState == .loaded, page != navigator.currentPage || navigator.edge != nil else { return }
+    /// Webtoon reader: the page now at the top of the screen, and whether
+    /// the chapter's end is on it (`WebtoonLayout.readingPosition`).
+    func reportVisiblePage(_ page: Int, atEnd: Bool) {
+        guard loadState == .loaded, page != navigator.currentPage || navigator.edge != nil
+                || (atEnd && !navigator.stripFinished) else { return }
         // Scrolling on, not the strip settling where a jump landed.
         if abs(page - navigator.currentPage) == 1 { notePageTurnForReturn() }
         navigator.go(toPage: page)
+        if atEnd { navigator.finishStrip() }
         progressChanged()
     }
 
@@ -1027,6 +1053,10 @@ final class ReaderSession {
         let now = CACurrentMediaTime()
         guard now - lastPlayToggle > 0.3 else { return }
         lastPlayToggle = now
+        #if os(iOS)
+        // Only one of them turns the pages.
+        if BookReadAloud.shared.isPlaying(chapter: chapter, series: series.ref) { BookReadAloud.shared.pause() }
+        #endif
         if settings.mode == .webtoon {
             // While annotating the strip holds still (`pageTurnsLocked`).
             guard !pageTurnsLocked else { return }
@@ -1485,12 +1515,15 @@ final class ReaderSession {
                                      quietly: !progress.completed)
     }
 
-    @ObservationIgnored private var refreshedOnClose = false
+    @ObservationIgnored private(set) var refreshedOnClose = false
 
     /// Call when the reader closes. Posters of the series pick up the new
     /// progress once the save lands.
     func close() {
         flushProgress()
+        #if os(iOS)
+        BookReadAloud.shared.readerClosed(self)
+        #endif
         if !isTutorial { model.stopReadingClock() }
         model.showQuietChanges()
         loadTask?.cancel()

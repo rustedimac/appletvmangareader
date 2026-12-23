@@ -25,6 +25,8 @@ STALE = {
     "title z–a": "sort menus list each field once, with one order button (DESIGN_GUIDE \"Sort menus\")",
     "shuffle again takes its place": "Shuffle takes the order button's place, on ato's own sort panel (DESIGN_GUIDE \"Sort menus\")",
     "closes the options so the new zones show": "the Tap Zones row opens its own page in the options (TapZonesPage, 2026-12-21)",
+    "the last page of the last chapter": "On Deck follows the finished mark; the vertical reader's end is its last image's bottom (PROGRESS_SYNC.md)",
+    "as of the server's last count": "Stats' Up to Date counts finished series (AppState.seriesStates, COLLECTION.md)",
     "background stays put and fades": "the whole reader follows the finger as one card (ReaderCard, 2026-12-21)",
     "a goes forward like enter": "a controller's A is the click on iPhone and iPad too, as on Apple TV (CONTROLS.md)",
     "until the queue is empty": "queued progress is retried on a timer only until the server answers (PROGRESS_SYNC.md)",

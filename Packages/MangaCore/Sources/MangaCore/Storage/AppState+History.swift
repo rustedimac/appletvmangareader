@@ -29,7 +29,7 @@ public struct ReadingStats: Hashable, Sendable {
     public var chaptersRead: Int
     /// Series with any reading.
     public var seriesStarted: Int
-    /// Series read with nothing left unread, as of the server's last count.
+    /// Finished series, as `seriesStates` counts them.
     public var seriesCaughtUp: Int
     public var favorites: Int
     public var bookmarks: Int
@@ -150,7 +150,7 @@ public extension AppState {
             recentDays: recent,
             chaptersRead: entries.reduce(0) { $0 + $1.chaptersRead },
             seriesStarted: entries.count,
-            seriesCaughtUp: entries.filter { $0.chaptersRead > 0 && $0.series.unreadChapters == 0 }.count,
+            seriesCaughtUp: seriesStates(profile: profile, gates: gates, now: today, calendar: calendar).finished,
             favorites: favorites,
             bookmarks: bookmarks,
             thisWeek: Self.week(of: today, in: activity, calendar: calendar))
@@ -160,7 +160,8 @@ public extension AppState {
         let now = calendar.startOfDay(for: today)
         let start = calendar.dateInterval(of: .weekOfYear, for: today)?.start ?? now
         return (0..<7).map { offset in
-            guard let day = calendar.date(byAdding: .day, value: offset, to: start), day <= now else { return nil }
+            guard let day = calendar.date(byAdding: .day, value: offset, to: start),
+                  calendar.startOfDay(for: day) <= now else { return nil }
             return activity.day(ReadingActivity.dayKey(for: day, calendar: calendar))
         }
     }

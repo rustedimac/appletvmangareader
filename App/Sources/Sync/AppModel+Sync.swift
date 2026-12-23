@@ -8,6 +8,10 @@ extension AppModel {
     func applySync(_ patch: SyncPatch) -> SyncApplyEffects {
         guard !patch.isEmpty, !isGuest else { return SyncApplyEffects() }
         let profilesBefore = state.profiles.map(\.id)
+        if patch.changesNothingShown {
+            update(quietly: true) { SyncMapper.apply(patch, to: &$0) }
+            return SyncApplyEffects()
+        }
         // Removes or replaces the profile that's reading?
         var after = state
         _ = SyncMapper.apply(patch, to: &after)

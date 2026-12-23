@@ -167,7 +167,8 @@ extension AppModel {
     }
 
     /// Called whenever series detail loads, with the summary the user
-    /// navigated with. Saves only when the Up to Date row changes.
+    /// navigated with, and after reading or marking. Saves only when the Up
+    /// to Date row changes.
     func noteSeriesDetail(_ detail: SeriesDetail, summary: SeriesSummary) {
         var count = SeriesCount(chapters: detail.chapters, seriesFormat: detail.summary.format ?? summary.format)
         count.authors = detail.authors
@@ -184,7 +185,7 @@ extension AppModel {
     /// Drops Up to Date series that Home's feeds show with new chapters.
     func pruneCaughtUp(seenIn feeds: [SeriesSummary]) {
         var prefs = browsePreferences
-        guard prefs.pruneCaughtUp(seenIn: feeds) else { return }
+        guard prefs.pruneCaughtUp(seenIn: feeds, listingIsOwn: { syncsProgress(to: $0.serverID) }) else { return }
         let caughtUp = prefs.caughtUp
         updateBrowse { $0.caughtUp = caughtUp }
     }

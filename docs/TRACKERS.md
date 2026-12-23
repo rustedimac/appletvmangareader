@@ -157,6 +157,10 @@ runs), each linked tracker gets the highest finished chapter number of the
 series (whole chapters; 10.5 counts as 10) and volume number when known. A
 number of 100,000 or more isn't a chapter and is left out.
 
+- A volume counts as a volume only. Komga numbers volumes and chapters
+  alike, so a book whose title, or file name where the title has no number,
+  names a volume and no chapter sends no chapter number
+  (`Chapter.isWholeVolume`).
 - **Never goes backwards.** The tracker's own value is read first and only
   a higher number is written, so reading on another app is safe and an old
   re-read never lowers it.

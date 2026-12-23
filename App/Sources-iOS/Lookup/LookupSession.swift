@@ -78,6 +78,11 @@ final class LookupSession {
     /// A PDF chapter's highlights by page address, where their lines are
     /// on the page (`PDFTextSelection.marks`); the page draws them.
     var pdfMarks: [String: [PDFHighlightMark]] = [:]
+    /// The open PDF's words for Read Aloud, once its file is whole on the
+    /// device.
+    var readAloudPDF: PDFReadAloud?
+    /// What Read Aloud says, by page address, as `pdfMarks`.
+    var spokenMarks: [String: [PDFSpokenMark]] = [:]
     private(set) var selection: Selection?
     private(set) var card: LookupCard? {
         didSet {

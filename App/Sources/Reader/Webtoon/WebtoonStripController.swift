@@ -188,6 +188,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             return String(format: "zoom=%.2f", self.zoom)
         }
         #endif
+        sv.isFinished = { [weak self] in self?.session.navigator.isChapterComplete ?? false }
         #if os(tvOS)
         sv.onPress = { [weak self] type, began in self?.handlePress(type, began: began) ?? false }
         #else
@@ -553,6 +554,8 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
                 let message = PageLoadFailure.message(for: error)
                 self.failedPages[kind] = message
                 view.showFailure(message, pageNumber: page + 1)
+                // The chapter may end here: nothing more loads on this page.
+                self.reportPosition(top: self.offsetPixels, viewport: self.visibleHeightPixels)
             }
         }
     }
@@ -587,25 +590,32 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
 
     private func reportPosition(top: Int, viewport: Int) {
         guard session.loadState == .loaded,
-              let position = layout.readingPosition(topY: top, bottomY: top + viewport) else { return }
+              let position = layout.readingPosition(topY: top, bottomY: top + viewport,
+                                                    failed: Set(failedPages.keys)) else { return }
         if let meter, driver.isActive, let last = lastPosition,
            last.segment != position.segment || last.page != position.page {
             meter.notePageChange()
         }
         lastPosition = (position.segment, position.page)
         if position.segment == currentChapterID {
-            session.reportVisiblePage(position.page)
+            session.reportVisiblePage(position.page, atEnd: position.atEnd)
             return
         }
         guard let segment = strip.segment(position.segment) else { return }
-        // Crossing forward finishes the chapter being left.
+        var atEnd = position.atEnd
         if let current = currentChapterID, let from = strip.index(of: current),
-           let to = strip.index(of: position.segment), to > from,
-           let leaving = strip.segment(current) {
-            session.reportVisiblePage(max(0, leaving.pages.count - 1))
+           let to = strip.index(of: position.segment) {
+            if to > from, let leaving = strip.segment(current) {
+                // Crossing forward finishes the chapter being left.
+                session.reportVisiblePage(max(0, leaving.pages.count - 1), atEnd: true)
+            } else if to < from, position.page == segment.pages.count - 1 {
+                // Back up from the chapter below comes in at the end, whatever heights are still guessed.
+                atEnd = true
+            }
         }
         currentChapterID = segment.id
-        session.adopt(chapter: segment.chapter, pages: segment.pages, sizes: segment.knownSizes, page: position.page)
+        session.adopt(chapter: segment.chapter, pages: segment.pages, sizes: segment.knownSizes, page: position.page,
+                      atEnd: atEnd)
         if !strip.trim(around: segment.id, keep: 1).isEmpty { scheduleRelayout() }
     }
 
@@ -746,8 +756,6 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             driver.autoLevel = nil
         }
         if session.isAutoScrolling != canRun { session.isAutoScrolling = canRun }
-        // Keep the screen awake while the strip moves on its own.
-        UIApplication.shared.isIdleTimerDisabled = canRun
     }
 
     /// The strip ends with the series' last chapter (nothing more to join).
@@ -759,7 +767,6 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
 
     private func autoScrollDidStop() {
         if session.isAutoScrolling { session.isAutoScrolling = false }
-        UIApplication.shared.isIdleTimerDisabled = false
     }
 
     private func changeAutoScrollSpeed(by steps: Int) {
