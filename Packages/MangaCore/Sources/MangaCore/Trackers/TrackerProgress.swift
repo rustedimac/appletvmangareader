@@ -70,14 +70,20 @@ public enum TrackerProgress {
         var books = Set<Double>()
         for chapter in chapters where chapter.isRead {
             let n = numbers(inTitle: chapter.title)
-            let volume = n.volume ?? chapter.volume, number = n.chapter ?? chapter.chapterNumber
+            let volume = n.volume ?? chapter.volume
+            // Komga numbers whole volumes too: a title with only a volume
+            // ("Vol. 3") is one. Not on Suwayomi (the servers with a
+            // `sourceOrder`), where "Vol. 3 Epilogue" is a chapter.
+            let isVolume = n.volume != nil && n.chapter == nil && chapter.sourceOrder == nil
+            let number = n.chapter ?? (isVolume ? nil : chapter.chapterNumber)
             let isBook = chapter.format == .epub || chapter.format == .text
             switch (volume, number) {
             case (let v?, nil): books.insert(v)
             // "Book 3.epub" numbers the book, "Chapter 3" of images doesn't.
             case (nil, let n?): if isBook { books.insert(n) }
             case (nil, nil): if isBook || chapter.format == .pdf { books.insert(0) }
-            case (_?, _?): break
+            // "Harbor #4" at place 4 of its Calibre series.
+            case (let v?, let n?): if isBook, v == n, chapter.chapterNumber == nil { books.insert(v) }
             }
         }
         return books.sorted()

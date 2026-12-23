@@ -322,7 +322,11 @@ final class TrackerClientTests: XCTestCase {
         XCTAssertEqual(finished("The Harbor", .epub, volume: 1.5), [1.5])
         XCTAssertEqual(finished("The Harbor", .epub, number: 2), [2])
         XCTAssertEqual(finished("The Harbor"), [])
+        XCTAssertEqual(finished("Harbor #4", .epub, volume: 4), [4])
+        // Komga gives a whole volume a number of its own.
+        XCTAssertEqual(finished("Vol. 3", number: 1), [3])
     }
+
 
     func testHardcoverMarksFinishedVolumesRead() async throws {
         let t = MockTransport()
@@ -477,6 +481,21 @@ final class TrackerSyncTests: XCTestCase {
         XCTAssertFalse(store.data(profile: profile).isActive(.aniList))
     }
 
+    /// A book without a number is the linked one only when it's alone.
+    func testABookWithoutANumber() async throws {
+        let hardcover = FakeTracker(.hardcover)
+        let (sync, _, store) = makeSync([.hardcover: hardcover])
+        try await signIn(sync, .hardcover)
+        hardcover.failWith = MangaError.http(status: 503, body: "")
+        sync.link(TrackerMedia(service: .hardcover, id: 11, title: "Harbor"), to: ref, profile: profile, isGuest: false)
+        let book = [Chapter(id: "b", seriesRef: ref, title: "The Harbor", number: 4, pageCount: 9, isRead: true, format: .epub)]
+        for count in [nil, 4] {
+            await sync.recordFinished(series: ref, chapters: book, profile: profile, isGuest: false) { count }
+            XCTAssertTrue(store.data(profile: profile).pending.isEmpty)
+        }
+        await sync.recordFinished(series: ref, chapters: book, profile: profile, isGuest: false) { 1 }
+        XCTAssertEqual(store.data(profile: profile).pending.map(\.target.books), [[0]])
+    }
     func testTokenNeverReachesTheSavedStore() async throws {
         let backing = InMemoryKeyValueStore()
         let store = TrackerStore(backing: backing)

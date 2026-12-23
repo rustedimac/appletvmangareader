@@ -51,7 +51,9 @@ account) works differently:
   series. A finished volume (or EPUB, PDF or text book) marks the book at
   that place in the linked book's Hardcover series as Read, and adds it to
   the person's library when it isn't there. A finished chapter marks
-  nothing. A volume Hardcover doesn't have is skipped.
+  nothing. A volume Hardcover doesn't have is skipped. The place comes from
+  the title, the server or Calibre's series number; a book without one is the
+  linked book only when its series has no other book, else nothing is marked.
 - Books the person paused, didn't finish or already read stay as they are.
 - Progress inside a book isn't sent.
 

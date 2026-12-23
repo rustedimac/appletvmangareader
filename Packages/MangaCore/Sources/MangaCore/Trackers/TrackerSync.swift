@@ -196,14 +196,15 @@ public final class TrackerSync: @unchecked Sendable {
 
     // MARK: Pushing
 
-    /// What was last confirmed sent, per profile, service and series, so
-    /// saving the last page again doesn't ask the tracker again.
+    /// What was last confirmed sent, per profile, service, series and
+    /// linked entry, so saving the last page again doesn't ask the tracker
+    /// again, and a corrected link does.
     private let sentLock = NSLock()
     private var sent: [String: TrackerProgress.Target] = [:]
     private var lastRun: Task<PushReport, Never>?
 
-    private func sentKey(_ profile: UUID, _ service: TrackerService, _ seriesKey: String) -> String {
-        "\(profile.uuidString)|\(service.rawValue)|\(seriesKey)"
+    private func sentKey(_ profile: UUID, _ service: TrackerService, _ seriesKey: String, _ mediaID: Int) -> String {
+        "\(profile.uuidString)|\(service.rawValue)|\(mediaID)|\(seriesKey)"
     }
 
     private func alreadySent(_ target: TrackerProgress.Target, _ key: String) -> Bool {
@@ -224,17 +225,24 @@ public final class TrackerSync: @unchecked Sendable {
     /// After a chapter is finished: queues the series' progress for every
     /// active tracker it's linked to, then tries to send the queue.
     /// Does nothing for a guest, or with automatic updates off.
+    /// `seriesCount` says how many books the series has, asked only when a
+    /// finished book has no number: it is the linked book only when it's
+    /// the only one.
     public func recordFinished(series ref: SeriesRef, chapters: [Chapter], profile: UUID, isGuest: Bool,
-                               now: Date = Date()) async {
+                               now: Date = Date(), seriesCount: @Sendable () async -> Int? = { nil }) async {
         guard !isGuest else { return }
         let data = store.data(profile: profile)
         guard data.updatesAutomatically else { return }
         let numbered = TrackerProgress.target(finished: chapters)
-        let books = TrackerProgress.Target(books: TrackerProgress.books(finished: chapters))
+        var books = TrackerProgress.Target(books: TrackerProgress.books(finished: chapters))
+        if books.books?.contains(0) == true, data.links(for: ref).keys.contains(where: { $0.tracksBooks && data.isActive($0) }),
+           await seriesCount() != 1 {
+            books.books?.removeAll { $0 == 0 }
+        }
         let pushes = data.links(for: ref).compactMap { service, link -> TrackerPush? in
             let target = service.tracksBooks ? books : numbered
             guard data.isActive(service), !target.isEmpty,
-                  !alreadySent(target, sentKey(profile, service, ref.storageKey)) else { return nil }
+                  !alreadySent(target, sentKey(profile, service, ref.storageKey, link.mediaID)) else { return nil }
             return TrackerPush(service: service, seriesKey: ref.storageKey, mediaID: link.mediaID, target: target, at: now)
         }
         guard !pushes.isEmpty else { return }
@@ -288,7 +296,7 @@ public final class TrackerSync: @unchecked Sendable {
                 try await client.push(push.target, mediaID: push.mediaID,
                                       totalChapters: link?.totalChapters, totalVolumes: link?.totalVolumes)
                 store.update(profile: profile) { $0.clear(push) }
-                recordSent(push.target, sentKey(profile, push.service, push.seriesKey))
+                recordSent(push.target, sentKey(profile, push.service, push.seriesKey, push.mediaID))
                 report.sent += 1
             } catch TrackerError.signInRequired {
                 markSignedOut(push.service, profile: profile)
