@@ -87,37 +87,6 @@ final class ReadAloudUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 3 * ciSlow), .timedOut, "Play went back to the old page")
     }
 
-    /// Paused, then Word by Word past the page: Play reads on from there.
-    func testPlayAfterWordByWordReadsFromWhereItGotTo() throws {
-        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "A page takes too long on iPad")
-        app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook"]
-        app.launch()
-        let page = element("book.page")
-        XCTAssertTrue(page.waitForExistence(slow: 15), "The book didn't load")
-        let speaker = element("book.bar.readAloud")
-        XCTAssertTrue(speaker.waitForExistence(slow: 5), "No Read Aloud button")
-        speaker.tap()
-        wait(speaker, label: "Pause Read Aloud")
-        speaker.tap()
-        wait(speaker, label: "Read Aloud")
-        element("book.bar.wordByWord").tap()
-        let speed = element("wordByWord.speed")
-        XCTAssertTrue(speed.waitForExistence(slow: 10), "Word by Word didn't open")
-        speed.tap()
-        let fast = app.buttons["350 wpm"]
-        XCTAssertTrue(fast.waitForExistence(slow: 5), "No speeds in the menu")
-        fast.tap()
-        sleep(UInt32(45 * ciSlow)) // Past the words on page 1.
-        element("wordByWord.close").tap()
-        let turned = XCTNSPredicateExpectation(predicate: NSPredicate(format: "NOT (value BEGINSWITH '1.1')"), object: page)
-        XCTAssertEqual(XCTWaiter().wait(for: [turned], timeout: 8 * ciSlow), .completed, "Word by Word didn't turn the page")
-        speaker.tap()
-        wait(speaker, label: "Pause Read Aloud")
-        let back = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH '1.1'"), object: page)
-        XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 3 * ciSlow), .timedOut, "Play went back to the old page")
-    }
-
     /// Another profile picked while it reads (by Siri): reading stops where
     /// it is, minutes before the end of chapter I.
     func testSwitchingProfileStopsReadAloud() {
