@@ -80,6 +80,25 @@ final class MarkReadTests: XCTestCase {
         XCTAssertEqual(merged.chapters.map(\.isRead), [false, true, true])
     }
 
+    /// Read here at 0, on the server at 60, then a chapter marked by hand.
+    func testAMarkMadeByHandDoesNotMakeAnOldPageWin() {
+        var s = AppState.initial()
+        let p = s.profiles[0].id, start = Date(timeIntervalSince1970: 1_800_000_000)
+        let ref = SeriesRef(serverID: suwayomiConfig.id, seriesID: "3")
+        s.recordProgress(ref, chapterID: "2", page: 7, completed: false, profile: p, now: start)
+        s.markRead(ref, chapterIDs: ["1"], profile: p, now: start + 120)
+        s.markUnread(ref, chapterIDs: ["3"], profile: p, now: start + 180)
+        let local = s.progress(ref, profile: p)
+        XCTAssertEqual(local?.updatedAt, start + 180, "the last change, for Last Read and History")
+        XCTAssertEqual(local?.lastAtPlace, start)
+        var chapter = detail(ref).chapters[1]
+        chapter.lastPageRead = 12
+        XCTAssertEqual(ResumePosition.startPage(for: chapter, local: local, serverReadAt: start + 60), 12)
+        s.recordProgress(ref, chapterID: "2", page: 13, completed: false, profile: p, now: start + 240)
+        XCTAssertNil(s.progress(ref, profile: p)?.placeAt)
+        XCTAssertEqual(s.progress(ref, profile: p)?.lastAtPlace, start + 240)
+    }
+
     func testLocalMarkReadUndoesAnEarlierUnread() {
         var s = AppState.initial()
         let p = s.profiles[0].id
