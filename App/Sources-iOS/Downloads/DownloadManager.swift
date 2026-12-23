@@ -519,14 +519,14 @@ final class DownloadManager {
                 }
                 self?.finished(key, run: run, error: nil)
             } catch {
-                self?.finished(key, run: run, error: error)
+                // Every kind of stop cancels the run: `stop`, no network, background time over.
+                self?.finished(key, run: run, error: error, stopped: Task.isCancelled)
             }
         }
     }
 
-    private func finished(_ key: DownloadKey, run: UUID, error: Error?) {
+    private func finished(_ key: DownloadKey, run: UUID, error: Error?, stopped: Bool = false) {
         guard runIDs[key] == run else { return } // a newer run owns the key now
-        let stopped = running[key] == nil
         runIDs[key] = nil
         running[key] = nil
         if error == nil { askedWithCellular[key] = nil }

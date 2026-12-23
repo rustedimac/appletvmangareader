@@ -424,7 +424,7 @@ final class DownloadTests: XCTestCase {
         let (store, dir) = makeStore()
         let c = chapter(1, pages: 1), key = DownloadKey(c)
         try save(c, pages: 1, in: store)
-        store.mutate { _ in }
+        try Data(#"{"entries":[],"order":[]}"#.utf8).write(to: dir.appendingPathComponent("index.json"))
         XCTAssertEqual(DownloadStore(directory: dir).index.entries.count, 0)
 
         let found = DownloadStore(directory: dir, recoveringFor: alice)
