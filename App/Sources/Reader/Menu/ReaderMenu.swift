@@ -200,16 +200,13 @@ struct ReaderMenu: View {
     /// Help for the row with this focus key.
     private func helpText(key: String) -> String? {
         switch key {
-        case "picture.upscaling": return Self.upscalingHelp
+        case "picture.upscaling": return PictureFootnotes.upscaling
         case "makeDefault", "resetToDefault": return Self.defaultsHelp
-        default: return ReaderMenuItem(rawValue: key).flatMap { helpText($0) }
+        default: return ReaderMenuItem(rawValue: key)?.help(in: settings)
         }
     }
     #endif
 
-    private static let upscalingHelp = Platform.isTV
-        ? "Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen with crisper line art."
-        : "Sharp (Lanczos) enlarges low-resolution scans to fill the screen with crisper line art."
     private static let defaultsHelp =
         "Changes are saved for this series. Series you haven't changed use your default."
 
@@ -445,6 +442,7 @@ struct ReaderMenu: View {
             ForEach(plan.everyday) { item in
                 row(item)
             }
+            ReaderSeriesWordsRow(series: session.series.ref) { session.isMenuPresented = false }
             Divider().padding(.vertical, Space.s)
             #else
             SettingsCard {
@@ -599,52 +597,13 @@ struct ReaderMenu: View {
     private static let groupIconWidth = SettingsGroupMetrics.iconWidth
     #endif
 
-    /// What a row does, where its name doesn't say it: under the row on
-    /// iPhone and iPad, in the strip at the bottom on Apple TV (`helpStrip`).
-    private func helpText(_ item: ReaderMenuItem) -> String? {
-        switch item {
-        case .doubleTapZoom:
-            return settings.doubleTapZoom.detail
-        case .firstPageAlone:
-            return "If the two halves of a spread land on different screens, switch this."
-        case .keepZoom:
-            return "Stays zoomed in when the page turns, starting the next page at its first corner."
-        case .naturalScrolling:
-            return settings.naturalScrolling
-                ? "A swipe on a zoomed page drags the page with your finger, like a phone."
-                : "A swipe on a zoomed page moves the view the way your finger goes."
-        case .splitWidePages:
-            return "Shows a scanned two-page spread one half at a time, in reading order."
-        case .directionCue:
-            return "Shows which way the book reads for a moment when it opens."
-        case .progressStrip:
-            return "A thin line at the bottom shows how far you are in the chapter while the controls are hidden."
-        case .dimInDarkMode:
-            return "Pages are a little darker while the app is dark."
-        case .lookUp:
-            return "Hold Japanese or Korean text on a page to look up its words."
-        case .autoScroll:
-            let webtoon = settings.mode == .webtoon
-            if Platform.isTV {
-                return webtoon
-                    ? "Play/Pause starts and stops it. While it runs, swipe up or down to change speed."
-                    : "Play/Pause starts and stops it. It stops at the end of the chapter."
-            }
-            return webtoon
-                ? "Start it with ▶ in the reader controls. While it runs, tap the sides to change speed."
-                : "Start it with ▶ in the reader controls. It stops at the end of the chapter."
-        default:
-            return nil
-        }
-    }
-
     @ViewBuilder
     private func row(_ item: ReaderMenuItem) -> some View {
         #if os(tvOS)
-        control(item).accessibilityHint(helpText(item) ?? "")
+        control(item).accessibilityHint(item.help(in: settings) ?? "")
         #else
         control(item)
-        if let help = helpText(item) {
+        if let help = item.help(in: settings) {
             PanelFootnote(help, leading: MenuMetrics.footnoteLeading).helpTextSpacing()
                 .accessibilityIdentifier("reader.menu.\(item.rawValue).hint")
         }
@@ -880,7 +839,7 @@ struct ReaderMenu: View {
             case .upscaling:
                 return spec(key, item.title, PictureUpscaling.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: picture.upscaling,
-                            footnote: Self.upscalingHelp) {
+                            footnote: PictureFootnotes.upscaling) {
                     set(\.picture.upscaling, $0)
                 }.previewing(previewer(\.upscaling))
             case .brightness:
@@ -1314,10 +1273,10 @@ struct ReaderMenu: View {
             #endif
         case .upscaling:
             #if os(tvOS)
-            pickerRow(.picture(item)).accessibilityHint(Self.upscalingHelp)
+            pickerRow(.picture(item)).accessibilityHint(PictureFootnotes.upscaling)
             #else
             pickerRow(.picture(item))
-            PanelFootnote(Self.upscalingHelp, leading: MenuMetrics.footnoteLeading).helpTextSpacing()
+            PanelFootnote(PictureFootnotes.upscaling, leading: MenuMetrics.footnoteLeading).helpTextSpacing()
             #endif
         }
     }
@@ -1716,6 +1675,49 @@ extension ReaderMenuGroup {
         case .annotations: return "pencil"           // panel.pencil
         case .picture: return "photo.on.rectangle"   // panel.image
         case .readAloud: return "speaker.wave.2"     // panel.speaker
+        }
+    }
+}
+
+extension ReaderMenuItem {
+    /// What a row does, where its name doesn't say it: under the row on
+    /// iPhone and iPad, in the strip at the bottom on Apple TV
+    /// (`helpStrip`), and under the page's title in Apple TV's Default
+    /// Reader Settings.
+    func help(in settings: ReaderSettings) -> String? {
+        switch self {
+        case .doubleTapZoom:
+            return settings.doubleTapZoom.detail
+        case .firstPageAlone:
+            return "If the two halves of a spread land on different screens, switch this."
+        case .keepZoom:
+            return "Stays zoomed in when the page turns, starting the next page at its first corner."
+        case .naturalScrolling:
+            return settings.naturalScrolling
+                ? "A swipe on a zoomed page drags the page with your finger, like a phone."
+                : "A swipe on a zoomed page moves the view the way your finger goes."
+        case .splitWidePages:
+            return "Shows a scanned two-page spread one half at a time, in reading order."
+        case .directionCue:
+            return "Shows which way the book reads for a moment when it opens."
+        case .progressStrip:
+            return "A thin line at the bottom shows how far you are in the chapter while the controls are hidden."
+        case .dimInDarkMode:
+            return "Pages are a little darker while the app is dark."
+        case .lookUp:
+            return "Hold Japanese or Korean text on a page to look up its words."
+        case .autoScroll:
+            let webtoon = settings.mode == .webtoon
+            if Platform.isTV {
+                return webtoon
+                    ? "Play/Pause starts and stops it. While it runs, swipe up or down to change speed."
+                    : "Play/Pause starts and stops it. It stops at the end of the chapter."
+            }
+            return webtoon
+                ? "Start it with ▶ in the reader controls. While it runs, tap the sides to change speed."
+                : "Start it with ▶ in the reader controls. It stops at the end of the chapter."
+        default:
+            return nil
         }
     }
 }

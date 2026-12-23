@@ -49,7 +49,8 @@ struct BookPageGeometry: Equatable {
         let isPhonePortrait = viewport.height > viewport.width && viewport.width < 600
         let top: CGFloat = isPhonePortrait ? 124 : 96
         let bottom: CGFloat = 100
-        let minColumn: CGFloat = 400
+        // An open folding iPhone held wide is a book: a column on each half.
+        let minColumn: CGFloat = FoldLine.current?.isVertical == true ? 360 : 400
         let height = max(200, viewport.height - top - bottom)
         let usable = max(200, viewport.width - horizontal * 2)
         // Two columns: the gap between them is the two side margins, so

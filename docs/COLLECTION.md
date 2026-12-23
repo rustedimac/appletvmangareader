@@ -245,9 +245,11 @@ never saved, so guests leave no history or stats behind.
   - More Stats (`StatsPage`, `StatsPageView`): one row each for Reading
     Patterns (only while its gate is open), What You Read, Goals (only
     while `statsGoals` is open), Achievements
-    (only while `statsAchievements` is open, with the steps earned) and
+    (only while `statsAchievements` is open, with the steps earned),
+    Words (iPhone and iPad, only while `statsWords` is open and a word
+    was looked up or saved, with the number saved) and
     Totals (with the chapters read), on the page's leading line; a row opens its
-    page. Reading Patterns and What You Read have their own range tabs,
+    page. Reading Patterns, What You Read and Words have their own range tabs,
     which start on the range picked last and change it for Stats too;
     Totals and Achievements have no range.
   - Goals (`StatsGoalCharts`, `AppState.yearlyGoalPath`,
@@ -259,6 +261,15 @@ never saved, so guests leave no history or stats behind.
     goal; with none, one line says so. A Set Goals / Change Goals row
     pushes Reading Goals (the same page as in Settings). Plain: the charts
     take no focus on Apple TV; the row does.
+  - Words (`SavedWords.swift`): tiles over a bar per day (per month for
+    Year, and for All past two months), first for the words looked up in
+    the range, then for the words and phrases saved to the Word List, each
+    with its best day. A lookup counts when Recently Looked Up takes the
+    word (WORD_LIST.md), the same word again counts again, and the counts
+    start with the first version that keeps them; none is counted while
+    Pause Stats is on or in a Not Tracked library. A saved entry counts
+    once, on the day it was first saved, and only while it is still in the
+    list.
   - Achievements (`StatsAchievements`, `ReadingActivity.achievements`): a
     card per ladder, worked out from the whole log each time (nothing is
     saved): Time Read (1, 10, 50, 100, 500 h), Chapters Finished (10, 100,
