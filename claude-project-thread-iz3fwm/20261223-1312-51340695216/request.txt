@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: BookPictureZoomTVUITests
+Commit: 1252a4d9cc61f8cb28d075be40b7b2b9f8b43224
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51340695216
+Tests passed: yes
