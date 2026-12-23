@@ -84,7 +84,7 @@ struct OnDeckBar: View {
                 .clipShape(RoundedRectangle(cornerRadius: OnDeckMetrics.coverRadius, style: .continuous))
                 .accessibilityHidden(true)
             OnDeckText(entry: entry)
-            Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxHeight: .infinity)
         .contentShape(Rectangle())
