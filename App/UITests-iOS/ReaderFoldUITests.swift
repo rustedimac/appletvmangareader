@@ -40,11 +40,12 @@ final class ReaderFoldUITests: XCTestCase {
     func testSwipeTurnsOnePageAtTheFold() {
         let rest = open("flat", pages: [1, 2])
         app.terminate()
-        for hold in [150, 600] {
-            // Right to left: a swipe to the right goes on to the next spread.
-            let pages = open("flat", pages: [1], extra: ["-uiTestingSwipeHold", "\(hold)"])
+        for hold in [-150, -600] {
+            // Right to left: a swipe to the left goes back to the front page
+            // (the next one is a wide picture, which slides). Page 1 turns.
+            let page = open("flat", pages: [2], extra: ["-uiTestingSwipeHold", "\(hold)"])[0]
             XCTAssertTrue(app.descendants(matching: .any)["reader.slot.neighbor"].exists)
-            if hold == 150 { XCTAssertEqual(pages[0].minX, rest[0].minX, accuracy: 0.5, "The resting page moved") }
+            XCTAssertEqual(page.minX, rest[1].minX, accuracy: 0.5, "The resting page moved, hold \(hold)")
             app.terminate()
         }
     }
