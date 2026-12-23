@@ -41,6 +41,9 @@ import MangaCore
 /// sentences over several pages. With `-readerBookFixed` the text stays
 /// Alice's and only the page says right to left.
 ///
+/// `-readerBookPrintPages` gives Part One landmarks (the first section is
+/// the cover, the text starts at the second) and print page numbers.
+///
 /// `-readerBookNoCharset` hands the pages over as `.html` files that don't
 /// name their encoding (iPhone and iPad).
 ///
@@ -168,6 +171,13 @@ struct DemoBookServer: MangaServer, BookProviding {
                          children: [BookTOCEntry(title: "Nine Feet High", section: 1, anchor: "tears")]),
             BookTOCEntry(title: "A Caucus-Race", section: 2, anchor: "ch3"),
         ], pageProgression: Self.japanese && !Self.vertical ? .rightToLeft : nil)
+        if ProcessInfo.processInfo.arguments.contains("-readerBookPrintPages") {
+            manifest.toc.removeFirst()
+            manifest.details.landmarks = [.init(type: "cover", title: "Cover", section: 0),
+                                          .init(type: "bodymatter", title: "Text", section: 1, anchor: "ch2")]
+            manifest.details.pageList = [.init(label: "iii", section: 0), .init(label: "7", section: 1, anchor: "ch2"),
+                                         .init(label: "123", section: 2, anchor: "ch3")]
+        }
         if Self.isFixed {
             manifest.fixedPages = Self.sections.indices.map { BookFixedLayout.Page(width: 600, height: 800, side: $0 == 0 ? .right : nil) }
         }

@@ -182,6 +182,12 @@ public final class BookPositionStore: @unchecked Sendable {
         return raw.compactMapValues(\.value)
     }
 
+    /// Nothing says this book was opened before, here or on the server: it
+    /// opens at the start of its text, past the front matter.
+    public static func isFirstOpen(chapter: Chapter, saved: BookPosition?) -> Bool {
+        saved == nil && !chapter.isRead && chapter.lastPageRead == 0
+    }
+
     /// Where to open a book chapter: the server's (or local) section, and
     /// the saved fraction only if it was saved for that same section.
     public static func resume(chapter: Chapter, saved: BookPosition?, sectionCount: Int) -> (section: Int, fraction: Double) {

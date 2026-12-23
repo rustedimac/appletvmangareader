@@ -741,7 +741,9 @@ private struct BookPositionLine: View {
     private var label: String {
         let count = session.pageCount
         guard count > 0 else { return "\(session.percent)%" }
-        let line = "Page \(min(session.cursor.page, count - 1) + 1) of \(count) · \(session.percent)%"
+        // The printed book's page when it has them, else the screen's in its section.
+        let page = session.printPage.map { "p. \($0)" } ?? "Page \(min(session.cursor.page, count - 1) + 1) of \(count)"
+        let line = "\(page) · \(session.percent)%"
         return session.timeLeftLabel.map { "\(line) · \($0)" } ?? line
     }
 }
