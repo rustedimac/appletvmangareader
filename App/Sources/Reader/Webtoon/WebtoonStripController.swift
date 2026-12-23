@@ -623,10 +623,10 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         Task { [weak self] in
             do {
                 let pages: [PageDescriptor]
-                if let known { pages = known } else { pages = try await server.pages(for: chapter) }
+                if let known, !known.isEmpty { pages = known } else { pages = try await server.pages(for: chapter) }
+                guard !pages.isEmpty else { throw DownloadError.noPages }
                 guard let self else { return }
                 self.fetchingChapters.remove(chapter.id)
-                guard !pages.isEmpty else { return }
                 let segment = WebtoonStrip.Segment(chapter: chapter, pages: pages)
                 // Only join if it's still adjacent to the strip.
                 if append, self.strip.last.flatMap({ WebtoonStrip.neighbor(of: $0.id, in: self.session.chapters, offset: 1) })?.id == chapter.id {

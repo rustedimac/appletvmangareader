@@ -393,7 +393,7 @@ struct BookInspection: Equatable {
             }
             if let encryption = entry("META-INF/encryption.xml") {
                 let xml = (try? zip.extract(encryption)) ?? Data()
-                if EncryptionDocument(xml).resources.contains(where: { !Self.fontObfuscations.contains($0.algorithm) }) {
+                if EncryptionDocument(xml).resources.contains(where: { !EPUBDetails.fontObfuscations.contains($0.algorithm) }) {
                     throw BookImportError.copyProtected
                 }
             }
@@ -430,10 +430,6 @@ struct BookInspection: Equatable {
         fileBaseName = originalBase
         fileExtension = ["cbz", "zip"].contains(originalExt) ? originalExt : "cbz"
     }
-
-    /// Font obfuscation (IDPF's, and Adobe's older one) only hides fonts;
-    /// the book itself is readable. Anything else is copy protection.
-    static let fontObfuscations: Set<String> = [EPUBDetails.fontObfuscation, "http://ns.adobe.com/pdf/enc#RC"]
 
     /// "%PDF" near the start (readers allow a little junk before it).
     static func isPDF(_ data: Data) -> Bool {
