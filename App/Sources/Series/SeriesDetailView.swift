@@ -338,7 +338,7 @@ private struct SeriesDetailContent: View {
                             // Room for the header's 44 pt target, which
                             // reaches past the row when it's collapsed (the
                             // row's cell would cut it); the Chapters line
-                            // takes the same off its own top.
+                            // adds nothing on top of it.
                             .padding(.bottom, Space.m)
                     }
                 }
@@ -1215,7 +1215,9 @@ private struct SeriesDetailContent: View {
                                             isOffline: downloads.isShowingSavedCopy(series.ref))
                     }
                 }
-                .padding(.top, model.bookmarks(for: series.ref).isEmpty ? Space.xl : Space.xl - Space.m)
+                // Its 44 pt buttons already leave 12 pt over the title, so
+                // the title is `Space.l` under the header, as Bookmarks is.
+                .padding(.top, model.bookmarks(for: series.ref).isEmpty ? Space.xs : 0)
                 .padding(.bottom, Space.s)
             }
             if let sections = volumeSections(chapters) {
