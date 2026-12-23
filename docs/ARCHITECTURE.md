@@ -867,7 +867,8 @@ See [BOOKS-AND-PDF.md](BOOKS-AND-PDF.md) for what each backend serves.
 - `HTMLBookParser` / `PlainTextBookParser` (MangaCore/Book) turn a section
   into `BookBlock`s. `BookLayoutEngine` builds attributed text and
   paginates it with TextKit into one or two columns; `BookSectionLayout`
-  draws a page with the same layout manager. `BookCursor` (MangaCore, tested)
+  draws a page with the engine that cut it (`BookColumnText`: TextKit 2 on
+  Apple TV, TextKit 1 elsewhere). `BookCursor` (MangaCore, tested)
   moves across pages and sections.
 - Settings (`BookSettings`) are per profile in `ProfileData.bookSettings`.
   Progress: the section index goes to the server as the page; the place
