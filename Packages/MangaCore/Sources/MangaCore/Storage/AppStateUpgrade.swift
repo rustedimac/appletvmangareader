@@ -159,6 +159,7 @@ struct SalvagedProfileData: Decodable {
         d.favorites = c.lossyArray(Favorite.self, "favorites")
         d.progress = c.lossyDictionary(SeriesProgress.self, "progress")
         d.defaultReaderSettings = c.lossy(ReaderSettings.self, "defaultReaderSettings") ?? .default
+        d.pdfReaderSettings = c.lossy(ReaderSettings.self, "pdfReaderSettings")
         d.readerOverrides = c.lossyDictionary(ReaderSettingsOverride.self, "readerOverrides")
         d.bookSettings = c.lossy(BookSettings.self, "bookSettings")
         d.bookmarks = c.lossyArray(Bookmark.self, "bookmarks")

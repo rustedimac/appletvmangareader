@@ -1749,6 +1749,7 @@ private struct SpreadView: View {
         .offset(x: -drawn.x, y: -drawn.y)
         .frame(width: container.width, height: container.height, alignment: .topLeading)
         .pictureAdjustments(session.shownPicture)
+        .dimmedInDarkMode(session)
         #if os(iOS)
         // After the picture controls, so only Night (Invert) touches the ink.
         .overlay {
@@ -2118,6 +2119,7 @@ private struct KomaSideBySide: View {
             }
         }
         .pictureAdjustments(session.settings.picture)
+        .dimmedInDarkMode(session)
         .position(x: bounds.midX, y: bounds.midY)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(background)

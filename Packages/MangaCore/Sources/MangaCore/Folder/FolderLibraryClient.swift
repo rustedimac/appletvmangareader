@@ -573,12 +573,12 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         }
         switch sort {
         // Author: the app sorts the loaded list (`AuthorOrder`).
-        case .titleAscending, .recentlyRead, .random, .authorAscending: return list.sorted(by: byTitle)
+        case .titleAscending, .recentlyRead, .oldestRead, .random, .authorAscending, .authorDescending: return list.sorted(by: byTitle)
         case .titleDescending: return list.sorted { byTitle($1, $0) }
-        case .recentlyAdded, .recentlyUpdated:
+        case .recentlyAdded, .recentlyUpdated, .oldestAdded, .oldestUpdated:
             return list.sorted { a, b in
                 let da = a.modified ?? .distantPast, db = b.modified ?? .distantPast
-                return da != db ? da > db : byTitle(a, b)
+                return da != db ? (da < db) == sort.ascending : byTitle(a, b)
             }
         }
     }

@@ -594,14 +594,18 @@ Per-profile browsing preferences live in `ProfileData.browse`
 fields are encoded). `AppState+Browse.swift` and `AppModel+Browse.swift`
 hold the accessors.
 
-- **Sort & View** (`Library/LibraryOptionsView`, one per library or
-  category, keyed by `LibraryKey`): `LibrarySort` (title A–Z/Z–A, recently
-  added, updated, read), the library's `LibraryReadingStyle`, `GridOrder`,
+- **Sort & View** (`LibraryOptionsSheet` on iPhone and iPad,
+  `LibraryOptionsDrawer` on Apple TV, one per library or category, keyed by
+  `LibraryKey`): `LibrarySort` (a field and its order in one saved value;
+  menus list `LibrarySort.fields` and switch the order with `reversed`),
+  the library's `LibraryReadingStyle`, `GridOrder`,
   and the profile-wide `GridDensity` (poster size for library grids,
   Favorites and the Home and Search shelves; Medium is 230 pt).
 - **Sorting.** `MangaServer.series(in:page:pageSize:sort:)` (the default
   implementation ignores `sort`). Kavita sends FilterV2 `sortOptions`
-  (SortName 1, CreatedDate 2, LastChapterAdded 4, ReadProgress 7). Suwayomi
+  (SortName 1, CreatedDate 2, LastChapterAdded 4, ReadProgress 7); Last
+  Read, oldest first, is two queries, as Kavita would put never read series
+  first. Suwayomi
   returns whole categories, so `SuwayomiClient+Sorting` asks for
   `inLibraryAt`, `chapters { totalCount }`, `latestFetchedChapter` and
   `lastReadChapter`, sorts on the client, and keeps page 1's answer for
@@ -996,12 +1000,12 @@ server comes back on the next merge.
 
 `FavoritesSort` (key + direction) is saved per profile in
 `ProfileData.favoritesSort`. Keys: date favorited, title, author, latest
-chapter ("Newly Updated"), added to the server ("Newly Added"), last read
+chapter ("Last Updated"), added to the server ("Date Added"), last read
 (local progress time), unread chapters, server.
-Picking the selected key again, or the direction button, flips the order.
+The order button flips the order.
 Missing values sort last either way; ties go by title.
 
-Newly Updated, Newly Added and Unread need server data, kept on `Favorite`
+Last Updated, Date Added and Unread need server data, kept on `Favorite`
 (`latestChapterAt`, `unreadChapters`, `refreshedAt`) and its series
 (`SeriesSummary.serverAddedAt` and `latestChapterAt`, which Kavita, Suwayomi,
 Komga and Calibre listings fill in). They refresh whenever
@@ -1010,7 +1014,7 @@ tab opens, for favorites not refreshed in the last hour (four at a time).
 `SeriesDetail.latestChapterDate` is Kavita's `lastChapterAdded` when present,
 else the newest chapter date; `serverAddedDate` is Kavita's `created` or
 Suwayomi's `inLibraryAt`. The same refresh updates the dates saved with a
-listed series, so Lists sort by Newly Updated and Newly Added too; a list
+listed series, so Lists sort by Last Updated and Date Added too; a list
 sorted by either reloads its series that aren't favorites when its page
 opens, at most once an hour each (`AppModel.refreshListDates`). The
 Library sort menu uses the same two names for the server's own sorts.

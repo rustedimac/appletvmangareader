@@ -30,7 +30,7 @@ The webtoon strip also takes the preloaded page list when it scrolls into the ne
 
 **Retention rule** (`ChapterRetention`): a least-recently-opened list of 3 chapters. Open A, B, C: A is kept. Open D: A goes. Reopening a kept chapter makes it newest. The next chapter is held separately as `upcoming` and never pushes another chapter out; opening any other chapter instead drops it. The list is saved in `state.json` next to the folders, so it survives relaunches. tvOS may still purge Caches at any time; every read tolerates a miss.
 
-**Size limit** (Settings > Default Reader Settings > Preloading > Preload Cache: 250 MB, 500 MB (default), 1 GB, 2 GB). Only the open chapter may push older chapters out to make room (oldest first, then the upcoming one). The upcoming chapter only fills free room. When the open chapter alone doesn't fit, the rest of its pages go to the general image cache as before.
+**Size limit** (Settings > Default Reader Settings > All Readers > Preloading > Preload Cache: 250 MB, 500 MB (default), 1 GB, 2 GB). Only the open chapter may push older chapters out to make room (oldest first, then the upcoming one). The upcoming chapter only fills free room. When the open chapter alone doesn't fit, the rest of its pages go to the general image cache as before.
 
 Pages of chapters the cache doesn't know (covers, other readers) still use `DiskImageCache` (512 MB, oldest first; [ARCHITECTURE.md](ARCHITECTURE.md), Images, says how it stays current). A page of a preloaded chapter is stored once, in the chapter cache.
 

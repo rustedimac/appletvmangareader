@@ -40,11 +40,20 @@ public enum WordListSort: String, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .newest: "Newest"
-        case .kana: "Kana Order"
-        case .mostLookedUp: "Most Looked Up"
+        case .newest: "Date Saved"
+        case .kana: "Kana"
+        case .mostLookedUp: "Times Looked Up"
         case .fading: "Fading"
         case .common: "Common in Your Manga"
+        }
+    }
+
+    /// The order's name, as listed or `reversed`.
+    public func directionLabel(reversed: Bool) -> String {
+        switch self {
+        case .newest: reversed ? "Oldest First" : "Newest First"
+        case .kana: reversed ? "ん to あ" : "あ to ん"
+        case .mostLookedUp, .fading, .common: reversed ? "Least First" : "Most First"
         }
     }
 }
