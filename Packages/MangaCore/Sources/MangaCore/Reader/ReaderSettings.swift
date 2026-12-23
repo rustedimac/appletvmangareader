@@ -260,40 +260,27 @@ public enum KomaView: String, Codable, CaseIterable, Sendable, Identifiable {
     public func title(tv: Bool) -> String { tv && self == .strip ? KomaView.pair.title : title }
 }
 
-/// When 4-koma pages are read two panels at a time (John, 2026-12-20):
-/// the default is one of the first three, a series can be set On or Off.
+/// Panel by Panel: whether 4-koma pages are read two panels at a time, by
+/// default or in one series. Automatic or Off, nothing else (John,
+/// 2026-12-23); "tagged" and "on" from older versions load as Automatic
+/// (`ReaderSettings` falls back to the default).
 public enum FourKoma: String, Codable, CaseIterable, Sendable, Identifiable {
-    /// Series with a 4-Koma genre or tag on the server.
-    case tagged
     /// Every series: pages that don't look like 4-koma show whole.
     case automatic
     case off
-    case on
 
     public var id: String { rawValue }
 
     public var title: String {
         switch self {
-        case .tagged: return "4-Koma Tag Only"
         case .automatic: return "Automatic"
         case .off: return "Off"
-        case .on: return "On"
         }
     }
 
-    /// The choices in Default Reader Settings, and for one series.
-    public static let defaultChoices: [FourKoma] = [.tagged, .automatic, .off]
-    public static let seriesChoices: [FourKoma] = [.on, .off]
-
-    /// Whether pages are looked at as 4-koma, for a series that does or
-    /// doesn't have the tag.
-    public func isOn(tagged: Bool) -> Bool {
-        switch self {
-        case .on, .automatic: return true
-        case .tagged: return tagged
-        case .off: return false
-        }
-    }
+    /// Under the row in Default Reader Settings.
+    public static let help = "4-koma pages zoom two panels at a time. Automatic finds them in any series; "
+        + "turn it off for one series from the reader menu."
 
     /// "4-Koma", "4koma", "Yonkoma" and the like, in genres or tags.
     public static func isTag(_ names: [String]) -> Bool {
@@ -546,7 +533,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 lookUpPageLanguage: LookUpPageLanguage = .automatic,
                 pencilDraws: ApplePencilDraws = .always,
                 showsProgressStrip: Bool = true,
-                fourKoma: FourKoma = .tagged,
+                fourKoma: FourKoma = .automatic,
                 komaView: KomaView = .strip,
                 dimsInDarkMode: Bool = false) {
         self.mode = mode
@@ -665,13 +652,14 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         }
     }
 
-    /// Spreads for a chapter under these settings.
-    public func layout(for sizes: [PageSize?]) -> SpreadLayout {
+    /// Spreads for a chapter under these settings. `alone`: pages that never
+    /// share the screen (4-koma pages read panel by panel).
+    public func layout(for sizes: [PageSize?], alone: Set<Int> = []) -> SpreadLayout {
         // Automatic is resolved by the reader before it gets here
         // (`ReaderSession.layoutSettings`); unresolved, it's a wide screen.
         switch (mode, layout.resolved(portrait: false)) {
         case (.paged, .double):
-            return SpreadLayout(sizes: sizes, firstPageAlone: firstPageAlone, shift: shiftPairing)
+            return SpreadLayout(sizes: sizes, alone: alone, firstPageAlone: firstPageAlone, shift: shiftPairing)
         case (.paged, .single) where splitWidePages:
             return .singles(splitting: sizes, direction: direction)
         default:

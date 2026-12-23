@@ -318,7 +318,8 @@ Apple's "Designing for iPhone Duo" HIG page.
   Readers > Touch, shown while the phone is open). Close and Options sit at that half's outer edge under the thumb,
   so the top bar runs the other way round on the right half and the page bar
   on the left (`MirroredRow`). Closed and held tall, the bars are as on every
-  iPhone and iPad.
+  iPhone and iPad. `onFoldHalf` keeps a layer 20 pt clear of the fold while
+  it's bent; the card of a chapter that didn't load moves to that half too.
 - **Look Up covers the half the word isn't on** held wide, and the pages stay
   where they are.
 - **Books** held wide show a column on each half, with the gap between them
@@ -327,6 +328,13 @@ Apple's "Designing for iPhone Duo" HIG page.
   screen held wide. Don't override this. Toolbar items need an icon and a
   title, because a vertical bar drops title-only items and custom views.
   Pages keep the usual 16 or 20 pt margin beside it (`Layout.contentMargin`).
+- **Pages held wide are centered on the fold.** They keep as much room clear
+  on the left as the side bar takes on the right (`Layout.mirroredInset`), so
+  titles, rows, posters and cards start 104 pt from the edge. A title-sorted
+  library has its A–Z index in the middle of that strip.
+- **No cover sits on the fold.** Poster grids and shelves held wide have an
+  even number of columns (`PosterGridMetrics.fit`), four at both poster
+  sizes, with the fold in the gap between the middle two.
 - **On Deck, Undo and the slow-servers note** sit at the safe area's bottom
   when the tab bar is at the side, on the left half held wide.
 - **Folding keeps your place.** Closing, opening, bending or turning the
