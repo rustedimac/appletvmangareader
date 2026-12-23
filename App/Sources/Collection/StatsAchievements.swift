@@ -3,10 +3,12 @@ import MangaCore
 
 /// Collection > Stats > More Stats > Achievements: a card per ladder with
 /// where the reading log stands, a bar toward the next step and each step
-/// reached with its day. On Apple TV each card takes focus (and lifts),
+/// reached with its day, then Firsts: the first day with each format and
+/// language. On Apple TV each card takes focus (and lifts),
 /// since a tvOS page scrolls only by moving focus.
 struct StatsAchievements: View {
     let ladders: [AchievementProgress]
+    let firsts: [ReadingFirst]
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: AchievementMetrics.cardMinWidth), spacing: StatsMetrics.gap,
@@ -16,6 +18,11 @@ struct StatsAchievements: View {
                 TVFocusLift { card(ladder) }
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("stats.achievement.\(ladder.id)")
+            }
+            if !firsts.isEmpty {
+                TVFocusLift { firstsCard }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("stats.firsts")
             }
         }
         .accessibilityElement(children: .contain)
@@ -47,26 +54,49 @@ struct StatsAchievements: View {
                     .foregroundStyle(.secondary)
             }
             ForEach(ladder.reached.reversed(), id: \.self) { step in
-                HStack(spacing: Space.xs) {
-                    Image(panelName: "checkmark.circle.fill")
-                        .foregroundStyle(.tint)
-                        .accessibilityHidden(true)
-                    Text(Self.step(step, of: ladder.achievement))
-                        .lineLimit(1) // full-text: fixed label
-                    Spacer(minLength: Space.xs)
-                    if let day = ladder.reachedOn[step] {
-                        Text(day.formatted(.dateTime.month(.abbreviated).day().year()))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1) // full-text: fixed label
-                            .fixedSize()
-                    }
-                }
-                .font(AppFont.ui(.footnote))
+                row(Self.step(step, of: ladder.achievement), day: ladder.reachedOn[step])
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(StatsMetrics.tilePadding)
         .cardBackground(radius: Radius.inner)
+    }
+
+    private var firstsCard: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text("Firsts")
+                    .font(AppFont.ui(.title2, weight: .semibold))
+                    .lineLimit(1) // full-text: fixed label
+                Text("First day with each")
+                    .font(AppFont.ui(.callout))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1) // full-text: fixed label
+            }
+            ForEach(firsts.reversed()) { row($0.name, day: $0.date) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(StatsMetrics.tilePadding)
+        .cardBackground(radius: Radius.inner)
+    }
+
+    /// Something reached, with its day when that's known.
+    private func row(_ name: String, day: Date?) -> some View {
+        HStack(spacing: Space.xs) {
+            Image(panelName: "checkmark.circle.fill")
+                .foregroundStyle(.tint)
+                .accessibilityHidden(true)
+            Text(name)
+                .lineLimit(1) // full-text: fixed label
+            Spacer(minLength: Space.xs)
+            if let day {
+                Text(day.formatted(.dateTime.month(.abbreviated).day().year()))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1) // full-text: fixed label
+                    .fixedSize()
+            }
+        }
+        .font(AppFont.ui(.footnote))
     }
 
     /// Where the ladder stands: a duration, days or a count.
