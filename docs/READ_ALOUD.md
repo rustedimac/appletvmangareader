@@ -1,6 +1,6 @@
-# Read Aloud (books, iPhone and iPad)
+# Read Aloud (books and PDFs, iPhone and iPad)
 
-Read Aloud speaks an EPUB or text book sentence by sentence with a system
+Read Aloud speaks an EPUB, a text book or a PDF with a text layer sentence by sentence with a system
 voice for the book's language (`LookupVoices`: the voice chosen for that
 language, else the best installed one, never a novelty or Eloquence voice).
 All on the device: `AVSpeechSynthesizer`, no outside service.
@@ -40,6 +40,34 @@ clip whose text isn't in the section still plays, unmarked. Word highlight
 is the synthesizer's, so it doesn't apply to narration. Kavita serves no
 package file, so only books read from a file (Folder, OPDS, Calibre,
 downloads) have narration.
+
+## PDFs
+
+A PDF in the page or vertical reader has the same Read Aloud: the voices,
+Now Playing, the Live Activity, pause and the ten-minute stop. What differs:
+
+- **Button:** a speaker on the bottom bar (`reader.chrome.readAloud`), as
+  Play there is the page timer or auto-scroll. Starting one stops the other.
+  It shows once the PDF is whole on the device (as text selection does,
+  docs/LOOKUP.md "PDF text"; a big one opens sooner) and reads from the top of the page in view.
+- **Options:** Reader Options have a Read Aloud group with the same Voice,
+  Speaking Rate and Highlight rows. The language is detected from the PDF's
+  first words.
+- **Text** (`PDFReadAloudText`, MangaCore): a PDF knows only printed lines.
+  Lines are joined (without a space between Chinese and Japanese characters)
+  and a word cut by a hyphen is made whole. The first and last two lines of
+  a page are left out when they hold only a page number, or repeat on one of
+  the two pages either side with digits ignored. A sentence that goes on
+  over the page break is read whole with the page it starts on. Columns are
+  read in the order PDFKit gives.
+- **Following:** each page is a section (`PDFReadAloud`). The sentence is
+  marked with the line boxes PDF highlights use, and the reader turns to the
+  page a sentence starts on; with Words, the page turns with the word.
+- **Place:** the page, saved as the page reader saves it.
+- **No words:** a scanned PDF says "This PDF has no text to read".
+- Another chapter or a manga stops it; the same PDF opened again picks it
+  up. On Deck has the controls for a PDF only while it is being read or
+  paused, and a tap on a sentence does what the Tap Zones say.
 
 ## Where it starts and stops
 
@@ -160,4 +188,5 @@ MangaCore; iOS `ReadAloudUITests` reads the
 demo book, and with `-readerBookNarration` plays narration to the end card
 and opens the page's audio in the player (TESTING_GUIDE IOS-85);
 `BookDownloadsUITests` plays a downloaded book from On Deck with the server
-gone.
+gone. PDFs: `PDFReadAloudTextTests` in MangaCore, and `ReadAloudUITests`
+reads the demo PDF over a page turn.

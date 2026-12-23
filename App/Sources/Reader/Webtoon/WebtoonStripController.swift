@@ -188,6 +188,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             return String(format: "zoom=%.2f", self.zoom)
         }
         #endif
+        sv.isFinished = { [weak self] in self?.session.navigator.isChapterComplete ?? false }
         #if os(tvOS)
         sv.onPress = { [weak self] type, began in self?.handlePress(type, began: began) ?? false }
         #else

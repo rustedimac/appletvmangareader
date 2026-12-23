@@ -173,4 +173,40 @@ final class ReadAloudUITests: XCTestCase {
         speaker.tap()
         XCTAssertTrue(element("book.edge").waitForExistence(slow: 40), "Reading with words marked didn't reach the end card")
     }
+
+    /// A PDF: its words are read from the page in view, and the pages turn
+    /// by themselves to the end card. The demo's six pages have two short
+    /// sentences each.
+    func testPDFReadsToTheEndCard() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerDemoPDF", "1"]
+        app.launch()
+        let speaker = element("reader.chrome.readAloud")
+        XCTAssertTrue(speaker.waitForExistence(slow: 20), "No Read Aloud button")
+        speaker.tap()
+        // The first speech on a new simulator can take most of a minute.
+        wait(speaker, label: "Pause Read Aloud", timeout: 20)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "pdf-read-aloud"
+        shot.lifetime = .keepAlways
+        add(shot)
+        XCTAssertTrue(element("reader.transition").waitForExistence(slow: 40), "The pages didn't turn to the end card")
+    }
+
+    /// The vertical reader stops on the last page, which is taller than an
+    /// iPhone on its side: read to its end, the PDF is finished.
+    func testPDFReadToItsEndIsFinishedInTheVerticalReader() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerDemoPDF", "1", "-readerMode", "webtoon", "-readerStartPage", "5"]
+        app.launch()
+        let speaker = element("reader.chrome.readAloud")
+        XCTAssertTrue(speaker.waitForExistence(slow: 20), "No Read Aloud button")
+        let strip = element("reader.webtoon.strip")
+        let finished = NSPredicate(format: "value CONTAINS 'finished'")
+        XCTAssertFalse(finished.evaluate(with: strip), "Finished before it was read: \(strip.value ?? "")")
+        speaker.tap()
+        let done = XCTNSPredicateExpectation(predicate: finished, object: strip)
+        XCTAssertEqual(XCTWaiter().wait(for: [done], timeout: 40 * ciSlow), .completed, "Not finished: \(strip.value ?? "")")
+    }
 }
