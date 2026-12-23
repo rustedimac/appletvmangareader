@@ -804,7 +804,10 @@ final class LookupUITests: XCTestCase {
         // The row's menu opens with a hold (no ⋯ on every row).
         let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|'")).firstMatch
         XCTAssertTrue(menu.waitForExistence(slow: 15), "No row menu:\n\(app.debugDescription)")
-        XCTAssertTrue(app.buttons["wordList.sort.menu"].exists, "No Sort")
+        app.buttons["wordList.sort.menu"].tap()
+        XCTAssertTrue(app.buttons["wordList.sort.kana"].waitForExistence(slow: 5), "The sort panel didn't open")
+        attachScreenshot("word-list-sort")
+        app.closePopover(app.buttons["wordList.sort.kana"])
         menu.press(forDuration: 1)
         app.buttons["Tags"].firstMatch.tap()
         let field = element("wordTags.new")

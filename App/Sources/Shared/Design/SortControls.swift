@@ -97,9 +97,7 @@ struct SortControl<Field: Hashable & RawRepresentable>: View where Field.RawValu
                 Group {
                     if let order { orderButton(order) } else if let random { shuffleButton(random) }
                 }
-                .font(AppFont.ui(.subheadline, weight: .semibold))
-                .filledButtonStyle()
-                .buttonBorderShape(.capsule)
+                .buttonStyle(SortCapsuleStyle())
             }
             // The title and the order button share one line.
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -115,7 +113,9 @@ struct SortControl<Field: Hashable & RawRepresentable>: View where Field.RawValu
                         .foregroundStyle(.secondary)
                     Spacer(minLength: 0)
                     Button(action: own.useDefault) {
-                        Text("Use Default").frame(minHeight: Size.minTarget)
+                        Text("Use Default")
+                            .font(TextStyle.fineDetail(weight: .semibold))
+                            .frame(minHeight: Size.minTarget)
                     }
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("\(identifier).default")
@@ -140,7 +140,7 @@ struct SortControl<Field: Hashable & RawRepresentable>: View where Field.RawValu
             .foregroundStyle(picked ? AppColor.onTintSoft : .primary)
             .padding(.horizontal, Space.m)
             .frame(maxWidth: .infinity, minHeight: Size.minTarget)
-            .background(picked ? AppColor.tintSoft : .clear, in: RoundedRectangle(cornerRadius: Radius.inner))
+            .background(picked ? AppColor.tintSoft : .clear, in: Capsule())
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -178,6 +178,24 @@ struct SortControl<Field: Hashable & RawRepresentable>: View where Field.RawValu
         .accessibilityValue(seed.map(String.init) ?? "")
     }
 }
+
+#if os(iOS)
+/// The panel's order button and Shuffle: a filled capsule, as tall as its
+/// margins allow beside the title, in a 44 pt touch.
+private struct SortCapsuleStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(AppFont.ui(.subheadline, weight: .semibold))
+            .foregroundStyle(AppColor.onTintFill)
+            .padding(.horizontal, Space.m)
+            .frame(minHeight: 38)
+            .background(AppColor.tintFill, in: Capsule())
+            .frame(minHeight: Size.minTarget)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+#endif
 
 extension SortControl {
     /// Apple TV: the controls on a row above the grid (Favorites, a list).

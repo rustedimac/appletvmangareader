@@ -935,7 +935,7 @@ page looks.
   changes live. It is a solid card, 282 pt wide (wider with larger text),
   `Space.s` inside: "Sort" in DM Serif Display with the filled order button
   on the same line, then 44 pt rows. The picked row is a soft violet block
-  (`tintSoft`, `Radius.inner`) with semibold text and a tick at the end;
+  (`tintSoft`, a capsule, concentric with the popover's corners) with semibold text and a tick at the end;
   there are no radio marks. A page with a sort of its own says so at the
   bottom ("Only for this library") with Use Default.
 - Apple TV: Sort, the order button and Shuffle are buttons on a row above

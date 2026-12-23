@@ -19,7 +19,7 @@ final class HomeLibraryLookUITests: XCTestCase {
 
     private func snapshot(_ name: String) {
         sleep(1)
-        let shot = XCTAttachment(screenshot: app.screenshot())
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
