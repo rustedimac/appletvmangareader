@@ -194,8 +194,12 @@ final class ListsUITests: XCTestCase {
             XCTAssertTrue(element("list.rules").waitForExistence(timeout: 8))
             shot("smart-list-page-\(appearance)")
             app.buttons["list.more"].tap()
+            // The tap waits for a busy app, so a page that redraws without
+            // end (iPad, 2026-12-23) still opened in the end.
+            let tapped = Date()
             app.buttons["list.more.rules"].tap()
             XCTAssertTrue(app.buttons["smartList.rule.unread"].waitForExistence(timeout: 8))
+            XCTAssertLessThan(Date().timeIntervalSince(tapped), 20, "The Rules page froze while opening")
             shot("rules-\(appearance)")
             app.buttons["smartList.add"].tap()
             app.buttons["smartList.add.genre"].tap()
