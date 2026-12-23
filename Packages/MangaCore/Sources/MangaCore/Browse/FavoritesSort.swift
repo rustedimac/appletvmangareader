@@ -6,9 +6,9 @@ public enum FavoritesSortKey: String, Codable, CaseIterable, Identifiable, Senda
     case title
     /// The series' first author (`AuthorOrder.sortName`).
     case author
-    /// When the newest chapter was added to the server ("Newly Updated").
+    /// When the newest chapter was added to the server ("Last Updated").
     case latestChapter
-    /// When the series was added to the server ("Newly Added").
+    /// When the series was added to the server ("Date Added").
     case serverAdded
     /// When this profile last read the series.
     case lastRead
@@ -23,11 +23,11 @@ public enum FavoritesSortKey: String, Codable, CaseIterable, Identifiable, Senda
 
     public var title: String {
         switch self {
-        case .dateFavorited: return "Favorited"
+        case .dateFavorited: return "Date Favorited"
         case .title: return "Title"
         case .author: return "Author"
-        case .latestChapter: return "Newly Updated"
-        case .serverAdded: return "Newly Added"
+        case .latestChapter: return "Last Updated"
+        case .serverAdded: return "Date Added"
         case .lastRead: return "Last Read"
         case .unread: return "Unread"
         case .server: return "Server"
@@ -62,7 +62,7 @@ public struct FavoritesSort: Codable, Hashable, Sendable {
     /// posters stay put until Shuffle picks a new one. Nil for other keys.
     public var seed: UInt64?
 
-    /// Newly Updated, newest first (John, 2026-12-15): the favorites with a
+    /// Last Updated, newest first (John, 2026-12-15): the favorites with a
     /// new chapter come first.
     public static let `default` = FavoritesSort(key: .latestChapter, ascending: false)
 
@@ -90,11 +90,11 @@ public struct FavoritesSort: Codable, Hashable, Sendable {
         try c.encodeIfPresent(seed, forKey: .seed)
     }
 
-    /// Picking the current key flips the direction (Random reshuffles);
-    /// picking another key switches to it in its natural direction.
+    /// Picking a key switches to it in its natural direction (Random
+    /// reshuffles); the current key keeps its direction.
     public func selecting(_ newKey: FavoritesSortKey, newSeed: () -> UInt64 = RandomOrder.newSeed) -> FavoritesSort {
         if newKey == .random { return .shuffled(seed: newSeed()) }
-        return newKey == key ? reversed() : FavoritesSort(key: newKey, ascending: newKey.defaultAscending)
+        return newKey == key ? self : FavoritesSort(key: newKey, ascending: newKey.defaultAscending)
     }
 
     public func reversed() -> FavoritesSort {
@@ -254,5 +254,6 @@ public extension AppState {
             guard let at = $0.refreshedAt else { return true }
             return now.timeIntervalSince(at) > maxAge
         }
+        .sorted { ($0.refreshedAt ?? .distantPast) < ($1.refreshedAt ?? .distantPast) }
     }
 }

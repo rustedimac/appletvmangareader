@@ -86,13 +86,18 @@ struct CollectionView: View {
             pages
             #if os(iOS)
             .browseBar("Collection", center: sectionsInBar ? barSections : nil,
-                       showsActions: !model.statsPreferences.hidesSection) {
+                       actionCount: (sortsFavorites ? 1 : 0) + (showsStats ? 1 : 0)) {
+                if sortsFavorites { FavoritesSortControl() }
                 // Stats, on a page of its own (John, 2026-12-20). Show
                 // Stats off hides it.
-                Button { path.append(StatsPageRoute(page: nil)) } label: {
-                    Label("Stats", panelImage: "chart.line.uptrend.xyaxis")
+                if showsStats {
+                    Button { path.append(StatsPageRoute(page: nil)) } label: {
+                        Label("Stats", panelImage: "chart.line.uptrend.xyaxis")
+                    }
+                    // The same color alone as beside the Sort icon.
+                    .tint(.primary)
+                    .accessibilityIdentifier("collection.stats")
                 }
-                .accessibilityIdentifier("collection.stats")
             }
             .overlay(alignment: .bottomTrailing) { if offersCameraLookUp { cameraButton } }
             .fullScreenCover(isPresented: $showsCameraLookUp) {
@@ -106,6 +111,7 @@ struct CollectionView: View {
             .navigationDestination(for: SmartListEditorRoute.self) { SmartListEditor(id: $0.id) }
             // A day of the Stats calendar: what was read on it.
             .navigationDestination(for: StatsDayRoute.self) { StatsDayView(day: $0.day, path: $path) }
+            .navigationDestination(for: StatsStateRoute.self) { StatsStateView(state: $0.state, path: $path) }
             .navigationDestination(for: StatsPageRoute.self) { StatsPageView(page: $0.page, path: $path) }
             .navigationDestination(for: StatsYearRoute.self) { StatsYearView(route: $0, path: $path) }
         }
@@ -150,7 +156,7 @@ struct CollectionView: View {
             VStack(alignment: .leading, spacing: 0) {
                 sectionPicker
                     // The whole width is one focus area, so Down from the
-                    // tab bar and Up from the sort chips (which reach far
+                    // tab bar and Up from the sort row (which reaches far
                     // past the pills) land on the pills.
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .tvFocusSection()
@@ -256,6 +262,10 @@ struct CollectionView: View {
             .contentMargins(.bottom, s == .wordList && offersCameraLookUp ? cameraEndRoom : 0, for: .scrollContent) // margin-ok: bottom room for the camera button, not a side margin
         }
     }
+
+    private var showsStats: Bool { !model.statsPreferences.hidesSection }
+    /// The bar's Sort icon sorts Favorites, so only that section has it.
+    private var sortsFavorites: Bool { section == .favorites && !model.favorites.isEmpty }
 
     /// A finger moves the pages, or the fling after it.
     private var isSwiping: Bool { pagerPhase == .interacting || pagerPhase == .decelerating }

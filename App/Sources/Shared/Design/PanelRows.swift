@@ -263,14 +263,15 @@ struct PanelFootnote: View {
     }
 }
 
+#if os(iOS)
 /// iPhone and iPad: an open group of rows outside a form (the reader
 /// options' Page Display, Taps and Zoom, Annotations, Picture). The group's
 /// header has a Panel icon on the edge and its title on the text line; the
 /// rows and their help text start on that text line too, beside a thin rail
 /// under the header's icon, so it's clear where the group ends (John,
 /// 2026-12-15). Values still end on the rows' trailing line. Forms don't
-/// need it: their cards already hold each group. Apple TV keeps its rows as
-/// they are. See docs/DESIGN_GUIDE.md, "Two leading lines".
+/// need it: their cards already hold each group. Apple TV draws a card
+/// instead (`SettingsCard`). See docs/DESIGN_GUIDE.md, "Two leading lines".
 enum SettingsGroupMetrics {
     /// The header icon's frame, on the edge.
     static let iconWidth: CGFloat = 22
@@ -280,14 +281,13 @@ enum SettingsGroupMetrics {
 }
 
 /// The rows of an open group: on the group's text line with the rail
-/// beside them on iPhone and iPad, unchanged on Apple TV.
+/// beside them.
 struct SettingsGroupRows<Content: View>: View {
     @ViewBuilder let content: Content
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) { content }
-        #if os(iOS)
             .padding(.leading, SettingsGroupMetrics.textLeading)
             .background(alignment: .leading) {
                 Rectangle()
@@ -296,9 +296,9 @@ struct SettingsGroupRows<Content: View>: View {
                     .padding(.leading, (SettingsGroupMetrics.iconWidth - SettingsGroupMetrics.railWidth) / 2)
                     .accessibilityHidden(true)
             }
-        #endif
     }
 }
+#endif
 
 extension View {
     /// iPhone and iPad: help text hugs the row it explains, 4 pt under it

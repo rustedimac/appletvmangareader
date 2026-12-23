@@ -26,7 +26,10 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
     private let peopleCache: HiddenSeriesCache<Set<String>>
 
     /// Most extra pages fetched when a whole library page is hidden.
-    static let maxSkippedPages = 10
+    // shortcut: a run of 1,000 hidden pages ends the list (48,000 series in
+    // a grid); raise it with `WholeCategory.maxItems`. It also stops a feed
+    // whose next link loops.
+    static let maxSkippedPages = 1_000
 
     /// The client itself when the filter hides nothing, otherwise a wrapper.
     /// How long the hidden series are trusted before they're asked again.
@@ -134,22 +137,21 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
     }
 
     /// One page with hidden series left out. An empty page would end
-    /// paging, so this keeps going until something shows. The pager skips
-    /// repeats if it asks for these pages again.
+    /// paging, so this keeps going until something shows, and says how far
+    /// it got (`lastPage`), so those pages aren't asked for again.
     private func filteredPage(from page: Int,
                               _ fetch: (Int) async throws -> Paged<SeriesSummary>) async throws -> Paged<SeriesSummary> {
         let gate = try await gate()
         var current = page
         var result = try await fetch(current)
         var items = visible(result.items, gate: gate)
-        var skipped = 0
-        while items.isEmpty && result.hasMore && !result.items.isEmpty && skipped < Self.maxSkippedPages {
-            skipped += 1
+        while items.isEmpty && result.hasMore && !result.items.isEmpty && current - page < Self.maxSkippedPages {
+            try Task.checkCancellation()
             current += 1
             result = try await fetch(current)
             items = visible(result.items, gate: gate)
         }
-        return Paged(items: items, hasMore: result.hasMore && !items.isEmpty, leftOut: result.leftOut)
+        return Paged(items: items, hasMore: result.hasMore && !items.isEmpty, leftOut: result.leftOut, lastPage: current)
     }
 
     // MARK: Collections, reading lists, smart filters
@@ -196,8 +198,8 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
 
     public func seriesIDs(in category: MangaCategory) async throws -> [String]? {
         if filter.hiddenCategoryIDs.contains(category.id) { return [] }
-        let hidden = try await hiddenIDs()
-        return try await base.seriesIDs(in: category)?.filter { !hidden.contains($0) }
+        let gate = try await gate()
+        return try await base.seriesIDs(in: category)?.filter { gate.level(of: $0) != .hidden }
     }
 
     public var categoriesShareSeries: Bool { base.categoriesShareSeries }
@@ -232,7 +234,7 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
     }
 
     public func chapterCount(seriesID: String) async throws -> SeriesCount {
-        if try await hiddenIDs().contains(seriesID) { throw MangaError.notFound }
+        if try await gate().level(of: seriesID) == .hidden { throw MangaError.notFound }
         return try await base.chapterCount(seriesID: seriesID)
     }
 

@@ -105,8 +105,9 @@ as read.
 
 **Suwayomi: shared progress, with per-user login where the server has it.**
 - With a username and password the app first tries `login`
-  (`UI_LOGIN`, Bearer tokens, refreshed or re-logged in on 401) and uses
-  basic auth when that isn't available.
+  (`UI_LOGIN`, Bearer tokens, refreshed or re-logged in on 401, for pages
+  and covers too: `MangaServer.withImageRequest`) and uses basic auth when
+  that isn't available.
 - If the server answers `user { username }` it has user accounts, and every
   profile signed in as its own user syncs to it.
 - Otherwise the existing rule stands: one profile syncs (the one that added
@@ -125,6 +126,8 @@ username and password. `docs/SERVERS.md`, "Stump notes", has the details.
   or Home loads, after a backoff (5 s, 10 s, 20 s, ... up to every 5
   minutes) while the app runs, and as soon as the app returns to the
   foreground.
+  A series the server no longer has keeps its progress waiting and
+  doesn't hold back the others (`ProgressSync.stopsServer`).
 - Conflicts: latest wins, per chapter. A queued local change is pushed only
   if it is newer than the server's `lastReadAt` for that chapter;
   otherwise the server's state wins and the queued change is dropped.

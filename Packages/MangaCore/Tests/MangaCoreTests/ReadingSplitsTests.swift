@@ -136,5 +136,57 @@ final class ReadingSplitsTests: XCTestCase {
         let states = state.seriesStates(profile: me, gates: [:], now: now)
         XCTAssertEqual(states, SeriesStates(reading: 1, paused: 1, finished: 1))
         XCTAssertEqual(states.total, 3)
+        read(series("reading2"), minutes: 5, daysAgo: 1)
+        let lists = state.seriesByState(profile: me, gates: [:], now: now)
+        XCTAssertEqual(lists[.reading]?.map(\.series.ref.seriesID), ["reading2", "reading"], "last read first")
+        XCTAssertEqual(lists[.finished]?.map(\.series.ref.seriesID), ["done"])
+    }
+
+    /// Chapters left over the Reading list, and the paces.
+    func testBacklogPace() {
+        let calendar = Calendar.current
+        func log(weeksAgo: Int, chapters: Int) {
+            let at = calendar.date(byAdding: .day, value: -weeksAgo * 7, to: now)!
+            state.recordReading(ReadingDay(seconds: 60, pages: 1, chapters: chapters), profile: me, at: at)
+        }
+        func entry(_ s: SeriesSummary, read: Int) -> HistoryEntry { HistoryEntry(series: s, readAt: now, chaptersRead: read) }
+        let entries = [entry(series("1", unread: 80, chapters: 100), read: 20), entry(series("2", chapters: 10), read: 6)]
+        func line(_ entries: [HistoryEntry]) -> String? { state.backlogLine(entries, profile: me, now: now) }
+
+        log(weeksAgo: 3, chapters: 7)
+        XCTAssertNil(line(entries), "three weeks are too few")
+        log(weeksAgo: 4, chapters: 21)
+        XCTAssertEqual(line(entries), "84 chapters left. At your usual pace that's about 3 months.")
+        for week in 9...12 { log(weeksAgo: week, chapters: 28) }
+        // 140 chapters over 12 weeks: 28 a week at best, and four weeks
+        // with none, which have no end to name.
+        XCTAssertEqual(line(entries), "84 chapters left. At your usual pace that's about 8 weeks, "
+            + "3 weeks at your fastest.")
+        XCTAssertEqual(BacklogPace(usual: 14, fastest: 28, slowest: 7).text(left: 84, isAtLeast: false),
+                       "84 chapters left. At your usual pace that's about 6 weeks: 3 weeks at your fastest, "
+                       + "3 months at your slowest.")
+        XCTAssertEqual(line(entries + [entry(series("3"), read: 1)])?.hasPrefix("At least 84 chapters left."), true)
+        XCTAssertNil(line([entry(series("4", chapters: 5), read: 5)]), "nothing left")
+        XCTAssertEqual(entry(series("5", unread: 9, chapters: 10), read: 4).chaptersLeft, 6, "the saved count is behind")
+    }
+
+    func testBacklogDurations() {
+        XCTAssertEqual([0.2, 5.1, 9, 60, 110, 400].map(BacklogPace.duration),
+                       ["1 week", "6 weeks", "2 months", "14 months", "2 years", "8 years"])
+    }
+
+    /// The poster's share, or the profile's own chapters when the saved
+    /// listing is behind them; none without a chapter count.
+    func testReadFraction() {
+        func fraction(_ s: SeriesSummary, read: Int) -> Double? {
+            HistoryEntry(series: s, readAt: now, chaptersRead: read).readFraction
+        }
+        XCTAssertEqual(fraction(series("1", unread: 4, chapters: 10), read: 2), 0.6)
+        XCTAssertEqual(fraction(series("2", unread: 10, chapters: 10), read: 3), 0.3)
+        XCTAssertEqual(fraction(series("3", chapters: 4), read: 1), 0.25)
+        XCTAssertNil(fraction(series("4"), read: 3))
+        var volumes = series("5", chapters: 2)
+        volumes.countUnit = .volume
+        XCTAssertNil(fraction(volumes, read: 9), "chapters read aren't volumes")
     }
 }

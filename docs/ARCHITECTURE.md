@@ -68,8 +68,9 @@ editor shows the checklist once a connection test succeeds, and right away
 when editing; the Library tab's "Choose Libraries/Categories" button opens
 the same list (`CategorySelectionView`), whose first row links to the
 server's content filters (`CategoryLevelsView`). `CategorySelection` holds the
-rules: everything ticked is stored as nil so libraries added to the server
-later show up too, and at least one must be ticked.
+rules: ticking everything is stored as nil so libraries added to the server
+later show up too, a list opened without a change keeps what was saved, and
+at least one must be ticked.
 
 `AppModel.client(for:)` builds clients limited to the selection
 (`MangaServerFactory.make(categoryScope:)`), so Home, Library, Search and
@@ -265,6 +266,10 @@ Images are decoded at that size, never upscaled, and capped at 16,384 px.
   SHA-256 file names. Only bytes ImageIO can read are stored. A URL ending
   in `#tile-<chapter id>` (Suwayomi's chapter grid, whose tiles are whole first pages)
   keeps a JPEG of about 384 px instead, under its own key.
+- A cover replaced on its server keeps its address, so a picture kept on disk
+  for over a day shows at once and is asked for again behind it
+  (`ImagePipeline.checkAgain`): one at a time, once a day at most, and never
+  tiles or a folder's files. The new one shows the next time it's drawn.
 - Chapter cache: pages of the open chapter (and the two opened before it, and
   the next one once 70% is read) live in `Caches/ChapterPages`, one folder per
   chapter, with small decoded thumbnails in memory (`ChapterPageCache`, filled
@@ -368,7 +373,9 @@ draws `demo://` pages, so it runs the real image path.
 (`DemoPageFaults`), and the demo uses a short retry policy (2 attempts,
 `-readerAttemptTimeout`, default 1.5 s). `2.list=fail2` fails chapter 2's
 page list, and with `-readerBook` `book.2=fail1` the text of the book's third
-section for Read Aloud and Word by Word.
+section (Apple TV's pages; Read Aloud and Word by Word on iPhone and iPad) and
+`book.2.page=fail1` its page on iPhone and iPad. `fail2after1` serves the
+first request and fails the next two.
 
 ## Live servers in the simulator
 
@@ -585,14 +592,18 @@ Per-profile browsing preferences live in `ProfileData.browse`
 fields are encoded). `AppState+Browse.swift` and `AppModel+Browse.swift`
 hold the accessors.
 
-- **Sort & View** (`Library/LibraryOptionsView`, one per library or
-  category, keyed by `LibraryKey`): `LibrarySort` (title A–Z/Z–A, recently
-  added, updated, read), the library's `LibraryReadingStyle`, `GridOrder`,
+- **Sort & View** (`LibraryOptionsSheet` on iPhone and iPad,
+  `LibraryOptionsDrawer` on Apple TV, one per library or category, keyed by
+  `LibraryKey`): `LibrarySort` (a field and its order in one saved value;
+  menus list `LibrarySort.fields` and switch the order with `reversed`),
+  the library's `LibraryReadingStyle`, `GridOrder`,
   and the profile-wide `GridDensity` (poster size for library grids,
   Favorites and the Home and Search shelves; Medium is 230 pt).
 - **Sorting.** `MangaServer.series(in:page:pageSize:sort:)` (the default
   implementation ignores `sort`). Kavita sends FilterV2 `sortOptions`
-  (SortName 1, CreatedDate 2, LastChapterAdded 4, ReadProgress 7). Suwayomi
+  (SortName 1, CreatedDate 2, LastChapterAdded 4, ReadProgress 7); Last
+  Read, oldest first, is two queries, as Kavita would put never read series
+  first. Suwayomi
   returns whole categories, so `SuwayomiClient+Sorting` asks for
   `inLibraryAt`, `chapters { totalCount }`, `latestFetchedChapter` and
   `lastReadChapter`, sorts on the client, and keeps page 1's answer for
@@ -854,7 +865,8 @@ See [BOOKS-AND-PDF.md](BOOKS-AND-PDF.md) for what each backend serves.
   Progress: the section index goes to the server as the page; the place
   inside the section is kept in `AppModel.bookPositions`.
 - UI tests: `BookReaderUITests` with `-uiTesting -readerDemo -readerBook`
-  (public-domain Alice in Wonderland, `Reader/Demo/DemoBook.swift`).
+  (public-domain Alice in Wonderland, `Reader/Demo/DemoBook.swift`;
+  `-readerStartChapter 2` opens Part Two).
   Identifiers: `book.page` (value `<section>.<page>`), `book.position`,
   `book.edge`, `book.menu.<row>.<option>`, `book.toc.<n>`.
 
@@ -929,11 +941,15 @@ owner's data.
   published to the Top Shelf. Book positions go to an in-memory store.
 - Anything that changes who's reading (a guest session starting or ending,
   `switchProfile`, `removeProfile`, `applySync`) calls
-  `AppModel.finishReading` first: a note being typed on a highlight is kept,
-  Read Aloud stops, and the open readers save and close, for the profile
-  still active. A reader session saves only while the profile that opened it
+  `AppModel.finishReading` first: a note being typed (highlight, bookmark,
+  saved word) is kept, Read Aloud stops, and the open readers save and
+  close, for the profile still active; what the servers told that person
+  (poster counts, library names) is dropped. A reader session saves only while the profile that opened it
   is the active one, and a cover that SwiftUI builds again as its tabs go
   opens no reader (`opened(from:)`, on every cover that can show one).
+  A server's answer that comes after the change is dropped: `seriesDetail`
+  throws `CancellationError`, and work on several series stops at the one
+  it's on.
 - Servers are read with the host profile's login (`loginProfileID`; with
   Apple TV users that falls back to the shared login). `syncsProgress` is
   false for every server, so progress, read marks and bookmarks stay
@@ -944,8 +960,8 @@ owner's data.
 - Settings hides servers, logins, iCloud and backups, and profile
   switching; reader, Home and library settings work but last only for
   the session. "End Guest Session" restores the saved state (with in-app
-  profiles, back to "Who's reading?"). Quitting the app or opening a Top
-  Shelf link ends it too.
+  profiles, or when the profile asks for its PIN, back to "Who's
+  reading?"). Quitting the app or opening a Top Shelf link ends it too.
 - UI tests: `GuestUITests`.
 
 ## Bookmarks
@@ -982,12 +998,12 @@ server comes back on the next merge.
 
 `FavoritesSort` (key + direction) is saved per profile in
 `ProfileData.favoritesSort`. Keys: date favorited, title, author, latest
-chapter ("Newly Updated"), added to the server ("Newly Added"), last read
+chapter ("Last Updated"), added to the server ("Date Added"), last read
 (local progress time), unread chapters, server.
-Picking the selected key again, or the direction button, flips the order.
+The order button flips the order.
 Missing values sort last either way; ties go by title.
 
-Newly Updated, Newly Added and Unread need server data, kept on `Favorite`
+Last Updated, Date Added and Unread need server data, kept on `Favorite`
 (`latestChapterAt`, `unreadChapters`, `refreshedAt`) and its series
 (`SeriesSummary.serverAddedAt` and `latestChapterAt`, which Kavita, Suwayomi,
 Komga and Calibre listings fill in). They refresh whenever
@@ -996,7 +1012,7 @@ tab opens, for favorites not refreshed in the last hour (four at a time).
 `SeriesDetail.latestChapterDate` is Kavita's `lastChapterAdded` when present,
 else the newest chapter date; `serverAddedDate` is Kavita's `created` or
 Suwayomi's `inLibraryAt`. The same refresh updates the dates saved with a
-listed series, so Lists sort by Newly Updated and Newly Added too; a list
+listed series, so Lists sort by Last Updated and Date Added too; a list
 sorted by either reloads its series that aren't favorites when its page
 opens, at most once an hour each (`AppModel.refreshListDates`). The
 Library sort menu uses the same two names for the server's own sorts.
@@ -1071,7 +1087,7 @@ removed from the row on Home) and Favorites (favorites with new chapters first, 
   snapshot is JSON in the App Group's UserDefaults (suite
   `group.com.rustedimac.MangaReader`, key `TopShelfSnapshot`); covers are in
   `<App Group>/Library/Caches/TopShelf/Covers`, which tvOS may purge (the
-  app writes them again on its next run). Until PR "Top Shelf on a real
+  app writes them again on its next run, and any over a day old). Until PR "Top Shelf on a real
   Apple TV" the snapshot went to `<App Group>/TopShelf/snapshot.json`: the
   simulator allowed it, a real Apple TV refused it silently, and the Top
   Shelf stayed empty. Save errors are now logged (subsystem

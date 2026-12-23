@@ -22,21 +22,36 @@ struct LibraryDefaultsView: View {
         }
     }
 
+    private func flipSort() { model.updateLibraryDefaults { $0.sort = $0.sort.reversed } }
+
     var body: some View {
         let defaults = model.libraryDefaults
         Form {
-            Section(settingsHeader: "Sort By") {
-                ForEach(LibrarySort.allCases) { sort in
-                    ChoiceRow(title: sort.title, isSelected: defaults.sort == sort,
+            Section {
+                ForEach(LibrarySort.fields) { sort in
+                    ChoiceRow(title: sort.title, isSelected: defaults.sort.field == sort,
                               identifier: "libraryDefaults.sort.\(sort.rawValue)") {
-                        model.updateLibraryDefaults { $0.sort = sort }
+                        model.updateLibraryDefaults { $0.sort = $0.sort.selecting(sort) }
                     }
                 }
+                #if os(tvOS)
+                if let order = defaults.sort.directionLabel {
+                    Button(action: flipSort) { SettingsValueRow(title: "Order", value: order, showsChevron: false) }
+                        .accessibilityIdentifier("libraryDefaults.sort.direction")
+                }
+                #endif
+            } header: {
+                #if os(tvOS)
+                SettingsHeader("Sort By")
+                #else
+                SortByHeader(order: defaults.sort.directionLabel, ascending: defaults.sort.ascending,
+                             identifier: "libraryDefaults.sort.direction", flip: flipSort)
+                #endif
             }
 
             // Genres are per library, so the default has none.
-            LibraryFilterSections<EmptyView>(filter: defaults.filter, support: [.status, .readProgress],
-                                             change: { change in model.updateLibraryDefaults { change(&$0.filter) } })
+            LibraryFilterSections(filter: defaults.filter, support: [.status, .readProgress],
+                                  change: { change in model.updateLibraryDefaults { change(&$0.filter) } })
 
             Section {
                 ForEach(GridOrder.allCases) { order in

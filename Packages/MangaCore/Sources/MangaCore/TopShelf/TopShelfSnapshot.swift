@@ -3,17 +3,6 @@ import Foundation
 import CryptoKit
 #endif
 
-/// The App Group the app and its Top Shelf extension share.
-public enum AppGroup {
-    public static let identifier = "group.com.rustedimac.MangaReader"
-
-    /// The shared container, or nil when the app isn't signed with the App
-    /// Group (CI simulator builds). Top Shelf content is skipped then.
-    public static var containerURL: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier)
-    }
-}
-
 /// What the Top Shelf shows, written by the app and read by the extension.
 /// Kept tiny: the extension runs with a small memory limit, so it only
 /// decodes this file and points at cover files the app already wrote.
@@ -242,6 +231,10 @@ public struct TopShelfStore: Sendable {
     public func hasCover(_ file: String) -> Bool {
         FileManager.default.fileExists(atPath: coverURL(file).path)
     }
+
+    /// Whether the app should fetch this cover: missing, or saved over a
+    /// day ago, as it may have been replaced on the server.
+    public func needsCover(_ file: String) -> Bool { !hasCover(file) || DiskImageCache.isOld(coverURL(file)) }
 
     public func load() -> TopShelfSnapshot? {
         guard let data = savedData() else { return nil }

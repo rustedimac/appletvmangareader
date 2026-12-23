@@ -28,7 +28,10 @@ final class ShareReader: @unchecked Sendable {
     private let lock = NSLock()
     private var blocks: [Int: Data] = [:]
     private var _bytesRead = 0
-    private var failed = false
+    /// Reads have stopped: one failed (`readError`) or `limit` was reached.
+    /// For the thread doing the reads, once it's done.
+    private(set) var failed = false
+    private(set) var readError: Error?
 
     init(size: Int, limit: Int, minimumRead: Int = ShareReader.blockSize, read: @escaping Reader) {
         self.size = size
@@ -66,8 +69,17 @@ final class ShareReader: @unchecked Sendable {
                 runEnd += 1
             }
             let start = b * bs, stop = min(size, (runEnd + 1) * bs)
-            guard _bytesRead + (stop - start) <= limit, let data = fetch(start..<stop), data.count == stop - start else {
+            guard _bytesRead + (stop - start) <= limit else {
                 failed = true
+                return 0
+            }
+            let data: Data
+            do {
+                data = try fetch(start..<stop)
+                guard data.count == stop - start else { throw FolderError("The file ended early.") }
+            } catch {
+                failed = true
+                readError = error
                 return 0
             }
             _bytesRead += data.count
@@ -92,17 +104,17 @@ final class ShareReader: @unchecked Sendable {
         return copied
     }
 
-    private func fetch(_ range: Range<Int>) -> Data? {
-        final class Box: @unchecked Sendable { var data: Data? }
+    private func fetch(_ range: Range<Int>) throws -> Data {
+        final class Box: @unchecked Sendable { var result: Result<Data, Error> = .failure(CancellationError()) }
         let box = Box()
         let done = DispatchSemaphore(value: 0)
         let read = self.read
         Task.detached {
-            box.data = try? await read(range)
+            do { box.result = .success(try await read(range)) } catch { box.result = .failure(error) }
             done.signal()
         }
         done.wait()
-        return box.data
+        return try box.result.get()
     }
 
     // MARK: Running blocking work

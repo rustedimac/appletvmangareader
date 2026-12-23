@@ -69,9 +69,16 @@ public extension FolderSource {
 /// A problem with a folder source, worded for the person using the app.
 public struct FolderError: Error, LocalizedError, Equatable, Sendable {
     public var message: String
+    /// The answer was that this login may not open it, or that it's gone,
+    /// unlike a failed connection or a listing that couldn't be read.
+    public var isRefusal: Bool
+    /// Nothing answered, or the connection was lost before an answer came.
+    public var isUnanswered: Bool
 
-    public init(_ message: String) {
+    public init(_ message: String, isRefusal: Bool = false, isUnanswered: Bool = false) {
         self.message = message
+        self.isRefusal = isRefusal
+        self.isUnanswered = isUnanswered
     }
 
     public var errorDescription: String? { message }
@@ -130,7 +137,8 @@ public struct LocalFolderSource: FolderSource {
             items = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys)
         } catch {
             if !FileManager.default.fileExists(atPath: folder.path) { throw MangaError.notFound }
-            throw FolderError("The folder can't be read: \(error.localizedDescription)")
+            throw FolderError("The folder can't be read: \(error.localizedDescription)",
+                              isRefusal: (error as? CocoaError)?.code == .fileReadNoPermission)
         }
         return items.map { item in
             let values = try? item.resourceValues(forKeys: Set(keys))

@@ -161,15 +161,42 @@ Suwayomi goes through the image readers; format labels don't apply.
     Automatic by default (one upright, two on a wide screen, like the
     manga reader's Page Layout), or One or Two. Left/right turns the page and
     crosses into the next or previous section seamlessly; the next section
-    is fetched ahead of time.
+    is fetched ahead of time. One that didn't load is asked for again on the
+    next turn, and a turn that needs it says "Couldn't load this part of the
+    book" and stays on the page; a fixed-layout spread needs both its pages.
+    When a chapter doesn't open, Try Again opens it where it was asked
+    to: at its end when turning back, at a bookmark's place.
   - Settings apply live and are saved per profile, like a Kindle, not per
-    book, in three groups: Text (size, Language, Font), Color (theme
-    Automatic / Dark / Sepia / Light, Text Color, Dim Pictures on Dark: pictures at 80%
-    brightness on the Dark theme, off by default; and on iPhone and iPad Slide for
+    book (the rows with a Default choice are this series' own), in three
+    groups: Text (size, Language, Font, Bold Text, Publisher Styles), Color (Theme
+    Automatic / Black / Dark / Gray / Sepia / Light, Text Color, Dim Pictures on Dark: pictures at 80%
+    brightness on the dark themes, off by default; and on iPhone and iPad Slide for
     Brightness, the page reader's setting, per series with its default in
     Default Reader Settings: up or down on the left or right quarter sets the
-    screen's brightness and never turns or closes) and Layout (Direction, line spacing,
-    Character Spacing, Word Spacing, columns, Justify).
+    screen's brightness and never turns or closes) and Layout (Direction, Margins, First-line
+    Indent, line spacing, Character Spacing, Word Spacing, columns, Justify,
+    Hyphenation).
+  - Theme, Bold Text, Publisher Styles, Margins, First-line Indent and
+    Hyphenation have their defaults in Default Reader Settings > Books
+    (`BookSettings`); a series keeps only what was changed for it
+    (`seriesStyles`, `BookSeriesStyle`), and Default removes it.
+    `BookReaderSession.saved` is what gets edited and saved;
+    `BookReaderSession.settings` is `saved.resolved(for:appIsDark:)`, for
+    drawing only.
+    - Publisher Styles off: WebKit keeps the book's stylesheets loaded but
+      removes from each rule, and from `style` attributes, everything that
+      isn't meaning (`layoutScript`: emphasis, writing mode, upright
+      numbers, furigana, hidden parts and sizes stay), and puts the rules
+      back when it's on again. TextKit skips the parser's `blockStyles`
+      and alignment.
+    - Margins change `BookPageGeometry`: the side margins and the widest
+      single column (600 pt, Narrow 720, Wide 480; Apple TV 1250, 1500,
+      1000).
+    - First-line Indent On is 1.5 em (1 em in Chinese, Japanese and
+      Korean) and leaves centered lines, quotes, lists, tables and
+      paragraphs that open with a full-width space alone.
+    - Bold Text uses the typeface's bold; one without a bold gets thicker
+      outlines (WebKit's own synthetic bold, a stroke in TextKit).
   - Character Spacing and Word Spacing (`BookTextSpacing`): Normal, Wide
     or Wider. Character Spacing adds 0.05 or 0.1 em after every letter,
     Word Spacing 0.1 or 0.2 em to every space (Wider is about the WCAG
@@ -178,12 +205,12 @@ Suwayomi goes through the image readers; format labels don't apply.
     shows only for scripts that put spaces between words (Western and
     Korean, `BookScript.spacesWords`). Saved with the other book settings;
     older settings read as Normal.
-  - Theme Automatic (the default) follows the app's look: Dark while the
-    app is dark, and the Light Theme row's pick (Light or Sepia, under
+  - Theme Automatic (the default) follows the app's look: the Dark Theme
+    row's pick (Dark, Gray or Black) while the app is dark, and the Light Theme row's pick (Light or Sepia, under
     Theme while Automatic is on) while it's light. The page redraws in
-    place when the app turns, keeping the spot. Picking Dark, Sepia or
-    Light fixes the theme; settings saved before Automatic keep theirs
-    (`BookSettings.automaticTheme`, `lightTheme`).
+    place when the app turns, keeping the spot. Picking any other choice
+    fixes the theme; settings saved before Automatic keep theirs
+    (`BookSettings.automaticTheme`, `lightTheme`, `darkTheme`).
   - Search in book (`BookSearch`, `BookSearchPane`): iPhone/iPad open it
     from the Chapters panel's magnifier, Apple TV from the drawer's Search
     tab. Every section's text is read (cached sections first, others
@@ -202,7 +229,7 @@ Suwayomi goes through the image readers; format labels don't apply.
     (`TimeLeft.bookScreensLeft`). Reading time for Stats is recorded
     elsewhere.
   - Direction: books turn left to right unless Settings > Default Reader
-    Settings > Book Direction says otherwise (`BookSettings.direction`);
+    Settings > Books > Book Direction says otherwise (`BookSettings.direction`);
     the reader's Direction row sets it for one series
     (`seriesDirections`), and Default goes back. Automatic turns right to
     left only for a Japanese book (series Language, `dc:language`, or its
@@ -329,7 +356,7 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   page count (strip length over screen size), the page of every `id`
   (Contents entries) and of every picture (Images).
 - **Vertical writing** (Book Writing, `BookWriting`). Settings > Default
-  Reader Settings > Book Writing (Automatic default, Horizontal, Vertical)
+  Reader Settings > Books > Book Writing (Automatic default, Horizontal, Vertical)
   and the reader's Writing row for one series (`seriesWritings`; Default
   goes back). Automatic sets a section vertically when the book reads as
   Japanese and the section's own style is `vertical-rl` (on `html`,
@@ -346,6 +373,18 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   a share of the section's pages, as before. Apple TV draws books across
   (TextKit); the Writing rows are iPhone/iPad only. Not built: two
   vertical pages side by side on a wide screen.
+- **Right-to-left text.** Pages are counted from the left, and CSS columns
+  follow the direction of the box that carries them. A section whose `body`
+  is right to left (`dir`, or `direction` in its style, read before the
+  reader's style goes on) has its columns on `html`, set left to right, and
+  `body` keeps its direction, so the text, lists and tables stay right to
+  left. It shows one column a screen, also with Columns set to Two. A
+  picture alone (a cover) is laid out as in a left-to-right book. A
+  fixed-layout page's `html` is set left to right too, so the page stays in
+  its place. The text VoiceOver reads (and a bookmark is named after) runs
+  from the page's first letter to its last, found as Read Aloud finds them
+  (`readAloudIndex`). Which way pages turn is up to Book Direction, not the
+  page.
 - **Fonts.** The page's font is the one picked for the book's script
   (`BookFontLibrary`), with the other CJK picks as fallbacks; Korean
   block quotes use the quote face. WebKit can't see fonts the app
@@ -363,7 +402,8 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   `dns-prefetch` and `preconnect` links are removed and DNS prefetching is
   off, links don't navigate, and the book's scripts are off. If iOS ends
   WebKit's page process in the background, the page loads again at the
-  same place. The page takes no touches:
+  same place; if it doesn't load, the next turn asks for it and stays
+  there. The page takes no touches:
   taps, swipes and holds go to the reader's own controls.
 - **Links** (`BookWebLink`). The page script lists the links on the screen
   page with their line boxes; a tap within 10 pt of one follows it,

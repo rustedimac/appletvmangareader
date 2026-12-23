@@ -21,6 +21,8 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     /// iPad: a whole strip or two panels at a time (`KomaView`).
     case komaView
     case background
+    /// Pages a little darker while the app is dark.
+    case dimInDarkMode
     case webtoonWidth
     case autoScroll
     /// The arrow shown for a moment when a book opens. Last of the shared
@@ -39,6 +41,8 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     case doubleTapZoom
     /// iPhone and iPad: Japanese word lookup (docs/LOOKUP.md).
     case lookUp
+    /// The language Look Up reads pages in (touch screens, under Hold Text to Look Up).
+    case lookUpPageLanguage
     /// iPad page reader: when the Apple Pencil draws. Shown in the
     /// Annotations group (`annotationItems(for:pad:)`), not with the rows
     /// above.
@@ -65,6 +69,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .fourKoma: return "4-Koma Panels"
         case .komaView: return "4-Koma View"
         case .background: return "Background"
+        case .dimInDarkMode: return "Dim in Dark Mode"
         case .webtoonWidth: return "Column Width"
         case .autoScroll: return "Auto-Scroll"
         case .directionCue: return "Direction Arrow"
@@ -74,6 +79,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .orientationLock: return "Orientation"
         case .doubleTapZoom: return "Double Tap to Zoom"
         case .lookUp: return "Hold Text to Look Up"
+        case .lookUpPageLanguage: return "Page Language"
         case .pencilDraws: return "Apple Pencil Draws"
         case .pageTimerBorder: return "Timer Border"
         }
@@ -105,6 +111,7 @@ public extension ReaderMenuItem {
         case .fourKoma: return settings.fourKoma != defaults.fourKoma
         case .komaView: return settings.komaView != defaults.komaView
         case .background: return settings.background != defaults.background
+        case .dimInDarkMode: return settings.dimsInDarkMode != defaults.dimsInDarkMode
         case .webtoonWidth: return settings.webtoonWidth != defaults.webtoonWidth
         case .autoScroll: return false
         case .directionCue: return settings.showsDirectionCue != defaults.showsDirectionCue
@@ -114,6 +121,7 @@ public extension ReaderMenuItem {
         case .orientationLock: return settings.orientationLock != defaults.orientationLock
         case .doubleTapZoom: return settings.doubleTapZoom != defaults.doubleTapZoom
         case .lookUp: return settings.lookUp != defaults.lookUp
+        case .lookUpPageLanguage: return settings.lookUpPageLanguage != defaults.lookUpPageLanguage
         case .pencilDraws: return settings.pencilDraws != defaults.pencilDraws
         case .pageTimerBorder: return settings.pageTimerBorder != defaults.pageTimerBorder
         }
@@ -227,9 +235,9 @@ public enum ReaderMenuOptions {
                 items += [.splitWidePages, .fourKoma]
                 if settings.fourKoma != .off { items.append(.komaView) }
             }
-            items.append(.background)
+            items += [.background, .dimInDarkMode]
         case .webtoon:
-            items = [.mode, .webtoonWidth, .autoScroll, .background]
+            items = [.mode, .webtoonWidth, .autoScroll, .background, .dimInDarkMode]
         }
         items.append(.directionCue)
         // Apple TV page timer: its border sits under the timer's speed,
@@ -270,6 +278,8 @@ public enum ReaderMenuOptions {
         if settings.mode == .paged { touch.append(.brightnessSlide) }
         // A tap on Japanese text opens Look Up instead of its zone.
         touch.append(.lookUp)
+        // Which language a held page is read in: nothing to set with Look Up off.
+        if settings.lookUp { touch.append(.lookUpPageLanguage) }
         switch settings.mode {
         case .paged:
             reading.append(.direction)
@@ -287,7 +297,7 @@ public enum ReaderMenuOptions {
             vertical += [.webtoonWidth, .autoScroll]
         }
         // The progress bar sits with the other things shown over the page.
-        display += [.background, .directionCue, .progressStrip, .orientationLock]
+        display += [.background, .dimInDarkMode, .directionCue, .progressStrip, .orientationLock]
         return [TouchSection(section: .reading, items: reading),
                 TouchSection(section: .pages, items: pages),
                 TouchSection(section: .display, items: display),
@@ -320,7 +330,7 @@ public enum ReaderMenuOptions {
                                                      .webtoonWidth, .autoScroll]
     /// Rows of the Taps and Zoom group (Zoom on Apple TV).
     static let touchGroupItems: Set<ReaderMenuItem> = [.zoom, .keepZoom, .naturalScrolling, .tapZones,
-                                                       .brightnessSlide, .lookUp, .doubleTapZoom]
+                                                       .brightnessSlide, .lookUp, .lookUpPageLanguage, .doubleTapZoom]
 
     /// The same rows as `items(for:touch:)`, split into the everyday rows
     /// and the closed groups. The first screen is what people change while
@@ -428,6 +438,29 @@ public extension ReaderSettings {
     func with<Value>(_ keyPath: WritableKeyPath<ReaderSettings, Value>, _ value: Value) -> ReaderSettings {
         var copy = self
         copy[keyPath: keyPath] = value
+        return copy
+    }
+
+    /// These settings with the ones that belong to a kind of page taken
+    /// from `other`: how pages are laid out, sized and coloured. Manga and
+    /// PDFs each have their own default for them; every other setting is
+    /// shared (Default Reader Settings > All Readers), and so is 4-Koma,
+    /// whose rows are on the Manga page only.
+    func withPages(of other: ReaderSettings) -> ReaderSettings {
+        var copy = self
+        copy.mode = other.mode
+        copy.direction = other.direction
+        copy.layout = other.layout
+        copy.firstPageAlone = other.firstPageAlone
+        copy.shiftPairing = other.shiftPairing
+        copy.splitWidePages = other.splitWidePages
+        copy.fit = other.fit
+        copy.cropBorders = other.cropBorders
+        copy.background = other.background
+        copy.dimsInDarkMode = other.dimsInDarkMode
+        copy.webtoonWidth = other.webtoonWidth
+        copy.webtoonScrollStep = other.webtoonScrollStep
+        copy.picture = other.picture
         return copy
     }
 }

@@ -21,6 +21,8 @@ struct WordListSection: View {
     @Environment(\.openURL) private var openURL
     @State private var selectedTags: Set<String> = []
     @State private var sort = WordListSort.newest
+    /// The order button turned `sort` around.
+    @State private var sortReversed = false
     @State private var notSavedOnly = false
     @State private var tagging: WordListEntry?
     @State private var renaming: WordTag?
@@ -53,11 +55,20 @@ struct WordListSection: View {
             } else {
                 let shown = shownEntries
                 LazyVStack(alignment: .leading, spacing: Space.l) {
-                    BookmarkSearchField(query: $query, identifier: "wordList.search",
-                                        prompt: "Search words, meanings and series")
+                    HStack(spacing: 0) {
+                        BookmarkSearchField(query: $query, identifier: "wordList.search",
+                                            prompt: "Search words, meanings and series")
+                        if !showsRecent, !words.list.isEmpty {
+                            if organizes, openPlaylist == nil { sortMenu }
+                            exportMenu(shown)
+                                // The icon, not its touch room, ends on the margin.
+                                .padding(.trailing, -Space.m)
+                        }
+                    }
                     kindChips
                     if makesPlaylists, !showsRecent, !words.list.isEmpty { playlistChips }
-                    if !showsRecent, !words.list.isEmpty { organizeBar(shown) }
+                    // The tags to narrow by (all picked ones must match).
+                    if organizes, !showsRecent, !words.list.isEmpty { tagChips }
                     if showsRecent, !words.recent.isEmpty { recentHeader }
                     if let errorMessage {
                         Text(errorMessage)
@@ -156,20 +167,9 @@ struct WordListSection: View {
         }
         guard organizes else { return found }
         // A playlist keeps its own order.
-        return words.list.organized(found, tags: selectedTags, sort: openPlaylist == nil ? sort : .newest,
-                                    lookups: words.lookups)
-    }
-
-    /// Sort, then the tags to narrow by (all picked ones must match).
-    private func organizeBar(_ shown: [WordListEntry]) -> some View {
-        VStack(alignment: .leading, spacing: Space.s) {
-            HStack {
-                if organizes, openPlaylist == nil { sortMenu }
-                Spacer(minLength: Space.s)
-                exportMenu(shown)
-            }
-            if organizes { tagChips }
-        }
+        let ordered = words.list.organized(found, tags: selectedTags, sort: openPlaylist == nil ? sort : .newest,
+                                           lookups: words.lookups)
+        return sortReversed && openPlaylist == nil ? ordered.reversed() : ordered
     }
 
     /// Exports what the list shows now (kind, search, tags and sort).
@@ -183,11 +183,7 @@ struct WordListSection: View {
                 .accessibilityIdentifier("wordList.export.\(format.rawValue)")
             }
         } label: {
-            Label("Export", panelImage: "square.and.arrow.up")
-                .font(AppFont.ui(.callout))
-                .lineLimit(1) // full-text: fixed label
-                .frame(minHeight: Size.minTarget)
-                .contentShape(Rectangle())
+            searchIcon("Export", "square.and.arrow.up")
         }
         .disabled(shown.isEmpty)
         .accessibilityIdentifier("wordList.export")
@@ -195,18 +191,24 @@ struct WordListSection: View {
 
     private var sortMenu: some View {
         Menu {
-            Picker("Sort", selection: $sort) {
-                ForEach(WordListSort.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
+            SortMenuItems(fields: WordListSort.allCases, title: \.title, selected: sort,
+                          order: sort.directionLabel(reversed: sortReversed),
+                          ascending: (sort == .kana) != sortReversed, identifier: "wordList.sort",
+                          pick: { if $0 != sort { sort = $0; sortReversed = false } }, flip: { sortReversed.toggle() })
         } label: {
-            Label("Sort: \(sort.title)", panelImage: "chevron.up.chevron.down")
-                .font(AppFont.ui(.callout))
-                .lineLimit(1) // full-text: fixed label
-                .frame(minHeight: Size.minTarget)
-                .contentShape(Rectangle())
+            searchIcon("Sort: \(sort.title)", "arrow.up.arrow.down")
         }
         .accessibilityIdentifier("wordList.sort")
         .accessibilityValue(sort.rawValue)
+    }
+
+    /// Sort and Export, beside the search field.
+    private func searchIcon(_ title: String, _ image: String) -> some View {
+        Label(title, panelImage: image)
+            .labelStyle(.iconOnly)
+            .imageScale(.large)
+            .frame(width: Size.minTarget, height: Size.minTarget)
+            .contentShape(Rectangle())
     }
 
     @ViewBuilder private var tagChips: some View {
@@ -241,7 +243,7 @@ struct WordListSection: View {
     private var emptyKindMessage: String {
         if showsRecent {
             return LookupRecents.isOn ? "Words you look up while reading show here."
-                : "Keep Recently Looked Up is off (Settings > Default Reader Settings > Japanese Look Up)."
+                : "Keep Recently Looked Up is off (Settings > Default Reader Settings > All Readers > Japanese Look Up)."
         }
         if openPlaylist != nil { return "Nothing here yet. Add words from a row\u{2019}s \u{22EF} menu > Add to Playlist." }
         return kind == .phrase ? "No saved phrases yet." : "No saved words yet."
@@ -431,7 +433,7 @@ struct WordListSection: View {
                 Label("Open Page", panelImage: "book")
             }
         }
-        if LookupSession.canSpeak {
+        if LookupSession.canSpeak(LookupVoices.language(of: entry)) {
             Button {
                 speak(entry)
             } label: {
@@ -499,7 +501,9 @@ struct WordListSection: View {
     private func speak(_ entry: WordListEntry) {
         let speaker = self.speaker ?? LookupSession(isGuest: model.isGuest)
         self.speaker = speaker
-        speaker.speak(entry.reading ?? entry.text, key: entry.id)
+        // A Korean word is spoken as written: the voice knows how it sounds.
+        let korean = entry.language == "ko"
+        speaker.speak(korean ? entry.text : (entry.reading ?? entry.text), language: LookupVoices.language(of: entry), key: entry.id)
     }
 
     private func speakingSymbol(_ entry: WordListEntry) -> String {
@@ -543,8 +547,8 @@ struct WordListRow: View {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                     Text(entry.text)
-                        .font(entry.kind == .word ? AppFont.ui(.title3, weight: .semibold, family: .zenKakuGothicNew)
-                              : AppFont.ui(.body, family: .zenKakuGothicNew))
+                        .font(entry.kind == .word ? AppFont.ui(.title3, weight: .semibold, family: AppFont.family(forText: entry.language))
+                              : AppFont.ui(.body, family: AppFont.family(forText: entry.language)))
                         .lineLimit(entry.kind == .word ? 1 : 3) // full-text: long-press menu
                     if let pitch = entry.pitch {
                         // The reading with its pitch lines, as on the Look Up card.
@@ -552,7 +556,7 @@ struct WordListRow: View {
                             .foregroundStyle(.secondary)
                     } else if let reading = entry.reading {
                         Text(reading)
-                            .font(AppFont.ui(.subheadline, family: .zenKakuGothicNew))
+                            .font(AppFont.ui(.subheadline, family: AppFont.family(forText: entry.language)))
                             .foregroundStyle(.secondary)
                             .lineLimit(1) // full-text: long-press menu
                     }

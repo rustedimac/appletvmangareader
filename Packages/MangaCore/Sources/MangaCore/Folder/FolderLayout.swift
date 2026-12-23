@@ -172,6 +172,11 @@ struct FolderItemID: Hashable, Sendable {
     }
 
     var rawValue: String { (isFile ? "f:" : "d:") + path }
+
+    /// The top-level folder it's in; nil at the top level.
+    var topFolder: FolderItemID? {
+        path.contains("/") ? FolderItemID(path: String(path.prefix { $0 != "/" }), isFile: false) : nil
+    }
 }
 
 /// The library id of the share's root (its loose series and books).
@@ -272,8 +277,9 @@ public final class FolderRoutes: @unchecked Sendable {
     }
 
     /// The answer to a `mangafolder://` request, as an HTTP response: 200
-    /// with the bytes, 401 for a rejected login, 404 for anything else.
-    public func respond(to request: URLRequest) async -> (Data, HTTPURLResponse) {
+    /// with the bytes, 401 for a rejected login, 404 for a missing file. Any
+    /// other failure is thrown, so a lost connection is tried again.
+    public func respond(to request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let url = request.url ?? URL(string: "\(FolderURL.scheme)://invalid")!
         func reply(_ status: Int, _ data: Data = Data()) -> (Data, HTTPURLResponse) {
             (data, HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!)
@@ -283,7 +289,7 @@ public final class FolderRoutes: @unchecked Sendable {
             return reply(200, try await handler(url))
         } catch MangaError.unauthorized {
             return reply(401)
-        } catch {
+        } catch MangaError.notFound {
             return reply(404)
         }
     }

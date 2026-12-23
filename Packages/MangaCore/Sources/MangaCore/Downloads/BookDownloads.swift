@@ -42,6 +42,8 @@ extension CalibreClient: BookFileSource {
 
 extension StumpClient: BookFileSource {
     public func bookFile(for chapter: Chapter) async throws -> BookFileRequest {
+        // A password login may have run out while other books downloaded.
+        try await checkLogin()
         let download = try await download(chapter)
         return BookFileRequest(request: download.request, kind: download.kind)
     }

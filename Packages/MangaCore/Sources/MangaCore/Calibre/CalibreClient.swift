@@ -200,6 +200,7 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
 
     public func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String> {
         guard filter.isActive else { return [] }
+        if filter.isUnreadable { throw MangaError.contentFilterUnsupported }
         var hidden = Set<String>()
         for library in try await allLibraries() {
             for group in try await index(library.id).groups
@@ -355,13 +356,17 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
         func byTitle(_ a: CalibreGroup, _ b: CalibreGroup) -> Bool {
             AlphabetIndex.areInIncreasingOrder(a.sortTitle, b.sortTitle)
         }
+        func byDate(_ date: (CalibreGroup) -> Date?) -> [CalibreGroup] {
+            groups.sorted { a, b in
+                let x = date(a) ?? .distantPast, y = date(b) ?? .distantPast
+                return x != y ? (x < y) == sort.ascending : byTitle(a, b)
+            }
+        }
         switch sort {
-        case .titleAscending, .recentlyRead, .random, .authorAscending: return groups.sorted(by: byTitle)
+        case .titleAscending, .recentlyRead, .oldestRead, .random, .authorAscending, .authorDescending: return groups.sorted(by: byTitle)
         case .titleDescending: return groups.sorted { byTitle($1, $0) }
-        case .recentlyAdded:
-            return groups.sorted { ($0.added ?? .distantPast, $1.sortTitle) > ($1.added ?? .distantPast, $0.sortTitle) }
-        case .recentlyUpdated:
-            return groups.sorted { ($0.updated ?? .distantPast, $1.sortTitle) > ($1.updated ?? .distantPast, $0.sortTitle) }
+        case .recentlyAdded, .oldestAdded: return byDate(\.added)
+        case .recentlyUpdated, .oldestUpdated: return byDate(\.updated)
         }
     }
 }

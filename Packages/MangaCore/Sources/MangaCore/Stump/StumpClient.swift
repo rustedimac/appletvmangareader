@@ -63,6 +63,21 @@ public final class StumpClient: MangaServer, @unchecked Sendable {
         }
     }
 
+    /// For a page, cover or book file this server refused: makes sure there's
+    /// a newer login than the one it carried. False when signing in doesn't help.
+    func renewLogin(refused request: URLRequest) async throws -> Bool {
+        guard apiKey.isEmpty, !username.isEmpty, request.url.map(config.isOwnAddress) == true else { return false }
+        // Another request may have renewed it meanwhile.
+        guard request.value(forHTTPHeaderField: "Authorization") == authHeaders["Authorization"] else { return true }
+        do { try await signIn() } catch MangaError.unauthorized { return false }  // a wrong password
+        return true
+    }
+
+    /// Any call renews a password login that ran out; a key never does.
+    func checkLogin() async throws {
+        if apiKey.isEmpty { _ = try await categories() }
+    }
+
     /// Any error fails the whole call: a content filter must not read a
     /// book whose genres failed to load as one with no genres.
     func graphQL<T: Decodable>(_ query: String, variables: [String: JSONValue] = [:], as type: T.Type = T.self) async throws -> T {
@@ -132,10 +147,11 @@ public final class StumpClient: MangaServer, @unchecked Sendable {
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
         // Stump has no last-read order, so that one stays by title.
-        let (order, direction) = switch sort {
-        case .titleDescending: ("NAME", "DESC")
-        case .recentlyAdded: ("CREATED_AT", "DESC")
-        case .recentlyUpdated: ("UPDATED_AT", "DESC")
+        let dir = sort.ascending ? "ASC" : "DESC"
+        let (order, direction) = switch sort.field {
+        case .titleAscending: ("NAME", dir)
+        case .recentlyAdded: ("CREATED_AT", dir)
+        case .recentlyUpdated: ("UPDATED_AT", dir)
         default: ("NAME", "ASC")
         }
         let result = try await seriesPage(Self.condition(library: category.id, filter: filter), order: order,
@@ -453,16 +469,27 @@ extension StumpClient: DownloadsBookFiles {
         return DownloadedBook(request: r, kind: .epub, archives: .shared, transport: transport)
     }
 
+    /// Reads the book's file, and once more when the login had run out.
+    func withBook<T>(_ chapter: Chapter, _ read: (DownloadedBook) async throws -> T) async throws -> T {
+        let book = try await download(chapter)
+        do {
+            return try await read(book)
+        } catch MangaError.unauthorized {
+            guard try await renewLogin(refused: book.request) else { throw MangaError.unauthorized }
+            return try await read(try await download(chapter))
+        }
+    }
+
     public func bookManifest(for chapter: Chapter) async throws -> BookManifest {
-        try await download(chapter).manifest(title: chapter.title)
+        try await withBook(chapter) { try await $0.manifest(title: chapter.title) }
     }
 
     public func bookSection(_ index: Int, of chapter: Chapter) async throws -> BookSection {
-        try await download(chapter).section(index)
+        try await withBook(chapter) { try await $0.section(index) }
     }
 
     public func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument? {
-        try await download(chapter).document(index)
+        try await withBook(chapter) { try await $0.document(index) }
     }
 }
 

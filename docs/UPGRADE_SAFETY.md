@@ -8,7 +8,7 @@ app saves, the rules for changing it, and the tests that enforce them.
 
 | Data | Where | Type | Fixture (`Tests/MangaCoreTests/Fixtures/SavedData`) |
 | --- | --- | --- | --- |
-| Profiles, servers, favorites, progress, bookmarks, reader/book/browse settings, reading log, History choices, reading goals and Search's recent searches and options, lists of series, Not Tracked and Adult libraries, content levels, the Home layout, Show Favorite Mark, Group by Volume, Chapter Layout, Chapter Progress Bar, Shelf Direction, Chapter Order, book Character and Word Spacing, Show Stats and Pause Stats, the server's reading direction on saved series, Word by Word speed and timing, Book Writing, book highlight sync, Webtoon Distance on sittings, Picture Presets, Move to Next Series on lists, a favorite's new chapters, a Stump server (newest: `appstate-v1-2026-12-21-stump.json`) | UserDefaults `mangareader.appstate.v1` | `AppState` | `appstate-v1-*.json` (older shapes inline in `AppStateUpgradeTests`) |
+| Profiles, servers, favorites, progress, bookmarks, reader/book/browse settings, reading log, History choices, reading goals and Search's recent searches and options, lists of series, Not Tracked and Adult libraries, content levels, the Home layout, Show Favorite Mark, Group by Volume, Chapter Layout, Chapter Progress Bar, Shelf Direction, Chapter Order, book Character and Word Spacing, Show Stats and Pause Stats, the server's reading direction on saved series, Word by Word speed and timing, Book Writing, book highlight sync, Webtoon Distance on sittings, Picture Presets, Move to Next Series on lists, a favorite's new chapters, Look Up's Page Language, reverse orders of library sorts, book text settings and a series' own, the PDF default, Dim in Dark Mode, a Stump server (newest: `appstate-v1-2026-12-21-stump.json`) | UserDefaults `mangareader.appstate.v1` | `AppState` | `appstate-v1-*.json` (older shapes inline in `AppStateUpgradeTests`) |
 | Servers shared by every Apple TV user, with the first login for each | user-independent keychain | `SharedServerDirectory` | `shared-servers-v1.json`, `shared-servers-v2.json`, `shared-servers-v3.json`, `shared-servers-v4.json`, `shared-servers-v5.json`, `shared-servers-v6.json` |
 | Logins, per profile and server | keychain | `ServerCredential` | `credentials-v1.json` |
 | Place inside a book chapter | UserDefaults `mangareader.bookpositions.v1` | `[String: BookPosition]` | `book-positions-v1.json` |
@@ -51,7 +51,8 @@ it. Only that address shape is matched: never widen it, because ids must stay
 exactly as saved.
 
 Not covered on purpose, because they are rebuilt: the iCloud sync ledger
-(Application Support on iPhone and iPad, Caches on Apple TV), the Top Shelf snapshot (rewritten on every launch), image caches.
+(Application Support on iPhone and iPad, Caches on Apple TV), the Top Shelf snapshot (rewritten on every launch), image caches,
+the ComicInfo kept for folder servers (`FolderMetadataStore`).
 Small flags (`mangareader.icloud.enabled`, reader hint counts) are plain
 booleans and numbers.
 
@@ -67,7 +68,13 @@ booleans and numbers.
 2. **One bad entry costs that entry, never the list.** Lists and
    dictionaries of entries use `tolerantArray` / `tolerantDictionary`, or in
    `AppState` the salvage pass in `AppStateUpgrade` (which also keeps the
-   original bytes under `StateStore.backupKey`).
+   original bytes under `StateStore.backupKey`). The salvage pass reads the
+   other top-level fields with the same code as a normal load
+   (`AppState.readTolerantFields`), so put a new one there. Where the
+   default would show or unlock something, ask `isUnreadable` and take the
+   strict value: content levels that can't be read become the strictest age
+   limit (one library's level: Hidden), never none, and a profile's "Ask
+   for PIN to Open" becomes on. The original bytes are kept then too.
 3. **Add a snapshot whenever you change what is saved.** Copy the newest
    fixture to a new file named for today (`appstate-v1-YYYY-MM-DD.json`),
    add your field as the app writes it, and append the name to
@@ -102,6 +109,8 @@ booleans and numbers.
   one no build knows, and no profile, server, favorite, bookmark, progress
   entry or list item may be lost. Exceptions, with reasons, are in
   `SavedFormats.unknownValueLosses`.
+- **One unreadable server costs only that server**: every other field of the
+  newest snapshot comes back (`testDamagedStateKeepsEveryOtherField`).
 - **The newest fixture covers every field**: every field of every saved
   MangaCore type must be set somewhere in it, and the app may not write a
   key the fixture lacks. This is the check that fails when you add a field

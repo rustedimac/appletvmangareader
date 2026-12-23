@@ -12,6 +12,7 @@ people can move their data with **Back Up and Restore over Wi‑Fi**.
 | Profiles (name, symbol, color) | Kavita API keys, Suwayomi usernames and passwords (Keychain only) |
 | | Anything from a guest session (never saved) |
 | Servers (name, kind, every address, all users or one profile only) | Profile PINs, once that feature lands (#19) |
+| | The Books library: books opened from Files or another app stay on the iPhone or iPad they were opened on (`SyncMapper` leaves its server out) |
 | Per profile and server: library/category choice, "sync progress to server", turned off | Image caches |
 | Favorites | Which profile is active on this device |
 | Reading progress: position and every read/unread chapter | |
@@ -56,7 +57,8 @@ Code: `Packages/MangaCore/Sources/MangaCore/Sync`, app side in
   first sync).
 - The first sync on a device adopts the cloud's ids for a profile with the
   same name and a server with the same kind and address, and moves its
-  Keychain logins to match, so a fresh install's "Me" doesn't show up twice.
+  Keychain logins, saved series and its libraries' content levels to match,
+  so a fresh install's "Me" doesn't show up twice.
 - `SyncStore` is the cloud side. `CloudKitSyncStore` uses the private
   database, one custom zone `MangaReaderSync`, one record type
   `SyncRecord`, `.ifServerRecordUnchanged` saves and a zone subscription for
@@ -91,7 +93,14 @@ Kavita cover addresses are saved and restored without a key.
 An upload is applied only after the Apple TV asks "Restore from This
 Backup?" with what it would change, and someone picks Restore. Leaving the
 screen turns it down. A restore never moves a server that's already here
-to another address (its login would go there), and it drops records for
+to another address (its login would go there) and never changes who it's
+available to (All Users or one profile). A server (same kind, address and
+audience) or profile (same name) that is already here keeps this device's
+id, and the backup's records are rewritten to it, so content levels,
+downloads, ink, trackers and logins stay with it. The same address for
+another audience is added as a server of its own. On a new install (one
+profile, nothing added or read) the profile takes the backup's id instead,
+so logins still in the Keychain work again. A restore drops records for
 profiles that neither exist here nor come in the backup. The page accepts
 8 connections at a time and drops a request not fully sent within 30
 seconds. The iOS Import Backup is picked by the person holding the phone,

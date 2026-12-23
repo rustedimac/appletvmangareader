@@ -8,13 +8,18 @@ public struct CategorySelection: Equatable, Sendable {
     /// Every library/category on the server, in display order.
     public private(set) var available: [MangaCategory]
     public private(set) var selected: Set<String>
+    /// The stored setting, and the ticks it gave.
+    private var saved: Set<String>?
+    private var loaded: Set<String>
 
     /// `saved` is the stored setting: nil ticks everything. Saved ids that
-    /// are no longer on the server are dropped.
+    /// aren't on the server are dropped with the first change.
     public init(available: [MangaCategory], saved: Set<String>?) {
         self.available = available.sorted { ($0.order, $0.name) < ($1.order, $1.name) }
         let ids = Set(self.available.map(\.id))
         self.selected = saved.map { $0.intersection(ids) } ?? ids
+        self.saved = saved
+        self.loaded = selected
     }
 
     public func isSelected(_ id: String) -> Bool { selected.contains(id) }
@@ -28,7 +33,7 @@ public struct CategorySelection: Equatable, Sendable {
         if on != isSelected(id) { toggle(id) }
     }
 
-    public mutating func selectAll() { selected = Set(available.map(\.id)) }
+    public mutating func selectAll() { self = CategorySelection(available: available, saved: nil) }
     public mutating func selectNone() { selected = [] }
 
     public var allSelected: Bool { selected.count == available.count }
@@ -38,10 +43,15 @@ public struct CategorySelection: Equatable, Sendable {
 
     /// What to store in `ProfileServerSettings.selectedCategoryIDs`: nil when
     /// everything is ticked, so libraries added to the server later show up
-    /// too; otherwise exactly the ticked ids.
+    /// too; otherwise exactly the ticked ids. Without a change it's what was
+    /// saved: a library that isn't listed right now keeps its setting.
     public var storedValue: Set<String>? {
-        allSelected ? nil : selected
+        if selected == loaded, saved != [] { return saved }
+        return allSelected ? nil : selected
     }
+
+    /// Libraries the server adds later are imported too.
+    public var includesNew: Bool { storedValue == nil }
 
     /// "All 4 libraries", "2 of 4 categories".
     public func summary(kind: ServerKind) -> String {

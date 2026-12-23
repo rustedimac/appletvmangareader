@@ -68,6 +68,32 @@ final class StumpClientTests: XCTestCase {
         XCTAssertEqual(file.request.value(forHTTPHeaderField: "Authorization"), "Bearer token")
     }
 
+    /// Pages, covers and book files sign in again when the login ran out.
+    func testPagesAndFilesRenewTheLogin() async throws {
+        let stump = ExpiringLogins()
+        let c = StumpClient(config: config, apiKey: nil, username: "reader", password: "secret", transport: stump)
+        let old = try await c.download(book(format: .epub)).request
+        stump.valid = nil
+        let server = ContentFilteredServer(base: c, filter: ContentFilter(hiddenGenres: ["Horror"]))
+        let cover = try XCTUnwrap(URL(string: "http://stump.local:10801/api/v2/series/s1/thumbnail"))
+        let data = try await ImagePipeline(transport: stump, diskDirectory: nil, watchesMemoryPressure: false)
+            .encodedData(for: cover, server: server, high: true)
+        XCTAssertEqual(data, Data("Bearer 2".utf8))
+
+        stump.valid = nil
+        let used = try await c.withBook(book(format: .epub)) { file in
+            let (data, response) = try await stump.send(file.request)
+            if response.statusCode == 401 { throw MangaError.unauthorized }
+            return data
+        }
+        XCTAssertEqual(used, Data("Bearer 3".utf8))
+        let again = try await c.renewLogin(refused: old)
+        XCTAssertTrue(again)
+        XCTAssertEqual(stump.logins, 3, "already renewed")
+        let key = try await client().renewLogin(refused: old)
+        XCTAssertFalse(key, "an API key can't be renewed")
+    }
+
     /// Stump's session cookie beats the token, so a shared cookie would let
     /// one profile read as another's user.
     func testNothingUsesCookies() async throws {
@@ -125,6 +151,9 @@ final class StumpClientTests: XCTestCase {
         XCTAssertEqual(filter["libraryId"]?["eq"] as? String, "lib-comics")
         XCTAssertEqual(filter["readingStatus"]?["isAnyOf"] as? [String], ["NOT_STARTED", "READING"])
         XCTAssertEqual((filter["metadata"]?["status"] as? [String: Any])?["likeAnyOf"] as? [String], ["continuing", "ongoing"])
+
+        _ = try await client().series(in: library, page: 1, pageSize: 1, sort: .oldestAdded, filter: .empty)
+        XCTAssertNotNil(mock.lastRequest(containing: "field: CREATED_AT, direction: ASC"))
     }
 
     func testContinueReadingIsOneRowPerSeriesInScope() async throws {
@@ -269,5 +298,25 @@ final class StumpClientTests: XCTestCase {
         d.password = "secret"
         XCTAssertTrue(d.isValid)
         XCTAssertEqual(d.credential, ServerCredential(username: "reader", password: "secret"))
+    }
+}
+
+/// Gives a new token at each sign-in, and answers other requests with the
+/// token they carry, or 401 when it isn't `valid`.
+private final class ExpiringLogins: HTTPTransport, @unchecked Sendable {
+    var logins = 0
+    var valid: String?
+
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        var (body, status) = ("", 401)
+        let token = request.value(forHTTPHeaderField: "Authorization")
+        if request.url?.path.hasSuffix("auth/login") == true {
+            logins += 1
+            valid = "Bearer \(logins)"
+            (body, status) = (#"{"accessToken":"\#(logins)"}"#, 200)
+        } else if let token, token == valid {
+            (body, status) = (token, 200)
+        }
+        return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
     }
 }
