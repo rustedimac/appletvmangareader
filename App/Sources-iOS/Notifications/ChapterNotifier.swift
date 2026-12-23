@@ -279,7 +279,7 @@ extension ChapterNotifier: UNUserNotificationCenterDelegate {
         done([.banner, .list])
     }
 
-    /// A tap opens the series, or Favorites for several; Download All New
+    /// A tap opens the series, or Updates for several; Download All New
     /// works without opening the app.
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                             withCompletionHandler done: @escaping () -> Void) {
@@ -294,7 +294,7 @@ extension ChapterNotifier: UNUserNotificationCenterDelegate {
         }
         let link = (info["link"] as? String).flatMap(URL.init(string:)).flatMap(DeepLink.init(url:))
         MainActor.assumeIsolated {
-            ShortcutRouter.shared.send(link.map { .link($0) } ?? .open(.favorites))
+            ShortcutRouter.shared.send(link.map { .link($0) } ?? .open(.updates))
         }
         done()
     }

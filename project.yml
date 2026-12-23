@@ -15,6 +15,7 @@ settings:
     # design: every sign-in URL carries them, and there is no secret.
     ANILIST_CLIENT_ID: "58543"
     MAL_CLIENT_ID: "cd9a31f2670ec927241e9324024c5bc8"
+    HARDCOVER_CLIENT_ID: "5599d438-350a-46cc-8335-3b3bde114cd9"
     DEVELOPMENT_TEAM: ""
     # The build number (CFBundleVersion) of the app and its extension.
     # tools/testflight_upload.sh sets a fresh one for each upload.
@@ -100,6 +101,7 @@ targets:
         # hides that tracker.
         ANILIST_CLIENT_ID: $(ANILIST_CLIENT_ID)
         MAL_CLIENT_ID: $(MAL_CLIENT_ID)
+        HARDCOVER_CLIENT_ID: $(HARDCOVER_CLIENT_ID)
         # Short git commit, filled in after each build ("Stamp git commit");
         # shown at the bottom of Settings with the version and build.
         MRGitCommit: ""
@@ -196,6 +198,7 @@ targets:
         MRCloudKitContainer: $(MR_ICLOUD_CONTAINER)
         ANILIST_CLIENT_ID: $(ANILIST_CLIENT_ID)
         MAL_CLIENT_ID: $(MAL_CLIENT_ID)
+        HARDCOVER_CLIENT_ID: $(HARDCOVER_CLIENT_ID)
         # Short git commit, filled in after each build ("Stamp git commit");
         # shown at the bottom of Settings with the version and build.
         MRGitCommit: ""

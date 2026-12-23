@@ -6,6 +6,7 @@ public enum TrackerService: String, Codable, CaseIterable, Hashable, Sendable, I
     case aniList = "anilist"
     case myAnimeList = "myanimelist"
     case mangaUpdates = "mangaupdates"
+    case hardcover
 
     public var id: String { rawValue }
 
@@ -14,6 +15,7 @@ public enum TrackerService: String, Codable, CaseIterable, Hashable, Sendable, I
         case .aniList: return "AniList"
         case .myAnimeList: return "MyAnimeList"
         case .mangaUpdates: return "MangaUpdates"
+        case .hardcover: return "Hardcover"
         }
     }
 
@@ -21,12 +23,21 @@ public enum TrackerService: String, Codable, CaseIterable, Hashable, Sendable, I
     /// open their own page.
     public var signsInWithPassword: Bool { self == .mangaUpdates }
 
+    /// Signs in by allowing a code on the service's page
+    /// (`HardcoverAuth`), on every platform.
+    public var signsInWithCode: Bool { self == .hardcover }
+
+    /// Tracks books: a link is a book, and finished volumes mark books
+    /// read (`TrackerProgress.Target.books`).
+    public var tracksBooks: Bool { self == .hardcover }
+
     /// The web page of an entry, for "Open on AniList".
     public func pageURL(mediaID: Int) -> URL {
         switch self {
         case .aniList: return URL(string: "https://anilist.co/manga/\(mediaID)")!
         case .myAnimeList: return URL(string: "https://myanimelist.net/manga/\(mediaID)")!
         case .mangaUpdates: return URL(string: "https://www.mangaupdates.com/series/\(String(mediaID, radix: 36))")!
+        case .hardcover: return URL(string: "https://hardcover.app/books/\(mediaID)")!
         }
     }
 }
@@ -83,6 +94,12 @@ public struct TrackerMedia: Codable, Hashable, Sendable, Identifiable {
         self.format = format
         self.totalChapters = totalChapters
         self.totalVolumes = totalVolumes
+    }
+
+    /// Whether one of its titles is this one.
+    func isNamed(_ name: String) -> Bool {
+        let name = SearchMatch.fold(name)
+        return ([title] + alternativeTitles).contains { SearchMatch.fold($0) == name }
     }
 }
 

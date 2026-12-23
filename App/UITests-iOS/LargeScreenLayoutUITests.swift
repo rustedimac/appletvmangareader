@@ -525,7 +525,10 @@ final class LargeScreenLayoutUITests: XCTestCase {
         tab("Collection").tap()
         let sort = app.buttons["favorites.sort.menu"]
         XCTAssertTrue(sort.waitForExistence(slow: 10), "No Sort:\n\(app.debugDescription)")
-        XCTAssertGreaterThanOrEqual(sort.frame.height, 44 - 0.01, "Sort is a short target: \(sort.frame)")
+        // Alone in the bar (iPhone) Sort is the system's own button, whose
+        // frame is 36 pt but whose touch is larger (docs/DESIGN_GUIDE.md).
+        sort.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 0, dy: 20)).tap()
+        XCTAssertTrue(app.buttons["Random"].firstMatch.waitForExistence(slow: 5), "Sort is a short target: \(sort.frame)")
         app.terminate()
         openSeries()
         let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'")).firstMatch
@@ -675,21 +678,11 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 8), "Not back on History and Privacy after clearing")
 
         tab("Collection").tap()
-        let section = any["collection.section.history"]
-        XCTAssertTrue(section.waitForExistence(timeout: 10), "No History tab in Collection:\n\(app.debugDescription)")
-        // On an iPhone the section pills scroll sideways, and History
-        // can start past the trailing edge: drag the row until it is in.
-        // (Its frame says so; asking isHittable out there fails the test.)
-        for _ in 0..<4 where section.frame.maxX > app.frame.width || section.frame.minX < 0 {
-            let y = section.frame.midY / app.frame.height
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: y))
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: y)))
-        }
-        section.tap()
+        app.openCollectionSection("history")
         sleep(1)
         XCTAssertFalse(any["history.1"].exists, "History still lists series 1")
         keep("clear-history-after")
-        any["collection.stats"].tap()
+        app.openCollectionStats()
         let read = any["stats.range.time"]
         XCTAssertTrue(read.waitForExistence(timeout: 8), "No Time Read tile:\n\(app.debugDescription)")
         XCTAssertFalse(read.label.contains("0 min"), "Reading time was cleared too: \(read.label)")
@@ -824,6 +817,8 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(weekdays.waitForExistence(slow: 8), "No Days of the Week:\n\(app.debugDescription)")
         XCTAssertEqual(weekdays.frame.minX, ranges.frame.minX, accuracy: 1, "Days of the Week off the range tabs' leading line")
         XCTAssertLessThan(ranges.frame.maxY, weekdays.frame.minY, "Days of the Week should be under the range tabs")
+        XCTAssertTrue(any["stats.books.wordsPace"].exists, "No Words a Minute in Books")
+        keep("stats-patterns-books")
         XCTAssertTrue(any["stats.dayParts"].exists, "No Time of Day")
         XCTAssertTrue(any["stats.pattern.morning"].exists, "No Morning bar")
         let hours = any["stats.weekdayHours"]

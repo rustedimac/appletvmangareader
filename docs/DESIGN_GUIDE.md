@@ -167,8 +167,9 @@ color and keeps that tint.
 
 **Tab bar.** Five tabs everywhere: Home, Library, Collection, Settings and
 Search (Apple TV: Home, Library, Collection, Search, Settings). Collection
-holds Favorites and Bookmarks as sections (section tabs at the content's
-leading edge, docs/COLLECTION.md). Never a sixth tab: as one, iOS 27 hid
+holds Favorites, Bookmarks and more as sections (tabs at the content's
+leading edge on Apple TV, a section button in the bar on iPhone,
+docs/COLLECTION.md). Never a sixth tab: as one, iOS 27 hid
 Settings behind the iPad top bar's overflow arrow at 1,032-1,133 pt. iPad in
 a regular-width window (every iPad size and orientation) has no system tab
 bar, no top tab bar and no sidebar: the tabs are a floating glass menu in
@@ -304,6 +305,10 @@ Apple's "Designing for iPhone Duo" HIG page.
   alone keeps to its half: the first page is a front page (the right half
   read left to right, the left half read right to left), any other opens its
   spread. A wide picture spans both halves. Single Page stays centred.
+- **A swipe turns one page at the fold** held wide (`PageSwipe.leaf`): the
+  page follows the finger over the fold and the new spread's page comes down
+  on the other half, while the pages beside it stay still. A wide picture, a
+  chapter card, pages wider than the screen and Reduce Motion keep the slide.
 - **The vertical reader's column** held wide is half the screen, about as
   wide as the closed phone, until Column Width is changed. While the phone is
   bent the strip moves to the half without the bars, 20 pt clear of the bend.
@@ -1372,6 +1377,11 @@ Single/Double, a sort order) is a choice.
   below doesn't rebuild and take focus while you pass over a tab.
 - Choices keep their own look: value rows (`PanelValueRow`, `SettingsPicker`)
   or a toggle, never tabs.
+- A tab root on iPhone with more sections than fit side by side puts them in
+  a menu button in the bar instead: the open section's icon and name with an
+  arrow down, the system menu, dots under the bar and swiping between the
+  pages (`CollectionSectionMenu`, John 2026-12-21). Never a row of tabs that
+  runs off the screen.
 - Identifiers: `<screen>.tab.<name>` for each tab (with the `.isSelected`
   trait when open) and `<screen>.tabs` for the track.
 

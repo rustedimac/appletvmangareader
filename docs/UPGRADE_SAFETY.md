@@ -8,13 +8,13 @@ app saves, the rules for changing it, and the tests that enforce them.
 
 | Data | Where | Type | Fixture (`Tests/MangaCoreTests/Fixtures/SavedData`) |
 | --- | --- | --- | --- |
-| Profiles, servers, favorites, progress, bookmarks, reader/book/browse settings, reading log, History choices, reading goals and Search's recent searches and options, lists of series, Not Tracked and Adult libraries, content levels, the Home layout, Show Favorite Mark, Group by Volume, Chapter Layout, Chapter Progress Bar, Shelf Direction, Chapter Order, book Character and Word Spacing, Show Stats and Pause Stats, the server's reading direction on saved series, Word by Word speed and timing, Book Writing, book highlight sync, Webtoon Distance on sittings, Picture Presets, Move to Next Series on lists, a favorite's new chapters, Look Up's Page Language, reverse orders of library sorts, book text settings and a series' own, the PDF default, Dim in Dark Mode, a Stump server (newest: `appstate-v1-2026-12-21-stump.json`) | UserDefaults `mangareader.appstate.v1` | `AppState` | `appstate-v1-*.json` (older shapes inline in `AppStateUpgradeTests`) |
+| Profiles, servers, favorites, progress, bookmarks, reader/book/browse settings, reading log, History choices, reading goals and Search's recent searches and options, lists of series, Not Tracked and Adult libraries, content levels, the Home layout, Show Favorite Mark, Group by Volume, Chapter Layout, Chapter Progress Bar, Shelf Direction, Chapter Order, book Character and Word Spacing, Show Stats and Pause Stats, the server's reading direction on saved series, Word by Word speed and timing, Book Writing, book highlight sync, Webtoon Distance on sittings, Picture Presets, Move to Next Series on lists, a favorite's new chapters, Look Up's Page Language, reverse orders of library sorts, book text settings and a series' own, the PDF default, Dim in Dark Mode, a Stump server, text read in books (newest: `appstate-v1-2026-12-23-book-text.json`) | UserDefaults `mangareader.appstate.v1` | `AppState` | `appstate-v1-*.json` (older shapes inline in `AppStateUpgradeTests`) |
 | Servers shared by every Apple TV user, with the first login for each | user-independent keychain | `SharedServerDirectory` | `shared-servers-v1.json`, `shared-servers-v2.json`, `shared-servers-v3.json`, `shared-servers-v4.json`, `shared-servers-v5.json`, `shared-servers-v6.json` |
 | Logins, per profile and server | keychain | `ServerCredential` | `credentials-v1.json` |
 | Place inside a book chapter | UserDefaults `mangareader.bookpositions.v1` | `[String: BookPosition]` | `book-positions-v1.json` |
 | Annotation layers of a book (docs/ANNOTATIONS.md) | file `Application Support/Annotations/<profile>/<book>/book.json` | `AnnotationBook` | `annotation-book-v1.json` |
 | Annotation ink, one file per layer and page | file beside it, `<layer>/<page>.ink` | PencilKit drawing data, read only by PencilKit | none (Apple's format) |
-| Tracker accounts, series links, queued tracker pushes (docs/TRACKERS.md) | UserDefaults `mangareader.trackers.v1` | `[String: TrackerProfileData]` | `trackers-v1.json` |
+| Tracker accounts, series links, queued tracker pushes (docs/TRACKERS.md) | UserDefaults `mangareader.trackers.v1` | `[String: TrackerProfileData]` | `trackers-v1.json`, `trackers-v2.json` (books queued for Hardcover) |
 | Tracker sign-ins, per profile and service | keychain (`com.rustedimac.MangaReader.trackers`, this device only) | `TrackerToken` | none (rebuilt by signing in again) |
 | iCloud offline queue | UserDefaults `mangareader.sync.journal.v1` | `SyncJournal` | `sync-journal-v1.json` |
 | Backup files people export | a file | `MangaBackup` | `backup-v1.json`, `backup-v2.json` (adds Home's Continue Reading style), `backup-v3.json` (adds a sparse series override) |
@@ -37,8 +37,9 @@ reads the same and later default changes reach it. The sparse shape is in
 
 A reading-log sitting is saved as a short array, `[series, start, end,
 seconds, pages, chapters]`, with a 7th element, centimetres scrolled in the
-vertical reader, only when there is some. Older builds read the first six
-and ignore the rest, so a newer log loads there without loss of the other
+vertical reader, and an 8th and 9th, words and characters read in a book,
+each only when there is some (the 7th is then 0 without any). Older builds
+read the elements they know and ignore the rest, so a newer log loads there without loss of the other
 numbers. A Not Tracked entry for a whole server is saved as the id `*` in
 that server's `untrackedCategories`; older builds read it as a library id
 that matches nothing, so they track that server as before.

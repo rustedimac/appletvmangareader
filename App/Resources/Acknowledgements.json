@@ -408,6 +408,24 @@
     },
     {
       "group": "Services",
+      "title": "Hardcover",
+      "by": "Hardcover",
+      "licence": "Hardcover API terms",
+      "text": "Tracker sync for books and its matches use the Hardcover API. Hardcover does not endorse this app.",
+      "id": "hardcover",
+      "links": [
+        {
+          "label": "Hardcover",
+          "url": "https://hardcover.app"
+        }
+      ],
+      "platforms": [
+        "ios",
+        "tvos"
+      ]
+    },
+    {
+      "group": "Services",
       "title": "Servers",
       "by": "Their projects",
       "licence": "Trademarks of their owners",

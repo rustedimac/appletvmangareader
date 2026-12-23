@@ -18,7 +18,7 @@
 | `MangaCore/ContentFilter` | `ContentFilter` (genre/tag levels, Visible / Not on Home / Blurred / Blurred and Locked / Hidden, and age limit), `ContentRules` (the one set every profile shares, with library and category levels per server), `ContentFilteredServer` (wraps a client so every list leaves Hidden series out, marks Blurred ones `isBlurred` and keeps them off Home feeds), `SeriesGate` (a server's Hidden and Blurred ids), `ContentVisibility` (the same rules for local lists). |
 | `MangaCore/Images` | `ImagePipeline` (`ImageLoading`): authorized image fetch, ImageIO downsampling, memory + disk cache, shared downloads, prefetch with original pixel sizes. Views use `RemoteImage` in `App/Sources/Shared/Images`. |
 | `MangaCore/Sync` | iCloud sync and backup: `SyncMapper` (AppState ↔ `SyncRecord`), `SyncMerge`, `SyncEngine`, `SyncStore` (`CloudKitSyncStore`, `LocalOnlySyncStore`, `InMemoryCloudStore`), `MangaBackup`, `BackupWebServer`. See [ICLOUD.md](ICLOUD.md). |
-| `MangaCore/Trackers` | AniList, MyAnimeList and MangaUpdates: `TrackerSignIn` (sign-in URLs, state nonce, callbacks), `AniListClient`, `MyAnimeListClient` + `MyAnimeListAuth`, `MangaUpdatesClient`, `TrackerTokenStore` (Keychain only), `TrackerStore` (accounts, links, queued pushes), `TrackerProgress` (what to write, never lower), `TrackerSync`. See [TRACKERS.md](TRACKERS.md). |
+| `MangaCore/Trackers` | AniList, MyAnimeList, MangaUpdates and Hardcover: `TrackerSignIn` (sign-in URLs, state nonce, callbacks), `AniListClient`, `MyAnimeListClient` + `MyAnimeListAuth`, `MangaUpdatesClient`, `HardcoverClient` + `HardcoverAuth`, `TrackerTokenStore` (Keychain only), `TrackerStore` (accounts, links, queued pushes), `TrackerProgress` (what to write, never lower), `TrackerSync`. See [TRACKERS.md](TRACKERS.md). |
 | `MangaCore/Reader` | `ReaderSettings`, `SpreadLayout` (two-page pairing), `ReaderNavigator` (page turns, chapter edges, re-layout anchoring, preload order) and `SpreadGeometry` (seamless spread frames). |
 | `App/Sources/Shared` | `AppModel`, the `@Observable` app model in the SwiftUI environment, plus shared views. |
 | `App/Sources/Shared/Design` | Design tokens (`Space`, `Radius`, `Size`, `Grid`, `Layout`) and shared layout components (`SettingsPage`, `ActionRow`). Rules in `docs/DESIGN_GUIDE.md`. |
@@ -781,7 +781,8 @@ hold the accessors.
   reading log; nothing of its own is saved. `HomeGlanceRow` draws it as one chip (iPhone, iPad) or one focus
   button (Apple TV) under Continue Reading that opens Collection > Stats
   through `ShortcutRouter`; nothing for a guest, while Show Stats is off,
-  or with no parts. A Home row kind, so Customize Home hides or moves it.
+  or with no parts. Before it, a chip with the favorites' new chapters opens
+  Collection > Updates (docs/COLLECTION.md). A Home row kind, so Customize Home hides or moves it.
   In a recap's season a second chip opens the recap page: Stats and Home
   both take the recaps on offer from `StatsYearRoute.offered` (season,
   gates, reading in those days); Home shows one (`homePick`) and sends
@@ -867,7 +868,8 @@ See [BOOKS-AND-PDF.md](BOOKS-AND-PDF.md) for what each backend serves.
 - `HTMLBookParser` / `PlainTextBookParser` (MangaCore/Book) turn a section
   into `BookBlock`s. `BookLayoutEngine` builds attributed text and
   paginates it with TextKit into one or two columns; `BookSectionLayout`
-  draws a page with the same layout manager. `BookCursor` (MangaCore, tested)
+  draws a page with the engine that cut it (`BookColumnText`: TextKit 2 on
+  Apple TV, TextKit 1 elsewhere). `BookCursor` (MangaCore, tested)
   moves across pages and sections.
 - Settings (`BookSettings`) are per profile in `ProfileData.bookSettings`.
   Progress: the section index goes to the server as the page; the place

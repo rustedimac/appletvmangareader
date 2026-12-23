@@ -333,6 +333,12 @@ enum SavedFormats {
         // Adds a Stump server, a new `kind`, beside the OPDS one. Built on
         // the pdf-defaults fixture.
         "appstate-v1-2026-12-21-stump",
+        // Sittings with text read in a book (an 8th and a 9th element,
+        // words and characters). Built on the stump fixture.
+        "appstate-v1-2026-12-23-book-text",
+        // Adds `onlyFavorites` to smart lists (a list from the whole
+        // library). Built on the book-text fixture.
+        "appstate-v1-2026-12-23-smart-list-library",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -993,6 +999,16 @@ final class SavedDataUpgradeTests: XCTestCase {
                        ["http://opds.local/opds", "http://stump.local:10801"])
     }
 
+    /// A smart list saved before Only Favorites keeps to Favorites; one
+    /// with it off stays off.
+    func testSmartListScopeSurvivesARestart() throws {
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-sort-order"))
+        XCTAssertEqual(old.readingLists(profile: me).compactMap(\.rules?.onlyFavorites), [true])
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-23-smart-list-library"))
+        XCTAssertEqual(state.readingLists(profile: me).compactMap(\.rules?.onlyFavorites), [false])
+    }
+
     /// Fails when the code saves a field the newest fixture doesn't have:
     /// add a new fixture with it (see the top of this file).
     func testNewestFixtureCoversEveryField() throws {
@@ -1005,13 +1021,13 @@ final class SavedDataUpgradeTests: XCTestCase {
         // nothing new is written. So are `.writers` and `.artists`, roles
         // for Search. `LibraryFilter.publishers`, `.formats`, `.missing`,
         // `.years` and `.languages` belong to
-        // Browse pages and are never encoded.
+        // Browse pages, `.authors` to smart lists; never encoded.
         let unset = FieldPresence.unsetFields(in: state)
             .subtracting(["ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs",
                           "ContentFilter.mildCategoryLevels", "SeriesSummary.chaptersRead",
                           "SeriesSummary.writers", "SeriesSummary.artists",
                           "LibraryFilter.publishers", "LibraryFilter.formats", "LibraryFilter.missing",
-                          "LibraryFilter.years", "LibraryFilter.languages"])
+                          "LibraryFilter.years", "LibraryFilter.languages", "LibraryFilter.authors"])
         XCTAssertEqual(unset, [], "Fields \(unset.sorted()) aren't set anywhere in \(SavedFormats.newestAppState). "
                        + "Add a fixture of today's saved state that sets them (see SavedDataUpgradeTests).")
         let written = SavedJSON.fieldPaths(try reencoded(state))
@@ -1112,13 +1128,16 @@ final class SavedDataUpgradeTests: XCTestCase {
     /// from series to tracker entries, and queued tracker pushes.
     func testTrackers() throws {
         // A tracker this build doesn't know can't be shown or pushed to.
-        let services: Set<String> = ["*.accounts.anilist.service", "*.accounts.myanimelist.service",
-                                     "*.links.*.anilist.service", "*.links.*.myanimelist.service",
-                                     "*.pending[].service"]
-        try checkFormat("trackers-v1", as: [String: TrackerProfileData].self,
-                        required: services.union(["*.links.*.anilist.mediaID", "*.links.*.myanimelist.mediaID",
-                                                  "*.pending[].seriesKey", "*.pending[].mediaID", "*.pending[].target"]),
-                        unknownLosses: services, via: TrackerStore.decode)
+        // v2 adds the books queued for Hardcover (`Target.books`).
+        for (name, trackers) in [("trackers-v1", ["anilist", "myanimelist"]), ("trackers-v2", ["anilist", "myanimelist", "hardcover"])] {
+            let services = Set(trackers.flatMap { ["*.accounts.\($0).service", "*.links.*.\($0).service"] } + ["*.pending[].service"])
+            try checkFormat(name, as: [String: TrackerProfileData].self,
+                            required: services.union(trackers.map { "*.links.*.\($0).mediaID" })
+                                .union(["*.pending[].seriesKey", "*.pending[].mediaID", "*.pending[].target"]),
+                            unknownLosses: services, coversEveryField: name == "trackers-v2", via: TrackerStore.decode)
+        }
+        let v2 = try XCTUnwrap(TrackerStore.decode(SavedJSON.load("trackers-v2"))[F.meID])
+        XCTAssertEqual(v2.pending.map(\.target.books), [nil, [1, 2]])
         let backing = InMemoryKeyValueStore()
         backing.set(try SavedJSON.load("trackers-v1"), forKey: TrackerStore.key)
         let data = TrackerStore(backing: backing).data(profile: UUID(uuidString: F.meID)!)

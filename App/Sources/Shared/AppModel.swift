@@ -468,6 +468,7 @@ final class AppModel {
         locks.lock(id)
         // Its tracker sign-ins, links and queue go too.
         trackers.removeProfile(id)
+        smartLists.forget(id)
         // Their ink goes with them (docs/ANNOTATIONS.md).
         FileAnnotationStore.defaultRoot().map(FileAnnotationStore.init(root:))?.removeProfile(id)
         // And their Word List (docs/WORD_LIST.md).
@@ -585,6 +586,7 @@ final class AppModel {
         if credential != previousLogin {
             libraryStats.forget(server: server.id)
             homeRows.forget(server: server.id)
+            smartLists.forget(server.id)
         }
         resetClients()
     }
@@ -722,6 +724,7 @@ final class AppModel {
         #endif
         libraryStats.forget(server: id)
         homeRows.forget(server: id)
+        smartLists.forget(id)
         Self.bookPositions.removeServer(id)
         onDeck.removeServer(id)
         ReaderPace.store?.removeServer(id, profiles: state.profiles.map(\.id))
@@ -847,19 +850,37 @@ final class AppModel {
         // Not Tracked: the clock runs (so the next page is timed from
         // here) but nothing is kept.
         if !readingClockUntracked { pendingReading = pendingReading + shown }
+        if shown.pages > 0 { finishScreenText(after: shown.seconds) }
+    }
+
+    /// The text on the book screen the clock is timing. It counts once the
+    /// screen is read past (`BookText.read(in:)`).
+    func noteScreenText(_ text: BookText) {
+        guard readingClock.isRunning else { return }
+        screenText = text
+        readingClock.showing(text)
+    }
+
+    private func finishScreenText(after seconds: Double) {
+        if !readingClockUntracked { pendingText = pendingText + screenText.read(in: seconds) }
+        screenText = .zero
     }
 
     /// The reader closed or the app left the foreground: counts the page
     /// that was showing and stops the clock until the next page change.
     func stopReadingClock() {
-        let reading = pendingReading + readingClock.stop()
+        let shown = readingClock.stop()
+        finishScreenText(after: shown.seconds)
+        let reading = pendingReading + shown
+        let text = pendingText
         pendingReading = .zero
+        pendingText = .zero
         let metres = pendingMetres
         pendingMetres = 0
         guard !reading.isEmpty || metres > 0, !readingClockUntracked else { return }
         let profile = activeProfile.id
         let series = readingClockSeries
-        update { $0.recordReading(reading, series: series, profile: profile, metres: metres) }
+        update { $0.recordReading(reading, series: series, profile: profile, metres: metres, text: text) }
     }
 
     /// The vertical strip moved by `metres` (Webtoon Distance). Kept with
@@ -975,6 +996,9 @@ final class AppModel {
     @ObservationIgnored var pendingReading = ReadingDay.zero
     /// Metres scrolled in the vertical strip, not saved yet.
     @ObservationIgnored var pendingMetres = 0.0
+    /// Text read in a book, not saved yet, and the text on screen now.
+    @ObservationIgnored var pendingText = BookText.zero
+    @ObservationIgnored private var screenText = BookText.zero
 
     /// Consecutive failed attempts to push queued progress.
     @ObservationIgnored private var pushFailures = 0
@@ -1071,6 +1095,8 @@ final class AppModel {
     /// Home's last rows, kept between launches so a cold launch shows them
     /// at once (UI tests start with none).
     @ObservationIgnored let homeRows = HomeRowsStore(fileURL: UITestingSeed.isUITesting ? nil : HomeRowsCache.defaultURL)
+    /// What smart lists from the whole library last matched.
+    @ObservationIgnored let smartLists = SmartListStore(onDisk: !UITestingSeed.isUITesting)
     /// Library names for the line under Home posters.
     private(set) var libraryNames = LibraryNameStore()
     /// Chapter and page for Home's Continue Reading cards.
@@ -1160,6 +1186,7 @@ final class AppModel {
 
     func refreshUnreadCount(_ ref: SeriesRef) async {
         await refreshProgressOverride(ref)
+        await smartLists.progressChanged(on: ref.serverID)
         refreshHomeAfterReading(ref)
     }
 
