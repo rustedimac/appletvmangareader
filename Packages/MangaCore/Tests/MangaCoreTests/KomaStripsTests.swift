@@ -51,6 +51,12 @@ final class KomaStripsTests: XCTestCase {
         XCTAssertGreaterThan(rtl[0].left, rtl[1].left)
         assertCuts(rtl[0], truth[1])
         assertCuts(rtl[1], truth[0])
+        // Each strip ends at its own art (panels 148 wide, 24 in), not in the
+        // gap between them, so its panels are centred when zoomed.
+        for (strip, x) in zip(rtl, [188.0, 24]) {
+            XCTAssertEqual(strip.left * 360, x, accuracy: 1)
+            XCTAssertEqual(strip.right * 360, x + 148, accuracy: 1)
+        }
         let ltr = try XCTUnwrap(KomaStripDetector.detect(luma: px, width: 360, height: 512, direction: .leftToRight)?.strips)
         XCTAssertLessThan(ltr[0].left, ltr[1].left)
     }

@@ -66,6 +66,9 @@ struct PagedReaderView: View {
     /// Half Page zoom: the half the next spread opens on after Down or Up
     /// turned the page (`.nextPage` = its first, `.previousPage` = its last).
     @State private var pendingHalf: HalfPageZoom.Step?
+    /// 4-koma: the page picture whose strips are decoded, so `komaStage` can
+    /// draw them. `order` counts down: a page left behind fades out on top.
+    @State private var stage: (url: URL?, order: Double) = (nil, 0)
     #endif
     #if os(iOS)
     /// How far the spread follows a finger swiping to turn.
@@ -277,6 +280,23 @@ struct PagedReaderView: View {
             arriveOnHalf(wasZoomed: wasZoomed)
             #endif
             arriveOnKoma()
+        }
+        #if os(tvOS)
+        .onChange(of: stage.url) { _, url in
+            // A page's strips were decoded after it opened.
+            if url != nil, komaIndex == nil, !viewport.isZoomed { arriveOnKoma() }
+        }
+        #endif
+        .onChange(of: session.edge == nil) { _, onPage in
+            // The chapter card shows as itself, not zoomed or slid like the
+            // pair before it; back from it, the page opens on its pair again.
+            if onPage {
+                arriveOnKoma()
+            } else if onKomaPage {
+                viewport = .start(settings.direction)
+                komaIndex = nil
+                komaShift = .zero
+            }
         }
         #if os(iOS)
         // Turned some other way (a tap, a key, the Pages strip) while a
@@ -1546,29 +1566,66 @@ struct PagedReaderView: View {
         let regions = currentKomaRegions
         guard !regions.isEmpty else { return }
         let index = arrivedForward ? 0 : regions.count - 1
-        guard !reduceMotion, !sideBySide, !session.isHoldFlipping else { return showKoma(index, animated: false) }
-        if viewport.isZoomed { viewport = .start(settings.direction) }
+        let moves = !reduceMotion && !sideBySide && !session.isHoldFlipping
+        if moves, viewport.isZoomed { viewport = .start(settings.direction) }
         let spread = session.currentSpread
-        DispatchQueue.main.async {
-            guard komaIndex == nil, !viewport.isZoomed, session.currentSpread == spread else { return }
+        func glide() {
+            guard komaIndex == nil, !viewport.isZoomed, session.currentSpread == spread, session.edge == nil else { return }
             showKoma(index)
         }
+        #if os(tvOS)
+        if let url = komaPageURL, !setStage(url) {
+            // Not decoded this big yet (a series' first 4-koma page): it
+            // stays whole until its strips can move (`stage.url` changes).
+            Task {
+                _ = try? await images(for: container).load(url)
+                if url == komaPageURL, !setStage(url) { glide() }
+            }
+            if moves { return }
+        }
+        #endif
+        guard moves else { return showKoma(index, animated: false) }
+        DispatchQueue.main.async { glide() }
     }
 
     #if os(tvOS)
+    private var komaPageURL: URL? {
+        guard case .single(let page)? = session.currentSpread else { return nil }
+        return session.page(page)?.url
+    }
+
+    /// Brings in the strips of the page at `url` if its picture is decoded.
+    private func setStage(_ url: URL) -> Bool {
+        let isDecoded = images(for: container).cached(url) != nil
+        if stage.url != (isDecoded ? url : nil) { stage = (isDecoded ? url : nil, stage.order - 1) }
+        return isDecoded
+    }
+
     /// Two Panels on Apple TV (John, 2026-12-23): the pair being read in the
     /// middle, the strip beside it whole and faded next to it. Each strip is
     /// one view that moves between its place on the page and here, so a
-    /// step, a zoom out or a pan is one continuous move.
-    @ViewBuilder
+    /// step, a zoom out or a pan is one continuous move. A page left behind
+    /// fades out over the next one.
     private func komaStage(size: CGSize) -> some View {
-        if !sideBySide, session.edge == nil, let spread = session.currentSpread, case .single(let page) = spread,
-           let views = komaViews(spread), !currentKomaRegions.isEmpty {
+        let isShown = !sideBySide && session.edge == nil && stage.url != nil && stage.url == komaPageURL && onKomaPage
+        return ZStack {
+            Color.clear.allowsHitTesting(false)
+            if isShown { komaStageView(size: size) }
+        }
+        .animation(reduceMotion || session.isHoldFlipping ? nil : .easeOut(duration: 0.25), value: isShown ? stage.url : nil)
+    }
+
+    @ViewBuilder
+    private func komaStageView(size: CGSize) -> some View {
+        if let spread = session.currentSpread, case .single(let page) = spread,
+           let views = komaViews(spread) {
             let color = settings.background.resolved(appIsDark: colorScheme == .dark).color(appIsDark: colorScheme == .dark)
             KomaStage(session: session, page: page, strips: komaStrips(spread, views),
                       isSettled: komaIndex.map { views.indices.contains($0) && views[$0] != .zero } ?? false,
                       images: images(for: size), scale: displayScale, background: color)
-                .id(page)
+                .id(stage.order)
+                .zIndex(stage.order)
+                .transition(.asymmetric(insertion: .identity, removal: .opacity))
         }
     }
 
@@ -1581,9 +1638,10 @@ struct PagedReaderView: View {
         let z = CGFloat(drawn.zoom)
         // Each strip's size at fit, and where it lies on the page as zoomed.
         let onPage = KomaZoom.regions(crops, frame: frame, origin: canvas.contentOrigin).enumerated().map { i, r in
-            KomaStage.Strip(id: i, crop: crops[i], size: CGSize(width: r.width, height: r.height), scale: z,
-                            x: CGFloat(r.x) * z - CGFloat(drawn.x) + komaShift.width,
-                            y: CGFloat(r.y) * z - CGFloat(drawn.y) + komaShift.height)
+            let home = CGRect(x: CGFloat(r.x) * z - CGFloat(drawn.x) + komaShift.width,
+                              y: CGFloat(r.y) * z - CGFloat(drawn.y) + komaShift.height, width: r.width * z, height: r.height * z)
+            return KomaStage.Strip(id: i, crop: crops[i], size: CGSize(width: r.width, height: r.height), home: home,
+                                   scale: z, x: home.minX, y: home.minY)
         }
         guard let komaIndex, views.indices.contains(komaIndex),
               let reading = KomaZoom.columns(views).firstIndex(where: { $0.contains(views[komaIndex]) }) else { return onPage }
@@ -2223,8 +2281,10 @@ private struct KomaStage: View {
     struct Strip: Identifiable {
         let id: Int
         let crop: CropInsets
-        /// Its size on the page at fit, and how it's drawn on screen.
+        /// Its size on the page at fit, where the page draws it on screen,
+        /// and how it's drawn here.
         let size: CGSize
+        let home: CGRect
         var scale: CGFloat
         var x: CGFloat
         var y: CGFloat
@@ -2261,7 +2321,17 @@ private struct KomaStage: View {
         }
         .pictureAdjustments(session.shownPicture)
         .dimmedInDarkMode(session)
-        .background(background.opacity(isSettled ? 1 : 0))
+        .background(alignment: .topLeading) {
+            // The page's own strips are covered from the first frame, so a
+            // strip never shows twice while it moves; the rest of the page
+            // fades. A point smaller, so no edge shows around a strip at rest.
+            ForEach(strips) { strip in
+                background
+                    .frame(width: max(0, strip.home.width - 2), height: max(0, strip.home.height - 2))
+                    .offset(x: strip.home.minX + 1, y: strip.home.minY + 1)
+            }
+            background.opacity(isSettled ? 1 : 0)
+        }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
