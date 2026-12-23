@@ -133,6 +133,7 @@ struct SettingsCardToggleStyle: ToggleStyle {
             }
         }
         .accessibilityValue(configuration.isOn ? "On" : "Off")
+        .accessibilityAddTraits(.isToggle)
     }
 }
 

@@ -284,8 +284,8 @@ extension EnvironmentValues {
 
 extension View {
     /// For a settings page built from a `ScrollView` instead of a `Form`
-    /// (Customize Home, `SettingsForm`): `SettingsPicker` rows fill the width and get the
-    /// same text inset as `PanelValueRow`.
+    /// (Customize Home, `SettingsForm`): `SettingsPicker` rows fill the width
+    /// and get the same text inset as `PanelValueRow`.
     func settingsRowsOutsideForm() -> some View {
         environment(\.settingsRowsOutsideForm, true)
     }
