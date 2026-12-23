@@ -1,8 +1,8 @@
 import Foundation
 
 /// Where synced records live off the device. `CloudKitSyncStore` talks to
-/// the user's private iCloud database; tests use `InMemoryCloudStore`; a
-/// future backend (another cloud, a server) only has to implement this.
+/// the user's private iCloud database, `GoogleDriveSyncStore` to a hidden
+/// folder in their Google Drive; tests use `InMemoryCloudStore`.
 ///
 /// Every method may throw `SyncStoreError`.
 public protocol SyncStore: Sendable {
@@ -25,12 +25,15 @@ public protocol SyncStore: Sendable {
     func save(_ records: [SyncRecord]) async throws -> [String: SyncSaveOutcome]
     /// Forgets anything cached about the account (after it changed).
     func reset() async
+    /// This device goes on under a new ID. What the old one saved stays.
+    func startAsNewDevice(_ deviceID: String) async
 }
 
 public extension SyncStore {
     var serviceName: String { "iCloud" }
     var batchSize: Int { 200 }
     func reset() async {}
+    func startAsNewDevice(_ deviceID: String) async { await reset() }
 }
 
 public enum SyncAccountStatus: Sendable, Equatable {
@@ -69,6 +72,9 @@ public enum SyncStoreError: Error, Equatable, Sendable {
     case tokenExpired
     /// The zone is gone (e.g. the person deleted the app's iCloud data).
     case zoneMissing
+    /// The person deleted the synced data. Unlike after `zoneMissing`, nothing
+    /// is uploaded again: sync is off here until `SyncEngine.resetLedger()`.
+    case syncedDataDeleted
     case notSignedIn
     case network
     case quotaExceeded

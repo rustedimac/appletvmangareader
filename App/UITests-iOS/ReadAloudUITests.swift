@@ -173,4 +173,23 @@ final class ReadAloudUITests: XCTestCase {
         speaker.tap()
         XCTAssertTrue(element("book.edge").waitForExistence(slow: 40), "Reading with words marked didn't reach the end card")
     }
+
+    /// A PDF: its words are read from the page in view, and the pages turn
+    /// by themselves to the end card. The demo's six pages have two short
+    /// sentences each.
+    func testPDFReadsToTheEndCard() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerDemoPDF", "1"]
+        app.launch()
+        let speaker = element("reader.chrome.readAloud")
+        XCTAssertTrue(speaker.waitForExistence(slow: 20), "No Read Aloud button")
+        speaker.tap()
+        // The first speech on a new simulator can take most of a minute.
+        wait(speaker, label: "Pause Read Aloud", timeout: 20)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "pdf-read-aloud"
+        shot.lifetime = .keepAlways
+        add(shot)
+        XCTAssertTrue(element("reader.transition").waitForExistence(slow: 40), "The pages didn't turn to the end card")
+    }
 }

@@ -339,7 +339,12 @@ enum SavedFormats {
         // Adds `onlyFavorites` to smart lists (a list from the whole
         // library). Built on the book-text fixture.
         "appstate-v1-2026-12-23-smart-list-library",
-        // Adds `chapterCount` to a favorite's facts. Built on the one above.
+        // Adds when read marks were made (`markTimes`, `keepsMarkTimes`) and
+        // when the reader was last at the place (`placeAt`). Built on the
+        // smart-list-library fixture.
+        "appstate-v1-2026-12-23-mark-times",
+        // Adds `chapterCount` to a favorite's facts. Built on the
+        // mark-times fixture.
         "appstate-v1-2026-12-23-smart-list-rules",
     ]
     static var newestAppState: String { appStateFixtures.last! }
@@ -1176,6 +1181,14 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(journal.deviceID, "7C0FFEE0-0000-4000-8000-000000000001")
         XCTAssertEqual(journal.pending.count, 4)
         XCTAssertTrue(journal.pending.values.contains { $0.isDeleted })
+    }
+
+    /// Which Google Drive files this device wrote and read.
+    func testSyncDriveFile() throws {
+        try checkFormat("sync-drive-file-v1", as: GoogleDriveSyncStore.Saved.self, required: [], unknownLosses: [])
+        // A state this build doesn't know never makes a second file.
+        let unknown = Data(#"{"id":"x","state":"paused"}"#.utf8)
+        XCTAssertEqual(try JSONDecoder().decode(GoogleDriveSyncStore.Saved.self, from: unknown).state, .saved)
     }
 
     // MARK: Cover addresses

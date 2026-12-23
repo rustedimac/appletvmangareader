@@ -45,6 +45,11 @@ struct ReaderMenu: View {
     @Environment(ReaderAnnotations.self) private var annotations: ReaderAnnotations?
     /// Pages pushed over the options (iPhone/iPad): the layers page.
     @State private var pages: [ReaderMenuPage] = []
+    // Read Aloud's settings are the whole app's, not the series'.
+    @AppStorage(LookupVoices.rateKey) private var speechRate = 1.0
+    @AppStorage(ReadAloudHighlight.key) private var highlight = ReadAloudHighlight.sentences.rawValue
+    /// Bumped by a Voice pick, whose key depends on the language.
+    @State private var voicePicks = 0
     #endif
 
     enum Tab: String, CaseIterable, Identifiable {
@@ -460,6 +465,17 @@ struct ReaderMenu: View {
             }
             #endif
             picturePane
+            #if os(iOS)
+            if let pdf = session.readAloudPDF {
+                groupSection(.readAloud, changed: false) {
+                    pickerRow(.readAloud(.voice))
+                    PanelFootnote("Reads in \(pdf.languageName). Each language keeps its own voice; more in Settings > Accessibility > Read & Speak > Voices.",
+                                  leading: MenuMetrics.footnoteLeading)
+                    pickerRow(.readAloud(.speechRate))
+                    pickerRow(.readAloud(.highlight))
+                }
+            }
+            #endif
             // The tutorial saves no settings, so no Set as Default there.
             if !session.isTutorial {
                 #if os(iOS)
@@ -833,6 +849,23 @@ struct ReaderMenu: View {
                 return steps(key, item.title, PictureSettings.contrastSteps, selected: picture.contrast,
                              label: PictureSettings.contrastLabel, preview: \.contrast) { set(\.picture.contrast, $0) }
             }
+        #if os(iOS)
+        case .readAloud(.voice):
+            _ = voicePicks
+            let language = session.readAloudPDF?.language ?? "en"
+            return spec("readAloud.voice", "Voice", LookupVoices.choices(for: language),
+                        selected: LookupVoices.chosen(for: language)) {
+                UserDefaults.standard.set($0, forKey: LookupVoices.voiceKey(for: language))
+                voicePicks += 1
+            }
+        case .readAloud(.speechRate):
+            return spec("readAloud.speechRate", "Speaking Rate", LookupVoices.rates.map { ($0, "\($0)", LookupVoices.rateLabel($0)) },
+                        selected: speechRate) { speechRate = $0 }
+        case .readAloud(.highlight):
+            return spec("readAloud.highlight", "Highlight",
+                        ReadAloudHighlight.allCases.map { ($0.rawValue, $0.rawValue, $0.title) },
+                        selected: highlight) { highlight = $0 }
+        #endif
         case .picturePreset:
             // Picking copies the preset (no link, John 2026-12-20). A picture
             // that matches none shows as Custom, which keeps it as it is.
@@ -1627,6 +1660,7 @@ enum ReaderMenuGroups {
         case .display, .touch: return "reader.menu.section.\(group.rawValue)"
         case .annotations: return "reader.menu.annotations"
         case .picture: return "reader.menu.picture"
+        case .readAloud: return "reader.menu.readAloud"
         }
     }
 }
@@ -1640,6 +1674,7 @@ extension ReaderMenuGroup {
         case .touch: return Platform.isTV ? "plus.magnifyingglass" : "hand.tap" // panel.zoom, panel.tap
         case .annotations: return "pencil"           // panel.pencil
         case .picture: return "photo.on.rectangle"   // panel.image
+        case .readAloud: return "speaker.wave.2"     // panel.speaker
         }
     }
 }

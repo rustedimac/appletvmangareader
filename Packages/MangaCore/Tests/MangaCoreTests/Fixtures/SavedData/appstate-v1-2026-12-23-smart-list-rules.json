@@ -507,7 +507,12 @@
             "101",
             "102"
           ],
-          "updatedAt": 785000100.5
+          "updatedAt": 785000100.5,
+          "markTimes": {
+            "101": 784992900,
+            "103": 784996500.5
+          },
+          "placeAt": 784990000
         },
         "5A1D2C3B-CCCC-4E5F-8A9B-00000000000C|k-55": {
           "chapterID": "v3",
@@ -1131,5 +1136,6 @@
       "name": "Stump"
     }
   ],
-  "version": 1
+  "version": 1,
+  "keepsMarkTimes": true
 }
