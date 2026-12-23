@@ -187,7 +187,7 @@ final class SmartListTests: XCTestCase {
         XCTAssertEqual(SmartListField.unread.numberChoices.first, 1)
         XCTAssertTrue(SmartListField.status.isPickList)
         XCTAssertFalse(SmartListField.genre.isPickList)
-        XCTAssertEqual(SmartListRules.limitChoices.first, .some(nil))
+        XCTAssertEqual(SmartListRules().limitChoices.first, .some(nil))
     }
 
     func testRulesSummary() {

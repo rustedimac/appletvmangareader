@@ -36,23 +36,30 @@ extension AppModel {
         state.readingList(id, profile: activeProfile.id)
     }
 
+    /// A list's series the profile may see, in list order: its own, the
+    /// Favorites that match, or for a smart list from the whole library
+    /// what the servers last answered.
+    func listEntries(_ id: UUID, upTo level: ContentLevel = .blurred) -> [ListedSeries] {
+        state.visibleReadingListEntries(id, profile: activeProfile.id, gates: contentGates, upTo: level,
+                                        library: smartListMatches(id)?.series ?? [])
+    }
+
     /// A list's series the profile may see, in the list's sort. Blurred
     /// series are included (the page draws them blurred); Hidden ones never.
     func listSeries(_ id: UUID) -> [SeriesSummary] {
-        let profile = activeProfile.id
-        let entries = state.visibleReadingListEntries(id, profile: profile, gates: contentGates)
-        return state.sorted(entries, list: id, profile: profile).map(\.series)
+        state.sorted(listEntries(id), list: id, profile: activeProfile.id).map(\.series)
     }
 
-    /// How many series of a list the profile may see.
+    /// How many series the list shows, after a smart list's limit.
     func listCount(_ id: UUID) -> Int {
-        state.visibleReadingListEntries(id, profile: activeProfile.id, gates: contentGates).count
+        let count = listEntries(id).count
+        return readingList(id)?.rules?.limit.map { min($0, count) } ?? count
     }
 
     /// The series whose cover stands for the list: the first one in list
     /// order that is neither Hidden nor Blurred.
     func listCover(_ id: UUID) -> SeriesSummary? {
-        state.visibleReadingListEntries(id, profile: activeProfile.id, gates: contentGates, upTo: .visible).first?.series
+        listEntries(id, upTo: .visible).first?.series
     }
 
     func listSort(_ id: UUID) -> ReadingListSort {
@@ -88,8 +95,7 @@ extension AppModel {
     /// each series' last chapter (`listPlayNext`).
     func listPlayQueue(_ id: UUID) -> ListPlayQueue? {
         let profile = activeProfile.id
-        let entries = state.visibleReadingListEntries(id, profile: profile, gates: contentGates)
-        let sorted = state.sorted(entries, list: id, profile: profile)
+        let sorted = state.sorted(listEntries(id), list: id, profile: profile)
         guard let first = state.readingListStart(sorted, list: id, profile: profile,
                                                  isFinished: listSeriesIsFinished) else { return nil }
         return ListPlayQueue(list: id, series: sorted, first: first.series)
@@ -203,7 +209,7 @@ extension AppModel {
 
     /// The list's series the profile sees (Blurred ones too), in list order.
     private func shownListRefs(_ id: UUID) -> [SeriesRef] {
-        state.visibleReadingListEntries(id, profile: activeProfile.id, gates: contentGates).map(\.series.ref)
+        listEntries(id).map(\.series.ref)
     }
 
     /// The moves a series' hold menu offers on its list's page: only while
@@ -228,7 +234,7 @@ extension AppModel {
     func listReorderRows(_ id: UUID) -> (series: [SeriesSummary], ascending: Bool) {
         let sort = listSort(id)
         let ascending = sort.key == .listOrder ? sort.ascending : true
-        let series = state.visibleReadingListEntries(id, profile: activeProfile.id, gates: contentGates).map(\.series)
+        let series = listEntries(id).map(\.series)
         return (ascending ? series : series.reversed(), ascending)
     }
 
@@ -258,7 +264,7 @@ extension AppModel {
         return made
     }
 
-    /// Makes a smart list: the profile's Favorites that match `rules`
+    /// Makes a smart list: the series that match `rules`
     /// (Search's genre filter saves one with `SmartListRules.genres`). A
     /// taken name gets a number, as with `createList`. Nil for an empty
     /// name.
@@ -295,10 +301,10 @@ extension AppModel {
         }
     }
 
-    /// Whether any favorite matches a smart list's rules, hidden ones too
+    /// Whether any series matches a smart list's rules, hidden ones too
     /// (an empty page says "No favorites match" or "Nothing to show").
     func smartListHasMatches(_ id: UUID) -> Bool {
-        !state.readingListEntries(id, profile: activeProfile.id).isEmpty
+        !state.readingListEntries(id, profile: activeProfile.id, library: smartListMatches(id)?.series ?? []).isEmpty
     }
 
     func renameList(_ id: UUID, to raw: String) {
@@ -315,6 +321,7 @@ extension AppModel {
     func deleteList(_ id: UUID) {
         let profile = activeProfile.id
         update { $0.deleteReadingList(id, profile: profile) }
+        smartLists.delete(id)
     }
 
     /// Puts a series in a list or takes it out. Never touches Favorites.

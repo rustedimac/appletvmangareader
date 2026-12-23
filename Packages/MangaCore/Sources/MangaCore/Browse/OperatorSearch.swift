@@ -122,7 +122,7 @@ public enum OperatorSearch {
 
     /// A few at a time, like the posters' counts. One that fails stays
     /// unknown.
-    private static func fetchCounts(_ refs: [SeriesRef], on server: MangaServer) async -> [SeriesRef: SeriesCount] {
+    static func fetchCounts(_ refs: [SeriesRef], on server: MangaServer) async -> [SeriesRef: SeriesCount] {
         await withTaskGroup(of: (SeriesRef, SeriesCount?).self) { group in
             var waiting = refs[...]
             func next() {

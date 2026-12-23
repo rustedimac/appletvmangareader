@@ -641,24 +641,46 @@ Library.
   that hold the series and New List. That menu also has Favorite / Unfavorite
   and, on a list's page, Remove from List (`CollectionMenuItems`).
 - **Smart lists** (`ReadingList.rules`, `SmartListRules`): a list with rules
-  holds no series of its own; it shows the profile's Favorites that match,
-  judged on the details saved with each favorite when its series page loads
+  holds no series of its own. With Only Favorites on (the default) it shows
+  the profile's Favorites that match, judged on the details saved with each favorite when its series page loads
   (`Favorite.facts`: authors, genres, tags, language, status, rating, age
   rating, synced with the favorite; a favorite not loaded yet matches only
   rules on authors and unread chapters). The page shows
   the rules in one line under the count. Its sort menu has no List Order and
-  calls the date added "Favorited"; it has no Move, Reorder or Remove from
+  calls the date added "Date Favorited"; it has no Move, Reorder or Remove from
   List, and Add to List doesn't offer it. A limit keeps the first series in
   the list's sort. Rules sync and back up with the list.
+- **Smart lists from the whole library** (Only Favorites off,
+  `SmartListRules.onlyFavorites`): the list holds every matching series in
+  the libraries the profile uses, up to its limit after the sort.
+  `SmartListLibrary` asks each server which series each rule names (through
+  `LibraryFilter`; unread counts come from the listing, or are fetched for
+  150 series a server each time) and combines the answers. Rating and Age
+  Rating need a favorite's saved details, so they aren't offered. A server
+  that can't answer a rule, doesn't answer, or can't list its library (OPDS)
+  is left out and named on the list's page and the Rules page; a list keeps
+  the series it last had from a server that doesn't answer. It has no Date
+  Favorited sort: lists on that or List Order use Date Added. What matched is
+  never part of the saved state: `SmartListStore` keeps one file per list in
+  Caches, and the list's page and Collection > Lists ask again when it is
+  over five minutes old, something was read, or the rules, sort, servers or
+  content filter changed (the list's own page also asks again for an
+  "About" count). A changed login, or a removed server or profile, forgets
+  the list's file. Hidden series are neither listed nor counted.
 - **Making and editing smart lists**: New Smart List (beside New List) asks
   for a name, then opens the rules page (`SmartListEditor`) over the new
   list's page; a smart list's More menu has Edit Rules. The rules page has
-  Match (All Rules or Any Rule, with a count of the favorites that match),
-  a row per rule (field, comparison and value; hold or swipe to delete),
-  Add Rule (pick a field) and Limit. A rule's page (`SmartRuleEditor`)
+  Only Favorites, Limit (10 to 1,000; No Limit only for Favorites, and
+  turning Only Favorites off starts at 100), Matches (how many series match,
+  counted again after each change here and on a rule's page: "43 series",
+  "100 of 312 series" when the limit cuts it, "About" when a server couldn't
+  say for every series), Match (All Rules or Any Rule), a row per rule
+  (field, comparison and value; hold or swipe to delete) and Add Rule (pick
+  a field). A rule's page (`SmartRuleEditor`)
   picks its field and comparison, a number for Rating and Unread Chapters,
   or names from the value picker: every name the profile's favorites have,
-  most used first with how many have it, narrowed by a search field
+  most used first with how many have it (with Only Favorites off, every name
+  its servers list, A to Z, 200 at a time), narrowed by a search field
   (status and age rating are short lists without one); picked names stay
   at the top. Favorites with a Hidden genre or tag give the picker nothing
   (`AppState.smartListSuggestions`). Code can also make one with
