@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: SeriesLookUITests/testSeriesPagePortrait SeriesLookUITests/testSeriesPageLandscape SeriesPageControlsUITests/testDescriptionOpensUnderItsArrow
+Commit: 1b31047df6eb977f901f2b601aa4cca7278a4bd8
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51264294775
+Tests passed: yes
