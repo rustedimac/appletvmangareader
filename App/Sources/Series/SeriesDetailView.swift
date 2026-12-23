@@ -84,6 +84,12 @@ private struct SeriesDetailContent: View {
     /// The chapter row a short swipe left open (`rowSwipe`); a scroll or
     /// another row's swipe closes it, as in a system List.
     @State private var openSwipeRow: String?
+    /// The chapters on screen, and the first of them (or `pageTop`) where the
+    /// last scroll ended: what `page` goes back to when the phone folds or
+    /// turns. Not read in `body`: they change as the page scrolls.
+    @State private var visibleChapters: Set<Chapter.ID> = []
+    @State private var place: Chapter.ID?
+    private static let pageTop = "series.top"
     #endif
     /// Share Book… from a chapter's hold menu.
     @State private var bookShare: BookShareRequest?
@@ -257,6 +263,7 @@ private struct SeriesDetailContent: View {
         .onChange(of: selectableChapterIDs, initial: true) {
             chapterSelection.items = selectableChapters
             chapterSelection.keepOnly(chapterSelection.items)
+            place = nil // sorted the other way: another chapter is there now
         }
         .confirmDestructive(deleteDownloadsTitle, isPresented: $confirmsDeleteDownloads,
                             action: "Delete Downloads", actionID: "series.download.deleteConfirm",
@@ -321,50 +328,38 @@ private struct SeriesDetailContent: View {
     }
 
     #if os(iOS)
-    /// The List's whole side safe area (`page`).
     /// iPhone and iPad: a plain scroll view, not a List: inside a system
     /// List, iOS 27 adds Ask Siri to every long-press menu and lifts the
     /// whole cell, so a chapter grid shrank to fit (John, 2026-12-20). The
     /// chapter rows sit on the page with separators between them (no card)
     /// and keep their full swipe to mark read (`rowSwipe`).
     private var page: some View {
-        ScrollView(.vertical) {
-          LazyVStack(alignment: .leading, spacing: 0) {
-            header
-            if let detail {
-                if !model.bookmarks(for: series.ref).isEmpty {
-                    Section {
-                        SeriesBookmarksSection(series: series.ref, chapters: detail.chapters,
-                                               focus: $focus, focusKey: { bookmarkField($0) },
-                                               rightFromLast: rightFromLastBookmark(detail)) { open($0, page: $1.page, bookOffset: $1.bookOffset) }
-                            .padding(.top, Space.l)
-                            // Room for the header's 44 pt target, which
-                            // reaches past the row when it's collapsed (the
-                            // row's cell would cut it); the Chapters line
-                            // adds nothing on top of it.
-                            .padding(.bottom, Space.m)
-                    }
+        ScrollViewReader { proxy in
+            HStack(spacing: FoldLine.paneGap) {
+                if splitsAtFold { column { header } }
+                column {
+                    Color.clear.frame(height: 0).id(Self.pageTop)
+                    if !splitsAtFold { header }
+                    chapterPart
                 }
-                chapterSections(shown(detail), all: detail)
-            } else if let errorMessage {
-                Section {
-                    BrowseMessage(title: "Couldn't load this series", message: errorMessage,
-                                  systemImage: "exclamationmark.triangle") { Task { await load() } }
-                        .padding(.top, Space.l)
-                }
-            } else {
-                Section {
-                    ProgressView().frame(maxWidth: .infinity)
-                        .padding(.top, Space.l)
+                // Not as they change: the window turns before the fold does,
+                // and the old layout then shows other chapters.
+                .onScrollPhaseChange { _, phase in
+                    guard phase == .idle else { return }
+                    let chapters = selectableChapterIDs
+                    let first = chapters.first(where: visibleChapters.contains) ?? chapters.first
+                    place = first == chapters.first ? Self.pageTop : first
                 }
             }
-          }
+            .onChange(of: splitsAtFold) {
+                // Once the new layout is there.
+                if let place { Task { proxy.scrollTo(place, anchor: .top) } }
+            }
         }
         // Text with no font of its own (the author line, the location)
         // in the UI font (docs/DESIGN_GUIDE.md "Typefaces").
         .font(AppFont.ui(.body))
         .contentMargins(.bottom, Space.xl, for: .scrollContent)
-        .onScrollPhaseChange { _, phase in if phase == .interacting { openSwipeRow = nil } }
         // Text scrolled up fades out under the bar's buttons, as the List's
         // edge effect did.
         .scrollEdgeEffectStyle(.soft, for: .top)
@@ -375,6 +370,49 @@ private struct SeriesDetailContent: View {
         // on the window, `SlideSelectRecognizer`.)
         .slideToSelect(chapterSelection,
             checkboxColumn: model.browsePreferences.chapterLayout(for: series.ref) == .grid ? 0 : Size.icon + Space.m)
+    }
+
+    /// An iPhone held open wide: what the series is on the left of the fold,
+    /// its bookmarks and chapters on the right, each scrolling by itself.
+    private var splitsAtFold: Bool { FoldLine.current?.isVertical == true }
+
+    private func column<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        ScrollView(.vertical) {
+            LazyVStack(alignment: .leading, spacing: 0) { content() }
+        }
+        .onScrollPhaseChange { _, phase in if phase == .interacting { openSwipeRow = nil } }
+    }
+
+    /// The bookmarks and the chapters, under the header or beside it.
+    @ViewBuilder
+    private var chapterPart: some View {
+        if let detail {
+            if !model.bookmarks(for: series.ref).isEmpty {
+                Section {
+                    SeriesBookmarksSection(series: series.ref, chapters: detail.chapters,
+                                           focus: $focus, focusKey: { bookmarkField($0) },
+                                           rightFromLast: rightFromLastBookmark(detail)) { open($0, page: $1.page, bookOffset: $1.bookOffset) }
+                        .padding(.top, splitsAtFold ? 0 : Space.l)
+                        // Room for the header's 44 pt target, which
+                        // reaches past the row when it's collapsed (the
+                        // row's cell would cut it); the Chapters line
+                        // adds nothing on top of it.
+                        .padding(.bottom, Space.m)
+                }
+            }
+            chapterSections(shown(detail), all: detail)
+        } else if let errorMessage {
+            Section {
+                BrowseMessage(title: "Couldn't load this series", message: errorMessage,
+                              systemImage: "exclamationmark.triangle") { Task { await load() } }
+                    .padding(.top, Space.l)
+            }
+        } else {
+            Section {
+                ProgressView().frame(maxWidth: .infinity)
+                    .padding(.top, Space.l)
+            }
+        }
     }
 
     /// The chapters the page shows, in its order, for the selection.
@@ -501,7 +539,7 @@ private struct SeriesDetailContent: View {
         // ending on the cover's bottom line, so the description sits above
         // the floating tab bar when the page opens (stacked, it started
         // 4 pt into the tab bar's band).
-        if verticalSizeClass == .compact {
+        if verticalSizeClass == .compact, !splitsAtFold {
             let coverWidth: CGFloat = 120
             HStack(alignment: .top, spacing: Space.l) {
                 cover(width: coverWidth)
@@ -524,7 +562,7 @@ private struct SeriesDetailContent: View {
                 }
                 .frame(maxWidth: Size.readableText, alignment: .leading)
             }
-        } else if sizeClass == .compact {
+        } else if sizeClass == .compact || splitsAtFold {
             // The tags sit beside the cover, under the progress line; the
             // synopsis comes after the buttons, so opening it never moves
             // them.
@@ -997,7 +1035,7 @@ private struct SeriesDetailContent: View {
                     // full-text: the chapter's own row below shows its whole title
                     .lineLimit(1)
                     #if os(iOS)
-                    .frame(maxWidth: sizeClass == .compact ? .infinity : nil)
+                    .frame(maxWidth: sizeClass == .compact || splitsAtFold ? .infinity : nil)
                     #endif
             }
             .focused($focus, equals: .primary)
@@ -1224,8 +1262,9 @@ private struct SeriesDetailContent: View {
                     }
                 }
                 // With the title's own 12 pt it is `Space.l` under the
-                // header, as Bookmarks is.
-                .padding(.top, model.bookmarks(for: series.ref).isEmpty ? Space.xs : 0)
+                // header, as Bookmarks is. Beside the header, its title starts
+                // level with the cover, as Bookmarks does.
+                .padding(.top, !model.bookmarks(for: series.ref).isEmpty ? 0 : splitsAtFold ? -Space.m : Space.xs)
                 .padding(.bottom, Space.s)
             }
             if let sections = volumeSections(chapters) {
@@ -1257,6 +1296,7 @@ private struct SeriesDetailContent: View {
                                hasUnreadBefore: !upToFirstUnread.contains(chapter.id))
                         // Lines between rows, from the title to the margin.
                         .cardRow(last: chapter.id == chapters.last?.id, separatorLeading: Size.icon + Space.m)
+                        .modifier(NotesOnScreen(id: chapter.id, ids: $visibleChapters))
                 }
             }
         }
@@ -1346,6 +1386,7 @@ private struct SeriesDetailContent: View {
                 .environment(\.chapterDownload, downloadContext(chapter, detail: detail))
                 .selectable(in: chapterSelection, item: chapter, label: chapter.title,
                             identifier: "chapter.\(chapter.id)")
+                .modifier(NotesOnScreen(id: chapter.id, ids: $visibleChapters))
                 #endif
         }
         #if os(iOS)
@@ -2404,6 +2445,22 @@ private struct BackToItem<Field: Hashable>: ViewModifier {
 
     func body(content: Content) -> some View {
         FocusReader(focus) { content.onExitCommand(perform: item != nil && $0 != item ? action : nil) }
+    }
+}
+#endif
+
+#if os(iOS)
+/// A chapter row or tile keeps its id in `ids` while at least half of it is
+/// on screen. (`onScrollTargetVisibilityChange` never reports the tiles of a
+/// grid inside a lazy stack.)
+private struct NotesOnScreen: ViewModifier {
+    let id: Chapter.ID
+    @Binding var ids: Set<Chapter.ID>
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollVisibilityChange { if $0 { ids.insert(id) } else { ids.remove(id) } }
+            .onDisappear { ids.remove(id) }
     }
 }
 #endif

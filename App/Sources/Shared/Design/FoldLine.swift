@@ -21,6 +21,9 @@ struct FoldLine: Equatable, Sendable {
 
     static var current: FoldLine? { FoldState.shared.line }
 
+    /// Between two panes that meet at the fold: as wide as the bend.
+    static let paneGap: CGFloat = 40
+
     /// Clear space between two pages that meet at the fold: only while
     /// it's bent, so no art slides into the bend.
     var pageGap: Double { isBent ? 24 : 0 }
