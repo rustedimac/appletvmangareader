@@ -192,4 +192,21 @@ final class ReadAloudUITests: XCTestCase {
         add(shot)
         XCTAssertTrue(element("reader.transition").waitForExistence(slow: 40), "The pages didn't turn to the end card")
     }
+
+    /// The vertical reader stops on the last page, which is taller than an
+    /// iPhone on its side: read to its end, the PDF is finished.
+    func testPDFReadToItsEndIsFinishedInTheVerticalReader() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerDemoPDF", "1", "-readerMode", "webtoon", "-readerStartPage", "5"]
+        app.launch()
+        let speaker = element("reader.chrome.readAloud")
+        XCTAssertTrue(speaker.waitForExistence(slow: 20), "No Read Aloud button")
+        let strip = element("reader.webtoon.strip")
+        let finished = NSPredicate(format: "value CONTAINS 'finished'")
+        XCTAssertFalse(finished.evaluate(with: strip), "Finished before it was read: \(strip.value ?? "")")
+        speaker.tap()
+        let done = XCTNSPredicateExpectation(predicate: finished, object: strip)
+        XCTAssertEqual(XCTWaiter().wait(for: [done], timeout: 40 * ciSlow), .completed, "Not finished: \(strip.value ?? "")")
+    }
 }

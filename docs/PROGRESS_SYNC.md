@@ -137,11 +137,25 @@ username and password. `docs/SERVERS.md`, "Stump notes", has the details.
   otherwise the server's state wins and the queued change is dropped.
   Marking chapters or a series unread drops their queued changes, so an
   old push can't mark them read again.
+- A chapter is finished when its end has been on screen
+  (`ReaderNavigator.isChapterComplete`). Page reader: its last page, or both
+  halves of a split one. Vertical reader: the bottom of its last image, which
+  can be many screens tall (`WebtoonLayout.readingPosition`), or reading goes
+  on from that image into the next chapter (scrolling, L1/R1, the Chapters
+  list, Siri). The end doesn't count while a page above it on screen has only
+  a guessed height; a page that didn't load does count. Books: the last page
+  of the last section.
+- Komga marks a book read when it's sent the last page. A book left on its
+  last page unfinished is saved there one page back, which is where Komga's
+  progress opens it next; a book of a single page isn't sent
+  (`KomgaClient.saveProgress`).
 - A finished chapter stays read. Re-reading a chapter that was already
   read (here, on another device or in the server's web reader) and
   leaving on the first page or halfway saves it as finished, locally and
   on the server, with the page kept locally for where it was left
-  (`AppState.keepsFinished`). Only Mark as Unread turns it back.
+  (`AppState.keepsFinished`). The same goes for turning back after the end
+  in one sitting, in a book too, which then opens where it was left
+  (`BookPositionStore.resume`). Only Mark as Unread turns it back.
 - Resume point: the in-progress chapter read most recently, else the first
   unread chapter after the last one read (Kavita's continue-point rule),
   else the first chapter.

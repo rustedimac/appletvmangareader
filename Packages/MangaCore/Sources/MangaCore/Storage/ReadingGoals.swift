@@ -138,8 +138,10 @@ public extension AppState {
               let first = calendar.date(byAdding: .weekOfYear, value: -(weeks - 1), to: thisWeek) else { return nil }
         let days = profileData[profile.uuidString]?.activity?.days(from: first, through: now, calendar: calendar) ?? []
         return (0..<weeks).compactMap { index in
-            guard let start = calendar.date(byAdding: .weekOfYear, value: index, to: first),
-                  let end = calendar.date(byAdding: .day, value: 7, to: start) else { return nil }
+            guard let week = calendar.date(byAdding: .weekOfYear, value: index, to: first),
+                  let next = calendar.date(byAdding: .day, value: 7, to: week) else { return nil }
+            // `first` can be at 01:00, where the clock went forward at midnight.
+            let start = calendar.startOfDay(for: week), end = calendar.startOfDay(for: next)
             let met = days.filter { $0.day >= start && $0.day < end && $0.reading.seconds >= Double(goal * 60) }.count
             return DailyGoalWeek(start: start, daysMet: met)
         }

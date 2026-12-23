@@ -63,9 +63,9 @@ public struct SeriesProgressOverride: Equatable, Sendable {
             }
             // Pages unknown now: fall back to chapters.
             s.pagesRead = nil
-            s.unreadChapters = nil
         }
         s.unreadCount = unreadCount
+        s.unreadChapters = unreadCount
         // A listing that counts volumes (Kavita) keeps its own count.
         if s.countUnit == nil || s.countUnit == .chapter || s.chapterCount == nil {
             s.chapterCount = chapterCount

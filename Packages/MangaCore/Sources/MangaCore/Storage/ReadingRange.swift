@@ -116,7 +116,9 @@ public extension ReadingActivity {
         while date <= end {
             let key = Self.dayKey(for: date, calendar: calendar)
             out.append(LoggedDay(day: date, key: key, reading: day(key)))
-            guard let next = calendar.date(byAdding: .day, value: 1, to: date), next > date else { break }
+            // A day can start at 01:00 (the clock goes forward at midnight); the next starts at 00:00 again.
+            guard let next = calendar.date(byAdding: .day, value: 1, to: date).map({ calendar.startOfDay(for: $0) }),
+                  next > date else { break }
             date = next
         }
         return out

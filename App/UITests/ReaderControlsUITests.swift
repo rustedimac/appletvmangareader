@@ -98,6 +98,20 @@ final class ReaderControlsUITests: XCTestCase {
         XCTAssertTrue(element("reader.paged").exists)
     }
 
+    /// The screen saver stays away while the page timer turns pages, and
+    /// may come again once it's paused.
+    func testThePageTimerKeepsTheScreenOn() {
+        launchReader("paged", ["-readerLayout", "single", "-screenAwakeProbe"])
+        let screen = element("reader.screenAwake")
+        XCTAssertTrue(screen.waitForExistence(timeout: 5), "No probe")
+        XCTAssertEqual(screen.value as? String, "off")
+        remote.press(.playPause)
+        wait(screen, "value == 'on'")
+        Thread.sleep(forTimeInterval: 0.5)
+        remote.press(.playPause)
+        wait(screen, "value == 'off'")
+    }
+
     /// Play/Pause pauses the timer and the next Play goes on from where the
     /// ring stopped (John, 2026-12-13); a page turned by hand while paused
     /// switches it off, so Play starts a fresh interval.
