@@ -184,9 +184,8 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
     public func feed(_ feed: HomeFeed, limit: Int) async throws -> [SeriesSummary] {
         // Folders only know when they last changed, which is "updated".
         guard feed == .recentlyUpdated else { return [] }
-        var all: [FolderSeries] = []
-        for category in try await categories() { all += try await seriesList(category.id) }
-        return Self.sorted(all.filter { $0.modified != nil }, by: .recentlyUpdated).prefix(limit).map { series in
+        let all = try await allSeries().filter { $0.modified != nil }
+        return Self.sorted(all, by: .recentlyUpdated).prefix(limit).map { series in
             var s = summary(series)
             s.feedDate = series.modified
             return s
@@ -196,13 +195,9 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
     public func search(_ query: String) async throws -> [SeriesSummary] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
-        var results: [SeriesSummary] = []
-        for category in try await categories() {
-            results += try await seriesList(category.id)
-                .filter { $0.title.range(of: trimmed, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
-                .map(summary)
-        }
-        return results
+        return try await allSeries()
+            .filter { $0.title.range(of: trimmed, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+            .map(summary)
     }
 
     public func seriesDetail(_ seriesID: String) async throws -> SeriesDetail {
@@ -271,8 +266,9 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
     public func contentFacets() async throws -> ContentFacets {
         var genres: [String] = [], tags: [String] = []
         var seenGenres = Set<String>(), seenTags = Set<String>()
-        for category in try await categories() {
-            for info in try await allMetadata(try await seriesList(category.id)).values {
+        // A library at a time: files that don't answer in one don't stop the others.
+        for list in Dictionary(grouping: try await allSeries(), by: \.categoryID).values {
+            for info in try await allMetadata(list).values {
                 for g in info.genres where seenGenres.insert(ContentFilter.normalize(g)).inserted { genres.append(g) }
                 for t in info.tags where seenTags.insert(ContentFilter.normalize(t)).inserted { tags.append(t) }
             }
@@ -316,6 +312,23 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
     func listing(_ path: String, maxAge: TimeInterval = listingLifetime) async throws -> [FolderEntry] {
         if let cached = await state.listing(path, maxAge: maxAge) { return cached }
         return try await state.loading(path) { [source] in try await source.list(path) }
+    }
+
+    /// The series of every library. A library that stopped opening since
+    /// the libraries were loaded is left out, as it is when they load.
+    private func allSeries() async throws -> [FolderSeries] {
+        var all: [FolderSeries] = []
+        var opened = false
+        var refusal: Error?
+        for category in try await categories() {
+            do {
+                all += try await seriesList(category.id)
+                opened = true
+            } catch where Self.isRefusal(error) { refusal = error }
+        }
+        // Nothing left to show: the login is the problem, not one folder.
+        if !opened, let refusal { throw refusal }
+        return all
     }
 
     /// The series of a library: its folders, and books lying in it.
@@ -650,7 +663,7 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         let read: BookCovers.Reader = { [source] range in try await source.read(path, range: range) }
         let cover: Data?
         if kind == .pdf {
-            cover = await BookCovers.pdfCover(size: size, read: read)
+            cover = try await BookCovers.pdfCover(size: size, read: read)
         } else {
             cover = try await BookCovers.epubCover(try await RangedZip.open(size: size, read: read))
         }
@@ -659,7 +672,7 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         return cover
     }
 
-    /// The first page and (with `comicInfo`) ComicInfo.xml of a RAR or 7z
+    /// The first page or, with `comicInfo`, ComicInfo.xml of a RAR or 7z
     /// archive. A small one is read whole; a bigger one through
     /// `ShareReader`, so only what libarchive looks at is fetched (a 7z's
     /// header at the end and its first pages, a RAR's start), up to
@@ -669,10 +682,11 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         let size = try await source.size(of: path)
         let found: (cover: Data?, comicInfo: Data?, error: Error?)
         if size <= Self.archiveWholeReadLimit {
-            found = LibArchive.coverAndComicInfo(try await source.read(path, range: nil), isWhole: true)
+            found = LibArchive.coverAndComicInfo(try await source.read(path, range: nil), isWhole: true,
+                                                 cover: !comicInfo, comicInfo: comicInfo)
         } else {
             // Looking for ComicInfo.xml skips a RAR's other pages, so reading
-            // ahead would only use up the limit. A 7z's are read anyway.
+            // ahead would only use up the limit. A solid 7z's are read anyway.
             let skipsPages = comicInfo && !["cb7", "7z"].contains((path as NSString).pathExtension.lowercased())
             let ahead = skipsPages ? ShareReader.blockSize : Self.archiveReadAhead
             let file = ShareReader(size: size, limit: Self.archiveReadLimit, minimumRead: ahead) { [source] range in
@@ -992,7 +1006,7 @@ public actor FolderMetadataStore {
     /// Writes what changed since the last save.
     func save() {
         for server in dirty {
-            guard let all = loaded[server]?.filter({ !$0.value.info.isDamaged || $0.value.info.isPastReadLimit }),
+            guard let all = loaded[server]?.filter({ !$0.value.info.isDamaged || $0.value.info.reachedReadLimit }),
                   let data = try? JSONEncoder().encode(all) else { continue }
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try? data.write(to: file(server), options: .atomic)
