@@ -4,7 +4,7 @@ import FoundationNetworking
 #endif
 
 /// One signed-in tracker account. Implementations: `AniListClient`,
-/// `MyAnimeListClient`. Tests use `MockTransport`.
+/// `MyAnimeListClient`, `MangaUpdatesClient`. Tests use `MockTransport`.
 public protocol TrackerClient: Sendable {
     var service: TrackerService { get }
     /// Who the token belongs to (also the check that it still works).
@@ -32,7 +32,7 @@ public extension TrackerClient {
     }
 }
 
-/// The HTTP part both trackers share: bearer token, error mapping.
+/// The HTTP part the trackers share: bearer token, error mapping.
 struct TrackerHTTP: Sendable {
     let transport: HTTPTransport
     let token: String
