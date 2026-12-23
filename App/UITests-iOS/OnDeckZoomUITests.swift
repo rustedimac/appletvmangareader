@@ -102,6 +102,7 @@ final class OnDeckZoomUITests: XCTestCase {
     /// Taps the bar: the reader grows out of it.
     private func openFromTheBar(_ name: String) {
         bar.tap()
+        XCTAssertTrue(element("onDeck.opening").waitForExistence(slow: 10), "The page and bars don't come up with the card")
         keepFrames("\(name), open")
         XCTAssertTrue(reader.waitForExistence(slow: 20), "The reader didn't open from the bar")
     }

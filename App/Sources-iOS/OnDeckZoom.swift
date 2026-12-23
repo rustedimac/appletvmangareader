@@ -84,7 +84,7 @@ enum OnDeckZoom {
             let dark = window.traitCollection.userInterfaceStyle == .dark
             let ground = entry.isEPUB ? model.bookSettings.theme(appIsDark: dark).backgroundColor
                 : UIColor(model.readerSettings(for: entry.series).background.color(appIsDark: dark))
-            let card = ReaderCard(rising: bar, in: window, ground: ground)
+            let card = ReaderCard(rising: bar, with: entry, in: window, ground: ground)
             card.show(entry, in: bar)
             card.loadCover(of: entry.summary, model: model)
             card.fill()

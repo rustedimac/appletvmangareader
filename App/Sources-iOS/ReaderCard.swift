@@ -36,6 +36,8 @@ final class ReaderCard: UIView {
         static let bottomIn = 0.52, bottomOut = 0.3
         static let pageIn = 0.4, pageOut = 0.38
         static let fade = 0.22
+        /// The growing cover starts to turn into the page.
+        static let pageComes = 0.16
         /// The bar's glass into the card's frost.
         static let glass = 0.2
         /// The title is gone before the growing cover gets to it, and comes
@@ -56,12 +58,29 @@ final class ReaderCard: UIView {
     private let frost = UIVisualEffectView(effect: frosted)
     /// The bar's cover, from the page's size down to the thumbnail's.
     private let cover = UIImageView()
-    /// Over the cover: the page dissolving into it (closing), or a picture
-    /// of the bar's cover until the sharp one has loaded (opening).
-    private var page: UIView?
-    /// What fills the card at full size: the picture of the reader
-    /// (closing), or its page color (opening).
+    /// Over the cover: a picture of the bar's cover until the sharp one has
+    /// loaded (opening).
+    private var thumbnail: UIView?
+    /// What fills the card at full size: the picture of the reader, over its
+    /// page color.
     private let screen = UIView()
+    private var picture: Picture?
+
+    /// The reader as it looks at full size. Taken when it closes, and kept
+    /// for the way back out of the bar, so its page and bars come up with the
+    /// card (John, 2026-12-22: with only the cover on it the opening was
+    /// "a bit too bland"). None after a launch, or once the bar has another
+    /// entry: the card brings the cover then.
+    private struct Picture {
+        let screen: UIView
+        /// The page alone, which rides the cover and dissolves into it, and
+        /// its place; nil for text and strips.
+        let page: UIView?
+        let frame: CGRect?
+        let style: UIUserInterfaceStyle
+    }
+
+    private static var kept: (entry: OnDeckEntry, picture: Picture)?
     private let row = UIView()
     private var title: UIViewController?
     private let screenRadius: CGFloat
@@ -127,7 +146,7 @@ final class ReaderCard: UIView {
     /// drawn (nil: text, or a strip that fills the screen) and `ground` the
     /// color around it.
     convenience init?(pickingUp frame: CGRect?, ground: UIColor) {
-        guard let window = OnDeckZoom.keyWindow, let picture = window.snapshotView(afterScreenUpdates: false)
+        guard let window = OnDeckZoom.keyWindow, let whole = window.snapshotView(afterScreenUpdates: false)
         else { return nil }
         let page = frame.flatMap {
             window.resizableSnapshotView(from: $0, afterScreenUpdates: false, withCapInsets: .zero)
@@ -135,19 +154,19 @@ final class ReaderCard: UIView {
         self.init(window: window)
         isUserInteractionEnabled = true
         place(bounds, radius: screenRadius)
-        screen.addSubview(picture)
+        let full = UIView(frame: bounds)
+        full.addSubview(whole)
         cover.frame = frame ?? OnDeckZoom.fullCoverFrame(in: bounds)
-        if let page, let frame {
+        if page != nil, let frame {
             // The page alone rides the cover; its place in the picture is
             // the reader's own color.
             let hole = UIView(frame: frame)
             hole.backgroundColor = ground
-            screen.addSubview(hole)
-            cover.addSubview(page)
-            self.page = page
+            full.addSubview(hole)
         } else {
             cover.alpha = 0
         }
+        show(Picture(screen: full, page: page, frame: frame, style: window.traitCollection.userInterfaceStyle))
         if UITestingSeed.isUITesting {
             isAccessibilityElement = true
             accessibilityIdentifier = "reader.card"
@@ -201,7 +220,7 @@ final class ReaderCard: UIView {
         spring(card, "cornerRadius", to: bar.height / 2, Pace.bottomIn)
         spring(dim, "opacity", to: 0, Pace.top)
         let thumbnail = OnDeckZoom.thumbnailFrame(in: bar)
-        if let page {
+        for page in [picture?.page, self.thumbnail].compactMap({ $0 }) {
             // Fills the cover all the way, about its middle.
             let scale = max(thumbnail.width / page.bounds.width, thumbnail.height / page.bounds.height)
             spring(page, "position.x", to: thumbnail.width / 2, Pace.pageIn)
@@ -238,9 +257,9 @@ final class ReaderCard: UIView {
     // MARK: Opening
 
     /// Lying on the bar at `bar`, `ground` the reader's page color.
-    convenience init(rising bar: CGRect, in window: UIWindow, ground: UIColor) {
+    convenience init(rising bar: CGRect, with entry: OnDeckEntry, in window: UIWindow, ground: UIColor) {
         let thumbnail = OnDeckZoom.thumbnailFrame(in: bar)
-        let picture = window.resizableSnapshotView(from: thumbnail, afterScreenUpdates: false, withCapInsets: .zero)
+        let small = window.resizableSnapshotView(from: thumbnail, afterScreenUpdates: false, withCapInsets: .zero)
         self.init(window: window)
         Self.opening = self
         place(bar, radius: bar.height / 2)
@@ -250,10 +269,20 @@ final class ReaderCard: UIView {
         frost.effect = UIGlassEffect(style: .regular) // the bar's own
         cover.frame = thumbnail.offsetBy(dx: 0, dy: -bar.minY)
         cover.layer.cornerRadius = OnDeckMetrics.coverRadius
-        if let picture {
-            cover.addSubview(picture)
-            page = picture
+        if let small {
+            cover.addSubview(small)
+            self.thumbnail = small
         }
+        // Not one from before a turn of the screen or a switch of Light and Dark.
+        if let kept = Self.kept, kept.entry == entry, kept.picture.screen.bounds.size == bounds.size,
+           kept.picture.style == window.traitCollection.userInterfaceStyle {
+            show(kept.picture)
+            if UITestingSeed.isUITesting {
+                isAccessibilityElement = true
+                accessibilityIdentifier = "onDeck.opening"
+            }
+        }
+        Self.kept = nil
     }
 
     /// To the full screen. The reader is built under it meanwhile.
@@ -265,18 +294,28 @@ final class ReaderCard: UIView {
         spring(card, "bounds.size.height", to: bounds.height, Pace.bottomOut)
         spring(card, "cornerRadius", to: screenRadius, Pace.bottomOut)
         spring(dim, "opacity", to: Self.dimOpacity, Pace.top)
-        let full = OnDeckZoom.fullCoverFrame(in: bounds)
+        let full = picture?.frame ?? OnDeckZoom.fullCoverFrame(in: bounds)
         moveCover(to: full, Pace.pageOut, height: Pace.pageOut, corners: [OnDeckMetrics.coverRadius, 12, 0])
-        if let page {
+        if let thumbnail {
+            spring(thumbnail, "position.x", to: full.width / 2, Pace.pageOut)
+            spring(thumbnail, "position.y", to: full.height / 2, Pace.pageOut)
+            // A little past the cover's edges: its own round corners grow with it.
+            let scale = max(full.width / thumbnail.bounds.width, full.height / thumbnail.bounds.height)
+            spring(thumbnail, "transform.scale", to: 1.16 * scale, Pace.pageOut)
+        }
+        if let page = picture?.page {
+            // From the thumbnail, where closing left it.
             spring(page, "position.x", to: full.width / 2, Pace.pageOut)
             spring(page, "position.y", to: full.height / 2, Pace.pageOut)
-            // A little past the cover's edges: its own round corners grow with it.
-            spring(page, "transform.scale", to: 1.16 * full.width / page.bounds.width, Pace.pageOut)
+            spring(page, "transform.scale", to: 1, Pace.pageOut)
+            fade(page, to: 1, after: Pace.pageComes)
+        } else if picture != nil {
+            fade(cover, to: 0, after: Pace.pageComes)
         }
         fade(row, to: 0, over: Pace.rowOut)
         // Not by opacity: glass still draws at 0.
         UIView.animate(withDuration: Pace.glass) { self.frost.effect = Self.frosted }
-        fade(screen, to: 1, after: 0.16)
+        fade(screen, to: 1, after: Pace.pageComes)
         CATransaction.flush()
         after(Pace.full) { $0.isFull = true; $0.reveal() }
         // Never stays a card: a reader that never reports in shows anyway.
@@ -299,6 +338,17 @@ final class ReaderCard: UIView {
 
     // MARK: Contents
 
+    private func show(_ picture: Picture) {
+        self.picture = picture
+        screen.addSubview(picture.screen)
+        if let page = picture.page { cover.addSubview(page) }
+    }
+
+    /// Keeps the picture for `entry`'s way back out of the bar.
+    func keepPicture(for entry: OnDeckEntry) {
+        Self.kept = picture.map { (entry, $0) }
+    }
+
     /// The cover, sharp enough for the full card. Blurred as the bar blurs it.
     func loadCover(of series: SeriesSummary, model: AppModel) {
         guard let url = series.coverURL, let server = model.client(for: series.ref) else { return }
@@ -308,7 +358,7 @@ final class ReaderCard: UIView {
             guard let image = try? await ImagePipeline.shared.load(url, server: server, targetSize: pixels, scaling: .fill)
             else { return }
             show(image.image, blurred: model.isBlurred(series))
-            if Self.opening === self { page?.removeFromSuperview() }
+            if Self.opening === self { thumbnail?.removeFromSuperview() }
         }
     }
 

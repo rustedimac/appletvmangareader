@@ -93,6 +93,7 @@ final class ReaderCloseDrag {
                 if let bar, let entry = reader.model.onDeckEntry {
                     card.show(entry, in: bar)
                     card.fadeRowIn()
+                    card.keepPicture(for: entry)
                 }
             }
         }
