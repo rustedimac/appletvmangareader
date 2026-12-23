@@ -1202,6 +1202,8 @@ private struct SeriesDetailContent: View {
                     // on the page margin like the header's.
                     HStack(alignment: .center, spacing: Space.m) {
                         RowCardHeader("Chapters")
+                            // Room of its own, for text taller than the buttons.
+                            .padding(.vertical, Space.m)
                         Spacer(minLength: 0)
                         HStack(spacing: Space.m) {
                             releaseMenu(all)
@@ -1215,8 +1217,8 @@ private struct SeriesDetailContent: View {
                                             isOffline: downloads.isShowingSavedCopy(series.ref))
                     }
                 }
-                // Its 44 pt buttons already leave 12 pt over the title, so
-                // the title is `Space.l` under the header, as Bookmarks is.
+                // With the title's own 12 pt it is `Space.l` under the
+                // header, as Bookmarks is.
                 .padding(.top, model.bookmarks(for: series.ref).isEmpty ? Space.xs : 0)
                 .padding(.bottom, Space.s)
             }
