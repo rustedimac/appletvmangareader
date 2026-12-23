@@ -25,6 +25,7 @@ Every third-party piece the app uses that needs credit, and where that credit mu
 | JMdict, KANJIDIC2 (EDRDG), via jmdict-simplified | Look Up dictionary (+ 8 meaning languages); test copies in `tools/learner-dict/testdata/` and `Packages/MangaCore/Tests/MangaCoreTests/Fixtures/LookupDictionary/` (each with its NOTICE.md) | CC BY-SA 4.0 + EDRDG licence | Separate credit screen in the app; links to licence and project pages; credit in docs **and publicity material**; monthly updates; derived data stays CC BY-SA | B, D, E, F, G; A | Yes | Done |
 | KanjiVG stroke order (© Ulrich Apel) | Stroke order on the Look Up kanji page, from its own download `learner-strokes.sqlite.gz` built by `tools/learner-dict/build.py`; never built into the app. Test inputs are made-up drawings, not KanjiVG's | CC BY-SA 3.0 | Credit Ulrich Apel and KanjiVG with the licence; share-alike applies to the data (the stroke file keeps CC BY-SA 3.0), not to the app's code; no technical measures that restrict the file (it is a plain download) | Under every drawing on the kanji page, B (Dictionary Sources), D (NOTICE.md), G (`docs/LOOKUP.md`); A | Yes | Done |
 | 한국어기초사전 (Basic Korean Dictionary, KRDict), National Institute of Korean Language | Korean meanings for Japanese words in Look Up (`learner-gloss-kor.sqlite.gz`), Vietnamese, Thai, Indonesian, Mongolian and Arabic meanings through its Korean words (`learner-gloss-vie/tha/ind/mon/ara`), and the Korean dictionary files `learner-ko*.sqlite.gz` that Look Up reads on Korean pages, all downloads built by `tools/learner-dict/build.py --krdict` (never built into the app); test copy `tools/learner-dict/testdata/krdict.json` (12 entries) | CC BY-SA 2.0 KR (site policy for all text; its pictures, sound and pronunciation files have their own terms and are not used) | Credit the author (National Institute of Korean Language); changed versions keep the same licence (the Korean file keeps CC BY-SA 2.0 KR) | B (Dictionary Sources), D (NOTICE.md), G (`docs/LOOKUP.md`); A | Yes | Done |
+| Chinese Wiktionary (維基詞典) contributors, via Kaikki.org (wiktextract) | Chinese meanings for Japanese words in Look Up (`learner-gloss-zho.sqlite.gz`), a download built by `tools/learner-dict/build.py --zhwikt` from Wiktionary's Japanese entries (never built into the app); no test copy (the builder's self-test uses made-up rows) | CC BY-SA 4.0 (Wiktionary text is also GFDL; the file uses CC BY-SA 4.0) | Credit the Wiktionary contributors with a link and the licence; changed versions keep the same licence | B (Dictionary Sources), D (NOTICE.md), G (`docs/LOOKUP.md`); A | Yes | Done |
 | Kanjium pitch accents (Uros O.) | Pitch pattern on word cards; same test copies as the row above | CC BY-SA 4.0 | Its exact credit sentence on an About page **and in the App Store description** | B, D, E, F | Yes | Done |
 | JLPT lists (Jonathan Waller; prepared by stephenmk) | JLPT levels, future level estimate; same test copies as above | CC BY / CC BY-SA 4.0 | Credit both | B, D, E, F | Yes | Done |
 | libarchive 3.8.1 (Tim Kientzle and others) | CBR/RAR, CB7 | BSD 2-clause | Copyright notice and licence text shipped with the app | G (`Sources/CArchive/COPYING`); A | Yes | Done |
@@ -105,6 +106,19 @@ So a new Yes row can't reach `main` without its entry, and the screen can't say 
 - text: The Korean dictionary used on Korean pages (definitions, examples, levels and meanings in eleven languages), Korean meanings, and the Vietnamese, Thai, Indonesian, Mongolian and Arabic meanings marked "via Korean", come from the Basic Korean Dictionary (한국어기초사전) by the National Institute of Korean Language. They are separate downloads that keep that licence.
 - link: Basic Korean Dictionary | https://krdict.korean.go.kr
 - link: CC BY-SA 2.0 KR | https://creativecommons.org/licenses/by-sa/2.0/kr/
+- opens: dictionary-sources
+- platforms: ios
+
+### Chinese Wiktionary
+- row: Chinese Wiktionary (維基詞典) contributors, via Kaikki.org (wiktextract)
+- group: Japanese Look Up
+- title: Chinese meanings
+- by: Chinese Wiktionary (維基詞典) contributors
+- licence: CC BY-SA 4.0
+- text: Chinese meanings of Japanese words come from the Japanese entries of Chinese Wiktionary, by its contributors, as extracted by Kaikki.org. They are a separate download that keeps that licence.
+- link: Chinese Wiktionary | https://zh.wiktionary.org
+- link: Kaikki.org | https://kaikki.org
+- link: CC BY-SA 4.0 | https://creativecommons.org/licenses/by-sa/4.0/
 - opens: dictionary-sources
 - platforms: ios
 
