@@ -323,6 +323,15 @@ final class TapZonesUITests: XCTestCase {
         expectPage("2 / 6")
     }
 
+    /// The zones don't hold a swipe back: down still closes the reader
+    /// (John, 2026-12-23).
+    func testSwipeDownClosesWhileTheOverlayShows() {
+        launch(["-tapZoneOverlay", "-readerDemoCover"])
+        XCTAssertTrue(element("reader.tapZones.overlay").waitForExistence(slow: 5), "No tap zone overlay at first open")
+        point(0.5, 0.35).press(forDuration: 0.05, thenDragTo: point(0.5, 0.85))
+        XCTAssertTrue(element("reader.paged").waitForNonExistence(timeout: 5 * ciSlow), "The swipe down didn't close the reader")
+    }
+
     /// The zones show at the first reader open after each launch, not
     /// again for the next book in the same run, and again after a
     /// relaunch (John, 2026-12-04).
