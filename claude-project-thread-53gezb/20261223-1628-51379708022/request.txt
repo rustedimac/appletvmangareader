@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: ListsUITests/testRulePagesInLightAndDark ListsUITests/testASmartListFromTheWholeLibraryCountsAsRulesChange
+Commit: 7c623f761c98392def8b8988e213f1cd4bae0eb3
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51379708022
+Tests passed: yes
