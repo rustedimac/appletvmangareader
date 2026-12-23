@@ -232,7 +232,7 @@ final class KomgaClientTests: XCTestCase {
 
     /// Komga numbers volumes too; a volume has no chapter number, as on the
     /// other servers. An issue of a second volume is a chapter.
-    func testAVolumeHasNoChapterNumber() throws {
+    func testAWholeVolumeSendsNoChapterToTrackers() throws {
         func book(_ id: String, _ name: String, _ title: String, _ number: Int, read: Bool = true) -> String {
             """
             {"id":"\(id)","seriesId":"s","name":"\(name)","metadata":{"title":"\(title)","numberSort":\(number)},
@@ -246,15 +246,16 @@ final class KomgaClientTests: XCTestCase {
                           book("e", "One-shot", "One-shot", 43, read: false)].joined(separator: ",") + "]"
         let books = try HTTPClient.decode([KomgaBookDTO].self, from: Data(json.utf8))
         let chapters = KomgaClient.chapters(from: books, seriesRef: SeriesRef(serverID: config.id, seriesID: "s"))
-        XCTAssertEqual(chapters.map(\.chapterNumber), [nil, nil, 41, 42, 43])
+        XCTAssertEqual(chapters.map(\.chapterNumber), [5, 6, 41, 42, 43])
+        XCTAssertEqual(chapters.map(\.isWholeVolume), [true, true, nil, nil, nil])
         XCTAssertEqual(TrackerProgress.target(finished: chapters), .init(volumes: 5))
 
         // A number in the series title is no chapter.
         let area = [book("a", "Area 51 v05", "Area 51 v05", 5), book("b", "Area 51 012", "Area 51 012", 12, read: false)]
             .map { $0.replacingOccurrences(of: #""seriesId":"s""#, with: #""seriesId":"s","seriesTitle":"Area 51""#) }
         let titled = try HTTPClient.decode([KomgaBookDTO].self, from: Data("[\(area.joined(separator: ","))]".utf8))
-        XCTAssertEqual(KomgaClient.chapters(from: titled, seriesRef: SeriesRef(serverID: config.id, seriesID: "s")).map(\.chapterNumber),
-                       [nil, 12])
+        XCTAssertEqual(KomgaClient.chapters(from: titled, seriesRef: SeriesRef(serverID: config.id, seriesID: "s")).map(\.isWholeVolume),
+                       [true, nil])
     }
 
     func testPagesHaveSizesAndOneBasedURLs() async throws {

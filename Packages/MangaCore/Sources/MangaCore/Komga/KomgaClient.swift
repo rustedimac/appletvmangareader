@@ -311,8 +311,9 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
                 lastReadAt: progress.flatMap { $0.lastModified ?? $0.readDate },
                 // ComicInfo `Translator` (Mihon/Suwayomi: the scanlation team).
                 group: book.metadata?.authors?.first { $0.role?.lowercased() == "translator" }?.name,
-                chapterNumber: chapterNumber(book),
-                addedAt: book.created
+                chapterNumber: book.metadata?.numberSort,
+                addedAt: book.created,
+                isWholeVolume: isWholeVolume(book) ? true : nil
             )
         }
     }
@@ -338,13 +339,12 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
 
     /// `numberSort` counts volumes as well as chapters. The title, or the
     /// file name where the title has no number, says which this is.
-    static func chapterNumber(_ book: KomgaBookDTO) -> Double? {
+    static func isWholeVolume(_ book: KomgaBookDTO) -> Bool {
         let numbered = [chapterTitle(book), book.name].first {
             FolderChapterName($0, seriesTitle: book.seriesTitle, trailingNumber: false).hasNumbers
         }
         // "Lantern Courier v2 012" is an issue: its last number is the chapter.
-        if let numbered, FolderChapterName(numbered, seriesTitle: book.seriesTitle).chapter == nil { return nil }
-        return book.metadata?.numberSort
+        return numbered.map { FolderChapterName($0, seriesTitle: book.seriesTitle).chapter == nil } ?? false
     }
 
     static func uniqueAuthors(_ authors: [KomgaAuthorDTO]) -> [String] {

@@ -98,8 +98,8 @@ series (whole chapters; 10.5 counts as 10) and volume number when known.
 
 - A volume counts as a volume only. Komga numbers volumes and chapters
   alike, so a book whose title, or file name where the title has no number,
-  names a volume and no chapter gets no chapter number
-  (`KomgaClient.chapterNumber`).
+  names a volume and no chapter sends no chapter number
+  (`Chapter.isWholeVolume`).
 - **Never goes backwards.** The tracker's own value is read first and only
   a higher number is written, so reading on another app is safe and an old
   re-read never lowers it.

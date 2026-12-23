@@ -360,6 +360,9 @@ public struct Chapter: Codable, Hashable, Identifiable, Sendable {
     /// the reading-order `number`. Two releases of the same chapter share
     /// it. Nil when unknown, or for specials.
     public var chapterNumber: Double?
+    /// This is a whole volume, whose `chapterNumber` counts volumes (Komga
+    /// numbers both alike). Nil where the server's numbers say which it is.
+    public var isWholeVolume: Bool?
     /// The volume the chapter's file says it belongs to (ComicInfo
     /// `Volume` through Kavita, "Vol 2" in a Folder or Suwayomi name).
     /// Nil for chapters not gathered into a volume yet, and for specials.
@@ -376,7 +379,8 @@ public struct Chapter: Codable, Hashable, Identifiable, Sendable {
                 pageCount: Int, lastPageRead: Int = 0, isRead: Bool = false, updatedAt: Date? = nil,
                 format: ContentFormat? = nil, lastReadAt: Date? = nil,
                 group: String? = nil, chapterNumber: Double? = nil, volume: Double? = nil,
-                sourceOrder: Int? = nil, isDownloaded: Bool? = nil, addedAt: Date? = nil) {
+                sourceOrder: Int? = nil, isDownloaded: Bool? = nil, addedAt: Date? = nil, isWholeVolume: Bool? = nil) {
+        self.isWholeVolume = isWholeVolume
         self.sourceOrder = sourceOrder
         self.isDownloaded = isDownloaded
         self.addedAt = addedAt
