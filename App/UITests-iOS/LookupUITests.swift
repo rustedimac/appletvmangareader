@@ -785,6 +785,64 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(row.waitForNonExistence(timeout: 5 * ciSlow), "Not removed")
     }
 
+    /// "Words from This Series" (docs/WORD_LIST.md, "Organize"), in the
+    /// series page's "…" menu and the reader options: the page or the reader
+    /// closes and the Word List shows only that series' word. Not in the
+    /// menu while the gate is locked.
+    func testWordsFromThisSeries() {
+        let base = ["-uiTesting", "-demoServers", "-demoWords", "-uiTestingOpenLink"]
+        func launch(_ extra: String...) {
+            app = XCUIApplication()
+            app.launchArguments = base + extra
+            app.launch()
+        }
+        func expectOnlyItsWords(_ name: String) {
+            let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.tag.' AND label ENDSWITH 'Chronicles 1'")).firstMatch
+            XCTAssertTrue(chip.waitForExistence(slow: 10), "No Word List with its tags:\n\(app.debugDescription)")
+            XCTAssertTrue(chip.isSelected, "The series' tag isn't picked")
+            let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.'"))
+            XCTAssertTrue(rows.firstMatch.waitForExistence(slow: 5), "No word")
+            XCTAssertEqual(rows.count, 1, "Another series' word shows")
+            XCTAssertTrue(rows.firstMatch.isHittable && chip.isHittable, "Something covers the Word List")
+            attachScreenshot(name)
+        }
+
+        launch("series:Demo Kavita:1")
+        let more = app.buttons["series.more"]
+        XCTAssertTrue(more.waitForExistence(slow: 15), "No series page:\n\(app.debugDescription)")
+        more.tap()
+        let item = app.buttons["Words from This Series"]
+        XCTAssertTrue(item.waitForExistence(slow: 5), "Not in the menu:\n\(app.debugDescription)")
+        attachScreenshot("series-words-menu")
+        item.tap()
+        expectOnlyItsWords("series-words-list")
+        app.terminate()
+
+        launch("read:Demo Kavita:1:1-2")
+        XCTAssertTrue(element("reader.paged").waitForExistence(slow: 15), "No reader:\n\(app.debugDescription)")
+        let options = element("reader.chrome.options")
+        if !options.waitForExistence(slow: 3) { window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+        XCTAssertTrue(options.waitForExistence(slow: 5), "No Reader Options button:\n\(app.debugDescription)")
+        options.tap()
+        let row = app.buttons["reader.menu.seriesWords"]
+        XCTAssertTrue(row.waitForExistence(slow: 5), "Not in the reader options:\n\(app.debugDescription)")
+        let panel = element("reader.options.panel").firstMatch
+        for _ in 0..<6 where !row.isHittable {
+            panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+                .press(forDuration: 0.05, thenDragTo: panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+        }
+        attachScreenshot("series-words-reader-options")
+        row.tap()
+        expectOnlyItsWords("series-words-from-reader")
+        app.terminate()
+
+        launch("series:Demo Kavita:1", "-featureGate", "locked")
+        XCTAssertTrue(more.waitForExistence(slow: 15), "No series page:\n\(app.debugDescription)")
+        more.tap()
+        XCTAssertTrue(app.buttons["Mark Series as Read"].waitForExistence(slow: 5), "No … menu")
+        XCTAssertFalse(item.exists, "Shows with the gate locked")
+    }
+
     /// Word List organizing (docs/WORD_LIST.md, "Organize"): Tags in the
     /// row menu adds one of your own, its chip narrows the list, and the
     /// row says the status picked. With the gate locked the tools hide.

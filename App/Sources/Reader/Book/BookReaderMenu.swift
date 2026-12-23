@@ -200,6 +200,9 @@ struct BookReaderMenu: View {
                 fontFootnote
                 pickerRow("boldText")
                 pickerRow("publisherStyles")
+                #if os(iOS)
+                ReaderSeriesWordsRow(series: session.series.ref) { session.isMenuPresented = false }
+                #endif
                 groupDivider
                 pickerRow("theme")
                 // Automatic's themes while the app is light and dark; only

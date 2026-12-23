@@ -234,6 +234,16 @@ struct RootView: View {
             model.setCollectionSection(.stats)
             shortcuts.collectionRequest = CollectionRequest(section: .stats, recap: route)
             tab = ShortcutScreen.stats.tab
+        #if os(iOS)
+        case .words(let tag):
+            guard showsMainTabs else { return }
+            shortcuts.pending = nil
+            // A linked series page would cover the tabs.
+            link = nil
+            model.setCollectionSection(.wordList)
+            shortcuts.collectionRequest = CollectionRequest(section: .wordList, wordTag: tag)
+            tab = CollectionSection.tab
+        #endif
         }
     }
 
