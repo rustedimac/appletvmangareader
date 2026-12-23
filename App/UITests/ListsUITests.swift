@@ -28,7 +28,7 @@ final class ListsUITests: XCTestCase {
         let menu = app.buttons["list.sort.menu"]
         XCTAssertEqual(menu.value as? String, "listOrder")
         // The page opens on Start Reading; the sort row is below it.
-        focus(app.buttons["list.sort.direction"], .down)
+        focus(menu, .down)
         select(app.buttons["list.shuffle"], .right)
         let random = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'random'"), object: menu)
         XCTAssertEqual(XCTWaiter().wait(for: [random], timeout: 8), .completed, "Shuffle didn't switch to Random")
@@ -52,7 +52,8 @@ final class ListsUITests: XCTestCase {
             select(weekend)
             let poster = app.buttons["poster.5"]
             XCTAssertTrue(poster.waitForExistence(timeout: 8), "The list's page didn't open")
-            focus(poster, .down)
+            focus(app.buttons["poster.2"], .down)
+            focus(poster, .right)
             remote.press(.select, forDuration: 1.5)
             select(menuItem("listMenu", "Add to List"))
             select(menuItem("listMenu.list.Try Next", "Try Next"))

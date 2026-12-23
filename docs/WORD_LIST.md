@@ -57,7 +57,7 @@ iPhone and iPad (Look Up isn't on Apple TV).
   Speak, Copy and Go to Series. Above the rows: the count and **Clear**,
   which empties it at once with Undo.
 - **Keep Recently Looked Up** (Settings > Default Reader Settings >
-  Japanese Look Up, on by default, one setting for the device): off stops
+  All Readers > Japanese Look Up, on by default, one setting for the device): off stops
   adding words and keeps what is there until it's cleared.
 - Kept per profile in `Application Support/WordList/Recent/<profile>.json`
   (`FileWordListStore.recentRoot()`), never in backups or sync; deleting
@@ -79,9 +79,9 @@ iPhone and iPad (Look Up isn't on Apple TV).
   sheet switches automatic tags off for that entry and adds or removes
   the person's own tags; a long press on a chip renames a tag across the
   list (Undo). Removing or renaming never changes the entry's data.
-- **Sort** (the menu at the start of the chip row): Newest, Kana Order,
-  Most Looked Up, Fading (looked up often but not lately), Common in Your
-  Manga (seen in the most series).
+- **Sort** (the icon beside the search field): Date Saved, Kana, Times
+  Looked Up, Fading (looked up often but not lately), Common in Your
+  Manga (seen in the most series), and one button that switches the order.
 - Recent has **Not Saved Yet** beside Clear: words looked up but not in
   the list, most looked up first.
 - The tools sit behind the `studyOrganize` gate. With it locked the sort
@@ -106,7 +106,7 @@ iPhone and iPad (Look Up isn't on Apple TV).
 
 ## Export
 
-- **Export** sits at the end of the Sort row (free, no gate) and shares
+- **Export** is the last icon beside the search field (free, no gate) and shares
   what the list shows now (kind, search, tags and sort) as
   `Word List.csv` or `Word List.tsv` through the share sheet
   (`WordListExport.table`, `WordListFile`). Columns: Text, Reading,

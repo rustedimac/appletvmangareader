@@ -114,6 +114,13 @@ final class KomgaClientTests: XCTestCase {
         XCTAssertEqual(library["value"] as? String, manga)
     }
 
+    func testSortsBothWays() {
+        XCTAssertEqual(KomgaClient.sortQuery(.titleDescending), "metadata.titleSort,desc")
+        XCTAssertEqual(KomgaClient.sortQuery(.recentlyAdded), "createdDate,desc")
+        XCTAssertEqual(KomgaClient.sortQuery(.oldestUpdated), "lastModifiedDate,asc")
+        XCTAssertEqual(KomgaClient.sortQuery(.oldestRead), "metadata.titleSort,asc")
+    }
+
     func testSecondPageAsksForPageOne() async throws {
         mock.on("POST", "api/v1/series/list", body: loadFixture("komga-series-list"))
         _ = try await client().series(in: MangaCategory(id: manga, name: "Manga"), page: 3, pageSize: 20)

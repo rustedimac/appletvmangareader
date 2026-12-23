@@ -188,11 +188,9 @@ struct SeriesQueryView: View {
                     .accessibilityIdentifier("seriesQuery.title")
                 #endif
                 if query.isFacet {
-                    FacetOptionsBar(sort: Binding(get: { pageSort }, set: { sort = $0 }),
-                                    filter: Binding(get: { pageFilter }, set: { filter = $0 }),
-                                    defaults: facetDefaults, also: $also, without: $without,
-                                    genres: genreChoices.filter { $0 != query.title },
-                                    saveAsSmartList: { listName = query.title; namesList = true })
+                    #if os(tvOS)
+                    facetOptions
+                    #endif
                     if results.contains(where: \.narrowedPartly) {
                         Text("Also Has and Without used the first \(GenreSearch.narrowLimit) series of each genre.")
                             .font(TextStyle.detail)
@@ -218,7 +216,9 @@ struct SeriesQueryView: View {
             .backScrollsToTop()
         }
         .screenMargins()
-        .browseBar(query.title, titled: true)
+        .browseBar(query.title, titled: true, actionCount: query.isFacet ? 2 : 0, showsActions: query.isFacet) {
+            facetOptions
+        }
         .accessibilityIdentifier("seriesQuery")
         .task(id: "\(model.contentKey)|\(query.title)|\(pageSort.rawValue)|\(pageFilter.key)|\(also.sorted())|\(without.sorted())") {
             await run()
@@ -238,6 +238,14 @@ struct SeriesQueryView: View {
         } message: {
             Text("The list shows your Favorites with these genres and tags.")
         }
+    }
+
+    private var facetOptions: some View {
+        FacetOptionsBar(sort: Binding(get: { pageSort }, set: { sort = $0 }),
+                        filter: Binding(get: { pageFilter }, set: { filter = $0 }),
+                        defaults: facetDefaults, also: $also, without: $without,
+                        genres: genreChoices.filter { $0 != query.title },
+                        saveAsSmartList: { listName = query.title; namesList = true })
     }
 
     @ViewBuilder
@@ -301,7 +309,7 @@ struct SeriesQueryView: View {
     /// and read filter: the global default for genre and tag pages.
     private var facetDefaults: (sort: LibrarySort, filter: LibraryFilter) {
         let defaults = model.libraryDefaults
-        return (LibrarySort.browseCases.contains(defaults.sort) ? defaults.sort : .titleAscending, defaults.filter)
+        return (LibrarySort.browseFields.contains(defaults.sort.field) ? defaults.sort : .titleAscending, defaults.filter)
     }
 
     private var pageSort: LibrarySort { sort ?? facetDefaults.sort }
