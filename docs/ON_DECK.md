@@ -22,9 +22,10 @@ viewer to the bottom row right above the menu in a widget form."
   Chapter as Read** (the chapter on deck; the bar moves on to the next
   chapter from its start, or comes off after the last one,
   `OnDeckRule.next(after:chapters:)`; a spinner shows while the server
-  answers, and the Undo notice puts the read mark and the bar back). An Ask
-  Siri item, if one shows, comes from iOS itself: the app adds no Siri items
-  to its menus.
+  answers, and the Undo notice puts the read mark and the bar back; if another
+  profile was picked meanwhile, the bar still moves on for who marked it and
+  no Undo shows). An Ask Siri item, if one shows, comes from iOS itself: the
+  app adds no Siri items to its menus.
 - A sideways swipe puts it away (VoiceOver: the "Remove from On Deck" action):
   it keeps moving off the way it was swiped and fades out as it goes, never
   sliding back to its place (John, 2026-12-09). Reduce Motion: it goes at once.

@@ -614,6 +614,8 @@ Undo of a read-state change restores this device's read marks and resume
 page exactly; on a server the profile syncs to, each changed chapter gets
 its earlier read mark back, and a half-read chapter its page. Downloads that Remove After Reading already
 deleted, and tracker updates, are not put back.
+Undo shows only to the person who made the change: picking another profile
+puts it away, or keeps it from showing.
 
 ## Simulator
 
