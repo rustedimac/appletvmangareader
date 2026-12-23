@@ -238,6 +238,23 @@ final class ReadingSessionTests: XCTestCase {
         XCTAssertEqual(breakdown.total.seconds, 90 * 60)
     }
 
+    /// What You Read's Time on Top Series and Time on Top 3: of the series
+    /// that may be named only, and only with more series than it counts.
+    func testShareOfTheLongestRead() {
+        var (state, me) = stateWithReading()
+        let all = state.readingBreakdown(profile: me, gates: [:], calendar: calendar)
+        let top = all.series[0].reading.seconds
+        XCTAssertEqual(all.timedSeries.count, 3)
+        XCTAssertEqual(all.share(ofTop: 1) ?? 0, top / (90 * 60), accuracy: 0.001)
+        XCTAssertNil(all.share(ofTop: 3), "three series read: the top three are all of it")
+        state.setContentRules(ContentRules(filter: ContentFilter(hiddenGenres: ["Horror"])))
+        let two = state.readingBreakdown(profile: me, gates: [server.id: SeriesGate(hidden: ["2"])], calendar: calendar)
+        XCTAssertEqual(two.timedSeries.map(\.series.ref.seriesID), ["1", "3"])
+        XCTAssertEqual(two.share(ofTop: 1) ?? 0, two.series[0].reading.seconds / (two.total.seconds - two.unnamed.seconds),
+                       accuracy: 0.001, "a hidden series' time is in the share")
+        XCTAssertNil(ReadingBreakdown(series: [], unnamed: .zero).share(ofTop: 1))
+    }
+
     /// The rule Stats must never break: a hidden or blurred series is
     /// counted in the totals and named nowhere.
     func testHiddenAndBlurredSeriesAreCountedButNeverNamed() {

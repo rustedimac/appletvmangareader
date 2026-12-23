@@ -57,6 +57,17 @@ public struct ReadingBreakdown: Hashable, Sendable {
     public var unnamed: ReadingDay
 
     public var total: ReadingDay { series.reduce(unnamed) { $0 + $1.reading } }
+
+    /// The series with reading time, most first.
+    public var timedSeries: [SeriesReading] { series.filter { $0.reading.seconds > 0 } }
+
+    /// The part (0...1) of the listed series' time that went to the `count`
+    /// read longest; nil unless more than `count` were read.
+    public func share(ofTop count: Int) -> Double? {
+        let seconds = timedSeries.map(\.reading.seconds)
+        guard seconds.count > count else { return nil }
+        return seconds.prefix(count).reduce(0, +) / seconds.reduce(0, +)
+    }
 }
 
 /// One sitting on a day, for the day's detail.

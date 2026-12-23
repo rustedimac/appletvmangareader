@@ -479,7 +479,10 @@ never saved, so guests leave no history or stats behind.
     changed most between this calendar week so far and the same days of
     last week (a change
     under a minute isn't listed), as Most Read rows with both weeks' time
-    and the change; under Genres and Tags
+    and the change; over Genres and Tags, Series Read, Time on Top Series
+    (the part of the range's time that went to the series read longest,
+    with more than one read) and Time on Top 3 (with more than three;
+    `ReadingBreakdown.share(ofTop:)`); under Genres and Tags
     the range's time by format (with more than one read), paged or
     vertical (manga and comics, when both were read: a sitting that
     scrolled the vertical reader, `ReadingSession.metres`, counts as
