@@ -853,6 +853,12 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(authors.waitForExistence(slow: 8), "No Authors on What You Read:\n\(app.debugDescription)")
         XCTAssertEqual(authors.frame.minX, genres.frame.minX, accuracy: 1, "Authors off Genres' leading line")
         XCTAssertLessThan(genres.frame.maxY, authors.frame.minY, "Authors should be under Genres")
+        // Series Read, Time on Top 1 and Time on Top 3 over them.
+        let topSeries = any["stats.variety.top1"], topThree = any["stats.variety.top3"]
+        XCTAssertTrue(any["stats.variety.series"].label.contains("5"), "Series Read should count the demo's five")
+        XCTAssertTrue(topSeries.exists && topThree.exists, "No Time on Top 1 or Time on Top 3")
+        XCTAssertLessThan(topThree.frame.maxY, genres.frame.minY, "Time on Top 3 should be over Genres")
+        keep("stats-variety")
         // This Week vs Last Week, only while the range is this week
         // (today's reading is always this week's).
         let compare = any["stats.weekCompare"], ranges = any["stats.ranges"]
