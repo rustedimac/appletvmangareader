@@ -90,6 +90,20 @@ final class SuwayomiClientTests: XCTestCase {
         XCTAssertEqual(reading.map(\.title), ["Reading", "No Counts"])
     }
 
+    /// Marking a series unread stamps every chapter as just read; those
+    /// aren't being read.
+    func testContinueReadingAsksForStartedChaptersOnly() async throws {
+        mock.onGraphQL("LAST_READ_AT", body: #"{"data":{"chapters":{"nodes":[]}}}"#)
+        mock.onGraphQL("FETCHED_AT", body: #"{"data":{"chapters":{"nodes":[]}}}"#)
+        let started = "not: {isRead: {equalTo: false}, lastPageRead: {equalTo: 0}}"
+        func query(_ order: String) -> String { jsonBody(mock.lastRequest(containing: order))["query"] as? String ?? "" }
+        _ = try await client.feed(.continueReading, limit: 20)
+        XCTAssertTrue(query("LAST_READ_AT").contains(started), query("LAST_READ_AT"))
+        _ = try await client.feed(.recentlyUpdated, limit: 20)
+        XCTAssertTrue(query("FETCHED_AT").contains("inLibrary"))
+        XCTAssertFalse(query("FETCHED_AT").contains("not:"), "new chapters are unread")
+    }
+
     func testNewlyAddedQuery() async throws {
         mock.onGraphQL("IN_LIBRARY_AT", body: #"{"data":{"mangas":{"nodes":[{"id":9,"title":"New One","chapters":{"totalCount":42}},{"id":10,"title":"Older"}]}}}"#)
         let items = try await client.feed(.newlyAdded, limit: 5)

@@ -512,9 +512,9 @@ enum DemoJapanesePage {
 /// `fail999` never loads. `2.list=fail2` does the same to chapter 2's page
 /// list, and `book.2=fail1` or `book.2.page=fail1` to the demo book's third
 /// section (`DemoBookServer`). `fail2after1` serves the first request and
-/// fails the next two.
+/// fails the next two. `slow20` answers after 20 seconds.
 final class DemoPageFaults: @unchecked Sendable {
-    enum Mode { case fail, hang }
+    enum Mode { case fail, hang, slow }
 
     static let shared = DemoPageFaults(spec: UserDefaults.standard.string(forKey: "readerPageFaults") ?? "")
 
@@ -528,7 +528,7 @@ final class DemoPageFaults: @unchecked Sendable {
             guard parts.count == 2 else { continue }
             let key = parts[0].trimmingCharacters(in: .whitespaces)
             let rule = parts[1].trimmingCharacters(in: .whitespaces)
-            let mode: Mode = rule.hasPrefix("hang") ? .hang : .fail
+            let mode: Mode = rule.hasPrefix("hang") ? .hang : rule.hasPrefix("slow") ? .slow : .fail
             let numbers = rule.drop(while: { $0.isLetter }).components(separatedBy: "after").map { Int($0) }
             let start = numbers.count > 1 ? numbers[1] ?? 0 : 0
             rules[key] = (mode, start..<start + (numbers[0] ?? 1))
@@ -557,6 +557,8 @@ final class DemoPageFaults: @unchecked Sendable {
             throw MangaError.http(status: 503, body: "demo fault")
         case .hang:
             try await Task.sleep(nanoseconds: 600_000_000_000)
+        case .slow:
+            try await Task.sleep(for: .seconds(rule.requests.count))
         }
     }
 }

@@ -320,6 +320,10 @@ final class PosterBadgesTests: XCTestCase {
         let read = SeriesProgressOverride(unreadCount: 4, chapterCount: 42, pageCount: 1383, pagesRead: 900).applied(to: counted)
         XCTAssertEqual(PosterBadges(series: read).corner, .unread(4))
         XCTAssertNil(GuestSession.withoutServerProgress(counted).unreadChapters)
+        // A new chapter after the saved listing said none were left.
+        var saved = series("1", "A", unread: 0, chapters: 12)
+        saved.unreadChapters = 0
+        XCTAssertFalse(SeriesProgressOverride(unreadCount: 1, chapterCount: 13).applied(to: saved).isFinished)
     }
 
     func testPagesFallBackToChapters() {

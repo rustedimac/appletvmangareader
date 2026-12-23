@@ -115,6 +115,12 @@ public struct ReaderNavigator: Hashable, Sendable {
     public var isOnLastSpread: Bool { !layout.spreads.isEmpty && spreadIndex == layout.spreads.count - 1 }
     public var isOnFirstSpread: Bool { spreadIndex == 0 }
 
+    /// Vertical reader: the bottom of the last image has been on screen, or
+    /// reading went on from it into the next chapter. One image can be many
+    /// screens tall.
+    public private(set) var stripFinished = false
+    public mutating func finishStrip() { stripFinished = true }
+
     /// True once the last page has been on screen (both halves, when the
     /// last page is split).
     public var isChapterComplete: Bool {

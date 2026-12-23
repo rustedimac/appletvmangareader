@@ -172,7 +172,8 @@ public struct WebtoonLayout: Hashable, Sendable {
     /// its bottom edge is on screen (so finishing a chapter counts even
     /// though its last page never reaches the top). A chapter divider at
     /// the top counts as the start of the chapter below it.
-    public func readingPosition(topY: Int, bottomY: Int) -> (segment: String, page: Int)? {
+    public func readingPosition(topY: Int, bottomY: Int,
+                                failed: Set<WebtoonItemKind> = []) -> (segment: String, page: Int, atEnd: Bool)? {
         guard var i = itemIndex(atY: topY) else { return nil }
         switch items[i].kind {
         case .chapterBreak:
@@ -186,9 +187,9 @@ public struct WebtoonLayout: Hashable, Sendable {
         guard case .page(let segment, let page) = items[i].kind else { return nil }
         let count = pageCount(segment: segment)
         if let last = item(segment: segment, page: count - 1), last.maxY <= bottomY {
-            return (segment, count - 1)
+            return (segment, count - 1, true)
         }
-        return (segment, page)
+        return (segment, page, page == count - 1)
     }
 
     /// Largest valid scroll offset for a viewport `viewport` pixels tall.

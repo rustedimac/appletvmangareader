@@ -253,6 +253,7 @@ struct ReaderView: View {
                 ReaderAnnotationsProbe(annotations: annotations)
             }
             #endif
+            if UITestingSeed.arguments.contains("-screenAwakeProbe") { ScreenAwakeProbe() }
         }
         #if os(iOS)
         // The page's swipe down (or the vertical reader's swipe right)
@@ -963,6 +964,23 @@ struct ReaderChangeWatcher<Value: Equatable>: View {
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
             .onChange(of: value(), initial: initial) { _, new in action(new) }
+    }
+}
+
+/// `-screenAwakeProbe`: a hidden element that says whether the screen is
+/// kept on, for UI tests. It looks twice a second: the app isn't told when
+/// that changes.
+private struct ScreenAwakeProbe: View {
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+            Color.clear
+                .frame(width: 1, height: 1)
+                .allowsHitTesting(false)
+                .accessibilityElement()
+                .accessibilityLabel("Screen")
+                .accessibilityValue(UIApplication.shared.isIdleTimerDisabled ? "on" : "off")
+                .accessibilityIdentifier("reader.screenAwake")
+        }
     }
 }
 

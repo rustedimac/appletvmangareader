@@ -65,6 +65,20 @@ final class FinishedContinueReadingTests: XCTestCase {
                        ["Willow"])
     }
 
+    func testAnotherReadersCountsDontEndUpToDate() {
+        var prefs = BrowsePreferences()
+        let s = series("1", "Willow")
+        let chapters = (0..<3).map { Chapter(id: "\($0)", seriesRef: s.ref, title: "\($0 + 1)", number: Double($0 + 1),
+                                             pageCount: 20, isRead: true) }
+        prefs.noteCaughtUp(SeriesDetail(summary: s, synopsis: nil, authors: [], genres: [], status: nil, chapters: chapters),
+                           now: Date(timeIntervalSince1970: 200))
+        XCTAssertFalse(prefs.pruneCaughtUp(seenIn: [series("1", "Willow", unread: 3, chapters: 3)], listingIsOwn: { _ in false }))
+        XCTAssertFalse(prefs.pruneCaughtUp(seenIn: [series("1", "Willow", unread: 3)], listingIsOwn: { _ in false }),
+                       "a listing without a chapter count says nothing")
+        XCTAssertTrue(prefs.pruneCaughtUp(seenIn: [series("1", "Willow", unread: 0, chapters: 4)], listingIsOwn: { _ in false }),
+                      "a fourth chapter came, whoever read it")
+    }
+
     func testProfileFilterUsesServerCountsOnlyWhereItSyncs() {
         var state = AppState.initial()
         let p = state.activeProfile!.id

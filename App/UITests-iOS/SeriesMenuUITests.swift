@@ -76,6 +76,27 @@ final class SeriesMenuUITests: XCTestCase {
         XCTAssertTrue(undo.waitForNonExistence(timeout: 5), "Undo didn't close the notice")
     }
 
+    /// A series finished without its page ever opening joins Home's Up to
+    /// Date row.
+    func testAFinishedSeriesIsUpToDateWithoutItsPage() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["shelf.newlyAdded"].waitForExistence(slow: 15), "No Home rows")
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch.press(forDuration: 1.5)
+        let read = item("poster.menu.seriesRead|Mark Series as Read")
+        XCTAssertTrue(read.waitForExistence(slow: 5), "No Mark Series as Read")
+        read.tap()
+        XCTAssertTrue(app.buttons["undo.button"].waitForExistence(slow: 10), "No Undo notice:\n\(app.debugDescription)")
+        // The last row by default, built once it's near the screen.
+        let shelf = app.staticTexts["shelf.caughtUp"]
+        for _ in 0..<8 where !shelf.exists {
+            app.swipeUp()
+            sleep(1)
+        }
+        XCTAssertTrue(shelf.exists, "No Up to Date row:\n\(app.debugDescription)")
+    }
+
     /// Home's Pick Up Again row (series 6 and 7) has its own Remove, before
     /// the shared items; other rows' menus don't. Undo puts the poster back.
     func testRemoveFromPickUpAgain() {

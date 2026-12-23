@@ -575,7 +575,8 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     /// Drops Up to Date series that a server feed shows with unread
     /// chapters again. Returns true if anything changed.
     @discardableResult
-    public mutating func pruneCaughtUp(seenIn feeds: [SeriesSummary]) -> Bool {
+    public mutating func pruneCaughtUp(seenIn feeds: [SeriesSummary],
+                                       listingIsOwn: (SeriesRef) -> Bool = { _ in true }) -> Bool {
         let unread = Set(feeds.filter { ($0.unreadCount ?? 0) > 0 }.map(\.ref))
         let before = caughtUp.count
         caughtUp.removeAll { unread.contains($0.series.ref) }

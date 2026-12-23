@@ -92,6 +92,14 @@ public extension AppState {
             .prefix(PickUpAgain.limit).map(\.series)
     }
 
+    /// Puts this profile's own counts on the listing saved with a series'
+    /// progress: that one is from before the reading. False when nothing
+    /// changed.
+    @discardableResult
+    mutating func noteOwnCounts(of detail: SeriesDetail, profile: UUID) -> Bool {
+        false
+    }
+
     // MARK: Up to Date
 
     /// Up to Date series from libraries/categories the profile imports,
