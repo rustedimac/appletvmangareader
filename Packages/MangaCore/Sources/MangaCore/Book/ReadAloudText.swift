@@ -184,7 +184,8 @@ public struct ReadAloudCard: Equatable, Sendable {
     public var showsCover: Bool { series != nil }
 
     public init(title: String, series: String, level: ContentLevel) {
-        self.title = title
-        self.series = series
+        let isNamed = level < .coverBlurred
+        self.title = isNamed ? title : "Read Aloud"
+        self.series = isNamed ? series : nil
     }
 }

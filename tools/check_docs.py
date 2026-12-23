@@ -18,6 +18,7 @@ INDEX = DOCS / "README.md"
 STALE = {
     "kavita page urls carry the api key": "KavitaClient.authorize adds the key as the request is made (ARCHITECTURE.md)",
     "4 at once": "the Mac queue runs as many as ~/Developer/Agentic/_ci/slots says (3)",
+    "a blurred series asks for the pin first": "only Blurred and Locked asks (PIN_AND_AGE_GATING.md)",
     "features check": "the Features check moved to rustedimac/ato-reader-marketing (PR #357)",
     "profile or server here to the backup's": "a restore keeps this device's ids (ICLOUD.md)",
     "features.csv": "the feature list lives in rustedimac/ato-reader-marketing (PR #357)",

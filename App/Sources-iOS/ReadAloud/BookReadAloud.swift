@@ -716,18 +716,20 @@ final class BookReadAloud: ReadAloudPlaying {
             MPNowPlayingInfoCenter.default().playbackState = .stopped
             return
         }
+        let card = ReadAloudCard(title: title(book), series: book.series.title,
+                                 level: model?.contentLevel(of: book.series) ?? .hidden)
         var info: [String: Any] = [
-            MPMediaItemPropertyTitle: title(book),
-            MPMediaItemPropertyAlbumTitle: book.series.title,
+            MPMediaItemPropertyTitle: card.title,
             MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
             MPNowPlayingInfoPropertyPlaybackRate: speaking ? 1.0 : 0.0,
             MPNowPlayingInfoPropertyPlaybackProgress: progress,
         ]
-        if let artwork, artwork.url == book.series.coverURL { info[MPMediaItemPropertyArtwork] = artwork.image }
+        if let series = card.series { info[MPMediaItemPropertyAlbumTitle] = series }
+        if card.showsCover, let artwork, artwork.url == book.series.coverURL { info[MPMediaItemPropertyArtwork] = artwork.image }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         MPNowPlayingInfoCenter.default().playbackState = speaking ? .playing : .paused
-        loadArtwork(book)
-        updateActivity(book)
+        if card.showsCover { loadArtwork(book) }
+        updateActivity(book, card)
     }
 
     /// The chapter, or the book's own chapter while its reader is open.
@@ -743,15 +745,17 @@ final class BookReadAloud: ReadAloudPlaying {
     /// Starts the Live Activity when reading starts, updates it when the
     /// percent, title or play state changes, and ends it with the chapter or
     /// for a new book (`GatedFeature.readAloudLiveActivity`).
-    private func updateActivity(_ book: Book) {
+    private func updateActivity(_ book: Book, _ card: ReadAloudCard) {
         guard AppFeatureAccess.current.isUnlocked(.readAloudLiveActivity) else { return }
-        let cover = artwork?.url == book.series.coverURL ? artwork?.thumbnail : nil
-        let state = ReadAloudActivityAttributes.ContentState(title: title(book), progress: (progress * 100).rounded() / 100,
+        let cover = card.showsCover && artwork?.url == book.series.coverURL ? artwork?.thumbnail : nil
+        let state = ReadAloudActivityAttributes.ContentState(title: card.title, progress: (progress * 100).rounded() / 100,
                                                              isPlaying: speaking, cover: cover)
-        if activity?.attributes.chapterID != book.chapter.id { endActivity() }
+        // The series' name stays for an activity's life.
+        let series = card.series ?? ""
+        if activity?.attributes.chapterID != book.chapter.id || activity?.attributes.seriesTitle != series { endActivity() }
         if activity == nil {
             guard speaking, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-            let attributes = ReadAloudActivityAttributes(seriesTitle: book.series.title, chapterID: book.chapter.id)
+            let attributes = ReadAloudActivityAttributes(seriesTitle: series, chapterID: book.chapter.id)
             do {
                 activity = try Activity.request(attributes: attributes, content: .init(state: state, staleDate: nil))
             } catch {

@@ -84,7 +84,7 @@ public enum ShortcutAnswers {
 
     /// What Siri says as "Continue reading" opens it. A Blurred series isn't named.
     public static func opening(_ target: ContinueTarget, blurred: Bool) -> String {
-        "Opening \(target.series.title)."
+        blurred ? "Opening where you left off." : "Opening \(target.series.title)."
     }
 
     /// "How much did I read today?"

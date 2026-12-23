@@ -55,7 +55,8 @@ downloads) have narration.
   was opened and turned). A downloaded book, or one in the Look-Ahead
   Cache, is read from the device, so it works offline.
 - **Lock Screen, Control Center, headphones:** Now Playing shows the chapter,
-  the series, the cover and how far through the chapter; play, pause, next
+  the series, the cover and how far through the chapter (a Blurred book shows
+  as Read Aloud, with no title and no cover: `ReadAloudCard`); play, pause, next
   and previous track (next and previous sentence) work. After a pause they
   go on from the paused sentence, or from the page turned to by hand since;
   the Live Activity's buttons do the same. Taking headphones
@@ -98,6 +99,7 @@ fills clockwise from the top with the chapter's progress.
   and chapter in Pretendard, and back / play or pause / forward (the same
   rules as On Deck: back re-reads, twice within 2 s goes to the sentence
   before). The buttons are `LiveActivityIntent`s that run in the app.
+- A Blurred book shows as Read Aloud here too, with no title and no cover.
 - Ground: the logo's midnight (#191023), lettering ivory (#FFF1E1), so the
   ring keeps its dark-ground colours in Light and Dark.
 - It starts with reading, updates when the percent, chapter or play state
