@@ -469,6 +469,7 @@ final class AppModel {
         locks.lock(id)
         // Its tracker sign-ins, links and queue go too.
         trackers.removeProfile(id)
+        smartLists.forget(id)
         // Their ink goes with them (docs/ANNOTATIONS.md).
         FileAnnotationStore.defaultRoot().map(FileAnnotationStore.init(root:))?.removeProfile(id)
         // And their Word List (docs/WORD_LIST.md).
@@ -586,6 +587,7 @@ final class AppModel {
         if credential != previousLogin {
             libraryStats.forget(server: server.id)
             homeRows.forget(server: server.id)
+            smartLists.forget(server.id)
         }
         resetClients()
     }
@@ -723,6 +725,7 @@ final class AppModel {
         #endif
         libraryStats.forget(server: id)
         homeRows.forget(server: id)
+        smartLists.forget(id)
         Self.bookPositions.removeServer(id)
         onDeck.removeServer(id)
         ReaderPace.store?.removeServer(id, profiles: state.profiles.map(\.id))
@@ -1093,6 +1096,8 @@ final class AppModel {
     /// Home's last rows, kept between launches so a cold launch shows them
     /// at once (UI tests start with none).
     @ObservationIgnored let homeRows = HomeRowsStore(fileURL: UITestingSeed.isUITesting ? nil : HomeRowsCache.defaultURL)
+    /// What smart lists from the whole library last matched.
+    @ObservationIgnored let smartLists = SmartListStore(onDisk: !UITestingSeed.isUITesting)
     /// Library names for the line under Home posters.
     private(set) var libraryNames = LibraryNameStore()
     /// Chapter and page for Home's Continue Reading cards.
@@ -1182,6 +1187,7 @@ final class AppModel {
 
     func refreshUnreadCount(_ ref: SeriesRef) async {
         await refreshProgressOverride(ref)
+        await smartLists.progressChanged(on: ref.serverID)
         refreshHomeAfterReading(ref)
     }
 

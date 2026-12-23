@@ -78,11 +78,7 @@ final class RemoveServerUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-demoServers", "-uiTestingTab", "bookmarks",
                                "-downloadsDemo", "-downloadsDemoPageDelay", "4000", "-downloadsDemoQueue", "10"]
         app.launch()
-        let pill = element("collection.section.downloads")
-        XCTAssertTrue(pill.waitForExistence(slow: 15), "No Downloads section in Collection:\n\(app.debugDescription)")
-        // The last pill: on an iPhone the row scrolls to show it.
-        if pill.frame.maxX > app.windows.firstMatch.frame.maxX { element("collection.sections").swipeLeft() }
-        pill.tap()
+        app.openCollectionSection("downloads")
         let running = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH 'downloads.queue.' AND value BEGINSWITH 'downloading'")).firstMatch
         XCTAssertTrue(running.waitForExistence(slow: 10), "Nothing downloads:\n\(app.debugDescription)")

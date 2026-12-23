@@ -124,7 +124,8 @@ Suwayomi goes through the image readers; format labels don't apply.
 | `NSAttributedString(html:)` | Avoid | Uses WebKit under the hood, main thread only, slow and unsupported in practice on tvOS. |
 | PDFKit | No | iOS, macOS and visionOS only. |
 | CoreGraphics `CGPDFDocument` | Yes | Can draw PDF pages into bitmaps if a source only offers the raw file. Not needed for Kavita (server-rendered pages). |
-| TextKit 1 (`NSLayoutManager`, `NSTextContainer`) | Yes | Lays attributed text out into a chain of page-sized containers, which is exactly pagination. Supports image attachments, paragraph styles and hyphenation. |
+| TextKit 1 (`NSLayoutManager`, `NSTextContainer`) | Yes | Lays attributed text out into a chain of page-sized containers, which is exactly pagination. Supports image attachments, paragraph styles and hyphenation. Slow on long chapters. |
+| TextKit 2 (`NSTextLayoutManager`) | Yes | Lays attributed text out in one long column that the app cuts into pages. 6 to 8 times faster than TextKit 1 on a long chapter (BOOK_ENGINE_BENCH.md). |
 | SwiftUI `Text` | Yes | Fine for short text, but has no way to report where a page ends. |
 
 ## What the app does (first version)
@@ -339,6 +340,16 @@ Suwayomi goes through the image readers; format labels don't apply.
 iPhone and iPad draw EPUB and text books with WebKit; Apple TV, which has
 no WebKit, with the TextKit renderer above (John, 2026-12-05: "whichever's
 the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
+
+- **Apple TV's TextKit renderer.** `BookSectionLayout` answers everything
+  about places in a section (highlights, bookmarks, search, pictures,
+  Contents) from the character each column starts at; `BookColumnText`
+  finds those characters and draws a column. Apple TV uses
+  `BookTextKit2Columns`: the section in one long column, cut where a line
+  would cross the page's bottom. `BookTextKit1Columns` (a container per
+  column) draws the books iPhone and iPad can't give WebKit, and Apple TV
+  when the app is launched with `-bookTextKit1 YES`. A saved place is a
+  count of characters, so it lands on the same words with either.
 
 - **The page.** `BookProviding.bookDocument(_:of:)` hands over a section
   as the web engine loads it (`BookDocument`): an unpacked EPUB's own

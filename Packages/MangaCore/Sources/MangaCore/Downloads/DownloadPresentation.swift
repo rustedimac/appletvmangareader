@@ -32,6 +32,21 @@ public enum DownloadRowState: Equatable, Sendable {
     /// or is fetching) rather than Download.
     public var isOnDevice: Bool { self != .none }
 
+    /// One mark for several chapters (a row of Collection > Updates): what
+    /// needs a tap first (failed), then what is under way, and a check only
+    /// once all of them are on the device.
+    public static func combined(_ states: [DownloadRowState]) -> DownloadRowState {
+        if let failed = states.first(where: { if case .failed = $0 { true } else { false } }) { return failed }
+        let parts = states.compactMap { state -> Double? in
+            if case .downloading(let fraction) = state { fraction ?? 0 } else { nil }
+        }
+        let done = states.filter { $0 == .downloaded }.count
+        if !parts.isEmpty { return .downloading(fraction: (parts.reduce(0, +) + Double(done)) / Double(states.count)) }
+        if let queued = states.first(where: { if case .queued = $0 { true } else { false } }) { return queued }
+        if states.contains(.paused) { return .paused }
+        return done == states.count && done > 0 ? .downloaded : .none
+    }
+
     /// The line a failed download's row shows in place of its details:
     /// "Download failed: The server didn't answer", or just "Download
     /// failed" when there's no reason to give.
