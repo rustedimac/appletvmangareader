@@ -673,6 +673,7 @@ final class LookupUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
         // The same word again, for Most Looked Up.
         closePanel()
+        XCTAssertTrue(saveWord.waitForNonExistence(timeout: 5), "The panel stayed open")
         open(spot(.horizontal))
         XCTAssertTrue(saveWord.waitForExistence(timeout: 5), "No word the second time:\n\(app.debugDescription)")
         Thread.sleep(forTimeInterval: 1.5)
@@ -694,8 +695,11 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(element("stats.jlpt").exists, "No JLPT levels:\n\(app.debugDescription)")
         attachScreenshot("stats-words")
         XCTAssertTrue(element("stats.topWords").exists, "The word looked up twice isn't listed:\n\(app.debugDescription)")
-        // Demo reading has a series in Japanese.
-        XCTAssertTrue(element("stats.japanese.pages").exists, "No pages in Japanese:\n\(app.debugDescription)")
+        // Demo reading has a series in Japanese, two days ago: All, since
+        // that is last month on the first two days of a month.
+        for _ in 0..<6 where !app.buttons["stats.range.all"].isHittable { app.swipeDown() }
+        app.buttons["stats.range.all"].tap()
+        XCTAssertTrue(element("stats.japanese.pages").waitForExistence(timeout: 5), "No pages in Japanese:\n\(app.debugDescription)")
         app.swipeUp()
         attachScreenshot("stats-words-top")
         app.swipeUp()
