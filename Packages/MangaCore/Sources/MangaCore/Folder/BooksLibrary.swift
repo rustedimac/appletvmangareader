@@ -362,7 +362,7 @@ struct BookInspection: Equatable {
             return
         }
         if LibArchive.looksLikeRARor7z(data) {
-            let found = LibArchive.coverAndComicInfo(data, isWhole: true)
+            let found = LibArchive.coverAndComicInfo(data)
             guard found.cover != nil else { throw BookImportError.unreadableArchive }
             kind = .rarOr7zComic
             series = found.comicInfo.flatMap(ComicInfo.parse)?.series.flatMap(Self.clean)
