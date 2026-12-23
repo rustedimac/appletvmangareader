@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: SeriesLookUITests/testSeriesPagePortrait SeriesLookUITests/testSeriesPageLandscape SeriesPageControlsUITests/testDescriptionOpensUnderItsArrow
+Commit: 8b89103cb2751e1a62ff00cec42c169d1c90e03d
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51249223636
+Tests passed: yes
