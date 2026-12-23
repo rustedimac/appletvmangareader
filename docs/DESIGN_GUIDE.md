@@ -207,7 +207,7 @@ it never shrinks to "D…". No large
 title band, the same bar height on every tab, and the bar stays pinned
 while scrolling. Actions: Home has Customize Home and, with more than one
 profile, the profile avatar (switch profile); a
-server's library has Random (shuffle) and Sort & View, then its reading
+server's library has Sort and Filter & Display, then its reading
 lists, collections, smart filters and Choose Libraries: each its own icon in
 a regular-width window without the top tab bar when they fit beside the
 whole server name (iPad mini in portrait), in a "…" menu otherwise (iPhone,
@@ -229,16 +229,17 @@ other tab, at the same height (no large-title row under the bar), and pages
 pushed from it have a small inline title. Pushed detail pages (a series)
 keep the standard back button and inline title.
 
-**Sort & View sheet.** On iPhone and iPad a library's Sort & View is a
-sheet from the bar (`LibraryOptionsSheet`): half height first, with the
-grid above still visible and changing live as options change (no Save
-button), and three tabs in a segmented control: Filter, Sort, Display. Each
+**Filter & Display sheet.** On iPhone and iPad a library's Filter &
+Display is a sheet from the bar (`LibraryOptionsSheet`): half height first,
+with the grid above still visible and changing live as options change (no
+Save button), and two tabs in a segmented control: Filter and Display. Its
+sort is the icon beside it ("Sort menus"). Each
 tab's options start right under the tabs; under them, as a plain footnote
 line above the Library Defaults row, one scope line says "Using Library
 Defaults: …" or "<library> has its own …" with Reset to Default. It is
 never a card of its own (at the top it sat on an island and pushed the
 options down, John 2026-11-30) and never mixed in as a fake option row. Options read as settings, not links: a checkbox for options
-that combine (statuses), a radio mark for one-of choices (sort, read
+that combine (statuses), a radio mark for one-of choices (read
 progress), labels in the primary color (`OptionRow`). tvOS keeps its Sort &
 View page.
 
@@ -674,7 +675,7 @@ With Show Percentage Read on, a started poster carries its percentage
 ("40%", from `PosterBadges.percentText`, never "0%" once something is read or
 "100%" before the end). It's an option, off by default since 2026-11-30
 (`BrowsePreferences.showsProgressPercent`; one global switch in Settings and
-in every library's Sort & View). On a poster it is a
+in every library's Display options). On a poster it is a
 badge in the cover's bottom right corner, above the thin bar, on the same
 dark plate as the format badge. The format tag (bottom left) and the
 percentage share one row (`CoverBottomTags`): at least `PosterTagStyle.gap`
@@ -958,26 +959,41 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
 
 ### Sort menus
 
-Every sort in the app works the same way (John, 2026-12-21;
-`SortControls.swift`):
+Every sort in the app is one control, `SortControl` (`SortControls.swift`),
+on ato's own panel instead of the system menu (John, 2026-12-21 and
+2026-12-22). The system's menu is for going somewhere; ours changes how a
+page looks.
 
-- The menu lists each **field once**, named for what it sorts by: Title,
-  Author, Date Added, Last Updated, Last Read, Random. Never an entry per
-  direction (one for A to Z, one for Z to A) or a name with the direction in it ("Newly Added").
+- The panel lists each **field once**, named for what it sorts by, in one
+  order everywhere: Title, Author, Last Updated, Date Added, Last Read, then
+  the page's own (Date Favorited, List Order, Unread, Server), Random last.
+  Never an entry per direction (one for A to Z, one for Z to A) or a name
+  with the direction in it ("Newly Added").
 - **One order button** switches the direction of whichever field is picked.
-  It names the order in use ("A to Z", "Newest First") with an arrow
-  (`SortOrderButton`). Random has no order: the button goes away, or
-  Shuffle Again takes its place.
+  It names the order in use ("A to Z", "Newest First") with an arrow that
+  turns over. Random has no order: **Shuffle** takes the button's place.
 - Picking a field starts it in its usual order (titles A to Z, dates newest
   first); picking the current one again changes nothing. Series without the
   value go last in both orders.
 - iPhone and iPad: a page's sort is one **icon in the bar**
-  (`arrow.up.arrow.down`), never a row of text buttons over the content. The
-  order button is the menu's last item and leaves the menu open. In a sheet
-  or settings page it's at the trailing end of the Sort By header
-  (`SortByHeader`).
-- Apple TV: the order button sits beside the Sort menu (`SortBar`), or is an
-  Order row right under Sort By in a drawer or settings page.
+  (`arrow.up.arrow.down`), never a row of text buttons over the content. Its
+  panel is a system popover, so a tap outside, Escape and VoiceOver close it
+  like any other. From the bar it opens over the icon; from a page (the Word
+  List) it hangs under it, and the icon has a soft violet ground meanwhile.
+  It stays open while you pick, and the page behind it changes live.
+- The panel is a solid card, 282 pt wide (wider with larger text),
+  `Space.s` inside: "Sort" in DM Serif Display with the filled 38 pt order
+  button on the same line, then 44 pt rows. The picked row is a soft violet
+  capsule (`tintSoft`; it fits the popover's own corners, which
+  `Radius.inner` crowded) with semibold text and a tick at the end; there
+  are no radio marks. A page with a sort of its own says so at the bottom
+  ("Only for this library") with Use Default.
+- Apple TV: Sort, the order button and Shuffle are buttons on a row above
+  the grid (`sortRow()`). Sort slides the fields in on the side panel
+  (`ChoicePanelMetrics`), Use Default last. A library's sort is in its Sort &
+  View drawer.
+- In settings a sort is two value rows: Sort By and, under it, Order (not
+  for Random).
 
 ### Uniform heights and headroom
 
@@ -1181,7 +1197,7 @@ text.
 ### Slide-up sheets (iPhone and iPad)
 
 Every sheet or panel that slides up from the bottom (reader Pages, reader
-options on iPhone, Sort & View, share) behaves the same way, from
+options on iPhone, Filter & Display, share) behaves the same way, from
 `App/Sources-iOS/SlideUpSheet.swift` (John, 2026-11-30):
 
 - It shows a grabber and can be dragged down. A swipe on its content scrolls
@@ -1194,11 +1210,10 @@ options on iPhone, Sort & View, share) behaves the same way, from
   no series opened). The content behind stays visible, not usable.
 - System sheets: `.slideUpSheet()` (half height and full height, grabber,
   background interaction off). Never `.presentationBackgroundInteraction(.enabled…)`.
-- Sort & View on a regular-width window (iPad) opens at
-  `LibraryOptionsSheetMetrics.regularDetent` (600 pt), tall enough for the
-  tabs and all six sort options without scrolling, with large tabs
-  (`.controlSize(.large)`, at least 36 pt); half height showed four of six
-  on a 13-inch iPad. iPhones keep half height.
+- Filter & Display on a regular-width window (iPad) opens at
+  `LibraryOptionsSheetMetrics.regularDetent` (600 pt) with large tabs
+  (`.controlSize(.large)`, at least 36 pt); half height showed only four
+  options on a 13-inch iPad. iPhones keep half height.
 - Panels the app draws: `TapOutsideToClose(action:)` behind the panel, under
   the bars so their buttons still work.
 - Stepper rows in the reader options (Page Timer, Column Width, Brightness,
@@ -1426,7 +1441,7 @@ then the drawer, and focus goes back to Sort & View.
 - Every setting a series (or a library) can override also has a global
   default for the profile, on the matching settings screen: reader settings
   in Default Reader Settings, library sort, grid order and filters in Library
-  Defaults (linked from Settings, Customize Home and every Sort & View).
+  Defaults (linked from Settings, Customize Home and every library's options).
 - Manga and PDFs each have a default for how pages open
   (`AppState.pdfReaderSettings(profile:)`): until a PDF setting is changed,
   PDFs follow manga's, left to right. Everything else in `ReaderSettings` is

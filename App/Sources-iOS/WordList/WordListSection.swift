@@ -199,16 +199,9 @@ struct WordListSection: View {
     }
 
     private var sortMenu: some View {
-        Menu {
-            SortMenuItems(fields: WordListSort.allCases, title: \.title, selected: sort,
-                          order: sort.directionLabel(reversed: sortReversed),
-                          ascending: (sort == .kana) != sortReversed, identifier: "wordList.sort",
-                          pick: { if $0 != sort { sort = $0; sortReversed = false } }, flip: { sortReversed.toggle() })
-        } label: {
-            searchIcon("Sort: \(sort.title)", "arrow.up.arrow.down")
-        }
-        .accessibilityIdentifier("wordList.sort")
-        .accessibilityValue(sort.rawValue)
+        SortControl(identifier: "wordList.sort", fields: WordListSort.allCases, title: \.title, selected: sort,
+                    order: sort.directionLabel(reversed: sortReversed), ascending: (sort == .kana) != sortReversed,
+                    pick: { if $0 != sort { sort = $0; sortReversed = false } }, flip: { sortReversed.toggle() })
     }
 
     /// Sort and Export, beside the search field.

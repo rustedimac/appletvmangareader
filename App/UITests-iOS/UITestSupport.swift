@@ -60,6 +60,13 @@ extension XCUIElement {
 
 /// Shared element lookups for the iOS UI tests.
 extension XCUIApplication {
+    /// Closes the popover `content` is in with a tap beside it, near the
+    /// window's leading edge (the middle of the window can be under it).
+    func closePopover(_ content: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.7)).tap()
+        XCTAssertTrue(content.waitForNonExistence(timeout: 5 * ciSlow), "The popover didn't close", file: file, line: line)
+    }
+
     /// Opens the series page's download choices: a tap on the round
     /// button always opens them.
     func openDownloadMenu(file: StaticString = #filePath, line: UInt = #line) {
