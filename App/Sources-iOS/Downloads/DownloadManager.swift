@@ -107,13 +107,11 @@ final class DownloadManager {
                                             queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.endBackgroundTask()
-                self?.clearLookAheadCacheIfAway()
-                self?.removeFinished()
+                self?.cleanUp()
                 self?.syncIfDue(.foreground)
             }
         })
-        clearLookAheadCacheIfAway()
-        removeFinished()
+        cleanUp()
         pump()
     }
 
@@ -384,12 +382,21 @@ final class DownloadManager {
     var lookAheadCacheBytes: Int { index.lookAheadCacheBytes }
 
     private func noteAway(now: Date = Date()) {
+        guard UserDefaults.standard.object(forKey: LookAheadCache.awaySinceKey) == nil else { return }
         UserDefaults.standard.set(now, forKey: LookAheadCache.awaySinceKey)
     }
 
-    /// At launch and when the app comes back: empties the cache when the
-    /// app has been away long enough that the trip is over.
+    /// At launch, when the app comes back and when a reader closes.
+    func cleanUp() {
+        clearLookAheadCacheIfAway()
+        removeFinished()
+    }
+
+    /// Empties the cache when the app has been away long enough that the
+    /// trip is over. An open reader may be showing one of its chapters:
+    /// then it goes when that closes.
     private func clearLookAheadCacheIfAway(now: Date = Date()) {
+        guard model?.openReaders.allObjects.isEmpty != false else { return }
         let awaySince = UserDefaults.standard.object(forKey: LookAheadCache.awaySinceKey) as? Date
         // Back in the foreground: the away time is used up.
         UserDefaults.standard.removeObject(forKey: LookAheadCache.awaySinceKey)

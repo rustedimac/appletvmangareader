@@ -962,7 +962,7 @@ final class AppModel {
     func refreshSeriesProgress(_ ref: SeriesRef) {
         #if os(iOS)
         // The reader closed: Remove After Reading may delete what was finished.
-        downloads?.removeFinished()
+        downloads?.cleanUp()
         #endif
         Task { await refreshProgressOverride(ref) }
         refreshHomeAfterReading(ref)
