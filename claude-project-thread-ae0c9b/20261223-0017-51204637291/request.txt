@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: FavoritesShuffleUITests HomeLibraryLookUITests LargeScreenLayoutUITests/testSortPanelShowsEveryField LookupUITests/testWordListTagsAndStatus BrowseBarUITests/testServerBarHoldsTheNameAndActionsChipsAloneBelow
+Commit: b6a6b8d4094a9d92634f35628b5b86904f036b71
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51204637291
+Tests passed: yes
