@@ -261,7 +261,7 @@ public struct SmartListRule: Codable, Hashable, Sendable, Identifiable {
     /// or "None" while nothing is picked.
     public var valueSummary: String {
         if field.isNumeric {
-            return number.map { $0 == $0.rounded() ? String(Int($0)) : String($0) } ?? "None"
+            return number.map(OnDeckLabel.format) ?? "None"
         }
         return values.isEmpty ? "None" : values.joined(separator: " or ")
     }
@@ -269,7 +269,7 @@ public struct SmartListRule: Codable, Hashable, Sendable, Identifiable {
     /// "Genre is Mystery or Thriller", for the list's summary line.
     public var summary: String {
         if field.isNumeric {
-            let n = number.map { $0 == $0.rounded() ? String(Int($0)) : String($0) } ?? "…"
+            let n = number.map(OnDeckLabel.format) ?? "…"
             return "\(field.title) \(comparison.title.lowercased()) \(n)"
         }
         let names = values.isEmpty ? "…" : values.joined(separator: " or ")

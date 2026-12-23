@@ -127,23 +127,28 @@ extension WordList {
         let kept = keys.isEmpty ? entries : entries.filter { e in
             keys.isSubset(of: Set(tags(of: e, lookups: lookups(e)).map(\.key)))
         }
+        /// `kept` in order of `key`, worked out once for each word.
+        func ordered<Key>(_ key: (WordListEntry) -> Key, _ before: (Key, Key) -> Bool) -> [WordListEntry] {
+            kept.map { ($0, key($0)) }.sorted { before($0.1, $1.1) }.map(\.0)
+        }
         switch sort {
         case .newest: return kept
         case .kana:
-            return kept.sorted { WordListEntry.searchKey($0.reading ?? $0.text) < WordListEntry.searchKey($1.reading ?? $1.text) }
+            return ordered({ WordListEntry.searchKey($0.reading ?? $0.text) }, <)
         case .mostLookedUp:
-            return kept.sorted { lookups($0).count > lookups($1).count }
+            return ordered({ lookups($0).count }, >)
         case .fading:
+            let now = Date()
             // Often, then longest ago: count divided by days since.
             func score(_ e: WordListEntry) -> Double {
                 let l = lookups(e)
                 guard l.count > 1, let last = l.last else { return 0 }
-                return Double(l.count) * max(1, -last.timeIntervalSinceNow / 86_400)
+                return Double(l.count) * max(1, now.timeIntervalSince(last) / 86_400)
             }
-            return kept.sorted { score($0) > score($1) }
+            return ordered(score, >)
         case .common:
             func series(_ e: WordListEntry) -> Int { Set(e.appearances.map(\.series.ref)).count }
-            return kept.sorted { series($0) > series($1) }
+            return ordered(series, >)
         }
     }
 

@@ -170,7 +170,7 @@ struct SmartRuleEditor: View {
                     if rule.field.isNumeric {
                         SettingsPicker(rule.field.title, selection: Binding(get: { rule.number ?? rule.field.numberChoices[0] },
                                                                             set: { n in update { $0.number = n } }),
-                                       options: rule.field.numberChoices(keeping: rule.number), systemImage: "list.number") { Self.number($0) }
+                                       options: rule.field.numberChoices(keeping: rule.number), systemImage: "list.number") { OnDeckLabel.format($0) }
                             .accessibilityIdentifier("smartRule.number")
                     }
                 } footer: {
@@ -269,10 +269,6 @@ struct SmartRuleEditor: View {
         #endif
         .accessibilityIdentifier("smartRule.value.\(value)")
         .accessibilityValue(on ? "on" : "off")
-    }
-
-    static func number(_ n: Double) -> String {
-        n == n.rounded() ? String(Int(n)) : String(n)
     }
 
     private func update(_ change: (inout SmartListRule) -> Void) {

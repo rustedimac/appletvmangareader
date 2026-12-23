@@ -361,7 +361,7 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
             }
         }
         if let template = book.stream, let count = book.count, count > 0 {
-            return (0..<count).compactMap { index in
+            return (0..<min(count, Chapter.pageLimit)).compactMap { index in
                 let filled = template
                     .replacingOccurrences(of: "{pageNumber}", with: String(index))
                     .replacingOccurrences(of: "{maxWidth}", with: String(Self.pseMaxWidth))
@@ -430,10 +430,11 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
 
     static func chapter(_ book: OPDSBook, seriesRef: SeriesRef, number: Double,
                         lastReadFromZero: Bool = false) -> Chapter {
-        let count = book.count ?? 0
-        let last = max(0, min((book.lastRead ?? 0) - (lastReadFromZero ? 0 : 1), max(count - 1, 0)))
+        let count = max(0, book.count ?? 0)
+        let read = max(0, book.lastRead ?? 0)
+        let last = max(0, min(read - (lastReadFromZero ? 0 : 1), max(count - 1, 0)))
         return Chapter(id: book.chapterID, seriesRef: seriesRef, title: book.title, number: number, pageCount: count,
-                       lastPageRead: last, isRead: count > 0 && (book.lastRead ?? 0) >= count, updatedAt: book.updated,
+                       lastPageRead: last, isRead: count > 0 && read >= count, updatedAt: book.updated,
                        format: book.format)
     }
 }
