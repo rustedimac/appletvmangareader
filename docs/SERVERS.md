@@ -102,6 +102,11 @@ Addresses**; clear a field to remove it.
   URLs a server hands out with one of its other addresses (OPDS links) are
   rewritten too. A Kavita cover saved before the server's address was edited
   loads from the address in use.
+- An OPDS server's sections, series and books are the same whichever address
+  answers, so favorites, progress and section levels hold (`OPDSClient`, "Ids").
+  Every address has to lead to the same place: if one ends in `/opds`, all do.
+- A book's file is downloaded in the background from the address in use
+  (`BookFileSource`).
 - The chosen address per server is remembered in UserDefaults
   (`mangareader.serverAddresses.lastGood`), so images go to the right place
   right after launch. That memory is per device and isn't synced.

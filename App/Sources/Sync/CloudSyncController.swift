@@ -23,14 +23,22 @@ final class CloudSyncController {
         case upToDate
         case waiting(String)
         case failed(String)
+        /// Many things are missing here: the person says what to do.
+        case stopped(SyncStopped)
     }
 
     private(set) var phase: Phase
     private(set) var lastSyncAt: Date?
     private(set) var pendingCount = 0
+    /// When this device saved its backup from before its first sync.
+    private(set) var backupDate: Date?
     let containerIdentifier: String?
 
     var isAvailableInBuild: Bool { containerIdentifier != nil }
+
+    var stopped: SyncStopped? {
+        if case .stopped(let stopped) = phase { stopped } else { nil }
+    }
 
     var isEnabled: Bool {
         didSet {
@@ -40,25 +48,35 @@ final class CloudSyncController {
     }
 
     static let enabledKey = "mangareader.icloud.enabled"
+    /// tvOS lets apps write only to Caches, which it may empty.
+    static let backupURL = FileManager.default.urls(for: Platform.isTV ? .cachesDirectory : .applicationSupportDirectory,
+                                                    in: .userDomainMask)[0].appendingPathComponent("BeforeFirstSync.json")
     @ObservationIgnored private let engine: SyncEngine
+    @ObservationIgnored private let serviceName: String
     @ObservationIgnored private weak var model: AppModel?
     @ObservationIgnored private var debounce: Task<Void, Never>?
     @ObservationIgnored private var running: Task<Void, Never>?
-    @ObservationIgnored private var again = false
+    @ObservationIgnored private var again: MissingRecords?
     @ObservationIgnored private var applyingRemote = false
 
     init(model: AppModel, containerIdentifier: String? = CloudSyncAvailability.containerIdentifier()) {
         self.model = model
-        self.containerIdentifier = containerIdentifier
         let store: SyncStore
-        if let containerIdentifier, !ProcessInfo.processInfo.arguments.contains("-uiTesting") {
+        let containerIdentifier = UITestingSeed.syncs ? "uiTesting" : containerIdentifier
+        self.containerIdentifier = containerIdentifier
+        if UITestingSeed.syncs {
+            store = InMemoryCloudStore().client()
+        } else if let containerIdentifier, !ProcessInfo.processInfo.arguments.contains("-uiTesting") {
             store = CloudKitSyncStore(containerIdentifier: containerIdentifier)
         } else {
             store = LocalOnlySyncStore()
         }
         let keyValue: KeyValueStore = ProcessInfo.processInfo.arguments.contains("-uiTesting")
             ? InMemoryKeyValueStore() : UserDefaultsStore()
-        engine = SyncEngine(store: store, persistence: DefaultSyncPersistence(keyValue: keyValue))
+        engine = SyncEngine(store: store, persistence: UITestingSeed.syncs
+            ? InMemorySyncPersistence() : DefaultSyncPersistence(keyValue: keyValue))
+        serviceName = store.serviceName
+        backupDate = (try? FileManager.default.attributesOfItem(atPath: Self.backupURL.path))?[.modificationDate] as? Date
         isEnabled = UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true
         phase = containerIdentifier == nil ? .notConfigured : .off
         Task { [engine] in
@@ -82,12 +100,26 @@ final class CloudSyncController {
         }
     }
 
+    /// Before this device's first sync changes anything.
+    private func saveBackup(of model: AppModel) throws {
+        try FileManager.default.createDirectory(at: Self.backupURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try model.exportBackup().write(to: Self.backupURL, options: .atomic)
+        if UITestingSeed.losesFirstBackup { try FileManager.default.removeItem(at: Self.backupURL) }
+        backupDate = .now
+    }
+
     /// Syncs now; if a sync is already running, runs once more after it.
-    func syncNow() {
+    /// `missing`: the person's answer to `Phase.stopped`.
+    func syncNow(missing: MissingRecords = .ask) {
         // A guest's state is never synced; the owner's syncs once it ends.
         guard isAvailableInBuild, isEnabled, let model, !model.isGuest else { return }
-        if running != nil { again = true; return }
-        if phase != .syncing { phase = .checking }
+        if running != nil {
+            if again == nil || missing != .ask { again = missing }
+            return
+        }
+        // The question stays on screen while a later sync checks it again.
+        let showsProgress = stopped == nil || missing != .ask
+        if showsProgress { phase = .checking }
         let host = SyncHost(
             currentState: { await MainActor.run { model.state } },
             apply: { [weak self] patch in
@@ -96,11 +128,12 @@ final class CloudSyncController {
                     defer { self?.applyingRemote = false }
                     return model.applySync(patch)
                 }
-            })
+            },
+            saveBackup: { try await self.saveBackup(of: model) })
         running = Task { [engine] in
             do {
-                await MainActor.run { self.phase = .syncing }
-                let report = try await engine.sync(host: host)
+                if showsProgress { await MainActor.run { self.phase = .syncing } }
+                let report = try await engine.sync(host: host, missing: missing)
                 let last = await engine.lastSuccessAt
                 await MainActor.run {
                     self.lastSyncAt = last
@@ -111,7 +144,7 @@ final class CloudSyncController {
                     case .noAccount: self.phase = .noAccount
                     case .restricted: self.phase = .restricted
                     case .notConfigured: self.phase = .notConfigured
-                    case .temporarilyUnavailable, .unknown: self.phase = .waiting("iCloud isn't available right now.")
+                    case .temporarilyUnavailable, .unknown: self.phase = .waiting("\(self.serviceName) isn't available right now.")
                     }
                 }
             } catch {
@@ -119,14 +152,14 @@ final class CloudSyncController {
                 let pending = await engine.pendingCount
                 await MainActor.run {
                     self.pendingCount = pending
-                    self.phase = .failed(message)
+                    self.phase = (error as? SyncStopped).map(Phase.stopped) ?? .failed(message)
                 }
             }
             await MainActor.run {
                 self.running = nil
-                if self.again {
-                    self.again = false
-                    self.syncNow()
+                if let missing = self.again {
+                    self.again = nil
+                    self.syncNow(missing: missing)
                 }
             }
         }

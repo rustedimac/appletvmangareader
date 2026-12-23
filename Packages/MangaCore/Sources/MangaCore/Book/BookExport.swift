@@ -172,7 +172,7 @@ extension LocalArchiveCache {
 
 extension OPDSClient: BookExporting {
     public func originalBookFile(for chapter: Chapter) async throws -> OriginalBookFile {
-        guard let book = OPDSBook(chapterID: chapter.id), let download = download(book),
+        guard let book = await book(chapter), let download = download(book),
               let format = download.kind.contentFormat, format == .epub || format == .pdf else {
             throw DownloadError.bookNotOffered
         }

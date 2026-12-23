@@ -195,11 +195,11 @@ public extension AppState {
     /// libraries and categories are left out.
     func localContinueReading(server: UUID, profile: UUID, limit: Int = 20) -> [SeriesSummary] {
         let prefix = server.uuidString + "|"
-        let rules = self.rules
+        let untracked = untrackedCategoryIDs(server: server)
         return (profileData[profile.uuidString]?.progress ?? [:])
             .filter { $0.key.hasPrefix(prefix) && !$0.value.chapterID.isEmpty }
             .compactMap { _, p in p.series.map { (p.updatedAt, $0) } }
-            .filter { !rules.isUntracked($0.1) }
+            .filter { !ContentRules.isUntracked(memberOf: $0.1.memberCategoryIDs, in: untracked) }
             .sorted { $0.0 > $1.0 }
             .prefix(limit)
             .map { date, s in
