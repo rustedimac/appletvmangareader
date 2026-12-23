@@ -109,6 +109,14 @@ enum UITestingSeed {
         return Double(raw)
     }
 
+    /// Gives any window the fold an open iPhone Duo has (`FoldLine`), flat
+    /// or bent (`-uiTestingFold flat`, `-uiTestingFold bent`), so its
+    /// layouts can be checked on other simulators.
+    static let foldIsBent: Bool? = {
+        guard isUITesting else { return nil }
+        return value(after: "-uiTestingFold").map { $0 == "bent" }
+    }()
+
     struct ServerPrefill {
         var kind: ServerKind
         var address: String

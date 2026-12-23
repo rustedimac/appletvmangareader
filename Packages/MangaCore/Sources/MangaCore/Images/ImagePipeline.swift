@@ -245,6 +245,9 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
     /// download keeps its own copy), and only bytes ImageIO can read are
     /// returned.
     public func downloadPage(_ url: URL, server: MangaServer) async throws -> Data {
+        // Already on the device (a CBZ or PDF read here); a PDF still
+        // arriving tries a page again instead of calling it missing.
+        if url.isFileURL { return try await Self.readFile(url) }
         let key = Self.cacheKey(url)
         if let cached = chapterCache?.data(for: key) ?? disk?.data(for: key) { return cached }
         let data = try await retryPolicy.run(timingEachAttempt: false, sleep: retrySleep) { [self] _ in

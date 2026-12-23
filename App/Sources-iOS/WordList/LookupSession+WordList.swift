@@ -19,9 +19,16 @@ extension LookupSession {
                               sentence: selection.bubble.text, box: selection.bubble.box)
     }
 
+    /// A word chip's dictionary entry, as `WordListEntry.dictionaryKey` names it.
+    static func dictionaryKey(_ match: WordMatch) -> String {
+        if let korean = match.korean { return WordListEntry.dictionaryKey(language: "ko", entryID: korean.entry.id) }
+        return WordListEntry.dictionaryKey(language: "ja", entryID: match.entry.id)
+    }
+
     /// The selected word as a Word List entry.
     var wordEntry: WordListEntry? {
         guard let card, let match = selection?.match else { return nil }
+        if let korean = match.korean { return Self.koreanEntry(card, korean, target: target) }
         let code = LookupLanguage.jmdictCode(for: target)
         let inTarget = card.meaningSource == .target
         return .word(entryID: match.entry.id, text: card.word, reading: card.reading,
@@ -31,12 +38,27 @@ extension LookupSession {
                      pitch: card.pitch.first)
     }
 
+    /// A Korean word's entry: KRDict's entry id, its meanings in the
+    /// panel's language (or its Korean definitions), and its level.
+    static func koreanEntry(_ card: LookupCard, _ match: KoreanMatch, target: String) -> WordListEntry {
+        let hasGlosses = card.senses.contains { !$0.glosses.isEmpty }
+        // A sense without a meaning in that language keeps its Korean definition, as the card shows it.
+        let meanings = card.senses.map { sense in
+            sense.glosses.isEmpty ? (sense.definition ?? "") : sense.glosses.joined(separator: "; ")
+        }
+        let language = hasGlosses && card.meaningSource == .target
+            ? (KoreanDictionaryRelease.packCode(for: target) ?? "kor") : (hasGlosses ? "eng" : "kor")
+        return .word(language: "ko", entryID: match.entry.id, text: card.word, reading: card.reading,
+                     meanings: meanings, meaningLanguage: language,
+                     partsOfSpeech: card.senses.first?.partsOfSpeech ?? [], koreanLevel: card.koreanLevel?.rawValue)
+    }
+
     /// The selected bubble as a phrase, with its translation when shown.
     var phraseEntry: WordListEntry? {
         guard let selection else { return nil }
         var translated: String?
         if case .done(let text) = translation { translated = text }
-        return .phrase(text: selection.bubble.text, translation: translated)
+        return .phrase(language: selection.isKorean ? "ko" : "ja", text: selection.bubble.text, translation: translated)
     }
 
     /// What the save button shows for an entry.

@@ -30,7 +30,9 @@ struct LookupPanel: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.l) {
-                if lookup.needsDictionary {
+                if lookup.needsKoreanDictionary {
+                    KoreanDictionaryPrompt(lookup: lookup)
+                } else if lookup.needsDictionary {
                     LookupDictionaryPrompt(lookup: lookup)
                 } else if let selection = lookup.selection {
                     sentence(selection)
@@ -83,8 +85,8 @@ struct LookupPanel: View {
         }
         .modifier(LookupTranslationTask(lookup: lookup, kind: .sentence))
         .modifier(LookupTranslationTask(lookup: lookup, kind: .meanings))
-        .task(id: lookup.target) {
-            availability = await LookupTranslation.availability(to: lookup.target)
+        .task(id: "\(lookup.sourceLanguage.minimalIdentifier)|\(lookup.target)") {
+            availability = await LookupTranslation.availability(from: lookup.sourceLanguage, to: lookup.target)
         }
         .task { systemTargets = await LookupTranslation.supportedTargets() }
         // Words are saved to the list of whoever is reading, wherever the
@@ -161,8 +163,8 @@ struct LookupPanel: View {
             // button, wrapping onto a second line on a narrow screen.
             LookupFlowLayout(spacing: Space.m, lineSpacing: Space.s) {
                 Button {
-                    if LookupSession.canSpeak {
-                        lookup.speak(WordFinder.spokenText(selection.furigana), key: "sentence")
+                    if LookupSession.canSpeak(lookup.speechLanguage) {
+                        lookup.speak(WordFinder.spokenText(selection.furigana), language: lookup.speechLanguage, key: "sentence")
                     } else {
                         showsVoiceSetup = true
                     }
@@ -185,7 +187,8 @@ struct LookupPanel: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            if !canTranslate, !LookupTranslation.isSimulator {
+            // The note names Japanese; a Korean bubble in Korean has nothing to translate.
+            if !canTranslate, !LookupTranslation.isSimulator, !selection.isKorean {
                 Text(text(.translateUnsupported))
                     .font(AppFont.ui(.caption))
                     .foregroundStyle(.secondary)
@@ -232,7 +235,10 @@ struct LookupPanel: View {
     private func words(_ selection: LookupSession.Selection) -> some View {
         // Dictionary entries already in the Word List: their chips carry its
         // book, whatever spelling or reading they were saved under.
-        let saved = Set(savedWords.list.entries.compactMap { $0.kind == .word ? $0.entryID : nil })
+        // Japanese and Korean dictionaries number their entries apart.
+        let saved = Set(savedWords.list.entries.compactMap { e in
+            e.kind == .word ? e.entryID.map { WordListEntry.dictionaryKey(language: e.language, entryID: $0) } : nil
+        })
         // The ⓘ at the first row's end, never wrapped onto a line of its own.
         return HStack(alignment: .top, spacing: 0) {
             LookupFlowLayout(spacing: Space.s, lineSpacing: Space.s) {
@@ -249,24 +255,29 @@ struct LookupPanel: View {
                 ForEach(Array(selection.tokens.enumerated()), id: \.offset) { index, token in
                     if token.isWord || token.isUnknownJapanese {
                         let level = lookup.jlptLevel(token)
-                        let kind = token.match.flatMap { LookupWordKind.of($0.entry.senses.first?.partsOfSpeech ?? []) }
+                        // A Korean word: its KRDict level in the JLPT colours' place.
+                        let koreanLevel = token.match?.korean?.entry.level
+                        let kind = token.match.flatMap { match in
+                            match.korean.map { LookupWordKind.of(korean: $0.entry.partOfSpeech) }
+                                ?? LookupWordKind.of(match.entry.senses.first?.partsOfSpeech ?? [])
+                        }
                         let tint: Color? = switch chipColors {
-                        case .jlpt: level.map(LookupWordColors.color)
+                        case .jlpt: koreanLevel.map(LookupWordColors.color) ?? level.map(LookupWordColors.color)
                         case .partOfSpeech: kind.map(LookupWordColors.color)
                         case .none: nil
                         }
                         // Never colour alone: VoiceOver says what the colour means.
                         let meaning: String? = switch chipColors {
-                        case .jlpt: level.map { lookup.text(.jlpt, String($0)) }
+                        case .jlpt: koreanLevel.map { lookup.text(LookupWordColors.label($0)) } ?? level.map { lookup.text(.jlpt, String($0)) }
                         case .partOfSpeech: kind.map { lookup.text($0.label) }
                         case .none: nil
                         }
-                        let isSaved = token.match.map { saved.contains($0.entry.id) } ?? false
+                        let isSaved = token.match.map { saved.contains(LookupSession.dictionaryKey($0)) } ?? false
                         Button { lookup.selectToken(index) } label: {
                             HStack(spacing: Space.xs) {
                                 Text(token.surface)
                                     .font(AppFont.ui(.callout, weight: selection.tokenIndex == index ? .semibold : .regular,
-                                                     family: .zenKakuGothicNew))
+                                                     family: selection.isKorean ? .pretendard : .zenKakuGothicNew))
                                 if isSaved {
                                     Image(panelName: "character.book.closed.fill")
                                         .font(AppFont.ui(.caption))
@@ -285,7 +296,7 @@ struct LookupPanel: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            LookupWordColorsButton(text: lookup.text, colors: chipColors)
+            LookupWordColorsButton(text: lookup.text, colors: chipColors, korean: selection.isKorean)
                 // The glyph near the cards' trailing edge, as the card's speaker.
                 .padding(.trailing, -Space.m)
         }
@@ -457,7 +468,10 @@ struct LookupCardView: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("lookup.card.mended")
             }
-            if card.meaningSource.isFallback {
+            if card.isKorean, card.meaningSource.isFallback {
+                KoreanMeaningNote(lookup: lookup, card: card)
+                senses
+            } else if card.meaningSource.isFallback {
                 // Why the meanings aren't in the chosen language, and its
                 // own dictionary or a translation, before the English (John,
                 // 2026-12-04: changing language should bring that dictionary up).
@@ -495,10 +509,18 @@ struct LookupCardView: View {
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("lookup.card.reading")
                 }
+                if let origin = card.origin {
+                    Text(origin)
+                        .font(AppFont.ui(.title3))
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                        .accessibilityIdentifier("lookup.card.origin")
+                }
                 Spacer(minLength: 0)
-                if LookupSession.canSpeak {
+                if LookupSession.canSpeak(lookup.speechLanguage) {
                     Button {
-                        lookup.speak(card.reading ?? card.word, key: "word")
+                        // A Korean word's pronunciation is spelled as it sounds: the voice reads the word.
+                        lookup.speak(card.isKorean ? card.word : card.reading ?? card.word, language: lookup.speechLanguage, key: "word")
                     } label: {
                         Image(panelName: lookup.speakerSymbol("word"))
                             .frame(width: Size.minTarget, height: Size.minTarget)
@@ -563,6 +585,13 @@ struct LookupCardView: View {
         var parts: [String] = []
         if card.isCommon { parts.append(text(.commonWord)) }
         if let level = card.jlpt { parts.append(text(.jlpt, String(level))) }
+        if let level = card.koreanLevel {
+            switch level {
+            case .beginner: parts.append(text(.koreanBeginner))
+            case .intermediate: parts.append(text(.koreanIntermediate))
+            case .advanced: parts.append(text(.koreanAdvanced))
+            }
+        }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
@@ -634,7 +663,9 @@ struct LookupCardView: View {
                             .font(AppFont.ui(.caption))
                             .foregroundStyle(.secondary)
                     }
-                    Text("\(index + 1). " + sense.glosses.joined(separator: "; "))
+                    // A Korean word without meanings in the language leads with its Korean definition.
+                    let lead = sense.glosses.isEmpty ? sense.definition ?? "" : sense.glosses.joined(separator: "; ")
+                    Text("\(index + 1). " + lead)
                         .font(AppFont.ui(.body))
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
@@ -649,6 +680,20 @@ struct LookupCardView: View {
                         Text(text(.viaKorean, via))
                             .font(AppFont.ui(.caption))
                             .foregroundStyle(.secondary)
+                    }
+                    if let definition = sense.definition, !sense.glosses.isEmpty {
+                        Text(definition)
+                            .font(AppFont.ui(.callout))
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    ForEach(sense.examples, id: \.self) { example in
+                        Text("“\(example)”")
+                            .font(AppFont.ui(.callout))
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
@@ -1091,6 +1136,24 @@ enum LookupWordColors {
         }
     }
 
+    /// KRDict levels in the JLPT hues of the same difficulty: beginner as
+    /// N5, intermediate as N3, advanced as N1.
+    static func color(_ level: KoreanLevel) -> Color {
+        switch level {
+        case .beginner: return color(5)
+        case .intermediate: return color(3)
+        case .advanced: return color(1)
+        }
+    }
+
+    static func label(_ level: KoreanLevel) -> LookupText.Key {
+        switch level {
+        case .beginner: return .koreanBeginner
+        case .intermediate: return .koreanIntermediate
+        case .advanced: return .koreanAdvanced
+        }
+    }
+
     /// Part-of-speech hues: cool ones only, so orange keeps meaning
     /// progress and red problems.
     static func color(_ kind: LookupWordKind) -> Color {
@@ -1107,6 +1170,8 @@ enum LookupWordColors {
 struct LookupWordColorsButton: View {
     let text: LookupText
     var colors = LookupChipColors.standard
+    /// The chips are Korean words: levels are KRDict's, not JLPT's.
+    var korean = false
     @State private var showsLegend = false
 
     var body: some View {
@@ -1138,7 +1203,7 @@ struct LookupWordColorsButton: View {
     /// (John, 2026-12-14: it said JLPT level over part-of-speech rows).
     private var title: String {
         switch colors {
-        case .jlpt: text(.wordColorsJLPT)
+        case .jlpt: korean ? text(.wordColors) : text(.wordColorsJLPT)
         case .partOfSpeech: text(.wordColorsPartOfSpeech)
         case .none: text(.wordColors)
         }
@@ -1149,6 +1214,10 @@ struct LookupWordColorsButton: View {
             Text(title)
                 .font(AppFont.ui(.headline))
             switch colors {
+            case .jlpt where korean:
+                ForEach(KoreanLevel.allCases, id: \.self) { level in
+                    swatch(LookupWordColors.color(level), text(LookupWordColors.label(level)))
+                }
             case .jlpt:
                 ForEach(LookupWordColors.levels, id: \.self) { level in
                     swatch(LookupWordColors.color(level), text(.jlpt, String(level)))

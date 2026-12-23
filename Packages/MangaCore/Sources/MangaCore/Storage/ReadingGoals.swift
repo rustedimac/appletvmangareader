@@ -52,6 +52,8 @@ public struct YearlyGoalPace: Hashable, Sendable {
     public var isMet: Bool { chapters >= goal }
     /// Chapters behind the even pace; 0 when on or ahead of it.
     public var behind: Int { max(0, onPace - chapters) }
+    /// Whether a week needs at most three times what an even pace asks.
+    public var isWithinReach: Bool { (perWeekToReach ?? 0) * 52 <= max(goal, 52) * 3 }
 }
 
 public extension AppState {

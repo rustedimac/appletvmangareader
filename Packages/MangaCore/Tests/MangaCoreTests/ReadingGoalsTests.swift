@@ -65,6 +65,21 @@ final class ReadingGoalsTests: XCTestCase {
                        ["2-day streak"], "the streak holds until a whole day passes")
     }
 
+    /// The Home Screen widget (FAV-31) turns over at midnight by itself:
+    /// tomorrow keeps the streak, the day after drops it.
+    func testStatsWidgetDays() {
+        var (state, profile) = state(ReadingGoals(dailyMinutes: 30))
+        state.profileData[profile.uuidString]?.activity?.add(ReadingDay(seconds: 60, pages: 1, chapters: 0),
+                                                              at: date(7, 1), calendar: calendar)
+        let days = state.statsWidget(profile: profile, includesGoal: true, now: date(7, 2, hour: 23), calendar: calendar).days
+        XCTAssertEqual(days, [
+            .init(start: date(7, 2, hour: 0), minutes: 25, goal: 30, streak: 2),
+            .init(start: date(7, 3, hour: 0), minutes: 0, goal: 30, streak: 2),
+            .init(start: date(7, 4, hour: 0), minutes: 0, goal: 30, streak: 0),
+        ])
+        XCTAssertNil(state.statsWidget(profile: profile, includesGoal: false, now: date(7, 2), calendar: calendar).days.first?.goal)
+    }
+
     /// The nudge (HOM-16): the ladder closest to its next step, once within
     /// 10%, and only while Achievements is unlocked.
     func testHomeGlanceNudgesTheClosestStep() {
@@ -90,6 +105,9 @@ final class ReadingGoalsTests: XCTestCase {
         XCTAssertEqual(pace?.behind, 133)
         // 315 to go in 182 days: 12.1 a week, rounded up.
         XCTAssertEqual(pace?.perWeekToReach, 13)
+        XCTAssertEqual(pace?.isWithinReach, true)
+        // Ten days before the year ends the same gap is out of reach.
+        XCTAssertEqual(state.yearlyGoalPace(profile: profile, now: date(12, 21), calendar: calendar)?.isWithinReach, false)
         let (done, p) = self.state(ReadingGoals(yearlyChapters: 50))
         let reached = done.yearlyGoalPace(profile: p, now: date(7, 2), calendar: calendar)
         XCTAssertEqual(reached?.isMet, true)

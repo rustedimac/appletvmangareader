@@ -155,18 +155,18 @@ final class ReadingCalendarTests: XCTestCase {
     func testAWeekIsOneCalendarRow() {
         // Dec 5 2026 is a Saturday; its week starts Sunday Nov 29.
         let week = log().summary(.week, today: date(5), calendar: calendar)
-        let blocks = ReadingCalendar.blocks(week.days, byMonth: false, calendar: calendar)
-        XCTAssertEqual(blocks.count, 1)
-        XCTAssertNil(blocks[0].month)
-        XCTAssertEqual(blocks[0].weeks.map { $0.map { $0?.key.suffix(2) ?? "--" } },
+        XCTAssertEqual(ReadingCalendar.weeks(week.days, calendar: calendar).map { $0.map { $0?.key.suffix(2) ?? "--" } },
                        [["29", "30", "01", "02", "03", "04", "05"]])
-        XCTAssertEqual(blocks[0].weekdays, ["S", "M", "T", "W", "T", "F", "S"])
         // This month so far: its first days sit under their weekdays.
         let month = log().summary(.month, today: date(6), calendar: calendar)
-        let long = ReadingCalendar.blocks(month.days, byMonth: false, calendar: calendar)
-        XCTAssertEqual(long[0].weekdays, ["S", "M", "T", "W", "T", "F", "S"])
-        XCTAssertEqual(long[0].weeks.map { $0.map { $0?.key.suffix(2) ?? "--" } },
+        XCTAssertEqual(ReadingCalendar.weeks(month.days, calendar: calendar).map { $0.map { $0?.key.suffix(2) ?? "--" } },
                        [["--", "--", "01", "02", "03", "04", "05"], ["06", "--", "--", "--", "--", "--", "--"]])
+        // The calendar shows the days to come too.
+        XCTAssertEqual(month.wholePeriod(calendar: calendar).count, 31)
+        XCTAssertEqual(month.wholePeriod(calendar: calendar).last?.key.suffix(2), "31")
+        XCTAssertEqual(week.wholePeriod(calendar: calendar), week.days, "a finished week has none")
+        let all = log().summary(.all, today: date(6), calendar: calendar)
+        XCTAssertEqual(all.wholePeriod(calendar: calendar), all.days)
     }
 
     func testMondayFirstCalendarsStartOnMonday() {
@@ -179,19 +179,24 @@ final class ReadingCalendarTests: XCTestCase {
         XCTAssertEqual(ReadingCalendar.weekdaySymbols(calendar: calendar), ["S", "M", "T", "W", "T", "F", "S"])
     }
 
-    func testALongRangeIsOneBlockPerMonthNewestFirst() {
-        let all = log().summary(.all, today: date(6), calendar: calendar)
-        let blocks = ReadingCalendar.blocks(all.days, byMonth: true, calendar: calendar)
-        XCTAssertEqual(blocks.map(\.id), ["2026-12", "2026-11"])
-        XCTAssertEqual(blocks[0].month, date(1, 0))
-        // December starts on a Tuesday and the range ends on the 6th.
-        XCTAssertEqual(blocks[0].weeks.map { $0.map { $0?.key.suffix(2) ?? "--" } },
-                       [["--", "--", "01", "02", "03", "04", "05"], ["06", "--", "--", "--", "--", "--", "--"]])
-        // November is cut where the range starts (the 20th, a Friday).
-        XCTAssertEqual(blocks[1].weeks.first?.map { $0?.key.suffix(2) ?? "--" }, ["--", "--", "--", "--", "--", "20", "21"])
-        XCTAssertEqual(blocks[1].weeks.count, 3)
-        XCTAssertTrue(ReadingRange.all.showsMonths && ReadingRange.year.showsMonths)
-        XCTAssertFalse(ReadingRange.week.showsMonths || ReadingRange.month.showsMonths)
+    func testOnlyALongRangeChartsByMonth() {
+        XCTAssertFalse(log().summary(.month, today: date(6), calendar: calendar).chartsByMonth)
+        XCTAssertFalse(log().summary(.all, today: date(6), calendar: calendar).chartsByMonth, "a month so far")
+        XCTAssertTrue(log().summary(.all, today: date(6, month: 2).addingTimeInterval(365 * 86_400), calendar: calendar).chartsByMonth)
+        XCTAssertTrue(log().summary(.year, today: date(6), calendar: calendar).chartsByMonth)
+    }
+
+    /// One very long day leaves the other days their shades.
+    func testAnOutlierDoesntFadeTheOtherDays() {
+        func day(_ n: Int, _ minutes: Double) -> LoggedDay {
+            LoggedDay(day: date(n), key: "\(n)", reading: ReadingDay(seconds: minutes * 60))
+        }
+        let days = [day(1, 20), day(2, 0), day(3, 30), day(4, 40), day(5, 600)]
+        let full = ReadingCalendar.fullShade(days)
+        XCTAssertEqual(full, 40 * 60)
+        XCTAssertEqual(days.map { ReadingCalendar.level($0.reading, full: full) }, [2, 0, 3, 4, 4])
+        XCTAssertEqual(ReadingCalendar.fullShade([day(1, 20)]), 20 * 60)
+        XCTAssertEqual(ReadingCalendar.fullShade([day(1, 0)]), 0)
     }
 
     func testMonthsAddUpTheirDays() {
@@ -202,16 +207,16 @@ final class ReadingCalendarTests: XCTestCase {
         XCTAssertEqual(months.map(\.reading.pages), [10, 41])
     }
 
-    func testShadesFollowTheBestDay() {
-        XCTAssertEqual(ReadingCalendar.level(.zero, best: 2400), 0)
-        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 60), best: 2400), 1)
-        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 600), best: 2400), 1)
-        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 601), best: 2400), 2)
-        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 1800), best: 2400), 3)
-        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 2400), best: 2400), 4)
-        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 9000), best: 2400), 4)
-        XCTAssertEqual(ReadingCalendar.level(ReadingDay(pages: 3), best: 2400), 1, "pages with no time still count")
-        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 5), best: 0), 1)
+    func testShadesFollowTheFullDay() {
+        XCTAssertEqual(ReadingCalendar.level(.zero, full: 2400), 0)
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 60), full: 2400), 1)
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 600), full: 2400), 1)
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 601), full: 2400), 2)
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 1800), full: 2400), 3)
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 2400), full: 2400), 4)
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 9000), full: 2400), 4)
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(pages: 3), full: 2400), 1, "pages with no time still count")
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 5), full: 0), 1)
     }
 
     // MARK: The day page
