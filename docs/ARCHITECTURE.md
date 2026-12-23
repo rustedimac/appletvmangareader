@@ -369,7 +369,9 @@ draws `demo://` pages, so it runs the real image path.
 (`DemoPageFaults`), and the demo uses a short retry policy (2 attempts,
 `-readerAttemptTimeout`, default 1.5 s). `2.list=fail2` fails chapter 2's
 page list, and with `-readerBook` `book.2=fail1` the text of the book's third
-section for Read Aloud and Word by Word.
+section (Apple TV's pages; Read Aloud and Word by Word on iPhone and iPad) and
+`book.2.page=fail1` its page on iPhone and iPad. `fail2after1` serves the
+first request and fails the next two.
 
 ## Live servers in the simulator
 
@@ -859,7 +861,8 @@ See [BOOKS-AND-PDF.md](BOOKS-AND-PDF.md) for what each backend serves.
   Progress: the section index goes to the server as the page; the place
   inside the section is kept in `AppModel.bookPositions`.
 - UI tests: `BookReaderUITests` with `-uiTesting -readerDemo -readerBook`
-  (public-domain Alice in Wonderland, `Reader/Demo/DemoBook.swift`).
+  (public-domain Alice in Wonderland, `Reader/Demo/DemoBook.swift`;
+  `-readerStartChapter 2` opens Part Two).
   Identifiers: `book.page` (value `<section>.<page>`), `book.position`,
   `book.edge`, `book.menu.<row>.<option>`, `book.toc.<n>`.
 

@@ -356,7 +356,7 @@ struct BookReaderView: View {
             }
         }
         .task {
-            guard session == nil, !unsupported else { return }
+            guard session == nil, !unsupported, model.isReading(openedBy) else { return }
             BookOpenTiming.begin()
             var client = server ?? model.client(for: series.ref)
             #if os(iOS)
@@ -376,6 +376,7 @@ struct BookReaderView: View {
                 onPictureBook()
                 return
             }
+            // Again: the profile may have changed while the server answered.
             guard model.isReading(openedBy) else { return }
             let s = BookReaderSession(model: model, server: books, series: series, chapters: chapters, start: start,
                                       appIsDark: appIsDark)
