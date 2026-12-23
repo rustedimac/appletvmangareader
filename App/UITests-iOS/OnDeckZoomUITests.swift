@@ -48,10 +48,14 @@ final class OnDeckZoomUITests: XCTestCase {
         let read = element("series.continue")
         XCTAssertTrue(read.waitForExistence(slow: 10), "No Continue button:\n\(app.debugDescription)")
         if folded {
-            // More than once: a swipe goes nowhere while the page still loads.
+            // Dragged, not `swipeUp`: on iOS 27.2 that starts in the top bar
+            // in iPhone landscape. More than once: a drag goes nowhere while
+            // the page still loads.
             let settings = app.tabBars.buttons["Settings"]
+            let window = app.windows.firstMatch
             for _ in 1...4 where settings.exists {
-                app.swipeUp()
+                window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
+                    .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)))
                 _ = settings.waitForNonExistence(timeout: 2 * ciSlow)
             }
             XCTAssertFalse(settings.exists, "The tabs didn't fold")
