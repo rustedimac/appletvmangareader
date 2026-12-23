@@ -17,7 +17,7 @@ extension SuwayomiClient {
     }
 
     /// The whole category is in memory, so every filter runs here.
-    public var libraryFilterSupport: LibraryFilterSupport { .all }
+    public var libraryFilterSupport: LibraryFilterSupport { LibraryFilterSupport.all.union(.missingNames) }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter: LibraryFilter) async throws -> Paged<SeriesSummary> {

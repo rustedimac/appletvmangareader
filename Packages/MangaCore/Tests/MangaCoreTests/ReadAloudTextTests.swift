@@ -66,4 +66,21 @@ final class ReadAloudTextTests: XCTestCase {
         let next = await search.value
         XCTAssertEqual(next, .failed)
     }
+
+    /// Outside the app a Blurred book gives neither its titles nor its cover.
+    func testABlurredBookIsNotNamedOutsideTheApp() {
+        func card(_ level: ContentLevel) -> ReadAloudCard {
+            ReadAloudCard(title: "Down the Rabbit-Hole", series: "Alice", level: level)
+        }
+        for level in [ContentLevel.visible, .offHome] {
+            XCTAssertEqual(card(level).title, "Down the Rabbit-Hole")
+            XCTAssertEqual(card(level).series, "Alice")
+            XCTAssertTrue(card(level).showsCover)
+        }
+        for level in [ContentLevel.coverBlurred, .blurred, .hidden] {
+            XCTAssertEqual(card(level).title, "Read Aloud")
+            XCTAssertNil(card(level).series)
+            XCTAssertFalse(card(level).showsCover)
+        }
+    }
 }

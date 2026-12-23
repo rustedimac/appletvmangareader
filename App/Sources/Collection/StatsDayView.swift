@@ -124,7 +124,8 @@ struct StatsSeriesRow: View {
         Button(action: open) {
             HStack(spacing: Space.m) {
                 PosterImage(url: hidesTitle ? nil : series.coverURL,
-                            server: model.client(for: series.ref), title: hidesTitle ? "" : series.title)
+                            server: model.client(for: series.ref), title: hidesTitle ? "" : series.title,
+                            blurred: model.isBlurred(series))
                     .frame(width: HistoryMetrics.coverWidth, height: HistoryMetrics.coverWidth * 1.5)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
                     .accessibilityHidden(true)
@@ -159,6 +160,7 @@ struct StatsSeriesRow: View {
         }
         .listRowButtonStyle()
         .accessibilityIdentifier(identifier)
+        .accessibilityValue(hidesTitle ? "" : model.blurNote(series))
         // Apple TV: Play/Pause opens the reader, Select the series page.
         .playOpensReader(series)
         .fullTextMenu(title, detail)

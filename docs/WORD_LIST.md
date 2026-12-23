@@ -85,10 +85,16 @@ iPhone and iPad (Look Up isn't on Apple TV).
 - **Sort** (the icon beside the search field): Date Saved, Kana, Times
   Looked Up, Fading (looked up often but not lately), Common in Your
   Manga (seen in the most series), and one button that switches the order.
+- **Words from This Series**, in a series page's "…" menu and in the page
+  and vertical readers' options, opens the list with that series' tag picked and the
+  other choices (kind, Recent, playlist, search, tags) cleared; the reader
+  closes first. It shows only when the series has saved words; words
+  saved in a book keep no series, so a book has neither the tag nor this
+  (`WordList.seriesTag`, `App/Sources-iOS/WordList/SeriesWords.swift`).
 - Recent has **Not Saved Yet** beside Clear: words looked up but not in
   the list, most looked up first.
 - The tools sit behind the `studyOrganize` gate. With it locked the sort
-  menu, tag chips, Status and Tags are hidden; saved statuses and tags
+  menu, tag chips, Status, Tags and Words from This Series are hidden; saved statuses and tags
   stay in the file and come back when it unlocks. Statuses and tags go
   into backups with the entry; tag renames stay on the device.
 
@@ -175,7 +181,9 @@ One JSON file per profile, `Application Support/WordList/<profile>.json`
 on every change, and a list can hold thousands of entries. About 200 bytes
 per page seen, so 2,000 words seen three times each is about 4 MB. A file
 that can't be read is kept beside it (`.unreadable`) before anything is
-saved over it. Deleting a profile deletes its list.
+saved over it. Deleting a profile deletes its list. Removing a server keeps the
+words saved from it, without their page and picture there; Recently Looked Up
+does the same.
 
 A guest's list lives in memory and ends with the guest session. UI tests use
 memory unless they pass `-wordListPersist`.

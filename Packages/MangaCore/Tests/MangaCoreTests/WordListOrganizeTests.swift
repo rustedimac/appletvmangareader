@@ -36,6 +36,18 @@ final class WordListOrganizeTests: XCTestCase {
         XCTAssertEqual(list.organized(list.entries, tags: ["N3"], sort: .newest, lookups: { _ in WordLookups() }).count, 0)
     }
 
+    func testSeriesTagFindsOnlyTheSeriesSavedWords() {
+        func ref(_ id: String) -> SeriesRef { SeriesRef(serverID: server, seriesID: id) }
+        var list = WordList()
+        XCTAssertNil(list.seriesTag(of: ref("1")))
+        list.save(nayamu(), at: seen("1"))
+        list.save(nayamu(), at: seen("2"))
+        XCTAssertEqual(list.seriesTag(of: ref("2")), "Sample Series 2")
+        XCTAssertNil(list.seriesTag(of: ref("3")))
+        list.setTag("Sample Series 1", on: false, automatic: true, for: nayamu().id)
+        XCTAssertNil(list.seriesTag(of: ref("1")), "The tag was switched off on its only word")
+    }
+
     func testSorts() {
         var list = WordList()
         list.save(nayamu(), at: seen("1"))

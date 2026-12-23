@@ -95,6 +95,9 @@ device (UserDefaults), like iOS's own permission.
   PIN gets counts without names.
 - A tap opens the series, or Favorites when there are several. With the app
   open, As They Arrive sends nothing: the chapters show in the app.
+- Removing a server also removes the waiting notifications that may name its
+  series, whichever profile they are for. The next check, or leaving the app,
+  makes them again without it.
 - UI tests never ask for permission or send anything.
 
 ## Where the data lives
@@ -176,9 +179,10 @@ stats are built from. The Stats calendar's day page lists them by series.
   as a new sitting on the next day.
 - **Content levels.** Totals count everything. Anything that *names* a series
   goes through `AppState.nameableSeries`, the same rule as History (the
-  profile's servers and libraries, then `ContentVisibility` up to Visible, so
-  it fails closed until a server's hidden list loads). `readingBreakdown` and
-  `daySessions` return the rest as an unnamed remainder: a hidden or blurred
+  profile's servers and libraries, then `ContentVisibility` up to Blurred,
+  whose covers show blurred; it fails closed until a server's hidden list
+  loads). `readingBreakdown` and
+  `daySessions` return the rest as an unnamed remainder: a Hidden or locked
   series adds to the time and is named nowhere. New stats must use these two
   and never read `sessions` directly.
 - A sitting this build can't read is dropped on load. One that points past
@@ -344,7 +348,7 @@ never saved, so guests leave no history or stats behind.
     most read first, at most 20 a visit and each series once per launch
     (`AppModel.fillReadingFacets`). The tally (`AppState.readingFacets`)
     adds up only series the profile can see by name, so a Hidden or
-    Blurred series adds to no genre or tag. Plain rows: they take no
+    locked series adds to no genre or tag. Plain rows: they take no
     focus on Apple TV.
   - Reading goals (`StatsGoals`, `ReadingGoals`): under the first tiles,
     today's minutes against the daily goal as an orange ring
@@ -489,7 +493,7 @@ never saved, so guests leave no history or stats behind.
     bar) and by author (five at most; a series counts in full for each of
     its authors), as bars against the longest.
     Built from the series the profile can be shown by name, so a Hidden or
-    Blurred series is in no bar, and neither is a removed server's reading.
+    locked series is in no bar, and neither is a removed server's reading.
     Drawn only when the `statsBreakdowns` gate is open, which it is in
     every build. On Apple TV each list takes focus (`TVFocusLift`), so the
     page scrolls to it.

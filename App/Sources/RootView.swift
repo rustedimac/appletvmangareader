@@ -79,6 +79,8 @@ struct RootView: View {
                 // What the last person opened from a link closes, as their
                 // tabs do.
                 if let link, link.profile != id { self.link = nil }
+                // Their Word List isn't narrowed to the last person's series.
+                if shortcuts.collectionRequest?.wordTag != nil { shortcuts.collectionRequest = nil }
             }
             .onChange(of: showsMainTabs) { _, shown in
                 if shown { armSplash() }
@@ -234,6 +236,16 @@ struct RootView: View {
             model.setCollectionSection(.stats)
             shortcuts.collectionRequest = CollectionRequest(section: .stats, recap: route)
             tab = ShortcutScreen.stats.tab
+        #if os(iOS)
+        case .words(let tag):
+            guard showsMainTabs else { return }
+            shortcuts.pending = nil
+            // A linked series page would cover the tabs.
+            link = nil
+            model.setCollectionSection(.wordList)
+            shortcuts.collectionRequest = CollectionRequest(section: .wordList, wordTag: tag)
+            tab = CollectionSection.tab
+        #endif
         }
     }
 

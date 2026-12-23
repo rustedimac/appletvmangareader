@@ -296,6 +296,8 @@ public struct ReadingList: Codable, Hashable, Identifiable, Sendable {
     /// Place among the profile's lists (0 first). Saved so the order
     /// survives sync, which carries one record per list.
     public var order: Int
+    /// A list saved without a place goes last. Leaves room to add to it.
+    static let lastOrder = 1_000_000
     public var createdAt: Date
     /// When the list last changed (name, series, order, sort or rules).
     public var modifiedAt: Date?
@@ -339,7 +341,7 @@ public struct ReadingList: Codable, Hashable, Identifiable, Sendable {
         name = c.tolerant(.name, default: ReadingList.untitledName)
         items = c.tolerantArray(.items)
         sort = c.tolerant(.sort)
-        order = c.tolerant(.order, default: Int.max)
+        order = min(c.tolerant(.order, default: Self.lastOrder), Self.lastOrder)
         createdAt = c.tolerant(.createdAt, default: .distantPast)
         modifiedAt = c.tolerant(.modifiedAt)
         rules = c.tolerant(.rules)

@@ -1,0 +1,184 @@
+{
+  "about": "Equal times. Favorite 1: the larger device ID. Favorite 2: a deletion and a change, again the larger device ID. Places: the later chapter as text (\"c5\" over \"c10\"), then the later page. Marks: read.",
+  "files": [
+    {
+      "format": "ato-sync",
+      "version": 1,
+      "device": {
+        "id": "device-a",
+        "name": "Device A",
+        "platform": "iOS",
+        "app": "1.0"
+      },
+      "records": [
+        {
+          "key": "favorite/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|1",
+          "kind": "favorite",
+          "modifiedAtMs": 1797932446000,
+          "deviceID": "device-a",
+          "value": {
+            "addedAt": 819538846,
+            "series": {
+              "ref": {
+                "serverID": "22222222-2222-4222-8222-222222222222",
+                "seriesID": "1"
+              },
+              "title": "Star Harbor"
+            }
+          }
+        },
+        {
+          "key": "favorite/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|2",
+          "kind": "favorite",
+          "modifiedAtMs": 1797932446000,
+          "deviceID": "device-a",
+          "value": {
+            "addedAt": 819538846,
+            "series": {
+              "ref": {
+                "serverID": "22222222-2222-4222-8222-222222222222",
+                "seriesID": "2"
+              },
+              "title": "Paper Moon Express"
+            }
+          }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|1",
+          "kind": "progress",
+          "modifiedAtMs": 1797932446000,
+          "deviceID": "device-a",
+          "value": {
+            "chapterID": "c5",
+            "page": 3,
+            "positionAt": 819625246,
+            "marks": {
+              "c1": {
+                "read": true,
+                "at": 819625186
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "format": "ato-sync",
+      "version": 1,
+      "device": {
+        "id": "device-b",
+        "name": "Device B",
+        "platform": "tvOS",
+        "app": "1.0"
+      },
+      "records": [
+        {
+          "key": "favorite/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|1",
+          "kind": "favorite",
+          "modifiedAtMs": 1797932446000,
+          "deviceID": "device-b",
+          "value": {
+            "addedAt": 819538846,
+            "series": {
+              "ref": {
+                "serverID": "22222222-2222-4222-8222-222222222222",
+                "seriesID": "1"
+              },
+              "title": "Star Harbor, renamed"
+            }
+          }
+        },
+        {
+          "key": "favorite/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|2",
+          "kind": "favorite",
+          "modifiedAtMs": 1797932446000,
+          "deviceID": "device-b",
+          "deleted": true
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|1",
+          "kind": "progress",
+          "modifiedAtMs": 1797932446000,
+          "deviceID": "device-b",
+          "value": {
+            "chapterID": "c10",
+            "page": 9,
+            "positionAt": 819625246,
+            "marks": {
+              "c1": {
+                "read": false,
+                "at": 819625186
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "format": "ato-sync",
+      "version": 1,
+      "device": {
+        "id": "device-c",
+        "name": "Device C",
+        "platform": "iPadOS",
+        "app": "1.0"
+      },
+      "records": [
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|1",
+          "kind": "progress",
+          "modifiedAtMs": 1797932446000,
+          "deviceID": "device-c",
+          "value": {
+            "chapterID": "c5",
+            "page": 2,
+            "positionAt": 819625246,
+            "marks": {}
+          }
+        }
+      ]
+    }
+  ],
+  "expected": [
+    {
+      "key": "favorite/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|1",
+      "kind": "favorite",
+      "modifiedAtMs": 1797932446000,
+      "deviceID": "device-b",
+      "value": {
+        "addedAt": 819538846,
+        "series": {
+          "ref": {
+            "serverID": "22222222-2222-4222-8222-222222222222",
+            "seriesID": "1"
+          },
+          "title": "Star Harbor, renamed"
+        }
+      }
+    },
+    {
+      "key": "favorite/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|2",
+      "kind": "favorite",
+      "modifiedAtMs": 1797932446000,
+      "deviceID": "device-b",
+      "deleted": true
+    },
+    {
+      "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|1",
+      "kind": "progress",
+      "modifiedAtMs": 1797932446000,
+      "deviceID": "device-c",
+      "value": {
+        "chapterID": "c5",
+        "page": 3,
+        "positionAt": 819625246,
+        "marks": {
+          "c1": {
+            "read": true,
+            "at": 819625186
+          }
+        }
+      }
+    }
+  ]
+}

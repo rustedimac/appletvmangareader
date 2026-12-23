@@ -151,6 +151,7 @@ struct ReaderView: View {
                 // below the status bar when it isn't, never under them
                 // (John, 2026-11-30).
                 ReaderNoticeBanner(notice: notice, belowTopBar: chromeVisible || session.isMenuPresented)
+                    .onFoldHalf(FoldLine.controlsHalf)
                     .zIndex(11)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
@@ -205,7 +206,8 @@ struct ReaderView: View {
                                   onClose: closeReader,
                                   optionsPresented: Binding(get: { session.isMenuPresented && session.overlay == .menu },
                                                             set: { session.isMenuPresented = $0 }),
-                                  options: { ReaderMenu(session: session).environment(model).environment(annotations) },
+                                  options: { ReaderMenu(session: session).environment(model).environment(annotations)
+                                      .opensSeriesWords(model: model, closeReader: closeReader) },
                                   bottom: { options in
                                       // Apple's tool picker takes the bottom
                                       // while annotating (Options goes back
@@ -410,6 +412,7 @@ struct ReaderView: View {
         .onDisappear {
             #if os(iOS)
             annotations.close()
+            ShortcutRouter.shared.readerClosed()
             #endif
             guard let session else { return }
             if ShortcutRouter.shared.reader === session {
