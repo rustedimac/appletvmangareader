@@ -499,6 +499,18 @@ extension KavitaClientTests {
         XCTAssertEqual(KavitaClient.serverZone([items[1]]), .current, "no usable pair: this device's zone")
     }
 
+    func testServerZoneLeavesOutABrokenPair() throws {
+        let json = """
+        [{"id":1,"name":"Paper Kites","lastChapterAdded":1e300,"lastChapterAddedUtc":"2026-12-02T17:00:00"},
+         {"id":2,"name":"Salt Road","lastChapterAdded":"2026-12-01T09:00:00","lastChapterAddedUtc":"2026-12-01T17:00:00"},
+         {"id":3,"name":"Tin Lantern","lastChapterAdded":1e300,"lastChapterAddedUtc":1e300}]
+        """
+        let items = try HTTPClient.decoder.decode([KavitaSeriesDTO].self, from: Data(json.utf8))
+        XCTAssertEqual(KavitaClient.serverZone(items).secondsFromGMT(for: try XCTUnwrap(DateParsing.parse("2026-12-01T17:00:00Z"))),
+                       -8 * 3600)
+        XCTAssertEqual(KavitaClient.serverZone([items[0]]), .current, "no usable pair: this device's zone")
+    }
+
     /// Pairs from summer and winter pin down the daylight-saving rules, so a
     /// summer read on a Pacific server converts with summer's offset even
     /// though the newest pair is from winter.

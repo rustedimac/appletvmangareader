@@ -217,7 +217,9 @@ Suwayomi goes through the image readers; format labels don't apply.
     fetched), matches ignore case and don't overlap, up to 300 places.
     Opening a place finds the same n-th match on the laid-out page: TextKit
     counts matches page by page, WebKit walks the page's text (skipping
-    `rt` readings) and turns the match's position into a screen page.
+    `rt` readings) with a pattern that reads the file's line breaks as
+    spaces and passes over soft hyphens (`BookSearch.pagePattern`), never
+    across paragraphs, and turns the match's position into a screen page.
   - Time left: each screen is timed until it is turned forward (skims
     under 1 s and pauses over 3 min don't count; time behind the options
     or a panel doesn't either), and the median is the profile's pace for
@@ -342,13 +344,15 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   as the web engine loads it (`BookDocument`): an unpacked EPUB's own
   XHTML file, Kavita's HTML page, or a small page made from plain text or
   a picture. A server that returns `nil` is read with the TextKit
-  renderer instead, for the whole chapter.
+  renderer instead, for the whole chapter. An HTML file that names no
+  encoding is read as UTF-8 when its bytes are UTF-8.
 - **One web view per section** (`BookWebSection`, `App/Sources-iOS/BookWeb/`).
   The current section and its neighbours stay loaded in `BookWebStage`, so
   turning into the next section is instant. A turn sets the scroll
   position; nothing is drawn again. Web views are reused (`BookWebPool`): one is made
   shortly after launch and pages go back to the pool when they're done,
   because starting a new web content process for each page took seconds.
+  A page gives its web view back only while it is still that view's page.
 - **Pages.** The app's own script sets a style on the page: CSS columns as
   wide as `BookPageGeometry`'s, the reader's text size, line spacing,
   theme colours and margins (`!important`, so they win over the book's),

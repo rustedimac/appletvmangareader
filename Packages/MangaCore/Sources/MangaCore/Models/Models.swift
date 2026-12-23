@@ -375,6 +375,10 @@ public struct Chapter: Codable, Hashable, Identifiable, Sendable {
     /// when it doesn't say.
     public var isDownloaded: Bool?
 
+    /// More pages than any chapter has: a server's bigger number is cut to
+    /// it, so page lists fit in memory and sums don't overflow.
+    public static let pageLimit = 100_000
+
     public init(id: String, seriesRef: SeriesRef, volumeID: String? = nil, title: String, number: Double,
                 pageCount: Int, lastPageRead: Int = 0, isRead: Bool = false, updatedAt: Date? = nil,
                 format: ContentFormat? = nil, lastReadAt: Date? = nil,
@@ -392,8 +396,8 @@ public struct Chapter: Codable, Hashable, Identifiable, Sendable {
         self.volumeID = volumeID
         self.title = title
         self.number = number
-        self.pageCount = pageCount
-        self.lastPageRead = lastPageRead
+        self.pageCount = min(pageCount, Self.pageLimit)
+        self.lastPageRead = min(lastPageRead, Self.pageLimit)
         self.isRead = isRead
         self.updatedAt = updatedAt
         self.lastReadAt = lastReadAt
