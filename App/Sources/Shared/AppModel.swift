@@ -1197,17 +1197,21 @@ final class AppModel {
         let profile = activeProfile.id
         await waitForProgressSaves(ref)
         guard let detail = try? await seriesDetail(ref), profile == activeProfile.id else { return }
-        noteProgress(of: detail, for: ref)
+        // A series finished without its page opening joins Up to Date too.
+        noteSeriesDetail(detail, summary: state.progress(ref, profile: profile)?.series ?? detail.summary)
         // What's still new after reading or marking.
         if isFavorite(ref) { update { $0.updateFavorite(from: detail, profile: profile) } }
     }
 
     /// Records fresh progress from a series detail resolved for the active
-    /// profile, for its posters.
+    /// profile, for its posters and for the listing saved with its progress
+    /// (Pick Up Again, Stats).
     func noteProgress(of detail: SeriesDetail, for ref: SeriesRef) {
         let key = ProfileSeriesKey(profile: activeProfile.id, series: ref)
         let override = SeriesProgressOverride(detail: detail)
         if progressOverrides[key] != override { progressOverrides[key] = override }
+        var next = state
+        if next.noteOwnCounts(of: detail, profile: activeProfile.id) { update { $0 = next } }
     }
 
     /// Series detail with progress resolved for this profile: local

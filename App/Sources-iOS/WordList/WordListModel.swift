@@ -174,7 +174,7 @@ final class WordListModel {
         var recent = self.recent
         recent.save(entry, at: appearance)
         recent.keepNewest(WordList.recentLimit)
-        if inStats { recent.countLookup() }
+        if inStats { recent.countLookup(jlpt: entry.jlpt) }
         self.recent = recent
         if list.entry(entry.id)?.status == .known {
             list.lookedUpAgain(entry.id)
