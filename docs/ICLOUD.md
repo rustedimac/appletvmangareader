@@ -12,6 +12,7 @@ people can move their data with **Back Up and Restore over Wi‑Fi**.
 | Profiles (name, symbol, color) | Kavita API keys, Suwayomi usernames and passwords (Keychain only) |
 | | Anything from a guest session (never saved) |
 | Servers (name, kind, every address, all users or one profile only) | Profile PINs, once that feature lands (#19) |
+| | The Books library: books opened from Files or another app stay on the iPhone or iPad they were opened on (`SyncMapper` leaves its server out) |
 | Per profile and server: library/category choice, "sync progress to server", turned off | Image caches |
 | Favorites | Which profile is active on this device |
 | Reading progress: position and every read/unread chapter | |

@@ -35,8 +35,8 @@ public struct SearchQuery: Equatable, Sendable {
         ]
     }
 
-    /// `added:` (to the server, Newly Added) and `updated:` (last new
-    /// chapter, Newly Updated).
+    /// `added:` (to the server) and `updated:` (last new
+    /// chapter).
     public enum DateField: String, CaseIterable, Sendable {
         case added, updated
     }

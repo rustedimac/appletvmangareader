@@ -319,6 +319,17 @@ enum SavedFormats {
         // as Japanese, Korean, or Japanese then Korean). Built on the
         // favorite-updates fixture.
         "appstate-v1-2026-12-22-page-language",
+        // A library on Last Updated, oldest first (sorts got a reverse
+        // order). Built on the page-language fixture.
+        "appstate-v1-2026-12-21-sort-order",
+        // Adds the book text settings (Bold Text, Publisher Styles, Margins,
+        // First-line Indent, Hyphenation, Dark Theme) and a series' own
+        // (`seriesStyles`). Built on the sort-order fixture.
+        "appstate-v1-2026-12-21-book-style",
+        // Adds the PDF default (`pdfReaderSettings`), changed from the
+        // profile default it started as, and Dim in Dark Mode
+        // (`dimsInDarkMode`). Built on the book-style fixture.
+        "appstate-v1-2026-12-21-pdf-defaults",
         "appstate-v1-2026-12-23-mark-times",
     ]
     static var newestAppState: String { appStateFixtures.last! }
@@ -547,7 +558,7 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(browse.posterCaption, .progress)
         XCTAssertFalse(browse.showsProgressPercent)
         let library = browse.options(for: LibraryKey(serverID: kavita, categoryID: "1"))
-        XCTAssertEqual(library.sort, .recentlyUpdated)
+        XCTAssertEqual(library.sort, .oldestUpdated)
         XCTAssertEqual(library.filter?.genres, ["Comedy"])
         XCTAssertEqual(library.filter?.statuses, [.ongoing, .hiatus])
         XCTAssertEqual(browse.libraryDefaults.sort, .titleDescending)
@@ -873,6 +884,48 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(saved.characterSpacing, .normal)
         XCTAssertEqual(saved.wordSpacing, .normal)
         XCTAssertEqual(saved.lineSpacing, .relaxed)
+    }
+
+    /// The book text settings and a series' own come back after a
+    /// restart; book settings saved before them read as they did.
+    func testBookStyleSurvivesARestart() throws {
+        let me = "0E5B8C3A-1111-4A7B-9C3D-000000000001"
+        let series = SeriesRef(serverID: try XCTUnwrap(UUID(uuidString: "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A")), seriesID: "12")
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-book-style"))
+        let book = try XCTUnwrap(state.profileData[me]?.bookSettings)
+        XCTAssertEqual(book.theme(appIsDark: true), .gray)
+        XCTAssertEqual(book.margins, .wide)
+        let own = book.resolved(for: series, appIsDark: true)
+        XCTAssertEqual(own.theme, .black)
+        XCTAssertEqual(own.margins, .narrow)
+        XCTAssertFalse(own.boldText)
+        let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-list-favorite-offer"))
+        let old = try XCTUnwrap(before.profileData[me]?.bookSettings)
+        XCTAssertEqual(old.darkTheme, .dark)
+        XCTAssertTrue(old.publisherStyles)
+        XCTAssertTrue(old.hyphenation)
+        XCTAssertFalse(old.boldText)
+        XCTAssertEqual(old.margins, .normal)
+        XCTAssertEqual(old.firstLineIndent, .automatic)
+    }
+
+    /// The PDF default comes back after a restart; a profile saved before it
+    /// (or that never changed it) opens PDFs as it did.
+    func testPDFDefaultsSurviveARestart() throws {
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        var pdf = SeriesSummary(ref: SeriesRef(serverID: UUID(), seriesID: "atlas"), title: "Atlas", coverURL: nil)
+        pdf.format = .pdf
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-pdf-defaults"))
+        let new = state.readerSettings(for: pdf, profile: me)
+        XCTAssertEqual(new.background, .white)
+        XCTAssertEqual(new.fit, .width)
+        XCTAssertTrue(new.dimsInDarkMode)
+        XCTAssertEqual(new.direction, .leftToRight)
+        XCTAssertEqual(state.profileData[me.uuidString]?.defaultReaderSettings.background, .black)
+        let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-book-style"))
+        XCTAssertNil(before.profileData[me.uuidString]?.pdfReaderSettings)
+        XCTAssertEqual(before.readerSettings(for: pdf, profile: me),
+                       before.profileData[me.uuidString]?.defaultReaderSettings.with(\.direction, .leftToRight))
     }
 
     /// Favorites in Random order keep their shuffle after a restart.

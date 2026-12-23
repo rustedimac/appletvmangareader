@@ -37,6 +37,7 @@ extension AppState {
             }
             if let book = data.bookSettings {
                 keys += Array(book.seriesLanguages.keys) + book.seriesDirections.keys + book.seriesWritings.keys + book.seriesWordsPerMinute.keys
+                    + book.seriesStyles.keys
             }
             if let log = data.activity { keys += log.seriesKeys + log.hiddenFromHistory.keys }
             return keys.contains { $0.hasPrefix(server.uuidString) && namesAKey(String($0.dropFirst(server.uuidString.count + 1))) }
@@ -53,12 +54,7 @@ extension AppState {
     /// A cover keeps the server's address from when it was saved, also after
     /// the login in it moved out. Sent without that login.
     var withoutLoginsInCovers: AppState {
-        func clean(_ series: inout SeriesSummary) {
-            guard let url = series.coverURL, url.user != nil || url.password != nil,
-                  var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return }
-            (parts.user, parts.password) = (nil, nil)
-            series.coverURL = parts.url
-        }
+        func clean(_ series: inout SeriesSummary) { series = series.withoutLoginInCover }
         var state = self
         for (profile, var data) in profileData {
             for i in data.favorites.indices { clean(&data.favorites[i].series) }
@@ -125,6 +121,7 @@ extension AppState {
                 here(&book.seriesDirections, mine.bookSettings?.seriesDirections)
                 here(&book.seriesWritings, mine.bookSettings?.seriesWritings)
                 here(&book.seriesWordsPerMinute, mine.bookSettings?.seriesWordsPerMinute)
+                here(&book.seriesStyles, mine.bookSettings?.seriesStyles)
                 was.bookSettings = book
             }
             old.profileData[profile] = was
@@ -262,12 +259,24 @@ extension SyncMapper {
     }
 }
 
+extension SeriesSummary {
+    var withoutLoginInCover: SeriesSummary {
+        guard let url = coverURL, url.user != nil || url.password != nil,
+              var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return self }
+        (parts.user, parts.password) = (nil, nil)
+        var series = self
+        series.coverURL = parts.url
+        return series
+    }
+}
+
 private extension BookSettings {
     mutating func takeSeries(_ prefix: String, from old: BookSettings, oldWins: Bool = false) {
         seriesLanguages.putBack(prefix, from: old.seriesLanguages, oldWins: oldWins)
         seriesDirections.putBack(prefix, from: old.seriesDirections, oldWins: oldWins)
         seriesWritings.putBack(prefix, from: old.seriesWritings, oldWins: oldWins)
         seriesWordsPerMinute.putBack(prefix, from: old.seriesWordsPerMinute, oldWins: oldWins)
+        seriesStyles.putBack(prefix, from: old.seriesStyles, oldWins: oldWins)
     }
 }
 

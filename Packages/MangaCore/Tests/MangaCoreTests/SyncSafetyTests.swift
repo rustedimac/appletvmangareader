@@ -734,7 +734,12 @@ class SyncSafetyTests: XCTestCase {
             state.setSeries(series, inReadingList: list, true, profile: p, now: a.now)
         }
         try await a.sync()
-        for data in cloud.all.compactMap(\.payload) + [MangaBackup.export(state: a.state)] {
+        var keyed = series
+        keyed.coverURL = URL(string: "http://kavita.example:5000/api/Image/series-cover?seriesId=1&apiKey=some-pass")
+        let word = WordListEntry(id: "ja|harbor", kind: .word, language: "ja", text: "harbor", meanings: ["a port"], meaningLanguage: "en",
+                                 appearances: [WordAppearance(series: series, chapterID: "c1", chapterTitle: "One", page: 1, sentence: "The harbor."),
+                                               WordAppearance(series: keyed, chapterID: "c2", chapterTitle: "Two", page: 1, sentence: "A harbor.")])
+        for data in cloud.all.compactMap(\.payload) + [MangaBackup.export(state: a.state, wordLists: [p: WordList(entries: [word])])] {
             XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("some-pass"))
         }
         XCTAssertEqual(a.state.favorites(profile: p).first { $0.series.ref == series.ref }?.series.coverURL, series.coverURL, "it still loads here")

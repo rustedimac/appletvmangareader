@@ -25,6 +25,8 @@ public struct SyncKind: RawRepresentable, Hashable, Codable, Sendable, CustomStr
     public static let favorite = SyncKind("favorite")
     public static let progress = SyncKind("progress")
     public static let readerDefaults = SyncKind("readerDefaults")
+    /// The default for PDFs.
+    public static let pdfReaderDefaults = SyncKind("pdfReaderDefaults")
     public static let readerOverride = SyncKind("readerOverride")
     /// Home layout, poster size, per-library sort and reading style.
     public static let browse = SyncKind("browse")

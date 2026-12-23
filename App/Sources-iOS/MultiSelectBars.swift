@@ -160,10 +160,13 @@ struct LibrarySelectionBar: ViewModifier {
     /// reported once the rest are queued.
     private func download(_ choice: DownloadChoice, _ picked: [SeriesSummary]) {
         session.end()
+        let profile = model.activeProfile.id
         Task {
             var failed: [String] = []
             var reason: String?
             for series in picked {
+                // Someone else is reading now: the rest would be changed for them.
+                guard model.activeProfile.id == profile else { return }
                 do {
                     try await model.download(choice, of: series.ref)
                 } catch {
@@ -179,10 +182,13 @@ struct LibrarySelectionBar: ViewModifier {
 
     private func markUnread(_ picked: [SeriesSummary]) {
         session.end()
+        let profile = model.activeProfile.id
         Task {
             var failed: [String] = []
             var reason: String?
             for series in picked {
+                // Someone else is reading now: the rest would be changed for them.
+                guard model.activeProfile.id == profile else { return }
                 do {
                     try await model.markSeriesUnread(series.ref)
                 } catch {

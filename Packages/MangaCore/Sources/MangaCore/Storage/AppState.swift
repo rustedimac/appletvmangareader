@@ -137,6 +137,10 @@ public struct ProfileData: Codable, Hashable, Sendable {
     /// Keyed by `SeriesRef.storageKey`.
     public var progress: [String: SeriesProgress]
     public var defaultReaderSettings: ReaderSettings
+    /// The default for PDFs. Nil until changed: PDFs then read like
+    /// `defaultReaderSettings`, left to right
+    /// (`AppState.pdfReaderSettings(profile:)`).
+    public var pdfReaderSettings: ReaderSettings? = nil
     /// Per-series reader overrides, keyed by `SeriesRef.storageKey`.
     public var readerOverrides: [String: ReaderSettingsOverride]
     /// Genres, tags and age limit hidden for this profile. Nil (the
@@ -217,7 +221,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case serverSettings, favorites, progress, defaultReaderSettings, readerOverrides, bookSettings, bookmarks, favoritesSort, webtoonAutoScrollLevel, recentSeries, browse, welcomeCompleted,
              contentFilter, requiresPINToOpen, downloads, activity, releases, search, readingLists, goals, stats,
-             bookHighlights, picturePresets
+             bookHighlights, picturePresets, pdfReaderSettings
     }
 
     // State saved by older versions lacks the newer fields.
@@ -257,6 +261,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
         bookHighlights = c.tolerantArray(.bookHighlights)
         // A preset this build can't read costs that preset only.
         picturePresets = c.tolerantArray(.picturePresets)
+        // A shape this build can't read falls back to following the default.
+        pdfReaderSettings = c.tolerant(.pdfReaderSettings)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -265,6 +271,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
         try c.encode(favorites, forKey: .favorites)
         try c.encode(progress, forKey: .progress)
         try c.encode(defaultReaderSettings, forKey: .defaultReaderSettings)
+        try c.encodeIfPresent(pdfReaderSettings, forKey: .pdfReaderSettings)
         try c.encode(readerOverrides, forKey: .readerOverrides)
         try c.encodeIfPresent(bookSettings, forKey: .bookSettings)
         if !bookmarks.isEmpty { try c.encode(bookmarks, forKey: .bookmarks) }

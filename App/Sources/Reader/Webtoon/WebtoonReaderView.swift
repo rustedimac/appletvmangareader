@@ -41,6 +41,7 @@ struct WebtoonReaderView: View {
         ZStack(alignment: .bottom) {
             stripView
                 .pictureAdjustments(session.shownPicture)
+                .dimmedInDarkMode(session)
                 .ignoresSafeArea()
             #if os(iOS)
             // After the picture controls, so only Night (Invert) touches

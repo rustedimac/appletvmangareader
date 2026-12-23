@@ -101,7 +101,7 @@ struct TapZonesPage: View {
     // MARK: Diagram
 
     private func previewPane(height: CGFloat, width: CGFloat, beside: Bool = false) -> some View {
-        let window = OnDeckZoom.windowSize
+        let window = OnDeckZoom.keyWindow?.bounds.size ?? .zero
         let aspect = window.width > 0 && window.height > 0 ? window.width / window.height : 0.5
         // The largest screen shape that fits, sized exactly: no empty band
         // over or under it.

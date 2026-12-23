@@ -52,7 +52,11 @@ public enum MangaBackup {
             var list = list
             kept.forEach { list.removeServer($0) }
             return list.entries.map { entry in
-                SyncRecord(key: SyncRecord.key(.wordListEntry, "\(profile.uuidString)/\(entry.id)"), kind: .wordListEntry,
+                var entry = entry
+                for i in entry.appearances.indices {
+                    entry.appearances[i].series = entry.appearances[i].series.withoutSecrets.withoutLoginInCover
+                }
+                return SyncRecord(key: SyncRecord.key(.wordListEntry, "\(profile.uuidString)/\(entry.id)"), kind: .wordListEntry,
                            payload: try? JSONEncoder().encode(entry), modifiedAt: entry.updatedAt, deviceID: deviceID)
             } + (list.playlists ?? []).map { playlist in
                 SyncRecord(key: SyncRecord.key(.wordPlaylist, "\(profile.uuidString)/\(playlist.id.uuidString)"),

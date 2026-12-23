@@ -36,8 +36,9 @@ extension KeyedDecodingContainer {
     }
 }
 
-/// Set while decoding when content levels that can't be read were replaced
-/// by stricter ones, so `AppStateUpgrade.decode` has the original kept.
+/// Set while decoding when content rules that can't be read were replaced
+/// (levels by stricter ones) or dropped (Not Tracked), so
+/// `AppStateUpgrade.decode` has the original kept.
 final class ReplacedLevels: @unchecked Sendable {
     static let key = CodingUserInfoKey(rawValue: "replacedLevels")!
     var any = false
