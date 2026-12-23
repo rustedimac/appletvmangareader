@@ -1,0 +1,40 @@
+{
+  "data": {
+    "series": {
+      "pageInfo": {
+        "totalPages": 2,
+        "totalItems": 2
+      },
+      "nodes": [
+        {
+          "id": "3ecd62c1-e993-45e2-bbde-6230385f4330",
+          "resolvedName": "Lantern Courier",
+          "libraryId": "a1d93817-bd73-437e-a9c0-5a08e4cb7acf",
+          "createdAt": "2026-12-21T23:18:03.178323318+00:00",
+          "updatedAt": "2026-12-21T23:18:03.183592242+00:00",
+          "media": [
+            {
+              "metadata": {
+                "writers": [
+                  "Fixture Author"
+                ],
+                "pencillers": [
+                  "Fixture Artist"
+                ]
+              }
+            }
+          ],
+          "library": {
+            "name": "Comics",
+            "config": {
+              "defaultReadingDir": "RTL",
+              "defaultReadingMode": "PAGED"
+            }
+          },
+          "mediaCount": 3,
+          "unreadCount": 2
+        }
+      ]
+    }
+  }
+}
