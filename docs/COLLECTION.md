@@ -393,15 +393,18 @@ never saved, so guests leave no history or stats behind.
     `=`, `+`, `-` or `@` gets an apostrophe first, so a spreadsheet reads
     it as text.
   - Hidden Stats (`HiddenStat`, `AppState.hiddenStats`): Secret on the
-    Achievements page (under More Stats on Stats while that gate is closed), up to six tiles, each absent (no tile,
+    Achievements page (under More Stats on Stats while that gate is closed), up to eight tiles, each absent (no tile,
     lock or hint) until the whole reading log reaches its milestone,
     whatever range is open, and no section at all until the first one:
     Night Owl (5 hours in sittings begun from 10 PM to 5 AM), Early Bird (3 hours in sittings begun from
     5 to 7 AM), Marathon (one sitting of 2 hours), Binge Day (20
     chapters in one day), Webtoon Distance (1 km scrolled in the vertical
-    reader) and, on Apple TV only, Couch Time (10 hours read
+    reader), Comeback (reading again after a break of 60 days), Polyglot
+    (an hour or more in each of 3 languages, as the servers give them)
+    and, on Apple TV only, Couch Time (10 hours read
     on this Apple TV, from the sittings it logged itself). Reached, a tile shows its number: the time, the
-    longest sitting, the most chapters in a day, the distance. The
+    longest sitting, the most chapters in a day, the distance, the longest
+    break in days, the languages. The
     distance is the strip's movement on screen (a point counts as about
     0.17 mm on iPhone and iPad, 0.6 mm on Apple TV; jumps and relayouts
     don't count), kept on each sitting (`ReadingSession.metres`, saved as
@@ -412,7 +415,9 @@ never saved, so guests leave no history or stats behind.
     (`nameableSeries`), so a tile never appears from a Hidden or locked
     series. A tile goes away again if the series that brought it is later
     hidden or locked. Reading logged before sittings were kept (day
-    totals only) counts toward none. Drawn only when the `statsHidden` gate is open, which it is
+    totals only) counts toward none. Comeback is the exception to both: it
+    measures the gap between any two days read, so reading a Hidden series
+    isn't taken for a break. Drawn only when the `statsHidden` gate is open, which it is
     in every build. Plain: nothing takes focus on Apple TV.
   - Reading Patterns (`StatsPatterns`, `ReadingActivity.patterns`, its
     own page behind More Stats): the range's time by day of the week (from the day totals, in the
