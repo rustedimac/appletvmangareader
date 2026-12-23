@@ -530,8 +530,15 @@ struct ListSortControl: View {
                     title: { $0.title(smart: smart) }, selected: sort.key, order: sort.directionLabel,
                     ascending: sort.ascending, random: .random, seed: sort.seed,
                     own: model.listHasOwnSort(id) ? (page: "list", useDefault: useDefault) : nil,
-                    pick: { key in change { $0.selecting(key) } }, flip: { change { $0.reversed() } })
+                    pick: { key in if key == .random { shuffle() } else { change { $0.selecting(key) } } },
+                    flip: { change { $0.reversed() } })
             .sortRow()
+    }
+
+    /// Random with a new order, and Undo on iPhone and iPad.
+    private func shuffle() {
+        let model = self.model, id = self.id
+        Task { @MainActor in model.shuffleList(id) }
     }
 
     private func useDefault() {
