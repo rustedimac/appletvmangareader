@@ -30,6 +30,9 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
     let auth: PasswordAuth?
     let archives: LocalArchiveCache
     private let state = OPDSState()
+    /// The ids the app has something saved under on this server, the ones to prefer first: its sections and series
+    /// (`AppState.savedIDs`), or the chapters of the series asked for (`AppState.savedChapterIDs`).
+    public var savedIDs: @Sendable (String?) async -> [String] = { _ in [] }
 
     /// Tried in order after the address itself, relative to it.
     public static let catalogPaths = [

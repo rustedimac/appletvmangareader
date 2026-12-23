@@ -123,6 +123,31 @@ final class BookDownloadTests: XCTestCase {
         XCTAssertEqual(file.fileName, "book.epub")
     }
 
+    /// The download runs outside the client's own requests, which find the address by themselves.
+    func testABookDownloadUsesTheAddressInUse() async throws {
+        let home = URL(string: "http://books.home:25600")!, away = URL(string: "https://books.example.com")!
+        defer { ServerAddressRouter.shared.reset(store: InMemoryKeyValueStore()) }
+        func config(_ kind: ServerKind) throws -> ServerConfig {
+            let config = ServerConfig(kind: kind, name: "B", baseURL: home, alternateURLs: [away])
+            let store = InMemoryKeyValueStore()
+            store.set(try JSONEncoder().encode([config.id.uuidString: away.absoluteString]), forKey: ServerAddressRouter.storeKey)
+            ServerAddressRouter.shared.reset(store: store)
+            return config
+        }
+        let komga = KomgaClient(config: try config(.komga), apiKey: "k", username: nil, password: nil, transport: MockTransport())
+        let fromKomga = try await komga.bookFile(for: chapter(1)).request
+        XCTAssertEqual(fromKomga.url?.absoluteString, "https://books.example.com/api/v1/books/b1/file")
+        XCTAssertEqual(fromKomga.value(forHTTPHeaderField: "X-API-Key"), "k")
+
+        let opds = OPDSClient(config: try config(.opds), username: "reader", password: "pw", transport: MockTransport())
+        let link = OPDSLink(href: home.appendingPathComponent("get/7.epub"), rel: "http://opds-spec.org/acquisition", type: "application/epub+zip")
+        var book = chapter(2)
+        book.id = OPDSBook(OPDSEntry(id: "7", title: "Alice", links: [link])).chapterID
+        let fromOPDS = try await opds.bookFile(for: book).request
+        XCTAssertEqual(fromOPDS.url?.absoluteString, "https://books.example.com/get/7.epub")
+        XCTAssertNotNil(fromOPDS.value(forHTTPHeaderField: "Authorization"))
+    }
+
     func testStoredZipRoundTrips() throws {
         let zip = StoredZip.make([("a.txt", Data("hello".utf8)), ("dir/b.txt", Data("world".utf8))])
         let archive = try ZipArchive(data: zip)
