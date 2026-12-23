@@ -5,6 +5,7 @@ import Foundation
 public enum TrackerService: String, Codable, CaseIterable, Hashable, Sendable, Identifiable {
     case aniList = "anilist"
     case myAnimeList = "myanimelist"
+    case mangaUpdates = "mangaupdates"
 
     public var id: String { rawValue }
 
@@ -12,20 +13,26 @@ public enum TrackerService: String, Codable, CaseIterable, Hashable, Sendable, I
         switch self {
         case .aniList: return "AniList"
         case .myAnimeList: return "MyAnimeList"
+        case .mangaUpdates: return "MangaUpdates"
         }
     }
+
+    /// Signs in with a user name and password typed in the app; the others
+    /// open their own page.
+    public var signsInWithPassword: Bool { self == .mangaUpdates }
 
     /// The web page of an entry, for "Open on AniList".
     public func pageURL(mediaID: Int) -> URL {
         switch self {
         case .aniList: return URL(string: "https://anilist.co/manga/\(mediaID)")!
         case .myAnimeList: return URL(string: "https://myanimelist.net/manga/\(mediaID)")!
+        case .mangaUpdates: return URL(string: "https://www.mangaupdates.com/series/\(String(mediaID, radix: 36))")!
         }
     }
 }
 
 /// What a tracker keeps for a series on someone's list. The same five
-/// states on both services (AniList's REPEATING is `rereading`, MAL has no
+/// states on every service (AniList's REPEATING is `rereading`, MAL has no
 /// such state and gets `reading`).
 public enum TrackerStatus: String, Codable, CaseIterable, Hashable, Sendable {
     case reading, planning, completed, paused, dropped, rereading
