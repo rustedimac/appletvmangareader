@@ -1,7 +1,7 @@
 import Foundation
 
 /// On Deck (iPhone and iPad, John 2026-12-05): when the reader closes before
-/// the last page of the last chapter, it shrinks to a small bar above the
+/// the end of the last chapter, it shrinks to a small bar above the
 /// tab bar, like a music app's mini player. The bar shows the cover, title,
 /// author and where the reader stopped; a tap opens the reader there again
 /// and a sideways swipe puts it away. One entry per profile, kept on this

@@ -122,11 +122,12 @@ public struct ReaderNavigator: Hashable, Sendable {
     public mutating func finishStrip() { stripFinished = true }
 
     /// True once the last page has been on screen (both halves, when the
-    /// last page is split).
+    /// last page is split); in the vertical reader once `stripFinished`.
     public var isChapterComplete: Bool {
         guard pageCount > 0 else { return false }
         if edge == .end { return true }
         guard progressPage >= pageCount - 1 else { return false }
+        if settings.mode == .webtoon { return stripFinished }
         return currentSpread?.half == nil || isOnLastSpread
     }
 

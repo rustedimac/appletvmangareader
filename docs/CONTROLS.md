@@ -147,7 +147,8 @@ at the bottom has a small ring that fills clockwise and closes as the page
 turns. It shows no numbers. Any page turn (the timer's or yours) starts a full
 interval. Zooming in pauses the timer and hides the badge; zooming out resumes
 from where it was. Opening the options stops the timer, and it stops at the
-end of the chapter. With Reduce Motion the ring moves in small steps.
+end of the chapter. With Reduce Motion the ring moves in small steps. On Apple
+TV the screen saver stays away while the timer or auto-scroll runs.
 
 **Page timer border.** In the last 5 seconds before the page timer turns the
 page, a border around the screen fades in from clear to 90% opacity, so you

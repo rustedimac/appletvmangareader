@@ -310,12 +310,8 @@ struct BookReaderView: View {
         .animation(.easeInOut(duration: 0.2), value: session?.isPictureZoomed)
         .bookReaderKeyboardShortcuts(session: session, chromeVisible: $chromeVisible,
                                      onClose: { closeBook() })
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear {
-            UIApplication.shared.isIdleTimerDisabled = false
-            // The brightness set by sliding belongs to the reader.
-            ReaderScreenBrightness.shared.readerClosed()
-        }
+        // The brightness set by sliding belongs to the reader.
+        .onDisappear { ReaderScreenBrightness.shared.readerClosed() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { ReaderScreenBrightness.shared.appLeft() }
             if phase == .active { ReaderScreenBrightness.shared.appReturned() }
@@ -345,6 +341,8 @@ struct BookReaderView: View {
                 },
                 onMenu: { _ = session.back() })
             }
+            #else
+            ScreenAwake { true }
             #endif
         }
         .onRemoteExit {

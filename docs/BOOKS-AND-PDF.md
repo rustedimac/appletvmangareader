@@ -164,6 +164,7 @@ Suwayomi goes through the image readers; format labels don't apply.
     is fetched ahead of time. One that didn't load is asked for again on the
     next turn, and a turn that needs it says "Couldn't load this part of the
     book" and stays on the page; a fixed-layout spread needs both its pages.
+    A jump (Contents, the slider, a link) while a turn waits ends the turn.
     When a chapter doesn't open, Try Again opens it where it was asked
     to: at its end when turning back, at a bookmark's place.
   - Settings apply live and are saved per profile, like a Kindle, not per

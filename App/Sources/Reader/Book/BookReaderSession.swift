@@ -942,6 +942,8 @@ final class BookReaderSession {
                 // Usually already prefetched; otherwise wait for it, then
                 // try the same move again.
                 guard await loadForReader(index) else { return }
+                // A new screen or text size meanwhile changed the page number.
+                if from.section == cursor.section { from = cursor }
             case .atEnd:
                 edge = .end
                 scheduleSave()
@@ -969,13 +971,17 @@ final class BookReaderSession {
     }
 
     /// Loads a section the reader is waiting for and says so when it
-    /// doesn't load, unless the reader closed or moved on meanwhile.
+    /// doesn't load. False, and nothing said, when the reader closed or
+    /// moved on meanwhile: what waited would undo that.
     private func loadForReader(_ index: Int) async -> Bool {
         let chapterID = chapter.id
-        let place = cursor
-        if await ensureLayout(index) { return true }
-        if chapter.id == chapterID, cursor == place, !refreshedOnClose { showPartNotLoaded() }
-        return false
+        let place = cursor, count = pageCount
+        let loaded = await ensureLayout(index)
+        // A new screen or text size changes the page number and the count, a jump the number alone.
+        guard chapter.id == chapterID, !refreshedOnClose, cursor.section == place.section,
+              cursor.page == place.page || pageCount != count else { return false }
+        if !loaded { showPartNotLoaded() }
+        return loaded
     }
 
     /// Opens a table-of-contents entry.
@@ -1212,12 +1218,13 @@ final class BookReaderSession {
         }
     }
 
-    /// Saves now if anything changed since the last save.
+    /// Saves now if anything changed since the last save. An earlier page
+    /// after the end is saved too: the place follows the reader, and the
+    /// chapter stays read (`AppState.keepsFinished`).
     func flushProgress() {
         saveTask?.cancel()
         saveTask = nil
         guard let progress = pending, progress != lastSaved else { return }
-        if let last = lastSaved, last.chapterID == progress.chapterID, last.completed, !progress.completed { return }
         let sectionChanged = lastSaved?.section != progress.section || lastSaved?.completed != progress.completed
         lastSaved = progress
         model.bookPositionStore.setPosition(BookPosition(section: progress.section,

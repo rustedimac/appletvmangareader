@@ -307,13 +307,8 @@ struct ReaderView: View {
         .readerOrientationLock(session?.settings.orientationLock)
         // The page background fills in under a page raised for Look Up.
         .readerLookup(session: session, backdrop: backdrop)
-        // Reading shouldn't dim and lock the screen.
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear {
-            UIApplication.shared.isIdleTimerDisabled = false
-            // The brightness set by sliding belongs to the reader.
-            ReaderScreenBrightness.shared.readerClosed()
-        }
+        // The brightness set by sliding belongs to the reader.
+        .onDisappear { ReaderScreenBrightness.shared.readerClosed() }
         .onChange(of: scenePhase) { _, phase in
             // Only the background: Control Center and the app switcher
             // (inactive) leave the level as it is.
@@ -324,6 +319,9 @@ struct ReaderView: View {
         .ignoresSafeArea()
         #endif
         .background {
+            // Reading shouldn't dim and lock the screen; on Apple TV only
+            // while pages move on their own.
+            ScreenAwake { !Platform.isTV || session?.isAutoScrolling == true || session?.isAutoTurning == true }
             if let session {
                 // Any press or touch takes the reading-direction arrow away.
                 ReaderInputWatcher(onInput: { session.hideDirectionCue() })
@@ -964,6 +962,26 @@ struct ReaderChangeWatcher<Value: Equatable>: View {
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
             .onChange(of: value(), initial: initial) { _, new in action(new) }
+    }
+}
+
+/// Keeps the screen on while `isNeeded` and this view is up. It may sleep
+/// again after the last of these goes: a reader can close just after the
+/// next one opened.
+struct ScreenAwake: View {
+    let isNeeded: () -> Bool
+    @State private var id = UUID()
+    @MainActor private static var holders: Set<UUID> = []
+
+    var body: some View {
+        ReaderChangeWatcher(value: isNeeded) { hold($0) }
+            .onAppear { hold(isNeeded()) }
+            .onDisappear { hold(false) }
+    }
+
+    private func hold(_ on: Bool) {
+        if on { Self.holders.insert(id) } else { Self.holders.remove(id) }
+        UIApplication.shared.isIdleTimerDisabled = !Self.holders.isEmpty
     }
 }
 

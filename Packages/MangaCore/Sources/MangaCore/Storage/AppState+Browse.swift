@@ -97,7 +97,13 @@ public extension AppState {
     /// changed.
     @discardableResult
     mutating func noteOwnCounts(of detail: SeriesDetail, profile: UUID) -> Bool {
-        false
+        let key = detail.summary.ref.storageKey
+        guard !detail.chapters.isEmpty, let saved = progress(detail.summary.ref, profile: profile)?.series else { return false }
+        var series = SeriesProgressOverride(detail: detail).applied(to: saved)
+        series.chaptersRead = nil // Never saved.
+        guard series != saved else { return false }
+        mutateData(profile) { $0.progress[key]?.series = series }
+        return true
     }
 
     // MARK: Up to Date

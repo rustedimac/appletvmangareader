@@ -239,7 +239,8 @@ page on screen. See `SpreadLayoutTests` for the exact rules.
 - Paged reader: `session.turn(.left/.right)` for remote presses. The first
   press past a chapter edge shows a transition card (`session.edge`), the
   second opens the next or previous chapter.
-- Webtoon reader: `session.reportVisiblePage(_:)` as it scrolls.
+- Webtoon reader: `session.reportVisiblePage(_:atEnd:)` as it scrolls;
+  `atEnd` once the bottom of the chapter's last image is on screen.
 - Both: `session.reportSize(_:forPage:)` when an image's pixel size is known.
 - Menu: `session.updateSettings(_:)` applies live and saves for the series.
 - Progress is saved locally on every page change
@@ -409,7 +410,8 @@ the image arrives.
 - **Chapters.** `WebtoonStrip` holds up to three chapters. The next chapter
   joins below when the reader is two screens from the end, the previous one
   above when scrolling near the top, with a divider between them. Crossing
-  into another chapter calls `ReaderSession.adopt(chapter:pages:sizes:page:)`
+  into another chapter calls
+  `ReaderSession.adopt(chapter:pages:sizes:page:atEnd:)`
   so the session switches without a loading state.
 - **Remote.** `WebtoonScrollView` (UIKit, focusable; its own scrolling is off so tvOS does not add a half-screen jump per click) follows touch-surface
   swipes; click up/down glides `webtoonScrollStep` of a screen; holding
@@ -427,8 +429,10 @@ the image arrives.
   it. It stops when the menu opens, a chapter loads
   or the series ends, and waits at the bottom while the next chapter
   joins. The level is saved per profile (`ProfileData.autoScrollLevel`),
-  not per series, and the menu has a speed row and a Start button. The
-  screen's idle timer is off while it runs.
+  not per series, and the menu has a speed row and a Start button.
+- **Screen.** `ScreenAwake` turns the idle timer off while a reader is open on
+  iPhone and iPad, books too, and on Apple TV while auto-scroll or the page
+  timer runs. It goes back on when the last reader that needs it closes.
 - Only views within a screen above and two below the top exist; the rest are
   recycled.
 
@@ -749,10 +753,14 @@ hold the accessors.
   progress), counted only where the profile syncs progress to that server,
   or the series is in Up to Date and wasn't read after it got there. A new
   chapter brings it back. Suwayomi's Continue Reading feed skips them
-  itself so they don't take the row's places.
+  itself so they don't take the row's places, and asks only for chapters
+  read or past their first page: marking chapters unread stamps them as
+  just read.
 - **Pick Up Again.** `AppState.pickUpAgain`: series and books with saved
   progress last read `PickUpAgain.days` (60) or more ago, most recently
-  read first, at most 30. Finished ones (the saved listing, or Up to Date),
+  read first, at most 30. Finished ones (the listing saved with the
+  progress, which gets this profile's own counts after reading, marking and
+  on the series page, `AppState.noteOwnCounts`; or Up to Date),
   ones removed from it or from Continue Reading and not read since (one
   removal, `dismissedContinueReading`, covers both rows), and servers or
   libraries the profile doesn't show are left out; `AppModel.pickUpAgainSeries`
@@ -771,10 +779,13 @@ hold the accessors.
   gates, reading in those days); Home shows one (`homePick`) and sends
   `ShortcutCommand.Action.recap`, whose `CollectionRequest.recap` Collection
   pushes after it opens Stats.
-- **Up to Date.** Series detail calls `AppModel.noteSeriesDetail`: a series
+- **Up to Date.** Series detail, and the reload after reading or marking,
+  call `AppModel.noteSeriesDetail`: a series
   with every chapter read joins the row (newest first, at most 30), and
   leaves it when detail shows an unread chapter or a Home feed lists it with
-  unread chapters.
+  unread chapters. Where the profile doesn't sync, a feed's unread count is
+  another reader's: the series leaves when the feed lists more chapters than
+  before (Kavita's feeds don't say how many, so there its page has to load).
 - **Search** strips the period, question mark and quotes Siri dictation adds.
 - **Audio.** `AudioSessionSetup` sets the ambient category at launch so the
   user's music keeps playing.

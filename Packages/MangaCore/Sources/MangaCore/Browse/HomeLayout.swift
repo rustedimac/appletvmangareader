@@ -573,13 +573,19 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     }
 
     /// Drops Up to Date series that a server feed shows with unread
-    /// chapters again. Returns true if anything changed.
+    /// chapters again, or, where the feed's counts are another reader's
+    /// (`listingIsOwn`), with more chapters than before. Returns true if
+    /// anything changed.
     @discardableResult
     public mutating func pruneCaughtUp(seenIn feeds: [SeriesSummary],
                                        listingIsOwn: (SeriesRef) -> Bool = { _ in true }) -> Bool {
-        let unread = Set(feeds.filter { ($0.unreadCount ?? 0) > 0 }.map(\.ref))
+        let listed = Dictionary(grouping: feeds, by: \.ref)
         let before = caughtUp.count
-        caughtUp.removeAll { unread.contains($0.series.ref) }
+        caughtUp.removeAll { entry in
+            (listed[entry.series.ref] ?? []).contains {
+                listingIsOwn($0.ref) ? ($0.unreadCount ?? 0) > 0 : ($0.chapterCount ?? 0) > entry.chapterCount
+            }
+        }
         return caughtUp.count != before
     }
 

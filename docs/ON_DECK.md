@@ -6,8 +6,9 @@ viewer to the bottom row right above the menu in a widget form."
 
 ## What it does
 
-- Closing the reader anywhere but the last page of the last chapter leaves
-  the series **On Deck**: a glass capsule with the cover, the title, and
+- Closing the reader anywhere but at the end of the last chapter (once it's
+  finished, PROGRESS_SYNC.md) leaves the series **On Deck**: a glass capsule
+  with the cover, the title, and
   "where you stopped · Author" (the place first, so a narrow bar cuts the
   author, never the chapter; John, 2026-12-13). Nothing else (no progress
   bar, no buttons), except Read Aloud's controls for an EPUB when a Read
@@ -57,7 +58,7 @@ one progress, from the bar (0) to full screen (1), draws in step:
   link's error page), at most 4 s after opening. Its bars never ride up
   mid-screen.
 
-Closing (Close, swipe, ⌘W) before the last page of the last chapter, however
+Closing (Close, swipe, ⌘W) before the end of the last chapter, however
 the reader was opened (`OnDeckCloseHost`, John 2026-12-19/20): the reader
 calls `readerClosesIntoOnDeck` instead of dismissing; it dissolves where it is
 while a card, clear at first and frosted like the bar's glass by 40% of the

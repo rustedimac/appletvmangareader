@@ -89,7 +89,7 @@ extension AppModel {
         #endif
     }
 
-    /// The reader closed. Before the last page of the last chapter the
+    /// The reader closed. Before the end of the last chapter the
     /// series goes on deck; at the very end it comes off. Apple TV has no
     /// bar (John only asked for iPhone and iPad), so nothing is kept there.
     func noteReaderClosed(series: SeriesSummary, chapter: Chapter, chapterCount: Int, isLastChapter: Bool,

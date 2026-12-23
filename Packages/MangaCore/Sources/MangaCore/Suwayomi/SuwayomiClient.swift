@@ -263,6 +263,8 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
             declarations += ", $ids: [Int!]"
             filter += ", mangaId: {in: $ids}"
         }
+        // Marking chapters unread stamps them as just read: unread ones on their first page are left out.
+        if requireRead { filter += ", not: {isRead: {equalTo: false}, lastPageRead: {equalTo: 0}}" }
         let r: Response = try await graphQL(
             "query(\(declarations)) { chapters(filter: {\(filter)}, orderBy: \(orderBy), orderByType: DESC, first: $first) { nodes { lastReadAt fetchedAt manga { \(Self.listFields) } } } }",
             variables: variables
