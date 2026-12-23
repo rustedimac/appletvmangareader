@@ -49,6 +49,17 @@ public enum PublicationStatus: String, Codable, CaseIterable, Sendable, Identifi
         }
     }
 
+    /// The words Stump's series metadata uses (free text from
+    /// `series.json`), in lower case.
+    var stumpValues: [String] {
+        switch self {
+        case .ongoing: return ["continuing", "ongoing"]
+        case .completed: return ["ended", "completed"]
+        case .hiatus: return ["hiatus", "on hiatus"]
+        case .cancelled: return ["cancelled", "canceled", "abandoned"]
+        }
+    }
+
     /// Komga's `SeriesMetadata.Status`.
     public var komgaValue: String {
         switch self {

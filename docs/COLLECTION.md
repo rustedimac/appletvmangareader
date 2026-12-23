@@ -60,7 +60,7 @@ the newest arrival first. No screen shows it yet.
 
 - **New** means it arrived on the server after the series was favorited,
   in the last 30 days, and isn't read. The arrival date is
-  `Chapter.addedAt` (Suwayomi `fetchedAt`, Kavita and Komga created date);
+  `Chapter.addedAt` (Suwayomi `fetchedAt`; Kavita, Komga and Stump created date);
   OPDS, Calibre and folders use the file's date, so an old file added today
   doesn't count.
 - Two teams' releases of one chapter count once, and a series set to one

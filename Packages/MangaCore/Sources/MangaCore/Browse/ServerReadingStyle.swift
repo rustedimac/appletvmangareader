@@ -11,6 +11,8 @@ import Foundation
 ///   Vertical, Webtoon).
 /// - Kavita: the library's type. Comic libraries read left to right;
 ///   Manga and the rest say nothing.
+/// - Stump: the library's default reading direction and mode. Left to
+///   Right is what every Stump library starts with, so it says nothing.
 /// - Free Library: Western comics, left to right.
 /// - Suwayomi, OPDS and folders say nothing: right to left, as manga do.
 ///
@@ -47,6 +49,13 @@ public enum ServerReadingStyle {
         case "VERTICAL", "WEBTOON": return .vertical
         default: return nil
         }
+    }
+
+    /// A Stump library's `defaultReadingDir` (LTR, RTL) and
+    /// `defaultReadingMode` (PAGED, CONTINUOUS_VERTICAL, CONTINUOUS_HORIZONTAL).
+    public static func stump(direction: String?, mode: String?) -> LibraryReadingStyle? {
+        if mode == "CONTINUOUS_VERTICAL" { return .vertical }
+        return direction == "RTL" ? .rightToLeft : nil
     }
 
     /// A Kavita library type: Manga 0, Comic 1, Book 2, Image 3,

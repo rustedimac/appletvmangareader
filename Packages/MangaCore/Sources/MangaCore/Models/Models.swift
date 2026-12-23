@@ -14,6 +14,8 @@ public enum ServerKind: String, Codable, CaseIterable, Sendable, Identifiable {
     /// Plain folders of books: an SMB or WebDAV share, a folder picked in the
     /// Files app, or the app's own files (docs/FOLDERS.md).
     case folder
+    /// Stump's own API. A Stump server added over OPDS stays `.opds`.
+    case stump
 
     public var id: String { rawValue }
 
@@ -26,11 +28,12 @@ public enum ServerKind: String, Codable, CaseIterable, Sendable, Identifiable {
         case .calibre: return "Calibre"
         case .freeLibrary: return "Free Library"
         case .folder: return "Folder"
+        case .stump: return "Stump"
         }
     }
 
     /// The kinds offered when adding a server, in picker order.
-    public static var userAddable: [ServerKind] { [.kavita, .komga, .suwayomi, .calibre, .opds, .folder] }
+    public static var userAddable: [ServerKind] { [.kavita, .komga, .stump, .suwayomi, .calibre, .opds, .folder] }
 }
 
 /// A saved server connection, shared by every profile. Credentials are not
