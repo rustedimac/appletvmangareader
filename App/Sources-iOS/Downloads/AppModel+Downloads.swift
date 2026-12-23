@@ -29,7 +29,8 @@ extension AppModel {
         if DownloadsDemo.usesBackgroundSession { BackgroundFetcher.shared.activate() }
         let manager = DownloadManager(model: self, store: store, fetcher: fetcher,
                                       settings: DownloadSettings(),
-                                      fixedNetwork: DownloadNetwork(isOnline: !DownloadsDemo.hasNoNetwork))
+                                      fixedNetwork: DownloadNetwork(isOnline: !DownloadsDemo.hasNoNetwork,
+                                                                    isCellular: DownloadsDemo.isCellular))
         manager.holdsQueue = DownloadsDemo.seedsStates
         downloads = manager
         DownloadsDemo.prepareServers(model: self)

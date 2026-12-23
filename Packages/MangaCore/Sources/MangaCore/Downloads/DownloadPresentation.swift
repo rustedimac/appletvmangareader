@@ -68,7 +68,7 @@ public extension DownloadIndex {
 
     /// The series page's line, "12 chapters downloaded · 840 MB", for what
     /// `profile` downloaded completely. Nil when nothing is.
-    func summaryLine(of ref: SeriesRef, for profile: UUID) -> String? {
+    func summaryLine(of ref: SeriesRef, for profile: UUID, network: DownloadNetwork? = nil) -> String? {
         let done = entries(of: ref, for: profile).filter { $0.state == .complete }
         guard !done.isEmpty else { return nil }
         let noun = done.count == 1 ? "chapter" : "chapters"

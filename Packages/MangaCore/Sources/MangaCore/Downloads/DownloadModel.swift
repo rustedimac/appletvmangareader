@@ -98,6 +98,9 @@ public struct DownloadEntry: Codable, Hashable, Sendable, Identifiable {
     /// Only a Look-Ahead Cache holds it: no profile downloaded it.
     public var isLookAheadCacheOnly: Bool { owners.isEmpty && !cachedFor.isEmpty }
 
+    /// Whose login fetches it: the profile reading now.
+    public func requester(active: UUID) -> UUID { active }
+
     /// When `profile` finished reading this chapter, if it has.
     public func finishedAt(_ profile: UUID) -> Date? { finishedBy[profile.uuidString] }
 
@@ -437,6 +440,19 @@ public struct DownloadIndex: Codable, Hashable, Sendable {
         for (key, entry) in entries where entry.state == .waitingForSpace || entry.state == .waitingForNetwork {
             entries[key]?.state = .queued
         }
+    }
+
+    /// Pending downloads the network doesn't allow wait for it. Returns the
+    /// ones that were running, to stop.
+    @discardableResult
+    public mutating func follow(_ network: DownloadNetwork, settings: DownloadSettings) -> [DownloadKey] {
+        var stopped: [DownloadKey] = []
+        for entry in pending where !network.allows(entry, settings: settings) {
+            guard entry.state == .queued || entry.state == .downloading else { continue }
+            if entry.state == .downloading { stopped.append(entry.key) }
+            setState(.waitingForNetwork, for: entry.key)
+        }
+        return stopped
     }
 
     // MARK: Reading

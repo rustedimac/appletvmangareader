@@ -84,6 +84,19 @@ final class BookDownloadTests: XCTestCase {
         XCTAssertEqual(pages.map(\.index), Array(0..<pages.count))
     }
 
+    /// A damaged list of downloads finds a book again too; one whose files
+    /// don't open is fetched again.
+    func testBooksOutliveADamagedIndex() async throws {
+        let c = chapter(9), broken = chapter(10)
+        for each in [c, broken] { try await run(each, SampleBookFile.epub(title: "Alice"), .epub) }
+        try FileManager.default.removeItem(at: store.chapterDirectory(DownloadKey(broken)).appendingPathComponent("book"))
+        try Data("not json".utf8).write(to: dir.appendingPathComponent("index.json"))
+        let next = DownloadStore(directory: dir, recoveringFor: alice)
+        XCTAssertNotNil(next.offlineBook(DownloadKey(c)))
+        XCTAssertEqual(next.index[DownloadKey(c)]?.fraction, 1)
+        XCTAssertEqual(next.index[DownloadKey(broken)]?.state, .queued)
+    }
+
     func testMissingUnpackedFolderIsNotReadable() async throws {
         let c = chapter(6)
         try await run(c, SampleBookFile.epub(title: "Alice"), .epub)

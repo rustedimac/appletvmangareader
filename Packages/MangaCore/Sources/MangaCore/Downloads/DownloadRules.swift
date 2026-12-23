@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// What the series page's Download menu means (docs/DOWNLOADS.md §1).
 public enum DownloadChoice: Hashable, Sendable {
@@ -168,6 +171,9 @@ public struct DownloadNetwork: Equatable, Sendable {
         isOnline && !isConstrained && (!isCellular || settings.allowsCellular)
     }
 
+    /// What a waiting download waits for: "Waiting for network".
+    public var awaited: String { "network" }
+
     /// The Look-Ahead Cache downloads on cellular too, whatever Download over
     /// Cellular says (the stops on a ride are often cellular only), but
     /// never in Low Data Mode.
@@ -178,4 +184,9 @@ public struct DownloadNetwork: Equatable, Sendable {
     public func allows(_ entry: DownloadEntry, settings: DownloadSettings) -> Bool {
         entry.cachedFor.isEmpty ? allowsDownloads(settings) : allowsLookAheadCache
     }
+}
+
+public extension URLRequest {
+    /// A page or book request for a download.
+    func forDownload(allowsCellular: Bool) -> URLRequest { self }
 }

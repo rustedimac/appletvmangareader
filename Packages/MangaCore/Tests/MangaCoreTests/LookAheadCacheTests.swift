@@ -140,6 +140,9 @@ final class LookAheadCacheTests: XCTestCase {
         let d = detail(read: 0)
         index.cacheForLookAhead([d.chapters[0], d.chapters[1]], seriesTitle: "Lantern", profile: alice, now: now)
         index.setState(.failed, for: DownloadKey(d.chapters[0]), error: "timeout")
+        // Not by every top-up while the cache holds it, only once it's
+        // asked for anew.
+        XCTAssertEqual(LookAheadCache.plan(d, count: 2, index: index, profile: alice).toCache, [])
         XCTAssertEqual(index.cacheForLookAhead([d.chapters[0]], seriesTitle: "Lantern", profile: alice, now: now), [])
         XCTAssertEqual(index[DownloadKey(d.chapters[0])]?.state, .queued)
         XCTAssertEqual(index.order.map(\.chapterID), ["12-c2", "12-c1"])

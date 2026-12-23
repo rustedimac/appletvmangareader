@@ -65,7 +65,7 @@ public final class DownloadStore: @unchecked Sendable {
     private let fm = FileManager.default
     private var _index: DownloadIndex
 
-    public init(directory: URL = DownloadStore.defaultDirectory) {
+    public init(directory: URL = DownloadStore.defaultDirectory, recoveringFor owner: UUID? = nil) {
         self.directory = directory
         try? fm.createDirectory(at: directory, withIntermediateDirectories: true)
         Self.excludeFromBackup(directory)
