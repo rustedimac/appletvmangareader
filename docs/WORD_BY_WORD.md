@@ -30,7 +30,8 @@ set speed. It works in EPUB and text books on iPhone, iPad and Apple TV.
   resets the series; stepping back to the default does too. A speed changed
   here is kept for the series (`BookSettings.seriesWordsPerMinute`); the
   default is Settings > Default Reader Settings > Books > Word by Word Speed (300).
-- **Pictures:** reading pauses on a picture and shows it; Play goes on.
+- **Pictures:** reading pauses on a picture and shows it, also when moving by
+  sentence lands on one; Play goes on.
 - **End:** at the chapter's end it closes and the reader shows the end
   card. Close leaves the reader on the page of the last sentence shown.
 - **A part that doesn't load:** it pauses on the last word and says so; Play
@@ -70,4 +71,6 @@ page behind the cover. The saved place, the server's progress and the
 Stats reading time (`noteScreenShown`) all move as they do when turning
 pages by hand. On Apple TV's TextKit pages `BookSectionLayout` finds the
 sentence the same way in its own text, with what the page adds (list
-markers, a rule's stars, readings) left out.
+markers, a rule's stars, readings) left out, and ignoring case: small
+capitals are drawn as capitals there. A page whose words aren't found
+starts at the page's share of the section.

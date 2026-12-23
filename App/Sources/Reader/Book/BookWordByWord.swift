@@ -71,6 +71,7 @@ final class BookWordByWord {
             BookReadAloud.shared.pause()
         }
         #endif
+        let fraction = session.cursor.fraction(pageCount: session.pageCount)
         let start = await session.readAloudStart()
         let loaded = await load(section: start.section)
         // Closed while the section loaded.
@@ -79,12 +80,11 @@ final class BookWordByWord {
             close()
             return loaded == .failed ? session.showPartNotLoaded() : session.showNoMoreText()
         }
-        switch start.start {
-        case .words(let words, let ordinal):
-            if let offset = ReadAloudText.offset(of: words, ordinal: ordinal, in: text) {
-                index = items.lastIndex { if case .word(_, let at) = $0 { at <= offset } else { false } } ?? 0
-            }
-        case .fraction(let fraction):
+        if case .words(let words, let ordinal) = start.start,
+           let offset = ReadAloudText.offset(of: words, ordinal: ordinal, in: text) {
+            index = items.lastIndex { if case .word(_, let at) = $0 { at <= offset } else { false } } ?? 0
+        } else if start.section == section {
+            // No words on the page, or not as the book has them.
             index = min(items.count - 1, Int(Double(items.count) * fraction))
         }
         index = sentenceStart(before: index + 1)
@@ -109,18 +109,21 @@ final class BookWordByWord {
     /// Back a Sentence: to the start of this sentence, or of the one
     /// before when this one just started.
     func back() {
-        index = sentenceStart(before: index)
-        show()
-        if playing { play() }
+        move(to: sentenceStart(before: index))
     }
 
     /// Apple TV's Right: to the start of the next sentence, if the section
     /// has one more.
     func forward() {
         guard let next = items.indices.first(where: { $0 > index && sentenceStart(before: $0 + 1) == $0 }) else { return }
-        index = next
+        move(to: next)
+    }
+
+    /// A picture stays up until Play, as when playing reaches it.
+    private func move(to index: Int) {
+        self.index = index
         show()
-        if playing { play() }
+        if case .picture = item { pause() } else if playing { play() }
     }
 
     func setSpeed(_ speed: Int?) {

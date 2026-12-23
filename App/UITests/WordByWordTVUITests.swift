@@ -27,13 +27,18 @@ final class WordByWordTVUITests: XCTestCase {
         add(attachment)
     }
 
-    /// Opens the demo book on page 1 and starts Word by Word from its options.
-    private func open(_ extra: [String] = []) {
+    /// Opens the demo book, turns to `page` of its first section and starts
+    /// Word by Word from the options.
+    private func open(_ extra: [String] = [], page: Int = 1) {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook"] + extra
         app.launch()
         XCTAssertTrue(element("book.page").waitForExistence(timeout: 15), "The book didn't load")
         wait(element("book.page"), "value == '1.1'")
+        for next in 2..<(page + 1) {
+            remote.press(.right)
+            wait(element("book.page"), "value == '1.\(next)'")
+        }
         remote.holdPlayPause()
         wait(element("book.menu.size.larger"), "hasFocus == true")
         shot("word-by-word-tv-row")
@@ -73,6 +78,19 @@ final class WordByWordTVUITests: XCTestCase {
         // The page takes the remote again.
         remote.press(.left)
         wait(element("book.page"), "value == '1.1'")
+    }
+
+    /// From a later page set in small capitals, which the page draws as
+    /// capitals: it starts there, not at the section's start.
+    func testStartsFromALaterPageInSmallCapitals() {
+        open(["-readerBookLong", "-readerBookSmallCaps"], page: 5)
+        remote.press(.playPause)
+        wait(element("wordByWord.play"), "label == 'Play'")
+        shot("word-by-word-tv-small-caps")
+        remote.press(.menu)
+        wait(element("wordByWord"), "exists == false")
+        // The page's first sentence can begin on the page before.
+        wait(element("book.page"), "value == '1.4' OR value == '1.5'")
     }
 
     /// Japanese in chunks, to the end of the section and past it.
