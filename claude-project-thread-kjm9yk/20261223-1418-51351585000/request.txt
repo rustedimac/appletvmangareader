@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: ChapterNotificationUITests/testHoldingAGroupedNotificationListsEverySeries
+Commit: 7c387f48425459ee72b6b48f1214594964e66619
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51351585000
+Tests passed: no (exit 65)
