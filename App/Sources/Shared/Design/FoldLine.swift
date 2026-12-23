@@ -32,9 +32,9 @@ struct FoldLine: Equatable, Sendable {
         return leftHanded ? .leading : .trailing
     }
 
-    /// Held wide: the half On Deck and the notices over the tabs are on,
-    /// away from the side bar.
-    static var tabsHalf: HorizontalEdge? { current?.isVertical == true ? .leading : nil }
+    /// Held wide and bent: the half the notices over the tabs are on, away
+    /// from the side bar, where iOS puts On Deck. Flat, both sit in the middle.
+    static var tabsHalf: HorizontalEdge? { current?.isVertical == true && current?.isBent == true ? .leading : nil }
 
     /// Bent like a book: the vertical reader's strip leaves the bend for the
     /// half without the bars. Nil while flat, where it runs down the middle.

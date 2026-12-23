@@ -100,8 +100,10 @@ struct IOSMainTabs: View {
                 }
             }
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bottom.window = $0 }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-                bottom.keyboardShown = true
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { note in
+                // Turning an open iPhone Duo, iOS announces one that never comes.
+                let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect ?? .zero
+                bottom.keyboardShown = (note.object as? UIScreen)?.bounds.intersects(frame) ?? true
             }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
                 bottom.keyboardShown = false

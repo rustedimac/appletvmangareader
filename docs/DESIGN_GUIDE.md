@@ -322,7 +322,9 @@ Apple's "Designing for iPhone Duo" HIG page.
   title, because a vertical bar drops title-only items and custom views.
   Pages keep the usual 16 or 20 pt margin beside it (`Layout.contentMargin`).
 - **On Deck, Undo and the slow-servers note** sit at the safe area's bottom
-  when the tab bar is at the side, on the left half held wide.
+  when the tab bar is at the side, on the left half while the phone is held
+  wide and bent. iOS places On Deck (`docs/ON_DECK.md`), so flat it runs
+  across the fold.
 - **Folding keeps your place.** Closing, opening, bending or turning the
   phone never changes the page, and resets zoom to fit. A spread folded
   closed shows its first page in reading order.

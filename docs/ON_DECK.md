@@ -112,6 +112,10 @@ slide.
   meanwhile, so the bar would cover the last row: while the bar shows, each
   page keeps its height and gap (56 pt) as room at its end
   (`ipadTabMenuClearance`).
+- **iPhone Duo:** with the tab bar up the side, iOS puts the bar at the
+  bottom of the page beside it, on the left half once the phone is held wide
+  and bent. Nothing folds on scroll there. A series' first close slides away:
+  there is no tab bar along the bottom to work the bar's place out from.
 - **The reader closes into it either way:** the bar reports its place
   (`OnDeckZoom.accessoryFrame`). At a series' first close there is no bar
   yet, so its place is worked out from the tab bar (`OnDeckTabBar`).
