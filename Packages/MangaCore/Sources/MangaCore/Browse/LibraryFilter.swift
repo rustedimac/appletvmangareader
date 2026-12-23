@@ -38,6 +38,18 @@ public enum PublicationStatus: String, Codable, CaseIterable, Sendable, Identifi
         }
     }
 
+    /// The state a server's own wording means: "Hiatus" and "On Hiatus",
+    /// "Ended" and "Completed".
+    public init?(named name: String) {
+        switch name.lowercased().filter(\.isLetter) {
+        case "ongoing": self = .ongoing
+        case "completed", "ended", "publishingfinished": self = .completed
+        case "hiatus", "onhiatus": self = .hiatus
+        case "cancelled", "abandoned": self = .cancelled
+        default: return nil
+        }
+    }
+
     /// Kavita's `PublicationStatus` values for this state.
     public var kavitaValues: [Int] {
         switch self {
@@ -133,6 +145,8 @@ public struct LibraryFilterSupport: OptionSet, Hashable, Sendable {
     /// Browse > Year and Browse > Language (Kavita, Komga).
     public static let years = LibraryFilterSupport(rawValue: 1 << 6)
     public static let languages = LibraryFilterSupport(rawValue: 1 << 7)
+    /// A smart list's Author rule, where listings name no authors (Kavita).
+    public static let authors = LibraryFilterSupport(rawValue: 1 << 8)
 
     public static let all: LibraryFilterSupport = [.status, .readProgress, .genres]
 }
@@ -153,6 +167,8 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
     public var years: ClosedRange<Int>?
     /// Language codes as the servers spell them (`ja`, `en-US`).
     public var languages: Set<String> = []
+    /// Writers' names, for smart lists; never saved.
+    public var authors: Set<String> = []
     /// Search's `no:genre` and `no:tag`: series without any; never saved.
     public var missing: Set<NameKind> = []
 
@@ -189,7 +205,7 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
 
     public var isEmpty: Bool {
         statuses.isEmpty && readProgress == .any && genres.isEmpty && publishers.isEmpty && formats.isEmpty
-            && missing.isEmpty && years == nil && languages.isEmpty
+            && missing.isEmpty && years == nil && languages.isEmpty && authors.isEmpty
     }
 
     /// A stable string for this filter, for view identity and `.task(id:)`.
@@ -198,7 +214,7 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
         let genre = genres.map(Self.fold).sorted().joined(separator: ",")
         let publisher = publishers.map(Self.fold).sorted().joined(separator: ",")
         let format = formats.map(\.rawValue).sorted().joined(separator: ",")
-        return "s:\(status);r:\(readProgress.rawValue);g:\(genre);p:\(publisher);f:\(format);y:\(years.map { "\($0)" } ?? "");l:\(languages.sorted().joined(separator: ","));m:\(missing.map(\.rawValue).sorted().joined(separator: ","))"
+        return "s:\(status);r:\(readProgress.rawValue);g:\(genre);p:\(publisher);f:\(format);y:\(years.map { "\($0)" } ?? "");l:\(languages.sorted().joined(separator: ","));m:\(missing.map(\.rawValue).sorted().joined(separator: ","));a:\(authors.map(Self.fold).sorted().joined(separator: ","))"
     }
 
     /// How many parts are set, for the "2 filters" label.
@@ -228,6 +244,7 @@ public struct LibraryFilter: Codable, Hashable, Sendable {
         out.years = support.contains(.years) ? years : nil
         out.languages = support.contains(.languages) ? languages : []
         out.missing = support.contains(.missingNames) ? missing : []
+        out.authors = support.contains(.authors) ? authors : []
         return out
     }
 

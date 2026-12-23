@@ -451,13 +451,8 @@ struct BookReaderMenu: View {
             // language's installed voices; listed once they're read.
             _ = voicePicks
             let language = session.speechLanguage
-            let voiceKey = LookupVoices.voiceKey(for: language)
-            let voices = LookupVoices.installedIfLoaded == nil ? [] : LookupVoices.voices(for: language)
-            let options = [("", "best", voices.first.map { "Best: \($0.name)" } ?? "Best Installed")]
-                + voices.map { ($0.identifier, $0.identifier, "\($0.name) · \(LookupVoices.qualityLabel($0))") }
-            let saved = UserDefaults.standard.string(forKey: voiceKey) ?? ""
-            return makeSpec(key, "Voice", options, selected: options.contains { $0.0 == saved } ? saved : "") {
-                UserDefaults.standard.set($0, forKey: voiceKey)
+            return makeSpec(key, "Voice", LookupVoices.choices(for: language), selected: LookupVoices.chosen(for: language)) {
+                UserDefaults.standard.set($0, forKey: LookupVoices.voiceKey(for: language))
                 voicePicks += 1
             }
         case "speechRate":

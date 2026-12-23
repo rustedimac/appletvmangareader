@@ -1593,7 +1593,22 @@ extension BookReaderSession {
 
 // MARK: - Read Aloud (iPhone and iPad)
 
-extension BookReaderSession {
+extension BookReaderSession: ReadAloudReader {
+    var readAloudBook: BookReadAloud.Book? {
+        BookReadAloud.Book(server: server, series: series, chapter: chapter, sectionCount: sectionCount, language: speechLanguage)
+    }
+
+    var readAloudTitle: String? { currentTOCEntry?.title }
+
+    var readAloudPlace: BookPosition? {
+        pageCount > 0 ? BookPosition(section: cursor.section, fraction: cursor.fraction(pageCount: pageCount)) : nil
+    }
+
+    func shows(_ place: BookPosition) -> Bool {
+        pageCount > 0 && cursor == BookCursor(section: place.section,
+                                              page: BookCursor.page(forFraction: place.fraction, pageCount: pageCount))
+    }
+
     /// A tap on the text while Read Aloud reads this book: it goes on from
     /// that sentence. False when there's nothing to jump to.
     func readAloudJump(to point: CGPoint, in view: UIView) async -> Bool {
