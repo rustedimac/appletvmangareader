@@ -127,6 +127,8 @@ public actor GoogleDriveSyncStore: SyncStore {
     public func reset() async { forget() }
 
     /// Its old file stays: the device this one was copied from may still use it.
+    /// shortcut: old files are never removed, so each sign-in adds one to read;
+    /// clean up once a file can be known to hold nothing the others don't.
     public func startAsNewDevice(_ deviceID: String) async {
         self.deviceID = deviceID
         forget()

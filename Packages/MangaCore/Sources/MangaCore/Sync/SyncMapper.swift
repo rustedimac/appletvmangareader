@@ -534,10 +534,17 @@ public enum SyncMapper {
     static func keepingUnknownFields(of old: Data, in payload: Data, kind: SyncKind) -> Data {
         func fields(_ data: Data?) -> [String: Any]? { data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any] }
         guard let before = fields(old), let known = fields(byKind[kind]?.known(old)), var now = fields(payload) else { return payload }
-        let unknown = before.filter { known[$0.key] == nil && now[$0.key] == nil }
-        guard !unknown.isEmpty else { return payload }
-        now.merge(unknown) { mine, _ in mine }
-        return (try? JSONSerialization.data(withJSONObject: now, options: .sortedKeys)) ?? payload
+        var kept = payload
+        for (key, value) in before where known[key] == nil && now[key] == nil {
+            now[key] = value
+            // An old field that is read but not written anymore isn't unknown: it would undo the change.
+            if let more = try? JSONSerialization.data(withJSONObject: now, options: .sortedKeys), samePayload(kind, more, payload) {
+                kept = more
+            } else {
+                now[key] = nil
+            }
+        }
+        return kept
     }
 
     /// Whether two payloads (nil = deleted) mean the same thing.

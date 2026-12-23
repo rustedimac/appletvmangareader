@@ -979,6 +979,21 @@ class SyncEngineTests: XCTestCase {
         XCTAssertGreaterThan(kinds.count, 9)
     }
 
+    /// Builds of early December saved See All's list as "posterLayout": it is
+    /// read, but not written anymore. Switching to Grid must not bring it back.
+    func testAnOldFieldThatIsStillReadDoesNotUndoAChange() throws {
+        let old = Data(#"{"posterLayout":"list","futureField":[1,2]}"#.utf8)
+        let before = try XCTUnwrap(SyncMapper.decode(BrowsePreferences.self, old))
+        XCTAssertEqual(before.home.seeAllLayout, .list)
+        var changed = before
+        changed.home.seeAllLayout = .grid
+        let payload = try JSONEncoder().encode(changed)
+        let kept = SyncMapper.keepingUnknownFields(of: old, in: payload, kind: .browse)
+        XCTAssertTrue(SyncMapper.samePayload(.browse, kept, payload), String(decoding: kept, as: UTF8.self))
+        XCTAssertEqual(try XCTUnwrap(SyncMapper.decode(BrowsePreferences.self, kept)).home.seeAllLayout, .grid)
+        XCTAssertEqual((try JSONSerialization.jsonObject(with: kept) as? [String: Any])?["futureField"] as? [Int], [1, 2])
+    }
+
     func testBuildsWithoutICloudDoNothing() async throws {
         let device = SyncTestDevice(cloud: cloud, state: SyncFixtures.populated(), deviceID: "A")
         let engine = SyncEngine(store: LocalOnlySyncStore(), persistence: InMemorySyncPersistence())
