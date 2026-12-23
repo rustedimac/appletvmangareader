@@ -276,6 +276,9 @@ private struct SeriesDetailContent: View {
             Text(bookDeleteError ?? "")
         }
         #endif
+        #if os(iOS)
+        .onAppear { WordListModel.shared.bind(model) } // for "Words from This Series"
+        #endif
         .task { await load() }
         .fullScreenCover(item: $reader, onDismiss: {
             // After the reader's last save lands, or the server answers
@@ -1097,6 +1100,9 @@ private struct SeriesDetailContent: View {
                     }
                     .accessibilityIdentifier("series.more.tracking")
                 }
+                #if os(iOS)
+                SeriesWordsMenuItem(series: series.ref)
+                #endif
                 groupByVolumeSection(detail)
             } label: {
                 Label("More", panelImage: "ellipsis")

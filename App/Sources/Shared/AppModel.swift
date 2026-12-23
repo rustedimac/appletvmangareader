@@ -206,6 +206,9 @@ final class AppModel {
             if ProcessInfo.processInfo.arguments.contains("-demoPickUpAgain") { model.installDemoPickUpAgain() }
             if ProcessInfo.processInfo.arguments.contains("-demoHiddenStats") { model.installDemoHiddenStats() }
             if ProcessInfo.processInfo.arguments.contains("-demoLists") { model.installDemoLists() }
+            #if os(iOS)
+            if ProcessInfo.processInfo.arguments.contains("-demoWords") { model.installDemoWords() }
+            #endif
             if ProcessInfo.processInfo.arguments.contains("-freeLibrary") {
                 model.installFreeLibraryDemo()
             } else if ProcessInfo.processInfo.arguments.contains("-welcome") {
@@ -601,7 +604,7 @@ final class AppModel {
                 credential.suwayomiLogin = await SuwayomiClient.detectLoginMode(
                     config: server, username: user, password: credential.password ?? "", transport: transport)
             }
-        case .komga, .opds, .calibre, .freeLibrary, .folder:
+        case .komga, .stump, .opds, .calibre, .freeLibrary, .folder:
             break
         }
         return credential
@@ -950,7 +953,8 @@ final class AppModel {
         retryTask?.cancel()
         retryTask = nil
         pushFailures = 0
-        await pushTrackerProgress()
+        // On its own: a tracker's pause mustn't hold the servers' progress.
+        Task { await pushTrackerProgress() }
         guard hasPendingProgress else { return }
         await syncPendingProgress()
     }
@@ -1355,7 +1359,7 @@ final class AppModel {
 
     /// Loads which series each server hides and blurs for the active
     /// profile, for lists built from local data and Top Shelf. Servers that
-    /// fail stay missing, so their series stay hidden.
+    /// haven't answered yet stay missing, so their series stay hidden.
     func refreshHiddenSeries() async {
         let profile = activeProfile.id
         let key = contentFilterKey
@@ -1466,6 +1470,10 @@ final class AppModel {
     /// this session.
     func isLocked(_ profile: UUID) -> Bool { !locks.isUnlocked(profile, store: pins) }
 
+    /// The open PIN screens with a page on top, held weakly: one that was
+    /// left for good is gone from here.
+    @ObservationIgnored let coveredGates = NSHashTable<CoveredPINGate>.weakObjects()
+
     /// Changes whenever profiles lock again; `PINVisit` compares against it.
     var lockGeneration: Int { locks.generation }
 
@@ -1556,6 +1564,10 @@ final class AppModel {
     /// the picker if the active profile needs its PIN to open.
     func lockAll() {
         locks.lockAll()
+        if hasParentalPIN {
+            for gate in coveredGates.allObjects { gate.close() }
+            coveredGates.removeAllObjects()
+        }
         if needsPINToOpen(activeProfile.id) {
             isPickingProfile = true
             canCancelProfilePicker = false

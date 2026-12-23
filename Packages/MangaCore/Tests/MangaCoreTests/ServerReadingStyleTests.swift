@@ -26,6 +26,12 @@ final class ServerReadingStyleTests: XCTestCase {
         XCTAssertNil(ServerReadingStyle.komga(nil))
     }
 
+    func testStumpLibraryDefaults() {
+        XCTAssertEqual(ServerReadingStyle.stump(direction: "RTL", mode: "PAGED"), .rightToLeft)
+        XCTAssertNil(ServerReadingStyle.stump(direction: "LTR", mode: "PAGED"), "what every library starts with")
+        XCTAssertEqual(ServerReadingStyle.stump(direction: "LTR", mode: "CONTINUOUS_VERTICAL"), .vertical)
+    }
+
     func testKavitaLibraryTypes() {
         XCTAssertNil(ServerReadingStyle.kavita(libraryType: 0), "Manga says nothing: right to left as before")
         XCTAssertEqual(ServerReadingStyle.kavita(libraryType: 1), .leftToRight, "Comic")
