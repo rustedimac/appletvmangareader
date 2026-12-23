@@ -84,6 +84,12 @@ private struct SeriesDetailContent: View {
     /// The chapter row a short swipe left open (`rowSwipe`); a scroll or
     /// another row's swipe closes it, as in a system List.
     @State private var openSwipeRow: String?
+    /// The chapters on screen, and the first of them (or `pageTop`) where the
+    /// last scroll ended: what `page` goes back to when the phone folds or
+    /// turns. Not read in `body`: they change as the page scrolls.
+    @State private var visibleChapters: Set<Chapter.ID> = []
+    @State private var place: Chapter.ID?
+    private static let pageTop = "series.top"
     #endif
     /// Share Book… from a chapter's hold menu.
     @State private var bookShare: BookShareRequest?
@@ -257,6 +263,7 @@ private struct SeriesDetailContent: View {
         .onChange(of: selectableChapterIDs, initial: true) {
             chapterSelection.items = selectableChapters
             chapterSelection.keepOnly(chapterSelection.items)
+            place = nil // sorted the other way: another chapter is there now
         }
         .confirmDestructive(deleteDownloadsTitle, isPresented: $confirmsDeleteDownloads,
                             action: "Delete Downloads", actionID: "series.download.deleteConfirm",
@@ -327,17 +334,26 @@ private struct SeriesDetailContent: View {
     /// chapter rows sit on the page with separators between them (no card)
     /// and keep their full swipe to mark read (`rowSwipe`).
     private var page: some View {
-        Group {
-            if splitsAtFold {
-                HStack(spacing: FoldLine.paneGap) {
-                    column { header }
-                    column { chapterPart }
-                }
-            } else {
+        ScrollViewReader { proxy in
+            HStack(spacing: FoldLine.paneGap) {
+                if splitsAtFold { column { header } }
                 column {
-                    header
+                    Color.clear.frame(height: 0).id(Self.pageTop)
+                    if !splitsAtFold { header }
                     chapterPart
                 }
+                // Not as they change: the window turns before the fold does,
+                // and the old layout then shows other chapters.
+                .onScrollPhaseChange { _, phase in
+                    guard phase == .idle else { return }
+                    let chapters = selectableChapterIDs
+                    let first = chapters.first(where: visibleChapters.contains) ?? chapters.first
+                    place = first == chapters.first ? Self.pageTop : first
+                }
+            }
+            .onChange(of: splitsAtFold) {
+                // Once the new layout is there.
+                if let place { Task { proxy.scrollTo(place, anchor: .top) } }
             }
         }
         // Text with no font of its own (the author line, the location)
@@ -1279,6 +1295,7 @@ private struct SeriesDetailContent: View {
                                hasUnreadBefore: !upToFirstUnread.contains(chapter.id))
                         // Lines between rows, from the title to the margin.
                         .cardRow(last: chapter.id == chapters.last?.id, separatorLeading: Size.icon + Space.m)
+                        .modifier(NotesOnScreen(id: chapter.id, ids: $visibleChapters))
                 }
             }
         }
@@ -1368,6 +1385,7 @@ private struct SeriesDetailContent: View {
                 .environment(\.chapterDownload, downloadContext(chapter, detail: detail))
                 .selectable(in: chapterSelection, item: chapter, label: chapter.title,
                             identifier: "chapter.\(chapter.id)")
+                .modifier(NotesOnScreen(id: chapter.id, ids: $visibleChapters))
                 #endif
         }
         #if os(iOS)
@@ -2426,6 +2444,22 @@ private struct BackToItem<Field: Hashable>: ViewModifier {
 
     func body(content: Content) -> some View {
         FocusReader(focus) { content.onExitCommand(perform: item != nil && $0 != item ? action : nil) }
+    }
+}
+#endif
+
+#if os(iOS)
+/// A chapter row or tile keeps its id in `ids` while at least half of it is
+/// on screen. (`onScrollTargetVisibilityChange` never reports the tiles of a
+/// grid inside a lazy stack.)
+private struct NotesOnScreen: ViewModifier {
+    let id: Chapter.ID
+    @Binding var ids: Set<Chapter.ID>
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollVisibilityChange { if $0 { ids.insert(id) } else { ids.remove(id) } }
+            .onDisappear { ids.remove(id) }
     }
 }
 #endif

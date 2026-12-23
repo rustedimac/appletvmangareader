@@ -61,6 +61,28 @@ final class ChapterGridUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(chapter.frame.minX, fold)
     }
 
+    /// Turning a folding iPhone swaps one column for two panes: the chapters
+    /// stay where they were, as rows and as a grid.
+    func testTurningKeepsTheChapter() {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        for layout in [[], ["-demoChapterGrid"]] {
+            launch(["-uiTestingFold", "flat", "-demoLongSeries", "60"] + layout)
+            XCTAssertTrue(layoutSwitch.waitForExistence(slow: 10), "No Chapters line")
+            for _ in 0..<3 { app.swipeUp() }
+            sleep(1)
+            let bar = app.navigationBars.firstMatch.frame.maxY
+            let chapters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chapter.7-'")).allElementsBoundByIndex
+            guard let id = chapters.first(where: { $0.frame.minY >= bar })?.identifier else { return XCTFail("No chapters") }
+            XCTAssertNotEqual(id, "chapter.7-1", "The page didn't scroll")
+            XCUIDevice.shared.orientation = .landscapeLeft
+            sleep(2)
+            snapshot("series-turned \(layout)")
+            let chapter = app.buttons[id]
+            XCTAssertTrue(chapter.exists && chapter.isHittable, "\(id) isn't on screen after the turn")
+            XCTAssertGreaterThanOrEqual(chapter.frame.minX, app.windows.firstMatch.frame.midX)
+        }
+    }
+
     func testSwitchShowsGridAndBack() {
         launch()
         XCTAssertTrue(layoutSwitch.waitForExistence(slow: 10), "No Chapter Layout button")
