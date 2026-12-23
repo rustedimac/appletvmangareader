@@ -31,7 +31,7 @@ struct ReaderView: View {
     /// A book bookmark's place in section `startPage` (`Bookmark.bookOffset`).
     var startBookOffset: Int? = nil
     /// The series' genres and tags when the caller already has them; nil
-    /// fetches them for 4-Koma Tag Only.
+    /// fetches them for Panel by Panel (a 4-Koma tag).
     var seriesTags: [String]? = nil
     /// Overrides the server client (UI tests and previews).
     var server: MangaServer? = nil
@@ -160,6 +160,12 @@ struct ReaderView: View {
                     .zIndex(11)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
+            if let session, !chromeVisible {
+                // While the bars are up it sits above the page bar.
+                ReaderKomaPill(session: session)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .zIndex(9)
+            }
             if let session, session.tapZonesShowing {
                 // Under the bars: a tap on the page only puts the zones away
                 // (no turn, no bars, no hold); the bars' buttons still work.
@@ -219,6 +225,7 @@ struct ReaderView: View {
                                       // to the top bar then, and while the
                                       // page bar is clear).
                                       if !annotations.isAnnotating {
+                                          ReaderKomaPill(session: session)
                                           ReaderPageReturnRow(session: session)
                                           // Not built at all while hidden: Liquid Glass
                                           // ignores opacity, so a faded bar still drew.
@@ -379,8 +386,8 @@ struct ReaderView: View {
             s.openTiming.mark("session")
             if tutorial == nil { s.upNext = upNext }
             session = s
-            // 4-Koma Tag Only: the series' genres and tags say whether it's 4-koma.
-            if tutorial == nil, s.settings.fourKoma == .tagged {
+            // The series' genres and tags may say it's 4-koma.
+            if tutorial == nil, !s.seriesHasKoma {
                 if let seriesTags {
                     s.noteSeriesTags(seriesTags)
                 } else {
@@ -619,6 +626,9 @@ private struct ReaderContent: View {
             ReaderPageTimerBorder(session: session)
             #endif
             ReaderReturnOffer(session: session)
+            #if os(tvOS)
+            ReaderKomaPill(session: session)
+            #endif
             ReaderDirectionCue(session: session)
             if session.isTutorial {
                 ReaderTutorialOverlay(session: session)

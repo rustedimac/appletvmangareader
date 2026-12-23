@@ -51,6 +51,12 @@ final class KomaStripsTests: XCTestCase {
         XCTAssertGreaterThan(rtl[0].left, rtl[1].left)
         assertCuts(rtl[0], truth[1])
         assertCuts(rtl[1], truth[0])
+        // Each strip ends at its own art (panels 148 wide, 24 in), not in the
+        // gap between them, so its panels are centred when zoomed.
+        for (strip, x) in zip(rtl, [188.0, 24]) {
+            XCTAssertEqual(strip.left * 360, x, accuracy: 1)
+            XCTAssertEqual(strip.right * 360, x + 148, accuracy: 1)
+        }
         let ltr = try XCTUnwrap(KomaStripDetector.detect(luma: px, width: 360, height: 512, direction: .leftToRight)?.strips)
         XCTAssertLessThan(ltr[0].left, ltr[1].left)
     }
@@ -136,21 +142,47 @@ final class KomaStripsTests: XCTestCase {
         XCTAssertEqual(KomaZoom.mapCells(pairs: pairs, view: .zero), [[true, true, true, true], [true, true, true, true]])
     }
 
-    func testFourKomaPanelsTurnOnByTagEverywhereOrByHand() {
+    /// Automatic or Off; what older versions saved ("tagged", "on") is Automatic.
+    func testPanelByPanelIsAutomaticOrOff() throws {
         XCTAssertTrue(FourKoma.isTag(["Comedy", "4-Koma"]))
         XCTAssertTrue(FourKoma.isTag(["Yonkoma"]))
         XCTAssertFalse(FourKoma.isTag(["Comedy", "Slice of Life"]))
-        XCTAssertEqual(ReaderSettings().fourKoma, .tagged)
-        XCTAssertTrue(FourKoma.tagged.isOn(tagged: true))
-        XCTAssertFalse(FourKoma.tagged.isOn(tagged: false))
-        XCTAssertTrue(FourKoma.automatic.isOn(tagged: false))
-        XCTAssertTrue(FourKoma.on.isOn(tagged: false))
-        XCTAssertFalse(FourKoma.off.isOn(tagged: true))
-        // A series turned on by hand keeps its own value.
-        XCTAssertTrue(ReaderMenuItem.fourKoma.differs(ReaderSettings(fourKoma: .on), from: .default))
-        // Every device (Apple TV too), but not with two pages side by side.
-        XCTAssertTrue(ReaderMenuOptions.items(for: ReaderSettings(layout: .single)).contains(.fourKoma))
-        XCTAssertFalse(ReaderMenuOptions.items(for: ReaderSettings(layout: .double), touch: true).contains(.fourKoma))
+        for (saved, loaded) in [("tagged", FourKoma.automatic), ("on", .automatic), ("automatic", .automatic), ("off", .off)] {
+            let settings = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"fourKoma":"\#(saved)"}"#.utf8))
+            XCTAssertEqual(settings.fourKoma, loaded, saved)
+        }
+    }
+
+    /// The switch leads the options in a series with 4-koma pages, on every
+    /// layout, with Panel View under it only while it's on.
+    func testPanelByPanelComesFirstOnlyWithKomaPages() {
+        for touch in [false, true] {
+            for layout in PageLayout.allCases {
+                let on = ReaderSettings(layout: layout), off = ReaderSettings(layout: layout, fourKoma: .off)
+                XCTAssertEqual(ReaderMenuOptions.plan(for: on, touch: touch, koma: true).everyday.prefix(3), [.fourKoma, .komaView, .mode])
+                XCTAssertEqual(ReaderMenuOptions.plan(for: off, touch: touch, koma: true).everyday.prefix(2), [.fourKoma, .mode])
+                XCTAssertFalse(ReaderMenuOptions.items(for: on, touch: touch).contains(.fourKoma))
+            }
+        }
+        XCTAssertFalse(ReaderMenuOptions.items(for: .webtoonDefault, koma: true).contains(.fourKoma))
+    }
+
+    /// Two Pages: a 4-koma page found mid-chapter shows alone, as a wide one
+    /// does, and turning Panel by Panel off pairs it again.
+    func testKomaPagesShowAloneInTwoPages() {
+        var nav = ReaderNavigator(pageCount: 6, settings: ReaderSettings(layout: .double, firstPageAlone: false), startPage: 2)
+        XCTAssertEqual(nav.currentSpread, .double(2, 3))
+        nav.setAlonePages([2])
+        XCTAssertEqual(nav.layout.spreads, [.double(0, 1), .single(2), .double(3, 4), .single(5)])
+        XCTAssertEqual(nav.currentSpread, .single(2))
+        nav.setAlonePages([])
+        XCTAssertEqual(nav.currentSpread, .double(2, 3))
+        // Found behind you: nothing on screen changes until you read back to it.
+        nav.setAlonePages([0])
+        XCTAssertEqual(nav.currentSpread, .double(2, 3))
+        nav.go(toPage: 0)
+        nav.setAlonePages([0])
+        XCTAssertEqual(nav.currentSpread, .single(0))
     }
 
     func testChapterOpenerStripBesideASplashIsPartial() throws {

@@ -32,6 +32,7 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | Tap the touch surface | Show the page number and reading info; they stay up through page turns and zoom until the next tap (or Menu) |
 | Swipe or click left / right | Turn the page (follows the reading direction); pans first when zoomed |
 | Left / right on a split wide page | Slides the whole page across to its other half on a quick spring (not with Reduce Motion); the next press turns the page |
+| Left / right on a 4-koma page | The next / previous two panels, then the next or previous page. Up and down pan, as on any zoomed page |
 | Hold left / right | Flip through pages: after half a second about 3 pages a second, then 5, then 10. The page number shows while flipping. Stops on the chapter's first or last page. On a 4-koma page, steps pair by pair |
 | Click up | Bookmark the page, or remove the bookmark (pans up first when zoomed). The notice reads "Bookmarked page 3 · Press Up again to remove". A swipe never bookmarks |
 | Click down | Page thumbnails (pans down first when zoomed). A swipe never opens them |
