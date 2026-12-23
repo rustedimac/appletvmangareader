@@ -127,8 +127,8 @@ final class BookReaderSession {
     @ObservationIgnored private var searchTexts: [Int: String] = [:]
     /// The drawer's settings row whose choices are open (`BookReaderMenu`).
     var menuPicker: String?
-    /// Apple TV: "Bookmarked", after an Up press (`toggleBookmark`). iPhone
-    /// and iPad: a part of the book that didn't load (Read Aloud, Word by Word).
+    /// A part of the book that didn't load (`showPartNotLoaded`). Apple TV:
+    /// also "Bookmarked", after an Up press (`toggleBookmark`).
     var notice: ReaderNotice?
     /// The first character on screen before a run of new sizes or
     /// settings: each relayout goes back to it, so turning sideways and
@@ -199,6 +199,8 @@ final class BookReaderSession {
     @ObservationIgnored private var usesWeb: Bool?
     @ObservationIgnored private var webLoads: [Int: Task<WebLoad, Never>] = [:]
     @ObservationIgnored private var webRelayout: Task<Void, Never>?
+    /// How far into its section the page in view was when WebKit ended it.
+    @ObservationIgnored private var lostPlace: (cursor: BookCursor, fraction: Double)?
     @ObservationIgnored var webShowToken = 0
     /// Read Aloud's latest sentence, and the section its mark is in.
     @ObservationIgnored var readAloudToken = 0
@@ -267,6 +269,9 @@ final class BookReaderSession {
     /// Where to land once the first layout exists (the screen size may not
     /// be known yet when the chapter loads).
     @ObservationIgnored private var pendingStart: (fraction: Double, toEnd: Bool)?
+    /// Where the last `load` was asked to open (nil resumes), so Try Again
+    /// (`retry`) opens the part there.
+    @ObservationIgnored private var requestedStart: Start?
     @ObservationIgnored var saveDelay: Duration = .seconds(2)
 
     private struct Saved: Equatable {
@@ -581,7 +586,7 @@ final class BookReaderSession {
     }
 
     func retry() async {
-        await load(chapter: chapter, at: nil)
+        await load(chapter: chapter, at: requestedStart)
     }
 
     /// Opens a chapter. `at` nil resumes saved progress; `.end` opens on
@@ -622,6 +627,7 @@ final class BookReaderSession {
         #endif
         openHighlightID = nil
         self.chapter = chapter
+        requestedStart = start
         guessedHighlights = [:]
         loadState = .loading
         // Kavita's highlights for this book, beside the manifest.
@@ -744,7 +750,13 @@ final class BookReaderSession {
             fetches[index] = task
         }
         let chapterID = chapter.id
-        guard let section = await task.value, chapter.id == chapterID else { return false }
+        guard let section = await task.value else {
+            // Asked for again next time. Only this task goes: another
+            // chapter's may be in its place by now.
+            if fetches[index] == task { fetches[index] = nil }
+            return false
+        }
+        guard chapter.id == chapterID else { return false }
         sections[index] = section
         noteScript(of: section)
         guard viewport.width > 0 else { return true } // Laid out once the size is known.
@@ -813,8 +825,8 @@ final class BookReaderSession {
         guard size.width > 0, size.height > 0, size != viewport else { return }
         viewport = size
         relayout()
-        if loadState == .loaded, layouts[cursor.section] == nil {
-            Task { await ensureLayout(cursor.section) }
+        if loadState == .loaded, webScreen(cursor.section).contains(where: { layouts[$0] == nil }) {
+            Task { await loadScreen() }
         }
     }
 
@@ -901,6 +913,15 @@ final class BookReaderSession {
             return
         }
 
+        // The page in view, or ahead of it on screen, didn't come back
+        // (`webPageEnded`): this turn asks for it instead of going past it.
+        guard !webScreen(cursor.section).contains(where: {
+            layouts[$0] == nil && ($0 == cursor.section || forward && $0 > cursor.section)
+        }) else {
+            await loadScreen()
+            return
+        }
+
         var from = cursor
         for _ in 0..<4 {
             var moved = from
@@ -915,7 +936,9 @@ final class BookReaderSession {
                         from = moved
                         continue
                     }
-                    for index in screen { _ = await ensureLayout(index) }
+                    for index in screen {
+                        guard await loadForReader(index) else { return }
+                    }
                     moved = BookCursor(section: screen[0], page: 0)
                 }
                 cursor = moved
@@ -926,7 +949,7 @@ final class BookReaderSession {
             case .needsSection(let index, _):
                 // Usually already prefetched; otherwise wait for it, then
                 // try the same move again.
-                guard await ensureLayout(index) else { return }
+                guard await loadForReader(index) else { return }
             case .atEnd:
                 edge = .end
                 scheduleSave()
@@ -936,6 +959,31 @@ final class BookReaderSession {
                 return
             }
         }
+    }
+
+    /// Loads the pages on screen that WebKit ended (`webPageEnded`), and
+    /// goes back to the same place in the text: the page count may have
+    /// changed meanwhile.
+    private func loadScreen() async {
+        // The page in view first: its partner in a spread may never load.
+        for index in [cursor.section] + webScreen(cursor.section) where layouts[index] == nil {
+            guard await loadForReader(index) else { return }
+        }
+        #if os(iOS)
+        guard let lost = lostPlace, lost.cursor == cursor, pageCount > 0 else { return }
+        lostPlace = nil
+        cursor.page = BookCursor.page(forFraction: lost.fraction, pageCount: pageCount)
+        #endif
+    }
+
+    /// Loads a section the reader is waiting for and says so when it
+    /// doesn't load, unless the reader closed or moved on meanwhile.
+    private func loadForReader(_ index: Int) async -> Bool {
+        let chapterID = chapter.id
+        let place = cursor
+        if await ensureLayout(index) { return true }
+        if chapter.id == chapterID, cursor == place, !refreshedOnClose { showPartNotLoaded() }
+        return false
     }
 
     /// Opens a table-of-contents entry.
@@ -1287,6 +1335,7 @@ extension BookReaderSession {
         webLoads = [:]
         webRelayout?.cancel()
         webRelayout = nil
+        lostPlace = nil
         for page in webStage.subviews.compactMap({ $0 as? WKWebView }) { BookWebPool.shared.give(page) }
         usesWeb = nil
         webBlocks = []
@@ -1422,24 +1471,18 @@ extension BookReaderSession {
     }
 
     /// WebKit ended a loaded page's process (iOS may, in the background):
-    /// the page is loaded again, and the page in view comes back at the
-    /// same place in its section.
+    /// what's on screen is loaded again, at the next turn if it doesn't
+    /// load now (`loadScreen`).
     private func webPageEnded(_ web: BookWebSection) {
         let index = web.section
         guard (layouts[index] as? BookWebSection) === web else { return }
-        let fraction = index == cursor.section ? cursor.fraction(pageCount: web.pageCount) : nil
+        if index == cursor.section { lostPlace = (cursor, cursor.fraction(pageCount: web.pageCount)) }
         web.onProcessEnded = nil
         layouts[index] = nil
         webLoads[index] = nil
         BookWebPool.shared.give(web.webView)
-        guard let fraction else { return }
-        let chapterID = chapter.id
-        Task { [weak self] in
-            guard let self, await self.ensureLayout(index), self.chapter.id == chapterID,
-                  self.cursor.section == index, let count = self.layouts[index]?.pageCount else { return }
-            self.cursor.page = BookCursor.page(forFraction: fraction, pageCount: count)
-            self.showWebPage()
-        }
+        guard webScreen(cursor.section).contains(index) else { return }
+        Task { [weak self] in await self?.loadScreen() }
     }
 
     /// Puts the cursor's page on screen and reads its text for VoiceOver.
@@ -1588,11 +1631,6 @@ extension BookReaderSession {
         scheduleSave()
     }
 
-    /// Read Aloud or Word by Word couldn't load the next part.
-    func showPartNotLoaded() {
-        show(ReaderNotice(text: "Couldn't load this part of the book", systemImage: "exclamationmark.triangle"))
-    }
-
     /// Started where no text is left (pictures to the chapter's end).
     func showNoMoreText() {
         show(ReaderNotice(text: "No more text in this chapter", systemImage: "text.page.slash"))
@@ -1726,6 +1764,11 @@ extension BookReaderSession {
             try? await Task.sleep(for: .seconds(1.6))
             if self?.notice?.id == notice.id { self?.notice = nil }
         }
+    }
+
+    /// A turn, Read Aloud or Word by Word needs a part that didn't load.
+    func showPartNotLoaded() {
+        show(ReaderNotice(text: "Couldn't load this part of the book", systemImage: "exclamationmark.triangle"))
     }
 
     /// The page's first words, cut at a word under 40 characters.

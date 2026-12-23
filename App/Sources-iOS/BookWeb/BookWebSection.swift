@@ -158,6 +158,8 @@ final class BookWebSection: NSObject, BookPages {
             // A fixed page keeps the book's own style and writing.
             "css": fixed.map { Self.fixedCSS($0, settings: settings) } ?? Self.css(settings, script: script, viewport: viewport, vertical: false),
             "verticalCSS": Self.css(settings, script: script, viewport: viewport, vertical: true),
+            "rightToLeftCSS": fixed.map { Self.fixedCSS($0, settings: settings, rightToLeft: true) }
+                ?? Self.css(settings, script: script, viewport: viewport, rightToLeft: true),
             "writing": fixed != nil ? "horizontal" : either ? "auto" : writing.isVertical(declared: false, script: script) ? "vertical" : "horizontal",
             "width": Double(box.width),
             "height": Double(box.height),
@@ -215,9 +217,9 @@ final class BookWebSection: NSObject, BookPages {
     func show(page: Int) async {
         let start = offset(ofPage: page)
         webView.scrollView.setContentOffset(start, animated: false)
-        let result = try? await webView.callAsyncJavaScript(Self.showScript, arguments: [
+        let result = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.showScript, arguments: [
             "x": Double(start.x), "y": Double(start.y), "width": Double(box.width), "height": Double(box.height),
-            "minimum": BookPictureZoom.minimumSide,
+            "minimum": BookPictureZoom.minimumSide, "fixed": fixed != nil,
         ], in: nil, contentWorld: .defaultClient)
         // A relayout's scroll to the start (`layoutScript`) can reach the
         // scroll view after the offset above: put the page back.
@@ -251,9 +253,10 @@ final class BookWebSection: NSObject, BookPages {
         return String(format: "#%02x%02x%02x", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
     }
 
-    static func css(_ settings: BookSettings, script: BookScript, viewport: CGSize, vertical: Bool = false) -> String {
+    static func css(_ settings: BookSettings, script: BookScript, viewport: CGSize, vertical: Bool = false,
+                    rightToLeft: Bool = false) -> String {
         let geometry = BookPageGeometry.make(viewport: viewport,
-                                             columns: vertical ? 1 : settings.columns(width: viewport.width, height: viewport.height),
+                                             columns: vertical || rightToLeft ? 1 : settings.columns(width: viewport.width, height: viewport.height),
                                              margins: settings.margins)
         let size = CGFloat(settings.fontSize) * BookPageGeometry.textScale
         let left = geometry.origins.first?.x ?? 0
@@ -321,6 +324,18 @@ final class BookWebSection: NSObject, BookPages {
             body * { writing-mode: horizontal-tb !important; -webkit-writing-mode: horizontal-tb !important; }
             """
         }
+        // Columns run the way their box's direction says, and pages are
+        // counted from the left. In a right-to-left section `html` carries
+        // the columns, so `body` and its text keep their own direction; one
+        // column a screen, as two would start on the left.
+        let direction = rightToLeft ? """
+            html { direction: ltr !important; box-sizing: border-box !important;
+                   padding: \(top)px \(left)px \(bottom)px \(left)px !important;
+                   column-width: \(geometry.columnSize.width)px !important; column-gap: \(gap)px !important;
+                   column-fill: auto !important; column-count: auto !important; }
+            body { direction: rtl !important; padding: 0 !important; height: auto !important;
+                   column-width: auto !important; }
+            """ : "html, body { direction: ltr !important; }"
         // One screen is `origins.count` columns: column width plus gap
         // repeats every (viewport width / columns), so one viewport of
         // scroll lands on a column edge.
@@ -328,6 +343,7 @@ final class BookWebSection: NSObject, BookPages {
         \(BookWebFonts.fontFaces)
         \(quote)
         \(page)
+        \(direction)
         body { font-size: \(size)px !important; line-height: \(settings.lineSpacing.multiple) !important;
                font-family: \(family);
                color: \(text) !important; background: transparent !important;
@@ -362,17 +378,17 @@ final class BookWebSection: NSObject, BookPages {
     /// styles (the reader's text settings don't apply), then moved and
     /// scaled into its place. The page is white unless the book colours
     /// it; around it is the theme's ground.
-    static func fixedCSS(_ fixed: BookFixedLayout.Placement, settings: BookSettings) -> String {
+    static func fixedCSS(_ fixed: BookFixedLayout.Placement, settings: BookSettings, rightToLeft: Bool = false) -> String {
         let ground = hex(settings.theme.backgroundColor)
         return """
         html { margin: 0 !important; padding: 0 !important; overflow: hidden !important;
                width: \(fixed.pageWidth)px !important; height: \(fixed.pageHeight)px !important;
                min-width: 0 !important; max-width: none !important; min-height: 0 !important;
-               transform-origin: 0 0 !important;
+               direction: ltr !important; transform-origin: 0 0 !important;
                transform: translate(\(fixed.x)px, \(fixed.y)px) scale(\(fixed.scale)) !important;
                background: \(ground) !important;
                -webkit-text-size-adjust: none !important; text-size-adjust: none !important; }
-        :where(body) { margin: 0; width: 100%; height: 100%; overflow: hidden; background-color: #fff; }
+        :where(body) { margin: 0; width: 100%; height: 100%; overflow: hidden; background-color: #fff;\(rightToLeft ? " direction: rtl;" : "") }
         """
     }
 
@@ -388,7 +404,8 @@ final class BookWebSection: NSObject, BookPages {
     /// whether there's anything to show, and the page of every `id` and
     /// picture. Pages are viewport-sized slices of the column strip.
     /// `writing` is "horizontal", "vertical", or "auto": vertical when the
-    /// section's own style is (read before the reader's style goes on).
+    /// section's own style is (read before the reader's style goes on). A
+    /// section whose text runs right to left gets `rightToLeftCSS`.
     private static let layoutScript = alongScript + """
     if (window.atoDeclared === undefined) {
         const said = (el) => {
@@ -397,6 +414,10 @@ final class BookWebSection: NSObject, BookPages {
         };
         const body = document.body;
         window.atoDeclared = said(document.documentElement) || said(body) || said(body && body.firstElementChild);
+        // A picture alone (a cover) has no reading order and fits the
+        // screen as in any other book.
+        window.atoRightToLeft = !!body && getComputedStyle(body).direction === 'rtl'
+            && (fixed || !!body.textContent.trim() || document.images.length > 1);
     }
     const vertical = writing === 'vertical' || (writing === 'auto' && window.atoDeclared);
     window.atoVertical = vertical;
@@ -440,11 +461,12 @@ final class BookWebSection: NSObject, BookPages {
         style.id = 'ato-page';
         (document.head || document.documentElement).appendChild(style);
     }
-    style.textContent = vertical ? verticalCSS : css;
+    style.textContent = vertical ? verticalCSS : window.atoRightToLeft ? rightToLeftCSS : css;
     // Paragraphs First-line Indent leaves alone (`css`).
     if (style.textContent.includes('data-ato-flush')) {
+        const set = window.atoRightToLeft ? /center|left|end/ : /center|right|end/;
         const flush = [...document.querySelectorAll('p')].map(p => [p,
-            /center|right|end/.test(getComputedStyle(p).textAlign) || /^[ \\t\\r\\n]*(\\u3000|$)/.test(p.textContent)]);
+            set.test(getComputedStyle(p).textAlign) || /^[ \\t\\r\\n]*(\\u3000|$)/.test(p.textContent)]);
         for (const [p, isFlush] of flush) p.toggleAttribute('data-ato-flush', isFlush);
     }
     // Characters Chinese, Japanese and Korean share take the book's
@@ -745,16 +767,31 @@ final class BookWebSection: NSObject, BookPages {
     }
 
     // The text on the page, one block per paragraph, heading, list item
-    // and so on: the text nodes between the page's first and last caret,
+    // and so on: the text nodes between the page's first and last letter,
     // grouped by their block. Furigana (rt) is left out.
     const blocks = [];
-    // Text starts top left, or top right when the lines run down.
-    const a = window.atoVertical ? document.caretRangeFromPoint(width - 2, 2) : document.caretRangeFromPoint(2, 2);
-    const b = window.atoVertical ? document.caretRangeFromPoint(2, height - 2) : document.caretRangeFromPoint(width - 2, height - 2);
-    if (a && b) {
-        const page = document.createRange();
-        page.setStart(a.startContainer, a.startOffset);
-        page.setEnd(b.endContainer, b.endOffset);
+    let page = null;
+    if (fixed && document.body) {
+        // All of a fixed page is on screen. Its corners can't be asked for
+        // yet: the size it named goes a moment after the app replaces it.
+        page = document.createRange();
+        page.selectNodeContents(document.body);
+    } else if (window.atoRightToLeft && !window.atoVertical) {
+        // The caret at a corner is a line off here: a point beside a line
+        // gives its left end, where the line stops.
+        const R = atoIndex(), first = atoFirst(R, x), next = atoFirst(R, x + width);
+        if (first < next) page = atoRange(R, first, next);
+    } else {
+        // Text starts top left, or top right when the lines run down.
+        const a = window.atoVertical ? document.caretRangeFromPoint(width - 2, 2) : document.caretRangeFromPoint(2, 2);
+        const b = window.atoVertical ? document.caretRangeFromPoint(2, height - 2) : document.caretRangeFromPoint(width - 2, height - 2);
+        if (a && b) {
+            page = document.createRange();
+            page.setStart(a.startContainer, a.startOffset);
+            page.setEnd(b.endContainer, b.endOffset);
+        }
+    }
+    if (page) {
         const kinds = 'h1,h2,h3,h4,h5,h6,[role=heading],p,li,dt,dd,blockquote,pre,figcaption,caption,td,th,div,section,body';
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
         let current = null;
@@ -777,11 +814,13 @@ final class BookWebSection: NSObject, BookPages {
         }
     }
     const shown = [];
+    // A fixed page hides what runs past its edges.
+    const sheet = fixed ? document.documentElement.getBoundingClientRect() : { left: 0, top: 0, right: width, bottom: height };
     for (const block of blocks) {
         const text = block.text.replace(/\\s+/g, ' ').trim();
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
         for (const r of block.range.getClientRects()) {
-            if (r.width === 0 || r.right <= 0 || r.left >= width || r.bottom <= 0 || r.top >= height) continue;
+            if (r.width === 0 || r.right <= sheet.left || r.left >= sheet.right || r.bottom <= sheet.top || r.top >= sheet.bottom) continue;
             x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
         }
         if (!text || x0 === Infinity) continue;
@@ -906,50 +945,42 @@ extension BookWebSection {
         r.setEnd(R.nodes[end - 1], R.offsets[end - 1] + 1);
         return r;
     };
-
-    """
-
-    /// The first character on or after the page's start (characters run
-    /// along the page strip in order; `x` is the page's start along it),
-    /// then the words from there.
-    private static let firstWordsScript = """
-    const R = atoIndex();
-    const n = R.text.length;
-    if (!n) return null;
-    const left = (i) => {
-        const rect = atoRange(R, i, i + 1).getClientRects()[0];
-        return rect ? atoAlong(rect) : -1;
-    };
-    let lo = 0, hi = n;
-    while (lo < hi) {
-        const mid = (lo + hi) >> 1;
-        if (left(mid) + 1 < x) lo = mid + 1; else hi = mid;
-    }
-    if (lo >= n) return null;
-    const words = R.text.substr(lo, 16);
-    let ordinal = 0;
-    for (let at = R.text.indexOf(words); at >= 0 && at < lo; at = R.text.indexOf(words, at + words.length)) ordinal++;
-    return { words: words, ordinal: ordinal };
-    """
-
-    /// The first character at or past each edge of the page.
-    private static let rangeScript = """
-    const R = atoIndex();
-    const n = R.text.length;
-    if (!n) return null;
-    const left = (i) => {
-        const rect = atoRange(R, i, i + 1).getClientRects()[0];
-        return rect ? atoAlong(rect) : -1;
-    };
-    const first = (edge) => {
-        let lo = 0, hi = n;
+    // The first character at or past `edge` along the page strip
+    // (characters run along it in order).
+    const atoFirst = (R, edge) => {
+        const left = (i) => {
+            const rect = atoRange(R, i, i + 1).getClientRects()[0];
+            return rect ? atoAlong(rect) : -1;
+        };
+        let lo = 0, hi = R.text.length;
         while (lo < hi) {
             const mid = (lo + hi) >> 1;
             if (left(mid) + 1 < edge) lo = mid + 1; else hi = mid;
         }
         return lo;
     };
-    return [first(x), first(x + width)];
+
+    """
+
+    /// The first character on or after the page's start (`x`, along the
+    /// page strip), then the words from there.
+    private static let firstWordsScript = """
+    const R = atoIndex();
+    const n = R.text.length;
+    if (!n) return null;
+    const first = atoFirst(R, x);
+    if (first >= n) return null;
+    const words = R.text.substr(first, 16);
+    let ordinal = 0;
+    for (let at = R.text.indexOf(words); at >= 0 && at < first; at = R.text.indexOf(words, at + words.length)) ordinal++;
+    return { words: words, ordinal: ordinal };
+    """
+
+    /// The first character at or past each edge of the page.
+    private static let rangeScript = """
+    const R = atoIndex();
+    if (!R.text.length) return null;
+    return [atoFirst(R, x), atoFirst(R, x + width)];
     """
 
     /// Where character `offset` (or the last one) sits along the page strip.

@@ -294,7 +294,8 @@ Read & Speak > Voices has no public link). Look Up picks the best installed
 Japanese voice (Premium, then Enhanced, then default) unless one is chosen
 (the same pick as Read Aloud's Japanese voice, docs/READ_ALOUD.md)
 in Settings > Default Reader Settings > All Readers > Japanese Look Up > **Voice**, which
-also sets the speaking rate, plays a sample, and says how to download a
+also sets the speaking rate, has a **Korean Voice** picker and a Korean
+sample for Korean pages (same rules, key `voice.ko`), plays a sample, and says how to download a
 better voice when only the default one is installed (there is no public
 link straight into that Settings page). One setting for the app
 (`LookupVoices`), not per series.
@@ -597,8 +598,14 @@ polite (요)"), the pronunciation when it differs, the hanja or loanword
 origin, the KRDict level (Beginner, Intermediate, Advanced), the part of
 speech, and each sense with its meanings in the panel's language, the
 explanation in that language, KRDict's Korean definition and up to two
-examples. Korean Look Up has no Save Word, Save Phrase, JLPT, kanji or
-furigana. Speak and Translate Sentence use Korean.
+examples. Korean Look Up has no JLPT, kanji or furigana. Speak and
+Translate Sentence use Korean, Speak with the Korean voice picked on the
+Voice page. Save Word and Save Phrase save to the Word List (docs/WORD_LIST.md):
+a Korean word keeps its KRDict entry, level and meanings. With Word Chip
+Colors set to JLPT Level, Korean chips take the KRDict level's colour
+(beginner as N5 green, intermediate as N3 blue, advanced as N1 pink, with
+its own legend); Part of Speech colours them by KRDict's part of speech.
+Korean chips use Pretendard (Zen Kaku Gothic has no Hangul).
 
 **Which meanings.** The panel's language picks the `learner-ko-<code>` file
 (`KoreanDictionaryRelease.packCode`: English, Japanese, Chinese, French,

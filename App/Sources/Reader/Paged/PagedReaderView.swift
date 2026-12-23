@@ -2244,6 +2244,12 @@ private struct HalfMap: View {
                 let shape = Path(roundedRect: cell, cornerRadius: line * 1.5)
                 if filled {
                     context.fill(shape, with: .foreground)
+                } else if cue.isKoma {
+                    // Too flat for an outline: its lines would fill the
+                    // cell, and every panel looked like the one on screen.
+                    var dim = context
+                    dim.opacity = 0.3
+                    dim.fill(shape, with: .foreground)
                 } else {
                     context.stroke(Path(roundedRect: cell.insetBy(dx: line / 2, dy: line / 2),
                                         cornerRadius: line), with: .foreground, lineWidth: line)
