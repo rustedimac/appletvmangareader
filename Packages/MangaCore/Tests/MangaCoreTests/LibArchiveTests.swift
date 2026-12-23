@@ -44,7 +44,7 @@ final class LibArchiveTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: folder) }
         XCTAssertThrowsError(try LibArchive.unpackImages(fixture("rar4"), into: folder))
         XCTAssertThrowsError(try LocalArchiveCache.unpack(fixture("rar4"), into: folder), "goes to libarchive, finds no pages")
-        let start = LibArchive.coverAndComicInfo(fixture("rar4"), isWhole: true)
+        let start = LibArchive.coverAndComicInfo(fixture("rar4"))
         XCTAssertNil(start.cover)
         XCTAssertNil(start.comicInfo)
     }
@@ -63,7 +63,7 @@ final class LibArchiveTests: XCTestCase {
         XCTAssertEqual(names, ["0000.png", "0001.jpg", "0002.jpg"])
         XCTAssertEqual(FileManager.default.contents(atPath: folder.appendingPathComponent("0002.jpg").path), Data("ten".utf8))
 
-        let start = LibArchive.coverAndComicInfo(zip, isWhole: true)
+        let start = LibArchive.coverAndComicInfo(zip)
         XCTAssertEqual(start.cover, Data("one".utf8))
         XCTAssertEqual(start.comicInfo, Data("<ComicInfo/>".utf8))
     }
@@ -75,8 +75,8 @@ final class LibArchiveTests: XCTestCase {
         var zip = Self.checkedZip([("ComicInfo.xml", info), ("1.jpg", "one")])
         let body = try XCTUnwrap(zip.range(of: Data(info.utf8)))
         zip.replaceSubrange(body, with: Data(repeating: 0x20, count: body.count))
-        XCTAssertNil(LibArchive.coverAndComicInfo(zip, isWhole: true).cover, "asked for both, the damage ends it")
-        XCTAssertEqual(LibArchive.coverAndComicInfo(zip, isWhole: true, comicInfo: false).cover, Data("one".utf8))
+        XCTAssertNil(LibArchive.coverAndComicInfo(zip).cover, "asked for both, the damage ends it")
+        XCTAssertEqual(LibArchive.coverAndComicInfo(zip, comicInfo: false).cover, Data("one".utf8))
     }
 
     // MARK: CB7 (7z)
@@ -99,7 +99,7 @@ final class LibArchiveTests: XCTestCase {
         XCTAssertEqual(pages.map(\.lastPathComponent), ["0000.png", "0001.png", "0002.png"])
         let png: [UInt8] = [0x89, 0x50, 0x4E, 0x47]
         XCTAssertEqual(try Data(contentsOf: pages[0]).prefix(4), Data(png))
-        let start = LibArchive.coverAndComicInfo(fixture("cb7-lzma2", "cb7"), isWhole: true)
+        let start = LibArchive.coverAndComicInfo(fixture("cb7-lzma2", "cb7"))
         XCTAssertEqual(start.cover?.count, 112)
         XCTAssertEqual(start.comicInfo.flatMap { ComicInfo.parse($0) }?.genres, ["Drama"])
     }
@@ -154,7 +154,7 @@ final class LibArchiveTests: XCTestCase {
             let data = fixture(name, name.hasPrefix("rar") ? "rar" : "cb7")
             let cover = await ShareReader.blocking { LibArchive.coverAndComicInfo(Share(data).file(), comicInfo: false) }
             let info = await ShareReader.blocking { LibArchive.coverAndComicInfo(Share(data).file(), comicInfo: true) }
-            let whole = LibArchive.coverAndComicInfo(data, isWhole: true)
+            let whole = LibArchive.coverAndComicInfo(data)
             XCTAssertEqual(cover.cover, whole.cover, name)
             XCTAssertEqual(info.comicInfo, whole.comicInfo, name)
             XCTAssertNil(cover.error, name)
@@ -185,7 +185,7 @@ final class LibArchiveTests: XCTestCase {
     /// A failed read and a damaged file are told apart, and a healthy
     /// archive without ComicInfo.xml gives no error.
     func testSaysWhyNothingWasFound() async {
-        let healthy = LibArchive.coverAndComicInfo(fixture("rar4"), isWhole: true)
+        let healthy = LibArchive.coverAndComicInfo(fixture("rar4"))
         XCTAssertNil(healthy.comicInfo)
         XCTAssertNil(healthy.error)
 

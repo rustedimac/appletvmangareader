@@ -119,7 +119,7 @@ whoever is active, even a profile with no limits.
 
 Libraries and categories can also be **Not Tracked**
 (`ContentRules.untrackedCategories`, a second section in
-`CategoryLevelsView`), apart from their level. `ContentRules.isUntracked`
+`CategoryLevelsView`), apart from their level. `AppState.isUntracked`
 matches a series by `memberCategoryIDs`. The section's first switch sets a
 whole server Not Tracked (`ContentRules.isServerUntracked`, kept as
 `wholeServerID` in that server's set): every series there matches, one
@@ -136,8 +136,10 @@ server keeps its own list) leave those series out.
   cached five minutes) and drops them from feeds, library pages, search,
   collections, smart filters, reading lists and series detail (which reads as not found). Lists built from saved
   data go through `AppModel.visibleSeries(_:)` / `ContentVisibility`:
-  Favorites now, and **Top Shelf must too**. Both fail closed: if the
-  hidden ids can't be loaded, nothing from that server shows.
+  Favorites, Pick Up Again and the **Top Shelf**. All fail closed: if the
+  hidden ids can't be loaded, nothing from that server shows; once they
+  have been, saved lists and open pages go by the last answer while the
+  server can't be reached.
 - **Kavita**: one FilterV2 query, `combination` 0 (or): `Genres contains`
   and `Tags contains` with ids from `api/Metadata/genres` / `tags`,
   `AgeRating > limit`, and optionally `AgeRating <= 1` for unrated. Paged
@@ -148,7 +150,9 @@ server keeps its own list) leave those series out.
 - **Suwayomi** has genres (`MangaType.genre`) and `source.isNsfw`, read for
   the whole library in one query. Any age limit hides NSFW-source manga (as
   X18+); "hide unrated" doesn't apply. Tags don't apply.
-- **OPDS** has no filter support: with a filter on, it shows nothing.
+- **OPDS** has no filter support: with a genre, tag or age rule it shows
+  nothing; with a Hidden or a Blurred and Locked section its search results
+  are left out, as they don't say which section they're from.
 - **The genre and tag checklist** (`contentFacets()`) lists only what the
   profile imports: Kavita passes `libraryIds` to `api/Metadata/genres` and
   `tags`, Suwayomi keeps manga in the ticked categories (no category =
@@ -216,7 +220,7 @@ Komga (verified against 1.30.2)
 OPDS (verified against Komga 1.30.2 and Stump)
 - OPDS-PSE `{pageNumber}` is zero-based. `pse:lastRead` is one-based in Komga. Stump links are relative and its templates already carry a query (`?zero_based=true`).
 - `URL` percent-encodes `{}`, so templates are kept as strings (`OPDSLink.template`).
-- Series and chapter ids carry what's needed to reopen a book (`OPDSBook`, base64 JSON), so favorites and progress survive catalog changes. OPDS can't store progress; the editor hides the sync toggle and saves it off.
+- Series and chapter ids carry what's needed to reopen a book (`OPDSBook`, base64 JSON), so favorites and progress survive catalog changes. What a listing shows takes the id it was saved under (`AppState.savedIDs`), matched by its link (`OPDSClient.stableKey`), so a new summary, cover or reading place, or another address, doesn't make it a new series. Saved ids are never rewritten. OPDS can't store progress; the editor hides the sync toggle and saves it off. Settings' pages for libraries and content levels move what was picked or set for a section to the id it's listed under when they open (`OPDSClient.asListed`, `ContentRules.renameCategories`).
 
 ## Double-page spreads
 
@@ -356,8 +360,9 @@ the failed pages on screen.
   reloaded on every scroll; Select retries those on screen. Size
   prefetches that fail wait 15 s before trying again.
 - A chapter's page list is fetched with `RetryPolicy.pageLists` before the
-  chapter error card (with Try Again) shows. Try Again loads it with the
-  start page it was asked for (`ReaderSession.requestedPage`).
+  chapter error card (with Try Again) shows. An empty list counts as a
+  failure. Try Again loads it with the start page it was asked for
+  (`ReaderSession.requestedPage`).
 
 ## Reader demo for UI tests
 
@@ -372,10 +377,11 @@ draws `demo://` pages, so it runs the real image path.
 1-based, page 0-based) return HTTP 503 or hang for their first N requests
 (`DemoPageFaults`), and the demo uses a short retry policy (2 attempts,
 `-readerAttemptTimeout`, default 1.5 s). `2.list=fail2` fails chapter 2's
-page list, and with `-readerBook` `book.2=fail1` the text of the book's third
-section (Apple TV's pages; Read Aloud and Word by Word on iPhone and iPad) and
-`book.2.page=fail1` its page on iPhone and iPad. `fail2after1` serves the
-first request and fails the next two.
+page list, `2.list=empty1` answers it with no pages, and with `-readerBook`
+`book.2=fail1` the text of the book's third section (Apple TV's pages; Read
+Aloud and Word by Word on iPhone and iPad) and `book.2.page=fail1` its page
+on iPhone and iPad. `fail2after1` serves the first request and fails the
+next two.
 
 ## Live servers in the simulator
 
@@ -569,11 +575,13 @@ Research and rules: [PROGRESS_SYNC.md](PROGRESS_SYNC.md). In code:
   entry once the server accepts it.
 - `AppModel.seriesDetail` merges the server's chapters with queued changes
   through `ProgressSync.reconcile` (latest `lastReadAt` wins per chapter)
-  and pushes the local winners. `AppModel.syncPendingProgress` runs it for
-  every series with a queue before Home loads.
+  and pushes the local winners (`ProgressSync.push`).
+  `AppModel.syncPendingProgress` runs it for every series with a queue
+  before Home loads (`ProgressSync.run`). Both pass over what the server
+  refuses and end when it can't be reached.
 - A failed push also schedules `AppModel.schedulePendingRetry`, which runs
   `syncPendingProgress` again after `RetryBackoff` (5 s doubling to every
-  5 min, with jitter) until the queue is empty. Coming back to the
+  5 min, with jitter) until the server answers. Coming back to the
   foreground retries at once (`retryPendingProgressNow`).
 - `SeriesDetail.continueChapter` follows Kavita's continue point: the most
   recently read unfinished chapter, else the first unread after the last

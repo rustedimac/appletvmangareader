@@ -1,4 +1,5 @@
 import UIKit
+import SwiftUI
 import MangaCore
 
 /// Runs the webtoon strip: lays out chapters as one continuous column with
@@ -31,6 +32,8 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     private var lastScrollY: CGFloat?
     private var viewport: CGSize = .zero
     private var columnX = 0
+    /// The half the strip was last laid out on (`FoldLine.bentStripHalf`).
+    private var bentHalf: HorizontalEdge?
     /// Page to put at the top once the strip has a size.
     private var pendingScroll: (segment: String, page: Int)?
     private var handledJumpID: UUID?
@@ -242,6 +245,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             settings = newSettings
             if widthChanged { relayout(preserve: true) }
         }
+        if FoldLine.bentStripHalf != bentHalf { relayout(preserve: true) }
         switch session.loadState {
         case .loading, .failed:
             // The session is opening another chapter (e.g. a jump from the
@@ -356,8 +360,13 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         let vp = viewportPixels
         let oldOffset = scrollView.contentOffset.y
         let anchor = preserve ? WebtoonAnchor.capture(layout, offsetY: offsetPixels) : nil
-        let column = WebtoonGeometry.columnPixels(screenPixels: vp.width, fraction: settings.clampedWebtoonWidth)
-        columnX = WebtoonGeometry.columnX(screenPixels: vp.width, columnPixels: column)
+        var column = WebtoonGeometry.columnPixels(screenPixels: vp.width, fraction: settings.clampedWebtoonWidth)
+        bentHalf = FoldLine.bentStripHalf
+        // Bent: inside one half, 20 pt clear of the bend.
+        let room = bentHalf == nil ? vp.width : vp.width / 2 - Int((20 * scale).rounded())
+        column = min(column, room)
+        columnX = WebtoonGeometry.columnX(screenPixels: room, columnPixels: column)
+            + (bentHalf == .trailing ? vp.width - room : 0)
         let hasNext = strip.last.flatMap { WebtoonStrip.neighbor(of: $0.id, in: session.chapters, offset: 1) } != nil
         layout = WebtoonLayout(segments: strip.layoutSegments, columnPixels: column,
                                breakHeight: Int((breakHeightPoints * scale).rounded()),
@@ -623,10 +632,10 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         Task { [weak self] in
             do {
                 let pages: [PageDescriptor]
-                if let known { pages = known } else { pages = try await server.pages(for: chapter) }
+                if let known, !known.isEmpty { pages = known } else { pages = try await server.pages(for: chapter) }
+                guard !pages.isEmpty else { throw DownloadError.noPages }
                 guard let self else { return }
                 self.fetchingChapters.remove(chapter.id)
-                guard !pages.isEmpty else { return }
                 let segment = WebtoonStrip.Segment(chapter: chapter, pages: pages)
                 // Only join if it's still adjacent to the strip.
                 if append, self.strip.last.flatMap({ WebtoonStrip.neighbor(of: $0.id, in: self.session.chapters, offset: 1) })?.id == chapter.id {

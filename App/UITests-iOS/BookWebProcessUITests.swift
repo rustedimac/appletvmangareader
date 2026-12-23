@@ -170,6 +170,30 @@ final class BookWebProcessUITests: XCTestCase {
         XCTAssertTrue(told, "Nothing said the page didn't load")
     }
 
+    /// A book closed while it opens lets go of its web view once: the next
+    /// book, which may have it by then, keeps its own pages.
+    func testABookClosedWhileItOpensLeavesTheNextOneAlone() throws {
+        app = XCUIApplication()
+        // Each page takes this many more seconds to lay out.
+        let slow = 6 * ciSlow
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerDemoCover", "-readerBook", "-bookWebSlowLayout", "\(slow)"]
+        app.launch()
+        let close = element("reader.chrome.close")
+        XCTAssertTrue(close.waitForExistence(slow: 15), "No Close while the book opens:\n\(app.debugDescription)")
+        try XCTSkipIf(element("book.page").exists, "The book opened before it could be closed")
+        close.tap()
+        let open = element("demo.openReader")
+        XCTAssertTrue(open.waitForExistence(slow: 10), "The book didn't close")
+        open.tap()
+        let page = element("book.page")
+        XCTAssertTrue(page.waitForExistence(slow: 30), "The book didn't open:\n\(app.debugDescription)")
+        Thread.sleep(forTimeInterval: slow + 2) // the next section is fetched ahead by now
+        turnForward()
+        wait(page, "value == '1.2'")
+        wait(element("book.block.0"), "label != ''")
+        XCTAssertFalse(text("Pool of Tears").exists, "The next section's text is on this page:\n\(app.debugDescription)")
+    }
+
     func testBookOpensNativelyWithoutWebRules() {
         let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()

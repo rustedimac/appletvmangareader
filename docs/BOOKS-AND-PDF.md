@@ -218,7 +218,9 @@ Suwayomi goes through the image readers; format labels don't apply.
     fetched), matches ignore case and don't overlap, up to 300 places.
     Opening a place finds the same n-th match on the laid-out page: TextKit
     counts matches page by page, WebKit walks the page's text (skipping
-    `rt` readings) and turns the match's position into a screen page.
+    `rt` readings) with a pattern that reads the file's line breaks as
+    spaces and passes over soft hyphens (`BookSearch.pagePattern`), never
+    across paragraphs, and turns the match's position into a screen page.
   - Time left: each screen is timed until it is turned forward (skims
     under 1 s and pauses over 3 min don't count; time behind the options
     or a panel doesn't either), and the median is the profile's pace for
@@ -353,13 +355,15 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   as the web engine loads it (`BookDocument`): an unpacked EPUB's own
   XHTML file, Kavita's HTML page, or a small page made from plain text or
   a picture. A server that returns `nil` is read with the TextKit
-  renderer instead, for the whole chapter.
+  renderer instead, for the whole chapter. An HTML file that names no
+  encoding is read as UTF-8 when its bytes are UTF-8.
 - **One web view per section** (`BookWebSection`, `App/Sources-iOS/BookWeb/`).
   The current section and its neighbours stay loaded in `BookWebStage`, so
   turning into the next section is instant. A turn sets the scroll
   position; nothing is drawn again. Web views are reused (`BookWebPool`): one is made
   shortly after launch and pages go back to the pool when they're done,
   because starting a new web content process for each page took seconds.
+  A page gives its web view back only while it is still that view's page.
 - **Pages.** The app's own script sets a style on the page: CSS columns as
   wide as `BookPageGeometry`'s, the reader's text size, line spacing,
   theme colours and margins (`!important`, so they win over the book's),
@@ -439,9 +443,10 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   image readers' rules (`ReaderTouch.swipeTurn`): left for the next page,
   right for the previous one, mirrored in a book read right to left. The
   page slides with the finger (the neighbouring screen pages are the same
-  web view's columns); past the chapter's first or last page it moves a
-  third as far, and the turn opens the next section or the end card.
-  TextKit pages and right-to-left books turn on release.
+  web view's columns; at a section's edge the next section's web view slides
+  in beside it); past the chapter's first or last page it moves a third as
+  far, and the turn opens the end card. TextKit and fixed-layout pages and
+  right-to-left books turn on release.
   The direction is decided at the first move, so a swipe down still
   closes the book.
 - **Hold to pick text** (`BookTextSelection.swift`, `BookSelectionMenu.swift`).
@@ -575,9 +580,10 @@ setting, and a pinch on text does nothing). The rules are MangaCore
   let go bigger (or spreading quickly) and it stays as the viewer, as big
   as it was (up to 4x of fit), slid inside the screen.
 - **Hold, double tap.** Holding a finger on a picture (0.45 s) opens the
-  viewer, and so does a double tap, unless Double Tap to Zoom is Off. A
-  single tap on a picture then waits 0.3 s for the second tap before it
-  turns the page or shows the bars; taps elsewhere act at once.
+  viewer, and so does a double tap where Double Tap to Zoom listens, as on
+  a manga page: Center Only (the default) where a tap shows the bars,
+  Everywhere, or Off. A single tap there waits 0.3 s for the second one;
+  with Center Only a tap that turns the page acts at once, picture or not.
 - **The viewer** covers the reader, bars and status bar included, on the
   page's colour. The picture opens fitted to the screen; pinch and pan up
   to 4x, double tap zooms to 2.5x and back. A tap, a swipe down at fit,

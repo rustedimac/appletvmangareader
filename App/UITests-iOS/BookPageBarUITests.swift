@@ -64,6 +64,21 @@ final class BookPageBarUITests: XCTestCase {
         wait(page, "value BEGINSWITH '1.1'")
     }
 
+    /// BOK-23: swipes from one section into the next and back.
+    func testSwipeTurnsBetweenSections() {
+        launch()
+        element("book.bar.chapters").tap()
+        XCTAssertTrue(element("book.chapter.next").waitForExistence(slow: 5))
+        element("book.chapter.next").tap()
+        wait(page, "value BEGINSWITH '2.1'")
+        element("book.bar.chapters").tap()
+        wait(element("book.chaptersPanel"), "exists == false")
+        page.swipeRight()
+        wait(page, "value BEGINSWITH '1.'")
+        page.swipeLeft()
+        wait(page, "value BEGINSWITH '2.1'")
+    }
+
     /// A section that doesn't load is quiet while it's only fetched ahead;
     /// the turn that needs it says so, and a later turn opens it.
     func testTurnIntoASectionThatDidNotLoad() {
@@ -273,6 +288,22 @@ final class BookPageBarUITests: XCTestCase {
         hit.tap()
         wait(page, "value BEGINSWITH '2.'")
         XCTAssertTrue(element("book.searchPanel").waitForNonExistence(timeout: 5), "The panel stayed open")
+    }
+
+    /// A phrase the book's file breaks over two lines opens too.
+    func testAPlaceAcrossALineBreakOpens() {
+        launch()
+        element("book.bar.chapters").tap()
+        element("book.chapters.search").tap()
+        let field = element("book.search.field")
+        XCTAssertTrue(field.waitForExistence(slow: 5), "No search field")
+        if !(field.value(forKey: "hasKeyboardFocus") as? Bool ?? false) { field.tap() }
+        field.typeText("golden key\n")
+        wait(element("book.search.status"), "label ENDSWITH 'place' OR label ENDSWITH 'places'")
+        let hit = element("book.search.hit.1.0")
+        XCTAssertTrue(hit.waitForExistence(slow: 5), "No hit in section 2")
+        hit.tap()
+        wait(page, "value BEGINSWITH '2.'")
     }
 
     /// The slider runs over the whole book: its far end is the last

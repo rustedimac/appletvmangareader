@@ -122,11 +122,11 @@ struct ServerEditorView: View {
                                 .characterLimit(.apiKey, text: $draft.apiKey)
                                 .settingsTextFieldRow()
                         }
-                    case .komga:
+                    case .komga, .stump:
                         SettingsPicker("Sign In With", selection: $draft.komgaMethod,
-                                       options: ServerDraft.SignInMethod.choices(for: .komga),
-                                       systemImage: "person.badge.key") { $0.title(for: .komga) }
-                            .accessibilityIdentifier("serverEditor.komgaMethod")
+                                       options: ServerDraft.SignInMethod.choices(for: draft.kind),
+                                       systemImage: "person.badge.key") { $0.title(for: draft.kind) }
+                            .accessibilityIdentifier("serverEditor.\(draft.kind.rawValue)Method")
                         if draft.komgaMethod == .apiKey {
                             TextField("API key", text: $draft.apiKey)
                                 .textInputAutocapitalization(.never)
@@ -135,8 +135,8 @@ struct ServerEditorView: View {
                                 .characterLimit(.apiKey, text: $draft.apiKey)
                                 .settingsTextFieldRow()
                         } else {
-                            TextField("Email", text: $draft.username)
-                                .keyboardType(.emailAddress)
+                            TextField(draft.kind == .komga ? "Email" : "Username", text: $draft.username)
+                                .keyboardType(draft.kind == .komga ? .emailAddress : .default)
                                 .textContentType(.username)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
@@ -321,13 +321,8 @@ struct ServerEditorView: View {
         .onChange(of: draft.komgaMethod) { _, _ in connectionChanged() }
         .confirmDestructive("Remove \(editing?.name ?? "server")?", isPresented: $confirmingRemove,
                             action: "Remove", actionID: "serverEditor.confirmRemove",
-                            message: "Every profile's favorites, bookmarks, local progress, downloads and logins for this server are removed. Nothing on the server changes.") {
-            if let editing {
-                #if os(iOS)
-                FolderBookmarks.remove(editing.id)
-                #endif
-                model.removeServer(editing)
-            }
+                            message: "Every profile's favorites, bookmarks, highlights, drawings, tracker links, local progress, downloads and logins for this server are removed for good. Saved words stay, without their page and picture. Nothing on the server changes.") {
+            if let editing { model.removeServer(editing) }
             dismiss()
         }
     }
@@ -354,6 +349,10 @@ struct ServerEditorView: View {
             return draft.komgaMethod == .apiKey
                 ? "Make a key in Komga → Account Settings → API Keys."
                 : "The email and password you sign in to Komga with. Each profile can use its own Komga user."
+        case .stump:
+            return draft.komgaMethod == .apiKey
+                ? "Make a key in Stump → Settings → API Keys."
+                : "The username and password you sign in to Stump with. Each profile can use its own Stump user."
         case .suwayomi:
             return "Only needed if your Suwayomi server has a login turned on."
         case .opds:
@@ -411,6 +410,8 @@ struct ServerEditorView: View {
             return "Kavita keeps progress per user, so this is normally on."
         case .komga:
             return "Komga keeps progress per user, so this is normally on."
+        case .stump:
+            return "Stump keeps progress per user, so this is normally on."
         case .opds:
             return "OPDS catalogs can't store reading progress, so it's kept on this \(Platform.deviceName)."
         case .calibre:
@@ -427,7 +428,7 @@ struct ServerEditorView: View {
         }
     }
 
-    /// The server types as segments; on an iPhone in portrait six don't
+    /// The server types as segments; on an iPhone in portrait seven don't
     /// fit ("Suwayomi" was cut off), so it's a menu row there, as Apple
     /// suggests for more than five segments. Landscape has room for them. Picking another type empties
     /// the form (switchKind).
@@ -447,14 +448,26 @@ struct ServerEditorView: View {
     }
 
     private var kindSegments: some View {
-        Picker("Type", selection: Binding(get: { draft.kind },
-                                          set: { draft.switchKind(to: $0) })) {
+        #if os(tvOS)
+        _ = Self.segmentsFitTheirNames
+        #endif
+        return Picker("Type", selection: Binding(get: { draft.kind },
+                                                 set: { draft.switchKind(to: $0) })) {
             ForEach(ServerKind.userAddable) { Text($0.displayName).tag($0) }
         }
         .pickerStyle(.segmented)
         .accessibilityIdentifier("serverEditor.kind")
         .settingsSegmentedRow(ownSection: true)
     }
+
+    #if os(tvOS)
+    /// Segments as wide as their names: seven of equal width cut off
+    /// "Suwayomi". This is Apple TV's only segmented control. Set before it
+    /// is first made, as in Collection's bar.
+    private static let segmentsFitTheirNames: Void = {
+        UISegmentedControl.appearance().apportionsSegmentWidthsByContent = true
+    }()
+    #endif
 
     private var addressHeader: String {
         guard draft.kind == .folder else { return "\(draft.kind.displayName) Server" }
@@ -531,6 +544,7 @@ struct ServerEditorView: View {
         switch draft.kind {
         case .kavita: return "Address, e.g. kavita.local:5000"
         case .komga: return "Address, e.g. komga.local:25600"
+        case .stump: return "Address, e.g. stump.local:10801"
         case .suwayomi: return "Address, e.g. suwayomi.local:4567"
         case .opds: return "Catalog URL or address, e.g. books.local:8083/opds"
         case .calibre: return "Address, e.g. calibre.local:8080"
@@ -642,7 +656,7 @@ struct ServerEditorView: View {
             do {
                 let available = try await model.availableCategories(config, credential: credential)
                 guard !Task.isCancelled else { return }
-                categories = .loaded(CategorySelection(available: available, saved: saved))
+                categories = .loaded(CategorySelection(available: available, saved: model.asListed(saved, on: config, in: available)))
             } catch {
                 guard !Task.isCancelled else { return }
                 categories = .failed(ConnectionErrorText.message(for: error))

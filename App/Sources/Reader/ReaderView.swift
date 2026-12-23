@@ -113,6 +113,11 @@ struct ReaderView: View {
                     #endif
             } else {
                 ProgressView()
+                #if os(iOS)
+                // The other bars and the swipe come with the session.
+                ReaderTouchChrome(title: series.title, subtitle: ReaderTitle.chapterLine(start), onClose: closeReader)
+                    .closesOnEscape(closeReader)
+                #endif
             }
             if UITestingSeed.isUITesting, let preloader = session?.preloader {
                 PreloadStatusProbe(preloader: preloader)
@@ -151,6 +156,7 @@ struct ReaderView: View {
                 // below the status bar when it isn't, never under them
                 // (John, 2026-11-30).
                 ReaderNoticeBanner(notice: notice, belowTopBar: chromeVisible || session.isMenuPresented)
+                    .onFoldHalf(FoldLine.controlsHalf)
                     .zIndex(11)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
@@ -205,7 +211,8 @@ struct ReaderView: View {
                                   onClose: closeReader,
                                   optionsPresented: Binding(get: { session.isMenuPresented && session.overlay == .menu },
                                                             set: { session.isMenuPresented = $0 }),
-                                  options: { ReaderMenu(session: session).environment(model).environment(annotations) },
+                                  options: { ReaderMenu(session: session).environment(model).environment(annotations)
+                                      .opensSeriesWords(model: model, closeReader: closeReader) },
                                   bottom: { options in
                                       // Apple's tool picker takes the bottom
                                       // while annotating (Options goes back
@@ -349,11 +356,20 @@ struct ReaderView: View {
             // the same way from everywhere (docs/TESTING_GUIDE.md LIB-04c).
             var series = series
             if tutorial == nil, series.serverReadingStyle == nil {
-                series.serverReadingStyle = await base.readingStyle(for: series)
+                #if os(iOS)
+                let onDevice = model.downloads?.isReadableOffline(start) == true
+                #else
+                let onDevice = false
+                #endif
+                // A chapter on the device opens even if the server doesn't answer.
+                series.serverReadingStyle = await Deadline.race(.seconds(onDevice ? 2 : 30)) { [series] in
+                    await base.readingStyle(for: series)
+                } ?? nil
             }
             let clientAt = CACurrentMediaTime()
-            // Again: the profile may have changed while the server answered.
-            guard model.isReading(openedBy) else { return }
+            // Again: the reader may have closed, or the profile changed,
+            // while the server answered.
+            guard !Task.isCancelled, model.isReading(openedBy) else { return }
             let s = ReaderSession(model: model, server: client, series: series, chapters: chapters,
                                   start: start, startPage: startPage, tutorial: tutorial,
                                   pipeline: pipeline,
@@ -410,6 +426,7 @@ struct ReaderView: View {
         .onDisappear {
             #if os(iOS)
             annotations.close()
+            ShortcutRouter.shared.readerClosed()
             #endif
             guard let session else { return }
             if ShortcutRouter.shared.reader === session {

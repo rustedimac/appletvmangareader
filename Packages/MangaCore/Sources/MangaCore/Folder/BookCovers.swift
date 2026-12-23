@@ -184,6 +184,9 @@ public final class BookCoverStore: @unchecked Sendable {
         "\(server)\n\(path)\n\(version ?? "")"
     }
 
+    /// Removes every cover (a server was removed; the names are hashes).
+    public func removeAll() { cache.removeAll() }
+
     func cover(for key: String) -> Data? { cache.data(for: key) }
     func store(_ data: Data, for key: String) { cache.store(data, for: key) }
 }

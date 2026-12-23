@@ -511,7 +511,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
         guard !libraryTypes.isLoaded else { return }
         if let libraries: [KavitaLibraryDTO] = try? await withAuth({ try await $0.get("api/Library/libraries") }) {
             libraryTypes.store(libraries)
-        } else {
+        } else if !Task.isCancelled {
             libraryTypes.store([])
         }
     }
@@ -631,7 +631,10 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     static func serverZone(_ items: [KavitaSeriesDTO]) -> TimeZone {
         let seen = items.compactMap { item -> (at: Date, offset: Int)? in
             guard let local = realDate(item.lastChapterAdded), let utc = realDate(item.lastChapterAddedUtc) else { return nil }
-            return (utc, Int((local.timeIntervalSince(utc) / 900).rounded()) * 900)
+            let offset = local.timeIntervalSince(utc)
+            // No time zone is a day from UTC: a broken date.
+            guard abs(offset) < 86_400 else { return nil }
+            return (utc, Int((offset / 900).rounded()) * 900)
         }
         guard let newest = seen.max(by: { $0.at < $1.at }) else { return .current }
         func fits(_ zone: TimeZone) -> Bool { seen.allSatisfy { zone.secondsFromGMT(for: $0.at) == $0.offset } }
@@ -640,9 +643,10 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
         return named.first(where: fits) ?? TimeZone(secondsFromGMT: newest.offset) ?? .current
     }
 
-    /// Kavita sends `0001-01-01T00:00:00` for "never".
+    /// Kavita sends `0001-01-01T00:00:00` for "never"; one past the year
+    /// 4000 is a broken number.
     static func realDate(_ date: Date?) -> Date? {
-        guard let date, date.timeIntervalSince1970 > 86_400 else { return nil }
+        guard let date, date.timeIntervalSince1970 > 86_400, date < .distantFuture else { return nil }
         return date
     }
 

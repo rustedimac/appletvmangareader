@@ -113,7 +113,7 @@ final class BookWebSection: NSObject, BookPages {
             // shows in full, as the native renderer showed it.
             let broken = try? await webView.callAsyncJavaScript("return !!document.querySelector('parsererror')",
                                                                in: nil, contentWorld: .defaultClient) as? Bool
-            if broken == true {
+            if broken == true, !Task.isCancelled {
                 resources.htmlPage = address
                 try await open { $0.load(URLRequest(url: address)) }
             }
@@ -122,7 +122,19 @@ final class BookWebSection: NSObject, BookPages {
             try await open { $0.loadHTMLString(BookWebResources.withoutLookAheads(html), baseURL: address) }
         }
         BookOpenTiming.mark("loaded")
+        // Cut short: the web view may already show another page.
+        try Task.checkCancellation()
         await layout(settings: settings, script: script, writing: writing, viewport: viewport)
+        #if DEBUG
+        // `BookWebProcessUITests`: a page this many seconds slow to lay out,
+        // also when the reader is done with it meanwhile.
+        let slow = UserDefaults.standard.double(forKey: "bookWebSlowLayout")
+        if slow > 0 {
+            await withCheckedContinuation { done in
+                DispatchQueue.main.asyncAfter(deadline: .now() + slow) { done.resume() }
+            }
+        }
+        #endif
         BookOpenTiming.mark("measured")
     }
 
@@ -642,34 +654,43 @@ final class BookWebSection: NSObject, BookPages {
     func page(ofMatch query: String, ordinal: Int) async -> Int? {
         guard viewport.width > 0,
               let along = try? await webView.callAsyncJavaScript(Self.matchScript, arguments: [
-                  "query": query, "ordinal": ordinal,
+                  "pattern": BookSearch.pagePattern(for: query), "ordinal": ordinal,
               ], in: nil, contentWorld: .defaultClient) as? Double, along >= 0 else { return nil }
         return page(along: along)
     }
+
+    /// The elements a paragraph of text sits in.
+    private static let textBlocks =
+        "h1,h2,h3,h4,h5,h6,[role=heading],p,li,dt,dd,blockquote,pre,figcaption,caption,td,th,div,section,body"
 
     /// The page's text as one string (so a word split by styling is one
     /// match, as in `BookSearch`), then the n-th match back to its node.
     private static let matchScript = alongScript + """
     const nodes = [], starts = [];
-    let all = '';
+    let all = '', block = null;
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let node;
     while ((node = walker.nextNode())) {
         const parent = node.parentElement;
         if (parent && parent.closest('rt, rp, script, style')) continue;
+        // The list keeps paragraphs and lines apart: no match runs across.
+        const within = parent && parent.closest('\(textBlocks)');
+        const before = node.previousSibling;
+        if (within !== block || (before && before.nodeName.toLowerCase() === 'br')) all += '\\u0000';
+        block = within;
         nodes.push(node);
         starts.push(all.length);
         all += node.data;
     }
-    const text = all.toLowerCase(), q = query.toLowerCase();
     let seen = 0;
-    for (let i = text.indexOf(q); i >= 0; i = text.indexOf(q, i + q.length)) {
+    for (const match of all.matchAll(new RegExp(pattern, 'gi'))) {
+        const i = match.index;
         if (seen === ordinal) {
             let n = 0;
             while (n + 1 < nodes.length && starts[n + 1] <= i) n += 1;
             const r = document.createRange();
             r.setStart(nodes[n], i - starts[n]);
-            r.setEnd(nodes[n], Math.min(nodes[n].data.length, i - starts[n] + q.length));
+            r.setEnd(nodes[n], Math.min(nodes[n].data.length, i - starts[n] + match[0].length));
             return atoAlong(r.getBoundingClientRect());
         }
         seen += 1;
@@ -792,7 +813,7 @@ final class BookWebSection: NSObject, BookPages {
         }
     }
     if (page) {
-        const kinds = 'h1,h2,h3,h4,h5,h6,[role=heading],p,li,dt,dd,blockquote,pre,figcaption,caption,td,th,div,section,body';
+        const kinds = '\(textBlocks)';
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
         let current = null;
         for (let node = walker.nextNode(); node && blocks.length < 200; node = walker.nextNode()) {
@@ -846,6 +867,17 @@ extension BookWebSection {
     func readAloudFirstWords(page: Int) async -> (words: String, ordinal: Int)? {
         let result = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.firstWordsScript, arguments: [
             "x": Double(max(0, page)) * Double(step),
+        ], in: nil, contentWorld: .defaultClient)
+        guard let found = result as? [String: Any], let words = found["words"] as? String,
+              let ordinal = (found["ordinal"] as? NSNumber)?.intValue else { return nil }
+        return (words, ordinal)
+    }
+
+    /// The words from the letter under a point in the web view (as
+    /// `readAloudFirstWords`); nil off the text.
+    func readAloudWords(at point: CGPoint) async -> (words: String, ordinal: Int)? {
+        let result = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.wordsAtScript, arguments: [
+            "x": Double(point.x), "y": Double(point.y),
         ], in: nil, contentWorld: .defaultClient)
         guard let found = result as? [String: Any], let words = found["words"] as? String,
               let ordinal = (found["ordinal"] as? NSNumber)?.intValue else { return nil }
@@ -945,6 +977,13 @@ extension BookWebSection {
         r.setEnd(R.nodes[end - 1], R.offsets[end - 1] + 1);
         return r;
     };
+    // The words from character `at`, and which time they appear.
+    const atoWords = (R, at) => {
+        const words = R.text.substr(at, 16);
+        let ordinal = 0;
+        for (let k = R.text.indexOf(words); k >= 0 && k < at; k = R.text.indexOf(words, k + words.length)) ordinal++;
+        return { words: words, ordinal: ordinal };
+    };
     // The first character at or past `edge` along the page strip
     // (characters run along it in order).
     const atoFirst = (R, edge) => {
@@ -970,10 +1009,25 @@ extension BookWebSection {
     if (!n) return null;
     const first = atoFirst(R, x);
     if (first >= n) return null;
-    const words = R.text.substr(first, 16);
-    let ordinal = 0;
-    for (let at = R.text.indexOf(words); at >= 0 && at < first; at = R.text.indexOf(words, at + words.length)) ordinal++;
-    return { words: words, ordinal: ordinal };
+    return atoWords(R, first);
+    """
+
+    /// The letter before or after the caret nearest the point, if the
+    /// point is on it (or within half a line's gap).
+    private static let wordsAtScript = """
+    const R = atoIndex();
+    const caret = document.caretRangeFromPoint(x, y);
+    const first = caret ? R.nodes.indexOf(caret.startContainer) : -1;
+    if (first < 0) return null;
+    let i = first;
+    while (R.nodes[i + 1] === caret.startContainer && R.offsets[i] < caret.startOffset) i++;
+    for (const k of [i, i - 1]) {
+        if (k < first) continue;
+        for (const r of atoRange(R, k, k + 1).getClientRects()) {
+            if (x > r.left - 10 && x < r.right + 10 && y > r.top - 10 && y < r.bottom + 10) return atoWords(R, k);
+        }
+    }
+    return null;
     """
 
     /// The first character at or past each edge of the page.

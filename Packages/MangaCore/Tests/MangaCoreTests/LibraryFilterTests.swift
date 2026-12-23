@@ -160,7 +160,7 @@ final class LibraryFilterTests: XCTestCase {
         mock.on("GET", "api/Metadata/genres", body: #"[{"id":4,"title":"Mystery"},{"id":9,"title":"Comedy"},{"id":2,"title":"Drama"}]"#)
         mock.on("POST", "api/Series/v2", body: #"[{"id":5,"name":"Harbor Lights","libraryId":1}]"#)
         let client = kavita(mock)
-        XCTAssertEqual(client.libraryFilterSupport, LibraryFilterSupport.all.union([.publishers, .formats]))
+        XCTAssertEqual(client.libraryFilterSupport, LibraryFilterSupport.all.union([.publishers, .formats, .missingNames, .years, .languages]))
         let filter = LibraryFilter(statuses: [.completed, .ongoing], readProgress: .inProgress, genres: ["comedy", "mystery"])
         let page = try await client.series(in: category, page: 1, pageSize: 10, sort: .titleAscending, filter: filter)
         XCTAssertEqual(page.items.map(\.title), ["Harbor Lights"])
@@ -228,6 +228,52 @@ final class LibraryFilterTests: XCTestCase {
         XCTAssertTrue(json.contains("\"publisher\"") && json.contains("Harbor Press"), json)
         XCTAssertTrue(filter.limited(to: .all).publishers.isEmpty, "a server without the support never gets it")
         XCTAssertEqual(try JSONEncoder().encode(filter), try JSONEncoder().encode(LibraryFilter()), "page-only parts aren't saved")
+    }
+
+    /// Browse > Year and Language.
+    func testYearAndLanguageFilters() async throws {
+        var filter = LibraryFilter()
+        filter.years = 2000...2009
+        filter.languages = ["ja", "ja-JP"]
+        XCTAssertEqual(KavitaClient.statements(for: filter, genreIDs: []).map { "\($0.field):\($0.comparison):\($0.value)" },
+                       ["3:5:ja,ja-JP", "22:2:2000", "22:4:2009"])
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let json = String(decoding: try encoder.encode(try XCTUnwrap(KomgaClient.condition(library: "LIB", filter: filter))), as: UTF8.self)
+        XCTAssertTrue(json.contains(#"{"releaseDate":{"dateTime":"1999-12-31T12:00:00Z","operator":"after"}}"#), json)
+        XCTAssertTrue(json.contains(#"{"releaseDate":{"dateTime":"2010-01-01T12:00:00Z","operator":"before"}}"#), json)
+        XCTAssertTrue(json.contains(#"{"language":{"operator":"is","value":"ja-JP"}}"#), json)
+        XCTAssertTrue(filter.limited(to: .all).isEmpty)
+
+        let demo = SampleLibraryServer(config: ServerConfig(kind: .komga, name: "D", baseURL: URL(string: "http://d.local")!),
+                                       seriesCount: 40, latency: .zero)
+        filter.years = 2012...2012
+        filter.languages = ["ja"]
+        let found = await GenreSearch.run(filter: filter, on: demo)
+        XCTAssertEqual(Set(found.series.map(\.ref.seriesID)), ["12", "32"])
+
+        let mock = MockTransport()
+        mock.on("GET", "api/Metadata/languages", body: #"[{"isoCode":"ja","title":"Japanese"},{"isoCode":"","title":""}]"#)
+        let languages = try await kavita(mock).languages()
+        XCTAssertEqual(languages, ["ja", ""])
+    }
+
+    /// Search's `no:genre` and `no:tag`.
+    func testMissingNames() throws {
+        var filter = LibraryFilter()
+        filter.missing = [.genre, .tag]
+        XCTAssertEqual(KavitaClient.statements(for: filter, genreIDs: []).map { "\($0.field):\($0.comparison)" }, ["18:16", "6:16"],
+                       "Kavita: Is Empty")
+        let komga = try XCTUnwrap(KomgaClient.condition(library: "LIB", filter: filter))
+        let json = String(decoding: try JSONEncoder().encode(komga), as: UTF8.self)
+        XCTAssertTrue(json.contains(#"{"genre":{"operator":"isNull"}}"#) && json.contains(#"{"tag":{"operator":"isNull"}}"#), json)
+        XCTAssertFalse(filter.isEmpty)
+        XCTAssertTrue(filter.limited(to: .all).isEmpty)
+
+        filter.missing = [.genre]
+        func matches(_ names: [String]?) -> Bool { filter.matches(status: nil, unread: nil, total: nil, genres: names) }
+        XCTAssertTrue(matches([]) && matches(["Cliffhanger"]), "a tag isn't a genre")
+        XCTAssertFalse(matches(["Mystery"]) || matches(nil), "nil: the server didn't say")
     }
 
     func testKavitaReadProgressStatements() {

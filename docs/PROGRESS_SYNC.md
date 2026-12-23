@@ -71,6 +71,23 @@ accounts**: chapter read state moves to a per-user `ChapterUser` table,
 `register` creates users and `query { user { id username } }` returns the
 signed-in user. Only `UI_LOGIN` maps a login to a user.
 
+## Stump
+
+Every Stump user has their own progress, written through GraphQL (checked
+on 0.1.14 and 0.1.16).
+
+| Call | What it does |
+| --- | --- |
+| `updateMediaProgress(id, input: {paged: {page}})` | Saves a one-based page. The last page or beyond finishes the book. |
+| `updateMediaProgress(id, input: {epub: {locator, percentage}})` | Saves a place in an EPUB (a Readium locator). |
+| `finishMediaProgress(id)` | Finishes a book, started or not. |
+| `clearMediaProgress(id)`, `deleteMediaReadingHistory(id)` | A book in progress and a finished one are separate records, so unread needs both. |
+| `clearSeriesReadingHistory(id)` | Clears finished books only; books in progress need `clearMediaProgress`. |
+
+A book reports `readProgress {page updatedAt}` while it's being read and
+`readHistory {completedAt dnf}` once finished; Did Not Finish doesn't count
+as read.
+
 ## What this app does
 
 **Kavita: each profile signs in as its own Kavita user.**
@@ -96,6 +113,9 @@ signed-in user. Only `UI_LOGIN` maps a login to a user.
 - Otherwise the existing rule stands: one profile syncs (the one that added
   the server) and the others keep progress on the Apple TV.
 
+**Stump: each profile signs in as its own Stump user**, with an API key or a
+username and password. `docs/SERVERS.md`, "Stump notes", has the details.
+
 **Sync rules (all servers)**
 - Pull: series detail and Continue Reading come from the server for
   profiles that sync. Each chapter carries `lastReadAt` (Kavita
@@ -104,10 +124,14 @@ signed-in user. Only `UI_LOGIN` maps a login to a user.
   progress first, then the server. A failed push stays queued on the
   series (`SeriesProgress.pending`) and is retried the next time the series
   or Home loads, after a backoff (5 s, 10 s, 20 s, ... up to every 5
-  minutes) while the app runs, and as soon as the app returns to the
-  foreground.
-  A series the server no longer has keeps its progress waiting and
-  doesn't hold back the others (`ProgressSync.stopsServer`).
+  minutes) while a server can't be reached, has an error that may pass
+  (HTTP 408, 429, 5xx) or refuses the login, and as
+  soon as the app returns to the foreground.
+  A change the server refuses, and a series it no longer has or doesn't
+  show this profile, stays queued on the device and doesn't hold back the
+  others (`ProgressSync.push`, `run`); it is tried again when the series or
+  Home loads. A change replaced while the queue goes out (read on, marked
+  unread) isn't sent.
 - Conflicts: latest wins, per chapter. A queued local change is pushed only
   if it is newer than the server's `lastReadAt` for that chapter;
   otherwise the server's state wins and the queued change is dropped.

@@ -36,6 +36,18 @@ final class WordListOrganizeTests: XCTestCase {
         XCTAssertEqual(list.organized(list.entries, tags: ["N3"], sort: .newest, lookups: { _ in WordLookups() }).count, 0)
     }
 
+    func testSeriesTagFindsOnlyTheSeriesSavedWords() {
+        func ref(_ id: String) -> SeriesRef { SeriesRef(serverID: server, seriesID: id) }
+        var list = WordList()
+        XCTAssertNil(list.seriesTag(of: ref("1")))
+        list.save(nayamu(), at: seen("1"))
+        list.save(nayamu(), at: seen("2"))
+        XCTAssertEqual(list.seriesTag(of: ref("2")), "Sample Series 2")
+        XCTAssertNil(list.seriesTag(of: ref("3")))
+        list.setTag("Sample Series 1", on: false, automatic: true, for: nayamu().id)
+        XCTAssertNil(list.seriesTag(of: ref("1")), "The tag was switched off on its only word")
+    }
+
     func testSorts() {
         var list = WordList()
         list.save(nayamu(), at: seen("1"))
@@ -49,6 +61,33 @@ final class WordListOrganizeTests: XCTestCase {
                       fish: WordLookups(count: 6, last: Date())]
         XCTAssertEqual(list.organized(list.entries, tags: [], sort: .mostLookedUp, lookups: { counts[$0.id] ?? WordLookups() }).first?.id, fish)
         XCTAssertEqual(list.organized(list.entries, tags: [], sort: .fading, lookups: { counts[$0.id] ?? WordLookups() }).first?.id, nayamu().id)
+    }
+
+    func testSortingWorksOutEachWordOnce() {
+        let words = (0..<64).map { n in
+            WordListEntry.word(entryID: n, text: "語\(n)", reading: "ご\(n)", meanings: ["word"], meaningLanguage: "eng")
+        }
+        for sort in [WordListSort.mostLookedUp, .fading] {
+            var asked = 0
+            let sorted = WordList().organized(words, tags: [], sort: sort) { _ in
+                asked += 1
+                return WordLookups(count: 2, last: Date(timeIntervalSince1970: 10))
+            }
+            XCTAssertEqual(asked, 64, "\(sort)")
+            XCTAssertEqual(sorted.map(\.id), words.map(\.id), "equal words keep their order: \(sort)")
+        }
+    }
+
+    func testKanaOrderOnALongListIsQuick() {
+        // Every number from 10000 to 19999 once, out of order.
+        let words = (0..<10_000).map { n in
+            WordListEntry.word(entryID: 10_000 + n * 2741 % 10_000, text: "語", reading: "カタカナ、\(10_000 + n * 2741 % 10_000)",
+                               meanings: ["word"], meaningLanguage: "eng")
+        }
+        let start = ContinuousClock.now
+        let sorted = WordList().organized(words, tags: [], sort: .kana) { _ in WordLookups() }
+        XCTAssertLessThan(ContinuousClock.now - start, .seconds(1))
+        XCTAssertEqual(sorted.map(\.entryID), Array(10_000..<20_000))
     }
 
     func testWordTypes() {

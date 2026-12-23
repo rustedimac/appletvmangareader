@@ -296,6 +296,8 @@ public struct ReadingList: Codable, Hashable, Identifiable, Sendable {
     /// Place among the profile's lists (0 first). Saved so the order
     /// survives sync, which carries one record per list.
     public var order: Int
+    /// A list saved without a place goes last. Leaves room to add to it.
+    static let lastOrder = 1_000_000
     public var createdAt: Date
     /// When the list last changed (name, series, order, sort or rules).
     public var modifiedAt: Date?
@@ -339,7 +341,7 @@ public struct ReadingList: Codable, Hashable, Identifiable, Sendable {
         name = c.tolerant(.name, default: ReadingList.untitledName)
         items = c.tolerantArray(.items)
         sort = c.tolerant(.sort)
-        order = c.tolerant(.order, default: Int.max)
+        order = min(c.tolerant(.order, default: Self.lastOrder), Self.lastOrder)
         createdAt = c.tolerant(.createdAt, default: .distantPast)
         modifiedAt = c.tolerant(.modifiedAt)
         rules = c.tolerant(.rules)
@@ -619,7 +621,7 @@ public extension AppState {
     func visibleReadingListEntries(_ id: UUID, profile: UUID) -> [ListedSeries] {
         readingListEntries(id, profile: profile).filter {
             !hidesServer($0.series.ref.serverID, from: profile)
-                && serverSettings(profile: profile, server: $0.series.ref.serverID).includes($0.series)
+                && imports($0.series, profile: profile)
         }
     }
 
@@ -667,7 +669,7 @@ public extension AppState {
         let facts: [SeriesFacts] = data.favorites.compactMap { f in
             let server = f.series.ref.serverID
             guard !hidesServer(server, from: profile),
-                  serverSettings(profile: profile, server: server).includes(f.series) else { return nil }
+                  imports(f.series, profile: profile) else { return nil }
             let facts = f.facts ?? SeriesFacts(authors: f.series.authors ?? [])
             let filter = contentFilter(profile: profile, server: server)
             guard filter.level(genres: facts.genres, tags: facts.tags) < .hidden else { return nil }

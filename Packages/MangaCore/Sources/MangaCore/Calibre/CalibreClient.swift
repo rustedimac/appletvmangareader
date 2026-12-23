@@ -318,8 +318,7 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
     static func chapterTitle(_ book: CalibreBookDTO, in group: CalibreGroup) -> String {
         guard group.isSeries, book.title.caseInsensitiveCompare(group.title) == .orderedSame,
               let index = book.seriesIndex else { return book.title }
-        let number = index == index.rounded() ? String(Int(index)) : String(index)
-        return "\(group.title) \(number)"
+        return "\(group.title) \(OnDeckLabel.format(index))"
     }
 
     /// Calibre comments are HTML; the synopsis is plain text.

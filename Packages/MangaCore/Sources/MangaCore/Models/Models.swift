@@ -14,6 +14,8 @@ public enum ServerKind: String, Codable, CaseIterable, Sendable, Identifiable {
     /// Plain folders of books: an SMB or WebDAV share, a folder picked in the
     /// Files app, or the app's own files (docs/FOLDERS.md).
     case folder
+    /// Stump's own API. A Stump server added over OPDS stays `.opds`.
+    case stump
 
     public var id: String { rawValue }
 
@@ -26,11 +28,12 @@ public enum ServerKind: String, Codable, CaseIterable, Sendable, Identifiable {
         case .calibre: return "Calibre"
         case .freeLibrary: return "Free Library"
         case .folder: return "Folder"
+        case .stump: return "Stump"
         }
     }
 
     /// The kinds offered when adding a server, in picker order.
-    public static var userAddable: [ServerKind] { [.kavita, .komga, .suwayomi, .calibre, .opds, .folder] }
+    public static var userAddable: [ServerKind] { [.kavita, .komga, .stump, .suwayomi, .calibre, .opds, .folder] }
 }
 
 /// A saved server connection, shared by every profile. Credentials are not
@@ -372,6 +375,10 @@ public struct Chapter: Codable, Hashable, Identifiable, Sendable {
     /// when it doesn't say.
     public var isDownloaded: Bool?
 
+    /// More pages than any chapter has: a server's bigger number is cut to
+    /// it, so page lists fit in memory and sums don't overflow.
+    public static let pageLimit = 100_000
+
     public init(id: String, seriesRef: SeriesRef, volumeID: String? = nil, title: String, number: Double,
                 pageCount: Int, lastPageRead: Int = 0, isRead: Bool = false, updatedAt: Date? = nil,
                 format: ContentFormat? = nil, lastReadAt: Date? = nil,
@@ -389,8 +396,8 @@ public struct Chapter: Codable, Hashable, Identifiable, Sendable {
         self.volumeID = volumeID
         self.title = title
         self.number = number
-        self.pageCount = pageCount
-        self.lastPageRead = lastPageRead
+        self.pageCount = min(pageCount, Self.pageLimit)
+        self.lastPageRead = min(lastPageRead, Self.pageLimit)
         self.isRead = isRead
         self.updatedAt = updatedAt
         self.lastReadAt = lastReadAt

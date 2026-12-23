@@ -154,6 +154,21 @@ final class ServerAddressTests: XCTestCase {
         XCTAssertEqual(ServerAddressRouter.rewrite(lookalike, for: config, to: remote), lookalike)
     }
 
+    /// A catalog also links beside the address typed: the folders every address ends in aren't part of it.
+    func testRewriteMovesLinksBesideTheAddress() {
+        let nas = URL(string: "http://nas.home:25600/opds/v1.2/catalog")!
+        let web = URL(string: "https://books.example.com/komga/opds/v1.2/catalog/")!
+        let c = ServerConfig(kind: .opds, name: "K", baseURL: nas, alternateURLs: [web])
+        let series = URL(string: "http://nas.home:25600/opds/v1.2/series/1?page=2")!
+        let there = ServerAddressRouter.rewrite(series, for: c, to: web)
+        XCTAssertEqual(there.absoluteString, "https://books.example.com/komga/opds/v1.2/series/1?page=2")
+        XCTAssertEqual(ServerAddressRouter.rewrite(there, for: c, to: nas), series)
+        XCTAssertEqual(ServerAddressRouter.rewrite(nas, for: c, to: web).absoluteString,
+                       "https://books.example.com/komga/opds/v1.2/catalog")
+        let lookalike = URL(string: "http://nas.home:256001/opds/v1.2/series")!
+        XCTAssertEqual(ServerAddressRouter.rewrite(lookalike, for: c, to: web), lookalike)
+    }
+
     // MARK: Choosing an address
 
     func testUsesTheFirstAddressWhenItAnswers() async throws {
