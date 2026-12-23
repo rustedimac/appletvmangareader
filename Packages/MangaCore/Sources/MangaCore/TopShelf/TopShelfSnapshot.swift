@@ -232,8 +232,9 @@ public struct TopShelfStore: Sendable {
         FileManager.default.fileExists(atPath: coverURL(file).path)
     }
 
-    /// Whether the app should fetch this cover.
-    public func needsCover(_ file: String) -> Bool { !hasCover(file) }
+    /// Whether the app should fetch this cover: missing, or saved over a
+    /// day ago, as it may have been replaced on the server.
+    public func needsCover(_ file: String) -> Bool { !hasCover(file) || DiskImageCache.isOld(coverURL(file)) }
 
     public func load() -> TopShelfSnapshot? {
         guard let data = savedData() else { return nil }

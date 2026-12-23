@@ -88,8 +88,9 @@ signed-in user. Only `UI_LOGIN` maps a login to a user.
 
 **Suwayomi: shared progress, with per-user login where the server has it.**
 - With a username and password the app first tries `login`
-  (`UI_LOGIN`, Bearer tokens, refreshed or re-logged in on 401) and uses
-  basic auth when that isn't available.
+  (`UI_LOGIN`, Bearer tokens, refreshed or re-logged in on 401, for pages
+  and covers too: `MangaServer.withImageRequest`) and uses basic auth when
+  that isn't available.
 - If the server answers `user { username }` it has user accounts, and every
   profile signed in as its own user syncs to it.
 - Otherwise the existing rule stands: one profile syncs (the one that added
