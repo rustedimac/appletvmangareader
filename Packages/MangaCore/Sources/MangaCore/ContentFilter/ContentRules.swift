@@ -190,15 +190,10 @@ public struct ContentRules: Codable, Hashable, Sendable {
         untrackedCategories[server.uuidString] = ids.isEmpty ? nil : ids
     }
 
-    /// Whether reading `series` goes untracked: its whole server is Not
-    /// Tracked, or it's in a library or category that is. A series whose
+    /// Whether reading a series in `member` goes untracked, against its
+    /// server's Not Tracked ids (`AppState.untrackedCategoryIDs(server:)`):
+    /// the whole server is, or a library or category it's in. A series whose
     /// library isn't known is tracked unless the whole server isn't.
-    public func isUntracked(_ series: SeriesSummary) -> Bool {
-        Self.isUntracked(memberOf: series.memberCategoryIDs, in: untrackedCategoryIDs(server: series.ref.serverID))
-    }
-
-    /// The same for a series in `member` against one server's Not Tracked
-    /// ids (`untrackedCategoryIDs(server:)`).
     public static func isUntracked(memberOf member: [String]?, in ids: Set<String>) -> Bool {
         if ids.contains(wholeServerID) { return true }
         guard !ids.isEmpty, let member else { return false }

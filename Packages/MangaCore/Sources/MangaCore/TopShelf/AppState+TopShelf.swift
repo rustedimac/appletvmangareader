@@ -55,7 +55,7 @@ public extension AppState {
         let rules = self.rules
         return data.progress.compactMap { key, progress -> ContinueReadingEntry? in
             guard !progress.chapterID.isEmpty, let series = data.recentSeries?[key],
-                  serverIDs.contains(series.ref.serverID), !rules.isUntracked(series) else { return nil }
+                  serverIDs.contains(series.ref.serverID), !isUntracked(series) else { return nil }
             return ContinueReadingEntry(series: series, progress: progress)
         }
         .sorted { $0.progress.updatedAt > $1.progress.updatedAt }

@@ -617,6 +617,20 @@ final class OPDSIDTests: XCTestCase {
                           true, profile: me, now: Date(timeIntervalSince1970: Double(id)!))
         }
         XCTAssertEqual(s.visibleFavorites(profile: me).map(\.series.title), ["2", "1"])
+
+        // So do the section's level and Not Tracked.
+        let saved = s.visibleFavorites(profile: me).map(\.series)
+        var rules = ContentRules()
+        rules.setLevel(.hidden, category: level, server: config.id)
+        s.setContentRules(rules)
+        XCTAssertEqual(ContentVisibility.visible(saved, filter: { s.contentFilter(profile: me, server: $0) }, gates: [:], upTo: .blurred), [])
+        rules.setLevel(.blurred, category: level, server: config.id)
+        rules.setLevel(.hidden, category: tick, server: config.id)
+        s.setContentRules(rules)
+        XCTAssertEqual(saved.map { s.contentFilter(profile: me, server: config.id).categoryLevel(of: $0) }, [.hidden, .hidden], "the strictest")
+        rules.setUntracked(true, category: level, server: config.id)
+        s.setContentRules(rules)
+        XCTAssertEqual(saved.map(s.isUntracked), [true, true])
     }
 
     /// Nothing is matched by title, and an id that can't be read matches nothing.

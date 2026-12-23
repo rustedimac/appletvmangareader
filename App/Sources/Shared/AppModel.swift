@@ -781,7 +781,7 @@ final class AppModel {
     /// Whether reading `series` goes untracked: its server, library or
     /// category is set to Not Tracked in Content & PIN (`ContentRules`).
     func isUntracked(_ series: SeriesSummary) -> Bool {
-        state.rules.isUntracked(series)
+        state.isUntracked(series)
     }
 
     /// A page came on screen while the vertical strip moved: times it for

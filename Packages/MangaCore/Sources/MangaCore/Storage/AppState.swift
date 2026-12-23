@@ -836,7 +836,7 @@ public struct AppState: Codable, Hashable, Sendable {
     public func contentFilter(profile: UUID, server: UUID) -> ContentFilter {
         var base = isPrivate(server, to: profile) ? contentFilter(profile: profile) : rules.filter
         if rules.filter.isUnreadable { base = .strictest([base, .unreadable]) }
-        return base.withCategories(rules.levels(server: server, under: base))
+        return base.withCategories(atEveryAddress(rules.levels(server: server, under: base), server: server))
     }
 
     /// The Top Shelf's filter for one server: the profile's, made Top Shelf

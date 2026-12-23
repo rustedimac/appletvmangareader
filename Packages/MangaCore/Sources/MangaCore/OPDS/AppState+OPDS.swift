@@ -6,11 +6,32 @@ extension AppState {
     public func imports(_ series: SeriesSummary, profile: UUID) -> Bool {
         let settings = serverSettings(profile: profile, server: series.ref.serverID)
         if settings.includes(series) { return true }
-        guard let ids = series.memberCategoryIDs, let server = server(series.ref.serverID), server.kind == .opds,
-              server.hasAlternateAddresses else { return false }
-        return settings.includes(categories: ids.flatMap { id in
-            server.addresses.map { ServerAddressRouter.rewrite(id, for: server, to: $0) }
-        })
+        guard let ids = series.memberCategoryIDs else { return false }
+        return settings.includes(categories: ids.flatMap { atEveryAddress($0, server: series.ref.serverID) })
+    }
+
+    /// A server's section levels for the same sections at each of its addresses, the strictest where they differ.
+    func atEveryAddress(_ levels: [String: ContentLevel], server: UUID) -> [String: ContentLevel] {
+        var out: [String: ContentLevel] = [:]
+        for (id, level) in levels {
+            for same in atEveryAddress(id, server: server) { out[same] = max(out[same] ?? .visible, level) }
+        }
+        return out
+    }
+
+    /// The Not Tracked libraries and sections, at each of the server's addresses.
+    public func untrackedCategoryIDs(server: UUID) -> Set<String> {
+        Set(rules.untrackedCategoryIDs(server: server).flatMap { atEveryAddress($0, server: server) })
+    }
+
+    public func isUntracked(_ series: SeriesSummary) -> Bool {
+        ContentRules.isUntracked(memberOf: series.memberCategoryIDs, in: untrackedCategoryIDs(server: series.ref.serverID))
+    }
+
+    /// An OPDS section's id, a link, as each address of its server writes it. Other servers' ids are the same everywhere.
+    private func atEveryAddress(_ id: String, server: UUID) -> [String] {
+        guard let config = self.server(server), config.kind == .opds, config.hasAlternateAddresses else { return [id] }
+        return [id] + config.addresses.map { ServerAddressRouter.rewrite(id, for: config, to: $0) }
     }
 
     /// The section and series ids `profile` has something saved under on an OPDS server, the ones a listing takes

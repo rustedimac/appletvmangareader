@@ -87,7 +87,7 @@ public extension AppState {
             !hidesServer($0.series.ref.serverID, from: profile)
                 && imports($0.series, profile: profile)
                 // Not Tracked libraries and categories keep no History.
-                && !rules.isUntracked($0.series)
+                && !isUntracked($0.series)
         }
         let allowed = Set(ContentVisibility.visible(listed.map(\.series),
                                                     filter: { contentFilter(profile: profile, server: $0) },

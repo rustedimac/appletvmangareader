@@ -713,6 +713,11 @@ public enum ContentVisibility {
     /// The same with each server's own filter (`AppState.contentFilter(profile:server:)`).
     public static func visible(_ series: [SeriesSummary], filter: (UUID) -> ContentFilter,
                                gates: [UUID: SeriesGate], upTo maxLevel: ContentLevel) -> [SeriesSummary] {
-        series.filter { level(of: $0, filter: filter($0.ref.serverID), gates: gates) <= maxLevel }
+        var filters: [UUID: ContentFilter] = [:]
+        return series.filter { s in
+            let own = filters[s.ref.serverID] ?? filter(s.ref.serverID)
+            filters[s.ref.serverID] = own
+            return level(of: s, filter: own, gates: gates) <= maxLevel
+        }
     }
 }

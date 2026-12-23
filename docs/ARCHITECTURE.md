@@ -119,7 +119,7 @@ whoever is active, even a profile with no limits.
 
 Libraries and categories can also be **Not Tracked**
 (`ContentRules.untrackedCategories`, a second section in
-`CategoryLevelsView`), apart from their level. `ContentRules.isUntracked`
+`CategoryLevelsView`), apart from their level. `AppState.isUntracked`
 matches a series by `memberCategoryIDs`. The section's first switch sets a
 whole server Not Tracked (`ContentRules.isServerUntracked`, kept as
 `wholeServerID` in that server's set): every series there matches, one
