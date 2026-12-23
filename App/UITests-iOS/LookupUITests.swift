@@ -818,7 +818,9 @@ final class LookupUITests: XCTestCase {
         expectOnlyItsWords("series-words-list")
         app.terminate()
 
-        launch("read:Demo Kavita:1:1-2")
+        // The reader half in Dark, and on its side on iPad.
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
+        launch("read:Demo Kavita:1:1-2", "-uiTestingAppearance", "dark")
         XCTAssertTrue(element("reader.paged").waitForExistence(slow: 15), "No reader:\n\(app.debugDescription)")
         let options = element("reader.chrome.options")
         if !options.waitForExistence(slow: 3) { window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
@@ -836,6 +838,7 @@ final class LookupUITests: XCTestCase {
         expectOnlyItsWords("series-words-from-reader")
         app.terminate()
 
+        XCUIDevice.shared.orientation = .portrait
         launch("series:Demo Kavita:1", "-featureGate", "locked")
         XCTAssertTrue(more.waitForExistence(slow: 15), "No series page:\n\(app.debugDescription)")
         more.tap()
