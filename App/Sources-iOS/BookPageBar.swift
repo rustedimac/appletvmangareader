@@ -299,7 +299,10 @@ struct BookPanelHeader<Trailing: View>: View {
     var body: some View {
         HStack(spacing: Space.s) {
             VStack(alignment: .leading, spacing: Space.xxs) {
+                // Five buttons beside it on iPhone: shrinks before it breaks.
                 Text(title).font(AppFont.ui(.headline))
+                    .lineLimit(1) // full-text: fixed label
+                    .minimumScaleFactor(0.8)
                 Text(detail)
                     .font(AppFont.ui(.caption))
                     .monospacedDigit()
