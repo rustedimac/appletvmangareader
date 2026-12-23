@@ -45,6 +45,8 @@ struct PagedReaderView: View {
     /// 4-koma: the panel pair the zoom is settled on (`KomaZoom`). Nil
     /// while moved off it by hand, or on a page that isn't 4-koma.
     @State private var komaIndex: Int?
+    /// The pair it was last settled on, kept while panned off it.
+    @State private var lastKoma = 0
     /// The screen's safe area, which a settled 4-koma view keeps inside.
     @State private var safeInsets = EdgeInsets()
     /// How far the page slides so the settled view sits in the middle of
@@ -336,12 +338,7 @@ struct PagedReaderView: View {
         .onChange(of: currentKomaRegions) { old, regions in
             if let komaIndex, !regions.isEmpty {
                 // Panel View changed how many stops the page has: the one nearest the screen's middle.
-                let z = viewport.zoom, o = viewport.offset(canvas: currentCanvas, screen: screen)
-                let x = (o.x + screen.width / 2 - komaShift.width) / z, y = (o.y + screen.height / 2 - komaShift.height) / z
-                let nearest = regions.indices.min {
-                    hypot(regions[$0].midX - x, regions[$0].midY - y) < hypot(regions[$1].midX - x, regions[$1].midY - y)
-                }
-                showKoma(old.count == regions.count ? komaIndex : nearest ?? 0, animated: false)
+                showKoma(old.count == regions.count ? komaIndex : nearestKoma(regions) ?? 0, animated: false)
             } else if !regions.isEmpty, Platform.isTV || !viewport.isZoomed {
                 // Apple TV: also from a zoom Keep Zoom carried over before the pairs were found.
                 arriveOnKoma()
@@ -1520,6 +1517,7 @@ struct PagedReaderView: View {
         let shift = CGSize(width: screen.width / 2 - (r.midX * next.zoom - o.x),
                            height: screen.height / 2 - (r.midY * next.zoom - o.y))
         session.noteKomaZoomed()
+        lastKoma = index
         withAnimation(animated ? komaMotion : nil) {
             komaIndex = index
             viewport = next
@@ -1667,6 +1665,19 @@ struct PagedReaderView: View {
     }
     #endif
 
+    /// The view nearest the middle of the screen. `staysInStrip`: in the
+    /// strip last read, for a page that fits the screen's width (Apple TV),
+    /// where the middle is between two strips and Down only moves along one.
+    private func nearestKoma(_ regions: [ZoomRegion], staysInStrip: Bool = false) -> Int? {
+        let o = viewport.offset(canvas: currentCanvas, screen: screen)
+        let y = (o.y + screen.height / 2 - komaShift.height) / viewport.zoom
+        let x = staysInStrip && regions.indices.contains(lastKoma) ? regions[lastKoma].midX
+            : (o.x + screen.width / 2 - komaShift.width) / viewport.zoom
+        return regions.indices.min {
+            hypot(regions[$0].midX - x, regions[$0].midY - y) < hypot(regions[$1].midX - x, regions[$1].midY - y)
+        }
+    }
+
     /// A tap, key or swipe toward `direction`: the next or previous pair on
     /// this page. False past the first or last, and the page turns.
     private func stepKoma(_ direction: ScreenDirection) -> Bool {
@@ -1676,7 +1687,7 @@ struct PagedReaderView: View {
         let regions = currentKomaRegions
         guard session.edge == nil, !regions.isEmpty else { return false }
         let from = komaIndex ?? (viewport.isZoomed
-            ? HalfPageZoom.nearestIndex(to: viewport, regions: regions, canvas: currentCanvas, screen: screen)
+            ? nearestKoma(regions, staysInStrip: currentCanvas.width * viewport.zoom <= screen.width)
             : nil)
         // Zoomed out to the whole page: forward starts at the first pair.
         guard let from else {
