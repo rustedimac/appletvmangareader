@@ -82,11 +82,13 @@ final class ICloudSyncUITests: XCTestCase {
             if fails {
                 let alert = app.alerts["Couldn't Restore"]
                 let appeared = alert.waitForExistence(timeout: 10)
+                Thread.sleep(forTimeInterval: 1)
                 shot("sync-restore-failed")
                 XCTAssertTrue(appeared, "No alert says the restore failed")
                 XCTAssertTrue(alert.staticTexts.matching(NSPredicate(format: "label CONTAINS 'BeforeFirstSync'")).firstMatch.exists,
                               "The alert doesn't say why")
-                select(alert.buttons["OK"])
+                // tvOS lists the button twice.
+                select(alert.buttons["OK"].firstMatch)
                 XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
                 XCTAssertFalse(restored.exists)
             } else {
