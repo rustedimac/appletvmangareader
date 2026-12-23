@@ -101,6 +101,10 @@ public struct DownloadSettings: Codable, Equatable, Sendable {
         self.lookAheadCache = LookAheadCache.nearest(lookAheadCache)
     }
 
+    /// Whether this entry's pages may use cellular: a chapter some
+    /// Look-Ahead Cache holds may, whatever the setting says.
+    public func allowsCellular(for entry: DownloadEntry) -> Bool { allowsCellular || !entry.cachedFor.isEmpty }
+
     /// Nil for No Limit.
     public var limitBytes: Int? { limitMB > 0 ? limitMB * 1_000_000 : nil }
 
@@ -171,8 +175,8 @@ public struct DownloadNetwork: Equatable, Sendable {
         isOnline && !isConstrained && (!isCellular || settings.allowsCellular)
     }
 
-    /// What a waiting download waits for: "Waiting for network".
-    public var awaited: String { "network" }
+    /// What a waiting download waits for: "Waiting for Wi-Fi".
+    public var awaited: String { !isOnline ? "network" : isConstrained ? "Low Data Mode to end" : "Wi-Fi" }
 
     /// The Look-Ahead Cache downloads on cellular too, whatever Download over
     /// Cellular says (the stops on a ride are often cellular only), but
@@ -187,6 +191,15 @@ public struct DownloadNetwork: Equatable, Sendable {
 }
 
 public extension URLRequest {
-    /// A page or book request for a download.
-    func forDownload(allowsCellular: Bool) -> URLRequest { self }
+    /// A page or book request that keeps the queue's network rule by
+    /// itself, since iOS runs it while the app is suspended.
+    func forDownload(allowsCellular: Bool) -> URLRequest {
+        var request = self
+        request.allowsCellularAccess = allowsCellular
+        #if canImport(Darwin)
+        request.allowsExpensiveNetworkAccess = allowsCellular // Personal Hotspot
+        request.allowsConstrainedNetworkAccess = false // Low Data Mode
+        #endif
+        return request
+    }
 }

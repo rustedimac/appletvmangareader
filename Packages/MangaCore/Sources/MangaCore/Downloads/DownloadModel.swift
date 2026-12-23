@@ -448,15 +448,20 @@ public struct DownloadIndex: Codable, Hashable, Sendable {
         }
     }
 
-    /// Pending downloads the network doesn't allow wait for it. Returns the
-    /// ones that were running, to stop.
+    /// Pending downloads follow the network: what it doesn't allow waits
+    /// for it, and what waited for it and may run now is queued again.
+    /// Returns the ones that were running, to stop.
     @discardableResult
     public mutating func follow(_ network: DownloadNetwork, settings: DownloadSettings) -> [DownloadKey] {
         var stopped: [DownloadKey] = []
-        for entry in pending where !network.allows(entry, settings: settings) {
-            guard entry.state == .queued || entry.state == .downloading else { continue }
-            if entry.state == .downloading { stopped.append(entry.key) }
-            setState(.waitingForNetwork, for: entry.key)
+        for entry in pending {
+            let allowed = network.allows(entry, settings: settings)
+            if allowed, entry.state == .waitingForNetwork {
+                setState(.queued, for: entry.key)
+            } else if !allowed, entry.state == .queued || entry.state == .downloading {
+                if entry.state == .downloading { stopped.append(entry.key) }
+                setState(.waitingForNetwork, for: entry.key)
+            }
         }
         return stopped
     }

@@ -67,12 +67,19 @@ public extension DownloadIndex {
     }
 
     /// The series page's line, "12 chapters downloaded · 840 MB", for what
-    /// `profile` downloaded completely. Nil when nothing is.
+    /// `profile` downloaded completely, and "3 waiting for Wi-Fi" for what
+    /// `network` holds up. Nil when there's neither.
     func summaryLine(of ref: SeriesRef, for profile: UUID, network: DownloadNetwork? = nil) -> String? {
-        let done = entries(of: ref, for: profile).filter { $0.state == .complete }
-        guard !done.isEmpty else { return nil }
-        let noun = done.count == 1 ? "chapter" : "chapters"
-        return "\(done.count) \(noun) downloaded · \(DownloadSize.label(done.reduce(0) { $0 + $1.bytes }))"
+        let chapters = entries(of: ref, for: profile)
+        let done = chapters.filter { $0.state == .complete }
+        var parts: [String] = []
+        if !done.isEmpty {
+            let noun = done.count == 1 ? "chapter" : "chapters"
+            parts.append("\(done.count) \(noun) downloaded · \(DownloadSize.label(done.reduce(0) { $0 + $1.bytes }))")
+        }
+        let waiting = chapters.filter { $0.state == .waitingForNetwork }.count
+        if waiting > 0, let network, network.isOnline { parts.append("\(waiting) waiting for \(network.awaited)") }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
 
