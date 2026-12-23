@@ -764,6 +764,7 @@ final class BookReaderSession {
         guard chapter.id == chapterID else { return false }
         sections[index] = section
         noteScript(of: section)
+        BookOpenTiming.mark("text")
         guard viewport.width > 0 else { return true } // Laid out once the size is known.
         if layouts[index] == nil {
             layouts[index] = BookLayoutEngine.layout(section, settings: settings, script: script, viewport: viewport,
