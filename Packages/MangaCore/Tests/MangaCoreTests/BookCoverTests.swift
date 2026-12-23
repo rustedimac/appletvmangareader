@@ -182,7 +182,8 @@ final class BookCoverTests: XCTestCase {
     /// A code-drawn PDF: page 1 is solid red; with `noisePages`, every
     /// later page carries a 512×512 picture of random bytes (about 1 MB
     /// each, since noise doesn't compress), standing in for scanned pages.
-    static func drawnPDF(noisePages: Int = 0, password: String? = nil) -> Data {
+    /// With `noiseFirst` there's no red page before them.
+    static func drawnPDF(noisePages: Int = 0, noiseFirst: Bool = false, password: String? = nil) -> Data {
         let data = NSMutableData()
         var box = CGRect(x: 0, y: 0, width: 200, height: 300)
         var info: [CFString: Any] = [:]
@@ -192,10 +193,12 @@ final class BookCoverTests: XCTestCase {
         }
         let consumer = CGDataConsumer(data: data as CFMutableData)!
         let ctx = CGContext(consumer: consumer, mediaBox: &box, info as CFDictionary)!
-        ctx.beginPDFPage(nil)
-        ctx.setFillColor(red: 0.9, green: 0.1, blue: 0.1, alpha: 1)
-        ctx.fill(box)
-        ctx.endPDFPage()
+        if !noiseFirst {
+            ctx.beginPDFPage(nil)
+            ctx.setFillColor(red: 0.9, green: 0.1, blue: 0.1, alpha: 1)
+            ctx.fill(box)
+            ctx.endPDFPage()
+        }
         var rng = SystemRandomNumberGenerator()
         for _ in 0..<noisePages {
             let side = 512
@@ -282,6 +285,18 @@ final class BookCoverTests: XCTestCase {
         do {
             _ = try await BookCovers.pdfCover(size: 200_000) { _ in throw URLError(.networkConnectionLost) }
             XCTFail("drawn from nothing")
+        } catch { XCTAssertEqual((error as? URLError)?.code, .networkConnectionLost) }
+
+        // The PDF opens, then the picture on page 1 stops halfway: a blank
+        // or cut-off page isn't its cover.
+        let pdf = Self.drawnPDF(noisePages: 1, noiseFirst: true)
+        let whole = reader(pdf)
+        do {
+            _ = try await BookCovers.pdfCover(size: pdf.count) { range in
+                if range.contains(pdf.count / 2) { throw URLError(.networkConnectionLost) }
+                return try await whole(range)
+            }
+            XCTFail("drawn from half a page")
         } catch { XCTAssertEqual((error as? URLError)?.code, .networkConnectionLost) }
     }
 

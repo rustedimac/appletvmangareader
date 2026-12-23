@@ -266,9 +266,12 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
     public func contentFacets() async throws -> ContentFacets {
         var genres: [String] = [], tags: [String] = []
         var seenGenres = Set<String>(), seenTags = Set<String>()
-        for info in try await allMetadata(try await allSeries()).values {
-            for g in info.genres where seenGenres.insert(ContentFilter.normalize(g)).inserted { genres.append(g) }
-            for t in info.tags where seenTags.insert(ContentFilter.normalize(t)).inserted { tags.append(t) }
+        // A library at a time: files that don't answer in one don't stop the others.
+        for list in Dictionary(grouping: try await allSeries(), by: \.categoryID).values {
+            for info in try await allMetadata(list).values {
+                for g in info.genres where seenGenres.insert(ContentFilter.normalize(g)).inserted { genres.append(g) }
+                for t in info.tags where seenTags.insert(ContentFilter.normalize(t)).inserted { tags.append(t) }
+            }
         }
         func sort(_ list: [String]) -> [String] { list.sorted { $0.localizedStandardCompare($1) == .orderedAscending } }
         return ContentFacets(genres: sort(genres), tags: sort(tags), supportsAgeRating: true)

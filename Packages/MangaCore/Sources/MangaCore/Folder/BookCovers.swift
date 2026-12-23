@@ -143,8 +143,9 @@ enum BookCovers {
         // async one from the share.
         let file = ShareReader(size: size, limit: pdfReadLimit, read: read)
         let cover = await ShareReader.blocking { drawFirstPage(file) }
-        if cover == nil, let error = file.readError { throw error }
-        return cover
+        // Whatever was drawn after a read stopped is blank or cut off.
+        if let error = file.readError { throw error }
+        return file.failed ? nil : cover
         #else
         return nil
         #endif

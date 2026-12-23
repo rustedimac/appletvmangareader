@@ -730,6 +730,22 @@ final class FolderLibraryTests: XCTestCase {
         XCTAssertLessThan(share.asked.filter { $0.hasSuffix("a.cbz") }.count, 20)
     }
 
+    /// Files that never answer in one library don't take the genres of the
+    /// next one off the list.
+    func testGenresOfOtherLibrariesShowWhileFilesDoNotAnswer() async throws {
+        let share = FaultyShare(root)
+        for n in 1...12 {
+            try write("Comics/Series \(n)/a.cbz", DownloadedBookTests.storedZip([("1.jpg", "1")]))
+            share.fail("Comics/Series \(n)/a.cbz", with: URLError(.timedOut))
+        }
+        for n in 1...3 {
+            let info = "<ComicInfo><Genre>Drama</Genre></ComicInfo>"
+            try write("Manga/Book \(n)/a.cbz", DownloadedBookTests.storedZip([("1.jpg", "1"), ("ComicInfo.xml", info)]))
+        }
+        let facets = try await client(share).contentFacets()
+        XCTAssertEqual(facets.genres, ["Drama"])
+    }
+
     /// Files that never answer hide their own series, however many there
     /// are and however often the share is checked.
     func testFilesThatNeverAnswerHideOnlyTheirSeries() async throws {
