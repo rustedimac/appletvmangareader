@@ -160,6 +160,7 @@ final class ListsUITests: XCTestCase {
         wait(scope, "value == '0'")
         wait(matches, "value BEGINSWITH '100 of '", timeout: 15)
         XCTAssertFalse(app.buttons["smartList.add.rating"].exists)
+        shot("rules-whole-library")
 
         app.buttons["smartList.add"].tap()
         app.buttons["smartList.add.genre"].tap()
@@ -167,12 +168,14 @@ final class ListsUITests: XCTestCase {
         XCTAssertTrue(mystery.waitForExistence(timeout: 8), "No genres from the servers:\n\(app.debugDescription)")
         mystery.tap()
         wait(matches, "value MATCHES '[0-9]+ series'", timeout: 15)
+        shot("rule-genre-whole-library")
         let count = matches.value as? String
         app.backButton().tap()
         app.backButton().tap()
         wait(element("list.rules"), "label == 'From your library where Unread Chapters at least 5 and Genre is Mystery, up to 100 series'")
         XCTAssertEqual(element("list.count").label, count)
         XCTAssertTrue(element("list.grid").waitForExistence(timeout: 8))
+        shot("smart-list-page-whole-library")
     }
 
     /// Screenshots of the rules page and a rule's value picker in Light
