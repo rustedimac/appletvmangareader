@@ -242,9 +242,14 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
     }
 
     public func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws {
+        // Komga marks a book read when it's sent the last page: left there
+        // unfinished, it's saved a page back, and with one page not at all.
+        if !completed, chapter.pageCount == 1 { return }
+        let reached = max(0, page) + 1
         let body = completed
             ? KomgaReadProgressUpdate(page: nil, completed: true)
-            : KomgaReadProgressUpdate(page: max(0, page) + 1, completed: nil)
+            : KomgaReadProgressUpdate(page: chapter.pageCount > 1 ? min(reached, chapter.pageCount - 1) : reached,
+                                      completed: nil)
         let request = try http.request("PATCH", "api/v1/books/\(Self.pathSegment(chapter.id))/read-progress",
                                        body: HTTPClient.encoder.encode(body))
         try await http.send(request)
@@ -327,7 +332,8 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
                 // ComicInfo `Translator` (Mihon/Suwayomi: the scanlation team).
                 group: book.metadata?.authors?.first { $0.role?.lowercased() == "translator" }?.name,
                 chapterNumber: book.metadata?.numberSort,
-                addedAt: book.created
+                addedAt: book.created,
+                isWholeVolume: isWholeVolume(book)
             )
         }
     }
@@ -349,6 +355,18 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
         if !title.isEmpty { return title }
         if let number = book.metadata?.number, !number.isEmpty { return "Book \(number)" }
         return book.name
+    }
+
+    /// `numberSort` counts volumes as well as chapters. The title, or the
+    /// file name where the title has no number, says which this is.
+    static func isWholeVolume(_ book: KomgaBookDTO) -> Bool {
+        let names = [chapterTitle(book), book.name].lazy.map {
+            FolderChapterName($0, seriesTitle: book.seriesTitle, trailingNumber: false)
+        }
+        guard let name = names.first(where: \.hasNumbers), let volume = name.volume, name.chapter == nil else { return false }
+        // "Lantern Courier v2 012" is an issue: its other number is the
+        // chapter's, unless Komga's is the volume's ("Vol. 3: 100 Keys").
+        return name.otherNumbers.isEmpty || book.metadata?.numberSort == volume && !name.otherNumbers.contains(volume)
     }
 
     static func uniqueAuthors(_ authors: [KomgaAuthorDTO]) -> [String] {

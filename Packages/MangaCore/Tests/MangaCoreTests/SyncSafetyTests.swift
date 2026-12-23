@@ -4,8 +4,12 @@ import XCTest
 /// What keeps a sync from losing or leaking things: the question before many
 /// deletions, the backup before the first sync, corrected clocks, and what
 /// never leaves the device.
-final class SyncSafetyTests: XCTestCase {
-    let cloud = InMemoryCloudStore()
+///
+/// On the fake iCloud here; `DriveSyncSafetyTests` runs them on Google Drive.
+class SyncSafetyTests: XCTestCase {
+    lazy var cloud = makeCloud()
+
+    func makeCloud() -> any TestCloud { InMemoryCloudStore() }
 
     /// A synced device with `count` favorites besides the fixture's one.
     func device(favorites count: Int) async throws -> SyncTestDevice {
@@ -313,7 +317,7 @@ final class SyncSafetyTests: XCTestCase {
 
     func testAWrongClockIsCorrectedByTheServers() async throws {
         for offBy in [-7200.0, 7200] {
-            let cloud = InMemoryCloudStore()
+            let cloud = makeCloud()
             let right = Date(timeIntervalSince1970: 1_800_000_000)
             cloud.serverTime = right
             let a = SyncTestDevice(cloud: cloud, state: SyncFixtures.populated(), deviceID: "A", start: right + offBy)

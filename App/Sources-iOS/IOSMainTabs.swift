@@ -283,7 +283,7 @@ struct IOSMainTabs: View {
         .padding(.bottom, usesMenu ? IPadTabMenuMetrics.searchSize + IPadTabMenuMetrics.edge + IPadTabMenuMetrics.groupGap : Space.s)
         .padding(.horizontal, usesMenu ? IPadTabMenuMetrics.edge : Space.l) // margin-ok: floating note lines up with the menu or the tab bar
         .animation(.easeOut(duration: 0.3), value: note.names)
-        .onFoldHalf(FoldLine.tabsHalf)
+        .onTabsHalf()
     }
 
     /// The room at each page's end: the iPad menu's, or the iPhone On Deck

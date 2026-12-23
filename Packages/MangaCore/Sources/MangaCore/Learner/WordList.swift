@@ -15,6 +15,8 @@ public struct WordList: Codable, Hashable, Sendable {
     /// (`ReadingActivity.dayKey`) had, for Stats (`SavedWords.swift`). Kept
     /// apart from the entries, which drop off past `recentLimit`.
     public var lookupDays: [String: Int]?
+    /// The same days' lookups of words with a JLPT level, by level.
+    public var lookupLevels: [String: [Int: Int]]?
 
     public init(entries: [WordListEntry] = []) {
         self.entries = entries.sorted(by: WordListEntry.newestFirst)

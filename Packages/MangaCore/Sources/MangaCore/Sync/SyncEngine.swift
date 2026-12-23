@@ -227,6 +227,23 @@ public actor SyncEngine {
         await store.reset()
     }
 
+    /// Every sign-in to a store that keeps a file per device starts with this.
+    /// A backup or a phone-to-phone copy brings the old device's ID along, and
+    /// two devices with one ID would write over each other's file. The next run
+    /// is a first sync; changes still waiting go up with it. The reading log gets
+    /// a new id too, or two devices would write over each other's day. Not during
+    /// a sync.
+    public func startAsNewDevice(host: SyncHost) async {
+        let account = ledger.accountID, pending = journal.pending
+        ledger = SyncLedger()
+        ledger.accountID = account // so another account never gets `pending`
+        journal = SyncJournal()
+        journal.pending = pending
+        persist()
+        await store.startAsNewDevice(journal.deviceID)
+        _ = await host.apply(SyncPatch(renewsReadingLog: true))
+    }
+
     private func persist() {
         persistence.saveLedger(ledger)
         persistence.saveJournal(journal)
@@ -247,28 +264,37 @@ public actor SyncEngine {
 
     @discardableResult
     public func sync(host: SyncHost, missing: MissingRecords = .ask) async throws -> SyncReport {
-        let status = try await store.accountStatus()
-        guard case .available(let userID) = status else { return SyncReport(status: status) }
-        if let userID, let known = ledger.accountID, known != userID {
-            // A different account: start over, and don't send the
-            // previous account's queued changes to this one.
-            ledger = SyncLedger()
-            journal.pending = [:]
-            journal.lastSuccessAt = nil
-            await store.reset()
-        }
-        if let userID { ledger.accountID = userID }
         do {
+            let status = try await store.accountStatus()
+            guard case .available(let userID) = status else {
+                if status == .noAccount || status == .notConfigured { await keepMarkTimes(false, host: host) }
+                return SyncReport(status: status)
+            }
+            if let userID, let known = ledger.accountID, known != userID {
+                // A different account: start over, and don't send the
+                // previous account's queued changes to this one.
+                ledger = SyncLedger()
+                journal.pending = [:]
+                journal.lastSuccessAt = nil
+                await store.reset()
+            }
+            if let userID { ledger.accountID = userID }
             let report = try await run(host: host, status: status, missing: missing)
             journal.lastError = report.pending > 0 ? "\(report.pending) changes are waiting to upload." : nil
             if report.pending == 0 { journal.lastSuccessAt = now() }
             persist()
             return report
         } catch {
+            if error as? SyncStoreError == .syncedDataDeleted { await keepMarkTimes(false, host: host) }
             journal.lastError = Self.describe(error, service: store.serviceName)
             persist()
             throw error
         }
+    }
+
+    private func keepMarkTimes(_ on: Bool, host: SyncHost) async {
+        guard (await host.currentState().keepsMarkTimes ?? false) != on else { return }
+        _ = await host.apply(SyncPatch(keepsMarkTimes: on))
     }
 
     static func describe(_ error: Error, service: String) -> String {
@@ -280,6 +306,7 @@ public actor SyncEngine {
         case .notSignedIn?: return "Not signed in to \(service)."
         case .quotaExceeded?: return "\(service) storage is full."
         case .tokenExpired?, .zoneMissing?: return "\(service) data was reset. Sync will start over."
+        case .syncedDataDeleted?: return "The synced data was deleted from \(service). Sync is off on this device."
         case .other(let message)?: return message
         case nil: return error.localizedDescription
         }
@@ -301,9 +328,12 @@ public actor SyncEngine {
         var restarts = 0
         while true {
             do {
+                let asked = now()
                 let batch = try await store.fetchChanges(since: token)
                 for r in batch.records { versions[r.key, default: []].append(r) }
-                correction = SyncMerge.clockCorrection(device: now(), server: batch.serverTime)
+                // The server answered somewhere between `asked` and now: a slow
+                // download doesn't make the clock wrong.
+                correction = SyncMerge.clockCorrection(device: min(max(batch.serverTime ?? asked, asked), now()), server: batch.serverTime)
                 token = batch.token
                 if !batch.moreComing { break }
             } catch SyncStoreError.tokenExpired where restarts < 2 {
@@ -334,6 +364,8 @@ public actor SyncEngine {
             }
         }
 
+        await keepMarkTimes(true, host: host)
+
         // What was skipped is news once its server isn't kept here anymore.
         var arriving: Set<String> = []
         let skipped = ledger.skipped ?? []
@@ -355,7 +387,7 @@ public actor SyncEngine {
         // 3. What changed here, and the merge.
         let reference = ledger.synced.filter { !arriving.contains($0.key) }.merging(journal.pending) { _, pending in pending }
         var local = SyncMerge.localRecords(state: state, reference: reference, deviceID: journal.deviceID,
-                                           now: now() + correction, joining: joining, arriving: arriving)
+                                           now: now() + correction, correction: correction, joining: joining, arriving: arriving)
         let live = reference.values.filter { !$0.isDeleted }
         let allGone = live.filter { local[$0.key]?.isDeleted == true }
         // What another device deleted as well is settled. It still counts, so
@@ -379,7 +411,7 @@ public actor SyncEngine {
             if !more.isEmpty { report.effects.add(await host.apply(SyncPatch(records: more))) }
             state = await host.currentState()
             local = SyncMerge.localRecords(state: state, reference: reference, deviceID: journal.deviceID,
-                                           now: now() + correction, joining: joining, arriving: arriving)
+                                           now: now() + correction, correction: correction, joining: joining, arriving: arriving)
         }
         // After the question: a stopped sync must not move a place each time.
         if correction != 0 {
@@ -389,7 +421,7 @@ public actor SyncEngine {
                 _ = await host.apply(SyncPatch(records: places))
                 state = await host.currentState()
                 local = SyncMerge.localRecords(state: state, reference: reference, deviceID: journal.deviceID,
-                                               now: now() + correction, joining: joining, arriving: arriving)
+                                               now: now() + correction, correction: correction, joining: joining, arriving: arriving)
             }
         }
         // Not before the question: a stopped sync must not forget them.
@@ -434,6 +466,8 @@ public actor SyncEngine {
                 toUpload[key] = l
             }
         }
+
+        let markTimes = state.markTimes
 
         // 4. Cloud changes into local state; then queue this device's side
         // before trying to send it, so a failure loses nothing.
@@ -491,12 +525,15 @@ public actor SyncEngine {
                 persist()
             }
             if !conflictApply.isEmpty {
-                let fresh = await freshened(conflictApply, snapshot: uploaded, host: host, now: now() + correction)
+                let fresh = await freshened(conflictApply, snapshot: uploaded, host: host, correction: correction)
                 report.effects.add(await host.apply(SyncPatch(records: fresh)))
                 report.downloaded += conflictApply.count
             }
             queue = retry
         }
+        // Only now: a mark that didn't go up keeps its time for the next try.
+        let sent = markTimes.filter { journal.pending[SyncRecord.key(.progress, $0.key)] == nil }
+        if !sent.isEmpty { _ = await host.apply(SyncPatch(sentMarkTimes: sent)) }
         report.pending = pendingCount
         return report
     }
@@ -508,11 +545,12 @@ public actor SyncEngine {
     /// Anything newer here is uploaded by the next run. `snapshot` is what
     /// this device sent: changes since then are dated now.
     private func freshened(_ records: [SyncRecord], snapshot: [String: SyncRecord],
-                           host: SyncHost, now: Date) async -> [SyncRecord] {
+                           host: SyncHost, correction: TimeInterval) async -> [SyncRecord] {
         guard records.contains(where: { $0.kind == .progress }) else { return records }
         let reference = ledger.synced.merging(snapshot) { _, sent in sent }
         let current = SyncMerge.localRecords(state: await host.currentState(), reference: reference,
-                                             deviceID: journal.deviceID, now: now, joining: false)
+                                             deviceID: journal.deviceID, now: now() + correction,
+                                             correction: correction, joining: false)
         return records.map { record in
             guard record.kind == .progress, let local = current[record.key] else { return record }
             return SyncMerge.merge(local, record)

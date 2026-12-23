@@ -95,6 +95,21 @@ final class ReadingRangeTests: XCTestCase {
         XCTAssertEqual(week.activeDays, 1)
     }
 
+    /// Where the clock goes forward at midnight, that day starts at 01:00.
+    func testADayThatStartsAtOneKeepsToday() {
+        for (zone, month, day) in [("Africa/Cairo", 4, 24), ("America/Santiago", 9, 6), ("America/Havana", 3, 8)] {
+            var c = Calendar(identifier: .gregorian)
+            c.timeZone = TimeZone(identifier: zone)!
+            func noon(_ d: Int) -> Date { c.date(from: DateComponents(year: 2026, month: month, day: d, hour: 12))! }
+            var a = ReadingActivity(deviceID: "tv")
+            a.add(ReadingDay(seconds: 600), at: noon(day + 3), calendar: c)
+            let days = a.days(from: noon(day), through: noon(day + 3), calendar: c)
+            XCTAssertEqual(days.count, 4, zone)
+            XCTAssertEqual(days.last?.reading.seconds, 600, zone)
+            XCTAssertEqual(days.last?.day, c.startOfDay(for: noon(day + 3)), zone)
+        }
+    }
+
     func testDevicesAddUpInADay() {
         var a = ReadingActivity(deviceID: "tv")
         a.add(ReadingDay(seconds: 600), at: date(5), calendar: calendar)

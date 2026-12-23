@@ -247,6 +247,7 @@ struct ReaderView: View {
                 ReaderAnnotationsProbe(annotations: annotations)
             }
             #endif
+            if UITestingSeed.arguments.contains("-screenAwakeProbe") { ScreenAwakeProbe() }
         }
         #if os(iOS)
         // The page's swipe down (or the vertical reader's swipe right)
@@ -298,13 +299,8 @@ struct ReaderView: View {
         .readerOrientationLock(session?.settings.orientationLock)
         // The page background fills in under a page raised for Look Up.
         .readerLookup(session: session, backdrop: backdrop)
-        // Reading shouldn't dim and lock the screen.
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear {
-            UIApplication.shared.isIdleTimerDisabled = false
-            // The brightness set by sliding belongs to the reader.
-            ReaderScreenBrightness.shared.readerClosed()
-        }
+        // The brightness set by sliding belongs to the reader.
+        .onDisappear { ReaderScreenBrightness.shared.readerClosed() }
         .onChange(of: scenePhase) { _, phase in
             // Only the background: Control Center and the app switcher
             // (inactive) leave the level as it is.
@@ -315,6 +311,9 @@ struct ReaderView: View {
         .ignoresSafeArea()
         #endif
         .background {
+            // Reading shouldn't dim and lock the screen; on Apple TV only
+            // while pages move on their own.
+            ScreenAwake { !Platform.isTV || session?.isAutoScrolling == true || session?.isAutoTurning == true }
             if let session {
                 // Any press or touch takes the reading-direction arrow away.
                 ReaderInputWatcher(onInput: { session.hideDirectionCue() })
@@ -610,6 +609,9 @@ private struct ReaderContent: View {
             // Nothing behind the card (a placeholder "1 / 1" page).
             .opacity(isDownloading ? 0 : 1)
             ReaderLoadStateView(session: session, onCancel: onCancel)
+                // Its button would sit in the bend.
+                .padding(.horizontal, FoldLine.current?.isBent == true ? Space.l : 0)
+                .onFoldHalf(FoldLine.current?.isBent == true ? FoldLine.controlsHalf : nil)
             ReaderBookmarkOverlay(session: session)
             ReaderHUD(session: session)
             ReaderPageTimerBadge(session: session)
@@ -967,6 +969,43 @@ struct ReaderChangeWatcher<Value: Equatable>: View {
     }
 }
 
+/// Keeps the screen on while `isNeeded` and this view is up. It may sleep
+/// again after the last of these goes: a reader can close just after the
+/// next one opened.
+struct ScreenAwake: View {
+    let isNeeded: () -> Bool
+    @State private var id = UUID()
+    @MainActor private static var holders: Set<UUID> = []
+
+    var body: some View {
+        ReaderChangeWatcher(value: isNeeded) { hold($0) }
+            .onAppear { hold(isNeeded()) }
+            .onDisappear { hold(false) }
+    }
+
+    private func hold(_ on: Bool) {
+        if on { Self.holders.insert(id) } else { Self.holders.remove(id) }
+        UIApplication.shared.isIdleTimerDisabled = !Self.holders.isEmpty
+    }
+}
+
+/// `-screenAwakeProbe`: a hidden element that says whether the screen is
+/// kept on, for UI tests. It looks twice a second: the app isn't told when
+/// that changes.
+private struct ScreenAwakeProbe: View {
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+            Color.clear
+                .frame(width: 1, height: 1)
+                .allowsHitTesting(false)
+                .accessibilityElement()
+                .accessibilityLabel("Screen")
+                .accessibilityValue(UIApplication.shared.isIdleTimerDisabled ? "on" : "off")
+                .accessibilityIdentifier("reader.screenAwake")
+        }
+    }
+}
+
 /// A ribbon in the corner while a bookmarked page is on screen, and the
 /// "Bookmarked" notice after toggling one.
 /// The book reader shows it too (`BookReaderView`, Apple TV).
@@ -1216,8 +1255,8 @@ struct ReaderDownloadCard: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// iPad (regular width) gets a longer bar, so the card isn't lost on
-    /// a 13" screen.
-    private var barWidth: CGFloat { sizeClass == .regular ? 400 : 260 }
+    /// a 13" screen. On one half of a bent iPhone Duo, the iPhone's.
+    private var barWidth: CGFloat { sizeClass == .regular && FoldLine.current?.isBent != true ? 400 : 260 }
     #else
     private let barWidth: CGFloat = 640
     #endif

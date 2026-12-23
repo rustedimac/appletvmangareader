@@ -18,6 +18,7 @@ final class WebtoonScrollView: UIScrollView {
         get {
             var base = "\(isFocused ? "focused" : "unfocused"); offset=\(Int(contentOffset.y.rounded())); viewport=\(Int(bounds.height))"
             if let zoom = zoomReport?() { base += "; " + zoom }
+            if isFinished?() == true { base += "; finished" }
             guard let meter = meterReport?() else { return base }
             return base + "; meter: " + meter
         }
@@ -28,6 +29,8 @@ final class WebtoonScrollView: UIScrollView {
     var meterReport: (() -> String)?
     /// "zoom=2.00" while pinched in (iPhone/iPad), for UI tests.
     var zoomReport: (() -> String?)?
+    /// Whether the chapter on screen counts as read to its end, for UI tests.
+    var isFinished: (() -> Bool)?
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         let rest = presses.filter { !(onPress?($0.type, true) ?? false) }

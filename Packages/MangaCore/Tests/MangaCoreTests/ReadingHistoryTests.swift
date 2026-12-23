@@ -112,4 +112,29 @@ final class ReadingHistoryTests: XCTestCase {
                                         today: today, calendar: calendar)
         XCTAssertEqual(monday.thisWeek.map { $0?.pages }, [0, 0, 0, 4, 0, 0, 10])
     }
+
+    /// Up to Date in Stats is the number of finished series, also for one
+    /// whose saved listing has no counts.
+    func testAnUpToDateSeriesCountsInStats() {
+        read("1", completed: true, at: 100)
+        read("2", completed: true, at: 100)
+        state.updateBrowse(profile: me) { prefs in
+            prefs.caughtUp = [CaughtUpEntry(series: self.series("1"), chapterCount: 1, caughtUpAt: Date(timeIntervalSince1970: 200))]
+        }
+        let stats = state.readingStats(profile: me, gates: [:], favorites: 0, bookmarks: 0)
+        XCTAssertEqual(stats.seriesCaughtUp, 1)
+        XCTAssertEqual(stats.seriesCaughtUp, state.seriesStates(profile: me, gates: [:]).finished)
+    }
+
+    /// Where the clock goes forward at midnight, that day starts at 01:00.
+    func testAWeekThatStartsAtOneKeepsToday() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Santiago")!
+        calendar.firstWeekday = 1
+        let wednesday = calendar.date(from: DateComponents(year: 2026, month: 9, day: 9, hour: 12))!
+        state.recordReading(ReadingDay(seconds: 60, pages: 4), profile: me, at: wednesday, calendar: calendar)
+        let week = state.readingStats(profile: me, gates: [:], favorites: 0, bookmarks: 0, today: wednesday,
+                                      calendar: calendar).thisWeek
+        XCTAssertEqual(week.map { $0?.pages }, [0, 0, 0, 4, nil, nil, nil])
+    }
 }

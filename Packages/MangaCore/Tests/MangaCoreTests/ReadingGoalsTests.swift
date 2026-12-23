@@ -139,4 +139,21 @@ final class ReadingGoalsTests: XCTestCase {
         XCTAssertEqual(weeks?.map(\.daysMet), [0, 1])
         XCTAssertEqual(weeks?.last?.start, date(6, 29, hour: 0))
     }
+
+    /// In Santiago Sunday 6 September 2026 starts at 01:00: the clock goes
+    /// forward at midnight. Weeks still start at the start of a day.
+    func testWeeksKeepTheirFirstDayWhereAClockChangeStartsOne() {
+        var santiago = Calendar(identifier: .gregorian)
+        santiago.timeZone = TimeZone(identifier: "America/Santiago")!
+        santiago.firstWeekday = 1
+        func noon(_ month: Int, _ day: Int) -> Date {
+            santiago.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12))!
+        }
+        let (start, profile) = state(ReadingGoals(dailyMinutes: 10))
+        var state = start
+        state.recordReading(ReadingDay(seconds: 900), profile: profile, at: noon(8, 30), calendar: santiago)
+        let weeks = state.dailyGoalWeeks(profile: profile, weeks: 3, now: noon(9, 9), calendar: santiago)
+        XCTAssertEqual(weeks?.map(\.daysMet), [0, 1, 0])
+        XCTAssertEqual(weeks?.map(\.start), [noon(8, 23), noon(8, 30), noon(9, 6)].map { santiago.startOfDay(for: $0) })
+    }
 }

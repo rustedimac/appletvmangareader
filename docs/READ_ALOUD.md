@@ -76,7 +76,9 @@ Now Playing, the Live Activity, pause and the ten-minute stop. What differs:
   turns into Pause while it reads this book. Pause, then Play again,
   carries on from the word it paused on (the synthesizer is paused, not
   stopped), also after the screen turned or the text size changed; when pages
-  were turned meanwhile it starts from the page in view.
+  were turned meanwhile it starts from the page in view. Turned back from a
+  chapter's last page and the book closed, it starts on the last page: a
+  finished chapter keeps its place there.
 - **Tap a sentence:** while it reads, a tap on the page's text reads on
   from that sentence, whatever the Tap Zones (`BookReadAloud.jump`). A tap
   on the sentence being read, or off the text, turns or shows the bars as
