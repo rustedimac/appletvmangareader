@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: CollectionLookUITests/testCollectionLandscape CollectionSwipeUITests/testSectionMenuInLightAndDark CollectionSwipeUITests/testSectionButtonStaysInTheBarWithTheLargestText
+Commit: 03ee791aa59b124825109d278527f10abc4c3fe7
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51344413226
+Tests passed: yes
