@@ -15,7 +15,8 @@ viewer to the bottom row right above the menu in a widget form."
 - A tap opens the reader on that chapter at its saved page (through
   `DeepLinkView`, which also asks for the PIN for a Blurred and Locked series).
 - Holding it opens the shared series menu (docs/CONTROLS.md, "Series
-  long-press menu"; John, 2026-12-20) with two items of its own after the
+  long-press menu"; John, 2026-12-20), the cover and text staying in the bar
+  (`OnDeckBar.button` is clear, so nothing lifts), with two items of its own after the
   title: **Go to Series** (the series page over the tabs with a ✕, as from
   Siri or a link; a Blurred and Locked series asks for the PIN; it zooms out
   of the bar and a swipe down shrinks it back in, John 2026-12-20) and **Mark

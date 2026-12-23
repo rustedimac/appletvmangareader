@@ -82,33 +82,41 @@ struct OnDeckBar: View {
                         blurred: model.onDeckCoverIsBlurred(entry))
                 .frame(width: coverHeight * OnDeckMetrics.coverAspect, height: coverHeight)
                 .clipShape(RoundedRectangle(cornerRadius: OnDeckMetrics.coverRadius, style: .continuous))
-                .accessibilityHidden(true)
             OnDeckText(entry: entry)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxHeight: .infinity)
-        .contentShape(Rectangle())
-        .onTapGesture { if offset == 0, !leaving { onOpen() } }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("On Deck: \(entry.title)")
-        .accessibilityValue(entry.detailLine)
-        .accessibilityHint("Opens the reader where you stopped.")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { onOpen() }
-        .accessibilityAction(named: "Remove from On Deck") { onDismiss() }
-        .accessibilityIdentifier("onDeck.open")
-        .seriesMenu(model.onDeckSummary(entry), title: [entry.title, entry.detailLine], listPrompt: $listPrompt) {
-            Button(action: onOpenSeries) {
-                Label("Go to Series", panelImage: "book")
+        .accessibilityHidden(true)
+        .overlay { button }
+    }
+
+    /// Clear, over the cover and text: a hold lifts the view that has the menu,
+    /// and the glass under them can't come along, so they floated out of the
+    /// bar (John, 2026-12-23).
+    private var button: some View {
+        Color.clear
+            .contentShape(Rectangle())
+            .onTapGesture { if offset == 0, !leaving { onOpen() } }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("On Deck: \(entry.title)")
+            .accessibilityValue(entry.detailLine)
+            .accessibilityHint("Opens the reader where you stopped.")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { onOpen() }
+            .accessibilityAction(named: "Remove from On Deck") { onDismiss() }
+            .accessibilityIdentifier("onDeck.open")
+            .seriesMenu(model.onDeckSummary(entry), title: [entry.title, entry.detailLine], listPrompt: $listPrompt) {
+                Button(action: onOpenSeries) {
+                    Label("Go to Series", panelImage: "book")
+                }
+                .accessibilityIdentifier("onDeck.menu.openSeries")
+                Button {
+                    run("Couldn't mark as read") { try await model.markOnDeckRead(entry) }
+                } label: {
+                    Label("Mark Chapter as Read", panelImage: "checkmark.circle")
+                }
+                .accessibilityIdentifier("onDeck.menu.markRead")
             }
-            .accessibilityIdentifier("onDeck.menu.openSeries")
-            Button {
-                run("Couldn't mark as read") { try await model.markOnDeckRead(entry) }
-            } label: {
-                Label("Mark Chapter as Read", panelImage: "checkmark.circle")
-            }
-            .accessibilityIdentifier("onDeck.menu.markRead")
-        }
     }
 
     private func run(_ title: String, _ action: @escaping () async throws -> Void) {
