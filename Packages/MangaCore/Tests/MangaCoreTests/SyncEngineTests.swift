@@ -144,6 +144,142 @@ class SyncEngineTests: XCTestCase {
     func testAReadMadeOfflineLosesToALaterUnread() async throws { try await offlineMark(read: true) }
     func testAnUnreadMadeOfflineLosesToALaterRead() async throws { try await offlineMark(read: false) }
 
+    private func mark(_ chapter: String, read: Bool, on device: SyncTestDevice) {
+        let ref = SeriesRef(serverID: device.state.servers[0].id, seriesID: "1")
+        device.change {
+            if read { $0.markRead(ref, chapterIDs: [chapter], profile: device.profile, now: device.now) }
+            else { $0.markUnread(ref, chapterIDs: [chapter], profile: device.profile, now: device.now) }
+        }
+    }
+
+    private func marks(_ device: SyncTestDevice) throws -> [String: ReadMark] {
+        let key = "progress/\(device.profile.uuidString)/\(SeriesRef(serverID: device.state.servers[0].id, seriesID: "1").storageKey)"
+        return try XCTUnwrap(cloud.record(key)?.payload.flatMap { SyncMapper.decode(SyncedProgress.self, $0) }).marks
+    }
+
+    /// Chapter 5 read at nine and another one at half past ten, both offline.
+    /// B marked chapter 5 unread at ten. The first sync at eleven fails.
+    private func retry(after fail: (Bool) -> Void) async throws {
+        let (a, b) = try await pair()
+        a.advance(9 * 3600)
+        let nine = a.now
+        mark("c5", read: true, on: a)
+        b.advance(10 * 3600)
+        let ten = b.now
+        mark("c5", read: false, on: b)
+        try await b.sync()
+        a.advance(5400)
+        read("c6", on: a)
+        let halfPastTen = a.now
+        a.advance(1800)
+        fail(true)
+        do { try await a.sync(); XCTFail("expected a network error") } catch { XCTAssertEqual(error as? SyncStoreError, .network) }
+        let kept = try XCTUnwrap(a.state.markTimes.values.first)
+        XCTAssertEqual(kept["c6"], halfPastTen, "not sent yet")
+        XCTAssertTrue(kept["c5"] == nil || kept["c5"] == nine)
+        fail(false)
+        a.advance(3600)
+        a.relaunch()
+        try await a.sync()
+        XCTAssertEqual(try marks(a)["c5"], ReadMark(read: false, at: ten), "B's later mark")
+        XCTAssertEqual(try marks(a)["c6"], ReadMark(read: true, at: halfPastTen), "not the retry's time")
+        XCTAssertTrue(a.state.markTimes.isEmpty, "sent, so not kept")
+        try await syncAll(a, b)
+        for device in [a, b] { XCTAssertEqual(readChapters(device), ["c1", "c6"]) }
+        try await assertSettled(a, b)
+    }
+
+    func testMarksKeepTheirTimeWhenTheUploadFails() async throws { try await retry { self.cloud.saveFailure = $0 ? .network : nil } }
+    func testMarksKeepTheirTimeWhenTheDownloadFails() async throws { try await retry { self.cloud.failure = $0 ? .network : nil } }
+
+    func testAMarkChangedAndChangedBackCountsFromTheLastTime() async throws {
+        let (a, b) = try await pair()
+        a.advance(3600)
+        mark("c1", read: false, on: a)
+        b.advance(2 * 3600)
+        mark("c1", read: false, on: b)
+        try await b.sync()
+        a.advance(2 * 3600)
+        mark("c1", read: true, on: a)
+        try await syncAll(a, b)
+        for device in [a, b] { XCTAssertEqual(readChapters(device), ["c1"]) }
+        XCTAssertEqual(try marks(a)["c1"], ReadMark(read: true, at: a.now))
+        try await assertSettled(a, b)
+    }
+
+    func testUndoCountsFromTheUndo() async throws {
+        let (a, _) = try await pair()
+        let ref = SeriesRef(serverID: a.state.servers[0].id, seriesID: "1"), before = a.state.progress(ref, profile: a.profile)
+        a.advance(3600)
+        mark("c5", read: true, on: a)
+        try await a.sync()
+        a.advance(60)
+        a.change { $0.restoreProgress(ref, before, profile: a.profile, now: a.now) }
+        let undone = a.now
+        a.advance(600)
+        try await a.sync()
+        XCTAssertEqual(try marks(a)["c5"], ReadMark(read: false, at: undone))
+    }
+
+    func testAMarkMadeDuringTheUploadKeepsItsTime() async throws {
+        let (a, _) = try await pair()
+        a.advance(3600)
+        mark("c5", read: true, on: a)
+        cloud.beforeSave = { [unowned self] in
+            cloud.beforeSave = nil
+            a.advance(30)
+            mark("c6", read: true, on: a)
+            mark("c5", read: false, on: a)
+        }
+        try await a.sync()
+        let made = a.now
+        XCTAssertEqual(a.state.markTimes.values.first, ["c5": made, "c6": made])
+        a.advance(600)
+        try await a.sync()
+        XCTAssertEqual(try marks(a)["c5"], ReadMark(read: false, at: made))
+        XCTAssertEqual(try marks(a)["c6"], ReadMark(read: true, at: made))
+        XCTAssertTrue(a.state.markTimes.isEmpty)
+    }
+
+    /// A's clock is an hour behind the server's.
+    func testAMarkMadeWithAWrongClockMovesByTheDifference() async throws {
+        let (a, _) = try await pair()
+        a.advance(3600)
+        let made = a.now
+        mark("c5", read: true, on: a)
+        a.advance(1800)
+        read("c6", on: a)
+        a.advance(1800)
+        cloud.serverTime = a.now + 3600
+        try await a.sync()
+        XCTAssertEqual(try marks(a)["c5"], ReadMark(read: true, at: made + 3600))
+        XCTAssertEqual(try marks(a)["c6"], ReadMark(read: true, at: made + 5400))
+
+        // Only a mark: the place, dated later by the last sync, stays.
+        a.advance(60)
+        let later = a.now
+        mark("c7", read: true, on: a)
+        a.advance(60)
+        cloud.serverTime = a.now + 3600
+        try await a.sync()
+        XCTAssertEqual(try marks(a)["c7"], ReadMark(read: true, at: later + 3600))
+    }
+
+    func testMarkTimesAreKeptOnlyWhileSyncing() async throws {
+        let alone = SyncTestDevice(cloud: cloud, state: SyncFixtures.populated(), deviceID: "C")
+        mark("c5", read: true, on: alone)
+        XCTAssertTrue(alone.state.markTimes.isEmpty)
+        XCTAssertNil(alone.state.keepsMarkTimes)
+        let (a, _) = try await pair()
+        mark("c5", read: true, on: a)
+        XCTAssertFalse(a.state.markTimes.isEmpty)
+        cloud.status = .noAccount
+        try await a.sync()
+        XCTAssertTrue(a.state.markTimes.isEmpty, "signed out")
+        mark("c6", read: true, on: a)
+        XCTAssertTrue(a.state.markTimes.isEmpty)
+    }
+
     func testMarkUnreadAndSeriesUnreadSync() async throws {
         let (a, b) = try await pair()
         let p = a.profile

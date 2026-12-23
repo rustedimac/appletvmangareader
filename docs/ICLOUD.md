@@ -75,9 +75,10 @@ Code: `Packages/MangaCore/Sources/MangaCore/Sync`, app side in
   A sync that takes longer than that doesn't make a right clock wrong.
   CloudKit doesn't say; Google Drive does.
 - A read or unread mark counts from when it was made, so a read made offline
-  loses to an unread made later on another device. The app keeps one time per
-  series, its last change, and gives it to every mark that is new since the
-  last sync.
+  loses to an unread made later on another device. While sync is on,
+  `SeriesProgress.markTimes` keeps the time of each mark until the upload that
+  carries it has succeeded; signing out or turning sync off empties it. A mark
+  made while sync was off gets the time its series last changed here.
 - Before a device's first sync changes anything, it saves a backup
   (`BeforeFirstSync.json` in Application Support; in Caches on Apple TV,
   which may empty it). If that fails, nothing syncs. Settings → iCloud Sync

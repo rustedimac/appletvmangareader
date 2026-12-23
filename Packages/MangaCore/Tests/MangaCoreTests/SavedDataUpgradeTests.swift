@@ -319,6 +319,7 @@ enum SavedFormats {
         // as Japanese, Korean, or Japanese then Korean). Built on the
         // favorite-updates fixture.
         "appstate-v1-2026-12-22-page-language",
+        "appstate-v1-2026-12-23-mark-times",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 

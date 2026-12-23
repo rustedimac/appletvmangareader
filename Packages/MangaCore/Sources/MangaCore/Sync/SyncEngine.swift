@@ -266,7 +266,10 @@ public actor SyncEngine {
     public func sync(host: SyncHost, missing: MissingRecords = .ask) async throws -> SyncReport {
         do {
             let status = try await store.accountStatus()
-            guard case .available(let userID) = status else { return SyncReport(status: status) }
+            guard case .available(let userID) = status else {
+                if status == .noAccount || status == .notConfigured { await keepMarkTimes(false, host: host) }
+                return SyncReport(status: status)
+            }
             if let userID, let known = ledger.accountID, known != userID {
                 // A different account: start over, and don't send the
                 // previous account's queued changes to this one.
@@ -282,10 +285,16 @@ public actor SyncEngine {
             persist()
             return report
         } catch {
+            if error as? SyncStoreError == .syncedDataDeleted { await keepMarkTimes(false, host: host) }
             journal.lastError = Self.describe(error, service: store.serviceName)
             persist()
             throw error
         }
+    }
+
+    private func keepMarkTimes(_ on: Bool, host: SyncHost) async {
+        guard (await host.currentState().keepsMarkTimes ?? false) != on else { return }
+        _ = await host.apply(SyncPatch(keepsMarkTimes: on))
     }
 
     static func describe(_ error: Error, service: String) -> String {
@@ -355,6 +364,8 @@ public actor SyncEngine {
             }
         }
 
+        await keepMarkTimes(true, host: host)
+
         // What was skipped is news once its server isn't kept here anymore.
         var arriving: Set<String> = []
         let skipped = ledger.skipped ?? []
@@ -376,7 +387,7 @@ public actor SyncEngine {
         // 3. What changed here, and the merge.
         let reference = ledger.synced.filter { !arriving.contains($0.key) }.merging(journal.pending) { _, pending in pending }
         var local = SyncMerge.localRecords(state: state, reference: reference, deviceID: journal.deviceID,
-                                           now: now() + correction, joining: joining, arriving: arriving)
+                                           now: now() + correction, correction: correction, joining: joining, arriving: arriving)
         let live = reference.values.filter { !$0.isDeleted }
         let allGone = live.filter { local[$0.key]?.isDeleted == true }
         // What another device deleted as well is settled. It still counts, so
@@ -400,7 +411,7 @@ public actor SyncEngine {
             if !more.isEmpty { report.effects.add(await host.apply(SyncPatch(records: more))) }
             state = await host.currentState()
             local = SyncMerge.localRecords(state: state, reference: reference, deviceID: journal.deviceID,
-                                           now: now() + correction, joining: joining, arriving: arriving)
+                                           now: now() + correction, correction: correction, joining: joining, arriving: arriving)
         }
         // After the question: a stopped sync must not move a place each time.
         if correction != 0 {
@@ -410,7 +421,7 @@ public actor SyncEngine {
                 _ = await host.apply(SyncPatch(records: places))
                 state = await host.currentState()
                 local = SyncMerge.localRecords(state: state, reference: reference, deviceID: journal.deviceID,
-                                               now: now() + correction, joining: joining, arriving: arriving)
+                                               now: now() + correction, correction: correction, joining: joining, arriving: arriving)
             }
         }
         // Not before the question: a stopped sync must not forget them.
@@ -455,6 +466,8 @@ public actor SyncEngine {
                 toUpload[key] = l
             }
         }
+
+        let markTimes = state.markTimes
 
         // 4. Cloud changes into local state; then queue this device's side
         // before trying to send it, so a failure loses nothing.
@@ -512,12 +525,15 @@ public actor SyncEngine {
                 persist()
             }
             if !conflictApply.isEmpty {
-                let fresh = await freshened(conflictApply, snapshot: uploaded, host: host, now: now() + correction)
+                let fresh = await freshened(conflictApply, snapshot: uploaded, host: host, correction: correction)
                 report.effects.add(await host.apply(SyncPatch(records: fresh)))
                 report.downloaded += conflictApply.count
             }
             queue = retry
         }
+        // Only now: a mark that didn't go up keeps its time for the next try.
+        let sent = markTimes.filter { journal.pending[SyncRecord.key(.progress, $0.key)] == nil }
+        if !sent.isEmpty { _ = await host.apply(SyncPatch(sentMarkTimes: sent)) }
         report.pending = pendingCount
         return report
     }
@@ -529,11 +545,12 @@ public actor SyncEngine {
     /// Anything newer here is uploaded by the next run. `snapshot` is what
     /// this device sent: changes since then are dated now.
     private func freshened(_ records: [SyncRecord], snapshot: [String: SyncRecord],
-                           host: SyncHost, now: Date) async -> [SyncRecord] {
+                           host: SyncHost, correction: TimeInterval) async -> [SyncRecord] {
         guard records.contains(where: { $0.kind == .progress }) else { return records }
         let reference = ledger.synced.merging(snapshot) { _, sent in sent }
         let current = SyncMerge.localRecords(state: await host.currentState(), reference: reference,
-                                             deviceID: journal.deviceID, now: now, joining: false)
+                                             deviceID: journal.deviceID, now: now() + correction,
+                                             correction: correction, joining: false)
         return records.map { record in
             guard record.kind == .progress, let local = current[record.key] else { return record }
             return SyncMerge.merge(local, record)

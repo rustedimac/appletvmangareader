@@ -137,14 +137,18 @@ public enum SyncMerge {
     /// stamped with the position time) real per-chapter times, using the
     /// last value this device synced: unchanged chapters keep their old
     /// mark, and changed ones, with those that were read but no longer are,
-    /// count from the last time the series changed here, not from the sync.
-    /// shortcut: a mark made before that gets too late a time; exact once
-    /// `SeriesProgress` keeps when each mark was made.
+    /// count from when they were made, never from the sync.
+    ///
+    /// `made`: when, where this device kept it. Without it the last time the
+    /// series changed here counts, which can't be before the mark was made.
     ///
     /// `deletedAt`: the last value this device synced was a deletion. Whatever
     /// is here was added after it, so it's dated after it: a restored backup
     /// or an undo brings old dates, and this device's clock may be behind.
-    public static func stampProgress(_ local: SyncedProgress, previous: SyncedProgress?, deletedAt: Date? = nil, now: Date) -> SyncedProgress {
+    public static func stampProgress(_ local: SyncedProgress, previous: SyncedProgress?, deletedAt: Date? = nil,
+                                     made: [String: Date] = [:], now: Date) -> SyncedProgress {
+        var local = local
+        for (chapter, at) in made { local.marks[chapter]?.at = at }
         guard let previous else {
             guard let deletedAt else { return local }
             var out = local
@@ -159,11 +163,13 @@ public enum SyncMerge {
         func after(_ dates: Date?...) -> Date? { (dates + [previous.clearedAt]).compactMap { $0 }.max() }
         var marks: [String: ReadMark] = [:]
         for (chapter, mark) in local.marks {
-            if let old = previous.marks[chapter], old.read == mark.read { marks[chapter] = old }
+            // The same as before, unless it was changed and changed back.
+            if let old = previous.marks[chapter], old.read == mark.read,
+               (made[chapter] ?? old.at).milliseconds <= old.at.milliseconds { marks[chapter] = old }
             else { marks[chapter] = ReadMark(read: mark.read, at: stamp(min(mark.at, now), after: after(previous.marks[chapter]?.at))) }
         }
         for (chapter, old) in previous.marks where local.marks[chapter] == nil {
-            marks[chapter] = old.read ? ReadMark(read: false, at: stamp(min(local.positionAt, now), after: after(old.at))) : old
+            marks[chapter] = old.read ? ReadMark(read: false, at: stamp(min(made[chapter] ?? local.positionAt, now), after: after(old.at))) : old
         }
         out.marks = marks
         if previous.chapterID == local.chapterID && previous.page == local.page {
@@ -188,17 +194,22 @@ public enum SyncMerge {
     ///   was changed here just now, so that wins.
     /// - Values in `reference` that are gone locally become deletions, except
     ///   those of a server that never leaves this device.
+    ///
+    /// `correction`: what `now` already has added to this device's own time.
     public static func localRecords(state: AppState, reference: [String: SyncRecord], deviceID: String,
-                                    now: Date, joining: Bool, arriving: Set<String> = [], keptHere: Bool = false) -> [String: SyncRecord] {
+                                    now: Date, correction: TimeInterval = 0, joining: Bool, arriving: Set<String> = [], keptHere: Bool = false) -> [String: SyncRecord] {
         var out: [String: SyncRecord] = [:]
         let payloads = SyncMapper.payloads(from: state, keptHere: keptHere, synced: reference)
+        let made = state.markTimes
         for (key, item) in payloads {
             let ref = reference[key]
             var payload = item.payload
             if item.kind == .progress, let local = SyncMapper.decode(SyncedProgress.self, payload) {
                 let previous = ref?.payload.flatMap { SyncMapper.decode(SyncedProgress.self, $0) }
                 payload = SyncMapper.encode(stampProgress(local, previous: previous,
-                                                          deletedAt: ref?.isDeleted == true ? ref?.modifiedAt : nil, now: now))
+                                                          deletedAt: ref?.isDeleted == true ? ref?.modifiedAt : nil,
+                                                          made: (made[String(key.dropFirst(item.kind.rawValue.count + 1))] ?? [:])
+                                                              .mapValues { min($0 + correction, now) }, now: now))
             }
             if let ref, SyncMapper.samePayload(item.kind, ref.payload, payload) {
                 out[key] = ref

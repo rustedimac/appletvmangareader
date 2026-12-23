@@ -66,6 +66,9 @@ public struct SeriesProgress: Codable, Hashable, Sendable {
     /// Set when this profile marked the whole series unread: from then on
     /// only local progress counts and the server's read state is ignored.
     public var ignoresServerProgress: Bool
+    /// When chapters were marked read or unread here, until a sync has sent
+    /// it. Empty while sync is off (`AppState.keepsMarkTimes`).
+    public var markTimes: [String: Date] = [:]
 
     public init(chapterID: String, page: Int, updatedAt: Date = Date(), readChapterIDs: Set<String> = [],
                 unreadChapterIDs: Set<String> = [], ignoresServerProgress: Bool = false,
@@ -81,7 +84,7 @@ public struct SeriesProgress: Codable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case chapterID, page, updatedAt, readChapterIDs, unreadChapterIDs, ignoresServerProgress, series, pending
+        case chapterID, page, updatedAt, readChapterIDs, unreadChapterIDs, ignoresServerProgress, series, pending, markTimes
     }
 
     // Older saved state has no unread, series or pending fields.
@@ -97,6 +100,7 @@ public struct SeriesProgress: Codable, Hashable, Sendable {
         // Only for drawing the Continue Reading row; never worth the position.
         series = c.tolerant(.series)
         pending = c.tolerantArray(.pending)
+        markTimes = c.tolerantDictionary(.markTimes)
     }
 
     // Skip empty optional fields to keep AppState small.
@@ -110,6 +114,7 @@ public struct SeriesProgress: Codable, Hashable, Sendable {
         if ignoresServerProgress { try c.encode(true, forKey: .ignoresServerProgress) }
         try c.encodeIfPresent(series, forKey: .series)
         if !pending.isEmpty { try c.encode(pending, forKey: .pending) }
+        if !markTimes.isEmpty { try c.encode(markTimes, forKey: .markTimes) }
     }
 }
 
@@ -300,6 +305,9 @@ public struct AppState: Codable, Hashable, Sendable {
     /// True once the user removed the built-in Free Library, so it isn't
     /// added back on the next launch. Nil in state saved before it existed.
     public var freeLibraryRemoved: Bool?
+    /// This device syncs, so it keeps when each mark was made
+    /// (`SeriesProgress.markTimes`). Nil while sync is off.
+    public var keepsMarkTimes: Bool?
     /// The visibility levels every profile shares (`ContentRules`). Nil
     /// only in states made in code; reading a state saved before it
     /// existed fills it from the profiles' own filters (`migratedRules`).
@@ -317,7 +325,7 @@ public struct AppState: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case version, profiles, activeProfileID, servers, profileData, rememberedProfileID, freeLibraryRemoved,
-             contentRules, seriesFacets, seriesLanguages
+             contentRules, seriesFacets, seriesLanguages, keepsMarkTimes
     }
 
     /// Missing fields get defaults. Only the profile list is required:
@@ -341,6 +349,7 @@ public struct AppState: Codable, Hashable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         rememberedProfileID = c.tolerant(.rememberedProfileID)
         freeLibraryRemoved = c.tolerant(.freeLibraryRemoved)
+        keepsMarkTimes = c.tolerant(.keepsMarkTimes)
         let facets: [String: [String]] = c.tolerantDictionary(.seriesFacets)
         seriesFacets = facets.isEmpty ? nil : facets
         let languages: [String: String] = c.tolerantDictionary(.seriesLanguages)
@@ -619,7 +628,7 @@ public struct AppState: Codable, Hashable, Sendable {
     /// secrets, for the local Continue Reading row.
     public mutating func recordProgress(_ ref: SeriesRef, chapterID: String, page: Int, completed: Bool,
                                         profile: UUID, now: Date = Date(), series: SeriesSummary? = nil) {
-        mutateData(profile) { data in
+        changeProgress(ref, profile: profile, now: now) { data in
             var p = data.progress[ref.storageKey] ?? SeriesProgress(chapterID: chapterID, page: page, updatedAt: now)
             p.chapterID = chapterID
             p.page = page
@@ -636,7 +645,7 @@ public struct AppState: Codable, Hashable, Sendable {
     /// from the read set and resets the page if one was the open chapter.
     public mutating func markUnread(_ ref: SeriesRef, chapterIDs: Set<String>, profile: UUID, now: Date = Date()) {
         guard !chapterIDs.isEmpty else { return }
-        mutateData(profile) { data in
+        changeProgress(ref, profile: profile, now: now) { data in
             var p = data.progress[ref.storageKey] ?? SeriesProgress(chapterID: "", page: 0, updatedAt: now)
             p.readChapterIDs.subtract(chapterIDs)
             if !p.ignoresServerProgress { p.unreadChapterIDs.formUnion(chapterIDs) }
@@ -650,7 +659,7 @@ public struct AppState: Codable, Hashable, Sendable {
     /// chapter and page (where Continue resumes) stay as they are.
     public mutating func markRead(_ ref: SeriesRef, chapterIDs: Set<String>, profile: UUID, now: Date = Date()) {
         guard !chapterIDs.isEmpty else { return }
-        mutateData(profile) { data in
+        changeProgress(ref, profile: profile, now: now) { data in
             var p = data.progress[ref.storageKey] ?? SeriesProgress(chapterID: "", page: 0, updatedAt: now)
             p.readChapterIDs.formUnion(chapterIDs)
             p.unreadChapterIDs.subtract(chapterIDs)
@@ -662,7 +671,7 @@ public struct AppState: Codable, Hashable, Sendable {
     /// Marks a whole series unread for this profile. Server read state is
     /// ignored from now on, so profiles that don't sync see it unread too.
     public mutating func markSeriesUnread(_ ref: SeriesRef, profile: UUID, now: Date = Date()) {
-        mutateData(profile) { data in
+        changeProgress(ref, profile: profile, now: now) { data in
             data.progress[ref.storageKey] = SeriesProgress(chapterID: "", page: 0, updatedAt: now,
                                                            ignoresServerProgress: true)
         }
@@ -670,8 +679,48 @@ public struct AppState: Codable, Hashable, Sendable {
 
     /// Puts a series' local progress back exactly as `progress` was (nil:
     /// none), for Undo after Mark Series as Read or Unread.
-    public mutating func restoreProgress(_ ref: SeriesRef, _ progress: SeriesProgress?, profile: UUID) {
-        mutateData(profile) { $0.progress[ref.storageKey] = progress }
+    public mutating func restoreProgress(_ ref: SeriesRef, _ progress: SeriesProgress?, profile: UUID, now: Date = Date()) {
+        changeProgress(ref, profile: profile, now: now) { $0.progress[ref.storageKey] = progress }
+    }
+
+    /// Every change to a series' marks goes through here, so sync knows when
+    /// each was made.
+    private mutating func changeProgress(_ ref: SeriesRef, profile: UUID, now: Date, _ change: (inout ProfileData) -> Void) {
+        let before = progress(ref, profile: profile)
+        mutateData(profile, change)
+        guard keepsMarkTimes == true, var p = progress(ref, profile: profile) else { return }
+        let changed = p.readChapterIDs.symmetricDifference(before?.readChapterIDs ?? [])
+            .union(p.unreadChapterIDs.symmetricDifference(before?.unreadChapterIDs ?? []))
+        guard !changed.isEmpty else { return }
+        p.markTimes = (before?.markTimes ?? [:]).merging(changed.map { ($0, now) }) { _, new in new }
+        mutateData(profile) { $0.progress[ref.storageKey] = p }
+    }
+
+    /// On while this device syncs; off forgets the times it has.
+    mutating func keepMarkTimes(_ on: Bool) {
+        keepsMarkTimes = on ? true : nil
+        guard !on else { return }
+        for profile in profileData.keys {
+            for key in profileData[profile]!.progress.keys { profileData[profile]!.progress[key]!.markTimes = [:] }
+        }
+    }
+
+    /// Progress record id → when its marks were made.
+    var markTimes: [String: [String: Date]] {
+        var out: [String: [String: Date]] = [:]
+        for (profile, data) in profileData {
+            for (key, p) in data.progress where !p.markTimes.isEmpty { out["\(profile)/\(key)"] = p.markTimes }
+        }
+        return out
+    }
+
+    /// A sync has sent these. A mark changed again since keeps its time.
+    mutating func forgetMarkTimes(_ sent: [String: [String: Date]]) {
+        for (id, times) in sent {
+            guard let (profile, key) = SyncMapper.split(id), var p = profileData[profile.uuidString]?.progress[key] else { continue }
+            p.markTimes = p.markTimes.filter { times[$0.key] != $0.value }
+            profileData[profile.uuidString]!.progress[key] = p
+        }
     }
 
     /// Applies local progress on top of what the server reported, for

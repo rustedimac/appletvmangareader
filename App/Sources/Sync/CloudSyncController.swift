@@ -43,7 +43,10 @@ final class CloudSyncController {
     var isEnabled: Bool {
         didSet {
             UserDefaults.standard.set(isEnabled, forKey: Self.enabledKey)
-            if isEnabled { syncNow() } else { phase = isAvailableInBuild ? .off : .notConfigured }
+            if isEnabled { syncNow() } else {
+                phase = isAvailableInBuild ? .off : .notConfigured
+                model?.applySync(SyncPatch(keepsMarkTimes: false))
+            }
         }
     }
 

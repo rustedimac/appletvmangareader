@@ -410,7 +410,9 @@ final class GoogleDriveSyncTests: XCTestCase {
         let own = try XCTUnwrap(drive.file(of: "A")).id
         drive.put(record("1", "x", by: "C"))
         drive.files[own] = nil
-        let left = drive.files.mapValues(\.version), state = a.state, uploads = drive.uploads
+        let left = drive.files.mapValues(\.version), uploads = drive.uploads
+        var state = a.state
+        state.keepsMarkTimes = nil // sync is off now
         // The next launch too, also after Apple TV emptied Caches.
         for _ in 0..<2 {
             await assertFails(.syncedDataDeleted, a)

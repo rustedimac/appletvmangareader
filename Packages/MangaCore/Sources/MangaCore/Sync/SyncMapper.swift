@@ -270,6 +270,13 @@ public enum SyncMapper {
                        // keep it so the server's read state doesn't win.
                        p.unreadChapterIDs = value.unreadChapterIDs
                        p.ignoresServerProgress = value.ignoresServerProgress ?? false
+                       // Another device's later mark replaced the one made here.
+                       if let old = d.progress[key], !old.markTimes.isEmpty {
+                           p.markTimes = old.markTimes.filter { chapter, _ in
+                               old.readChapterIDs.contains(chapter) == p.readChapterIDs.contains(chapter)
+                                   && old.unreadChapterIDs.contains(chapter) == p.unreadChapterIDs.contains(chapter)
+                           }
+                       }
                        d.progress[key] = p
                    }
                }),
@@ -560,6 +567,8 @@ public enum SyncMapper {
             effects.appliedCount[record.kind, default: 0] += 1
         }
         if let before { state.putBack(keptServers: kept, from: before, oldWins: true) }
+        if let keeps = patch.keepsMarkTimes { state.keepMarkTimes(keeps) }
+        state.forgetMarkTimes(patch.sentMarkTimes)
         if patch.renewsReadingLog {
             for profile in state.profileData.keys { state.profileData[profile]?.activity?.deviceID = UUID().uuidString }
         }
@@ -622,13 +631,23 @@ public struct SyncPatch: Sendable {
     /// From now on this device's reading time counts under a new id.
     public var renewsReadingLog: Bool
 
-    public init(remap: SyncRemap = SyncRemap(), records: [SyncRecord] = [], renewsReadingLog: Bool = false) {
+    /// Sync went on (or off): this device keeps when marks are made (or not).
+    public var keepsMarkTimes: Bool?
+    /// The times of marks a sync has sent (`AppState.markTimes`).
+    public var sentMarkTimes: [String: [String: Date]]
+
+    public init(remap: SyncRemap = SyncRemap(), records: [SyncRecord] = [], renewsReadingLog: Bool = false,
+                keepsMarkTimes: Bool? = nil, sentMarkTimes: [String: [String: Date]] = [:]) {
         self.remap = remap
         self.records = records
         self.renewsReadingLog = renewsReadingLog
+        self.keepsMarkTimes = keepsMarkTimes
+        self.sentMarkTimes = sentMarkTimes
     }
 
-    public var isEmpty: Bool { remap.isEmpty && records.isEmpty && !renewsReadingLog }
+    public var isEmpty: Bool { changesNothingShown && keepsMarkTimes == nil && sentMarkTimes.isEmpty }
+    /// At most `markTimes` change, which no screen shows.
+    public var changesNothingShown: Bool { remap.isEmpty && records.isEmpty && !renewsReadingLog }
 }
 
 /// What applying a patch did that the app must follow up on outside

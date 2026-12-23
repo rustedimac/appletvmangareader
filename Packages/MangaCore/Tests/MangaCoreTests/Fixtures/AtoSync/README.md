@@ -25,6 +25,10 @@ Check each case with its files in **every** order. Compare values as JSON, not a
 
 Dates **inside** a value (`positionAt`, `at`, `addedAt`) are seconds since 2001-01-01 UTC and may have a fraction.
 
+## Settings that stay on one platform
+
+Reader and Home settings differ between the apps, so they aren't shared between iPhone, iPad and Apple TV on one side and Android on the other: `readerDefaults`, `readerOverride`, `browse` and `bookSettings` (the text settings for books). These records belong to the iPhone, iPad and Apple TV app. Android doesn't use, change, write or delete them, and carries them along untouched like a kind it doesn't know. `browse` also holds what was removed from Continue Reading and each library's sort and filters, so those stay on one side too.
+
 ## Rules
 
 1. Take all versions of a record from all files at once. Merging them in pairs can give another result.
@@ -41,7 +45,7 @@ Dates **inside** a value (`positionAt`, `at`, `addedAt`) are seconds since 2001-
 ## Writing
 
 - **`clearedAt`** (optional, in a `progress` value, seconds since 2001 like the other dates in it): when the progress was last deleted. A value that replaces a deletion gets the deletion's time, and every later version of the record keeps it. Files without it still work.
-- **A mark's `at` is when the reader made it**, not when the device syncs: a read made offline at 9:00 and synced at 11:00 loses to an unread made elsewhere at 10:00. A time later than the sync counts as the time of the sync. After that, it is moved to one millisecond after the mark it replaces, and after the last clear the device knows, if it isn't later already. A device that no longer knows the time uses the last time it changed that series' progress, never the time of the sync.
+- **A mark's `at` is when the reader made it**, not when the device syncs: a read made offline at 9:00 and synced at 11:00 loses to an unread made elsewhere at 10:00. A time later than the sync counts as the time of the sync. After that, it is moved to one millisecond after the mark it replaces, and after the last clear the device knows, if it isn't later already. A device keeps that time until the upload that carries the mark has succeeded, so a failed sync doesn't change it. A device that doesn't know the time (a mark made before it kept times) uses the last time it changed that series' progress, never the time of the sync.
 - A device that adds a place or a mark to a series it knows was cleared (the version it last synced is a deletion or has `clearedAt`) dates it at least one millisecond after the clear, also when its clock is behind or the reading comes from a backup. A device that never synced the clear leaves its dates alone.
 - A deletion is dated after everything it deletes: the version's own date, its place, marks and `clearedAt`.
 - A device that changes a record keeps the outermost fields of the old value that it doesn't know.
