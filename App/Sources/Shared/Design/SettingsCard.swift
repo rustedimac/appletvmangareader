@@ -69,6 +69,8 @@ enum SettingsCardColor {
     /// Values and help text. On the header band, the hardest ground of the
     /// four: 4.9:1 in Light and 5.8:1 in Dark.
     static let detail = Color(light: UIColor(white: 0.35, alpha: 1), dark: UIColor(white: 0.72, alpha: 1))
+    /// A row's value and chevron: on the card, or on the focused row's platter.
+    static func value(focused: Bool) -> Color { focused ? .black.opacity(0.7) : detail }
 }
 
 /// A row in a `SettingsCard`: plain on the card, a white platter a little
@@ -94,7 +96,7 @@ private struct SettingsCardRow: View {
             .font(AppFont.ui(.body))
             // The second style is what `.secondary` draws inside the label.
             .foregroundStyle(isFocused ? Color.black : Color.primary,
-                             isFocused ? Color.black.opacity(0.7) : SettingsCardColor.detail)
+                             SettingsCardColor.value(focused: isFocused))
             .padding(.leading, leading)
             .padding(.trailing, RowMetrics.textLeading)
             .frame(maxWidth: .infinity, minHeight: SettingsCardMetrics.rowHeight, alignment: .leading)
@@ -128,12 +130,23 @@ struct SettingsCardToggleStyle: ToggleStyle {
                 configuration.label
                     .lineLimit(1) // full-text: fixed label
                 Spacer(minLength: 0)
-                Text(configuration.isOn ? "On" : "Off")
-                    .foregroundStyle(.secondary)
+                SettingsCardToggleValue(isOn: configuration.isOn)
             }
         }
         .accessibilityValue(configuration.isOn ? "On" : "Off")
         .accessibilityAddTraits(.isToggle)
+    }
+}
+
+/// Sets its color itself: in a toggle style `.secondary` came out as the
+/// system's fainter grey, so On and Off looked disabled beside other values.
+private struct SettingsCardToggleValue: View {
+    let isOn: Bool
+    @Environment(\.isFocused) private var isFocused
+
+    var body: some View {
+        Text(isOn ? "On" : "Off")
+            .foregroundStyle(SettingsCardColor.value(focused: isFocused))
     }
 }
 
