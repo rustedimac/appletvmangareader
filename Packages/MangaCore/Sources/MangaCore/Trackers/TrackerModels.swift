@@ -95,6 +95,12 @@ public struct TrackerMedia: Codable, Hashable, Sendable, Identifiable {
         self.totalChapters = totalChapters
         self.totalVolumes = totalVolumes
     }
+
+    /// Whether one of its titles is this one.
+    func isNamed(_ name: String) -> Bool {
+        let name = SearchMatch.fold(name)
+        return ([title] + alternativeTitles).contains { SearchMatch.fold($0) == name }
+    }
 }
 
 /// A series on the signed-in person's list.

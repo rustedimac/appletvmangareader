@@ -261,6 +261,35 @@ final class TrackerClientTests: XCTestCase {
         XCTAssertTrue(form.contains("num_chapters_read=8") && form.contains("status=reading"), form)
     }
 
+    /// A Korean title AniList has no entry for is searched again by the
+    /// main title MangaUpdates gives the series of exactly that name.
+    func testKoreanTitleGoesThroughMangaUpdates() async throws {
+        let t = MockTransport()
+        let page = { (id: Int, title: String, other: String) in
+            #"{"data":{"Page":{"media":[{"id":\#(id),"title":{"romaji":"\#(title)"},"synonyms":["\#(other)"]}]}}}"#
+        }
+        t.onBody("POST", "graphql.anilist.co", bodyContains: "항구의 별", body: page(1, "Hoshi", "별"))
+        t.onBody("POST", "graphql.anilist.co", bodyContains: "등대", body: page(3, "Toudai", "등대"))
+        t.onBody("POST", "graphql.anilist.co", bodyContains: "\"Minato no Hoshi\"", body: """
+        {"data":{"Page":{"media":[{"id":4,"title":{"romaji":"Minato no Hoshizora"}},{"id":2,"title":{"romaji":"Minato no Hoshi"}}]}}}
+        """)
+        t.on("POST", "/v1/series/search", body: """
+        {"results":[{"hit_title":"별","record":{"series_id":8,"title":"Hoshi"}},
+         {"hit_title":"항구의 별","record":{"series_id":9,"title":"Minato no Hoshi (AUTHOR Name)"}}]}
+        """)
+        let c = AniListClient(token: "tok", userID: 1, transport: t)
+        let found = try await c.searchByAnyName("항구의 별", transport: t)
+        XCTAssertEqual(found.map(\.id), [2, 4, 1])
+        let asked = t.requests.filter { $0.url?.host == "api.mangaupdates.com" }
+        XCTAssertEqual(asked.count, 1)
+        XCTAssertNil(asked.first?.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertEqual(asked.first?.timeoutInterval, 8, "the matches found wait for it")
+
+        let known = try await c.searchByAnyName("등대", transport: t)
+        XCTAssertEqual(known.map(\.id), [3])
+        XCTAssertEqual(t.requests.filter { $0.url?.host == "api.mangaupdates.com" }.count, 1, "AniList knows that name")
+    }
+
     func testMangaUpdates() async throws {
         let t = MockTransport()
         t.on("PUT", "/v1/account/login", body: #"{"status":"success","context":{"session_token":"tok","uid":7}}"#)
