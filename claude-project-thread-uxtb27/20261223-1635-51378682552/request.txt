@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: BookReaderUITests/testPrintPagesAndLandmarks BookReaderUITests/testContentsJumpsToEntry BookReaderUITests/testDownOpensContentsOnTheCurrentChapter BookReaderUITests/testTurnsPagesForwardAndBack
+Commit: 0b891bbc9cce90b8f353194763b79e6830f12250
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51378682552
+Tests passed: yes
