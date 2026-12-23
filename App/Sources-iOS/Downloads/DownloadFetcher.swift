@@ -119,8 +119,10 @@ final class BackgroundFetcher: NSObject, DownloadFetching, URLSessionDownloadDel
             return try await local.page(url, server: server, for: chapter, allowsCellular: allowsCellular)
         }
         // `ChapterDownloader` checks the bytes with ImageIO before the page counts.
-        return try await result(server.imageRequest(url).forDownload(allowsCellular: allowsCellular),
-                                key: url.absoluteString, for: chapter)
+        // A login that ran out is renewed, and the next `prefetch` asks for the other refused pages with it.
+        return try await server.withImageRequest(url) { request in
+            try await result(request.forDownload(allowsCellular: allowsCellular), key: url.absoluteString, for: chapter)
+        }
     }
 
     func file(_ request: URLRequest, for chapter: DownloadKey, allowsCellular: Bool) async throws -> Data {
