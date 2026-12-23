@@ -34,6 +34,15 @@ extension Layout {
         return sizeClass == .regular || width >= wideCompactWidth ? 20 : 16
     }
 
+    /// Beside a side bar on a wide screen (an iPhone Duo open and held
+    /// wide), pages keep the bar's room clear on the leading side too, so
+    /// they are centered on the screen and its fold. 0 everywhere else: both
+    /// sides of an iPhone in landscape are inset, an iPad's sidebar leads,
+    /// and the closed Duo is compact.
+    static func mirroredInset(leading: CGFloat, trailing: CGFloat, sizeClass: UserInterfaceSizeClass?) -> CGFloat {
+        sizeClass == .regular ? max(0, trailing - leading) : 0
+    }
+
     /// UIKit's minimum layout margin grows from 16 to 20 pt at this width.
     static let wideCompactWidth: CGFloat = 414
 
@@ -110,6 +119,7 @@ extension Layout {
             return leadingEdge + insets.left + iPadColumnInset(available: available)
         }
         return leadingEdge + insets.left
+            + mirroredInset(leading: insets.left, trailing: insets.right, sizeClass: sizeClass)
             + contentMargin(width: container.bounds.width, sizeClass: sizeClass,
                             sideSafeArea: min(insets.left, insets.right))
     }
@@ -225,9 +235,7 @@ private struct MarginRule: ViewModifier {
     private func ruled(_ content: Content, margin: CGFloat) -> some View {
         switch kind {
         case .screen:
-            content
-                .pageScrollIndicatorHidden()
-                .safeAreaPadding(.horizontal, margin)
+            screen(content, margin: margin)
         case .form:
             ruledForm(content, margin: margin)
         case .centeredForm:
@@ -253,9 +261,7 @@ private struct MarginRule: ViewModifier {
                     .pageScrollIndicatorHidden()
                     .safeAreaPadding(.horizontal, side)
             } else if elsewhere == .screenMargins {
-                content
-                    .pageScrollIndicatorHidden()
-                    .safeAreaPadding(.horizontal, margin)
+                screen(content, margin: margin)
             } else {
                 ruledColumn(content, margin: margin, column: Size.formColumn)
             }
@@ -276,26 +282,49 @@ private struct MarginRule: ViewModifier {
     private func leadingLine(margin: CGFloat) -> CGFloat {
         switch kind {
         case .readingForm, .readingScroll:
-            onIPadColumn ? Layout.iPadColumnInset(available: room.available) : margin
+            onIPadColumn ? Layout.iPadColumnInset(available: room.available) : margin + mirrored
         default:
-            margin
+            margin + mirrored
         }
+    }
+
+    private var mirrored: CGFloat {
+        Layout.mirroredInset(leading: room.leadingSafeArea, trailing: room.trailingSafeArea, sizeClass: sizeClass)
+    }
+
+    /// `readableTrailingInset`, or beside a mirrored side bar the plain
+    /// margin for a form-wide column, so it stays centered on the fold.
+    private func trailingInset(margin: CGFloat, column: CGFloat = Size.formColumn) -> CGFloat {
+        if mirrored > 0, column >= Size.formColumn { return margin }
+        return Layout.readableTrailingInset(available: room.available - mirrored, margin: margin, column: column)
+    }
+
+    private func screen(_ content: Content, margin: CGFloat) -> some View {
+        content
+            .pageScrollIndicatorHidden()
+            .safeAreaPadding(.leading, margin + mirrored)
+            .safeAreaPadding(.trailing, margin)
     }
 
     /// The leading side always keeps the form's own inset (it lines up
     /// with the title); on wide windows the spare width goes to the
     /// trailing side, narrow windows keep the trailing inset too (nil).
     private func ruledForm(_ content: Content, margin: CGFloat) -> some View {
-        let trailing = Layout.readableTrailingInset(available: room.available, margin: margin)
-        return content.contentMargins(.trailing, trailing > margin ? trailing + room.trailingSafeArea : nil,
-                                      for: .scrollContent)
+        let trailing = trailingInset(margin: margin)
+        // The closed Duo held sideways has its side bar on the leading side,
+        // where a form's own cards start right at the bar, not under the title.
+        let placesLeading = mirrored > 0 || (sizeClass == .compact && room.leadingSafeArea > room.trailingSafeArea)
+        return content
+            .contentMargins(.leading, placesLeading ? margin + mirrored + room.leadingSafeArea : nil, for: .scrollContent)
+            .contentMargins(.trailing, trailing > margin || mirrored > 0 ? trailing + room.trailingSafeArea : nil,
+                            for: .scrollContent)
     }
 
     private func ruledColumn(_ content: Content, margin: CGFloat, column: CGFloat) -> some View {
-        let trailing = Layout.readableTrailingInset(available: room.available, margin: margin, column: column)
+        let trailing = trailingInset(margin: margin, column: column)
         return content
             .pageScrollIndicatorHidden()
-            .safeAreaPadding(.leading, margin)
+            .safeAreaPadding(.leading, margin + mirrored)
             .safeAreaPadding(.trailing, trailing)
     }
 }

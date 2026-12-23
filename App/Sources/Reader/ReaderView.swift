@@ -609,6 +609,9 @@ private struct ReaderContent: View {
             // Nothing behind the card (a placeholder "1 / 1" page).
             .opacity(isDownloading ? 0 : 1)
             ReaderLoadStateView(session: session, onCancel: onCancel)
+                // Its button would sit in the bend.
+                .padding(.horizontal, FoldLine.current?.isBent == true ? Space.l : 0)
+                .onFoldHalf(FoldLine.current?.isBent == true ? FoldLine.controlsHalf : nil)
             ReaderBookmarkOverlay(session: session)
             ReaderHUD(session: session)
             ReaderPageTimerBadge(session: session)
@@ -1252,8 +1255,8 @@ struct ReaderDownloadCard: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// iPad (regular width) gets a longer bar, so the card isn't lost on
-    /// a 13" screen.
-    private var barWidth: CGFloat { sizeClass == .regular ? 400 : 260 }
+    /// a 13" screen. On one half of a bent iPhone Duo, the iPhone's.
+    private var barWidth: CGFloat { sizeClass == .regular && FoldLine.current?.isBent != true ? 400 : 260 }
     #else
     private let barWidth: CGFloat = 640
     #endif
