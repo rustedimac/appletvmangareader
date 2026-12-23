@@ -59,7 +59,9 @@ final class BookTextKit2Columns: BookColumnText {
               let range = NSTextRange(location: start, end: end) else { return [] }
         var rects: [CGRect] = []
         manager.enumerateTextSegments(in: range, type: .standard, options: .rangeNotRequired) { _, frame, _, _ in
-            if frame.width > 0 { rects.append(frame.offsetBy(dx: 0, dy: -edges[column])) }
+            // The space a line ends with hangs past the column.
+            let shown = frame.intersection(CGRect(x: 0, y: frame.minY, width: width, height: frame.height))
+            if shown.width > 0 { rects.append(shown.offsetBy(dx: 0, dy: -edges[column])) }
             return true
         }
         return rects
