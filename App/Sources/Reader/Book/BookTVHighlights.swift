@@ -99,16 +99,23 @@ struct BookTVHighlightHint: View {
             Label("Shorter", panelImage: "arrow.up")
             Label("Select to Highlight", panelImage: "highlighter")
         }
-        .font(AppFont.ui(.callout))
-        .padding(.horizontal, 28)
-        .padding(.vertical, 14)
-        .background(.regularMaterial, in: Capsule())
+        .bookRemoteHint()
         .padding(.bottom, 44)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
         .accessibilityValue(marked)
         .accessibilityIdentifier("book.highlight.hint")
+    }
+}
+
+extension View {
+    /// The capsule along the bottom that says what the remote does.
+    func bookRemoteHint() -> some View {
+        font(AppFont.ui(.callout))
+            .padding(.horizontal, 28)
+            .padding(.vertical, 14)
+            .background(.regularMaterial, in: Capsule())
     }
 }
 

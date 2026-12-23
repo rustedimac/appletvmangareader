@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 import MangaCore
 
-/// Word by Word (speed reading) in the book reader on iPhone and iPad
+/// Word by Word (speed reading) in the book reader
 /// (docs/WORD_BY_WORD.md): the chapter one word at a time, from the page in
 /// view, at the series' words a minute.
 ///
@@ -57,11 +57,21 @@ final class BookWordByWord {
 
     // MARK: Starting and stopping
 
+    /// Puts Word by Word up over the reader, from the page in view.
+    static func open(over session: BookReaderSession) {
+        let player = BookWordByWord(session: session)
+        session.wordByWord = player
+        Task { await player.start() }
+    }
+
     /// Starts from the first words on the page in view.
-    func start() async {
+    private func start() async {
+        #if os(iOS)
         if BookReadAloud.shared.isPlaying(chapter: session.chapter, series: session.series.ref) {
             BookReadAloud.shared.pause()
         }
+        #endif
+        let fraction = session.cursor.fraction(pageCount: session.pageCount)
         let start = await session.readAloudStart()
         let loaded = await load(section: start.section)
         // Closed while the section loaded.
@@ -70,12 +80,11 @@ final class BookWordByWord {
             close()
             return loaded == .failed ? session.showPartNotLoaded() : session.showNoMoreText()
         }
-        switch start.start {
-        case .words(let words, let ordinal):
-            if let offset = ReadAloudText.offset(of: words, ordinal: ordinal, in: text) {
-                index = items.lastIndex { if case .word(_, let at) = $0 { at <= offset } else { false } } ?? 0
-            }
-        case .fraction(let fraction):
+        if case .words(let words, let ordinal) = start.start,
+           let offset = ReadAloudText.offset(of: words, ordinal: ordinal, in: text) {
+            index = items.lastIndex { if case .word(_, let at) = $0 { at <= offset } else { false } } ?? 0
+        } else if start.section == section {
+            // No words on the page, or not as the book has them.
             index = min(items.count - 1, Int(Double(items.count) * fraction))
         }
         index = sentenceStart(before: index + 1)
@@ -100,13 +109,34 @@ final class BookWordByWord {
     /// Back a Sentence: to the start of this sentence, or of the one
     /// before when this one just started.
     func back() {
-        index = sentenceStart(before: index)
+        move(to: sentenceStart(before: index))
+    }
+
+    /// Apple TV's Right: to the start of the next sentence, if the section
+    /// has one more.
+    func forward() {
+        guard let next = items.indices.first(where: { $0 > index && sentenceStart(before: $0 + 1) == $0 }) else { return }
+        move(to: next)
+    }
+
+    /// A picture stays up until Play, as when playing reaches it.
+    private func move(to index: Int) {
+        self.index = index
         show()
-        if playing { play() }
+        if case .picture = item { pause() } else if playing { play() }
     }
 
     func setSpeed(_ speed: Int?) {
         session.setWordsPerMinute(speed)
+    }
+
+    /// Steps of 25 words a minute, kept for this series; back at the
+    /// default, the series follows it again.
+    func step(_ direction: Int) {
+        let speeds = WordByWord.speeds
+        let at = speeds.firstIndex { $0 >= speed } ?? speeds.count - 1
+        let next = speeds[min(max(0, at + direction), speeds.count - 1)]
+        setSpeed(next == session.settings.wordsPerMinute ? nil : next)
     }
 
     /// Leaving: the reader stays on the page of the last word shown.

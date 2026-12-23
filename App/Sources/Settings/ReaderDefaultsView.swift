@@ -517,7 +517,6 @@ private struct BookDefaultsPage: View {
         SettingsForm {
             Section {
                 bookDirectionRow
-                #if os(iOS)
                 SettingsPicker("Word by Word Speed",
                                selection: Binding(get: { model.bookSettings.wordsPerMinute },
                                                   set: { var s = model.bookSettings; s.wordsPerMinute = $0; model.setBookSettings(s) }),
@@ -527,6 +526,7 @@ private struct BookDefaultsPage: View {
                        isOn: Binding(get: { model.bookSettings.timesWordLength },
                                      set: { var s = model.bookSettings; s.timesWordLength = $0; model.setBookSettings(s) }))
                     .accessibilityIdentifier("readerDefaults.timesWordLength")
+                #if os(iOS)
                 SettingsPicker("Book Writing",
                                selection: Binding(get: { model.bookSettings.writing },
                                                   set: { var s = model.bookSettings; s.writing = $0; model.setBookSettings(s) }),
