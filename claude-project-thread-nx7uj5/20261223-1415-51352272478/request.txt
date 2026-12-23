@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: ReadAloudUITests/testPDFReadsToTheEndCard
+Commit: cd23281950224874d9f12aea777cd636d9373b53
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51352272478
+Tests passed: yes
