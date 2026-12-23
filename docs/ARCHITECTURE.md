@@ -119,7 +119,7 @@ whoever is active, even a profile with no limits.
 
 Libraries and categories can also be **Not Tracked**
 (`ContentRules.untrackedCategories`, a second section in
-`CategoryLevelsView`), apart from their level. `ContentRules.isUntracked`
+`CategoryLevelsView`), apart from their level. `AppState.isUntracked`
 matches a series by `memberCategoryIDs`. The section's first switch sets a
 whole server Not Tracked (`ContentRules.isServerUntracked`, kept as
 `wholeServerID` in that server's set): every series there matches, one
@@ -220,7 +220,7 @@ Komga (verified against 1.30.2)
 OPDS (verified against Komga 1.30.2 and Stump)
 - OPDS-PSE `{pageNumber}` is zero-based. `pse:lastRead` is one-based in Komga. Stump links are relative and its templates already carry a query (`?zero_based=true`).
 - `URL` percent-encodes `{}`, so templates are kept as strings (`OPDSLink.template`).
-- Series and chapter ids carry what's needed to reopen a book (`OPDSBook`, base64 JSON), so favorites and progress survive catalog changes. OPDS can't store progress; the editor hides the sync toggle and saves it off.
+- Series and chapter ids carry what's needed to reopen a book (`OPDSBook`, base64 JSON), so favorites and progress survive catalog changes. What a listing shows takes the id it was saved under (`AppState.savedIDs`), matched by its link (`OPDSClient.stableKey`), so a new summary, cover or reading place, or another address, doesn't make it a new series. Saved ids are never rewritten. OPDS can't store progress; the editor hides the sync toggle and saves it off. Settings' pages for libraries and content levels move what was picked or set for a section to the id it's listed under when they open (`OPDSClient.asListed`, `ContentRules.renameCategories`).
 
 ## Double-page spreads
 
@@ -360,8 +360,9 @@ the failed pages on screen.
   reloaded on every scroll; Select retries those on screen. Size
   prefetches that fail wait 15 s before trying again.
 - A chapter's page list is fetched with `RetryPolicy.pageLists` before the
-  chapter error card (with Try Again) shows. Try Again loads it with the
-  start page it was asked for (`ReaderSession.requestedPage`).
+  chapter error card (with Try Again) shows. An empty list counts as a
+  failure. Try Again loads it with the start page it was asked for
+  (`ReaderSession.requestedPage`).
 
 ## Reader demo for UI tests
 
@@ -376,10 +377,11 @@ draws `demo://` pages, so it runs the real image path.
 1-based, page 0-based) return HTTP 503 or hang for their first N requests
 (`DemoPageFaults`), and the demo uses a short retry policy (2 attempts,
 `-readerAttemptTimeout`, default 1.5 s). `2.list=fail2` fails chapter 2's
-page list, and with `-readerBook` `book.2=fail1` the text of the book's third
-section (Apple TV's pages; Read Aloud and Word by Word on iPhone and iPad) and
-`book.2.page=fail1` its page on iPhone and iPad. `fail2after1` serves the
-first request and fails the next two.
+page list, `2.list=empty1` answers it with no pages, and with `-readerBook`
+`book.2=fail1` the text of the book's third section (Apple TV's pages; Read
+Aloud and Word by Word on iPhone and iPad) and `book.2.page=fail1` its page
+on iPhone and iPad. `fail2after1` serves the first request and fails the
+next two.
 
 ## Live servers in the simulator
 
@@ -573,11 +575,13 @@ Research and rules: [PROGRESS_SYNC.md](PROGRESS_SYNC.md). In code:
   entry once the server accepts it.
 - `AppModel.seriesDetail` merges the server's chapters with queued changes
   through `ProgressSync.reconcile` (latest `lastReadAt` wins per chapter)
-  and pushes the local winners. `AppModel.syncPendingProgress` runs it for
-  every series with a queue before Home loads.
+  and pushes the local winners (`ProgressSync.push`).
+  `AppModel.syncPendingProgress` runs it for every series with a queue
+  before Home loads (`ProgressSync.run`). Both pass over what the server
+  refuses and end when it can't be reached.
 - A failed push also schedules `AppModel.schedulePendingRetry`, which runs
   `syncPendingProgress` again after `RetryBackoff` (5 s doubling to every
-  5 min, with jitter) until the queue is empty. Coming back to the
+  5 min, with jitter) until the server answers. Coming back to the
   foreground retries at once (`retryPendingProgressNow`).
 - `SeriesDetail.continueChapter` follows Kavita's continue point: the most
   recently read unfinished chapter, else the first unread after the last

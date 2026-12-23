@@ -293,10 +293,11 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
         // Hiragana first: the width transform would turn katakana half-width.
         let hiragana = JapaneseText.toHiragana(s)
         let folded = (hiragana.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? hiragana).lowercased()
-        let dropped = CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters)
-            .union(CharacterSet(charactersIn: "・〜~!?！？…‥"))
         return String(folded.unicodeScalars.filter { !dropped.contains($0) })
     }
+
+    private static let dropped = CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters)
+        .union(CharacterSet(charactersIn: "・〜~!?！？…‥"))
 
     func matches(_ key: String) -> Bool {
         var fields = [text, reading ?? "", translation ?? "", note ?? ""] + meanings

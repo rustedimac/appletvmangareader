@@ -152,6 +152,15 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     /// serve covers from the Mac); nil gives series no cover.
     public static var coverBase: URL?
 
+    /// How long the demo takes to say how a series reads
+    /// (`-demoReadingStyleWait`, a server that doesn't answer as a chapter opens).
+    public static var readingStyleWait = Duration.zero
+
+    public func readingStyle(for series: SeriesSummary) async -> LibraryReadingStyle? {
+        if Self.readingStyleWait > .zero { try? await Task.sleep(for: Self.readingStyleWait) }
+        return series.serverReadingStyle
+    }
+
     /// With `mixedScriptTitles`, the demo answers like Suwayomi: the exact
     /// letters its titles start with. Otherwise nil, like Kavita.
     public func titleIndexLetters(in category: MangaCategory, filter: LibraryFilter) async throws -> Set<String>? {

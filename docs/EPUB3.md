@@ -62,7 +62,7 @@ Parts not listed are not handled.
 | The book's stylesheets | Shown (iPhone, iPad: WebKit applies them, the reader's text size, line spacing, colours and margins win, writing is vertical for a Japanese book whose style says `vertical-rl`, else horizontal, per Book Writing); first form (Apple TV) | `BookStylesheet` reads linked and `<style>` CSS (selectors, specificity, `@import`, shorthands). Applied: bold, italic, small caps, underline, raised and lowered text (on and off), alignment, hidden parts, list markers, first-line indents, margins, block sizes (`BookSection.blockStyles`), page direction and writing mode. Read but not drawn: colours, line heights, inline sizes, page breaks, `text-transform` |
 | JavaScript | Not supported | Never run: security, and Apple TV can't. On iPhone and iPad the book's scripts are off; only the app's own script (its own content world) sets the page style and measures pages |
 | Web addresses inside a book (pictures, fonts, styles) | Not supported | Never loaded: a book can't call out (`BookWebRules`) |
-| DRM (Adobe, LCP) | Not supported | Detected (`EPUBDetails.hasDRM`) so the app can say why a book won't open |
+| DRM (Adobe, LCP) | Not supported | Detected (`EPUBDetails.hasDRM`): the book doesn't open and the app says it's copy-protected |
 | Multiple renditions, bindings, `epub:switch` | Not supported | Deprecated in EPUB 3.3 |
 
 ## Notes
@@ -80,8 +80,8 @@ Parts not listed are not handled.
   sit in inline SVG.
 - A narration clip with no audio is the book asking for text-to-speech for
   that piece. `Clip.isSkippable` marks page numbers, notes and sidebars.
-- Obfuscated fonts (`EPUBDetails.fontObfuscation`) are not DRM; anything
-  else in `encrypted` is.
+- Obfuscated fonts (`EPUBDetails.fontObfuscations`: the IDPF's algorithm and
+  Adobe's older one) are not DRM; anything else in `encrypted` is.
 - Book styles are clamped in `BookLayoutEngine`: indents -3 to 4 em,
   side margins up to 8 em and a quarter of the column, spacing up to 4 em,
   sizes 0.75 to 2.5 times the reader's. Margins and indents in `%` are
