@@ -227,7 +227,7 @@ final class ContentFilterUITests: XCTestCase {
         let locked = app.element("settingsPicker.option.Blurred and Locked")
         XCTAssertTrue(locked.waitForExistence(timeout: 10))
         select(locked, .down)
-        let setPIN = app.alerts.buttons["Set Parental PIN"]
+        let setPIN = app.alerts.buttons["Set Parental PIN"].firstMatch
         XCTAssertTrue(setPIN.waitForExistence(timeout: 10), "no prompt to set a PIN first")
         select(setPIN)
         select(app.element("pinSetup.continue"))
