@@ -576,6 +576,7 @@ struct ReaderPageBar: View {
                 .accessibilityLabel("Pages")
                 .accessibilityAddTraits(pagesOpen && !session.showsTextSearch ? .isSelected : [])
                 .accessibilityIdentifier("reader.chrome.pages")
+                if session.readAloudPDF != nil { readAloudButton }
             }
             .font(AppFont.ui(.body, weight: .semibold))
             // Glyphs stop growing so they keep clear of the capsule and of
@@ -630,6 +631,27 @@ struct ReaderPageBar: View {
     }
 
     private var playing: Bool { session.isAutoScrolling || session.isAutoTurning }
+
+    /// A PDF's words read from the page in view (docs/READ_ALOUD.md). A
+    /// speaker, not Play as in a book: Play here is the page timer.
+    private var readAloudButton: some View {
+        let player = BookReadAloud.shared
+        let reading = player.isPlaying(chapter: session.chapter, series: session.series.ref)
+        return Button {
+            if reading {
+                player.pause()
+            } else {
+                session.stopAutoPlay()
+                player.play(from: session)
+            }
+        } label: {
+            Image(panelName: reading ? "pause.fill" : "speaker.wave.2")
+                .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(reading ? "Pause Read Aloud" : "Read Aloud")
+        .accessibilityIdentifier("reader.chrome.readAloud")
+    }
 }
 
 /// "123 / 456" at the end of the page bar. Its width is set by the widest

@@ -1579,7 +1579,22 @@ extension BookReaderSession {
 
 // MARK: - Read Aloud (iPhone and iPad)
 
-extension BookReaderSession {
+extension BookReaderSession: ReadAloudReader {
+    var readAloudBook: BookReadAloud.Book? {
+        BookReadAloud.Book(server: server, series: series, chapter: chapter, sectionCount: sectionCount, language: speechLanguage)
+    }
+
+    var readAloudTitle: String? { currentTOCEntry?.title }
+
+    var readAloudPlace: BookPosition? {
+        pageCount > 0 ? BookPosition(section: cursor.section, fraction: cursor.fraction(pageCount: pageCount)) : nil
+    }
+
+    func shows(_ place: BookPosition) -> Bool {
+        pageCount > 0 && cursor == BookCursor(section: place.section,
+                                              page: BookCursor.page(forFraction: place.fraction, pageCount: pageCount))
+    }
+
     /// The language Read Aloud speaks: the book's, else its script's.
     var speechLanguage: String { manifest?.language ?? script.languageTag }
 

@@ -39,7 +39,7 @@ section to it instead. A new page gets a row here in the same PR
 | [BOOKS-AND-PDF.md](BOOKS-AND-PDF.md) | PDF, EPUB and text books: what each server serves and how the app reads it |
 | [EPUB3.md](EPUB3.md) | What the app does with each part of EPUB 3 |
 | [BOOK_ENGINE_BENCH.md](BOOK_ENGINE_BENCH.md) | The EPUB engine benchmark behind WebKit on iOS and TextKit 2 on Apple TV |
-| [READ_ALOUD.md](READ_ALOUD.md) | Read Aloud for books |
+| [READ_ALOUD.md](READ_ALOUD.md) | Read Aloud for books and PDFs |
 | [WORD_BY_WORD.md](WORD_BY_WORD.md) | Word by Word speed reading for books |
 | [LOOKUP.md](LOOKUP.md) | Japanese Look Up (also published from the downloads repo, the app links to it) |
 | [WORD_LIST.md](WORD_LIST.md) | Words and phrases saved from Look Up |

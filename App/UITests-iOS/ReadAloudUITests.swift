@@ -173,4 +173,25 @@ final class ReadAloudUITests: XCTestCase {
         speaker.tap()
         XCTAssertTrue(element("book.edge").waitForExistence(slow: 40), "Reading with words marked didn't reach the end card")
     }
+
+    /// A PDF: its words are read from the page in view, the pages turn by
+    /// themselves, and Pause holds the page.
+    func testPDFReadsAndTurnsPages() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerDemoPDF", "1"]
+        app.launch()
+        let page = element("reader.chrome.pageNumber")
+        XCTAssertTrue(page.waitForExistence(slow: 15), "The PDF didn't load")
+        let speaker = element("reader.chrome.readAloud")
+        XCTAssertTrue(speaker.waitForExistence(slow: 10), "No Read Aloud button")
+        speaker.tap()
+        wait(speaker, label: "Pause Read Aloud")
+        let turned = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH '3 '"), object: page)
+        XCTAssertEqual(XCTWaiter().wait(for: [turned], timeout: 40 * ciSlow), .completed, "The pages didn't turn: \(page.label)")
+        speaker.tap()
+        wait(speaker, label: "Read Aloud")
+        let paused = page.label
+        sleep(6)
+        XCTAssertEqual(page.label, paused, "It read on after Pause")
+    }
 }

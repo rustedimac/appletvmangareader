@@ -6,8 +6,20 @@ public struct PDFReadAloudPage: Hashable, Sendable {
     /// that goes on over the page break.
     public var text: String
     /// Where each UTF-16 unit of `ReadAloudText.compact(text)` sits in the
-    /// page's own string. Units past the end are on the next page.
+    /// page's own string.
     public var places: [Int]
+    /// The units after those: where they sit in the next page's string.
+    public var nextPlaces: [Int]
+
+    /// The characters `range` of the spoken text covers on the page
+    /// (`next: false`) or on the one after it.
+    public func characters(_ range: Range<Int>, next: Bool = false) -> Range<Int>? {
+        let units = next ? nextPlaces : places
+        let start = next ? places.count : 0
+        let part = range.clamped(to: start..<(start + units.count))
+        guard !part.isEmpty else { return nil }
+        return units[part.lowerBound - start]..<(units[part.upperBound - 1 - start] + 1)
+    }
 }
 
 /// Turns the text layer of a PDF into text to speak (docs/READ_ALOUD.md): a
@@ -29,10 +41,12 @@ public enum PDFReadAloudText {
             text.append(contentsOf: joint(Array(kept), rest))
             text.append(contentsOf: rest.map(\.scalar))
         }
-        let places = kept.filter { !$0.isSpace }.flatMap { unit in
-            (0..<unit.scalar.utf16.count).map { unit.place + $0 }
-        }
-        return PDFReadAloudPage(text: String(text).trimmingCharacters(in: .whitespacesAndNewlines), places: places)
+        return PDFReadAloudPage(text: String(text).trimmingCharacters(in: .whitespacesAndNewlines),
+                                places: places(Array(kept)), nextPlaces: places(rest))
+    }
+
+    private static func places(_ units: [Unit]) -> [Int] {
+        units.filter { !$0.isSpace }.flatMap { unit in (0..<unit.scalar.utf16.count).map { unit.place + $0 } }
     }
 
     /// A character and where it starts in the page's string, in UTF-16.

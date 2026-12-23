@@ -12,7 +12,7 @@ final class PDFReadAloudTextTests: XCTestCase {
                        "The lighthouse was dark. It was a well- Known one.")
         XCTAssertEqual(read(["吾輩は猫で\nある。名前は\nまだ無い。"])[0].text, "吾輩は猫である。名前はまだ無い。")
         XCTAssertEqual(read(["배가 바다로\n나갔다."])[0].text, "배가 바다로 나갔다.")
-        XCTAssertEqual(read([" \n "])[0], PDFReadAloudPage(text: "", places: []))
+        XCTAssertEqual(read([" \n "])[0], PDFReadAloudPage(text: "", places: [], nextPlaces: []))
     }
 
     func testRepeatedHeadersAndPageNumbersAreSkipped() {
@@ -30,7 +30,10 @@ final class PDFReadAloudTextTests: XCTestCase {
     func testSentenceOverAPageBreakIsReadWithItsFirstPage() {
         let pages = read(["It rained. The ship\n1", "sailed 3.5 miles on.” Then it stopped.\n2", "New page.\n3"])
         XCTAssertEqual(pages.map(\.text), ["It rained. The ship sailed 3.5 miles on.”", "Then it stopped.", "New page."])
-        XCTAssertEqual(pages[0].places.count, "Itrained.Theship".count, "the rest is on the next page")
+        // "The ship sailed" is on both pages.
+        XCTAssertEqual(pages[0].characters(9..<22), 11..<19)
+        XCTAssertEqual(pages[0].characters(9..<22, next: true), 0..<6)
+        XCTAssertNil(pages[0].characters(0..<9, next: true))
         // A title page doesn't run into the first chapter.
         XCTAssertEqual(read(["The Voyage", "it began at sea."]).map(\.text), ["The Voyage", "it began at sea."])
     }

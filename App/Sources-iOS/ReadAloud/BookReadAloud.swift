@@ -6,8 +6,8 @@ import os
 import UIKit
 import MangaCore
 
-/// Read Aloud for books on iPhone and iPad (docs/READ_ALOUD.md): speaks an
-/// EPUB sentence by sentence from where the reader stopped, with the voice
+/// Read Aloud for books and PDFs on iPhone and iPad (docs/READ_ALOUD.md): speaks an
+/// EPUB or a PDF's words sentence by sentence from where the reader stopped, with the voice
 /// and speed Look Up uses (`LookupVoices`).
 ///
 /// - It reads the parsed sections (`BookProviding.bookSection`), so it keeps
@@ -26,11 +26,19 @@ final class BookReadAloud: ReadAloudPlaying {
 
     /// What's being read.
     struct Book {
-        let server: BookProviding
+        let server: MangaServer
+        /// The open PDF, whose pages are the sections; nil for a book.
+        var pdf: PDFReadAloud?
         let series: SeriesSummary
         let chapter: Chapter
         let sectionCount: Int
         var language: String?
+
+        func section(_ n: Int) async throws -> BookSection {
+            if let pdf { return await pdf.section(n) }
+            guard let books = server as? BookProviding else { throw MangaError.notFound }
+            return try await books.bookSection(n, of: chapter)
+        }
     }
 
     /// Where reading starts in a section.
@@ -51,7 +59,7 @@ final class BookReadAloud: ReadAloudPlaying {
 
     @ObservationIgnored weak var model: AppModel?
     /// The open book reader; it follows along when it shows this chapter.
-    @ObservationIgnored weak var reader: BookReaderSession?
+    @ObservationIgnored weak var reader: (any ReadAloudReader)?
     @ObservationIgnored private var section = 0
     @ObservationIgnored private var index = 0
     @ObservationIgnored private var sentences: [ReadAloudSentence] = []
@@ -77,7 +85,7 @@ final class BookReadAloud: ReadAloudPlaying {
     /// The saved place when reading paused: if it's still the saved place
     /// on play, reading picks up at the same sentence, else at the place.
     @ObservationIgnored private var pausedAt: BookPosition?
-    /// `BookReaderSession.moves` when it paused, or when the reader opened
+    /// `ReadAloudReader.moves` when it paused, or when the reader opened
     /// again on that page.
     @ObservationIgnored private var pausedMoves: Int?
     @ObservationIgnored private var lastRecordedSection: Int?
@@ -137,12 +145,11 @@ final class BookReadAloud: ReadAloudPlaying {
 
     // MARK: Starting
 
-    /// The reader's speaker button: reads from the page in view.
-    func play(from reader: BookReaderSession) {
+    /// The reader's Read Aloud button: reads from the page in view.
+    func play(from reader: any ReadAloudReader) {
+        guard let book = reader.readAloudBook else { return }
         self.reader = reader
         model = model ?? reader.model
-        let book = Book(server: reader.server, series: reader.series, chapter: reader.chapter,
-                        sectionCount: reader.sectionCount, language: reader.speechLanguage)
         if resumes(book.chapter) { return carryOn() }
         let mine = run
         Task {
@@ -163,10 +170,10 @@ final class BookReadAloud: ReadAloudPlaying {
         return saved.section == pausedAt.section && abs(saved.fraction - pausedAt.fraction) < 0.0001
     }
 
-    private func showsPausedPage(_ reader: BookReaderSession) -> Bool {
-        guard let pausedAt, reader.pageCount > 0 else { return false }
-        return reader.cursor == BookCursor(section: pausedAt.section,
-                                           page: BookCursor.page(forFraction: pausedAt.fraction, pageCount: reader.pageCount))
+    private func showsPausedPage(_ reader: any ReadAloudReader) -> Bool {
+        guard let pausedAt else { return false }
+        // A finished PDF opens at page 1 again, its saved place too.
+        return reader.shows(book?.pdf == nil ? pausedAt : BookPosition(section: section, fraction: 0))
     }
 
     /// Paused, and pages were turned by hand since: reads from the page
@@ -176,13 +183,13 @@ final class BookReadAloud: ReadAloudPlaying {
         // The saved share of the section, when the reader is closed or its
         // page is loading again.
         var turnedTo = savedPosition(book.chapter)
-        if let reader, reader.chapter.id == book.chapter.id, reader.pageCount > 0 {
+        if let reader, reader.chapter.id == book.chapter.id, let place = reader.readAloudPlace {
             if UIApplication.shared.applicationState != .background {
                 play(from: reader)
                 return true
             }
             // Behind the Lock Screen its page may not answer: its share.
-            turnedTo = BookPosition(section: reader.cursor.section, fraction: reader.cursor.fraction(pageCount: reader.pageCount))
+            turnedTo = place
         }
         guard let place = turnedTo else { return false }
         if place.section == section {
@@ -200,6 +207,8 @@ final class BookReadAloud: ReadAloudPlaying {
 
     private func savedPosition(_ chapter: Chapter) -> BookPosition? {
         guard let model else { return nil }
+        // A PDF's place is its page.
+        if chapter.format == .pdf { return BookPosition(section: model.resumePage(for: chapter, sessionPage: nil), fraction: 0) }
         return model.bookPositionStore.position(profile: model.activeProfile.id, chapter: chapter)
     }
 
@@ -242,7 +251,7 @@ final class BookReadAloud: ReadAloudPlaying {
     private func load(section first: Int, run mine: Int) async -> NextBookSection {
         guard let book else { return .failed }
         return await NextBookSection.find(from: first, count: book.sectionCount) { n in
-            let parsed = try await book.server.bookSection(n, of: book.chapter)
+            let parsed = try await book.section(n)
             guard mine == run else { throw CancellationError() }
             let blocks = ReadAloudText.spokenBlocks(parsed.blocks).compactMap { $0 }
             if self.book?.language == nil {
@@ -623,7 +632,7 @@ final class BookReadAloud: ReadAloudPlaying {
 
     /// A reader opened on the book being read (closed and opened again
     /// while it reads, or while paused): it follows the sentence again.
-    func readerOpened(_ session: BookReaderSession) {
+    func readerOpened(_ session: any ReadAloudReader) {
         guard let book else { return stop() }
         guard session.chapter.id == book.chapter.id, session.series.ref == book.series.ref else { return stop() }
         reader = session
@@ -632,7 +641,7 @@ final class BookReadAloud: ReadAloudPlaying {
     }
 
     /// The reader closed: reading goes on without it.
-    func readerClosed(_ session: BookReaderSession) {
+    func readerClosed(_ session: any ReadAloudReader) {
         if reader === session {
             // Closed on the page it paused on: closing saved that page's start.
             if resumes(session.chapter) { pausedAt = savedPosition(session.chapter) }
@@ -650,8 +659,10 @@ final class BookReadAloud: ReadAloudPlaying {
         guard let book, let model, sentences.indices.contains(index),
               reader?.chapter.id != book.chapter.id else { return }
         let fraction = completed ? 1 : ReadAloudText.fraction(of: sentences[index], in: text)
-        model.bookPositionStore.setPosition(BookPosition(section: section, fraction: fraction),
-                                            profile: model.activeProfile.id, chapter: book.chapter)
+        if book.pdf == nil {
+            model.bookPositionStore.setPosition(BookPosition(section: section, fraction: fraction),
+                                                profile: model.activeProfile.id, chapter: book.chapter)
+        }
         guard lastRecordedSection != section || completed else { return }
         lastRecordedSection = section
         _ = model.startRecordingProgress(chapter: book.chapter, series: book.series, page: section, completed: completed,
@@ -755,7 +766,7 @@ final class BookReadAloud: ReadAloudPlaying {
 
     /// The chapter, or the book's own chapter while its reader is open.
     private func title(_ book: Book) -> String {
-        reader?.chapter.id == book.chapter.id ? (reader?.currentTOCEntry?.title ?? book.chapter.title) : book.chapter.title
+        reader?.chapter.id == book.chapter.id ? (reader?.readAloudTitle ?? book.chapter.title) : book.chapter.title
     }
 
     // MARK: Live Activity (Lock Screen, Dynamic Island)
@@ -826,6 +837,31 @@ final class BookReadAloud: ReadAloudPlaying {
             updateNowPlaying()
         }
     }
+}
+
+/// An open reader Read Aloud follows: a book's or a PDF's.
+@MainActor
+protocol ReadAloudReader: AnyObject {
+    var model: AppModel { get }
+    var series: SeriesSummary { get }
+    var chapter: Chapter { get }
+    var visit: ReadingVisit { get }
+    /// Changes when the page is turned by hand.
+    var moves: Int { get }
+    /// What Read Aloud reads here; nil when there's nothing it can read.
+    var readAloudBook: BookReadAloud.Book? { get }
+    /// The part of the book in view, for Now Playing.
+    var readAloudTitle: String? { get }
+    /// The page in view, as a place; nil while it loads.
+    var readAloudPlace: BookPosition? { get }
+    func shows(_ place: BookPosition) -> Bool
+    func readAloudStart() async -> (section: Int, start: BookReadAloud.Start)
+    func followReadAloud(section: Int, words: String, ordinal: Int, word: Range<Int>?)
+    func clearReadAloud()
+    func readAloudReachedEnd()
+    func showNoMoreText()
+    func showPartNotLoaded()
+    func flushProgress()
 }
 
 /// Tells Read Aloud when a sentence ends; a stopped one doesn't count
