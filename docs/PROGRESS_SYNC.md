@@ -129,7 +129,8 @@ signed-in user. Only `UI_LOGIN` maps a login to a user.
   leaving on the first page or halfway saves it as finished, locally and
   on the server, with the page kept locally for where it was left
   (`AppState.keepsFinished`). The same goes for turning back after the end
-  in one sitting, in a book too. Only Mark as Unread turns it back.
+  in one sitting, in a book too, which then opens where it was left
+  (`BookPositionStore.resume`). Only Mark as Unread turns it back.
 - Resume point: the in-progress chapter read most recently, else the first
   unread chapter after the last one read (Kavita's continue-point rule),
   else the first chapter.
