@@ -123,12 +123,18 @@ device (UserDefaults), like iOS's own permission.
   which series it hides or blurs holds back only its own chapters, until it
   answers. A profile that opens with the
   PIN gets counts without names.
+- Held, a notification lists every series in it (up to 20) with its cover
+  and new chapters, and offers Download All New, which queues them without
+  opening the app. The notification extension (App/Notification-iOS) draws
+  it from what the notification carries (`ChapterNotificationList`, small
+  covers as attachments), because the two share no storage.
 - A tap opens the series, or Updates when there are several. With the app
   open, As They Arrive sends nothing: the chapters show in the app.
 - Removing a server also removes the waiting notifications that may name its
   series, whichever profile they are for. The next check, or leaving the app,
   makes them again without it.
-- UI tests never ask for permission or send anything.
+- UI tests never ask for permission or send anything, except with
+  `-uiTestingNotify`: what is new then comes after 8 seconds.
 
 ## Where the data lives
 

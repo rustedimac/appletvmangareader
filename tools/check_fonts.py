@@ -26,7 +26,7 @@ import re
 import sys
 
 APP = pathlib.Path(__file__).resolve().parent.parent / "App"
-ROOTS = [APP / "Sources", APP / "Sources-iOS", APP / "Widgets-iOS"]
+ROOTS = [APP / "Sources", APP / "Sources-iOS", APP / "Widgets-iOS", APP / "Notification-iOS"]
 SKIP = {APP / "Sources" / "Shared" / "Design" / "AppType.swift"}
 # Book text has its own fonts (BookFontLibrary); demo pages are drawn art.
 SKIP_DIRS = [APP / "Sources" / "Reader" / "Book", APP / "Sources" / "Reader" / "Demo"]
