@@ -139,6 +139,11 @@ final class BookDownloadTests: XCTestCase {
         XCTAssertEqual(fromKomga.url?.absoluteString, "https://books.example.com/api/v1/books/b1/file")
         XCTAssertEqual(fromKomga.value(forHTTPHeaderField: "X-API-Key"), "k")
 
+        let stump = StumpClient(config: try config(.stump), apiKey: "k", username: nil, password: nil, transport: MockTransport())
+        let fromStump = try await stump.bookFile(for: chapter(3)).request
+        XCTAssertEqual(fromStump.url?.absoluteString, "https://books.example.com/api/v2/media/b3/file")
+        XCTAssertEqual(fromStump.value(forHTTPHeaderField: "Authorization"), "Bearer k")
+
         let opds = OPDSClient(config: try config(.opds), username: "reader", password: "pw", transport: MockTransport())
         let link = OPDSLink(href: home.appendingPathComponent("get/7.epub"), rel: "http://opds-spec.org/acquisition", type: "application/epub+zip")
         var book = chapter(2)
