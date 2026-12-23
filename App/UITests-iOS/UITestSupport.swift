@@ -109,6 +109,11 @@ extension XCUIApplication {
     func openCollectionStats(file: StaticString = #filePath, line: UInt = #line) {
         let item = collectionItem("collection.stats", "Stats", file: file, line: line)
         XCTAssertTrue(item.waitForExistence(slow: 5), "No Stats in Collection", file: file, line: line)
+        // On its side an iPhone is too short for the whole menu: Stats sits
+        // right at its lower edge, where a tap closes the menu instead.
+        if UIDevice.current.userInterfaceIdiom == .phone, XCUIDevice.shared.orientation.isLandscape {
+            collectionViews.containing(NSPredicate(format: "label == 'Stats'")).firstMatch.swipeUp()
+        }
         item.tap()
     }
 
