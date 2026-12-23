@@ -51,6 +51,16 @@ final class TrackerProgressTests: XCTestCase {
         XCTAssertEqual(TrackerProgress.target(finished: [titled]), .init(chapters: 4))
     }
 
+    func testAChapterNumberNoSeriesReachesIsLeftOut() {
+        var odd = chapter("The Storm")
+        for number in [1e20, -1e20, .nan, 100_000] {
+            odd.chapterNumber = number
+            XCTAssertEqual(TrackerProgress.target(finished: [chapter("Chapter 3"), odd]), .init(chapters: 3), "\(number)")
+        }
+        odd.chapterNumber = 99_999
+        XCTAssertEqual(TrackerProgress.target(finished: [odd]), .init(chapters: 99_999))
+    }
+
     func testUpdateNeverLowersAndMovesStatus() {
         typealias T = TrackerProgress.Target
         // Not on the list: added as Reading.

@@ -55,6 +55,11 @@ public enum BookSearch {
         ranges(of: query, in: text).count
     }
 
+    /// `query` as a pattern for a page's own text.
+    public static func pagePattern(for query: String) -> String {
+        NSRegularExpression.escapedPattern(for: query)
+    }
+
     /// Up to `limit` hits in one section's text.
     public static func hits(section: Int, text: String, query: String, limit: Int = maxHits) -> [BookSearchHit] {
         ranges(of: query, in: text).prefix(max(0, limit)).enumerated().map { ordinal, range in

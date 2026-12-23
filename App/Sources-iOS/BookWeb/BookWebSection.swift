@@ -123,6 +123,16 @@ final class BookWebSection: NSObject, BookPages {
         }
         BookOpenTiming.mark("loaded")
         await layout(settings: settings, script: script, writing: writing, viewport: viewport)
+        #if DEBUG
+        // `BookWebProcessUITests`: a page this many seconds slow to lay out,
+        // also when the reader is done with it meanwhile.
+        let slow = UserDefaults.standard.double(forKey: "bookWebSlowLayout")
+        if slow > 0 {
+            await withCheckedContinuation { done in
+                DispatchQueue.main.asyncAfter(deadline: .now() + slow) { done.resume() }
+            }
+        }
+        #endif
         BookOpenTiming.mark("measured")
     }
 

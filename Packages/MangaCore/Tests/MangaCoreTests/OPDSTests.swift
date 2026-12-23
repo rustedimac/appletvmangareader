@@ -531,4 +531,17 @@ final class MockOPDSTransportTests: XCTestCase {
         let kavita = ServerConfig(kind: .opds, name: "K", baseURL: URL(string: "http://k.example:5000/api/opds/abc")!)
         XCTAssertTrue(OPDSClient(config: kavita, username: nil, password: nil, transport: MockTransport()).lastReadCountsFromZero)
     }
+
+    func testPageNumbersPastTheirLimits() async throws {
+        let json = #"{"title":"B","stream":"http://s.example/p/{pageNumber}","count":9223372036854775807,"lastRead":-9223372036854775808,"authors":[]}"#
+        let book = try JSONDecoder().decode(OPDSBook.self, from: Data(json.utf8))
+        let chapter = OPDSClient.chapter(book, seriesRef: SeriesRef(serverID: UUID(), seriesID: "b:x"), number: 1)
+        XCTAssertEqual(chapter.lastPageRead, 0)
+        XCTAssertFalse(chapter.isRead)
+        XCTAssertEqual(chapter.pageCount, Chapter.pageLimit)
+        let client = OPDSClient(config: ServerConfig(kind: .opds, name: "O", baseURL: URL(string: "http://s.example")!),
+                                username: nil, password: nil, transport: MockTransport())
+        let pages = try await client.pages(for: chapter)
+        XCTAssertEqual(pages.count, Chapter.pageLimit)
+    }
 }

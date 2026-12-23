@@ -372,6 +372,9 @@ public struct Chapter: Codable, Hashable, Identifiable, Sendable {
     /// when it doesn't say.
     public var isDownloaded: Bool?
 
+    /// More pages than any chapter has.
+    public static let pageLimit = 100_000
+
     public init(id: String, seriesRef: SeriesRef, volumeID: String? = nil, title: String, number: Double,
                 pageCount: Int, lastPageRead: Int = 0, isRead: Bool = false, updatedAt: Date? = nil,
                 format: ContentFormat? = nil, lastReadAt: Date? = nil,

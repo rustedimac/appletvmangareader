@@ -276,6 +276,13 @@ final class BookCoverTests: XCTestCase {
         XCTAssertEqual(end, 40, "stops at the end of the file")
     }
 
+    func testShareReaderStandsASizeNoFileHas() {
+        let data = ShareReader(size: .max, limit: 1 << 30) { _ in throw URLError(.badServerResponse) }
+        var buffer = [UInt8](repeating: 0, count: 1024)
+        let copied = buffer.withUnsafeMutableBytes { data.copy(into: $0.baseAddress!, position: .max - 1024, count: 1024) }
+        XCTAssertEqual(copied, 0)
+    }
+
     func testPasswordProtectedPDFHasNoCover() async {
         let pdf = Self.drawnPDF(password: "secret")
         let cover = await BookCovers.pdfCover(size: pdf.count, read: reader(pdf))
