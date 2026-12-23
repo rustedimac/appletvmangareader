@@ -161,6 +161,7 @@ public struct SyncRemap: Sendable, Equatable {
                 book.seriesDirections = moved(book.seriesDirections)
                 book.seriesWritings = moved(book.seriesWritings)
                 book.seriesWordsPerMinute = moved(book.seriesWordsPerMinute)
+                book.seriesStyles = moved(book.seriesStyles)
                 d.bookSettings = book
             }
             if var b = d.browse {

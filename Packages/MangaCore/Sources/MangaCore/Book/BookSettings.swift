@@ -482,6 +482,7 @@ public struct BookSettings: Codable, Hashable, Sendable {
         seriesDirections = seriesDirections.filter { !$0.key.hasPrefix(prefix) }
         seriesWritings = seriesWritings.filter { !$0.key.hasPrefix(prefix) }
         seriesWordsPerMinute = seriesWordsPerMinute.filter { !$0.key.hasPrefix(prefix) }
+        seriesStyles = seriesStyles.filter { !$0.key.hasPrefix(prefix) }
     }
 
     /// The language set by hand for a series, nil for Automatic.
