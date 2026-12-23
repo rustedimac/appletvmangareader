@@ -35,12 +35,7 @@ public enum WebtoonGeometry {
     /// Height of a page drawn `columnPixels` wide. Uses `estimate`
     /// (width / height) until the real size is known. Always at least 1.
     public static func pageHeightPixels(_ size: PageSize?, columnPixels: Int, estimate: Double) -> Int {
-        let aspect: Double
-        if let size, size.width > 0, size.height > 0 {
-            aspect = size.width / size.height
-        } else {
-            aspect = estimate > 0 ? estimate : SpreadGeometry.placeholderAspect
-        }
+        let aspect = size?.usableAspect ?? (estimate > 0 ? estimate : SpreadGeometry.placeholderAspect)
         return max(1, Int((Double(columnPixels) / aspect).rounded()))
     }
 
@@ -48,10 +43,18 @@ public enum WebtoonGeometry {
     /// of the known ones (webtoon pages in a chapter are usually the same
     /// width and similar heights), else a typical manga page.
     public static func estimatedAspect(known: [PageSize]) -> Double {
-        let aspects = known.filter { $0.width > 0 && $0.height > 0 }.map { $0.width / $0.height }.sorted()
+        let aspects = known.compactMap(\.usableAspect).sorted()
         guard !aspects.isEmpty else { return SpreadGeometry.placeholderAspect }
         let mid = aspects.count / 2
         return aspects.count % 2 == 1 ? aspects[mid] : (aspects[mid - 1] + aspects[mid]) / 2
+    }
+}
+
+private extension PageSize {
+    /// Width over height. Nil for a size no picture has (a damaged file, a
+    /// wrong answer), which then counts as unknown.
+    var usableAspect: Double? {
+        width > 0 && height > 0 && width / height > 0.0001 ? width / height : nil
     }
 }
 

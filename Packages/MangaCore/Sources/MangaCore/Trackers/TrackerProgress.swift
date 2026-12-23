@@ -50,9 +50,12 @@ public enum TrackerProgress {
             let n = numbers(inTitle: chapter.title)
             // A title with no number in it ("The Storm", a folder's "c001")
             // falls back to the chapter's own number when the server knows
-            // it (Folder servers read it from file names).
+            // it (Folder servers read it from file names). 100,000 or more
+            // isn't a chapter (`FolderChapterName` has the same limit).
             let own = chapter.chapterNumber.flatMap { (0..<100_000).contains($0) ? $0 : nil }, isVolume = chapter.isWholeVolume == true
-            if let c = n.chapter ?? (isVolume ? nil : own) { target.chapters = max(target.chapters ?? 0, Int(c.rounded(.down))) }
+            if let c = n.chapter ?? (isVolume ? nil : own), (0..<100_000).contains(c) {
+                target.chapters = max(target.chapters ?? 0, Int(c.rounded(.down)))
+            }
             if let v = n.volume ?? (isVolume ? own : nil) { target.volumes = max(target.volumes ?? 0, Int(v.rounded(.down))) }
         }
         if target.chapters == 0 { target.chapters = nil }

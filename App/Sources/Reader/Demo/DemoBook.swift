@@ -41,6 +41,9 @@ import MangaCore
 /// sentences over several pages. With `-readerBookFixed` the text stays
 /// Alice's and only the page says right to left.
 ///
+/// `-readerBookNoCharset` hands the pages over as `.html` files that don't
+/// name their encoding (iPhone and iPad).
+///
 /// `-readerPageFaults book.2=fail1` makes the text of Part One's third
 /// section fail to load once: its page on Apple TV; on iPhone and iPad what
 /// Read Aloud and Word by Word read (the page still shows).
@@ -78,7 +81,8 @@ struct DemoBookServer: MangaServer, BookProviding {
         """
         <div class="body"><h1 id="ch2">Chapter II. The Pool of Tears</h1>
         <p>&ldquo;Curiouser and curiouser!&rdquo; cried Alice (she was so much surprised, that for the moment she quite forgot how to speak good English); &ldquo;now I&rsquo;m opening out like the largest telescope that ever was! Good-bye, feet!&rdquo; (for when she looked down at her feet, they seemed to be almost out of sight, they were getting so far off).</p>
-        <p id="tears">Just then her head struck against the roof of the hall: in fact she was now more than nine feet high, and she at once took up the little golden key and hurried off to the garden door.</p>
+        <p id="tears">Just then her head struck against the roof of the hall: in fact she was now more than nine feet high, and she at once took up the little golden
+          key and hurried off to the garden door.</p>
         </div>
         """,
         """
@@ -260,6 +264,11 @@ struct DemoBookServer: MangaServer, BookProviding {
         \(Self.vertical ? Self.verticalSection : Self.japanese ? Self.japaneseSection : Self.html(index))
         \(pictures)</body></html>
         """
+        if ProcessInfo.processInfo.arguments.contains("-readerBookNoCharset") {
+            let file = folder.appendingPathComponent("demo-\(index).html")
+            try Data(html.replacingOccurrences(of: "<meta charset=\"utf-8\"/>", with: "").utf8).write(to: file)
+            return BookDocument(section: index, source: .file(file, root: folder))
+        }
         return BookDocument(section: index, source: .html(html, base: folder))
     }
 

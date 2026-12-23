@@ -118,9 +118,9 @@ public enum OnDeckLabel {
         return title.isEmpty ? "Continue reading" : title
     }
 
-    /// 12 → "12", 10.5 → "10.5".
-    static func format(_ number: Double) -> String {
-        number.rounded() == number ? String(Int(number)) : String(number)
+    /// 12 → "12", 10.5 → "10.5"; a number too big for an `Int` as it is.
+    public static func format(_ number: Double) -> String {
+        number.rounded() == number && abs(number) < 1e15 ? String(Int(number)) : String(number)
     }
 }
 

@@ -120,7 +120,8 @@ A link is per profile: `SeriesRef` → (service, media id, title, totals).
 
 When a chapter is finished (the same moment `recordProgress(completed:)`
 runs), each linked tracker gets the highest finished chapter number of the
-series (whole chapters; 10.5 counts as 10) and volume number when known.
+series (whole chapters; 10.5 counts as 10) and volume number when known. A
+number of 100,000 or more isn't a chapter and is left out.
 
 - A volume counts as a volume only. Komga numbers volumes and chapters
   alike, so a book whose title, or file name where the title has no number,
