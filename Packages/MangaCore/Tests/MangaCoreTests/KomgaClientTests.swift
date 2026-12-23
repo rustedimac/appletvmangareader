@@ -248,7 +248,7 @@ final class KomgaClientTests: XCTestCase {
         let chapters = KomgaClient.chapters(from: books, seriesRef: SeriesRef(serverID: config.id, seriesID: "s"))
         XCTAssertEqual(chapters.map(\.chapterNumber), [5, 6, 41, 42, 43])
         XCTAssertEqual(chapters.map(\.isWholeVolume), [true, true, nil, nil, nil])
-        XCTAssertEqual(TrackerProgress.target(finished: chapters), .init(volumes: 5))
+        XCTAssertEqual(TrackerProgress.target(finished: chapters), .init(volumes: 6), "also where the title has no number")
 
         // A number in the series title is no chapter.
         let area = [book("a", "Area 51 v05", "Area 51 v05", 5), book("b", "Area 51 012", "Area 51 012", 12, read: false)]

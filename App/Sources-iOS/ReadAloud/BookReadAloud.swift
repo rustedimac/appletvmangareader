@@ -579,9 +579,9 @@ final class BookReadAloud: ReadAloudPlaying {
     private func save(completed: Bool = false) {
         guard let book, let model, sentences.indices.contains(index),
               reader?.chapter.id != book.chapter.id else { return }
-        let fraction = completed ? 1 : ReadAloudText.fraction(of: sentences[index], in: text)
-        model.bookPositionStore.setPosition(BookPosition(section: section, fraction: fraction),
-                                            profile: model.activeProfile.id, chapter: book.chapter)
+        let place = completed ? BookPositionStore.end(sectionCount: book.sectionCount)
+            : BookPosition(section: section, fraction: ReadAloudText.fraction(of: sentences[index], in: text))
+        model.bookPositionStore.setPosition(place, profile: model.activeProfile.id, chapter: book.chapter)
         guard lastRecordedSection != section || completed else { return }
         lastRecordedSection = section
         _ = model.startRecordingProgress(chapter: book.chapter, series: book.series, page: section, completed: completed,

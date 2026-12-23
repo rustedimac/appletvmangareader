@@ -171,6 +171,10 @@ public final class BookPositionStore: @unchecked Sendable {
         return raw.compactMapValues(\.value)
     }
 
+    /// The place saved for a finished book: its last section, also when it
+    /// ended before that (a spread, a blank or picture-only last page).
+    public static func end(sectionCount: Int) -> BookPosition { BookPosition(section: max(0, sectionCount - 1), fraction: 1) }
+
     /// Where to open a book chapter: the server's (or local) section, and
     /// the saved fraction only if it was saved for that same section. A
     /// read one starts over, unless the reader left it before its last

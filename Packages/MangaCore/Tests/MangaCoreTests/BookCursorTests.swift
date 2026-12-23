@@ -50,7 +50,7 @@ final class BookCursorTests: XCTestCase {
         var read = chapter
         read.isRead = true
         XCTAssertEqual(BookPositionStore.resume(chapter: read, saved: nil, sectionCount: 12).section, 0)
-        let end = BookPositionStore.resume(chapter: read, saved: BookPosition(section: 11, fraction: 1), sectionCount: 12)
+        let end = BookPositionStore.resume(chapter: read, saved: BookPositionStore.end(sectionCount: 12), sectionCount: 12)
         XCTAssertEqual(end.section, 0, "finished: starts over")
         XCTAssertEqual(end.fraction, 0)
         let back = BookPositionStore.resume(chapter: read, saved: BookPosition(section: 3, fraction: 0.5), sectionCount: 12)

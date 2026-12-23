@@ -1231,9 +1231,9 @@ final class BookReaderSession {
         guard let progress = pending, progress != lastSaved else { return }
         let sectionChanged = lastSaved?.section != progress.section || lastSaved?.completed != progress.completed
         lastSaved = progress
-        model.bookPositionStore.setPosition(BookPosition(section: progress.section,
-                                                         fraction: cursor.fraction(pageCount: pageCount)),
-                                            profile: model.activeProfile.id, chapter: chapter)
+        let place = progress.completed ? BookPositionStore.end(sectionCount: sectionCount)
+            : BookPosition(section: progress.section, fraction: cursor.fraction(pageCount: pageCount))
+        model.bookPositionStore.setPosition(place, profile: model.activeProfile.id, chapter: chapter)
         // The server only knows sections, so only write when that changes.
         guard sectionChanged else { return }
         let chapter = self.chapter
