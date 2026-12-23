@@ -126,7 +126,7 @@ final class SearchFlowUITests: XCTestCase {
         keepShot("browse-year")
         tile.tap()
         XCTAssertTrue(app.staticTexts["shelf.search.Demo Kavita"].waitForExistence(slow: 15), "2013 lists nothing")
-        XCTAssertTrue(element("facet.sort").exists)
+        XCTAssertTrue(element("facet.sort").waitForExistence(slow: 5), "the year page has no Sort")
         XCTAssertTrue(element("facet.filter").exists)
         keepShot("browse-year-2013")
         app.navigationBars.buttons.firstMatch.tap()
