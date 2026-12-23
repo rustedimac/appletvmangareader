@@ -82,7 +82,7 @@ Books only, and only while the book is open:
   the one before), or on to the next. Paused, they turn pages, and Play then
   reads from the page turned to.
 - **Contents, Search, a bookmark or a controller's page turn** while it
-  reads: it reads on from there.
+  reads: it reads on from there. In another chapter it stops.
 - Marking a sentence for a highlight, zooming a picture, Word by Word and
   leaving the app pause it. Closing the book stops it.
 - **Mark:** the same violet, drawn under the words by `BookPageCanvasView`

@@ -619,7 +619,8 @@ final class BookReadAloud {
     }
 
     func nextSentence() {
-        guard book != nil, !sentences.isEmpty, !playsFromTurnedPage() else { return }
+        // Another press while the next part loads would start it twice.
+        guard book != nil, !isLoading, !sentences.isEmpty, !playsFromTurnedPage() else { return }
         stopSpeaking()
         next()
     }

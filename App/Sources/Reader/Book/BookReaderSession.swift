@@ -607,6 +607,10 @@ final class BookReaderSession {
     enum Start: Equatable { case beginning, end, text(BookTextPlace) }
 
     func load(chapter: Chapter, at start: Start?) async {
+        #if os(tvOS)
+        // First, while its place is still in the chapter it reads.
+        BookReadAloud.shared.stop()
+        #endif
         dwell.reset()
         flushProgress()
         for task in fetches.values { task.cancel() }
