@@ -10,10 +10,11 @@ final class SearchFlowUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launch(seed: String? = nil) {
+    private func launch(seed: String? = nil, appearance: String? = nil) {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers", "-uiTestingTab", "search"]
             + (seed.map { ["-uiTestingSeed", $0] } ?? [])
+            + (appearance.map { ["-uiTestingAppearance", $0] } ?? [])
         app.launch()
     }
 
@@ -205,20 +206,28 @@ final class SearchFlowUITests: XCTestCase {
     /// Results of a search with filters offer Save as Smart List, whose
     /// alert says the rules it makes.
     func testASearchWithFiltersSavesAsASmartList() {
-        launch()
-        let field = app.searchFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        field.tap()
-        field.typeText("genre:Mystery is:completed\n")
-        let save = app.buttons["search.saveSmartList"]
-        XCTAssertTrue(save.waitForExistence(slow: 15), "no Save as Smart List over the results:\n\(app.debugDescription)")
-        keepShot("search-save-smart-list")
-        save.tap()
-        let rules = NSPredicate(format: "label CONTAINS 'Genre is Mystery and Status is Completed'")
-        XCTAssertTrue(app.alerts.staticTexts.matching(rules).firstMatch.waitForExistence(slow: 10))
-        app.alerts.buttons["Create List"].tap()
-        XCTAssertTrue(element("facet.saved").waitForExistence(slow: 5), "nothing says the list was saved")
-        keepShot("search-saved-smart-list")
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        for appearance in ["light", "dark"] {
+            launch(appearance: appearance)
+            let field = app.searchFields.firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 10))
+            field.tap()
+            field.typeText("genre:Mystery is:completed\n")
+            let save = app.buttons["search.saveSmartList"]
+            XCTAssertTrue(save.waitForExistence(slow: 15), "no Save as Smart List over the results:\n\(app.debugDescription)")
+            keepShot("search-save-smart-list-\(appearance)")
+            save.tap()
+            let rules = NSPredicate(format: "label CONTAINS 'Genre is Mystery and Status is Completed'")
+            XCTAssertTrue(app.alerts.staticTexts.matching(rules).firstMatch.waitForExistence(slow: 10))
+            keepShot("search-name-smart-list-\(appearance)")
+            app.alerts.buttons["Create List"].tap()
+            XCTAssertTrue(element("facet.saved").waitForExistence(slow: 5), "nothing says the list was saved")
+            XCUIDevice.shared.orientation = .landscapeLeft
+            Thread.sleep(forTimeInterval: 2)
+            keepShot("search-saved-smart-list-landscape-\(appearance)")
+            XCUIDevice.shared.orientation = .portrait
+            Thread.sleep(forTimeInterval: 2)
+        }
     }
 
     /// A recent search picked runs it again (iPad too, where the pick's
