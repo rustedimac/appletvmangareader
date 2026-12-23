@@ -132,11 +132,19 @@ username and password. `docs/SERVERS.md`, "Stump notes", has the details.
   others (`ProgressSync.push`, `run`); it is tried again when the series or
   Home loads. A change replaced while the queue goes out (read on, marked
   unread) isn't sent.
-- Conflicts: latest wins, per chapter. A queued local change is pushed only
-  if it is newer than the server's `lastReadAt` for that chapter;
-  otherwise the server's state wins and the queued change is dropped.
-  Marking chapters or a series unread drops their queued changes, so an
-  old push can't mark them read again.
+- Conflicts between queued changes and the server: the furthest read wins,
+  per chapter, however old it is. Finished beats any page, a later page
+  beats an earlier one, and the newer one wins a tie. When the server is
+  further, the queued change is dropped and the reader opens at the
+  server's page (`ProgressSync.reconcile`, `AppState.acceptServerProgress`).
+  Saves made while reading online aren't compared: they follow the reader.
+- Mark as Unread beats reading done before it. In the app it drops the
+  chapter's queued changes. On a server it shows as page 0 with a
+  `lastReadAt` newer than the queued change (Kavita, and Suwayomi when
+  marked by this app); a chapter opened there and left on its first page
+  looks the same. Komga deletes the record, and Suwayomi's web page keeps
+  the old page and date, so a chapter finished offline and then marked
+  unread there comes back finished.
 - A chapter is finished when its end has been on screen
   (`ReaderNavigator.isChapterComplete`). Page reader: its last page, or both
   halves of a split one. Vertical reader: the bottom of its last image, which

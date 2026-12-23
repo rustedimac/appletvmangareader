@@ -1216,7 +1216,7 @@ final class AppModel {
 
     /// Series detail with progress resolved for this profile: local
     /// progress on top when it doesn't sync to the server; otherwise the
-    /// server's, merged with any queued local changes (latest wins), which
+    /// server's, merged with any queued local changes (furthest wins), which
     /// are pushed.
     func seriesDetail(_ ref: SeriesRef) async throws -> SeriesDetail {
         let profile = activeProfile.id
@@ -1280,11 +1280,7 @@ final class AppModel {
         guard !pending.isEmpty else { return detail }
         let resolution = ProgressSync.reconcile(detail, pending: pending)
         if !resolution.dropped.isEmpty {
-            update { state in
-                for p in resolution.dropped {
-                    state.clearPending(ref, chapterIDs: [p.chapterID], through: p.at, profile: profile)
-                }
-            }
+            update { $0.acceptServerProgress(resolution, for: ref, profile: profile) }
         }
         let answered = await ProgressSync.push(resolution.push, of: resolution.detail, to: client, isQueued: {
             state.pending(ref, profile: profile).contains($0)

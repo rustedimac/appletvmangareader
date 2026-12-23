@@ -204,12 +204,54 @@ final class ProgressSyncTests: XCTestCase {
         XCTAssertTrue(r.detail.chapters[0].isRead, "server's newer read state kept")
     }
 
-    func testRereadingAFinishedChapterMovesItBackToInProgress() {
-        let server = detail([chapter(1, read: true, at: t0)])
-        let local = PendingProgress(chapterID: "1", page: 3, completed: false, at: t0.addingTimeInterval(10))
-        let r = ProgressSync.reconcile(server, pending: [local])
-        XCTAssertFalse(r.detail.chapters[0].isRead)
-        XCTAssertEqual(r.detail.chapters[0].lastPageRead, 3)
+    /// Chapters 4 to 9 finished offline, then 6 finished and 7 half read on
+    /// the server before the sync: all six end up finished.
+    func testFinishedOfflineBeatsNewerHalfReadOnTheServer() {
+        let later = t0.addingTimeInterval(600)
+        let server = detail((4...9).map { n in
+            n == 6 ? chapter(6, read: true, at: later) : n == 7 ? chapter(7, page: 10, at: later) : chapter(n)
+        })
+        let queued = (4...9).map {
+            PendingProgress(chapterID: "\($0)", page: 19, completed: true, at: t0.addingTimeInterval(Double($0)))
+        }
+        let r = ProgressSync.reconcile(server, pending: queued)
+        XCTAssertTrue(r.detail.chapters.allSatisfy(\.isRead))
+        XCTAssertEqual(r.push.map(\.chapterID), ["4", "5", "7", "8", "9"])
+        XCTAssertEqual(r.dropped.map(\.chapterID), ["6"])
+    }
+
+    func testFurthestPageWinsHoweverOld() {
+        let server = detail([chapter(1, read: true, at: t0), chapter(2, page: 12, at: t0), chapter(3, page: 4, at: t0)])
+        let newer = t0.addingTimeInterval(60), older = t0.addingTimeInterval(-60)
+        let reread = PendingProgress(chapterID: "1", page: 3, completed: false, at: newer)
+        let behind = PendingProgress(chapterID: "2", page: 5, completed: false, at: newer)
+        let ahead = PendingProgress(chapterID: "3", page: 9, completed: false, at: older)
+        let r = ProgressSync.reconcile(server, pending: [reread, behind, ahead])
+        XCTAssertEqual(r.push, [ahead])
+        XCTAssertEqual(r.dropped, [reread, behind])
+        XCTAssertTrue(r.detail.chapters[0].isRead)
+        XCTAssertEqual(r.detail.chapters.map(\.lastPageRead).suffix(2), [12, 9])
+    }
+
+    func testMarkedUnreadOnTheServerBeatsOnlyWhatWasReadBefore() {
+        let server = detail([chapter(1, at: t0)])
+        let before = PendingProgress(chapterID: "1", page: 19, completed: true, at: t0.addingTimeInterval(-60))
+        let after = PendingProgress(chapterID: "1", page: 5, completed: false, at: t0.addingTimeInterval(60))
+        XCTAssertEqual(ProgressSync.reconcile(server, pending: [before]).dropped, [before])
+        XCTAssertEqual(ProgressSync.reconcile(server, pending: [after]).push, [after])
+    }
+
+    func testReaderOpensAtTheServersFurtherPage() {
+        var s = AppState.initial()
+        let p = s.profiles[0].id
+        let at = t0.addingTimeInterval(60)
+        s.recordProgress(ref, chapterID: "2", page: 5, completed: false, profile: p, now: at)
+        s.queuePending(PendingProgress(chapterID: "2", page: 5, completed: false, at: at), for: ref, profile: p)
+        let r = ProgressSync.reconcile(detail([chapter(2, page: 12, at: t0)]), pending: s.pending(ref, profile: p))
+        s.acceptServerProgress(r, for: ref, profile: p)
+        XCTAssertEqual(s.pending(ref, profile: p), [])
+        XCTAssertEqual(ResumePosition.startPage(for: r.detail.chapters[0], local: s.progress(ref, profile: p),
+                                                serverReadAt: r.detail.chapters[0].lastReadAt), 12)
     }
 
     // MARK: Queue in AppState

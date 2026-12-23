@@ -30,15 +30,15 @@ public struct PendingProgress: Codable, Hashable, Sendable {
     }
 }
 
-/// Merges queued local progress with what a server reports. Latest wins,
-/// per chapter: a queued change is kept (and should be pushed) only when
-/// it is newer than the server's `lastReadAt` for that chapter, or the
-/// server doesn't say when it was read.
+/// Merges queued local progress with what a server reports. The furthest
+/// read wins, per chapter, however old it is: finished beats any page, and
+/// a later page beats an earlier one. The newer one wins a tie, and a
+/// Mark as Unread on the server beats what was read here before it.
 public enum ProgressSync {
     public struct Resolution: Equatable, Sendable {
         /// The server's detail with the winning local changes applied.
         public var detail: SeriesDetail
-        /// Local changes newer than the server's: push these.
+        /// Local changes further than the server's: push these.
         public var push: [PendingProgress]
         /// Local changes the server has already moved past (or chapters
         /// that no longer exist): forget these.
@@ -49,13 +49,18 @@ public enum ProgressSync {
         var d = detail
         var push: [PendingProgress] = []
         var dropped: [PendingProgress] = []
-        // Oldest first, so a later change to the same chapter wins.
+        // Sent in the order they were read.
         for p in pending.sorted(by: { $0.at < $1.at }) {
             guard let i = d.chapters.firstIndex(where: { $0.id == p.chapterID }) else {
                 dropped.append(p)
                 continue
             }
-            if let serverAt = d.chapters[i].lastReadAt, serverAt >= p.at {
+            let server = d.chapters[i]
+            let here = p.completed ? Int.max : p.page
+            let there = server.isRead ? Int.max : server.lastPageRead
+            // Unread on the first page, with a date: marked unread there.
+            let serverIsNewer = server.lastReadAt.map { $0 >= p.at } ?? false
+            if here < there || (serverIsNewer && (here == there || there == 0)) {
                 dropped.append(p)
                 continue
             }
@@ -159,6 +164,19 @@ public extension AppState {
             guard var p = data.progress[ref.storageKey], !p.pending.isEmpty else { return }
             p.pending.removeAll { chapterIDs.contains($0.chapterID) && $0.at <= through }
             data.progress[ref.storageKey] = p
+        }
+    }
+
+    /// Forgets the queued changes the server's copy beat, and moves this
+    /// profile's place in the chapter to the server's, so the reader opens
+    /// there and not at the older place here. A place saved after the
+    /// change was queued stays.
+    mutating func acceptServerProgress(_ resolution: ProgressSync.Resolution, for ref: SeriesRef, profile: UUID) {
+        for p in resolution.dropped {
+            clearPending(ref, chapterIDs: [p.chapterID], through: p.at, profile: profile)
+            guard let local = progress(ref, profile: profile), local.chapterID == p.chapterID, local.lastAtPlace <= p.at,
+                  let chapter = resolution.detail.chapters.first(where: { $0.id == p.chapterID }) else { continue }
+            mutateData(profile) { $0.progress[ref.storageKey]?.page = chapter.lastPageRead }
         }
     }
 

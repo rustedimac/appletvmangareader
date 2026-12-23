@@ -578,7 +578,7 @@ Research and rules: [PROGRESS_SYNC.md](PROGRESS_SYNC.md). In code:
   `PendingProgress` when the profile syncs, pushes, and clears the queue
   entry once the server accepts it.
 - `AppModel.seriesDetail` merges the server's chapters with queued changes
-  through `ProgressSync.reconcile` (latest `lastReadAt` wins per chapter)
+  through `ProgressSync.reconcile` (the furthest read wins per chapter)
   and pushes the local winners (`ProgressSync.push`).
   `AppModel.syncPendingProgress` runs it for every series with a queue
   before Home loads (`ProgressSync.run`). Both pass over what the server
