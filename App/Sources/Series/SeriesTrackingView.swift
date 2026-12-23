@@ -107,6 +107,12 @@ struct TrackerSearchView: View {
         #endif
     }
 
+    /// Says where a Korean title goes besides the tracker itself.
+    private var koreanNote: String {
+        service != .mangaUpdates && KoreanText.hasHangul(query)
+            ? " A Korean title it doesn't know is looked up on MangaUpdates." : ""
+    }
+
     private var prompt: String { "Title on \(service.displayName)" }
 
     private var matches: some View {
@@ -137,7 +143,11 @@ struct TrackerSearchView: View {
             } header: {
                 SettingsHeader("Matches")
             } footer: {
-                SettingsFooter("Pick the entry for “\(series.title)”. Finished chapters then update it on \(service.displayName). Matches come from \(service.displayName).")
+                if service.tracksBooks {
+                    SettingsFooter("Pick the book, or any volume of “\(series.title)”. Each volume you finish is then marked as read on \(service.displayName). Matches come from \(service.displayName).\(koreanNote)")
+                } else {
+                    SettingsFooter("Pick the entry for “\(series.title)”. Finished chapters then update it on \(service.displayName). Matches come from \(service.displayName).\(koreanNote)")
+                }
             }
         }
     }
@@ -152,7 +162,7 @@ struct TrackerSearchView: View {
         loading = true
         defer { loading = false }
         do {
-            let found = try await client.search(title)
+            let found = try await client.searchByAnyName(title)
             guard !Task.isCancelled else { return }
             results = found
             problem = nil

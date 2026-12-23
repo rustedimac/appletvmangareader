@@ -236,6 +236,7 @@ struct StatsSection: View {
                 emptyPage
             } else {
                 tileGrid(tiles(patterns), prefix: "stats.patterns", focusable: true)
+                books(patterns)
                 StatsPatterns(patterns: patterns)
             }
         case .whatYouRead:
@@ -796,6 +797,29 @@ struct StatsSection: View {
             tiles.append(Tile(id: "pace", value: pace.formatted(.number.precision(.fractionLength(1))), label: "Pages a Minute"))
         }
         return tiles
+    }
+
+    /// The words read in books and how fast (characters in Japanese and
+    /// Chinese), for a range that has any.
+    @ViewBuilder
+    private func books(_ p: ReadingPatterns) -> some View {
+        let words = p.wordsPerMinute.map {
+            [Tile(id: "words", value: p.text.words.formatted(), label: "Words Read"),
+             Tile(id: "wordsPace", value: Int($0.rounded()).formatted(), label: "Words a Minute")]
+        } ?? []
+        let characters = p.charactersPerMinute.map {
+            [Tile(id: "characters", value: p.text.characters.formatted(), label: "Characters Read"),
+             Tile(id: "charactersPace", value: Int($0.rounded()).formatted(), label: "Characters a Min")]
+        } ?? []
+        if !p.text.isEmpty {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text("Books")
+                    .font(AppFont.ui(.callout, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
+                tileGrid(words + characters, prefix: "stats.books", focusable: true)
+            }
+        }
     }
 
     private var footnote: String {

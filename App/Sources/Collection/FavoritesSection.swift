@@ -55,7 +55,7 @@ private struct FavoritesGrid: View {
     }
 }
 
-/// Favorites' sort (`FavoritesSort`): an icon menu in Collection's bar on
+/// Favorites' sort (`FavoritesSort`): an icon in Collection's bar on
 /// iPhone and iPad, a row above the grid on Apple TV. Picking Random deals a
 /// new order. The choice is saved for the profile.
 struct FavoritesSortControl: View {
@@ -63,31 +63,12 @@ struct FavoritesSortControl: View {
 
     var body: some View {
         let sort = model.favoritesSort
-        #if os(tvOS)
-        SortBar(title: sort.key.title, value: sort.key.rawValue, order: sort.directionLabel,
-                ascending: sort.ascending, seed: sort.seed, prefix: "favorites",
-                flip: { change { $0.reversed() } }, shuffle: shuffle) { items(sort) }
-        #else
-        Menu {
-            items(sort)
-            if sort.key == .random {
-                Button(action: shuffle) { Label("Shuffle Again", panelImage: "shuffle") }
-                    .accessibilityIdentifier("favorites.shuffle")
-            }
-        } label: {
-            Label("Sort: \(sort.key.title)", panelImage: "arrow.up.arrow.down")
-        }
-        .help("Sort")
-        .accessibilityIdentifier("favorites.sort.menu")
-        .accessibilityValue(sort.key.rawValue)
-        #endif
-    }
-
-    private func items(_ sort: FavoritesSort) -> some View {
-        SortMenuItems(fields: FavoritesSortKey.allCases, title: \.title, selected: sort.key,
-                      order: sort.directionLabel, ascending: sort.ascending, identifier: "favorites.sort",
-                      pick: { key in if key == .random { shuffle() } else { change { $0.selecting(key) } } },
-                      flip: { change { $0.reversed() } })
+        SortControl(identifier: "favorites.sort", fields: FavoritesSortKey.allCases, title: \.title,
+                    selected: sort.key, order: sort.directionLabel, ascending: sort.ascending,
+                    random: .random, seed: sort.seed,
+                    pick: { key in if key == .random { shuffle() } else { change { $0.selecting(key) } } },
+                    flip: { change { $0.reversed() } })
+            .sortRow()
     }
 
     /// Switches to Random with a new order, which stays until the next one.

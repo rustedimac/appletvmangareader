@@ -159,6 +159,31 @@ final class ServerReadingStyleTests: XCTestCase {
         XCTAssertEqual(mock.requests.filter { $0.url?.path == "/api/Library/libraries" }.count, 1)
     }
 
+    /// Giving up on a slow server isn't an answer: the next series asks again.
+    func testKavitaAsksAgainAfterACancelledLookUp() async {
+        final class SlowOnce: HTTPTransport, @unchecked Sendable {
+            let inner: MockTransport
+            private let lock = NSLock()
+            private var asked = false
+            init(_ inner: MockTransport) { self.inner = inner }
+            func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+                let first = lock.withLock { () -> Bool in defer { asked = true }; return !asked }
+                if first { try await Task.sleep(for: .seconds(60)) }
+                return try await inner.send(request)
+            }
+        }
+        let mock = MockTransport()
+        mock.on("GET", "api/Library/libraries", body: #"[{"id":2,"name":"Comics","type":1}]"#)
+        let config = ServerConfig(kind: .kavita, name: "Kavita", baseURL: URL(string: "http://kavita.local:5000")!)
+        let client = KavitaClient(config: config, apiKey: "KEY", transport: SlowOnce(mock))
+        let saved = series("5", style: nil, server: config.id, library: "2")
+        let gaveUp = Task { await client.readingStyle(for: saved) }
+        gaveUp.cancel()
+        _ = await gaveUp.value
+        let style = await client.readingStyle(for: saved)
+        XCTAssertEqual(style, .leftToRight)
+    }
+
     func testOtherServersKeepTheSummarysStyle() async {
         let free = FreeLibraryClient()
         let style = await free.readingStyle(for: series("1", style: .vertical))

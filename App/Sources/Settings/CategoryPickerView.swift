@@ -176,7 +176,8 @@ struct CategorySelectionView: View {
         load = .loading
         do {
             let available = try await model.availableCategories(server, credential: model.credential(for: server))
-            load = .loaded(CategorySelection(available: available, saved: model.selectedCategories(for: server)))
+            let picked = model.asListed(model.selectedCategories(for: server), on: server, in: available)
+            load = .loaded(CategorySelection(available: available, saved: picked))
         } catch {
             load = .failed((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
         }

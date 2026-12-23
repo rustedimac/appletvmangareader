@@ -52,6 +52,10 @@ public struct ReadingPatterns: Hashable, Sendable {
     /// spread over the hours each one spanned (a day's sittings stay in
     /// it, `ReadingActivity.add`).
     public var hours: [[Double]] = []
+    /// Read in books, with the speed over the sittings that have any.
+    public var text = BookText.zero
+    public var wordsPerMinute: Double?
+    public var charactersPerMinute: Double?
 
     public var isEmpty: Bool { sittings == 0 && weekdays.allSatisfy { $0.seconds == 0 } }
 }
@@ -63,6 +67,7 @@ public extension ReadingActivity {
         var byPart: [DayPart: Double] = [:]
         var count = 0, pages = 0
         var seconds = 0.0
+        var text = BookText.zero, wordSeconds = 0.0, characterSeconds = 0.0
         var longest: (seconds: Double, day: Date)?
         var byHour = [[Double]](repeating: [Double](repeating: 0, count: 24), count: 7)
         func spread(_ sitting: ReadingSession, weekday: Int) {
@@ -80,6 +85,9 @@ public extension ReadingActivity {
                 count += 1
                 seconds += sitting.seconds
                 pages += sitting.pages
+                text = text + sitting.text
+                if sitting.text.words > 0 { wordSeconds += sitting.seconds }
+                if sitting.text.characters > 0 { characterSeconds += sitting.seconds }
                 byPart[DayPart(minuteOfDay: sitting.start), default: 0] += sitting.seconds
                 spread(sitting, weekday: weekday)
                 if sitting.seconds > (longest?.seconds ?? 0) { longest = (sitting.seconds, day.day) }
@@ -97,6 +105,9 @@ public extension ReadingActivity {
             longestSittingDay: longest?.day,
             pagesPerMinute: seconds > 0 && pages > 0 ? Double(pages) / (seconds / 60) : nil)
         patterns.hours = order.map { byHour[$0] }
+        patterns.text = text
+        if text.words > 0 { patterns.wordsPerMinute = Double(text.words) / (wordSeconds / 60) }
+        if text.characters > 0 { patterns.charactersPerMinute = Double(text.characters) / (characterSeconds / 60) }
         return patterns
     }
 }

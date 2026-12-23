@@ -63,7 +63,9 @@ extension AppModel {
                 for part in parts {
                     let read = m * part.share
                     s.recordReading(ReadingDay(seconds: read * 60, pages: Int(read * 2.5), chapters: read > 30 ? 2 : 1),
-                                    series: summary(part.n).ref, profile: profile, at: at(daysAgo: daysAgo, hour: part.hour))
+                                    series: summary(part.n).ref, profile: profile, at: at(daysAgo: daysAgo, hour: part.hour),
+                                    // Series 2 counts as a book, for Reading Patterns' Books.
+                                    text: BookText(words: part.n == 2 ? Int(read * 210) : 0))
                 }
             }
             // The five series' genres and tags, as their series pages

@@ -7,11 +7,11 @@ struct SmartListEditorRoute: Hashable {
     let id: UUID
 }
 
-/// A smart list's rules, on iPhone, iPad and Apple TV: Match All or Any,
-/// one row per rule (its field and what it picks; a row opens
-/// `SmartRuleEditor`), Add Rule, and the limit. Every change applies
-/// straight away; there is no Save button (docs/DESIGN_GUIDE.md, "No Save
-/// buttons"). The footer counts the favorites that match.
+/// A smart list's rules, on iPhone, iPad and Apple TV: Only Favorites, the
+/// limit and how many series match (counted again after each change),
+/// Match All or Any, one row per rule (its field and what it picks; a row
+/// opens `SmartRuleEditor`) and Add Rule. Every change applies straight
+/// away; there is no Save button (docs/DESIGN_GUIDE.md, "No Save buttons").
 struct SmartListEditor: View {
     @Environment(AppModel.self) private var model
     let id: UUID
@@ -26,11 +26,25 @@ struct SmartListEditor: View {
         let rules = self.rules
         Form {
             Section {
+                Toggle("Only Favorites", isOn: Binding(get: { rules.onlyFavorites },
+                                                       set: { on in update { $0.setOnlyFavorites(on) } }))
+                    .accessibilityIdentifier("smartList.onlyFavorites")
+                SettingsPicker("Limit", selection: Binding(get: { rules.limit }, set: { limit in update { $0.limit = limit } }),
+                               options: rules.limitChoices, systemImage: "list.number") { limit in
+                    limit.map { "\($0) Series" } ?? "No Limit"
+                }
+                .accessibilityIdentifier("smartList.limit")
+                SmartListMatchesRow(id: id)
+            } footer: {
+                SettingsFooter(sourceFooter(rules))
+            }
+
+            Section {
                 SettingsPicker("Match", selection: Binding(get: { rules.match }, set: { match in update { $0.match = match } }),
                                options: SmartListRules.Match.allCases, systemImage: "line.3.horizontal.decrease") { $0.title }
                     .accessibilityIdentifier("smartList.match")
             } footer: {
-                SettingsFooter(matchFooter(rules))
+                SettingsFooter(rules.match == .all ? "Series match when every rule fits." : "Series match when any rule fits.")
             }
 
             Section {
@@ -43,7 +57,7 @@ struct SmartListEditor: View {
                 }
                 #endif
                 Menu {
-                    ForEach(SmartListField.known) { field in
+                    ForEach(rules.fields) { field in
                         Button(field.title) { add(field) }
                             .accessibilityIdentifier("smartList.add.\(field.rawValue)")
                     }
@@ -60,20 +74,11 @@ struct SmartListEditor: View {
             } header: {
                 SettingsHeader("Rules")
             } footer: {
-                SettingsFooter("Series come from your Favorites. A rule with nothing picked yet is left out.")
-            }
-
-            Section {
-                SettingsPicker("Limit", selection: Binding(get: { rules.limit }, set: { limit in update { $0.limit = limit } }),
-                               options: SmartListRules.limitChoices, systemImage: "list.number") { limit in
-                    limit.map { "\($0) Series" } ?? "No Limit"
-                }
-                .accessibilityIdentifier("smartList.limit")
-            } footer: {
-                SettingsFooter("A limit keeps the first series in the list's sort.")
+                SettingsFooter("A rule with nothing picked yet is left out.")
             }
         }
         .settingsPage("Rules", systemImage: "line.3.horizontal.decrease")
+        .task(id: model.smartListTaskID(id)) { await model.loadSmartList(id, after: .milliseconds(600)) }
         .confirmDestructive("Delete Rule?", isPresented: $confirmsDelete, action: "Delete Rule",
                             actionID: "smartList.rule.confirmDelete") { [model, id, pendingDelete] in
             if let pendingDelete { model.deleteSmartListRules([pendingDelete], list: id) }
@@ -111,11 +116,10 @@ struct SmartListEditor: View {
         }
     }
 
-    private func matchFooter(_ rules: SmartListRules) -> String {
-        let count = model.listCount(id)
-        let matches = count == 1 ? "1 favorite matches." : "\(count) favorites match."
-        let how = rules.match == .all ? "Series match when every rule fits." : "Series match when any rule fits."
-        return "\(how) \(matches)"
+    private func sourceFooter(_ rules: SmartListRules) -> String {
+        let source = rules.onlyFavorites ? "Series come from your Favorites." : "Series come from every library you use."
+        return ["\(source) A limit keeps the first ones in the list's sort.", model.smartListLeftOut(id)]
+            .compactMap { $0 }.joined(separator: " ")
     }
 
     /// Adds a rule and opens it to pick what it looks for.
@@ -132,6 +136,22 @@ struct SmartListEditor: View {
     }
 }
 
+/// How many series match a smart list's rules right now.
+struct SmartListMatchesRow: View {
+    @Environment(AppModel.self) private var model
+    let id: UUID
+
+    var body: some View {
+        let count = model.smartListCountLabel(id)
+        LabeledContent("Matches", value: count)
+            .monospacedDigit()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Matches")
+            .accessibilityValue(count)
+            .accessibilityIdentifier("smartList.matches")
+    }
+}
+
 struct SmartRuleRoute: Hashable {
     let list: UUID
     let rule: UUID
@@ -139,8 +159,9 @@ struct SmartRuleRoute: Hashable {
 
 /// One smart list rule: its field, how it compares, and its value. Names
 /// (author, genre, tag, language) come from the value picker: every name
-/// the profile's favorites have, most used first, narrowed by the search
-/// field above them; several can be picked and any of them counts. Status
+/// the profile's favorites have, most used first (or what its servers list,
+/// with Only Favorites off), narrowed by the search field above them;
+/// several can be picked and any of them counts. Status
 /// and age rating are short pick lists without a search field. Rating and
 /// Unread Chapters pick a number. Delete Rule sits at the bottom.
 struct SmartRuleEditor: View {
@@ -149,6 +170,10 @@ struct SmartRuleEditor: View {
     let list: UUID
     let ruleID: UUID
     @State private var query = ""
+    /// The names the servers list, with Only Favorites off; nil while loading.
+    @State private var libraryNames: [SmartListSuggestion]?
+    /// Names shown at once: a library can have thousands of authors.
+    private static let shownNames = 200
     /// Apple TV asks before deleting the rule (it has no Undo bar).
     @State private var confirmsDelete = false
 
@@ -161,7 +186,7 @@ struct SmartRuleEditor: View {
                 Section {
                     SettingsPicker("Field", selection: Binding(get: { rule.field }, set: { field in
                         update { $0 = $0.switching(to: field) }
-                    }), options: SmartListField.known, systemImage: "line.3.horizontal.decrease") { $0.title }
+                    }), options: rules.fields + (rules.fields.contains(rule.field) ? [] : [rule.field]), systemImage: "line.3.horizontal.decrease") { $0.title }
                         .accessibilityIdentifier("smartRule.field")
                     SettingsPicker("Comparison", selection: Binding(get: { rule.comparison }, set: { comparison in
                         update { $0.comparison = comparison }
@@ -170,9 +195,10 @@ struct SmartRuleEditor: View {
                     if rule.field.isNumeric {
                         SettingsPicker(rule.field.title, selection: Binding(get: { rule.number ?? rule.field.numberChoices[0] },
                                                                             set: { n in update { $0.number = n } }),
-                                       options: rule.field.numberChoices(keeping: rule.number), systemImage: "list.number") { Self.number($0) }
+                                       options: rule.field.numberChoices(keeping: rule.number), systemImage: "list.number") { OnDeckLabel.format($0) }
                             .accessibilityIdentifier("smartRule.number")
                     }
+                    SmartListMatchesRow(id: list)
                 } footer: {
                     SettingsFooter(rule.summary)
                 }
@@ -195,6 +221,13 @@ struct SmartRuleEditor: View {
             }
         }
         .settingsPage(rule?.field.title ?? "Rule", systemImage: "line.3.horizontal.decrease")
+        .task(id: model.smartListTaskID(list)) { await model.loadSmartList(list, after: .milliseconds(600)) }
+        .task(id: "\(rule?.field.rawValue ?? "")|\(model.contentKey)") {
+            guard let field = rule?.field, !field.isNumeric, !rules.onlyFavorites else { return }
+            libraryNames = nil
+            let names = await model.smartListLibrarySuggestions(field)
+            if !Task.isCancelled { libraryNames = names }
+        }
         .confirmDestructive("Delete Rule?", isPresented: $confirmsDelete, action: "Delete Rule",
                             actionID: "smartRule.confirmDelete") {
             dismiss()
@@ -205,7 +238,8 @@ struct SmartRuleEditor: View {
     /// The value picker: picked names first (also ones no favorite has any
     /// more), then every other name, narrowed by the search field.
     @ViewBuilder private func valuesSection(_ rule: SmartListRule) -> some View {
-        let suggestions = model.smartListSuggestions(rule.field)
+        let library = !rules.onlyFavorites
+        let suggestions = library ? libraryNames ?? [] : model.smartListSuggestions(rule.field)
         let picked = Set(rule.values.map(SmartListText.folded))
         let others = SmartListSuggestions.filtered(suggestions.filter { !picked.contains(SmartListText.folded($0.value)) },
                                                    by: query)
@@ -222,10 +256,15 @@ struct SmartRuleEditor: View {
             ForEach(rule.values, id: \.self) { value in
                 valueRow(value, count: counts[SmartListText.folded(value)], on: true)
             }
-            ForEach(others) { suggestion in
+            ForEach(others.prefix(Self.shownNames)) { suggestion in
                 valueRow(suggestion.value, count: suggestion.count, on: false)
             }
-            if suggestions.isEmpty {
+            if library && libraryNames == nil {
+                ProgressView()
+            } else if library && suggestions.isEmpty {
+                Text("Your servers don't list a \(rule.field.title.lowercased()) for any series.")
+                    .foregroundStyle(.secondary)
+            } else if suggestions.isEmpty {
                 Text("None of your favorites has a \(rule.field.title.lowercased()) yet. Open a favorite's series page to load its details.")
                     .foregroundStyle(.secondary)
             } else if others.isEmpty && !query.isEmpty {
@@ -235,7 +274,8 @@ struct SmartRuleEditor: View {
         } header: {
             SettingsHeader(rule.comparison == .isNone ? "None of These" : "Any of These")
         } footer: {
-            SettingsFooter("From your favorites, most used first. The number is how many have it.")
+            SettingsFooter(!library ? "From your favorites, most used first. The number is how many have it."
+                           : others.count > Self.shownNames ? "From your servers. Search to find the rest." : "From your servers.")
         }
     }
 
@@ -253,7 +293,7 @@ struct SmartRuleEditor: View {
                 Text(value)
                     .fullTextWraps(2)
                 Spacer(minLength: Space.s)
-                if let count {
+                if let count, count > 0 {
                     Text("\(count)")
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
@@ -269,10 +309,6 @@ struct SmartRuleEditor: View {
         #endif
         .accessibilityIdentifier("smartRule.value.\(value)")
         .accessibilityValue(on ? "on" : "off")
-    }
-
-    static func number(_ n: Double) -> String {
-        n == n.rounded() ? String(Int(n)) : String(n)
     }
 
     private func update(_ change: (inout SmartListRule) -> Void) {

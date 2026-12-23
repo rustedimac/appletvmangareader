@@ -685,6 +685,8 @@ final class LookupUITests: XCTestCase {
         XCTAssertFalse(count.label.hasSuffix(" 0"), "The saved word isn't counted: \(count.label)")
         XCTAssertTrue(element("stats.lookups.lookedUp").exists, "The lookup isn't counted:\n\(app.debugDescription)")
         XCTAssertTrue(element("stats.chart").exists, "No bars")
+        // The demo page's words are N5.
+        XCTAssertTrue(element("stats.jlpt").exists, "No JLPT levels:\n\(app.debugDescription)")
         attachScreenshot("stats-words")
         app.terminate()
 
@@ -883,7 +885,10 @@ final class LookupUITests: XCTestCase {
         // The row's menu opens with a hold (no ⋯ on every row).
         let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|'")).firstMatch
         XCTAssertTrue(menu.waitForExistence(slow: 15), "No row menu:\n\(app.debugDescription)")
-        XCTAssertTrue(app.buttons["wordList.sort"].exists, "No Sort")
+        app.buttons["wordList.sort.menu"].tap()
+        XCTAssertTrue(app.buttons["wordList.sort.kana"].waitForExistence(slow: 5), "The sort panel didn't open")
+        attachScreenshot("word-list-sort")
+        app.closePopover(app.buttons["wordList.sort.kana"])
         menu.press(forDuration: 1)
         app.buttons["Tags"].firstMatch.tap()
         let field = element("wordTags.new")
@@ -918,7 +923,7 @@ final class LookupUITests: XCTestCase {
                                "-lookupDictionaryFixture", Self.fixture]
         app.launch()
         XCTAssertTrue(app.buttons["wordList.export"].waitForExistence(slow: 15), "Export is free:\n\(app.debugDescription)")
-        XCTAssertFalse(app.buttons["wordList.sort"].exists, "Sort shows with the gate locked")
+        XCTAssertFalse(app.buttons["wordList.sort.menu"].exists, "Sort shows with the gate locked")
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|'")).firstMatch.press(forDuration: 1)
         XCTAssertTrue(app.buttons["Remove"].firstMatch.waitForExistence(slow: 5), "No row menu")
         XCTAssertFalse(app.buttons["Send to Anki"].exists, "Send to Anki shows with the gate locked")
@@ -955,7 +960,7 @@ final class LookupUITests: XCTestCase {
         let chip = app.buttons["wordList.playlist.Study"]
         XCTAssertTrue(chip.waitForExistence(slow: 5), "No Study chip:\n\(app.debugDescription)")
         XCTAssertTrue(element("wordList.noMatch").waitForExistence(slow: 5), "The new playlist isn't open and empty")
-        XCTAssertFalse(app.buttons["wordList.sort"].exists, "Sort shows in a playlist")
+        XCTAssertFalse(app.buttons["wordList.sort.menu"].exists, "Sort shows in a playlist")
         chip.tap()
         // The row's menu opens with a hold (no ⋯ on every row).
         let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|'")).firstMatch

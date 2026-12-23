@@ -1,7 +1,7 @@
 import Foundation
 import MangaCore
 
-/// AniList, MyAnimeList and MangaUpdates (docs/TRACKERS.md). Opt-in per profile; a guest
+/// AniList, MyAnimeList, MangaUpdates and Hardcover (docs/TRACKERS.md). Opt-in per profile; a guest
 /// never sees or writes to them.
 extension AppModel {
     /// Tokens in the Keychain, accounts and links in UserDefaults. In memory
@@ -12,7 +12,8 @@ extension AppModel {
             // `-trackers` shows them all with made-up client ids (nothing is
             // sent unless a test signs in, which none does).
             let configuration = arguments.contains("-trackers")
-                ? TrackerConfiguration(aniListClientID: "ui-test", myAnimeListClientID: "ui-test", offersMangaUpdates: true)
+                ? TrackerConfiguration(aniListClientID: "ui-test", myAnimeListClientID: "ui-test", offersMangaUpdates: true,
+                                       hardcoverClientID: "ui-test")
                 : TrackerConfiguration(aniListClientID: nil, myAnimeListClientID: nil)
             return TrackerSync(configuration: configuration, tokens: InMemoryTrackerTokenStore(),
                                store: TrackerStore(backing: InMemoryKeyValueStore()))
@@ -64,6 +65,14 @@ extension AppModel {
                                                 profile: activeProfile.id, isGuest: isGuest)
         trackerRevision += 1
         Task { await pushTrackerProgress() }
+    }
+
+    /// Waits until a Hardcover code is allowed, then signs `profile` in.
+    func finishHardcoverSignIn(_ code: HardcoverAuth.Code, profile: UUID) async throws -> TrackerAccount {
+        let account = try await trackers.finishHardcoverSignIn(code, profile: profile)
+        trackerRevision += 1
+        Task { await pushTrackerProgress() }
+        return account
     }
 
     func signOutOfTracker(_ service: TrackerService) {
@@ -122,8 +131,13 @@ extension AppModel {
             return c
         }
         let trackers = self.trackers
+        let known = seriesCounts.count(for: ref)?.count
+        let client = client(for: ref)
         Task { [weak self] in
-            await trackers.recordFinished(series: ref, chapters: finished, profile: profile, isGuest: false)
+            await trackers.recordFinished(series: ref, chapters: finished, profile: profile, isGuest: false) {
+                if let known { return known }
+                return try? await client?.chapterCount(seriesID: ref.seriesID).count
+            }
             self?.trackerRevision += 1
         }
     }

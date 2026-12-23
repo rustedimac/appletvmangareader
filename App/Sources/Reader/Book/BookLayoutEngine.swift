@@ -90,52 +90,55 @@ struct BookPageGeometry: Equatable {
     }
 }
 
-/// One section laid out into screen pages with TextKit. Each text
-/// container is one column; a screen page shows `columns` containers side
-/// by side. Drawing goes through the same layout manager, so what is on
-/// screen is exactly what was paginated.
+/// One section laid out into screen pages with TextKit. A screen page
+/// shows `columns` of the text's columns side by side. Drawing goes through
+/// the engine that cut the text (`BookColumnText`), so what is on screen is
+/// exactly what was paginated.
 @MainActor
 final class BookSectionLayout: BookPages {
     let section: Int
-    let storage: NSTextStorage
-    let layoutManager: NSLayoutManager
-    let containers: [NSTextContainer]
-    let geometry: BookPageGeometry
+    private let storage: NSTextStorage
+    private let columnText: any BookColumnText
+    private let geometry: BookPageGeometry
     /// Character offset where each of the section's blocks starts.
-    let blockOffsets: [Int]
+    private let blockOffsets: [Int]
 
-    init(section: Int, storage: NSTextStorage, layoutManager: NSLayoutManager, containers: [NSTextContainer],
-         geometry: BookPageGeometry, blockOffsets: [Int]) {
+    init(section: Int, storage: NSTextStorage, columnText: any BookColumnText, geometry: BookPageGeometry,
+         blockOffsets: [Int]) {
         self.section = section
         self.storage = storage
-        self.layoutManager = layoutManager
-        self.containers = containers
+        self.columnText = columnText
         self.geometry = geometry
         self.blockOffsets = blockOffsets
     }
 
-    var columns: Int { geometry.origins.count }
+    private var columns: Int { geometry.origins.count }
+    /// Text columns in the section.
+    private var columnCount: Int { columnText.breaks.count - 1 }
 
     /// Screen pages. Zero for a section with no text (a blank spine item),
     /// which the reader skips.
     var pageCount: Int {
         guard storage.length > 0 else { return 0 }
-        return max(1, (containers.count + columns - 1) / columns)
+        return max(1, (columnCount + columns - 1) / columns)
     }
 
-    func containerIndices(forPage page: Int) -> Range<Int> {
-        let start = min(containers.count, max(0, page) * columns)
-        return start..<min(containers.count, start + columns)
+    /// The text columns a screen page shows.
+    private func columnIndices(forPage page: Int) -> Range<Int> {
+        let start = min(columnCount, max(0, page) * columns)
+        return start..<min(columnCount, start + columns)
+    }
+
+    /// The characters on a screen page.
+    private func characters(onPage page: Int) -> NSRange {
+        let indices = columnIndices(forPage: page)
+        let start = columnText.breaks[indices.lowerBound]
+        return NSRange(location: start, length: columnText.breaks[indices.upperBound] - start)
     }
 
     /// The screen page that shows a character.
     func page(forCharacter offset: Int) -> Int {
-        guard storage.length > 0 else { return 0 }
-        let clamped = min(max(0, offset), storage.length - 1)
-        let glyph = layoutManager.glyphIndexForCharacter(at: clamped)
-        guard let container = layoutManager.textContainer(forGlyphAt: glyph, effectiveRange: nil),
-              let index = containers.firstIndex(where: { $0 === container }) else { return 0 }
-        return index / columns
+        (columnText.breaks.dropLast().lastIndex { $0 <= offset } ?? 0) / columns
     }
 
     func page(forBlock block: Int) -> Int {
@@ -143,7 +146,6 @@ final class BookSectionLayout: BookPages {
         return page(forCharacter: blockOffsets[block])
     }
 
-    /// The text on a screen page, for VoiceOver.
     /// Searches the section's text as one string (a match may cross a
     /// page break) and returns the page its first letter is on.
     func page(ofMatch query: String, ordinal: Int) async -> Int? {
@@ -159,16 +161,22 @@ final class BookSectionLayout: BookPages {
         return starts.lastIndex { $0 <= at }
     }
 
-    func text(onPage page: Int) -> String {
-        let indices = containerIndices(forPage: page)
-        guard let first = indices.first, let last = indices.last else { return "" }
-        let start = layoutManager.glyphRange(for: containers[first]).location
-        let end = NSMaxRange(layoutManager.glyphRange(for: containers[last]))
-        let chars = layoutManager.characterRange(forGlyphRange: NSRange(location: start, length: end - start),
-                                                 actualGlyphRange: nil)
-        return (storage.string as NSString).substring(with: chars)
+    /// The text on a screen page, for VoiceOver.
+    func text(onPage page: Int) -> String { words(in: characters(onPage: page)) }
+
+    private func words(in characters: NSRange) -> String {
+        (storage.string as NSString).substring(with: characters)
             .replacingOccurrences(of: "\u{FFFC}", with: "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// The text on a screen page without furigana readings, for Stats.
+    func textToRead(onPage page: Int) -> String {
+        var text = ""
+        storage.enumerateAttribute(Self.readingKey, in: characters(onPage: page)) { value, range, _ in
+            if value == nil { text += (storage.string as NSString).substring(with: range) }
+        }
+        return text
     }
 
     // MARK: Places in the text (book bookmarks)
@@ -188,12 +196,8 @@ final class BookSectionLayout: BookPages {
     /// The places (`Bookmark.bookOffset`) on a screen page: from its first
     /// character to the next page's first.
     func textRange(page: Int) -> Range<Int>? {
-        let indices = containerIndices(forPage: page)
-        guard let first = indices.first, let last = indices.last else { return nil }
-        let start = layoutManager.glyphRange(for: containers[first]).location
-        let end = NSMaxRange(layoutManager.glyphRange(for: containers[last]))
-        let chars = layoutManager.characterRange(forGlyphRange: NSRange(location: start, length: end - start),
-                                                 actualGlyphRange: nil)
+        guard !columnIndices(forPage: page).isEmpty else { return nil }
+        let chars = characters(onPage: page)
         return textIndex.offset(atCharacter: chars.location)..<textIndex.offset(atCharacter: NSMaxRange(chars))
     }
 
@@ -209,16 +213,14 @@ final class BookSectionLayout: BookPages {
         return textIndex.offset(atCharacter: found.location)..<textIndex.offset(atCharacter: NSMaxRange(found))
     }
 
+    /// The highlights `draw` puts under their text.
+    private var painted: [(characters: NSRange, color: UIColor)] = []
+
     /// Marks highlights under their text (Apple TV, and books without a
     /// web page), in the same see-through colours as the web page.
     func paint(_ highlights: [BookHighlight], dark: Bool) {
-        // The highlight painter owns `.backgroundColor` on this storage.
-        storage.removeAttribute(.backgroundColor, range: NSRange(location: 0, length: storage.length))
-        for h in highlights where h.isPlaced {
-            let start = textIndex.character(atOffset: h.start), end = textIndex.character(atOffset: h.end - 1) + 1
-            guard end > start else { continue }
-            storage.addAttribute(.backgroundColor, value: h.color.uiColor(alpha: dark ? 0.38 : 0.42),
-                                 range: NSRange(location: start, length: end - start))
+        painted = highlights.filter(\.isPlaced).map {
+            (characters(of: $0.start..<$0.end), $0.color.uiColor(alpha: dark ? 0.38 : 0.42))
         }
     }
 
@@ -226,12 +228,7 @@ final class BookSectionLayout: BookPages {
     /// at the page's edges, with blank runs and pictures left out: what
     /// Apple TV steps through to pick a highlight.
     func sentences(onPage page: Int) -> [Range<Int>] {
-        let indices = containerIndices(forPage: page)
-        guard let first = indices.first, let last = indices.last else { return [] }
-        let start = layoutManager.glyphRange(for: containers[first]).location
-        let end = NSMaxRange(layoutManager.glyphRange(for: containers[last]))
-        let chars = layoutManager.characterRange(forGlyphRange: NSRange(location: start, length: end - start),
-                                                 actualGlyphRange: nil)
+        let chars = characters(onPage: page)
         let text = storage.string as NSString
         let blank = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{FFFC}"))
         func isBlank(_ i: Int) -> Bool { UnicodeScalar(text.character(at: i)).map(blank.contains) ?? false }
@@ -254,30 +251,16 @@ final class BookSectionLayout: BookPages {
     }
 
     /// The words of a run of places, as they read.
-    func text(of range: Range<Int>) -> String {
-        (storage.string as NSString).substring(with: characters(of: range))
-            .replacingOccurrences(of: "\u{FFFC}", with: "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-    }
+    func text(of range: Range<Int>) -> String { words(in: characters(of: range)) }
 
     /// Where a run of places is drawn on a screen page: one rectangle a
     /// line, in the page's points.
-    func rects(of range: Range<Int>, onPage page: Int) -> [CGRect] {
-        let chars = characters(of: range)
-        guard chars.length > 0 else { return [] }
-        let glyphs = layoutManager.glyphRange(forCharacterRange: chars, actualCharacterRange: nil)
-        let origins = geometry.origins
-        var rects: [CGRect] = []
-        for (k, index) in containerIndices(forPage: page).enumerated() where k < origins.count {
-            let part = NSIntersectionRange(glyphs, layoutManager.glyphRange(for: containers[index]))
-            guard part.length > 0 else { continue }
-            layoutManager.enumerateEnclosingRects(forGlyphRange: part,
-                                                  withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0),
-                                                  in: containers[index]) { rect, _ in
-                rects.append(rect.offsetBy(dx: origins[k].x, dy: origins[k].y))
-            }
+    func rects(of range: Range<Int>, onPage page: Int) -> [CGRect] { rects(of: characters(of: range), onPage: page) }
+
+    private func rects(of characters: NSRange, onPage page: Int) -> [CGRect] {
+        zip(columnIndices(forPage: page), geometry.origins).flatMap { column, origin in
+            columnText.rects(of: characters, inColumn: column).map { $0.offsetBy(dx: origin.x, dy: origin.y) }
         }
-        return rects
     }
 
     /// The file a picture attachment came from.
@@ -294,28 +277,24 @@ final class BookSectionLayout: BookPages {
     /// Apple TV's picture zoom steps through.
     func pictures(onPage page: Int) -> [Picture] {
         var found: [Picture] = []
-        for index in containerIndices(forPage: page) {
-            let glyphs = layoutManager.glyphRange(for: containers[index])
-            guard glyphs.length > 0 else { continue }
-            let chars = layoutManager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
-            storage.enumerateAttribute(.attachment, in: chars) { value, range, _ in
-                guard let attachment = value as? NSTextAttachment, let image = attachment.image else { return }
-                let size = attachment.bounds.size
-                guard BookPictureZoom.isZoomable(width: Double(size.width), height: Double(size.height)) else { return }
-                found.append(Picture(image: image,
-                                     url: storage.attribute(Self.pictureURLKey, at: range.location, effectiveRange: nil) as? URL))
-            }
+        storage.enumerateAttribute(.attachment, in: characters(onPage: page)) { value, range, _ in
+            guard let attachment = value as? NSTextAttachment, let image = attachment.image else { return }
+            let size = attachment.bounds.size
+            guard BookPictureZoom.isZoomable(width: Double(size.width), height: Double(size.height)) else { return }
+            found.append(Picture(image: image,
+                                 url: storage.attribute(Self.pictureURLKey, at: range.location, effectiveRange: nil) as? URL))
         }
         return found
     }
 
     /// Draws a screen page into the current graphics context.
     func draw(page: Int) {
-        for (k, index) in containerIndices(forPage: page).enumerated() where k < geometry.origins.count {
-            let glyphs = layoutManager.glyphRange(for: containers[index])
-            guard glyphs.length > 0 else { continue }
-            layoutManager.drawBackground(forGlyphRange: glyphs, at: geometry.origins[k])
-            layoutManager.drawGlyphs(forGlyphRange: glyphs, at: geometry.origins[k])
+        for (characters, color) in painted {
+            color.setFill()
+            for line in rects(of: characters, onPage: page) { UIRectFillUsingBlendMode(line, .normal) }
+        }
+        for (column, origin) in zip(columnIndices(forPage: page), geometry.origins) {
+            columnText.draw(column: column, at: origin)
         }
     }
 }
@@ -348,35 +327,21 @@ extension UIColor {
 /// Builds attributed text from parsed blocks and paginates it.
 @MainActor
 enum BookLayoutEngine {
-    /// Upper bound on columns for one section, so a pathological section
-    /// can't loop forever.
-    static let maxContainers = 4000
+    /// Apple TV lays books out with TextKit 2; `-bookTextKit1 YES` goes
+    /// back to TextKit 1 until TextKit 2 has run on a real Apple TV.
+    nonisolated static var usesTextKit2: Bool { Platform.isTV && !UserDefaults.standard.bool(forKey: "bookTextKit1") }
 
     static func layout(_ section: BookSection, settings: BookSettings, script: BookScript = .latin, viewport: CGSize,
-                       images: [URL: UIImage]) -> BookSectionLayout {
+                       images: [URL: UIImage], textKit2: Bool = usesTextKit2) -> BookSectionLayout {
         let geometry = BookPageGeometry.make(viewport: viewport, columns: settings.columns(width: viewport.width, height: viewport.height),
                                              margins: settings.margins)
         let (text, offsets) = attributedText(section, settings: settings, script: script, columnSize: geometry.columnSize,
                                              images: images)
         let storage = NSTextStorage(attributedString: text)
-        let manager = NSLayoutManager()
-        storage.addLayoutManager(manager)
-        var containers: [NSTextContainer] = []
-        var emptyInARow = 0
-        while containers.count < maxContainers {
-            let container = NSTextContainer(size: geometry.columnSize)
-            container.lineFragmentPadding = 0
-            manager.addTextContainer(container)
-            containers.append(container)
-            let range = manager.glyphRange(for: container)
-            if NSMaxRange(range) >= manager.numberOfGlyphs { break }
-            // Something that can never fit (shouldn't happen: images are
-            // sized to the column). Stop rather than spin.
-            emptyInARow = range.length == 0 ? emptyInARow + 1 : 0
-            if emptyInARow >= 3 { break }
-        }
-        return BookSectionLayout(section: section.index, storage: storage, layoutManager: manager,
-                                 containers: containers, geometry: geometry, blockOffsets: offsets)
+        let columns: any BookColumnText = textKit2 ? BookTextKit2Columns(storage, columnSize: geometry.columnSize)
+            : BookTextKit1Columns(storage, columnSize: geometry.columnSize)
+        return BookSectionLayout(section: section.index, storage: storage, columnText: columns, geometry: geometry,
+                                 blockOffsets: offsets)
     }
 
     // MARK: Attributed text

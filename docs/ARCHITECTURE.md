@@ -18,7 +18,7 @@
 | `MangaCore/ContentFilter` | `ContentFilter` (genre/tag levels, Visible / Not on Home / Blurred / Blurred and Locked / Hidden, and age limit), `ContentRules` (the one set every profile shares, with library and category levels per server), `ContentFilteredServer` (wraps a client so every list leaves Hidden series out, marks Blurred ones `isBlurred` and keeps them off Home feeds), `SeriesGate` (a server's Hidden and Blurred ids), `ContentVisibility` (the same rules for local lists). |
 | `MangaCore/Images` | `ImagePipeline` (`ImageLoading`): authorized image fetch, ImageIO downsampling, memory + disk cache, shared downloads, prefetch with original pixel sizes. Views use `RemoteImage` in `App/Sources/Shared/Images`. |
 | `MangaCore/Sync` | iCloud sync and backup: `SyncMapper` (AppState ↔ `SyncRecord`), `SyncMerge`, `SyncEngine`, `SyncStore` (`CloudKitSyncStore`, `LocalOnlySyncStore`, `InMemoryCloudStore`), `MangaBackup`, `BackupWebServer`. See [ICLOUD.md](ICLOUD.md). |
-| `MangaCore/Trackers` | AniList, MyAnimeList and MangaUpdates: `TrackerSignIn` (sign-in URLs, state nonce, callbacks), `AniListClient`, `MyAnimeListClient` + `MyAnimeListAuth`, `MangaUpdatesClient`, `TrackerTokenStore` (Keychain only), `TrackerStore` (accounts, links, queued pushes), `TrackerProgress` (what to write, never lower), `TrackerSync`. See [TRACKERS.md](TRACKERS.md). |
+| `MangaCore/Trackers` | AniList, MyAnimeList, MangaUpdates and Hardcover: `TrackerSignIn` (sign-in URLs, state nonce, callbacks), `AniListClient`, `MyAnimeListClient` + `MyAnimeListAuth`, `MangaUpdatesClient`, `HardcoverClient` + `HardcoverAuth`, `TrackerTokenStore` (Keychain only), `TrackerStore` (accounts, links, queued pushes), `TrackerProgress` (what to write, never lower), `TrackerSync`. See [TRACKERS.md](TRACKERS.md). |
 | `MangaCore/Reader` | `ReaderSettings`, `SpreadLayout` (two-page pairing), `ReaderNavigator` (page turns, chapter edges, re-layout anchoring, preload order) and `SpreadGeometry` (seamless spread frames). |
 | `App/Sources/Shared` | `AppModel`, the `@Observable` app model in the SwiftUI environment, plus shared views. |
 | `App/Sources/Shared/Design` | Design tokens (`Space`, `Radius`, `Size`, `Grid`, `Layout`) and shared layout components (`SettingsPage`, `ActionRow`). Rules in `docs/DESIGN_GUIDE.md`. |
@@ -119,7 +119,7 @@ whoever is active, even a profile with no limits.
 
 Libraries and categories can also be **Not Tracked**
 (`ContentRules.untrackedCategories`, a second section in
-`CategoryLevelsView`), apart from their level. `ContentRules.isUntracked`
+`CategoryLevelsView`), apart from their level. `AppState.isUntracked`
 matches a series by `memberCategoryIDs`. The section's first switch sets a
 whole server Not Tracked (`ContentRules.isServerUntracked`, kept as
 `wholeServerID` in that server's set): every series there matches, one
@@ -220,7 +220,7 @@ Komga (verified against 1.30.2)
 OPDS (verified against Komga 1.30.2 and Stump)
 - OPDS-PSE `{pageNumber}` is zero-based. `pse:lastRead` is one-based in Komga. Stump links are relative and its templates already carry a query (`?zero_based=true`).
 - `URL` percent-encodes `{}`, so templates are kept as strings (`OPDSLink.template`).
-- Series and chapter ids carry what's needed to reopen a book (`OPDSBook`, base64 JSON), so favorites and progress survive catalog changes. OPDS can't store progress; the editor hides the sync toggle and saves it off.
+- Series and chapter ids carry what's needed to reopen a book (`OPDSBook`, base64 JSON), so favorites and progress survive catalog changes. What a listing shows takes the id it was saved under (`AppState.savedIDs`), matched by its link (`OPDSClient.stableKey`), so a new summary, cover or reading place, or another address, doesn't make it a new series. Saved ids are never rewritten. OPDS can't store progress; the editor hides the sync toggle and saves it off. Settings' pages for libraries and content levels move what was picked or set for a section to the id it's listed under when they open (`OPDSClient.asListed`, `ContentRules.renameCategories`).
 
 ## Double-page spreads
 
@@ -360,8 +360,9 @@ the failed pages on screen.
   reloaded on every scroll; Select retries those on screen. Size
   prefetches that fail wait 15 s before trying again.
 - A chapter's page list is fetched with `RetryPolicy.pageLists` before the
-  chapter error card (with Try Again) shows. Try Again loads it with the
-  start page it was asked for (`ReaderSession.requestedPage`).
+  chapter error card (with Try Again) shows. An empty list counts as a
+  failure. Try Again loads it with the start page it was asked for
+  (`ReaderSession.requestedPage`).
 
 ## Reader demo for UI tests
 
@@ -376,10 +377,11 @@ draws `demo://` pages, so it runs the real image path.
 1-based, page 0-based) return HTTP 503 or hang for their first N requests
 (`DemoPageFaults`), and the demo uses a short retry policy (2 attempts,
 `-readerAttemptTimeout`, default 1.5 s). `2.list=fail2` fails chapter 2's
-page list, and with `-readerBook` `book.2=fail1` the text of the book's third
-section (Apple TV's pages; Read Aloud and Word by Word on iPhone and iPad) and
-`book.2.page=fail1` its page on iPhone and iPad. `fail2after1` serves the
-first request and fails the next two.
+page list, `2.list=empty1` answers it with no pages, and with `-readerBook`
+`book.2=fail1` the text of the book's third section (Apple TV's pages; Read
+Aloud and Word by Word on iPhone and iPad) and `book.2.page=fail1` its page
+on iPhone and iPad. `fail2after1` serves the first request and fails the
+next two.
 
 ## Live servers in the simulator
 
@@ -573,11 +575,13 @@ Research and rules: [PROGRESS_SYNC.md](PROGRESS_SYNC.md). In code:
   entry once the server accepts it.
 - `AppModel.seriesDetail` merges the server's chapters with queued changes
   through `ProgressSync.reconcile` (latest `lastReadAt` wins per chapter)
-  and pushes the local winners. `AppModel.syncPendingProgress` runs it for
-  every series with a queue before Home loads.
+  and pushes the local winners (`ProgressSync.push`).
+  `AppModel.syncPendingProgress` runs it for every series with a queue
+  before Home loads (`ProgressSync.run`). Both pass over what the server
+  refuses and end when it can't be reached.
 - A failed push also schedules `AppModel.schedulePendingRetry`, which runs
   `syncPendingProgress` again after `RetryBackoff` (5 s doubling to every
-  5 min, with jitter) until the queue is empty. Coming back to the
+  5 min, with jitter) until the server answers. Coming back to the
   foreground retries at once (`retryPendingProgressNow`).
 - `SeriesDetail.continueChapter` follows Kavita's continue point: the most
   recently read unfinished chapter, else the first unread after the last
@@ -596,8 +600,8 @@ Per-profile browsing preferences live in `ProfileData.browse`
 fields are encoded). `AppState+Browse.swift` and `AppModel+Browse.swift`
 hold the accessors.
 
-- **Sort & View** (`LibraryOptionsSheet` on iPhone and iPad,
-  `LibraryOptionsDrawer` on Apple TV, one per library or category, keyed by
+- **Sort, filter and display** (`SortControl` and `LibraryOptionsSheet` on
+  iPhone and iPad, `LibraryOptionsDrawer` on Apple TV, one per library or category, keyed by
   `LibraryKey`): `LibrarySort` (a field and its order in one saved value;
   menus list `LibrarySort.fields` and switch the order with `reversed`),
   the library's `LibraryReadingStyle`, `GridOrder`,
@@ -618,7 +622,7 @@ hold the accessors.
   any of them), read progress (`ReadProgressFilter`: any, not started, in
   progress, not finished, finished) and genres (names, any of them). Parts
   combine with And. Each backend says what it can filter with
-  `MangaServer.libraryFilterSupport`; Sort & View offers only those and
+  `MangaServer.libraryFilterSupport`; the filters offer only those and
   `series(in:page:pageSize:sort:filter:)` ignores the rest. Kavita sends
   FilterV2 statements (PublicationStatus 2 Contains, ReadProgress 20 as a
   percentage, Genres 18 Contains genre ids from `api/Metadata/genres`).
@@ -628,7 +632,7 @@ hold the accessors.
   its catalog. OPDS has nothing to filter on. Status mappings are in the
   `PublicationStatus` doc comment.
 - **Library Defaults** (`Settings/LibraryDefaultsView`, from Settings,
-  Customize Home and Sort & View): `BrowsePreferences.libraryDefaults`
+  Customize Home and a library's options): `BrowsePreferences.libraryDefaults`
   (`LibraryDefaults`: sort, grid order, status and read-progress filter).
   `LibraryOptions` fields stay nil until a library sets its own;
   `BrowsePreferences.resolvedOptions(for:)` fills them from the defaults.
@@ -863,7 +867,8 @@ See [BOOKS-AND-PDF.md](BOOKS-AND-PDF.md) for what each backend serves.
 - `HTMLBookParser` / `PlainTextBookParser` (MangaCore/Book) turn a section
   into `BookBlock`s. `BookLayoutEngine` builds attributed text and
   paginates it with TextKit into one or two columns; `BookSectionLayout`
-  draws a page with the same layout manager. `BookCursor` (MangaCore, tested)
+  draws a page with the engine that cut it (`BookColumnText`: TextKit 2 on
+  Apple TV, TextKit 1 elsewhere). `BookCursor` (MangaCore, tested)
   moves across pages and sections.
 - Settings (`BookSettings`) are per profile in `ProfileData.bookSettings`.
   Progress: the section index goes to the server as the page; the place
