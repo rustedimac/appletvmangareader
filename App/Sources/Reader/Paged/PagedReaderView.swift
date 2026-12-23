@@ -429,12 +429,14 @@ struct PagedReaderView: View {
 
     /// Swiping to `neighbor` turns one page at the fold (`PageSwipe.leaf`):
     /// both spreads keep to their halves. A wide picture or a chapter card
-    /// spans both, so it slides in, as everything does with Reduce Motion.
+    /// spans both, and pages wider than the screen can be panned apart, so
+    /// they slide in, as everything does with Reduce Motion.
     private func turnsAtFold(to neighbor: PageNeighbor) -> Bool {
         guard !reduceMotion, let currentItem else { return false }
         return [currentItem, neighbor].allSatisfy { item in
             guard case .spread(let spread) = item else { return false }
-            return spreadLayout(spread, in: container).canvas.meetsAtMiddle
+            let canvas = spreadLayout(spread, in: container).canvas
+            return canvas.meetsAtMiddle && canvas.size.width <= Double(container.width) + 0.5
         }
     }
 

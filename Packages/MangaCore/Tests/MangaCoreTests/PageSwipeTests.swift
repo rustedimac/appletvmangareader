@@ -101,6 +101,10 @@ final class PageSwipeTests: XCTestCase {
         // The turn to the left was caught past halfway, 120 short of its
         // place, and dragged 40 further the same way: it lands.
         XCTAssertNil(PageSwipe.release(offset: -120 + 40, dx: 40, velocity: 50, width: width))
+        // So does one let go where it was caught, whichever way the finger shook.
+        for dx in [0.0, 2, -2] {
+            XCTAssertNil(PageSwipe.release(offset: -120 + dx, dx: dx, velocity: 0, width: width))
+        }
         // Pulled the other way instead, the old spread comes back.
         XCTAssertEqual(PageSwipe.release(offset: -120 - 40, dx: -40, velocity: -50, width: width), .right)
     }

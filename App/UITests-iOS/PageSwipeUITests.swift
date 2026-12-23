@@ -126,6 +126,20 @@ final class PageSwipeUITests: XCTestCase {
         expectPage("3 / 6")
     }
 
+    /// A page still sliding in, caught and dragged slowly on the same way or
+    /// let go where it is, lands. It never goes back to the page before.
+    func testCaughtPageLands() {
+        for end in [point(0.6, 0.5), point(0.5, 0.6)] {
+            launch(["-readerStartPage", "2", "-uiTestingSwipeHold", "-200"])
+            XCTAssertTrue(element("reader.slot.neighbor").waitForExistence(slow: 5))
+            point(0.5, 0.5).press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
+            sleep(1)
+            XCTAssertFalse(element("reader.slot.neighbor").exists, "The page didn't land")
+            expectPage("3 / 6")
+            app.terminate()
+        }
+    }
+
     /// A tap from one half of a split wide page to the other slides the
     /// picture across (John, 2026-12-21) and lands on the other half; a
     /// second quick tap turns on past it, none lost. The demo's page 4 is wide.

@@ -101,10 +101,10 @@ public enum PageSwipe {
     ///   more than 20 points goes the way it was flung, even from a page
     ///   still sliding the other way: that's the next flick of a quick run.
     /// - A flick back toward rest cancels, however far the page was pulled.
-    /// - So does a slow drag back toward rest: a spread caught on its way in
-    ///   and helped along lands, whatever is left of its slide.
-    /// - Otherwise a page pulled past `ReaderTouch.swipeDistance` of the
-    ///   width turns toward the neighbor on screen.
+    /// - Otherwise a page past `ReaderTouch.swipeDistance` of the width
+    ///   turns toward the neighbor on screen, if this finger pulled it that
+    ///   way: a spread caught on its way in and let go, or helped along,
+    ///   lands, whatever is left of its slide.
     public static func release(offset: Double, dx: Double, velocity: Double, width: Double) -> ScreenDirection? {
         guard width > 0, offset.isFinite, dx.isFinite, velocity.isFinite else { return nil }
         if abs(velocity) >= ReaderTouch.swipeVelocity {
@@ -112,7 +112,7 @@ public enum PageSwipe {
             if abs(dx) > 20, (dx < 0) == (velocity < 0) { return flung }
             if let showing = showing(offset: offset), showing != flung { return nil }
         }
-        guard abs(offset) >= width * ReaderTouch.swipeDistance, dx * offset >= 0 else { return nil }
+        guard abs(offset) >= width * ReaderTouch.swipeDistance, (offset < 0 ? -dx : dx) > 20 else { return nil }
         return showing(offset: offset)
     }
 

@@ -306,7 +306,7 @@ Apple's "Designing for iPhone Duo" HIG page.
 - **A swipe turns one page at the fold** held wide (`PageSwipe.leaf`): the
   page follows the finger over the fold and the new spread's page comes down
   on the other half, while the pages beside it stay still. A wide picture, a
-  chapter card and Reduce Motion keep the slide.
+  chapter card, pages wider than the screen and Reduce Motion keep the slide.
 - **The vertical reader's column** held wide is half the screen, about as
   wide as the closed phone, until Column Width is changed. While the phone is
   bent the strip moves to the half without the bars, 20 pt clear of the bend.
