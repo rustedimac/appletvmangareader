@@ -230,6 +230,25 @@ final class DownloadTests: XCTestCase {
         XCTAssertEqual(states(), [.waitingForNetwork, .waitingForNetwork, .waitingForSpace])
     }
 
+    /// A stopped run says nothing about its chapter, whatever its last page
+    /// ended with (a PDF page finds its file gone).
+    func testAStoppedRunLeavesItsChapterAsItIs() {
+        let wifi = DownloadNetwork(isOnline: true)
+        func ended(in state: DownloadState, _ error: Error, stopped: Bool = false, _ network: DownloadNetwork) -> DownloadState? {
+            var index = DownloadIndex()
+            index.enqueue([chapter(1)], seriesTitle: "", owner: alice, now: now)
+            index.setState(state, for: DownloadKey(chapter(1)))
+            index.runEnded(DownloadKey(chapter(1)), error: error, stopped: stopped, network: network, settings: DownloadSettings())
+            return index[DownloadKey(chapter(1))]?.state
+        }
+        XCTAssertEqual(ended(in: .queued, MangaError.notFound, stopped: true, wifi), .queued)
+        XCTAssertEqual(ended(in: .paused, MangaError.unauthorized, stopped: true, wifi), .paused)
+        XCTAssertEqual(ended(in: .downloading, MangaError.notFound, wifi), .failed)
+        XCTAssertEqual(ended(in: .downloading, CancellationError(), wifi), .queued)
+        XCTAssertEqual(ended(in: .downloading, URLError(.notConnectedToInternet), DownloadNetwork(isOnline: false)), .waitingForNetwork)
+        XCTAssertEqual(ended(in: .downloading, MangaError.notFound, DownloadNetwork(isOnline: true, isCellular: true)), .waitingForNetwork)
+    }
+
     /// iOS keeps to the rule too, while the app is suspended.
     func testRequestsCarryTheCellularRule() {
         let request = URLRequest(url: URL(string: "http://kavita.local/page/1")!)

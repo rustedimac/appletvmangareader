@@ -526,6 +526,7 @@ final class DownloadManager {
 
     private func finished(_ key: DownloadKey, run: UUID, error: Error?) {
         guard runIDs[key] == run else { return } // a newer run owns the key now
+        let stopped = running[key] == nil
         runIDs[key] = nil
         running[key] = nil
         if error == nil { askedWithCellular[key] = nil }
@@ -534,20 +535,7 @@ final class DownloadManager {
             model?.setDemoServersUnreachable(true)
         }
         if let error {
-            switch error {
-            case is CancellationError, DownloadError.removed:
-                // Deleted or paused while it ran: leave it as it is now.
-                if index[key]?.state == .downloading { store.mutate { $0.setState(.queued, for: key) } }
-            default:
-                let allowed = index[key].map { network.allows($0, settings: settings) } ?? false
-                if !allowed || ServerAddressRouter.isConnectivityError(error) && !network.isOnline {
-                    store.mutate { $0.setState(.waitingForNetwork, for: key) }
-                } else {
-                    let message = (error as? DownloadError)?.errorDescription ?? (error as? BookImportError)?.errorDescription
-                        ?? PageLoadFailure.message(for: error)
-                    store.mutate { $0.setState(.failed, for: key, error: message) }
-                }
-            }
+            store.mutate { $0.runEnded(key, error: error, stopped: stopped, network: network, settings: settings) }
         }
         refresh()
         if running.isEmpty { endBackgroundTask() }

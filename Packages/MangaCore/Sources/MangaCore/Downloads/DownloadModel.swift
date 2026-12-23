@@ -466,6 +466,23 @@ public struct DownloadIndex: Codable, Hashable, Sendable {
         return stopped
     }
 
+    /// A chapter's run ended with `error`: the chapter waits for the network
+    /// or failed. One that was stopped (paused, held, no network for it)
+    /// stays as the stop left it, whatever its last page ended with.
+    public mutating func runEnded(_ key: DownloadKey, error: Error, stopped: Bool,
+                                  network: DownloadNetwork, settings: DownloadSettings) {
+        guard let entry = entries[key] else { return }
+        if stopped || error is CancellationError || error as? DownloadError == .removed {
+            if entry.state == .downloading { setState(.queued, for: key) }
+        } else if !network.allows(entry, settings: settings)
+                    || ServerAddressRouter.isConnectivityError(error) && !network.isOnline {
+            setState(.waitingForNetwork, for: key)
+        } else {
+            setState(.failed, for: key, error: (error as? DownloadError)?.errorDescription
+                ?? (error as? BookImportError)?.errorDescription ?? PageLoadFailure.message(for: error))
+        }
+    }
+
     // MARK: Reading
 
     /// The downloads `profile` sees, on the servers it can use.

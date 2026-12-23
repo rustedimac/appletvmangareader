@@ -144,12 +144,13 @@ public final class DownloadStore: @unchecked Sendable {
 
     public var index: DownloadIndex { lock.withLock { _index } }
 
-    /// Changes the index and saves it. Returns what `change` returned.
+    /// Changes the index and saves it if it changed. Returns what `change` returned.
     @discardableResult
     public func mutate<T>(_ change: (inout DownloadIndex) -> T) -> T {
         lock.withLock {
+            let before = _index
             let result = change(&_index)
-            saveIndexLocked()
+            if _index != before { saveIndexLocked() }
             return result
         }
     }
