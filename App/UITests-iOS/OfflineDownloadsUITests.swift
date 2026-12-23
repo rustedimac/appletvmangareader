@@ -114,6 +114,31 @@ final class OfflineDownloadsUITests: XCTestCase {
         XCTAssertFalse(element("reader.error").exists, "The chapter showed its error card")
     }
 
+    /// Pages already on the device (a CBZ from a Folder, OPDS or Calibre
+    /// server) download with the real background session, which itself
+    /// takes only web addresses. The test's files stand in for the
+    /// unpacked comic.
+    func testPagesOnTheDeviceDownloadWithTheBackgroundSession() throws {
+        let host = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: host) }
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-downloadsBackgroundSession",
+                               "-downloadsDemoPageHost", host.absoluteString]
+        app.launch()
+        openFirstSeries()
+        let first = downloadControls.firstMatch
+        XCTAssertTrue(first.waitForExistence(slow: 10), "No download button on the chapter rows")
+        let id = chapterID(first)
+        let folder = host.appendingPathComponent("page/\(id)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let picture = try XCTUnwrap(UIGraphicsImageRenderer(size: CGSize(width: 20, height: 30)).image {
+            $0.fill(CGRect(x: 0, y: 0, width: 20, height: 30))
+        }.pngData())
+        for page in 0..<20 { try picture.write(to: folder.appendingPathComponent("\(page).png")) }
+        first.tap()
+        expectValue(element("chapterDownload.\(id)"), "downloaded")
+    }
+
     /// The row's download control downloads; the long-press menu deletes
     /// the download. (A row's swipe marks it read, `ChapterSwipeUITests`.)
     func testDownloadControlDownloadsAndMenuDeletes() {
