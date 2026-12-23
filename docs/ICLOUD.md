@@ -12,6 +12,7 @@ people can move their data with **Back Up and Restore over Wi‑Fi**.
 | Profiles (name, symbol, color) | Kavita API keys, Suwayomi usernames and passwords (Keychain only) |
 | | Anything from a guest session (never saved) |
 | Servers (name, kind, every address, all users or one profile only) | Profile PINs, once that feature lands (#19) |
+| | The Books library: books opened from Files or another app stay on the iPhone or iPad they were opened on (`SyncMapper` leaves its server out) |
 | Per profile and server: library/category choice, "sync progress to server", turned off | Image caches |
 | Favorites | Which profile is active on this device |
 | Reading progress: position and every read/unread chapter | |
@@ -20,13 +21,30 @@ people can move their data with **Back Up and Restore over Wi‑Fi**.
 | Whether the profile finished the first-run welcome (its Free Library picks travel as the library choice above) | Content filters (a parental control behind each device's PIN) |
 | Bookmarks (each page, or each place in a book's text, with its note; whether this device's server has confirmed it stays local) | Where you are inside an EPUB/text chapter (the chapter itself syncs) |
 | Book (EPUB/text) settings, Favorites sort, webtoon auto-scroll speed | Book highlights and their notes, through iCloud (highlights in a Kavita book sync with the Kavita server instead, see docs/BOOKS-AND-PDF.md; other books keep them on the device they were made on) |
-| Removing the built-in Free Library (so another device doesn't add it back) | |
+| Removing the built-in Free Library (so another device doesn't add it back) | A server with a login in its address, or an OPDS server with a key in it, with everything saved from it (see below) |
 | Lists (Collection > Lists): each list with its name, series, order and sort, plus the default sort. A list changed on two devices at once keeps the later version whole | |
 | Reading log (time, pages and chapters per day, and the sittings that say which series; one record per day and device, so devices add up), series removed from History, when History & Stats were cleared | This device's id in the reading log |
 
 Logins stay on each device on purpose: the Keychain is the only safe place
 for them, and iCloud Keychain sync would need its own opt-in. On a new
 device, enter each server's key or password once.
+
+An OPDS address can be a login by itself (`/api/opds/<key>`, `?apiKey=…`,
+`user:password@`, or a long random part), and the ids and covers of
+everything in that feed repeat it. Such a server stays on the device it was
+added on: neither it nor its favorites, progress, places in lists or saved
+words are in a synced record or a backup
+(`AppState.serversKeptOnThisDevice`). It also stays while something saved from
+it names an old address with a key or a login. A long random part doesn't count
+there, because ids look the same. A login in the address of a saved cover is
+taken out of what is sent. Lists, layout
+and book settings and sittings that already synced keep their entries of such a
+server in iCloud, so they don't vanish on other devices; an entry that names a
+key itself is not sent again. Once it no longer has to stay, what other
+devices changed meanwhile arrives like any new change. When another device changes a list, the
+series kept here stay in it. Copies that builds from before 2026-12-22
+uploaded stay in iCloud until the server is removed from a device that synced
+them; they never replace what is kept here.
 
 Each Apple TV user has their own iCloud account, so with Apple TV users as
 profiles (#18) every person syncs their own data with their own iPhone, iPad
@@ -42,23 +60,46 @@ Code: `Packages/MangaCore/Sources/MangaCore/Sync`, app side in
   features add a domain there with a new kind. Records of kinds a build
   doesn't know are left untouched in the cloud, so an older Apple TV build
   can't delete a newer iPhone app's data.
-- `SyncMerge` has the rules: newest change wins per record (ties go to the
-  larger device id, so every device picks the same winner); progress keeps
-  the newest position and merges read marks chapter by chapter, including
-  "marked unread". Deletions are tombstone records, so they sync like any
-  change.
+- `SyncMerge` has the rules. It takes every version of a record at once, so
+  their order never changes the result: the newest change wins (ties go to
+  the larger device id); progress keeps the newest position (ties: the later
+  chapter id, then page) and merges read marks chapter by chapter, including
+  "marked unread". Deletions are tombstone records, and nothing older than
+  the newest one counts. The rules in full, with their test cases, are in
+  `Packages/MangaCore/Tests/MangaCoreTests/Fixtures/AtoSync/README.md`.
+- A change is dated in whole milliseconds, always after the version it
+  replaces. When the store says its server's time (`SyncChangeBatch.serverTime`)
+  and this device's clock is more than two minutes off, the server's counts.
+  CloudKit doesn't say.
+- Before a device's first sync changes anything, it saves a backup
+  (`BeforeFirstSync.json` in Application Support; in Caches on Apple TV,
+  which may empty it). If that fails, nothing syncs. Settings → iCloud Sync
+  and Backup → Restore from Before the First Sync merges it back in, like any
+  backup. A lost ledger doesn't replace it; signing in to another account
+  does.
+- A sync that would delete more than 20 records and more than a quarter of
+  what this device last synced stops and changes nothing (`SyncStopped`).
+  Settings shows Stopped, and asks: Put Back on This Device brings them back
+  from the ledger, with a removed server's series in lists and settings (its
+  login has to be entered again), Delete on
+  All Devices goes ahead. Changes don't sync until
+  one is picked.
+- Server settings: `selectedCategoryIDs: null` means every library, and a
+  missing field says nothing, so it leaves the device's own choice alone. A
+  list with no `order` goes last.
 - `SyncEngine` runs a sync: fetch changes since the last change token,
   compare local state with the ledger of what was last synced, merge, apply,
   upload. Saves that race another device come back as conflicts, get merged
   with the cloud's copy and are saved again. Changes that can't upload wait
   in an offline queue (kept in UserDefaults with their original time); the
-  ledger is a Caches file and can be lost safely (the next sync acts like a
-  first sync).
+  ledger is a file (Application Support, Caches on Apple TV) and can be lost
+  safely (the next sync acts like a first sync).
 - The first sync on a device adopts the cloud's ids for a profile with the
   same name and a server with the same kind and address, and moves its
   Keychain logins, saved series and its libraries' content levels to match,
   so a fresh install's "Me" doesn't show up twice.
-- `SyncStore` is the cloud side. `CloudKitSyncStore` uses the private
+- `SyncStore` is the cloud side. It also sets the batch size for uploads and
+  the service's name in messages. `CloudKitSyncStore` uses the private
   database, one custom zone `MangaReaderSync`, one record type
   `SyncRecord`, `.ifServerRecordUnchanged` saves and a zone subscription for
   silent pushes. `LocalOnlySyncStore` is used when the build has no iCloud;

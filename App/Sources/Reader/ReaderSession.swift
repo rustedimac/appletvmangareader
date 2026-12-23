@@ -623,6 +623,7 @@ final class ReaderSession {
                     try await policy.run(timingEachAttempt: !isPDF) { _ in try await server.pages(for: chapter) }
                 }
                 try Task.checkCancellation()
+                guard !loaded.isEmpty else { throw DownloadError.noPages }
                 self.openTiming.mark("fetched")
                 self.apply(pages: loaded, chapter: chapter, startPage: startPage)
             } catch is CancellationError {
@@ -837,7 +838,7 @@ final class ReaderSession {
 
     /// The page timer (and anything else that reads on) steps through a
     /// 4-koma page's pairs before the page turns.
-    private func stepKoma(forward: Bool) -> Bool {
+    func stepKoma(forward: Bool) -> Bool {
         let side: ScreenDirection = forward == (settings.direction == .leftToRight) ? .right : .left
         guard komaStep?(side) == true else { return false }
         restartAutoTurnInterval()
@@ -1282,7 +1283,8 @@ final class ReaderSession {
     var layoutSettings: ReaderSettings {
         var s = settings
         s.layout = ReaderTouch.effectiveLayout(s.layout, portrait: isPortrait)
-        s.webtoonWidth = ReaderTouch.effectiveWebtoonWidth(s.webtoonWidth, portrait: isPortrait)
+        s.webtoonWidth = ReaderTouch.effectiveWebtoonWidth(s.webtoonWidth, portrait: isPortrait,
+                                                           foldsWide: FoldLine.current?.isVertical == true)
         return s
     }
 

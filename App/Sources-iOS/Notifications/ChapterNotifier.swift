@@ -141,6 +141,15 @@ final class ChapterNotifier: NSObject {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.identifier(profile)])
     }
 
+    /// A removed server's chapters go, and the waiting notifications that may
+    /// name them. The next `update` makes them again without it.
+    func forget(server id: UUID) {
+        let named = ledger.removeServer(id)
+        updateCount += 1 // covers still loading must not bring it back
+        guard !Self.isTesting || Self.sendsInTests else { return }
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: named.map(Self.identifier))
+    }
+
     private static func identifier(_ profile: UUID) -> String { "chapters." + profile.uuidString }
 
     private static func trigger(_ date: Date) -> UNNotificationTrigger {

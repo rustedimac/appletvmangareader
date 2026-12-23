@@ -114,6 +114,67 @@ final class OfflineDownloadsUITests: XCTestCase {
         XCTAssertFalse(element("reader.error").exists, "The chapter showed its error card")
     }
 
+    /// Close is there while a chapter opens and leaves the reader.
+    private func closeReader(_ message: String) {
+        let close = app.buttons["reader.chrome.close"]
+        XCTAssertTrue(close.waitForExistence(slow: 5), message)
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5 * ciSlow), "Close didn't leave the reader")
+        XCTAssertTrue(app.buttons["series.title"].waitForExistence(slow: 5), "Not back on the series page")
+    }
+
+    /// The server doesn't say how a series reads: a chapter on the device
+    /// opens anyway, and any other has Close while it waits.
+    func testAChapterOpensWhileTheServerDoesNotAnswer() {
+        launch(["-demoReadingStyleWait", "120000"])
+        XCTAssertTrue(downloadControls.firstMatch.waitForExistence(slow: 10))
+        let id = chapterID(downloadControls.firstMatch)
+        app.buttons["chapter.\(id)"].tap()
+        closeReader("No Close while the chapter opens")
+
+        element("chapterDownload.\(id)").tap()
+        expectValue(element("chapterDownload.\(id)"), "downloaded")
+        app.buttons["chapter.\(id)"].tap()
+        let page = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'reader.page.'")).firstMatch
+        XCTAssertTrue(page.waitForExistence(slow: 15), "A downloaded chapter waited for the server")
+        expectValue(page, "loaded")
+    }
+
+    /// The demo servers hand books out as files but can't open them unless
+    /// they're downloaded: the page that says so has Close.
+    func testABookThatCantOpenHasClose() {
+        launch(["-downloadsDemoBooks"])
+        XCTAssertTrue(downloadControls.firstMatch.waitForExistence(slow: 10))
+        app.buttons["chapter.\(chapterID(downloadControls.firstMatch))"].tap()
+        XCTAssertTrue(element("book.unsupported").waitForExistence(slow: 10), "The book opened without a download")
+        closeReader("No Close on the page of a book that can't open")
+    }
+
+    /// Pages already on the device (a CBZ from a Folder, OPDS or Calibre
+    /// server) download with the real background session, which itself
+    /// takes only web addresses. The test's files stand in for the
+    /// unpacked comic.
+    func testPagesOnTheDeviceDownloadWithTheBackgroundSession() throws {
+        let host = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: host) }
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-downloadsBackgroundSession",
+                               "-downloadsDemoPageHost", host.absoluteString]
+        app.launch()
+        openFirstSeries()
+        let first = downloadControls.firstMatch
+        XCTAssertTrue(first.waitForExistence(slow: 10), "No download button on the chapter rows")
+        let id = chapterID(first)
+        let folder = host.appendingPathComponent("page/\(id)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let picture = try XCTUnwrap(UIGraphicsImageRenderer(size: CGSize(width: 20, height: 30)).image {
+            $0.fill(CGRect(x: 0, y: 0, width: 20, height: 30))
+        }.pngData())
+        for page in 0..<20 { try picture.write(to: folder.appendingPathComponent("\(page).png")) }
+        first.tap()
+        expectValue(element("chapterDownload.\(id)"), "downloaded")
+    }
+
     /// The row's download control downloads; the long-press menu deletes
     /// the download. (A row's swipe marks it read, `ChapterSwipeUITests`.)
     func testDownloadControlDownloadsAndMenuDeletes() {

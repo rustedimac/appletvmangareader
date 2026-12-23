@@ -22,9 +22,10 @@ viewer to the bottom row right above the menu in a widget form."
   Chapter as Read** (the chapter on deck; the bar moves on to the next
   chapter from its start, or comes off after the last one,
   `OnDeckRule.next(after:chapters:)`; a spinner shows while the server
-  answers, and the Undo notice puts the read mark and the bar back). An Ask
-  Siri item, if one shows, comes from iOS itself: the app adds no Siri items
-  to its menus.
+  answers, and the Undo notice puts the read mark and the bar back; if another
+  profile was picked meanwhile, the bar still moves on for who marked it and
+  no Undo shows). An Ask Siri item, if one shows, comes from iOS itself: the
+  app adds no Siri items to its menus.
 - A sideways swipe puts it away (VoiceOver: the "Remove from On Deck" action):
   it keeps moving off the way it was swiped and fades out as it goes, never
   sliding back to its place (John, 2026-12-09). Reduce Motion: it goes at once.
@@ -33,56 +34,59 @@ viewer to the bottom row right above the menu in a widget form."
   closed, Continue Reading is the list of everything started.
 - Apple TV: not for now (John, 2026-12-05). Its readers don't record entries.
 
-## Opening from and closing into the bar (`OnDeckZoom`)
+## Opening from and closing into the bar (`ReaderCard`)
 
-Like Music's mini player and its full player (John, 2026-12-13 to
-2026-12-15, with recordings of Music as the reference). Music's player is
-one card that grows out of the mini player while its parts move on their
-own, which Apple's zoom transition (a flat picture of the whole screen,
-scaled) can't do, so the app draws it (`OnDeckZoomCover`). The reader's
-full-screen cover comes up with no animation and a clear background, and
-one progress, from the bar (0) to full screen (1), draws in step:
+The whole reader moves as one card between the full screen and the bar (John,
+2026-12-21, after recordings of Music's player: "as long as the card looks
+natural"). `ReaderCard` lies over the window and shows pictures of the reader,
+while the reader itself is hidden and saved, torn down or built out of sight.
 
-- **The card** grows from the bar's capsule to the whole window in the
-  reader's page color (the app's background for a book), its corners
-  rounding up to about a screen's curve (`OnDeckZoom.cardRadius`) and
-  flattening as it lands. The screen behind dims (`OnDeckZoom.dimOpacity`)
-  and the card casts a shadow, so it shows over a page of the same color.
-- **The cover** flies from the bar's thumbnail to the middle of the screen,
-  one picture the whole way.
-- **The bar's own row** (a picture of the bar taken at the tap) rides the
-  card's top edge and is gone by a quarter of the way.
-- **The reader** dissolves in over the full card (0.28 s, the cover under it) once it shows its page
-  (`readerShowedPage`, from the image readers, the book reader and the
-  link's error page), at most 4 s after opening. Its bars never ride up
-  mid-screen.
+- **Corners:** the screen's own (`UIView.effectiveRadius`) from the first
+  moment, easing to the bar's as the card gets as small. Never square: a
+  screen without round corners of its own gives the card `Radius.group`.
+- **Path:** its top, its bottom, its sides and the page in it each have a
+  spring. Closing, the top leads at full width, the sides draw in as it
+  arrives and the bottom edge, off the screen until then, tucks in last.
+  Opening is the way back: the bottom drops first, and the sides reach the
+  screen's edges last.
+- **The page** shrinks into the bar's cover, dissolving into it on the way;
+  opening, the cover grows to where the page will be. Text and the vertical
+  strip have no page to shrink, so they dissolve while the cover comes in.
+- **The bar's row** (`OnDeckText`) rides the card's top edge. The bar itself is
+  hidden while a card is up and takes over where it lands.
+- **The card** turns from the reader's picture to frosted glass, and the
+  screen behind dims with how much of it the card covers.
+- **Smoothness:** the springs are Core Animation's and are sent off before the
+  reader is saved and its cover dismissed (or put up), so iOS draws the frames
+  by itself whatever the app does meanwhile. Don't draw this frame by frame
+  from SwiftUI: a custom `Animatable` ran on the main thread and stood still
+  for 0.17 s after a swipe.
 
-Closing (Close, swipe, ⌘W) before the last page of the last chapter, however
-the reader was opened (`OnDeckCloseHost`, John 2026-12-19/20): the reader
-calls `readerClosesIntoOnDeck` instead of dismissing; it dissolves where it is
-while a card, clear at first and frosted like the bar's glass by 40% of the
-way, shrinks from the reader's frame into the bar with the cover dissolving in
-on it (0.28 s, `OnDeckZoom.dissolveAnimation`, the same dissolve as opening);
-the card thins out only as it reaches the bar's size, so the bar itself takes
-over, then the cover goes with no animation of its own. No picture of the
-reader is taken, so nothing stalls as the close starts.
+**Swipe to close** (down, or right in the vertical reader; `ReaderCloseDrag`):
+the card comes along with the finger from where the page is, keeps the finger's
+speed when let go (with a slight bounce on the bar), and a swipe that doesn't
+close springs back. Close and ⌘W take the
+same path without the bounce; Escape on a keyboard during the opening turns
+the same card around.
 
-- **Swipe to close** (down, or right in the vertical reader) is the
-  reader's own (`ReaderCloseDrag`): only the page follows the finger; the
-  bars fade where they are as the pull starts and the page background fades
-  by a third of the screen down. A swipe that closes hands over to the card
-  from where the finger let the page go (`OnDeckZoom.closeFrom`).
-- **Reduce Motion:** no card; the reader opens and closes with the
-  system's usual presentation.
-- A series that asks for the PIN opens as before (the PIN screen isn't the
-  reader).
-- A reader opened elsewhere (Home, a series page, a list, a link) opens
-  with the usual slide and closes into the bar the same way, unless another
-  cover is under it (a series page opened from a link), no bar has been
-  laid out yet, or the window changed size since.
-- A close that doesn't leave the series On Deck (end of the last chapter,
-  On Deck off) has no bar to go into: the reader closes as it would from
-  anywhere else.
+**Opening** from the bar: the card sets off, then the reader's cover comes up
+under it with no animation of its own (`OnDeckZoom.open`,
+`OpensUnderReaderCard`). The cover gives way to the reader once the card is full
+and the reader shows its page (`readerShowedPage`, from the image readers, the
+book reader and the link's error page), at most 4 s after opening. A reader
+opened elsewhere (Home, a series page, a list, a link) opens with the usual
+slide.
+
+- **Where the bar is** comes from the measured tab bar or iPad menu
+  (`BottomChrome.deckFrame`), so a series' first close has a place to land
+  before its bar is laid out.
+- **Reduce Motion:** the reader opens and closes with the system's usual
+  presentation; a swipe slides it off the screen.
+- A series that asks for the PIN opens with the usual slide (the PIN screen
+  isn't the reader).
+- A close with no bar to go into (end of the last chapter, On Deck off,
+  another cover under the reader) sends the card down off the screen; a swipe
+  sends it the way the finger was going.
 
 ## Where it sits
 
@@ -133,6 +137,7 @@ reader is taken, so nothing stalls as the close starts.
 - **Profiles and guests:** one entry per profile, kept on this device
   (`OnDeckStore`, UserDefaults key `mangareader.ondeck.v1`, not in `AppState`,
   not synced). A guest's entry lives in memory and goes when the session ends.
+  Removing a server removes the entries for its series.
 - **Setting:** Customize Home > On Deck > Show On Deck, per profile, on unless
   turned off; turning it off also puts the current entry away.
 - **Light/Dark:** system glass and label colors only.

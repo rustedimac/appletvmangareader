@@ -57,6 +57,22 @@ unchanged. Equivalents that name no JMdict entry, or a reading alone that
 fits more than one, are left out. No pictures, sound or pronunciation files
 from KRDict are used.
 
+## Chinese meanings (separate file)
+
+`learner-gloss-zho.sqlite` is a separate download: Chinese meanings from the
+Japanese entries of **Chinese Wiktionary** (維基詞典, https://zh.wiktionary.org),
+by its contributors, released under the **Creative Commons
+Attribution-ShareAlike 4.0** licence
+(https://creativecommons.org/licenses/by-sa/4.0/) (Wiktionary's text is also
+under the GFDL; this file uses CC BY-SA 4.0). You may copy and change that
+file under the same licence, with this credit. The entries were extracted by
+wiktextract and published by Kaikki.org (https://kaikki.org). Only entries
+with a part of speech and senses are used; meanings that only point to
+another word are left out, a pointer before a colon is cut off, and each
+entry is matched to a JMdict entry (stored by its JMdict number) by its
+written form and reading. The meanings' text is otherwise unchanged, with
+simplified and traditional characters as Wiktionary has them.
+
 ## Changes made
 
 Entries are stored as compact JSON rows with an index of written forms and

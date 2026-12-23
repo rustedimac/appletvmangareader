@@ -121,6 +121,10 @@ public struct ProfileData: Codable, Hashable, Sendable {
     /// Keyed by `SeriesRef.storageKey`.
     public var progress: [String: SeriesProgress]
     public var defaultReaderSettings: ReaderSettings
+    /// The default for PDFs. Nil until changed: PDFs then read like
+    /// `defaultReaderSettings`, left to right
+    /// (`AppState.pdfReaderSettings(profile:)`).
+    public var pdfReaderSettings: ReaderSettings? = nil
     /// Per-series reader overrides, keyed by `SeriesRef.storageKey`.
     public var readerOverrides: [String: ReaderSettingsOverride]
     /// Genres, tags and age limit hidden for this profile. Nil (the
@@ -201,7 +205,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case serverSettings, favorites, progress, defaultReaderSettings, readerOverrides, bookSettings, bookmarks, favoritesSort, webtoonAutoScrollLevel, recentSeries, browse, welcomeCompleted,
              contentFilter, requiresPINToOpen, downloads, activity, releases, search, readingLists, goals, stats,
-             bookHighlights, picturePresets
+             bookHighlights, picturePresets, pdfReaderSettings
     }
 
     // State saved by older versions lacks the newer fields.
@@ -241,6 +245,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
         bookHighlights = c.tolerantArray(.bookHighlights)
         // A preset this build can't read costs that preset only.
         picturePresets = c.tolerantArray(.picturePresets)
+        // A shape this build can't read falls back to following the default.
+        pdfReaderSettings = c.tolerant(.pdfReaderSettings)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -249,6 +255,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
         try c.encode(favorites, forKey: .favorites)
         try c.encode(progress, forKey: .progress)
         try c.encode(defaultReaderSettings, forKey: .defaultReaderSettings)
+        try c.encodeIfPresent(pdfReaderSettings, forKey: .pdfReaderSettings)
         try c.encode(readerOverrides, forKey: .readerOverrides)
         try c.encodeIfPresent(bookSettings, forKey: .bookSettings)
         if !bookmarks.isEmpty { try c.encode(bookmarks, forKey: .bookmarks) }
@@ -473,12 +480,17 @@ public struct AppState: Codable, Hashable, Sendable {
             data.serverSettings[id.uuidString] = nil
             data.favorites.removeAll { $0.series.ref.serverID == id }
             data.bookmarks.removeAll { $0.series.ref.serverID == id }
+            data.bookHighlights.removeAll { $0.series.ref.serverID == id }
+            data.search?.recents.removeAll { $0.series?.ref.serverID == id }
             data.progress = data.progress.filter { !$0.key.hasPrefix(prefix) }
             data.readerOverrides = data.readerOverrides.filter { !$0.key.hasPrefix(prefix) }
             data.recentSeries = data.recentSeries?.filter { !$0.key.hasPrefix(prefix) }
             data.browse?.removeServer(id)
+            data.bookSettings?.removeServer(id)
             if var downloads = data.downloads {
                 downloads.removeAfterReadingOverrides = downloads.removeAfterReadingOverrides.filter { !$0.key.hasPrefix(prefix) }
+                downloads.keepNextUnreadOverrides = downloads.keepNextUnreadOverrides.filter { !$0.key.hasPrefix(prefix) }
+                downloads.autoDownloadNewOverrides = downloads.autoDownloadNewOverrides.filter { !$0.key.hasPrefix(prefix) }
                 data.downloads = downloads.isEmpty ? nil : downloads
             }
             if var releases = data.releases {
@@ -584,7 +596,7 @@ public struct AppState: Codable, Hashable, Sendable {
     public func visibleFavorites(profile: UUID) -> [Favorite] {
         favorites(profile: profile).filter {
             !hidesServer($0.series.ref.serverID, from: profile)
-                && serverSettings(profile: profile, server: $0.series.ref.serverID).includes($0.series)
+                && imports($0.series, profile: profile)
         }
     }
 
@@ -836,7 +848,7 @@ public struct AppState: Codable, Hashable, Sendable {
     public func contentFilter(profile: UUID, server: UUID) -> ContentFilter {
         var base = isPrivate(server, to: profile) ? contentFilter(profile: profile) : rules.filter
         if rules.filter.isUnreadable { base = .strictest([base, .unreadable]) }
-        return base.withCategories(rules.levels(server: server, under: base))
+        return base.withCategories(atEveryAddress(rules.levels(server: server, under: base), server: server))
     }
 
     /// The Top Shelf's filter for one server: the profile's, made Top Shelf

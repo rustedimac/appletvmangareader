@@ -233,7 +233,7 @@ struct ListPage: View {
                     } else {
                         #if os(tvOS)
                         startRow
-                        ListSortBar(id: id)
+                        ListSortControl(id: id)
                         #endif
                         ListGrid(id: id, series: series)
                     }
@@ -249,7 +249,7 @@ struct ListPage: View {
         }
         #endif
         .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
-        // Newly Updated and Newly Added need fresh server dates.
+        // Last Updated and Date Added need fresh server dates.
         .task(id: model.listSort(id).key) { await model.refreshListDates(id) }
         .fullScreenCover(item: $starting) { request in
             PlayReaderView(series: request.series, queue: request.queue)
@@ -516,77 +516,39 @@ private struct ListGrid: View {
     }
 }
 
-/// Sort row above a list's posters, the same on iPhone, iPad and Apple TV:
-/// a "Sort: Title" menu, the direction button (not for Random) and Shuffle,
-/// which switches to Random and deals a new order each press. The choice is
-/// saved with the list; Use Default in the menu goes back to the profile's
-/// default sort for lists.
-struct ListSortBar: View {
+/// A list's sort (`ReadingListSort`): the row above the posters on Apple TV,
+/// the bar's Sort icon on iPhone and iPad. The choice is saved with the
+/// list; Use Default goes back to the profile's default sort for lists.
+struct ListSortControl: View {
     @Environment(AppModel.self) private var model
     let id: UUID
 
     var body: some View {
         let sort = model.listSort(id)
         let smart = model.readingList(id)?.isSmart ?? false
-        HStack(spacing: platformValue(tv: Space.l, touch: Space.m)) {
-            Menu {
-                Picker("Sort", selection: Binding(get: { sort.key },
-                                                  set: { key in change { $0.key == key ? $0 : $0.selecting(key) } })) {
-                    ForEach(ReadingListSortKey.offered(smart: smart)) { key in
-                        Text(key.title(smart: smart)).tag(key)
-                    }
-                }
-                if model.listHasOwnSort(id) {
-                    Button {
-                        let model = self.model, id = self.id
-                        Task { @MainActor in model.setListSort(nil, list: id) }
-                    } label: {
-                        Label("Use Default", panelImage: "arrow.uturn.backward")
-                    }
-                    .accessibilityIdentifier("list.sort.default")
-                }
-            } label: {
-                Label("Sort: \(sort.key.title(smart: smart))", panelImage: "chevron.up.chevron.down")
-                    .font(AppFont.ui(.callout))
-                    .lineLimit(1) // full-text: fixed label
-            }
-            .accessibilityIdentifier("list.sort.menu")
-            .accessibilityValue(sort.key.rawValue)
-            if let direction = sort.directionLabel {
-                Button {
-                    change { $0.reversed() }
-                } label: {
-                    Label(direction, panelImage: sort.ascending ? "arrow.up" : "arrow.down")
-                        .font(AppFont.ui(.callout))
-                        .lineLimit(1) // full-text: fixed label
-                }
-                .accessibilityIdentifier("list.sort.direction")
-                .accessibilityValue(sort.ascending ? "ascending" : "descending")
-            }
-            Button {
-                let model = self.model, id = self.id
-                Task { @MainActor in model.shuffleList(id) }
-            } label: {
-                Label("Shuffle", panelImage: "shuffle")
-                    .font(AppFont.ui(.callout))
-                    .lineLimit(1) // full-text: fixed label
-            }
-            .accessibilityIdentifier("list.shuffle")
-            .accessibilityValue(sort.seed.map(String.init) ?? "")
-            Spacer(minLength: 0)
-        }
-        #if os(tvOS)
-        .padding(.vertical, 20)
-        .tvFocusSection()
-        #else
-        .frame(minHeight: Size.minTarget)
-        .padding(.vertical, Space.s)
-        #endif
+        SortControl(identifier: "list.sort", fields: ReadingListSortKey.offered(smart: smart),
+                    title: { $0.title(smart: smart) }, selected: sort.key, order: sort.directionLabel,
+                    ascending: sort.ascending, random: .random, seed: sort.seed,
+                    own: model.listHasOwnSort(id) ? (page: "list", useDefault: useDefault) : nil,
+                    pick: { key in if key == .random { shuffle() } else { change { $0.selecting(key) } } },
+                    flip: { change { $0.reversed() } })
+            .sortRow()
+    }
+
+    /// Random with a new order, and Undo on iPhone and iPad.
+    private func shuffle() {
+        let model = self.model, id = self.id
+        Task { @MainActor in model.shuffleList(id) }
+    }
+
+    private func useDefault() {
+        let model = self.model, id = self.id
+        Task { @MainActor in model.setListSort(nil, list: id) }
     }
 
     /// Writes the new sort after the press's own update pass, reading the
     /// current sort then, so quick presses build on each other (see
-    /// `FavoritesSortBar.changeSort`).
+    /// `FavoritesSortControl.change`).
     private func change(_ change: @escaping (ReadingListSort) -> ReadingListSort) {
         let model = self.model, id = self.id
         Task { @MainActor in model.setListSort(change(model.listSort(id)), list: id) }
@@ -595,7 +557,7 @@ struct ListSortBar: View {
 
 #if os(iOS)
 /// A list page's bar icons, as on a library (John, 2026-12-15): Shuffle
-/// (Random with a new order), Sort (the sort, its order, Use Default) and
+/// (Random with a new order), Sort (`ListSortControl`) and
 /// More.
 struct ListBarActions<More: View>: View {
     @Environment(AppModel.self) private var model
@@ -604,7 +566,6 @@ struct ListBarActions<More: View>: View {
 
     var body: some View {
         let sort = model.listSort(id)
-        let smart = model.readingList(id)?.isSmart ?? false
         Button {
             let model = self.model, id = self.id
             Task { @MainActor in model.shuffleList(id) }
@@ -614,51 +575,13 @@ struct ListBarActions<More: View>: View {
         .help("Shuffle")
         .accessibilityIdentifier("list.shuffle")
         .accessibilityValue(sort.seed.map(String.init) ?? "")
-        Menu {
-            Picker("Sort", selection: Binding(get: { sort.key },
-                                              set: { key in change { $0.key == key ? $0 : $0.selecting(key) } })) {
-                ForEach(ReadingListSortKey.offered(smart: smart)) { key in
-                    Text(key.title(smart: smart)).tag(key)
-                }
-            }
-            .pickerStyle(.inline)
-            if sort.directionLabel != nil {
-                Picker("Order", selection: Binding(get: { sort.ascending },
-                                                   set: { up in change { $0.ascending == up ? $0 : $0.reversed() } })) {
-                    ForEach([true, false], id: \.self) { up in
-                        Text(ReadingListSort(key: sort.key, ascending: up).directionLabel ?? "").tag(up)
-                    }
-                }
-                .pickerStyle(.inline)
-                .accessibilityIdentifier("list.sort.direction")
-            }
-            if model.listHasOwnSort(id) {
-                Button {
-                    let model = self.model, id = self.id
-                    Task { @MainActor in model.setListSort(nil, list: id) }
-                } label: {
-                    Label("Use Default", panelImage: "arrow.uturn.backward")
-                }
-                .accessibilityIdentifier("list.sort.default")
-            }
-        } label: {
-            Label("Sort: \(sort.key.title(smart: smart))", panelImage: "line.3.horizontal.decrease")
-        }
-        .help("Sort")
-        .accessibilityIdentifier("list.sort.menu")
-        .accessibilityValue(sort.key.rawValue)
+        ListSortControl(id: id)
         Menu {
             more()
         } label: {
             Label("More", panelImage: "ellipsis")
         }
         .accessibilityIdentifier("list.more")
-    }
-
-    /// As `ListSortBar.change`: built on the sort current when it runs.
-    private func change(_ change: @escaping (ReadingListSort) -> ReadingListSort) {
-        let model = self.model, id = self.id
-        Task { @MainActor in model.setListSort(change(model.listSort(id)), list: id) }
     }
 }
 

@@ -103,8 +103,9 @@ enum ReaderDemo {
 
         @ViewBuilder private var reader: some View {
             if ProcessInfo.processInfo.arguments.contains("-readerBook") {
-                ReaderView(series: DemoBookServer.series, chapters: DemoBookServer.chapters,
-                           start: DemoBookServer.chapters[0], server: DemoBookServer())
+                let parts = DemoBookServer.chapters
+                let n = max(1, min(parts.count, UserDefaults.standard.integer(forKey: "readerStartChapter")))
+                ReaderView(series: DemoBookServer.series, chapters: parts, start: parts[n - 1], server: DemoBookServer())
             } else {
                 let chapters = DemoMangaServer.chapters
                 let defaults = UserDefaults.standard
@@ -275,7 +276,7 @@ struct DemoMangaServer: MangaServer {
     func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
         guard let i = Self.chapters.firstIndex(where: { $0.id == chapter.id }) else { throw MangaError.notFound }
         try await ReaderDemo.networkDelay()
-        try await DemoPageFaults.shared.apply(key: "\(i + 1).list")
+        if try await DemoPageFaults.shared.apply(key: "\(i + 1).list") == .empty { return [] }
         if chapter.format == .pdf { try await Self.fakeDownload() }
         let layout = Self.layouts[i]
         return layout.sizes.enumerated().map { p, size in
@@ -509,15 +510,16 @@ enum DemoJapanesePage {
 /// applied to that page's first `count` requests. `1.2=fail3` fails
 /// chapter 1's third page three times, then serves it. A page listed with
 /// `fail999` never loads. `2.list=fail2` does the same to chapter 2's page
-/// list, and `book.2=fail1` to the demo book's third section
-/// (`DemoBookServer.bookSection`).
+/// list, and `book.2=fail1` or `book.2.page=fail1` to the demo book's third
+/// section (`DemoBookServer`). `2.list=empty1` answers with no pages once.
+/// `fail2after1` serves the first request and fails the next two.
 final class DemoPageFaults: @unchecked Sendable {
-    enum Mode { case fail, hang }
+    enum Mode { case fail, hang, empty }
 
     static let shared = DemoPageFaults(spec: UserDefaults.standard.string(forKey: "readerPageFaults") ?? "")
 
     private let lock = NSLock()
-    private var rules: [String: (mode: Mode, count: Int)] = [:]
+    private var rules: [String: (mode: Mode, requests: Range<Int>)] = [:]
     private var requests: [String: Int] = [:]
 
     init(spec: String) {
@@ -526,9 +528,10 @@ final class DemoPageFaults: @unchecked Sendable {
             guard parts.count == 2 else { continue }
             let key = parts[0].trimmingCharacters(in: .whitespaces)
             let rule = parts[1].trimmingCharacters(in: .whitespaces)
-            let mode: Mode = rule.hasPrefix("hang") ? .hang : .fail
-            let count = Int(rule.drop(while: { $0.isLetter })) ?? 1
-            rules[key] = (mode, count)
+            let mode: Mode = rule.hasPrefix("hang") ? .hang : rule.hasPrefix("empty") ? .empty : .fail
+            let numbers = rule.drop(while: { $0.isLetter }).components(separatedBy: "after").map { Int($0) }
+            let start = numbers.count > 1 ? numbers[1] ?? 0 : 0
+            rules[key] = (mode, start..<start + (numbers[0] ?? 1))
         }
     }
 
@@ -540,19 +543,25 @@ final class DemoPageFaults: @unchecked Sendable {
     }
 
     /// The same for a request that isn't a page's image: `2.list` is
-    /// chapter 2's page list, `book.2` the demo book's third section.
-    func apply(key: String) async throws {
+    /// chapter 2's page list, `book.2` the demo book's third section and
+    /// `book.2.page` its web page. Returns `.empty` for a list that should
+    /// come back with no pages.
+    @discardableResult
+    func apply(key: String) async throws -> Mode? {
         lock.lock()
         let n = requests[key, default: 0]
         requests[key] = n + 1
         let rule = rules[key]
         lock.unlock()
-        guard let rule, n < rule.count else { return }
+        guard let rule, rule.requests.contains(n) else { return nil }
         switch rule.mode {
         case .fail:
             throw MangaError.http(status: 503, body: "demo fault")
         case .hang:
             try await Task.sleep(nanoseconds: 600_000_000_000)
+        case .empty:
+            break
         }
+        return rule.mode
     }
 }

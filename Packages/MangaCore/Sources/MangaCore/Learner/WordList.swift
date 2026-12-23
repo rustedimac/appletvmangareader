@@ -11,6 +11,10 @@ public struct WordList: Codable, Hashable, Sendable {
     public var renamedTags: [String: String]?
     /// Hand-made playlists (`WordPlaylists.swift`), in the order made.
     public var playlists: [WordPlaylist]?
+    /// Recently Looked Up only: how many lookups each local day
+    /// (`ReadingActivity.dayKey`) had, for Stats (`SavedWords.swift`). Kept
+    /// apart from the entries, which drop off past `recentLimit`.
+    public var lookupDays: [String: Int]?
 
     public init(entries: [WordListEntry] = []) {
         self.entries = entries.sorted(by: WordListEntry.newestFirst)
@@ -58,11 +62,13 @@ public struct WordList: Codable, Hashable, Sendable {
         entries.sort(by: WordListEntry.newestFirst)
     }
 
-    /// Entries on a server that was removed go with it, like bookmarks.
-    /// An entry with no page left on another server stays.
+    /// The pages words were saved from on a removed server go. The words
+    /// stay, without their picture, which may be of one of those pages.
     public mutating func removeServer(_ server: UUID) {
         for index in entries.indices {
+            let pages = entries[index].appearances.count
             entries[index].appearances.removeAll { $0.series.ref.serverID == server }
+            if entries[index].appearances.count < pages { entries[index].crop = nil }
         }
     }
 
@@ -90,6 +96,10 @@ public struct WordList: Codable, Hashable, Sendable {
         var changed = 0
         for new in incoming {
             if let index = entries.firstIndex(where: { $0.id == new.id }) {
+                // The day first saved is the earlier of the two, whichever
+                // copy wins; not counted as a change.
+                let firstSaved = min(entries[index].createdAt, new.createdAt)
+                entries[index].createdAt = firstSaved
                 if new.updatedAt == entries[index].updatedAt {
                     // Notes, status and tags don't change the date: same save,
                     // filled in on the other side.
@@ -103,6 +113,7 @@ public struct WordList: Codable, Hashable, Sendable {
                 }
                 guard new.updatedAt > entries[index].updatedAt else { continue }
                 entries[index] = new
+                entries[index].createdAt = firstSaved
             } else {
                 entries.append(new)
             }
@@ -149,6 +160,9 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
     public var meaningLanguage: String
     public var partsOfSpeech: [String]
     public var jlpt: Int?
+    /// A Korean word's KRDict level (`KoreanLevel`: 0 beginner, 1
+    /// intermediate, 2 advanced); nil for Japanese words.
+    public var koreanLevel: Int?
     public var isCommon: Bool
     /// A word's pitch accent, as the Look Up card showed it.
     public var pitch: LookupCard.Pitch?
@@ -177,8 +191,8 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
 
     public init(id: String, kind: Kind, language: String, text: String, reading: String? = nil, entryID: Int? = nil,
                 meanings: [String] = [], meaningLanguage: String = "eng", partsOfSpeech: [String] = [],
-                jlpt: Int? = nil, isCommon: Bool = false, pitch: LookupCard.Pitch? = nil, note: String? = nil,
-                translation: String? = nil, appearances: [WordAppearance] = [], timesSeen: Int = 0,
+                jlpt: Int? = nil, koreanLevel: Int? = nil, isCommon: Bool = false, pitch: LookupCard.Pitch? = nil,
+                note: String? = nil, translation: String? = nil, appearances: [WordAppearance] = [], timesSeen: Int = 0,
                 createdAt: Date = Date(), updatedAt: Date? = nil) {
         self.id = id
         self.kind = kind
@@ -190,6 +204,7 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
         self.meaningLanguage = meaningLanguage
         self.partsOfSpeech = partsOfSpeech
         self.jlpt = jlpt
+        self.koreanLevel = koreanLevel
         self.isCommon = isCommon
         self.pitch = pitch
         self.note = note
@@ -207,6 +222,12 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
         return "w|\(language)|\(entry)|\(text)|\(reading ?? "")"
     }
 
+    /// One dictionary entry across languages ("ja|1234", "ko|5678"): the
+    /// Japanese and Korean dictionaries number their entries apart.
+    public static func dictionaryKey(language: String, entryID: Int) -> String {
+        "\(language)|\(entryID)"
+    }
+
     /// A phrase's id: its text with spacing and the usual punctuation
     /// differences folded, so the same line saved twice is one entry.
     public static func phraseID(language: String, text: String) -> String {
@@ -215,12 +236,12 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
 
     public static func word(language: String = "ja", entryID: Int?, text: String, reading: String?,
                             meanings: [String], meaningLanguage: String, partsOfSpeech: [String] = [],
-                            jlpt: Int? = nil, isCommon: Bool = false, pitch: LookupCard.Pitch? = nil,
-                            now: Date = Date()) -> WordListEntry {
+                            jlpt: Int? = nil, koreanLevel: Int? = nil, isCommon: Bool = false,
+                            pitch: LookupCard.Pitch? = nil, now: Date = Date()) -> WordListEntry {
         WordListEntry(id: wordID(language: language, entryID: entryID, text: text, reading: reading), kind: .word,
                       language: language, text: text, reading: reading, entryID: entryID, meanings: meanings,
                       meaningLanguage: meaningLanguage, partsOfSpeech: partsOfSpeech, jlpt: jlpt,
-                      isCommon: isCommon, pitch: pitch, createdAt: now)
+                      koreanLevel: koreanLevel, isCommon: isCommon, pitch: pitch, createdAt: now)
     }
 
     public static func phrase(language: String = "ja", text: String, translation: String? = nil,
@@ -252,6 +273,7 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
         }
         if !newer.partsOfSpeech.isEmpty { partsOfSpeech = newer.partsOfSpeech }
         jlpt = newer.jlpt ?? jlpt
+        koreanLevel = newer.koreanLevel ?? koreanLevel
         isCommon = newer.isCommon || isCommon
         pitch = newer.pitch ?? pitch
         // A new crop only comes when this device had no picture for it.
@@ -271,10 +293,11 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
         // Hiragana first: the width transform would turn katakana half-width.
         let hiragana = JapaneseText.toHiragana(s)
         let folded = (hiragana.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? hiragana).lowercased()
-        let dropped = CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters)
-            .union(CharacterSet(charactersIn: "・〜~!?！？…‥"))
         return String(folded.unicodeScalars.filter { !dropped.contains($0) })
     }
+
+    private static let dropped = CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters)
+        .union(CharacterSet(charactersIn: "・〜~!?！？…‥"))
 
     func matches(_ key: String) -> Bool {
         var fields = [text, reading ?? "", translation ?? "", note ?? ""] + meanings
@@ -346,6 +369,20 @@ public extension WordListStoring {
         save(list, profile: new)
         (self as? FileWordListStore)?.moveCrops(from: old, to: new)
         removeProfile(old)
+    }
+
+    /// A server was removed: the pages and pictures its words were saved
+    /// from go; the words stay.
+    func removeServer(_ id: UUID, profiles: [UUID]) {
+        for profile in profiles {
+            let list = load(profile: profile)
+            var kept = list
+            kept.removeServer(id)
+            // Nothing changes in a file that can't be read: it loads empty.
+            guard kept != list else { continue }
+            save(kept, profile: profile)
+            (self as? FileWordListStore)?.pruneCrops(keeping: kept, profile: profile)
+        }
     }
 }
 

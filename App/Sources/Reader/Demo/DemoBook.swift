@@ -28,12 +28,27 @@ import MangaCore
 /// (`text-combine-upright`, tate-chu-yoko). Like a Kavita book it declares
 /// no page direction: Book Writing's Automatic finds the vertical style.
 ///
+/// `-readerBookStyled` gives the page a stylesheet of its own (centered,
+/// indented, wide-set paragraphs in a typewriter face), for Publisher
+/// Styles on iPhone and iPad.
+///
 /// `-readerBookFixed` makes Part One a fixed-layout book: each section is
 /// one 600 × 800 page, the first a right-hand cover that stands alone,
 /// so in landscape sections 2 and 3 show side by side as a spread.
 ///
-/// `-readerPageFaults book.2=fail1` makes the third section's text fail to
-/// load once for Read Aloud and Word by Word (its page still shows).
+/// `-readerBookRightToLeft` sets the first section right to left
+/// (`<html dir="rtl">`), as Arabic and Hebrew books are: made-up Arabic
+/// sentences over several pages. With `-readerBookFixed` the text stays
+/// Alice's and only the page says right to left.
+///
+/// `-readerBookNoCharset` hands the pages over as `.html` files that don't
+/// name their encoding (iPhone and iPad).
+///
+/// `-readerPageFaults book.2=fail1` makes the text of Part One's third
+/// section fail to load once: its page on Apple TV; on iPhone and iPad what
+/// Read Aloud and Word by Word read (the page still shows).
+/// `book.2.page=fail1` is the page there. `-readerStartChapter 2` opens
+/// Part Two.
 struct DemoBookServer: MangaServer, BookProviding {
     let config = ServerConfig(id: UUID(uuidString: "00000000-0000-0000-0000-00000000B00C")!,
                               kind: .kavita, name: "Demo Books", baseURL: URL(string: "demo://books")!)
@@ -66,7 +81,8 @@ struct DemoBookServer: MangaServer, BookProviding {
         """
         <div class="body"><h1 id="ch2">Chapter II. The Pool of Tears</h1>
         <p>&ldquo;Curiouser and curiouser!&rdquo; cried Alice (she was so much surprised, that for the moment she quite forgot how to speak good English); &ldquo;now I&rsquo;m opening out like the largest telescope that ever was! Good-bye, feet!&rdquo; (for when she looked down at her feet, they seemed to be almost out of sight, they were getting so far off).</p>
-        <p id="tears">Just then her head struck against the roof of the hall: in fact she was now more than nine feet high, and she at once took up the little golden key and hurried off to the garden door.</p>
+        <p id="tears">Just then her head struck against the roof of the hall: in fact she was now more than nine feet high, and she at once took up the little golden
+          key and hurried off to the garden door.</p>
         </div>
         """,
         """
@@ -79,6 +95,15 @@ struct DemoBookServer: MangaServer, BookProviding {
     static var japanese: Bool { ProcessInfo.processInfo.arguments.contains("-readerBookJapanese") }
 
     static var vertical: Bool { ProcessInfo.processInfo.arguments.contains("-readerBookVertical") }
+
+    static var rightToLeft: Bool { ProcessInfo.processInfo.arguments.contains("-readerBookRightToLeft") }
+
+    /// One short line second, and the word for "the end" last.
+    static let rightToLeftSection: String = {
+        let text = String(repeating: "في الصباح فتحت ليلى النافذة ونظرت إلى الحديقة. كانت الطيور تغني فوق الشجرة الكبيرة، وكان الهواء باردا. ", count: 3)
+        let paragraphs = (2...30).map { "<p>\($0). \(text)</p>" }.joined(separator: "\n")
+        return "<p id=\"ch1\">\(text)</p>\n<p>قالت: صباح الخير.</p>\n\(paragraphs)\n<p>\(text)النهاية.</p>"
+    }()
 
     /// The opening paragraphs as on Aozora Bunko (card 789), with its ruby,
     /// and the first lines of its colophon.
@@ -95,6 +120,12 @@ struct DemoBookServer: MangaServer, BookProviding {
     static let verticalStyle = """
     <style>html { writing-mode: vertical-rl; -epub-writing-mode: vertical-rl; }
     .tcy { text-combine-upright: all; -webkit-text-combine: horizontal; -epub-text-combine: horizontal; }</style>
+    """
+
+    static var isStyled: Bool { ProcessInfo.processInfo.arguments.contains("-readerBookStyled") }
+
+    static let publisherStyle = """
+    <style>p { text-align: center; text-indent: 3em; letter-spacing: 0.1em; font-family: "American Typewriter"; }</style>
     """
 
     static let japaneseSection = """
@@ -192,6 +223,7 @@ struct DemoBookServer: MangaServer, BookProviding {
     /// Section `index`'s HTML; with `-readerBookLong` the first section's
     /// paragraphs come 30 times (about 200,000 characters).
     static func html(_ index: Int) -> String {
+        if index == 0, rightToLeft { return rightToLeftSection }
         if index == 2, hasNarration {
             _ = narrationAudio
             return narrationSection
@@ -212,24 +244,31 @@ struct DemoBookServer: MangaServer, BookProviding {
         let folder = FileManager.default.temporaryDirectory
         if chapter.id == "alice-2" { return .plainText(Self.partTwo, section: 0, base: folder) }
         guard Self.sections.indices.contains(index) else { throw MangaError.notFound }
+        try await DemoPageFaults.shared.apply(key: "book.\(index).page")
         var pictures = ""
         for block in DemoBookPlates.blocks(forSection: index) {
             if case .image(let url, let alt) = block {
                 pictures += "<p><img src=\"DemoBookPlates/\(url.lastPathComponent)\" alt=\"\(alt ?? "")\"/></p>\n"
             }
         }
+        let direction = index == 0 && Self.rightToLeft ? " dir=\"rtl\"" : ""
         let html = Self.isFixed ? """
         <!DOCTYPE html>
-        <html><head><meta charset="utf-8"/><meta name="viewport" content="width=600, height=800"/><title>Alice</title>
+        <html\(direction)><head><meta charset="utf-8"/><meta name="viewport" content="width=600, height=800"/><title>Alice</title>
         <style>body { width: 600px; height: 800px; margin: 0; font: 22px Georgia, serif; color: #222; }
         .body { padding: 40px; }</style></head><body>
         \(Self.sections[index])</body></html>
         """ : """
         <!DOCTYPE html>
-        <html><head><meta charset="utf-8"/><title>Alice</title>\(Self.vertical ? Self.verticalStyle : "")</head><body>
+        <html\(direction)><head><meta charset="utf-8"/><title>Alice</title>\(Self.vertical ? Self.verticalStyle : Self.isStyled ? Self.publisherStyle : "")</head><body>
         \(Self.vertical ? Self.verticalSection : Self.japanese ? Self.japaneseSection : Self.html(index))
         \(pictures)</body></html>
         """
+        if ProcessInfo.processInfo.arguments.contains("-readerBookNoCharset") {
+            let file = folder.appendingPathComponent("demo-\(index).html")
+            try Data(html.replacingOccurrences(of: "<meta charset=\"utf-8\"/>", with: "").utf8).write(to: file)
+            return BookDocument(section: index, source: .file(file, root: folder))
+        }
         return BookDocument(section: index, source: .html(html, base: folder))
     }
 

@@ -97,6 +97,12 @@ final class OnDeckTests: XCTestCase {
         XCTAssertEqual(OnDeckLabel.make(chapter: chapter("제5화"), chapterCount: 40, page: 0, pageCount: 30), "Chapter 5")
     }
 
+    func testANumberTooBigForAChapterStillHasALabel() {
+        let odd = chapter("The Storm", number: 1e20)
+        XCTAssertEqual(OnDeckLabel.make(chapter: odd, chapterCount: 40, page: 0, pageCount: 30), "Chapter 1e+20")
+        XCTAssertEqual(ChapterProgressStrip.label(for: odd, at: 0), "1e+20")
+    }
+
     func testVolumesWithoutChapterNumbers() {
         XCTAssertEqual(OnDeckLabel.make(chapter: chapter("Volume 3"), chapterCount: 8, page: 0, pageCount: 200),
                        "Volume 3")

@@ -50,8 +50,11 @@ public enum TrackerProgress {
             let n = numbers(inTitle: chapter.title)
             // A title with no number in it ("The Storm", a folder's "c001")
             // falls back to the chapter's own number when the server knows
-            // it (Folder servers read it from file names).
-            if let c = n.chapter ?? chapter.chapterNumber { target.chapters = max(target.chapters ?? 0, Int(c.rounded(.down))) }
+            // it (Folder servers read it from file names). 100,000 or more
+            // isn't a chapter (`FolderChapterName` has the same limit).
+            if let c = n.chapter ?? chapter.chapterNumber, (0..<100_000).contains(c) {
+                target.chapters = max(target.chapters ?? 0, Int(c.rounded(.down)))
+            }
             if let v = n.volume { target.volumes = max(target.volumes ?? 0, Int(v.rounded(.down))) }
         }
         if target.chapters == 0 { target.chapters = nil }
@@ -97,6 +100,13 @@ public enum TrackerWebLinks {
         for url in links {
             guard let host = url.host?.lowercased() else { continue }
             let parts = url.path.split(separator: "/").map(String.init)
+            // mangaupdates.com/series/auem2hr/yotsuba-to: the id in base 36.
+            if host == "mangaupdates.com" || host == "www.mangaupdates.com" {
+                if parts.count >= 2, parts[0].lowercased() == "series", let id = Int(parts[1], radix: 36), id > 0 {
+                    result[.mangaUpdates] = result[.mangaUpdates] ?? id
+                }
+                continue
+            }
             guard parts.count >= 2, parts[0].lowercased() == "manga", let id = Int(parts[1]), id > 0 else { continue }
             if host == "anilist.co" || host == "www.anilist.co" {
                 result[.aniList] = result[.aniList] ?? id

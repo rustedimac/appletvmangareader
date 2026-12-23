@@ -69,6 +69,7 @@ private struct LaunchRoot: View {
             // Settings > Display > Appearance: Automatic (the device's Light
             // or Dark setting), Light or Dark, on every platform.
             .followsAppAppearance()
+            .tracksFoldLine()
         } else {
             // The launch screen's picture, which RootView's splash then takes over.
             #if os(iOS)

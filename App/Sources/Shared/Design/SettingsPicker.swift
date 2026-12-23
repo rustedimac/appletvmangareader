@@ -177,6 +177,7 @@ struct SettingsChoices: Identifiable {
     let selected: String
     let pick: (String) -> Void
     let restoreFocus: () -> Void
+    var titleFont = AppFont.ui(.headline)
 }
 
 #if os(tvOS)
@@ -203,7 +204,7 @@ struct SettingsChoicesPanel: View {
                 PanelChoiceList(title: request.title, choices: request.choices, selected: request.selected,
                                 identifierPrefix: "settingsPicker.option", focusPrefix: "option",
                                 focus: $focus, footnote: request.footnote,
-                                systemImage: request.systemImage) { picked in
+                                systemImage: request.systemImage, titleFont: request.titleFont) { picked in
                     request.pick(picked)
                     dismiss()
                 }
@@ -234,6 +235,8 @@ struct SettingsChoicesPanel: View {
 @MainActor
 final class SettingsNavigator {
     fileprivate(set) var choices: SettingsChoices?
+    /// Apple TV: the focused row's help (`settingsHelp`).
+    var help: SettingsHelp?
 
     /// Slides a row's choices in over the page. No system transition: the
     /// panel animates itself in from the right.
@@ -282,8 +285,8 @@ extension EnvironmentValues {
 
 extension View {
     /// For a settings page built from a `ScrollView` instead of a `Form`
-    /// (Customize Home): `SettingsPicker` rows fill the width and get the
-    /// same text inset as `PanelValueRow`.
+    /// (Customize Home, `SettingsForm`): `SettingsPicker` rows fill the width
+    /// and get the same text inset as `PanelValueRow`.
     func settingsRowsOutsideForm() -> some View {
         environment(\.settingsRowsOutsideForm, true)
     }

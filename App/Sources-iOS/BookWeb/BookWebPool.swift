@@ -97,6 +97,13 @@ final class BookWebPool {
         }
     }
 
+    /// The same for a page that may be let go twice: a load cut short ends
+    /// later, when its web view may already show another page.
+    func give(_ page: BookWebSection) {
+        guard page.webView.navigationDelegate === page else { return }
+        give(page.webView)
+    }
+
     /// Puts an idle web view at the back of the window, fully transparent
     /// and out of touch and VoiceOver, so its process keeps running at
     /// full speed. The reader's stage takes it from there when a page

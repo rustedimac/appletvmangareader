@@ -45,6 +45,7 @@ public struct GuestSession: Equatable, Sendable {
             data.serverSettings[server.id.uuidString] = settings
         }
         data.defaultReaderSettings = host.defaultReaderSettings
+        data.pdfReaderSettings = host.pdfReaderSettings
         data.bookSettings = host.bookSettings
         data.webtoonAutoScrollLevel = host.webtoonAutoScrollLevel
         // The host's content filter comes along, so a guest session can't

@@ -159,13 +159,15 @@ struct SMBSource: FolderSource {
             } catch let error as FolderError {
                 throw error
             } catch {
-                throw FolderError("Couldn't reach \(address.host) on port \(address.port). Check the address and that file sharing (SMB) is on.")
+                throw FolderError("Couldn't reach \(address.host) on port \(address.port). Check the address and that file sharing (SMB) is on.",
+                                  isUnanswered: true)
             }
             let made = SMB2Client(host: address.host, share: address.share, username: username, password: password, stream: stream)
             do {
                 try await made.connect()
             } catch is SMBConnectionLost {
-                throw FolderError("\(address.host) closed the connection while signing in. Check that it allows SMB 2.")
+                throw FolderError("\(address.host) closed the connection while signing in. Check that it allows SMB 2.",
+                                  isUnanswered: true)
             }
             client = made
             return made

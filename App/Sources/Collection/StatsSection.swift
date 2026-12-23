@@ -110,6 +110,7 @@ struct StatsSection: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// The share card picked from the ⋯ menu.
     @State private var sharedCard: StatsShareFile?
+    private var words: WordListModel { .shared }
     #endif
 
     var body: some View {
@@ -123,7 +124,13 @@ struct StatsSection: View {
         }
         // A page may have changed the range or period: pick them up on the
         // way back.
-        .onAppear { range = Self.savedRange; anchor = Self.periodAnchor }
+        .onAppear {
+            range = Self.savedRange
+            anchor = Self.periodAnchor
+            #if os(iOS)
+            if featureAccess.isUnlocked(.statsWords) { words.bind(model) }
+            #endif
+        }
         .onChange(of: anchor) { _, picked in Self.periodAnchor = picked }
         .task(id: "\(range.rawValue) \(anchor?.timeIntervalSinceReferenceDate ?? 0)") {
             if page == .whatYouRead, StatsPart.genres.isOpen { await model.fillReadingFacets(model.readingSummary(range, at: anchor)) }
@@ -173,7 +180,7 @@ struct StatsSection: View {
         if !featureAccess.isUnlocked(.statsAchievements) {
             hiddenStats(title: "Hidden Stats")
         }
-        note(footnote, id: "footnote")
+        note([footnote, model.unsentProgressLine].compactMap { $0 }.joined(separator: " "), id: "footnote")
     }
 
     /// The range's days: the calendar for a week or a month, the bars for
@@ -279,6 +286,13 @@ struct StatsSection: View {
         case .achievements:
             StatsAchievements(ladders: achievements)
             hiddenStats(title: "Secret", focusable: true)
+        case .words:
+            #if os(iOS)
+            rangeTabs
+            wordsPage
+            #else
+            EmptyView()
+            #endif
         case .allTime:
             tileGrid(Array(tiles(model.readingStats).dropFirst(2)), prefix: "stats")
             note("Chapters, series and Up to Date come from what each series has marked read, so they include reading from before Stats.",
@@ -342,6 +356,11 @@ struct StatsSection: View {
                     let reached = achievements.reduce(0) { $0 + $1.reached.count }
                     moreRow(.achievements, detail: reached == 0 ? nil : "\(reached.formatted()) earned")
                 }
+                #if os(iOS)
+                if featureAccess.isUnlocked(.statsWords), !words.list.isEmpty || words.recent.lookupDays != nil {
+                    moreRow(.words, detail: words.list.isEmpty ? nil : "\(words.list.entries.count.formatted()) saved")
+                }
+                #endif
                 moreRow(.allTime, detail: chapters == 1 ? "1 chapter" : "\(chapters.formatted()) chapters")
             }
             .tvFocusSection()
@@ -554,7 +573,8 @@ struct StatsSection: View {
     private func tile(_ p: HiddenStatProgress) -> Tile {
         let value: String
         switch p.stat {
-        case .bingeDay: value = Int(p.value).formatted()
+        case .bingeDay, .polyglot: value = Int(p.value).formatted()
+        case .comeback: value = "\(Int(p.value).formatted()) days"
         case .webtoonDistance:
             value = Measurement(value: p.value, unit: UnitLength.meters)
                 .formatted(.measurement(width: .abbreviated, usage: .road, numberFormatStyle: .number.precision(.fractionLength(0...1))))
@@ -580,7 +600,7 @@ struct StatsSection: View {
 
     private struct ChartPoint: Identifiable {
         let day: Date
-        let minutes: Double
+        let value: Double
         var id: Date { day }
     }
 
@@ -675,31 +695,77 @@ struct StatsSection: View {
         let monthly = summary.chartsByMonth
         let days = summary.wholePeriod()
         let points: [ChartPoint] = monthly
-            ? ReadingCalendar.months(days).map { ChartPoint(day: $0.month, minutes: $0.reading.seconds / 60) }
-            : days.map { ChartPoint(day: $0.day, minutes: $0.reading.seconds / 60) }
+            ? ReadingCalendar.months(days).map { ChartPoint(day: $0.month, value: $0.reading.seconds / 60) }
+            : days.map { ChartPoint(day: $0.day, value: $0.reading.seconds / 60) }
+        return bars(monthly ? "Minutes Read per Month" : "Minutes Read per Day", points, monthly: monthly,
+                    unit: "Minutes", fills: fills)
+    }
+
+    /// The range as a titled bar chart, a bar a day or a month.
+    private func bars(_ title: String, _ points: [ChartPoint], monthly: Bool, unit: String,
+                      fills: Bool = false) -> some View {
         let label: Date.FormatStyle = monthly ? .dateTime.month(.abbreviated)
-            : (summary.range == .week ? .dateTime.weekday(.abbreviated) : .dateTime.month(.abbreviated).day())
+            : (range == .week ? .dateTime.weekday(.abbreviated) : .dateTime.month(.abbreviated).day())
         return VStack(alignment: .leading, spacing: Space.xs) {
-            Text(monthly ? "Minutes Read per Month" : "Minutes Read per Day")
+            Text(title)
                 .font(AppFont.ui(.callout, weight: .semibold))
                 .foregroundStyle(.secondary)
             Chart(points) { point in
                 BarMark(x: .value("Day", point.day, unit: monthly ? .month : .day),
-                        y: .value("Minutes", point.minutes))
+                        y: .value(unit, point.value))
             }
             .chartXAxis {
                 // Each label starts at its tick, so none runs past the
                 // chart's trailing edge.
-                AxisMarks(values: ticks(points, range: summary.range)) { _ in
+                AxisMarks(values: ticks(points, range: range)) { _ in
                     AxisGridLine()
                     AxisValueLabel(format: label, anchor: .topLeading)
                 }
             }
+            // Whole numbers only: a range with one word saved has no "0.5".
+            .chartYAxis { AxisMarks(values: .automatic(minimumStride: 1)) }
             .frame(minHeight: StatsMetrics.chartHeight, idealHeight: StatsMetrics.chartHeight,
                    maxHeight: fills ? .infinity : StatsMetrics.chartHeight)
             .accessibilityIdentifier("stats.chart")
         }
     }
+
+    #if os(iOS)
+    /// The words looked up over the range, and the words and phrases saved
+    /// in it that are still in the Word List: tiles over bars for each.
+    @ViewBuilder
+    private var wordsPage: some View {
+        let period = range.period(containing: anchor ?? Date())
+        let first = period?.start ?? [words.list.firstSaved, words.recent.firstLookup].compactMap { $0 }.min() ?? Date()
+        let last = period?.end.addingTimeInterval(-1) ?? Date()
+        let lookedUp = words.recent.lookedUp(from: first, through: last)
+        let saved = words.list.saved(from: first, through: last)
+        if lookedUp.isEmpty && saved.isEmpty {
+            note("No words looked up or saved \(range == .all ? "yet" : "in this \(range.title.lowercased())").", id: "empty")
+        }
+        if !lookedUp.isEmpty {
+            wordCounts(lookedUp, tiles: [Tile(id: "lookedUp", value: lookedUp.words.formatted(), label: "Looked Up")],
+                       title: "Looked Up", id: "lookups")
+        }
+        if !saved.isEmpty {
+            wordCounts(saved, tiles: [
+                Tile(id: "words", value: saved.words.formatted(), label: "Words Saved"),
+                Tile(id: "phrases", value: saved.phrases.formatted(), label: "Phrases Saved"),
+            ], title: "Saved", id: "words")
+        }
+    }
+
+    @ViewBuilder
+    private func wordCounts(_ counts: SavedWords, tiles: [Tile], title: String, id: String) -> some View {
+        let monthly = range == .year || (range == .all && counts.days.count > 62)
+        let points = (monthly ? counts.months() : counts.days).map { ChartPoint(day: $0.day, value: Double($0.count)) }
+        tileGrid(tiles + (counts.bestDay.map { best in
+            [Tile(id: "best", value: best.count.formatted(),
+                  label: "Best Day, \(best.day.formatted(.dateTime.month(.abbreviated).day()))")]
+        } ?? []), prefix: "stats.\(id)")
+        bars("\(title) per \(monthly ? "Month" : "Day")", points, monthly: monthly, unit: title)
+    }
+    #endif
 
     /// Where the chart's labels go: every day of a week; every seventh day
     /// of a month, leaving out the last week so the newest label has room
@@ -910,6 +976,8 @@ enum StatsPage: String, Hashable {
     case goals
     /// The ladders and the hidden stats reached (`statsAchievements`).
     case achievements
+    /// Words looked up and saved (`statsWords`; iPhone and iPad).
+    case words
     /// Chapters and series read, up to date, favorites and bookmarks.
     case allTime
 
@@ -919,6 +987,7 @@ enum StatsPage: String, Hashable {
         case .whatYouRead: "What You Read"
         case .goals: "Goals"
         case .achievements: "Achievements"
+        case .words: "Words"
         case .allTime: "Totals"
         }
     }

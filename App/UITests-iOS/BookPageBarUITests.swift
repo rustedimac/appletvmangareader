@@ -64,6 +64,62 @@ final class BookPageBarUITests: XCTestCase {
         wait(page, "value BEGINSWITH '1.1'")
     }
 
+    /// BOK-23: swipes from one section into the next and back.
+    func testSwipeTurnsBetweenSections() {
+        launch()
+        element("book.bar.chapters").tap()
+        XCTAssertTrue(element("book.chapter.next").waitForExistence(slow: 5))
+        element("book.chapter.next").tap()
+        wait(page, "value BEGINSWITH '2.1'")
+        element("book.bar.chapters").tap()
+        wait(element("book.chaptersPanel"), "exists == false")
+        page.swipeRight()
+        wait(page, "value BEGINSWITH '1.'")
+        page.swipeLeft()
+        wait(page, "value BEGINSWITH '2.1'")
+    }
+
+    /// A section that doesn't load is quiet while it's only fetched ahead;
+    /// the turn that needs it says so, and a later turn opens it.
+    func testTurnIntoASectionThatDidNotLoad() {
+        // Part One's second section fails 8 times: when its third section
+        // (one page) opens, turned back into from Part Two, then at turns.
+        launch(["-readerStartChapter", "2", "-readerPageFaults", "book.1.page=fail8"])
+        wait(page, "value BEGINSWITH '1.1'")
+        let left = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+        left.tap()
+        XCTAssertTrue(element("book.edge").waitForExistence(slow: 5), "No start card")
+        left.tap()
+        wait(page, "value BEGINSWITH '3.1'")
+        let notice = element("reader.notice")
+        XCTAssertFalse(notice.waitForExistence(timeout: 2 * ciSlow), "It says so before a turn needs it")
+        // Looks right after each tap: waitForExistence first looks after a
+        // second, and the notice goes after 1.6.
+        var told = false
+        for _ in 0..<20 where (page.value as? String)?.hasPrefix("3.") == true {
+            left.tap()
+            if notice.exists { told = true }
+        }
+        wait(page, "NOT (value BEGINSWITH '3.')")
+        XCTAssertTrue(told, "Nothing said the section didn't load")
+    }
+
+    /// Turning back into the part before opens it at its end, also when
+    /// its section loads only after Try Again.
+    func testTryAgainOpensThePartBeforeAtItsEnd() {
+        // Part One's third section, its last, fails once.
+        launch(["-readerStartChapter", "2", "-readerPageFaults", "book.2.page=fail1"])
+        wait(page, "value BEGINSWITH '1.1'")
+        let left = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+        left.tap()
+        XCTAssertTrue(element("book.edge").waitForExistence(slow: 5), "No start card")
+        left.tap()
+        let button = app.buttons["Try Again"].firstMatch
+        XCTAssertTrue(button.waitForExistence(slow: 15), "No error card:\n\(app.debugDescription)")
+        button.tap()
+        wait(page, "value BEGINSWITH '3.'")
+    }
+
     /// BOK-32: Slide for Brightness, the page reader's setting, in the
     /// book: off by default (a slide up the edge does nothing); turned on
     /// in the options, up and down on a side edge sets the level and never
@@ -234,6 +290,22 @@ final class BookPageBarUITests: XCTestCase {
         XCTAssertTrue(element("book.searchPanel").waitForNonExistence(timeout: 5), "The panel stayed open")
     }
 
+    /// A phrase the book's file breaks over two lines opens too.
+    func testAPlaceAcrossALineBreakOpens() {
+        launch()
+        element("book.bar.chapters").tap()
+        element("book.chapters.search").tap()
+        let field = element("book.search.field")
+        XCTAssertTrue(field.waitForExistence(slow: 5), "No search field")
+        if !(field.value(forKey: "hasKeyboardFocus") as? Bool ?? false) { field.tap() }
+        field.typeText("golden key\n")
+        wait(element("book.search.status"), "label ENDSWITH 'place' OR label ENDSWITH 'places'")
+        let hit = element("book.search.hit.1.0")
+        XCTAssertTrue(hit.waitForExistence(slow: 5), "No hit in section 2")
+        hit.tap()
+        wait(page, "value BEGINSWITH '2.'")
+    }
+
     /// The slider runs over the whole book: its far end is the last
     /// section, its start the first page.
     func testSliderMovesThroughTheBook() {
@@ -245,9 +317,9 @@ final class BookPageBarUITests: XCTestCase {
         // drive the custom ReaderPageSlider (it reports no slider geometry).
         func point(_ x: CGFloat) -> XCUICoordinate { slider.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)) }
         // A drag while the book is still settling can be lost: drag again.
-        let atEnd = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH '3.'"), object: page)
         for _ in 0..<3 {
             point(0.5).press(forDuration: 0.05, thenDragTo: point(1))
+            let atEnd = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH '3.'"), object: page)
             if XCTWaiter().wait(for: [atEnd], timeout: 4 * ciSlow) == .completed { break }
         }
         wait(page, "value BEGINSWITH '3.'")

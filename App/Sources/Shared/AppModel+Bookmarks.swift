@@ -200,13 +200,15 @@ extension AppModel {
         state.sorted(favorites, profile: activeProfile.id)
     }
 
-    /// Reloads series detail for favorites whose Newly Updated, Newly Added and Unread
+    /// Reloads series detail for favorites whose Last Updated, Date Added and Unread
     /// values are missing or more than an hour old, four at a time.
     func refreshStaleFavorites(maxAge: TimeInterval = 3600) async {
         let profile = activeProfile.id
         let stale = state.favoritesNeedingRefresh(profile: profile, maxAge: maxAge)
         guard !stale.isEmpty else { return }
         let (details, tried) = await loadDetails(stale.map(\.series.ref))
+        // Someone else is reading now: these load again when this person is back.
+        guard activeProfile.id == profile else { return }
         // Series that failed to load still count as refreshed for a while,
         // so an offline server isn't asked again on every visit, and a
         // background check that ran out of time goes on with the others.
@@ -223,8 +225,8 @@ extension AppModel {
 
     /// Reloads series detail for a list's series that aren't favorites
     /// (favorites refresh with `refreshStaleFavorites`) and weren't
-    /// reloaded in the last hour, while the list is sorted by Newly
-    /// Updated or Newly Added: their saved dates come from when they were
+    /// reloaded in the last hour, while the list is sorted by Last
+    /// Updated or Date Added: their saved dates come from when they were
     /// added or last opened, and a new chapter since would sort wrong.
     func refreshListDates(_ id: UUID, maxAge: TimeInterval = 3600, now: Date = Date()) async {
         guard [.latestChapter, .serverAdded].contains(listSort(id).key) else { return }
@@ -244,9 +246,11 @@ extension AppModel {
     }
 
     /// Series detail for `refs`, four at a time; ones that fail are left
-    /// out. When cancelled it starts no more: `tried` are the ones it began.
+    /// out. When cancelled, or once someone else is reading, it starts no
+    /// more: `tried` are the ones it began.
     private func loadDetails(_ refs: [SeriesRef]) async -> (loaded: [SeriesDetail], tried: Set<SeriesRef>) {
-        await withTaskGroup(of: SeriesDetail?.self, returning: ([SeriesDetail], Set<SeriesRef>).self) { group in
+        let profile = activeProfile.id
+        return await withTaskGroup(of: SeriesDetail?.self, returning: ([SeriesDetail], Set<SeriesRef>).self) { group in
             var nextIndex = 0
             while nextIndex < min(4, refs.count) {
                 let ref = refs[nextIndex]
@@ -256,7 +260,7 @@ extension AppModel {
             var loaded: [SeriesDetail] = []
             while let detail = await group.next() {
                 if let detail { loaded.append(detail) }
-                if nextIndex < refs.count, !Task.isCancelled {
+                if nextIndex < refs.count, !Task.isCancelled, activeProfile.id == profile {
                     let ref = refs[nextIndex]
                     group.addTask { [weak self] in try? await self?.seriesDetail(ref) }
                     nextIndex += 1

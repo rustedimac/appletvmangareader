@@ -55,6 +55,10 @@ extension AppModel {
                           true, profile: profile)
             s.setBookmark(Bookmark(series: summary(2), chapterID: "2-1", chapterTitle: "Chapter 1", chapterNumber: 1,
                                    page: 0, createdAt: base.addingTimeInterval(60)), true, profile: profile)
+            // Every profile has the same bookmarks (ProfileSwitchUITests).
+            for other in s.profiles where other.id != profile {
+                for bookmark in s.bookmarks(profile: profile) { s.setBookmark(bookmark, true, profile: other.id) }
+            }
         }
     }
 
@@ -87,6 +91,36 @@ extension AppModel {
             s.setReadingListSort(ReadingListSort(key: .listOrder, ascending: true), list: weekend.id, profile: profile)
         }
     }
+
+    /// With `-demoServers -demoHighlights`, a highlight in a book of each
+    /// demo server, "Marked on <server>", for RemoveServerUITests.
+    func installDemoHighlights() {
+        let profile = activeProfile.id
+        for server in servers {
+            let series = SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: "1"),
+                                       title: SampleLibraryServer.title(for: 1), coverURL: nil, libraryID: "all")
+            update {
+                $0.setBookHighlight(BookHighlight(series: series, chapterID: "1-1", chapterTitle: "Chapter 1", section: 0,
+                                                  start: 0, end: 6, text: "Marked on \(server.name)"), profile: profile)
+            }
+        }
+    }
+
+    #if os(iOS)
+    /// With `-demoServers -demoWords`, saves 悩む from "Demo Kavita" series 1
+    /// and 魚 from series 2 in the Word List.
+    func installDemoWords() {
+        guard let server = servers.first(where: { $0.name == "Demo Kavita" }) else { return }
+        WordListModel.shared.bind(self)
+        for (n, text, reading, meaning) in [(1, "悩む", "なやむ", "to be worried"), (2, "魚", "さかな", "fish")] {
+            let series = SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: String(n)),
+                                       title: SampleLibraryServer.title(for: n), coverURL: nil, libraryID: "all")
+            WordListModel.shared.save(.word(entryID: n, text: text, reading: reading, meanings: [meaning], meaningLanguage: "eng"),
+                                      at: WordAppearance(series: series, chapterID: "\(n)-2", chapterTitle: "Chapter 2",
+                                                         page: 0, sentence: text))
+        }
+    }
+    #endif
 
     /// The note `-demoBookmarkNote` puts on the first demo bookmark.
     static let demoBookmarkNote = "Test note written on iPhone. It runs on well past two lines so the Apple TV row "

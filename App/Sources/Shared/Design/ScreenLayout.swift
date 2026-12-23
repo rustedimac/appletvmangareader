@@ -18,7 +18,9 @@ extension Layout {
     /// (`sideSafeArea` > 0) is as far from the safe area's edge as system
     /// forms are: 8 pt on iOS 27 (70 pt from the window edge on an iPhone
     /// 17 Pro, 62 + 8), 16 pt on iOS 26 (78 pt). An iPhone SE in landscape
-    /// has no side safe area and keeps 20 pt.
+    /// has no side safe area and keeps 20 pt. Beside an iPhone Duo's side
+    /// bar only that side is inset: `width` counts it, and `sideSafeArea`
+    /// is 0, as in system forms there.
     /// The iPad sidebar is a side safe area too, but iPads keep 20 pt.
     /// Follows the window, not the device, except for that phone case.
     static func contentMargin(width: CGFloat, sizeClass: UserInterfaceSizeClass?,
@@ -41,10 +43,8 @@ extension Layout {
     /// `available` is the width inside the safe area (a floating iPad
     /// sidebar is a safe-area inset). A window only a little wider than the
     /// column (iPad mini in portrait, 744 pt) keeps the plain margin.
-    static func readableTrailingInset(available: CGFloat, sizeClass: UserInterfaceSizeClass?,
-                                      sideSafeArea: CGFloat = 0,
+    static func readableTrailingInset(available: CGFloat, margin: CGFloat,
                                       column: CGFloat = Size.formColumn) -> CGFloat {
-        let margin = contentMargin(width: available, sizeClass: sizeClass, sideSafeArea: sideSafeArea)
         let spare = (available - margin - column).rounded(.down)
         return spare >= margin + readableSlack ? spare : margin
     }
@@ -66,9 +66,10 @@ extension Layout {
 
     /// iPad in a regular-width window (every iPad size and orientation, not
     /// Split View or Slide Over): the iPad shell's layout (`IPadShell`)
-    /// applies. iPhone and compact iPad windows keep the iPhone rules.
+    /// applies. So it does on an iPhone's folding screen, open and held tall.
+    /// Other iPhones and compact iPad windows keep the iPhone rules.
     static func usesIPadShell(sizeClass: UserInterfaceSizeClass?) -> Bool {
-        sizeClass == .regular && UIDevice.current.userInterfaceIdiom == .pad
+        sizeClass == .regular && (Platform.isPad || FoldLine.current?.isVertical == false)
     }
 
     /// The width of the app's key window (0 before it has one).
@@ -109,7 +110,8 @@ extension Layout {
             return leadingEdge + insets.left + iPadColumnInset(available: available)
         }
         return leadingEdge + insets.left
-            + contentMargin(width: available, sizeClass: sizeClass, sideSafeArea: max(insets.left, insets.right))
+            + contentMargin(width: container.bounds.width, sizeClass: sizeClass,
+                            sideSafeArea: min(insets.left, insets.right))
     }
 }
 #endif
@@ -185,8 +187,9 @@ private struct MarginRule: ViewModifier {
         var trailingSafeArea: CGFloat = 0
         /// The page's whole width, safe areas included.
         var width: CGFloat = 0
-        /// The larger side inset (an iPhone in landscape has both).
-        var sideSafeArea: CGFloat { max(leadingSafeArea, trailingSafeArea) }
+        /// The inset both sides have (an iPhone in landscape), not a side
+        /// bar's on one side.
+        var sideSafeArea: CGFloat { min(leadingSafeArea, trailingSafeArea) }
     }
 
     let kind: Kind
@@ -195,7 +198,7 @@ private struct MarginRule: ViewModifier {
     @State private var room = Room()
 
     func body(content: Content) -> some View {
-        let margin = Layout.contentMargin(width: room.available, sizeClass: sizeClass,
+        let margin = Layout.contentMargin(width: room.width, sizeClass: sizeClass,
                                           sideSafeArea: room.sideSafeArea)
         ruled(content, margin: margin)
             // The iPad tab menu floats over the bottom trailing corner: the
@@ -283,15 +286,13 @@ private struct MarginRule: ViewModifier {
     /// with the title); on wide windows the spare width goes to the
     /// trailing side, narrow windows keep the trailing inset too (nil).
     private func ruledForm(_ content: Content, margin: CGFloat) -> some View {
-        let trailing = Layout.readableTrailingInset(available: room.available, sizeClass: sizeClass,
-                                                    sideSafeArea: room.sideSafeArea)
+        let trailing = Layout.readableTrailingInset(available: room.available, margin: margin)
         return content.contentMargins(.trailing, trailing > margin ? trailing + room.trailingSafeArea : nil,
                                       for: .scrollContent)
     }
 
     private func ruledColumn(_ content: Content, margin: CGFloat, column: CGFloat) -> some View {
-        let trailing = Layout.readableTrailingInset(available: room.available, sizeClass: sizeClass,
-                                                    sideSafeArea: room.sideSafeArea, column: column)
+        let trailing = Layout.readableTrailingInset(available: room.available, margin: margin, column: column)
         return content
             .pageScrollIndicatorHidden()
             .safeAreaPadding(.leading, margin)

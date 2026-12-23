@@ -69,6 +69,61 @@ public enum ProgressSync {
         }
         return Resolution(detail: d, push: push, dropped: dropped)
     }
+
+    /// Whether sending the queue stops for the whole server after `error`:
+    /// it can't be reached or turned the login down. Any other error is
+    /// about one series (deleted there, or hidden from this login), whose
+    /// progress keeps waiting while the next ones go out.
+    public static func stopsServer(after error: Error) -> Bool {
+        if let error = error as? MangaError, error.isAuthFailure || error == .missingCredential { return true }
+        return OfflineFallback.allowsSavedCopy(after: error)
+    }
+
+    /// Sends one series' queued changes in order; `sent` hears of each one
+    /// the server took. One it refuses (Komga: a page of an EPUB it doesn't
+    /// count pages for) stays queued and the rest go on. Returns false when
+    /// the server can't be reached, which ends it, or had an error that may
+    /// pass by itself: try again later.
+    @MainActor
+    public static func push(_ changes: [PendingProgress], of detail: SeriesDetail, to client: MangaServer,
+                            isQueued: (PendingProgress) -> Bool, sent: (PendingProgress) -> Void) async -> Bool {
+        var answered = true
+        for change in changes {
+            // Read on, or marked, while the last one was sent: a newer change replaced it.
+            guard isQueued(change),
+                  let chapter = detail.chapters.first(where: { $0.id == change.chapterID }) else { continue }
+            do {
+                try await client.saveProgress(chapter: chapter, libraryID: detail.summary.libraryID,
+                                              page: change.page, completed: change.completed)
+                sent(change)
+            } catch {
+                if OfflineFallback.allowsSavedCopy(after: error) { return false }
+                if RetryPolicy.isRetryable(error) { answered = false }
+            }
+        }
+        return answered
+    }
+
+    /// Sends one series' queue after another. A series the server refuses
+    /// keeps its queue and is passed over. Returns false when the server
+    /// can't be reached (`send` says so too, with false) or refuses the
+    /// login, which ends it, or had an error that may pass by itself.
+    @MainActor
+    public static func run(_ series: [SeriesRef], loginWorks: () async -> Bool,
+                           send: (SeriesRef) async throws -> Bool) async -> Bool {
+        var answered = true
+        for ref in series {
+            do {
+                guard try await send(ref) else { return false }
+            } catch {
+                // Komga's 403 for one series reads like a refused login.
+                if case MangaError.unauthorized = error, await loginWorks() { continue }
+                if stopsServer(after: error) { return false }
+                if RetryPolicy.isRetryable(error) { answered = false }
+            }
+        }
+        return answered
+    }
 }
 
 public extension AppState {
@@ -140,11 +195,11 @@ public extension AppState {
     /// libraries and categories are left out.
     func localContinueReading(server: UUID, profile: UUID, limit: Int = 20) -> [SeriesSummary] {
         let prefix = server.uuidString + "|"
-        let rules = self.rules
+        let untracked = untrackedCategoryIDs(server: server)
         return (profileData[profile.uuidString]?.progress ?? [:])
             .filter { $0.key.hasPrefix(prefix) && !$0.value.chapterID.isEmpty }
             .compactMap { _, p in p.series.map { (p.updatedAt, $0) } }
-            .filter { !rules.isUntracked($0.1) }
+            .filter { !ContentRules.isUntracked(memberOf: $0.1.memberCategoryIDs, in: untracked) }
             .sorted { $0.0 > $1.0 }
             .prefix(limit)
             .map { date, s in
@@ -210,5 +265,21 @@ public extension AppState {
     /// Whether any series on these servers has changes waiting to be pushed.
     func hasPending(servers: [UUID], profile: UUID) -> Bool {
         servers.contains { !seriesWithPending(server: $0, profile: profile).isEmpty }
+    }
+
+    /// Stats' footnote while progress has waited over ten minutes for a
+    /// server (a save on its way takes seconds); nil when none has.
+    /// `servers`: the ones the profile syncs to.
+    func unsentProgressLine(servers: [ServerConfig], profile: UUID, now: Date = Date()) -> String? {
+        let waiting = servers.map { server in
+            (server.name, seriesWithPending(server: server.id, profile: profile)
+                .flatMap { pending($0, profile: profile) }
+                .filter { now.timeIntervalSince($0.at) > 600 }.count)
+        }.filter { $0.1 > 0 }
+        guard let first = waiting.first else { return nil }
+        let count = waiting.reduce(0) { $0 + $1.1 }
+        let place = waiting.count == 1 ? first.0 : "\(waiting.count) servers"
+        return "Progress in \(count.formatted()) \(count == 1 ? "chapter" : "chapters") hasn't reached \(place) yet. "
+            + "The app keeps trying."
     }
 }

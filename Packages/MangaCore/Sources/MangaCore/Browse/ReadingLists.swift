@@ -16,17 +16,17 @@ import Foundation
 
 /// What a list can be sorted by.
 public enum ReadingListSortKey: String, Codable, CaseIterable, Identifiable, Sendable {
-    /// The order the person arranged (new series go last).
-    case listOrder
     case title
-    /// When the series was added to this list.
-    case dateAdded
-    /// When the newest chapter was added to the server ("Newly Updated").
+    /// When the newest chapter was added to the server ("Last Updated").
     case latestChapter
-    /// When the series was added to the server ("Newly Added").
+    /// When the series was added to the server ("Date Added").
     case serverAdded
     /// When this profile last read the series.
     case lastRead
+    /// The order the person arranged (new series go last).
+    case listOrder
+    /// When the series was added to this list.
+    case dateAdded
     /// Unread chapter count.
     case unread
     /// Shuffled by the sort's seed (`RandomOrder`).
@@ -39,8 +39,8 @@ public enum ReadingListSortKey: String, Codable, CaseIterable, Identifiable, Sen
         case .listOrder: return "List Order"
         case .title: return "Title"
         case .dateAdded: return "Added to List"
-        case .latestChapter: return "Newly Updated"
-        case .serverAdded: return "Newly Added"
+        case .latestChapter: return "Last Updated"
+        case .serverAdded: return "Date Added"
         case .lastRead: return "Last Read"
         case .unread: return "Unread"
         case .random: return "Random"
@@ -67,7 +67,7 @@ public enum ReadingListSortKey: String, Codable, CaseIterable, Identifiable, Sen
     /// The name on a smart list's menu, where the date added is when the
     /// series was favorited.
     public func title(smart: Bool) -> String {
-        smart && self == .dateAdded ? "Favorited" : title
+        smart && self == .dateAdded ? "Date Favorited" : title
     }
 }
 
@@ -180,11 +180,11 @@ public struct ReadingListSort: Codable, Hashable, Sendable {
         seed = c.tolerant(.seed)
     }
 
-    /// Picking the current key flips the direction (Random reshuffles);
-    /// picking another key switches to it in its natural direction.
+    /// Picking a key switches to it in its natural direction (Random
+    /// reshuffles); the current key keeps its direction.
     public func selecting(_ newKey: ReadingListSortKey, newSeed: () -> UInt64 = RandomOrder.newSeed) -> ReadingListSort {
         if newKey == .random { return .shuffled(seed: newSeed()) }
-        return newKey == key ? reversed() : ReadingListSort(key: newKey, ascending: newKey.defaultAscending)
+        return newKey == key ? self : ReadingListSort(key: newKey, ascending: newKey.defaultAscending)
     }
 
     public func reversed() -> ReadingListSort {
@@ -296,6 +296,8 @@ public struct ReadingList: Codable, Hashable, Identifiable, Sendable {
     /// Place among the profile's lists (0 first). Saved so the order
     /// survives sync, which carries one record per list.
     public var order: Int
+    /// A list saved without a place goes last. Leaves room to add to it.
+    static let lastOrder = 1_000_000
     public var createdAt: Date
     /// When the list last changed (name, series, order, sort or rules).
     public var modifiedAt: Date?
@@ -339,7 +341,7 @@ public struct ReadingList: Codable, Hashable, Identifiable, Sendable {
         name = c.tolerant(.name, default: ReadingList.untitledName)
         items = c.tolerantArray(.items)
         sort = c.tolerant(.sort)
-        order = c.tolerant(.order, default: Int.max)
+        order = min(c.tolerant(.order, default: Self.lastOrder), Self.lastOrder)
         createdAt = c.tolerant(.createdAt, default: .distantPast)
         modifiedAt = c.tolerant(.modifiedAt)
         rules = c.tolerant(.rules)
@@ -619,7 +621,7 @@ public extension AppState {
     func visibleReadingListEntries(_ id: UUID, profile: UUID) -> [ListedSeries] {
         readingListEntries(id, profile: profile).filter {
             !hidesServer($0.series.ref.serverID, from: profile)
-                && serverSettings(profile: profile, server: $0.series.ref.serverID).includes($0.series)
+                && imports($0.series, profile: profile)
         }
     }
 
@@ -667,7 +669,7 @@ public extension AppState {
         let facts: [SeriesFacts] = data.favorites.compactMap { f in
             let server = f.series.ref.serverID
             guard !hidesServer(server, from: profile),
-                  serverSettings(profile: profile, server: server).includes(f.series) else { return nil }
+                  imports(f.series, profile: profile) else { return nil }
             let facts = f.facts ?? SeriesFacts(authors: f.series.authors ?? [])
             let filter = contentFilter(profile: profile, server: server)
             guard filter.level(genres: facts.genres, tags: facts.tags) < .hidden else { return nil }
@@ -841,7 +843,7 @@ public extension AppState {
     }
 
     /// Keeps the server dates of a listed series fresh from its series
-    /// detail (with `updateFavorite(from:)`), for Newly Added and Newly
+    /// detail (with `updateFavorite(from:)`), for Date Added and Last
     /// Updated.
     mutating func refreshListedSeriesDates(from detail: SeriesDetail, profile: UUID) {
         let key = detail.summary.ref.storageKey

@@ -19,6 +19,10 @@ import MangaCore
 /// - `-uiTestingSeed multiAddress`: a Kavita server with a home and a remote address.
 /// - `-uiTestingSeed onlyMe`: "Test Kavita" for "Me" only, and "Test Suwayomi"
 ///   for all users, turned off for "Me".
+/// - `-uiTestingSeed sync`: sync is on, with a cloud held in memory, and 40
+///   favorites, so removing their server stops sync with its question.
+/// - `-uiTestingLosesFirstBackup`: the backup from before the first sync is
+///   gone when it's restored.
 /// - `-uiTestingTab settings`: start on the Settings tab.
 /// - `-uiTestingAutoDownloadOffer`: favoriting asks to auto-download new
 ///   chapters, as outside tests (`AutoDownloadOfferSheet`).
@@ -105,6 +109,14 @@ enum UITestingSeed {
         return Double(raw)
     }
 
+    /// Gives any window the fold an open iPhone Duo has (`FoldLine`), flat
+    /// or bent (`-uiTestingFold flat`, `-uiTestingFold bent`), so its
+    /// layouts can be checked on other simulators.
+    static let foldIsBent: Bool? = {
+        guard isUITesting else { return nil }
+        return value(after: "-uiTestingFold").map { $0 == "bent" }
+    }()
+
     struct ServerPrefill {
         var kind: ServerKind
         var address: String
@@ -120,6 +132,10 @@ enum UITestingSeed {
         guard parts.count >= 2, let kind = ServerKind(rawValue: parts[0]) else { return nil }
         return ServerPrefill(kind: kind, address: parts[1], apiKey: parts.count > 2 ? parts[2] : "")
     }
+
+    static var syncs: Bool { isUITesting && value(after: "-uiTestingSeed") == "sync" }
+    /// The backup from before the first sync is gone, as when Apple TV emptied Caches.
+    static var losesFirstBackup: Bool { isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingLosesFirstBackup") }
 
     static func state() -> AppState? {
         guard isUITesting, let seed = value(after: "-uiTestingSeed") else { return nil }
@@ -154,6 +170,14 @@ enum UITestingSeed {
             s.updateSearchPreferences(profile: me) {
                 $0.record(RecentSearch(kind: .tag, text: "Romance"))
                 $0.record(RecentSearch(kind: .query, text: "Lantern"))
+            }
+        case "sync":
+            guard let me = s.activeProfileID else { return nil }
+            let server = ServerConfig(kind: .kavita, name: "Test Kavita", baseURL: URL(string: "http://kavita.test")!)
+            s.addServer(server)
+            for n in 1...40 {
+                s.setFavorite(SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: "\(n)"), title: "Star Harbor \(n)", coverURL: nil),
+                              true, profile: me)
             }
         case "searchMergedList":
             guard let me = s.activeProfileID else { return nil }

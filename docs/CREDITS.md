@@ -11,7 +11,7 @@ Every third-party piece the app uses that needs credit, and where that credit mu
 | Place | What it is | Exists? |
 |---|---|---|
 | **A. Acknowledgements screen** | Settings > About > Acknowledgements (`AcknowledgementsView`), from the "Acknowledgements screen" section below via `tools/check_credits.py` | Yes |
-| B. Dictionary Sources | Settings > Default Reader Settings > Japanese Look Up > Dictionary Sources (`LookupSourcesView`; its Files section takes each download's licence and credit line from `tools/learner-dict/index.py`) | Yes |
+| B. Dictionary Sources | Settings > Default Reader Settings > All Readers > Japanese Look Up > Dictionary Sources (`LookupSourcesView`; its Files section takes each download's licence and credit line from `tools/learner-dict/index.py`) | Yes |
 | C. Free Library credits | Settings > Free Library > Credits (`FreeLibrarySettingsView`) | Yes |
 | D. Dictionary NOTICE | `NOTICE.md` published with every dictionary release | Yes |
 | E. App Store description | Kept in the private repo `rustedimac/ato-reader-marketing` (`docs/features/store-intro.md`; credit lines in `docs/features/store-credits.md`, rendered as "Credits" at the end of the App Store summary) | Yes |
@@ -25,6 +25,7 @@ Every third-party piece the app uses that needs credit, and where that credit mu
 | JMdict, KANJIDIC2 (EDRDG), via jmdict-simplified | Look Up dictionary (+ 8 meaning languages); test copies in `tools/learner-dict/testdata/` and `Packages/MangaCore/Tests/MangaCoreTests/Fixtures/LookupDictionary/` (each with its NOTICE.md) | CC BY-SA 4.0 + EDRDG licence | Separate credit screen in the app; links to licence and project pages; credit in docs **and publicity material**; monthly updates; derived data stays CC BY-SA | B, D, E, F, G; A | Yes | Done |
 | KanjiVG stroke order (© Ulrich Apel) | Stroke order on the Look Up kanji page, from its own download `learner-strokes.sqlite.gz` built by `tools/learner-dict/build.py`; never built into the app. Test inputs are made-up drawings, not KanjiVG's | CC BY-SA 3.0 | Credit Ulrich Apel and KanjiVG with the licence; share-alike applies to the data (the stroke file keeps CC BY-SA 3.0), not to the app's code; no technical measures that restrict the file (it is a plain download) | Under every drawing on the kanji page, B (Dictionary Sources), D (NOTICE.md), G (`docs/LOOKUP.md`); A | Yes | Done |
 | 한국어기초사전 (Basic Korean Dictionary, KRDict), National Institute of Korean Language | Korean meanings for Japanese words in Look Up (`learner-gloss-kor.sqlite.gz`), Vietnamese, Thai, Indonesian, Mongolian and Arabic meanings through its Korean words (`learner-gloss-vie/tha/ind/mon/ara`), and the Korean dictionary files `learner-ko*.sqlite.gz` that Look Up reads on Korean pages, all downloads built by `tools/learner-dict/build.py --krdict` (never built into the app); test copy `tools/learner-dict/testdata/krdict.json` (12 entries) | CC BY-SA 2.0 KR (site policy for all text; its pictures, sound and pronunciation files have their own terms and are not used) | Credit the author (National Institute of Korean Language); changed versions keep the same licence (the Korean file keeps CC BY-SA 2.0 KR) | B (Dictionary Sources), D (NOTICE.md), G (`docs/LOOKUP.md`); A | Yes | Done |
+| Chinese Wiktionary (維基詞典) contributors, via Kaikki.org (wiktextract) | Chinese meanings for Japanese words in Look Up (`learner-gloss-zho.sqlite.gz`), a download built by `tools/learner-dict/build.py --zhwikt` from Wiktionary's Japanese entries (never built into the app); no test copy (the builder's self-test uses made-up rows) | CC BY-SA 4.0 (Wiktionary text is also GFDL; the file uses CC BY-SA 4.0) | Credit the Wiktionary contributors with a link and the licence; changed versions keep the same licence | B (Dictionary Sources), D (NOTICE.md), G (`docs/LOOKUP.md`); A | Yes | Done |
 | Kanjium pitch accents (Uros O.) | Pitch pattern on word cards; same test copies as the row above | CC BY-SA 4.0 | Its exact credit sentence on an About page **and in the App Store description** | B, D, E, F | Yes | Done |
 | JLPT lists (Jonathan Waller; prepared by stephenmk) | JLPT levels, future level estimate; same test copies as above | CC BY / CC BY-SA 4.0 | Credit both | B, D, E, F | Yes | Done |
 | libarchive 3.8.1 (Tim Kientzle and others) | CBR/RAR, CB7 | BSD 2-clause | Copyright notice and licence text shipped with the app | G (`Sources/CArchive/COPYING`); A | Yes | Done |
@@ -34,9 +35,11 @@ Every third-party piece the app uses that needs credit, and where that credit mu
 | Internet Archive public-domain comics (13 in `FreeLibrary/catalog.json`) | Free Library | Public domain (US) | Nothing legally; credit the Internet Archive as source | A, C | Yes | Done |
 | AniList API | Tracker sync | AniList API terms | No implied endorsement; name the service | A, Trackers settings | Yes | Check terms |
 | MyAnimeList API | Tracker sync | MAL API licence agreement | Check its attribution clause before release | A, Trackers settings | Yes | **Check terms** |
+| MangaUpdates API | Tracker sync | [MangaUpdates acceptable use policy](https://api.mangaupdates.com/) (checked 2026-12-22) | Name the app and a contact in the `User-Agent`; keep within its limits; credit MangaUpdates where its data shows, with a link where possible; no bulk copying, no AI training. Commercial use is discouraged, not prohibited | A, Trackers settings, under the matches in Find on MangaUpdates | Yes | Done |
 | Kavita, Komga, Suwayomi, Calibre, OPDS (names) | Server types | Trademarks of their projects | Name them only to describe compatibility; say "not affiliated" in store text | A, E, F | Yes | Done (store draft, site footer, Acknowledgements) |
 | Apple: SF Symbols, Vision, Translation, AVSpeech voices, Foundation Models | Icons, OCR, translation, speech, meaning pick | Apple SDK terms | No credit. SF Symbols can't be used in the app icon or logos, or outside Apple-platform UI (e.g. not on the website) | — | No | OK; watch website and icon |
 | Panel icon set (v2.1, 98 glyphs) | UI icons (iPhone, iPad, Apple TV; also allowed on the website) | Our own work: drawn by John, the app's developer, 2026-12 (audit Q-23) | Nothing | — | No | Picked 2026-12-05; in the app (`App/Resources/PanelIcons.xcassets`); no licence needed |
+| Focus click (`App/Resources/FocusClick.wav`) | Apple TV: the click of a chapter row moved while an arrow is held | Our own work: a 30 ms tone made for the app by a script, 2026-12 | Nothing | — | No | In the app; no licence needed |
 | Ato logo v6.40 (app icon 「a。」, mark, wordmark, lockup) | App icon (iPhone, iPad; Icon Composer looks in `App/Sources-iOS/AppIcon.icon`), Apple TV layered icon and Top Shelf images (`App/Resources/Assets.xcassets`, `App/Sources-iOS/Assets.xcassets`, checked by `tools/check_brand_assets.py`); Apple TV launch screen and splash (`TVLaunchFrame`, `LaunchSplashMark`); iPhone and iPad launch screen and splash (`App/Sources-iOS/Launch`, `LaunchMark`, `LaunchBackdrop`); the iPhone and iPad Welcome lockup (`WelcomeLockup`); website (`website/brand/`) | Our own work: designed and lettered by John, the app's developer, 2026-12 (audit Q-23). The italic "ato" and "a" are his original lettering (2026-12-06), so no typeface licence applies. READER is outlined Zen Kaku Gothic New (row below) | Nothing for our own work | — | No | Shipped as app icon, Top Shelf and the Apple TV, iPhone and iPad splash |
 | DM Serif Display (Colophon Foundry) | Website headings, self-hosted subset in `website/fonts/`; page and section titles in the app on every platform (Latin only), `App/Fonts/DMSerifDisplay-Regular.ttf` (Google Fonts build, unmodified) | SIL OFL 1.1 | Keep the licence with the font files; don't sell the font alone. No Reserved Font Name on DM Serif (only Adobe's "Source") | F (site footer "Type" line), G (`website/fonts/OFL-DM-Serif-Display.txt`; `App/Fonts/OFL-DM-Serif-Display.txt`, copied into the app bundle with the font); A | Yes | Done for the site; bundled in the iOS and tvOS apps, on A |
 | Zen Kaku Gothic New (Yoshimichi Ohira) | Website Japanese text only (self-hosted subset, Japanese unicode-range); READER in the Ato logo (outlined), including the Apple TV, iPhone and iPad launch screens and splash and the iPhone and iPad Welcome lockup; the app's UI font when it runs in Japanese (iPhone, iPad, Apple TV), `App/Fonts/ZenKakuGothicNew-{Regular,Medium,Bold}.ttf` (Google Fonts build, unmodified) | SIL OFL 1.1 | Same as above; the logo package ships `FONT_LICENSE_Zen_Kaku_Gothic_New_OFL.txt` with files that contain READER | F, G (`website/fonts/`, `website/brand/`; `App/Fonts/OFL-Zen-Kaku-Gothic-New.txt`, copied into the app bundle); A (Acknowledgements screen, look rollout step 7): the app shows READER in the Apple TV icon, Top Shelf and the launch splash on every platform, and bundles the font on iPhone, iPad and Apple TV | Yes | Done for the site; bundled in the iOS and tvOS apps; on A |
@@ -103,6 +106,19 @@ So a new Yes row can't reach `main` without its entry, and the screen can't say 
 - text: The Korean dictionary used on Korean pages (definitions, examples, levels and meanings in eleven languages), Korean meanings, and the Vietnamese, Thai, Indonesian, Mongolian and Arabic meanings marked "via Korean", come from the Basic Korean Dictionary (한국어기초사전) by the National Institute of Korean Language. They are separate downloads that keep that licence.
 - link: Basic Korean Dictionary | https://krdict.korean.go.kr
 - link: CC BY-SA 2.0 KR | https://creativecommons.org/licenses/by-sa/2.0/kr/
+- opens: dictionary-sources
+- platforms: ios
+
+### Chinese Wiktionary
+- row: Chinese Wiktionary (維基詞典) contributors, via Kaikki.org (wiktextract)
+- group: Japanese Look Up
+- title: Chinese meanings
+- by: Chinese Wiktionary (維基詞典) contributors
+- licence: CC BY-SA 4.0
+- text: Chinese meanings of Japanese words come from the Japanese entries of Chinese Wiktionary, by its contributors, as extracted by Kaikki.org. They are a separate download that keeps that licence.
+- link: Chinese Wiktionary | https://zh.wiktionary.org
+- link: Kaikki.org | https://kaikki.org
+- link: CC BY-SA 4.0 | https://creativecommons.org/licenses/by-sa/4.0/
 - opens: dictionary-sources
 - platforms: ios
 
@@ -273,6 +289,15 @@ So a new Yes row can't reach `main` without its entry, and the screen can't say 
 - licence: MyAnimeList API licence
 - text: Tracker sync uses the MyAnimeList API. MyAnimeList does not endorse this app.
 - link: MyAnimeList | https://myanimelist.net
+
+### MangaUpdates
+- row: MangaUpdates API
+- group: Services
+- title: MangaUpdates
+- by: MangaUpdates
+- licence: MangaUpdates acceptable use policy
+- text: Tracker sync and its series matches use the MangaUpdates API. MangaUpdates does not endorse this app.
+- link: MangaUpdates | https://www.mangaupdates.com
 
 ### Server names
 - row: Kavita, Komga

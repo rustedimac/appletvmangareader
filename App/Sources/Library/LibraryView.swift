@@ -180,7 +180,7 @@ struct ServerLibraryView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
     @Environment(\.ipadTabMenuClearance) private var menuClearance
-    /// The Sort & View sheet (Filter, Sort, Display).
+    /// The Filter & Display sheet.
     @State private var showsOptions = false
     /// A page opened from the bar's "…" menu.
     @State private var menuRoute: LibraryMenuRoute?
@@ -312,7 +312,7 @@ struct ServerLibraryView: View {
                     .outsideTabMenu()
             }
         }
-        // Leaving the page (Back, a tab switch) takes Sort & View with it
+        // Leaving the page (Back, a tab switch) takes Filter & Display with it
         // at once, with no slide-down: it lingered over the server list
         // after Back (John, 2026-11-30). The outside tap that closes the
         // sheet (`slideUpSheet()`) normally gets there first.
@@ -339,7 +339,7 @@ struct ServerLibraryView: View {
 
     #if os(iOS)
     /// Every library option as an icon in the bar, beside the title (John
-    /// 2026-11-29): Random and Sort & View always; the server's lists and
+    /// 2026-11-29): Sort and Filter & Display always; the server's lists and
     /// Choose Libraries too where they fit beside the whole name
     /// (`showsListButtons`), otherwise in a "…" menu. A name too long even
     /// beside three icons truncates instead of pushing icons out of the bar.
@@ -348,22 +348,27 @@ struct ServerLibraryView: View {
         if loaded, errorMessage == nil, let selected {
             let options = model.resolvedLibraryOptions(server, selected)
             let filters = options.activeFilter.limited(to: model.client(for: server).libraryFilterSupport).activeCount
-            Button {
-                model.reshuffle(server, selected)
-            } label: {
-                Label(options.sort == .random ? "Shuffle Again" : "Random Order", panelImage: "shuffle")
-            }
-            .help(options.sort == .random ? "Shuffle Again" : "Random Order")
-            .accessibilityIdentifier("library.random")
-            .accessibilityValue(options.sort == .random ? "on" : "")
+            let sort = options.sort ?? .default
+            SortControl(identifier: "library.sort", fields: LibrarySort.fields, title: \.title, selected: sort.field,
+                        order: sort.directionLabel, ascending: sort.ascending, random: .random,
+                        own: model.libraryOptions(server, selected).sort == nil ? nil
+                            : (page: "library", useDefault: { model.updateLibraryOptions(server, selected) { $0.sort = nil } }),
+                        pick: { field in
+                            if field == .random {
+                                model.reshuffle(server, selected)
+                            } else {
+                                model.updateLibraryOptions(server, selected) { $0.sort = sort.selecting(field) }
+                            }
+                        },
+                        flip: { model.updateLibraryOptions(server, selected) { $0.sort = sort.reversed } })
             Button {
                 showsOptions = true
             } label: {
-                Label(filters == 0 ? "Sort & View" : "Sort & View, \(filters == 1 ? "1 filter" : "\(filters) filters")",
+                Label(filters == 0 ? "Filter & Display" : "Filter & Display, \(filters == 1 ? "1 filter" : "\(filters) filters")",
                       panelImage: filters == 0 ? "line.3.horizontal.decrease"
                                                 : "line.3.horizontal.decrease.circle.fill")
             }
-            .help("Sort & View")
+            .help("Filter & Display")
             .accessibilityIdentifier("library.options")
             .accessibilityValue(filters == 0 ? "" : filters == 1 ? "1 filter" : "\(filters) filters")
         }
@@ -766,7 +771,7 @@ private struct CategoryGridView: View {
         VStack(alignment: .leading, spacing: 20) {
             if pager.isEmpty, !filter.isEmpty {
                 BrowseMessage(title: "Nothing matches your filters",
-                              message: "No series in \(category.name) match the filters in Sort & View.",
+                              message: "No series in \(category.name) match its filters.",
                               systemImage: "line.3.horizontal.decrease.circle")
                 Button {
                     var own = model.libraryOptions(server, category)
@@ -893,7 +898,7 @@ private struct CategoryGridView: View {
         do {
             let client = model.client(for: server)
             let page: Paged<SeriesSummary>
-            if sort == .random || sort == .authorAscending {
+            if sort.isLocalOrder {
                 // No server shuffles with a seed or sorts by author: load
                 // the category in title order once, shuffle or sort it,
                 // page through it here.
@@ -904,10 +909,10 @@ private struct CategoryGridView: View {
                     }
                     defer { reveal.cancel() }
                     let whole = try await model.wholeCategory(server, category, filter: filter,
-                                                              authors: sort == .authorAscending) { wholeLoaded = $0 }
+                                                              authors: sort.field == .authorAscending) { wholeLoaded = $0 }
                     truncated = whole.truncated
                     shuffled = sort == .random ? RandomOrder.shuffled(whole.series, seed: seed)
-                        : AuthorOrder.sorted(whole.series)
+                        : AuthorOrder.sorted(whole.series, ascending: sort.ascending)
                 }
                 page = RandomOrder.page(ticket.page, of: shuffled ?? [], pageSize: pager.pageSize)
             } else {
@@ -926,7 +931,7 @@ private struct CategoryGridView: View {
     /// library's count counts everything; nil before the first page and
     /// in the first second.
     private var wholeProgress: String? {
-        guard showsWholeProgress, shuffled == nil, sort == .random || sort == .authorAscending else { return nil }
+        guard showsWholeProgress, shuffled == nil, sort.isLocalOrder else { return nil }
         guard let loaded = wholeLoaded else { return "Finding authors…" }
         guard loaded > 0 else { return nil }
         if filter.isEmpty, let total = model.libraryStats(for: server)?.seriesCount(in: category.id), total >= loaded {
@@ -953,9 +958,8 @@ private struct CategoryGridView: View {
         }
         var groups = AlphabetIndex.groups(in: titles)
         if sort.isTitleOrder, pager.hasMore {
-            let opposite: LibrarySort = sort == .titleAscending ? .titleDescending : .titleAscending
             if let page = try? await client.series(in: category, page: 1, pageSize: pager.pageSize,
-                                                   sort: opposite, filter: filter) {
+                                                   sort: sort.reversed, filter: filter) {
                 groups.formUnion(AlphabetIndex.groups(in: page.items.map(\.title)))
             }
         }
