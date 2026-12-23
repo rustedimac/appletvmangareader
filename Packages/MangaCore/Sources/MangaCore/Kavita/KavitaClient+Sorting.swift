@@ -45,6 +45,35 @@ extension KavitaClient {
         }
         filter.statements += Self.statements(for: wanted, genreIDs: genreIDs, tagIDs: tagIDs, publisherIDs: publisherIDs)
         filter.sortOptions = Self.sortOptions(sort)
+        guard sort == .oldestRead else {
+            return try await seriesPage(filter, in: category, page: page, pageSize: pageSize)
+        }
+        // Kavita puts series never read first when the oldest read come
+        // first. Ask for the started ones, then the rest by title.
+        let base = filter.statements
+        filter.statements = base + [.init(comparison: KavitaFilterV2.Comparison.greaterThan,
+                                          field: KavitaFilterV2.Field.readProgress, value: "0")]
+        // shortcut: every page loads the started series again; keep them if people read thousands.
+        var started: [SeriesSummary] = []
+        var next = 1
+        while true {
+            let part = try await seriesPage(filter, in: category, page: next, pageSize: 200)
+            started += part.items
+            next += 1
+            if !part.hasMore { break }
+        }
+        let startedPages = (started.count + pageSize - 1) / pageSize
+        if page <= startedPages {
+            return Paged(items: Array(started.dropFirst((page - 1) * pageSize).prefix(pageSize)), hasMore: true)
+        }
+        filter.statements = base + [.init(comparison: KavitaFilterV2.Comparison.equal,
+                                          field: KavitaFilterV2.Field.readProgress, value: "0")]
+        filter.sortOptions = Self.sortOptions(.titleAscending)
+        return try await seriesPage(filter, in: category, page: page - startedPages, pageSize: pageSize)
+    }
+
+    private func seriesPage(_ filter: KavitaFilterV2, in category: MangaCategory, page: Int,
+                            pageSize: Int) async throws -> Paged<SeriesSummary> {
         let items: [KavitaSeriesDTO] = try await withAuth {
             try await $0.post("api/Series/v2",
                               query: ["libraryId": category.id, "pageNumber": String(page), "pageSize": String(pageSize)],
@@ -114,13 +143,15 @@ extension KavitaClient {
     }
 
     static func sortOptions(_ sort: LibrarySort) -> KavitaFilterV2.SortOptions {
-        switch sort {
-        // Random loads in title order and shuffles locally (`RandomOrder`).
-        case .titleAscending, .random, .authorAscending: return .init(sortField: KavitaFilterV2.Sort.sortName, isAscending: true)
-        case .titleDescending: return .init(sortField: KavitaFilterV2.Sort.sortName, isAscending: false)
-        case .recentlyAdded: return .init(sortField: KavitaFilterV2.Sort.createdDate, isAscending: false)
-        case .recentlyUpdated: return .init(sortField: KavitaFilterV2.Sort.lastChapterAdded, isAscending: false)
-        case .recentlyRead: return .init(sortField: KavitaFilterV2.Sort.readProgress, isAscending: false)
+        // Random and Author load in title order and are ordered locally.
+        if sort.isLocalOrder { return .init(sortField: KavitaFilterV2.Sort.sortName, isAscending: true) }
+        let field: Int
+        switch sort.field {
+        case .recentlyAdded: field = KavitaFilterV2.Sort.createdDate
+        case .recentlyUpdated: field = KavitaFilterV2.Sort.lastChapterAdded
+        case .recentlyRead: field = KavitaFilterV2.Sort.readProgress
+        default: field = KavitaFilterV2.Sort.sortName
         }
+        return .init(sortField: field, isAscending: sort.ascending)
     }
 }

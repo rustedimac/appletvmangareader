@@ -11,6 +11,10 @@ public struct WordList: Codable, Hashable, Sendable {
     public var renamedTags: [String: String]?
     /// Hand-made playlists (`WordPlaylists.swift`), in the order made.
     public var playlists: [WordPlaylist]?
+    /// Recently Looked Up only: how many lookups each local day
+    /// (`ReadingActivity.dayKey`) had, for Stats (`SavedWords.swift`). Kept
+    /// apart from the entries, which drop off past `recentLimit`.
+    public var lookupDays: [String: Int]?
 
     public init(entries: [WordListEntry] = []) {
         self.entries = entries.sorted(by: WordListEntry.newestFirst)
@@ -90,6 +94,10 @@ public struct WordList: Codable, Hashable, Sendable {
         var changed = 0
         for new in incoming {
             if let index = entries.firstIndex(where: { $0.id == new.id }) {
+                // The day first saved is the earlier of the two, whichever
+                // copy wins; not counted as a change.
+                let firstSaved = min(entries[index].createdAt, new.createdAt)
+                entries[index].createdAt = firstSaved
                 if new.updatedAt == entries[index].updatedAt {
                     // Notes, status and tags don't change the date: same save,
                     // filled in on the other side.
@@ -103,6 +111,7 @@ public struct WordList: Codable, Hashable, Sendable {
                 }
                 guard new.updatedAt > entries[index].updatedAt else { continue }
                 entries[index] = new
+                entries[index].createdAt = firstSaved
             } else {
                 entries.append(new)
             }

@@ -11,13 +11,18 @@ import UIKit
 /// with focus on a tab in the tab bar, or with nothing focused at all. Both
 /// come here first:
 ///
-/// - Focus on Library, Collection, Search or Settings in the tab bar: Menu
-///   selects Home and puts focus on it. The next Menu leaves the app.
+/// - Focus in the tab bar with a page pushed in the open tab (a series
+///   page, a Settings page; Home too): Menu goes back to the page before
+///   (John, 2026-12-22). Focus stays on the tab: tvOS lets only the remote
+///   move it out of the tab bar.
+/// - Focus on Library, Collection, Search or Settings in the tab bar, at the
+///   tab's top: Menu selects Home and puts focus on it. The next Menu leaves
+///   the app.
 /// - Nothing focused (a focused row went away, say) with no sheet, alert or
 ///   full-screen cover up: Menu selects Home and puts focus on it, on the
 ///   Home tab too, instead of leaving.
-/// - Focus on Home in the tab bar: the press goes through and the app
-///   closes (the system's rule).
+/// - Focus on Home in the tab bar, at its top: the press goes through and
+///   the app closes (the system's rule).
 ///
 /// Every other press is left alone: inside a tab's content Menu still goes
 /// back a page, closes a drawer, scrolls to the top or moves to the tab bar
@@ -99,7 +104,11 @@ struct ExitOnlyFromHome: UIViewRepresentable {
         }
 
         @objc private func menuPressed(_ recognizer: UITapGestureRecognizer) {
-            guard recognizer.state == .ended else { return }
+            guard recognizer.state == .ended, let window else { return }
+            if focusIsInTabBar, let stack = Self.openStack(from: window.rootViewController, in: window) {
+                stack.popViewController(animated: !UIAccessibility.isReduceMotionEnabled)
+                return
+            }
             gate.goHome()
             // After SwiftUI has selected Home: focus the Home tab, so the
             // bar shows Home selected and focused, and the next Menu leaves.
@@ -116,8 +125,10 @@ struct ExitOnlyFromHome: UIViewRepresentable {
             guard press.type == .menu, let window, !window.isHidden else { return false }
             let focused = UIFocusSystem.focusSystem(for: window)?.focusedItem
             if let view = focused as? UIView {
-                // In the tab bar the system leaves the app; off Home, go Home.
-                return TabBarScrollReset.isInTabBar(view) && !gate.isHome
+                // In the tab bar the system leaves the app: a pushed page goes
+                // back instead, and off Home, go Home.
+                return TabBarScrollReset.isInTabBar(view)
+                    && (!gate.isHome || Self.openStack(from: window.rootViewController, in: window) != nil)
             }
             // Something other than a view has focus: leave it to its owner.
             if focused != nil { return false }
@@ -127,7 +138,20 @@ struct ExitOnlyFromHome: UIViewRepresentable {
             return !Self.isPresenting(window.rootViewController)
         }
 
+        private var focusIsInTabBar: Bool {
+            guard let window, let view = UIFocusSystem.focusSystem(for: window)?.focusedItem as? UIView else { return false }
+            return TabBarScrollReset.isInTabBar(view)
+        }
+
         // MARK: Finding things
+
+        /// The open tab's navigation stack, when it has a page pushed.
+        private static func openStack(from controller: UIViewController?, in window: UIWindow) -> UINavigationController? {
+            guard let controller, controller.viewIfLoaded?.window === window else { return nil }
+            if let stack = controller as? UINavigationController, stack.viewControllers.count > 1 { return stack }
+            if let tabs = controller as? UITabBarController { return openStack(from: tabs.selectedViewController, in: window) }
+            return controller.children.lazy.compactMap { openStack(from: $0, in: window) }.first
+        }
 
         /// Whether `controller`, or any controller inside it, has presented
         /// another one (a sheet, an alert, a full-screen cover).

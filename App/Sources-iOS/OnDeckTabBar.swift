@@ -6,7 +6,9 @@ import UIKit
 @MainActor
 enum OnDeckTabBar {
     static func deckFrame(in window: UIWindow) -> CGRect? {
-        guard let bar = tabs(under: window.rootViewController)?.tabBar, !bar.isHidden else { return nil }
+        guard let bar = tabs(under: window.rootViewController)?.tabBar, !bar.isHidden,
+              // Up the side on an iPhone Duo: nothing along the bottom to go by.
+              bar.bounds.width > bar.bounds.height else { return nil }
         let (buttons, glass) = frames(of: bar)
         guard let glass, let search = buttons.last else { return nil }
         let isLandscape = window.bounds.width > window.bounds.height

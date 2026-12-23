@@ -27,7 +27,7 @@ struct WordByWordView: View {
             .padding(.bottom, ReaderBarMetrics.homeIndicatorClearance)
             .ignoresSafeArea(.container, edges: .bottom)
         }
-        .environment(\.colorScheme, settings.theme == .dark ? .dark : .light)
+        .environment(\.colorScheme, settings.theme.isDark ? .dark : .light)
         .onDisappear { player.close() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("wordByWord")

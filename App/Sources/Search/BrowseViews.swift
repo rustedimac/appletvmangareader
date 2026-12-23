@@ -357,8 +357,9 @@ private struct BrowseRow: Identifiable {
     let detail: String?
 }
 
-/// Sort and filter for a genre or tag page: one order and one status and
-/// read filter for every server. They start from Library Defaults (the
+/// Sort and filter for a genre or tag page: two icons in the bar on iPhone
+/// and iPad, a row above the series on Apple TV. One order and one status
+/// and read filter for every server. They start from Library Defaults (the
 /// global default, Settings > Library Defaults) and change for this page
 /// only; Reset goes back to the defaults.
 struct FacetOptionsBar: View {
@@ -374,54 +375,84 @@ struct FacetOptionsBar: View {
     @Environment(\.featureAccess) private var featureAccess
 
     var body: some View {
+        #if os(tvOS)
         HStack(spacing: Space.m) {
-            Menu {
-                Picker("Sort", selection: $sort) {
-                    ForEach(LibrarySort.browseCases) { Text($0.title).tag($0) }
-                }
-            } label: {
-                barLabel("Sort: \(sort.title)", icon: "chevron.up.chevron.down")
-            }
-            .accessibilityIdentifier("facet.sort")
-            .accessibilityValue(sort.rawValue)
-            Menu {
-                Picker("Status", selection: statusBinding) {
-                    Text("Any Status").tag(PublicationStatus?.none)
-                    ForEach(PublicationStatus.allCases) { Text($0.title).tag(PublicationStatus?.some($0)) }
-                }
-                Picker("Read", selection: $filter.readProgress) {
-                    ForEach(ReadProgressFilter.allCases) { Text($0 == .any ? "Read or Not" : $0.title).tag($0) }
-                }
-                if !genres.isEmpty {
-                    genreMenu("Also Has", $also, other: $without)
-                    genreMenu("Without", $without, other: $also)
-                }
-                if featureAccess.isUnlocked(.smartLists) {
-                    Button { saveAsSmartList() } label: { Label("Save as Smart List", panelImage: "line.3.horizontal.decrease.circle") }
-                        .accessibilityIdentifier("facet.saveSmartList")
-                }
-            } label: {
-                barLabel(filterLabel, icon: "line.3.horizontal.decrease")
-            }
-            .accessibilityIdentifier("facet.filter")
-            .accessibilityValue(filter.key)
-            if sort != defaults.sort || filter != defaults.filter || !also.isEmpty || !without.isEmpty {
-                Button("Reset") {
-                    sort = defaults.sort
-                    filter = defaults.filter
-                    also = []
-                    without = []
-                }
-                .font(AppFont.ui(.callout))
-                .accessibilityIdentifier("facet.reset")
-            }
+            sortMenu
+            SortOrderButton(title: sort.directionLabel ?? "", ascending: sort.ascending,
+                            identifier: "facet.sort.direction") { sort = sort.reversed }
+            filterMenu
+            if isChanged { resetButton }
             Spacer(minLength: 0)
         }
-        #if os(iOS)
-        .frame(minHeight: Size.minTarget)
-        #endif
+        .font(AppFont.ui(.callout))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("facet.options")
+        #else
+        sortMenu
+        filterMenu
+        #endif
+    }
+
+    private var sortMenu: some View {
+        Menu {
+            SortMenuItems(fields: LibrarySort.browseFields, title: \.title, selected: sort.field,
+                          order: sort.directionLabel, ascending: sort.ascending, identifier: "facet.sort",
+                          pick: { sort = sort.selecting($0) }, flip: { sort = sort.reversed })
+        } label: {
+            Label("Sort: \(sort.title)", panelImage: "arrow.up.arrow.down")
+                .lineLimit(1) // full-text: the same words are in the menu
+        }
+        .help("Sort")
+        .accessibilityIdentifier("facet.sort")
+        .accessibilityValue(sort.rawValue)
+    }
+
+    private var filterMenu: some View {
+        Menu {
+            Picker("Status", selection: statusBinding) {
+                Text("Any Status").tag(PublicationStatus?.none)
+                ForEach(PublicationStatus.allCases) { Text($0.title).tag(PublicationStatus?.some($0)) }
+            }
+            Picker("Read", selection: $filter.readProgress) {
+                ForEach(ReadProgressFilter.allCases) { Text($0 == .any ? "Read or Not" : $0.title).tag($0) }
+            }
+            if !genres.isEmpty {
+                genreMenu("Also Has", $also, other: $without)
+                genreMenu("Without", $without, other: $also)
+            }
+            if featureAccess.isUnlocked(.smartLists) {
+                Button { saveAsSmartList() } label: { Label("Save as Smart List", panelImage: "line.3.horizontal.decrease.circle") }
+                    .accessibilityIdentifier("facet.saveSmartList")
+            }
+            #if os(iOS)
+            if isChanged { resetButton }
+            #endif
+        } label: {
+            Label(filterLabel, panelImage: filterLabel == "Filter" ? "line.3.horizontal.decrease"
+                                                                   : "line.3.horizontal.decrease.circle.fill")
+                .lineLimit(1) // full-text: the same words are in the menu
+        }
+        .help("Filter")
+        .accessibilityIdentifier("facet.filter")
+        .accessibilityValue(filter.key)
+    }
+
+    private var isChanged: Bool {
+        sort != defaults.sort || filter != defaults.filter || !also.isEmpty || !without.isEmpty
+    }
+
+    /// Back to Library Defaults' order and filter.
+    private var resetButton: some View {
+        Button {
+            sort = defaults.sort
+            filter = defaults.filter
+            also = []
+            without = []
+        } label: {
+            Label("Reset", panelImage: "arrow.counterclockwise")
+                .lineLimit(1) // full-text: fixed label
+        }
+        .accessibilityIdentifier("facet.reset")
     }
 
     private var filterLabel: String {
@@ -452,15 +483,5 @@ struct FacetOptionsBar: View {
     private var statusBinding: Binding<PublicationStatus?> {
         Binding(get: { filter.statuses.first },
                 set: { filter.statuses = $0.map { [$0] } ?? [] })
-    }
-
-    private func barLabel(_ text: String, icon: String) -> some View {
-        Label(text, panelImage: icon)
-            .font(AppFont.ui(.callout))
-            .lineLimit(1) // full-text: the same words are in the menu
-            #if os(iOS)
-            .frame(minHeight: Size.minTarget)
-            .contentShape(Rectangle())
-            #endif
     }
 }

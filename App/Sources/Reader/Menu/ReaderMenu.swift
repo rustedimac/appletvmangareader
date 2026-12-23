@@ -30,7 +30,7 @@ struct ReaderMenu: View {
     @FocusState private var focus: String?
     /// iPhone and iPad: the default that Set as Default replaced, while its
     /// Undo shows in place of the buttons.
-    @State private var replacedDefault: ReaderSettings?
+    @State private var replacedDefault: ReaderDefaults?
     /// Apple TV: Set as Default waits for OK.
     @State private var confirmsMakeDefault = false
     /// The groups that are open under the everyday rows (`ReaderMenuGroup`
@@ -195,16 +195,13 @@ struct ReaderMenu: View {
     /// Help for the row with this focus key.
     private func helpText(key: String) -> String? {
         switch key {
-        case "picture.upscaling": return Self.upscalingHelp
+        case "picture.upscaling": return PictureFootnotes.upscaling
         case "makeDefault", "resetToDefault": return Self.defaultsHelp
-        default: return ReaderMenuItem(rawValue: key).flatMap { helpText($0) }
+        default: return ReaderMenuItem(rawValue: key)?.help(in: settings)
         }
     }
     #endif
 
-    private static let upscalingHelp = Platform.isTV
-        ? "Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen with crisper line art."
-        : "Sharp (Lanczos) enlarges low-resolution scans to fill the screen with crisper line art."
     private static let defaultsHelp =
         "Changes are saved for this series. Series you haven't changed use your default."
 
@@ -440,6 +437,7 @@ struct ReaderMenu: View {
             ForEach(plan.everyday) { item in
                 row(item)
             }
+            ReaderSeriesWordsRow(series: session.series.ref) { session.isMenuPresented = false }
             Divider().padding(.vertical, Space.s)
             #else
             SettingsCard {
@@ -469,8 +467,8 @@ struct ReaderMenu: View {
                 #endif
                 defaultsSection
                     // Apple TV only (iPhone and iPad offer Undo instead).
-                    .alert("Use these settings for every series?", isPresented: $confirmsMakeDefault) {
-                        Button("Set as Default") { model.setMenuDefaultReaderSettings(settings) }
+                    .alert("Use these settings for every \(defaultScope)?", isPresented: $confirmsMakeDefault) {
+                        Button("Set as Default") { model.setDefaultReaderSettings(settings, from: session.series) }
                             .accessibilityIdentifier("reader.menu.makeDefault.confirm")
                         Button("Cancel", role: .cancel) {}
                     } message: {
@@ -583,50 +581,13 @@ struct ReaderMenu: View {
     private static let groupIconWidth = SettingsGroupMetrics.iconWidth
     #endif
 
-    /// What a row does, where its name doesn't say it: under the row on
-    /// iPhone and iPad, in the strip at the bottom on Apple TV (`helpStrip`).
-    private func helpText(_ item: ReaderMenuItem) -> String? {
-        switch item {
-        case .doubleTapZoom:
-            return settings.doubleTapZoom.detail
-        case .firstPageAlone:
-            return "If the two halves of a spread land on different screens, switch this."
-        case .keepZoom:
-            return "Stays zoomed in when the page turns, starting the next page at its first corner."
-        case .naturalScrolling:
-            return settings.naturalScrolling
-                ? "A swipe on a zoomed page drags the page with your finger, like a phone."
-                : "A swipe on a zoomed page moves the view the way your finger goes."
-        case .splitWidePages:
-            return "Shows a scanned two-page spread one half at a time, in reading order."
-        case .directionCue:
-            return "Shows which way the book reads for a moment when it opens."
-        case .progressStrip:
-            return "A thin line at the bottom shows how far you are in the chapter while the controls are hidden."
-        case .lookUp:
-            return "Hold Japanese or Korean text on a page to look up its words."
-        case .autoScroll:
-            let webtoon = settings.mode == .webtoon
-            if Platform.isTV {
-                return webtoon
-                    ? "Play/Pause starts and stops it. While it runs, swipe up or down to change speed."
-                    : "Play/Pause starts and stops it. It stops at the end of the chapter."
-            }
-            return webtoon
-                ? "Start it with ▶ in the reader controls. While it runs, tap the sides to change speed."
-                : "Start it with ▶ in the reader controls. It stops at the end of the chapter."
-        default:
-            return nil
-        }
-    }
-
     @ViewBuilder
     private func row(_ item: ReaderMenuItem) -> some View {
         #if os(tvOS)
-        control(item).accessibilityHint(helpText(item) ?? "")
+        control(item).accessibilityHint(item.help(in: settings) ?? "")
         #else
         control(item)
-        if let help = helpText(item) {
+        if let help = item.help(in: settings) {
             PanelFootnote(help, leading: MenuMetrics.footnoteLeading).helpTextSpacing()
                 .accessibilityIdentifier("reader.menu.\(item.rawValue).hint")
         }
@@ -660,6 +621,8 @@ struct ReaderMenu: View {
             }
         case .cropBorders:
             toggleRow(item, isOn: settings.cropBorders) { set(\.cropBorders, !settings.cropBorders) }
+        case .dimInDarkMode:
+            toggleRow(item, isOn: settings.dimsInDarkMode) { set(\.dimsInDarkMode, !settings.dimsInDarkMode) }
         case .keepZoom:
             toggleRow(item, isOn: settings.keepZoom) { set(\.keepZoom, !settings.keepZoom) }
         case .naturalScrolling:
@@ -831,7 +794,7 @@ struct ReaderMenu: View {
             case .autoScroll:
                 return spec(item.rawValue, autoScrollTitle, WebtoonAutoScroll.steps.map { ($0, "\($0)", WebtoonAutoScroll.label($0)) },
                             selected: WebtoonAutoScroll.nearestStep(session.autoScrollLevel)) { session.setAutoScrollLevel($0) }
-            case .firstPageAlone, .cropBorders, .keepZoom, .naturalScrolling, .splitWidePages, .directionCue,
+            case .firstPageAlone, .cropBorders, .dimInDarkMode, .keepZoom, .naturalScrolling, .splitWidePages, .directionCue,
                  .progressStrip, .brightnessSlide, .tapZones, .lookUp:
                 // Toggles and Tap Zones' page never open a list.
                 return PickerSpec(key: item.rawValue, title: item.title, choices: [], selected: "", pick: { _ in })
@@ -860,7 +823,7 @@ struct ReaderMenu: View {
             case .upscaling:
                 return spec(key, item.title, PictureUpscaling.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: picture.upscaling,
-                            footnote: Self.upscalingHelp) {
+                            footnote: PictureFootnotes.upscaling) {
                     set(\.picture.upscaling, $0)
                 }.previewing(previewer(\.upscaling))
             case .brightness:
@@ -1054,6 +1017,9 @@ struct ReaderMenu: View {
     }
     #endif
 
+    /// What Set as Default reaches: PDFs have a default of their own.
+    private var defaultScope: String { session.series.format == .pdf ? "PDF" : "series" }
+
     /// Set as Default: iPhone and iPad save it and offer Undo in place;
     /// Apple TV asks first.
     private func makeDefault() {
@@ -1061,8 +1027,8 @@ struct ReaderMenu: View {
             confirmsMakeDefault = true
             return
         }
-        let previous = model.menuDefaultReaderSettings
-        model.setMenuDefaultReaderSettings(settings)
+        let previous = model.readerDefaults
+        model.setDefaultReaderSettings(settings, from: session.series)
         replacedDefault = previous
         Task { @MainActor in
             try? await Task.sleep(for: UndoCenter.duration)
@@ -1097,12 +1063,12 @@ struct ReaderMenu: View {
                 // of its own, so it can be taken back right here, where the
                 // finger already is (audit 2026-12-04).
                 HStack(spacing: Space.s) {
-                    Text("Now the default for every series")
+                    Text("Now the default for every \(defaultScope)")
                         .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Button("Undo") {
-                        model.setMenuDefaultReaderSettings(replaced)
+                        model.readerDefaults = replaced
                         replacedDefault = nil
                     }
                         .font(AppFont.ui(.callout))
@@ -1274,10 +1240,10 @@ struct ReaderMenu: View {
             #endif
         case .upscaling:
             #if os(tvOS)
-            pickerRow(.picture(item)).accessibilityHint(Self.upscalingHelp)
+            pickerRow(.picture(item)).accessibilityHint(PictureFootnotes.upscaling)
             #else
             pickerRow(.picture(item))
-            PanelFootnote(Self.upscalingHelp, leading: MenuMetrics.footnoteLeading).helpTextSpacing()
+            PanelFootnote(PictureFootnotes.upscaling, leading: MenuMetrics.footnoteLeading).helpTextSpacing()
             #endif
         }
     }
@@ -1317,32 +1283,6 @@ struct ReaderMenu: View {
 
     private func set<V>(_ keyPath: WritableKeyPath<ReaderSettings, V>, _ value: V) {
         session.updateSettings(settings.with(keyPath, value).normalizedPairing)
-    }
-}
-
-/// A selectable option: a ring that fills with a check when chosen. Only
-/// for a short sort toggle beside a grid (Favorites); a setting in a menu
-/// or settings page is a `PanelValueRow`, and sections use `SectionTabBar`.
-/// One line, with `RowMetrics.textInset` above and below, so chips side by
-/// side always share one height.
-struct OptionButton: View {
-    let title: String
-    let isSelected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                Image(panelName: isSelected ? "checkmark.circle.fill" : "circle")
-                Text(title)
-                    .lineLimit(1) // full-text: fixedSize, never cut
-                    .fixedSize()
-            }
-            .font(AppFont.ui(.callout))
-            .padding(.vertical, RowMetrics.textInset)
-        }
-        .accessibilityLabel(title)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
@@ -1561,11 +1501,6 @@ extension AppModel {
     var menuDefaultReaderSettings: ReaderSettings {
         (state.profileData[activeProfile.id.uuidString]?.defaultReaderSettings ?? .default).normalizedPairing
     }
-
-    func setMenuDefaultReaderSettings(_ settings: ReaderSettings) {
-        let profile = activeProfile.id
-        update { $0.setDefaultReaderSettings(settings, profile: profile) }
-    }
 }
 
 
@@ -1705,6 +1640,49 @@ extension ReaderMenuGroup {
         case .touch: return Platform.isTV ? "plus.magnifyingglass" : "hand.tap" // panel.zoom, panel.tap
         case .annotations: return "pencil"           // panel.pencil
         case .picture: return "photo.on.rectangle"   // panel.image
+        }
+    }
+}
+
+extension ReaderMenuItem {
+    /// What a row does, where its name doesn't say it: under the row on
+    /// iPhone and iPad, in the strip at the bottom on Apple TV
+    /// (`helpStrip`), and under the page's title in Apple TV's Default
+    /// Reader Settings.
+    func help(in settings: ReaderSettings) -> String? {
+        switch self {
+        case .doubleTapZoom:
+            return settings.doubleTapZoom.detail
+        case .firstPageAlone:
+            return "If the two halves of a spread land on different screens, switch this."
+        case .keepZoom:
+            return "Stays zoomed in when the page turns, starting the next page at its first corner."
+        case .naturalScrolling:
+            return settings.naturalScrolling
+                ? "A swipe on a zoomed page drags the page with your finger, like a phone."
+                : "A swipe on a zoomed page moves the view the way your finger goes."
+        case .splitWidePages:
+            return "Shows a scanned two-page spread one half at a time, in reading order."
+        case .directionCue:
+            return "Shows which way the book reads for a moment when it opens."
+        case .progressStrip:
+            return "A thin line at the bottom shows how far you are in the chapter while the controls are hidden."
+        case .dimInDarkMode:
+            return "Pages are a little darker while the app is dark."
+        case .lookUp:
+            return "Hold Japanese or Korean text on a page to look up its words."
+        case .autoScroll:
+            let webtoon = settings.mode == .webtoon
+            if Platform.isTV {
+                return webtoon
+                    ? "Play/Pause starts and stops it. While it runs, swipe up or down to change speed."
+                    : "Play/Pause starts and stops it. It stops at the end of the chapter."
+            }
+            return webtoon
+                ? "Start it with ▶ in the reader controls. While it runs, tap the sides to change speed."
+                : "Start it with ▶ in the reader controls. It stops at the end of the chapter."
+        default:
+            return nil
         }
     }
 }

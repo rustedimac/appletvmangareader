@@ -126,6 +126,10 @@ struct IOSMainTabs: View {
                 }
                 .opened(from: route.id)
             }
+            // "Words from This Series" on a series page opened from the bar.
+            .onChange(of: ShortcutRouter.shared.collectionRequest) { _, request in
+                if request?.wordTag != nil { onDeckRoute = nil }
+            }
             .onChange(of: usesMenu ? bottom.padFrame : nil, initial: true) { OnDeckZoom.padFrame = $1 }
     }
 
@@ -277,6 +281,7 @@ struct IOSMainTabs: View {
         .padding(.bottom, usesMenu ? IPadTabMenuMetrics.searchSize + IPadTabMenuMetrics.edge + IPadTabMenuMetrics.groupGap : Space.s)
         .padding(.horizontal, usesMenu ? IPadTabMenuMetrics.edge : Space.l) // margin-ok: floating note lines up with the menu or the tab bar
         .animation(.easeOut(duration: 0.3), value: note.names)
+        .onFoldHalf(FoldLine.tabsHalf)
     }
 
     /// The room at each page's end: the iPad menu's, or the iPhone On Deck

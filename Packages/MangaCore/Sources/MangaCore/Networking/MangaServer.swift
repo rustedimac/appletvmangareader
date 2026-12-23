@@ -258,15 +258,18 @@ public extension MangaServer {
 
     /// Runs `fetch` with the request for a page or cover, and once more
     /// with a new login when the server says the one it carried ran out
-    /// (Suwayomi's lasts five minutes).
+    /// (Suwayomi's lasts five minutes; Stump's runs out too).
     func withImageRequest<T>(_ url: URL, _ fetch: (URLRequest) async throws -> T) async throws -> T {
         let request = imageRequest(url)
         do {
             return try await fetch(request)
         } catch MangaError.unauthorized {
-            guard try await (unfiltered as? SuwayomiClient)?.renewLogin(refused: request) == true else {
-                throw MangaError.unauthorized
+            let renewed = switch unfiltered {
+            case let server as SuwayomiClient: try await server.renewLogin(refused: request)
+            case let server as StumpClient: try await server.renewLogin(refused: request)
+            default: false
             }
+            guard renewed else { throw MangaError.unauthorized }
             return try await fetch(imageRequest(url))
         }
     }
@@ -306,6 +309,9 @@ public enum MangaServerFactory {
                                   loginMode: credential?.suwayomiLogin, categoryScope: categoryScope, transport: transport)
         case .komga:
             return KomgaClient(config: config, apiKey: credential?.apiKey, username: credential?.username,
+                               password: credential?.password, categoryScope: categoryScope, transport: transport)
+        case .stump:
+            return StumpClient(config: config, apiKey: credential?.apiKey, username: credential?.username,
                                password: credential?.password, categoryScope: categoryScope, transport: transport)
         case .opds:
             return OPDSClient(config: config, username: credential?.username, password: credential?.password,
