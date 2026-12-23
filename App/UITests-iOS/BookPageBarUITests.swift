@@ -266,6 +266,14 @@ final class BookPageBarUITests: XCTestCase {
         element("book.linkReturn").tap()
         wait(page, "value == '2.1'")
 
+        // Page v starts partway through the first section.
+        element("book.bar.page").tap()
+        XCTAssertTrue(field.waitForExistence(slow: 5), "Go to Page didn't open")
+        field.typeText("v")
+        app.alerts.buttons["Go"].tap()
+        wait(page, "value BEGINSWITH '1.' AND value != '1.1'")
+        wait(element("book.bar.page"), "label == 'p. v'")
+
         element("book.bar.chapters").tap()
         let cover = element("book.toc.Cover")
         XCTAssertTrue(cover.waitForExistence(slow: 5), "No Cover in Chapters")
