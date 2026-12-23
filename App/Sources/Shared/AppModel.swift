@@ -601,7 +601,7 @@ final class AppModel {
                 credential.suwayomiLogin = await SuwayomiClient.detectLoginMode(
                     config: server, username: user, password: credential.password ?? "", transport: transport)
             }
-        case .komga, .opds, .calibre, .freeLibrary, .folder:
+        case .komga, .stump, .opds, .calibre, .freeLibrary, .folder:
             break
         }
         return credential
@@ -950,7 +950,8 @@ final class AppModel {
         retryTask?.cancel()
         retryTask = nil
         pushFailures = 0
-        await pushTrackerProgress()
+        // On its own: a tracker's pause mustn't hold the servers' progress.
+        Task { await pushTrackerProgress() }
         guard hasPendingProgress else { return }
         await syncPendingProgress()
     }
