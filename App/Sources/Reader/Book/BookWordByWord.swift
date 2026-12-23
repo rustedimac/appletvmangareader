@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 import MangaCore
 
-/// Word by Word (speed reading) in the book reader on iPhone and iPad
+/// Word by Word (speed reading) in the book reader
 /// (docs/WORD_BY_WORD.md): the chapter one word at a time, from the page in
 /// view, at the series' words a minute.
 ///
@@ -57,11 +57,20 @@ final class BookWordByWord {
 
     // MARK: Starting and stopping
 
+    /// Puts Word by Word up over the reader, from the page in view.
+    static func open(over session: BookReaderSession) {
+        let player = BookWordByWord(session: session)
+        session.wordByWord = player
+        Task { await player.start() }
+    }
+
     /// Starts from the first words on the page in view.
-    func start() async {
+    private func start() async {
+        #if os(iOS)
         if BookReadAloud.shared.isPlaying(chapter: session.chapter, series: session.series.ref) {
             BookReadAloud.shared.pause()
         }
+        #endif
         let start = await session.readAloudStart()
         let loaded = await load(section: start.section)
         // Closed while the section loaded.
@@ -105,8 +114,26 @@ final class BookWordByWord {
         if playing { play() }
     }
 
+    /// Apple TV's Right: to the start of the next sentence, if the section
+    /// has one more.
+    func forward() {
+        guard let next = items.indices.first(where: { $0 > index && sentenceStart(before: $0 + 1) == $0 }) else { return }
+        index = next
+        show()
+        if playing { play() }
+    }
+
     func setSpeed(_ speed: Int?) {
         session.setWordsPerMinute(speed)
+    }
+
+    /// Steps of 25 words a minute, kept for this series; back at the
+    /// default, the series follows it again.
+    func step(_ direction: Int) {
+        let speeds = WordByWord.speeds
+        let at = speeds.firstIndex { $0 >= speed } ?? speeds.count - 1
+        let next = speeds[min(max(0, at + direction), speeds.count - 1)]
+        setSpeed(next == session.settings.wordsPerMinute ? nil : next)
     }
 
     /// Leaving: the reader stays on the page of the last word shown.

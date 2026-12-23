@@ -33,13 +33,7 @@ final class BookReadAloud: ReadAloudPlaying {
         var language: String?
     }
 
-    /// Where reading starts in a section.
-    enum Start {
-        /// The first words on the reader's page, and which time they appear.
-        case words(String, ordinal: Int)
-        /// A share of the section's text (a saved `BookPosition`).
-        case fraction(Double)
-    }
+    typealias Start = BookReadingStart
 
     private(set) var book: Book?
     private(set) var speaking = false

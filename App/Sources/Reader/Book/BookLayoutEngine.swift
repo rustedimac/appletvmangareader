@@ -193,6 +193,44 @@ final class BookSectionLayout: BookPages {
         return BookTextIndex(utf16: storage.string.utf16, skipped: readings)
     }()
 
+    /// Marks what the page draws but the book's text doesn't hold: list
+    /// markers, a rule's stars, a missing picture's words, media labels.
+    static let addedKey = NSAttributedString.Key("atoBookAdded")
+
+    /// The section's text as Word by Word reads it (`ReadAloudText.compact`:
+    /// no spaces, readings or added marks), and which character each of its
+    /// letters is.
+    private lazy var spoken: (text: String, index: BookTextIndex) = {
+        var text = ""
+        var skipped: [Range<Int>] = []
+        storage.enumerateAttributes(in: NSRange(location: 0, length: storage.length)) { values, range, _ in
+            if values[Self.readingKey] != nil || values[Self.addedKey] != nil {
+                skipped.append(range.location..<NSMaxRange(range))
+            } else {
+                text += ReadAloudText.compact((storage.string as NSString).substring(with: range)
+                    .replacingOccurrences(of: "\u{FFFC}", with: ""))
+            }
+        }
+        return (text, BookTextIndex(utf16: storage.string.utf16, skipped: skipped))
+    }()
+
+    /// The first words on a screen page, and which time they appear in the
+    /// section; nil on a page without any.
+    func firstWords(onPage page: Int) -> (words: String, ordinal: Int)? {
+        let chars = characters(onPage: page), text = spoken.text as NSString
+        let start = spoken.index.offset(atCharacter: chars.location)
+        let end = min(start + 16, spoken.index.offset(atCharacter: NSMaxRange(chars)))
+        guard start < end, end <= text.length else { return nil }
+        let words = text.substring(with: NSRange(location: start, length: end - start))
+        return (words, ReadAloudText.ordinal(of: ReadAloudSentence(text: words, start: start), in: spoken.text))
+    }
+
+    /// The screen page the `ordinal`-th `words` (spaces left out) are on.
+    func page(ofWords words: String, ordinal: Int) -> Int? {
+        ReadAloudText.offset(of: words, ordinal: ordinal, in: spoken.text)
+            .map { page(forCharacter: spoken.index.character(atOffset: $0)) }
+    }
+
     /// The places (`Bookmark.bookOffset`) on a screen page: from its first
     /// character to the next page's first.
     func textRange(page: Int) -> Range<Int>? {
@@ -391,6 +429,12 @@ enum BookLayoutEngine {
             return p
         }
 
+        func added(_ text: NSAttributedString) -> NSAttributedString {
+            let text = NSMutableAttributedString(attributedString: text)
+            text.addAttribute(BookSectionLayout.addedKey, value: true, range: NSRange(location: 0, length: text.length))
+            return text
+        }
+
         func runs(_ runs: [TextRun], fontSize: CGFloat, bold: Bool = false, italic: Bool = false,
                   paragraph: NSParagraphStyle, color: UIColor? = nil, quote: Bool = false) -> NSAttributedString {
             let color = color ?? textColor
@@ -493,6 +537,7 @@ enum BookLayoutEngine {
                 if !marker.isEmpty {
                     line.append(NSAttributedString(string: marker + "\t", attributes: [
                         .font: baseFont(settings, size: size), .foregroundColor: textColor, .paragraphStyle: p,
+                        BookSectionLayout.addedKey: true,
                     ]))
                 }
                 line.append(runs(r, fontSize: textSize, paragraph: p))
@@ -508,6 +553,7 @@ enum BookLayoutEngine {
                 piece = NSAttributedString(string: "*   *   *", attributes: [
                     .font: baseFont(settings, size: size), .foregroundColor: secondaryColor,
                     .paragraphStyle: paragraphStyle(alignment: .center, spacingBefore: size * 0.6, spacingAfter: size * 1.2),
+                    BookSectionLayout.addedKey: true,
                 ])
             case .image(let url, let alt):
                 if let image = images[url], image.size.width > 0, image.size.height > 0 {
@@ -527,8 +573,8 @@ enum BookLayoutEngine {
                                       range: NSRange(location: 0, length: text.length))
                     piece = text
                 } else if let alt, !alt.isEmpty {
-                    piece = runs([TextRun(alt, style: .italic)], fontSize: size * 0.85,
-                                 paragraph: paragraphStyle(alignment: .center), color: secondaryColor)
+                    piece = added(runs([TextRun(alt, style: .italic)], fontSize: size * 0.85,
+                                       paragraph: paragraphStyle(alignment: .center), color: secondaryColor))
                 } else {
                     piece = NSAttributedString(string: "")
                 }
@@ -547,7 +593,7 @@ enum BookLayoutEngine {
                     }
                     for (column, cell) in row.enumerated() {
                         if column > 0 {
-                            text.append(runs([TextRun("  ·  ")], fontSize: size, paragraph: rowStyle, color: secondaryColor))
+                            text.append(added(runs([TextRun("  ·  ")], fontSize: size, paragraph: rowStyle, color: secondaryColor)))
                         }
                         let line = cell.runs.map { run -> TextRun in
                             var run = run
@@ -562,8 +608,8 @@ enum BookLayoutEngine {
                 // A label in the media's place (docs/EPUB3.md).
                 let kind = media.kind == .audio ? "Audio" : "Video"
                 let label = media.title.map { "\(kind): \($0)" } ?? kind
-                piece = runs([TextRun(label, style: .italic)], fontSize: size * 0.85,
-                             paragraph: paragraphStyle(alignment: .center), color: secondaryColor)
+                piece = added(runs([TextRun(label, style: .italic)], fontSize: size * 0.85,
+                                   paragraph: paragraphStyle(alignment: .center), color: secondaryColor))
             }
             guard piece.length > 0 else {
                 offsets.append(out.length)
