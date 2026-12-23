@@ -82,6 +82,13 @@ public extension AppState {
             if let hidden = activity?.hiddenFromHistory[key], p.updatedAt <= hidden { return nil }
             return HistoryEntry(series: series, readAt: p.updatedAt, chaptersRead: p.readChapterIDs.count)
         }
+        // Worked out once for each server: a history can hold thousands.
+        var untracked: [UUID: Set<String>] = [:]
+        func isUntracked(_ series: SeriesSummary) -> Bool {
+            let server = series.ref.serverID, ids = untracked[server] ?? untrackedCategoryIDs(server: server)
+            untracked[server] = ids
+            return ContentRules.isUntracked(memberOf: series.memberCategoryIDs, in: ids)
+        }
         let listed = entries.filter {
             !hidesServer($0.series.ref.serverID, from: profile)
                 && imports($0.series, profile: profile)

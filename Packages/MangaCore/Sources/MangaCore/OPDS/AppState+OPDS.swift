@@ -53,12 +53,6 @@ extension AppState {
         sections += rules.adultCategoryIDs(server: server).sorted() + rules.untrackedCategoryIDs(server: server).sorted()
         sections += (selectedCategories(profile: profile, server: server) ?? []).sorted()
         sections += ids(data.browse?.libraries.keys.sorted() ?? [])
-        // Where the saved series were listed, so that a level or a choice made later reaches them; the main address first.
-        let main = self.server(server)?.baseURL
-        func isAtMain(_ id: String) -> Bool { main.flatMap { URL(string: id)?.isSameOrigin(as: $0) } ?? false }
-        let listedIn = Set((data.favorites.map(\.series) + read.compactMap(\.value.series))
-            .filter { $0.ref.serverID == server }.compactMap(\.libraryID))
-        sections += listedIn.filter(isAtMain).sorted() + listedIn.sorted()
 
         return ids(read.map(\.key)) + series.filter { $0.serverID == server }.map(\.seriesID)
             + ids(data.readerOverrides.keys.sorted()) + sections

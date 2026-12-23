@@ -683,22 +683,6 @@ final class OPDSIDTests: XCTestCase {
         XCTAssertEqual(s.savedIDs(server: config.id, profile: UUID()).filter { !$0.hasPrefix("http") }, [], "another profile's stay its own")
     }
 
-    /// A level or a choice made later has to reach the favorites from that section.
-    func testASectionKeepsTheIDItsFavoritesHave() {
-        var s = AppState.initial()
-        let me = s.profiles[0].id
-        s.addServer(config)
-        func favorite(_ id: String, from section: String) {
-            let series = SeriesSummary(ref: SeriesRef(serverID: config.id, seriesID: id), title: "T", coverURL: nil, libraryID: section)
-            s.setFavorite(series, true, profile: me)
-        }
-        favorite("f:1", from: "https://stump.example.com/a")
-        XCTAssertEqual(s.savedIDs(server: config.id, profile: me), ["f:1", "https://stump.example.com/a"])
-        favorite("f:2", from: "http://stump.local:10801/a")
-        XCTAssertEqual(s.savedIDs(server: config.id, profile: me).first { $0.hasPrefix("http") }, "http://stump.local:10801/a",
-                       "the main address's where both were saved")
-    }
-
     func testSavedChapterIDsAreTheSeriesOwn() {
         var s = AppState.initial()
         let me = s.profiles[0].id
