@@ -85,6 +85,10 @@ public struct SmartListField: RawRepresentable, Codable, Hashable, Sendable, Ide
 
     public var isKnown: Bool { Self.known.contains(self) }
 
+    /// The fields servers can answer for their whole library (Only
+    /// Favorites off). Ratings come only from a favorite's saved details.
+    public static let library: [SmartListField] = [.author, .genre, .tag, .language, .status, .unread]
+
     /// Names with a fixed small set (status, age rating): the value picker
     /// lists them without a search field.
     public var isPickList: Bool { self == .status || self == .ageRating }
@@ -227,13 +231,18 @@ public struct SmartListRule: Codable, Hashable, Sendable, Identifiable {
             default: return false
             }
         }
-        let have = Set(Self.names(of: field, in: facts).map(SmartListText.folded))
-        let hit = values.contains { have.contains(SmartListText.folded($0)) }
+        let have = Set(Self.names(of: field, in: facts).map(folded))
+        let hit = values.contains { have.contains(folded($0)) }
         switch comparison {
         case .isAny: return hit
         case .isNone: return !hit
         default: return false
         }
+    }
+
+    /// Servers word a status their own way ("Ended", "On_Hiatus").
+    private func folded(_ name: String) -> String {
+        (field == .status ? PublicationStatus(named: name)?.rawValue : nil) ?? SmartListText.folded(name)
     }
 
     /// The names a series has for a name field.
@@ -277,7 +286,8 @@ public struct SmartListRule: Codable, Hashable, Sendable, Identifiable {
     }
 }
 
-/// A smart list's rules: which series of the profile's Favorites belong.
+/// A smart list's rules: which series belong, of the profile's Favorites or
+/// of its whole library.
 public struct SmartListRules: Codable, Hashable, Sendable {
     public enum Match: String, Codable, Sendable, CaseIterable, Identifiable {
         case all, any
@@ -289,14 +299,25 @@ public struct SmartListRules: Codable, Hashable, Sendable {
     public var rules: [SmartListRule]
     /// At most this many series (after the list's sort). Nil for no limit.
     public var limit: Int?
+    /// Off: the list looks through every series on the profile's servers
+    /// (`SmartListLibrary`), always with a limit.
+    public private(set) var onlyFavorites: Bool
 
-    public init(match: Match = .all, rules: [SmartListRule] = [], limit: Int? = nil) {
+    public init(match: Match = .all, rules: [SmartListRule] = [], limit: Int? = nil, onlyFavorites: Bool = true) {
         self.match = match
         self.rules = rules
         self.limit = limit
+        self.onlyFavorites = onlyFavorites
+        setOnlyFavorites(onlyFavorites)
     }
 
-    private enum CodingKeys: String, CodingKey { case match, rules, limit }
+    /// Turning Only Favorites off starts a list without a limit at 100.
+    public mutating func setOnlyFavorites(_ on: Bool) {
+        onlyFavorites = on
+        if !on && limit == nil { limit = 100 }
+    }
+
+    private enum CodingKeys: String, CodingKey { case match, rules, limit, onlyFavorites }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -304,6 +325,8 @@ public struct SmartListRules: Codable, Hashable, Sendable {
         // A rule that can't be read costs that rule, never the others.
         rules = c.tolerantArray(.rules)
         if let n = try? c.decodeIfPresent(Int.self, forKey: .limit), n > 0 { limit = n } else { limit = nil }
+        onlyFavorites = c.tolerant(.onlyFavorites, default: true)
+        setOnlyFavorites(onlyFavorites)
     }
 
     /// Whether a series belongs. With no complete rule the list holds
@@ -330,9 +353,10 @@ public struct SmartListRules: Codable, Hashable, Sendable {
     public var summary: String {
         let parts = rules.filter(\.isComplete).map(\.summary)
         guard !parts.isEmpty else { return "No rules yet" }
-        let text = parts.count == 1 || match == .all
-            ? "From Favorites where " + parts.joined(separator: " and ")
-            : "From Favorites where any of: " + parts.joined(separator: "; ")
+        let source = onlyFavorites ? "From Favorites where " : "From your library where "
+        let text = source + (parts.count == 1 || match == .all
+            ? parts.joined(separator: " and ")
+            : "any of: " + parts.joined(separator: "; "))
         return limit.map { text + ", up to \($0) series" } ?? text
     }
 
@@ -346,8 +370,14 @@ public struct SmartListRules: Codable, Hashable, Sendable {
         return SmartListRules(match: .all, rules: rules, limit: limit)
     }
 
-    /// The limits the rule editor offers (nil is no limit).
-    public static let limitChoices: [Int?] = [nil, 10, 25, 50, 100, 200]
+    /// The fields the rule editor offers.
+    public var fields: [SmartListField] { onlyFavorites ? SmartListField.known : SmartListField.library }
+
+    /// The limits the rule editor offers (nil is no limit, only for
+    /// Favorites: a library can hold tens of thousands of series).
+    public var limitChoices: [Int?] {
+        (onlyFavorites ? [nil] : []) + [10, 25, 50, 100, 200, 500, 1000]
+    }
 
     /// The limit applied to an already sorted list.
     public func limited<T>(_ sorted: [T]) -> [T] {
