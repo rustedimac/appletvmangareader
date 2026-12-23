@@ -141,6 +141,7 @@ public struct ChapterDownloader: Sendable {
         try checkStillWanted(key)
         let book = try store.writeBook(data, kind: kind, for: key)
         let manifest = DownloadedChapter(chapter: chapter, pages: [], book: book)
+        try checkStillWanted(key)
         try store.saveManifest(manifest, for: key)
         guard store.localBook(book, key: key) != nil else { throw DownloadError.bookDidNotParse }
         let bytes = store.bytesOnDisk(key)
