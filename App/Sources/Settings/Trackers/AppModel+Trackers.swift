@@ -71,7 +71,7 @@ extension AppModel {
     func finishHardcoverSignIn(_ code: HardcoverAuth.Code, profile: UUID) async throws -> TrackerAccount {
         let account = try await trackers.finishHardcoverSignIn(code, profile: profile)
         trackerRevision += 1
-        await pushTrackerProgress()
+        Task { await pushTrackerProgress() }
         return account
     }
 
