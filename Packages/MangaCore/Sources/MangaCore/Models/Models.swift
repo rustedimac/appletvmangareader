@@ -364,7 +364,8 @@ public struct Chapter: Codable, Hashable, Identifiable, Sendable {
     /// it. Nil when unknown, or for specials.
     public var chapterNumber: Double?
     /// This is a whole volume, whose `chapterNumber` counts volumes (Komga
-    /// numbers both alike). Nil where the server's numbers say which it is.
+    /// numbers both alike), or false for a chapter there. Nil where the
+    /// server's numbers say which it is.
     public var isWholeVolume: Bool?
     /// The volume the chapter's file says it belongs to (ComicInfo
     /// `Volume` through Kavita, "Vol 2" in a Folder or Suwayomi name).

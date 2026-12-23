@@ -333,7 +333,7 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
                 group: book.metadata?.authors?.first { $0.role?.lowercased() == "translator" }?.name,
                 chapterNumber: book.metadata?.numberSort,
                 addedAt: book.created,
-                isWholeVolume: isWholeVolume(book) ? true : nil
+                isWholeVolume: isWholeVolume(book)
             )
         }
     }

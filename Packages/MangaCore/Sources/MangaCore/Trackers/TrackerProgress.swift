@@ -74,13 +74,15 @@ public enum TrackerProgress {
         var books = Set<Double>()
         for chapter in chapters where chapter.isRead {
             let n = numbers(inTitle: chapter.title)
-            let volume = n.volume ?? chapter.volume
-            // Komga numbers whole volumes too: a title with only a volume
-            // ("Vol. 3") is one. Not on Suwayomi (the servers with a
-            // `sourceOrder`), where "Vol. 3 Epilogue" is a chapter.
-            let isVolume = n.volume != nil && n.chapter == nil && chapter.sourceOrder == nil
-            let number = n.chapter ?? (isVolume ? nil : chapter.chapterNumber)
+            let volume = n.volume ?? chapter.volume ?? (chapter.isWholeVolume == true ? chapter.chapterNumber : nil)
             let isBook = chapter.format == .epub || chapter.format == .text
+            // Komga numbers whole volumes too, and says which they are. A
+            // title with only a volume ("Vol. 3") is one elsewhere, and for
+            // a book file. Not on Suwayomi (the servers with a
+            // `sourceOrder`), where "Vol. 3 Epilogue" is a chapter.
+            let onlyVolume = n.volume != nil && n.chapter == nil && chapter.sourceOrder == nil
+            let isVolume = isBook ? onlyVolume : chapter.isWholeVolume ?? onlyVolume
+            let number = n.chapter ?? (isVolume ? nil : chapter.chapterNumber)
             switch (volume, number) {
             case (let v?, nil): books.insert(v)
             // "Book 3.epub" numbers the book, "Chapter 3" of images doesn't.
