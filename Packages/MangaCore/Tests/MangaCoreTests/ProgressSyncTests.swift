@@ -82,6 +82,21 @@ final class ProgressSyncTests: XCTestCase {
         }
     }
 
+    /// An error that may pass by itself: the rest goes out, and the timer tries again.
+    @MainActor
+    func testAPassingErrorIsTriedAgain() async {
+        for status in [408, 429, 500] {
+            let error = MangaError.http(status: status, body: "")
+            let pushed = await push(["1": error])
+            XCTAssertEqual(pushed.saved, ["2:4", "3:4"], "\(status)")
+            XCTAssertEqual(pushed.waiting, ["1:4"], "\(status)")
+            XCTAssertFalse(pushed.serverAnswered, "\(status)")
+            let result = await run { throw error }
+            XCTAssertEqual(result.sent, ["1", "3"], "\(status)")
+            XCTAssertFalse(result.finished, "\(status)")
+        }
+    }
+
     @MainActor
     func testAServerThatStopsAnsweringEndsThePush() async {
         let result = await push(["2": URLError(.cannotConnectToHost)])

@@ -82,10 +82,12 @@ public enum ProgressSync {
     /// Sends one series' queued changes in order; `sent` hears of each one
     /// the server took. One it refuses (Komga: a page of an EPUB it doesn't
     /// count pages for) stays queued and the rest go on. Returns false when
-    /// the server can't be reached, which ends it.
+    /// the server can't be reached, which ends it, or had an error that may
+    /// pass by itself: try again later.
     @MainActor
     public static func push(_ changes: [PendingProgress], of detail: SeriesDetail, to client: MangaServer,
                             isQueued: (PendingProgress) -> Bool, sent: (PendingProgress) -> Void) async -> Bool {
+        var answered = true
         for change in changes {
             // Read on, or marked, while the last one was sent: a newer change replaced it.
             guard isQueued(change),
@@ -96,18 +98,20 @@ public enum ProgressSync {
                 sent(change)
             } catch {
                 if OfflineFallback.allowsSavedCopy(after: error) { return false }
+                if RetryPolicy.isRetryable(error) { answered = false }
             }
         }
-        return true
+        return answered
     }
 
     /// Sends one series' queue after another. A series the server refuses
     /// keeps its queue and is passed over. Returns false when the server
     /// can't be reached (`send` says so too, with false) or refuses the
-    /// login, which ends it.
+    /// login, which ends it, or had an error that may pass by itself.
     @MainActor
     public static func run(_ series: [SeriesRef], loginWorks: () async -> Bool,
                            send: (SeriesRef) async throws -> Bool) async -> Bool {
+        var answered = true
         for ref in series {
             do {
                 guard try await send(ref) else { return false }
@@ -115,9 +119,10 @@ public enum ProgressSync {
                 // Komga's 403 for one series reads like a refused login.
                 if case MangaError.unauthorized = error, await loginWorks() { continue }
                 if stopsServer(after: error) { return false }
+                if RetryPolicy.isRetryable(error) { answered = false }
             }
         }
-        return true
+        return answered
     }
 }
 

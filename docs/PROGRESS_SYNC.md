@@ -103,7 +103,8 @@ signed-in user. Only `UI_LOGIN` maps a login to a user.
   progress first, then the server. A failed push stays queued on the
   series (`SeriesProgress.pending`) and is retried the next time the series
   or Home loads, after a backoff (5 s, 10 s, 20 s, ... up to every 5
-  minutes) while a server can't be reached or refuses the login, and as
+  minutes) while a server can't be reached, has an error that may pass
+  (HTTP 408, 429, 5xx) or refuses the login, and as
   soon as the app returns to the foreground.
   A change the server refuses, and a series it no longer has or doesn't
   show this profile, stays queued on the device and doesn't hold back the
