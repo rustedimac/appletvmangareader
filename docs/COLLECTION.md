@@ -311,7 +311,10 @@ never saved, so guests leave no history or stats behind.
     list. Under the lookups, bars by JLPT level (`WordList.jlptLevels`),
     counted with each lookup of a Japanese word that has one: "Estimated",
     because the levels come from word lists the JLPT didn't publish. Hidden
-    when no word in the range has a level.
+    when no word in the range has a level. Then Most Looked Up and Most
+    Looked Up Kanji (`WordList.mostLookedUp`): the five words and the five
+    kanji that came up most in the range, more than once, counted by the
+    word as it is written; each hidden when nothing came up twice.
   - Achievements (`StatsAchievements`, `ReadingActivity.achievements`): a
     card per ladder, worked out from the whole log each time (nothing is
     saved): Time Read (1, 10, 50, 100, 500 h), Chapters Finished (10, 100,

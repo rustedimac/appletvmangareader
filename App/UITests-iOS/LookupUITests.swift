@@ -671,6 +671,11 @@ final class LookupUITests: XCTestCase {
                                         timeout: 3), .completed, "Save Word says \(saveWord.label)")
         // A lookup counts once the word has been on the card for a second.
         Thread.sleep(forTimeInterval: 1.5)
+        // The same word again, for Most Looked Up.
+        closePanel()
+        open(spot(.horizontal))
+        XCTAssertTrue(saveWord.waitForExistence(timeout: 5), "No word the second time:\n\(app.debugDescription)")
+        Thread.sleep(forTimeInterval: 1.5)
         app.terminate()
 
         app = XCUIApplication()
@@ -688,6 +693,9 @@ final class LookupUITests: XCTestCase {
         // The demo page's words are N5.
         XCTAssertTrue(element("stats.jlpt").exists, "No JLPT levels:\n\(app.debugDescription)")
         attachScreenshot("stats-words")
+        XCTAssertTrue(element("stats.topWords").exists, "The word looked up twice isn't listed:\n\(app.debugDescription)")
+        app.swipeUp()
+        attachScreenshot("stats-words-top")
         app.terminate()
 
         app = XCUIApplication()

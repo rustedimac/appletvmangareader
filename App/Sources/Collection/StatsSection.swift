@@ -749,6 +749,11 @@ struct StatsSection: View {
                        title: "Looked Up", id: "lookups")
             StatsBarList(title: "JLPT Level (Estimated)", bars: words.recent.jlptLevels(from: first, through: last),
                          identifier: "stats.jlpt", rowPrefix: "stats.jlpt", isCount: true)
+            let most = words.recent.mostLookedUp(from: first, through: last, limit: StatsMetrics.mostReadCount)
+            StatsBarList(title: "Most Looked Up", bars: most.words,
+                         identifier: "stats.topWords", rowPrefix: "stats.topWord", isCount: true)
+            StatsBarList(title: "Most Looked Up Kanji", bars: most.kanji,
+                         identifier: "stats.topKanji", rowPrefix: "stats.topKanji", isCount: true)
         }
         if !saved.isEmpty {
             wordCounts(saved, tiles: [

@@ -17,6 +17,8 @@ public struct WordList: Codable, Hashable, Sendable {
     public var lookupDays: [String: Int]?
     /// The same days' lookups of words with a JLPT level, by level.
     public var lookupLevels: [String: [Int: Int]]?
+    /// The same days' lookups by word, as it is written.
+    public var lookupWords: [String: [String: Int]]?
 
     public init(entries: [WordListEntry] = []) {
         self.entries = entries.sorted(by: WordListEntry.newestFirst)
