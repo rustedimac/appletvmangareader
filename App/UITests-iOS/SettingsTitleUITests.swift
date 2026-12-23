@@ -34,6 +34,18 @@ final class SettingsTitleUITests: XCTestCase {
         goBack()
     }
 
+    /// The Settings tab tapped again closes the open page, and the same row
+    /// then opens it again.
+    func testSettingsTabTappedAgainShowsTheRows() {
+        openFromSettings("settings.customizeHome")
+        let bar = app.navigationBars["Customize Home"]
+        XCTAssertTrue(bar.waitForExistence(slow: 10), "Customize Home didn't open")
+        open("Settings")
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5 * ciSlow), "Settings stayed on Customize Home")
+        openFromSettings("settings.customizeHome")
+        XCTAssertTrue(bar.waitForExistence(slow: 10), "Customize Home didn't open a second time")
+    }
+
     // MARK: Settings' root: its name in the bar, like the other tabs
 
     /// Every main tab has its name in the bar row (John 2026-12-20), so
