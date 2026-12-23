@@ -29,6 +29,7 @@ STALE = {
     "as of the server's last count": "Stats' Up to Date counts finished series (AppState.seriesStates, COLLECTION.md)",
     "background stays put and fades": "the whole reader follows the finger as one card (ReaderCard, 2026-12-21)",
     "a goes forward like enter": "a controller's A is the click on iPhone and iPad too, as on Apple TV (CONTROLS.md)",
+    "4-koma tag only": "Panel by Panel is Automatic or Off; a tag only skips the first-time pill (TESTING_GUIDE PGR-28)",
     "until the queue is empty": "queued progress is retried on a timer only until the server answers (PROGRESS_SYNC.md)",
 }
 LINK = re.compile(r"\]\(([^)#\s]+\.md)(?:#[^)]*)?\)")

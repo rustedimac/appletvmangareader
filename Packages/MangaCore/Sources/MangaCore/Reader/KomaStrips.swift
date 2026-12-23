@@ -131,7 +131,9 @@ public enum KomaStripDetector {
         let span = x1 - x0
         let midFrom = x0 + span * 3 / 10, midTo = x0 + span * 7 / 10
         if let gutter = emptiestRun(columnInk, from: midFrom, to: midTo, length: Double(y1 - y0 + 1)) {
-            strips = [(x0, gutter - 1), (gutter + 1, x1)]
+            // Each up to its own art, like the outer edges, so a strip's
+            // panels sit in the middle of its crop.
+            strips = [(x0, cols.last { $0 < gutter } ?? x0), (cols.first { $0 > gutter } ?? x1, x1)]
             if direction == .rightToLeft { strips.reverse() }
         }
 

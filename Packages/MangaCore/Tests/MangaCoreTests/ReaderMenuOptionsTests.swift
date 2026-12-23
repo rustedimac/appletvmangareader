@@ -12,12 +12,12 @@ final class ReaderMenuOptionsTests: XCTestCase {
 
         let single = ReaderMenuOptions.plan(for: ReaderSettings(mode: .paged, layout: .single))
         XCTAssertEqual(single.everyday, [.mode, .layout, .direction, .fit])
-        XCTAssertEqual(single.groups[0].items, [.cropBorders, .splitWidePages, .fourKoma, .komaView, .background, .dimInDarkMode, .directionCue,
+        XCTAssertEqual(single.groups[0].items, [.cropBorders, .splitWidePages, .background, .dimInDarkMode, .directionCue,
                                                  .pageTimerBorder])
 
         let touch = ReaderMenuOptions.plan(for: ReaderSettings(mode: .paged, layout: .single), touch: true)
         XCTAssertEqual(touch.everyday, [.mode, .layout, .direction, .fit])
-        XCTAssertEqual(touch.groups[0].items, [.splitWidePages, .fourKoma, .komaView, .cropBorders, .background, .dimInDarkMode, .directionCue,
+        XCTAssertEqual(touch.groups[0].items, [.splitWidePages, .cropBorders, .background, .dimInDarkMode, .directionCue,
                                                 .progressStrip, .orientationLock])
         XCTAssertEqual(touch.groups[1].items.first, .tapZones)
 
@@ -33,10 +33,10 @@ final class ReaderMenuOptionsTests: XCTestCase {
             for layout in PageLayout.allCases {
                 for touch in [false, true] {
                     let s = ReaderSettings(mode: mode, layout: layout)
-                    let plan = ReaderMenuOptions.plan(for: s, touch: touch)
+                    let plan = ReaderMenuOptions.plan(for: s, touch: touch, koma: true)
                     let rows = plan.everyday + plan.groups.flatMap(\.items)
                     XCTAssertEqual(rows.count, Set(rows).count, "\(mode) \(layout) touch \(touch): a row twice")
-                    XCTAssertEqual(Set(rows), Set(ReaderMenuOptions.items(for: s, touch: touch)),
+                    XCTAssertEqual(Set(rows), Set(ReaderMenuOptions.items(for: s, touch: touch, koma: true)),
                                    "\(mode) \(layout) touch \(touch)")
                 }
             }
@@ -61,7 +61,7 @@ final class ReaderMenuOptionsTests: XCTestCase {
         let s = ReaderSettings(mode: .paged, layout: .single)
         XCTAssertEqual(ReaderMenuOptions.items(for: s),
                        [.mode, .layout, .direction, .fit, .cropBorders, .zoom, .keepZoom, .naturalScrolling,
-                        .splitWidePages, .fourKoma, .komaView,
+                        .splitWidePages,
                         .background, .dimInDarkMode, .directionCue, .pageTimerBorder])
     }
 
