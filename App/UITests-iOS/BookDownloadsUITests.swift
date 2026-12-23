@@ -4,14 +4,16 @@ import XCTest
 /// every demo chapter is an EPUB handed out as one file (the opening of
 /// "Alice's Adventures in Wonderland", public domain, built in code).
 /// `-downloadsDemoOfflineAfter 1` makes the demo servers unreachable once
-/// one chapter has downloaded.
+/// one chapter has downloaded, and a genre is hidden (`filtered`), so the
+/// servers are used through content levels.
 final class BookDownloadsUITests: XCTestCase {
     private var app: XCUIApplication!
 
     override func setUp() {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-demoServers", "-downloadsDemoBooks", "-downloadsDemoOfflineAfter", "1"]
+        app.launchArguments = ["-uiTesting", "-demoServers", "-downloadsDemoBooks", "-downloadsDemoOfflineAfter", "1",
+                               "-uiTestingSeed", "filtered"]
         app.launch()
     }
 
@@ -46,8 +48,82 @@ final class BookDownloadsUITests: XCTestCase {
         XCTAssertEqual(running.value as? String, "downloading")
     }
 
+    /// Paused, two pages turned by hand, the reader closed, then the Lock
+    /// Screen's Play: the book reads on from the page turned to.
+    func testLockScreenPlayAfterClosingReadsFromThePageTurnedTo() {
+        playFromTheLockScreenAfterClosing(turnedTo: "1.") { page in
+            for place in ["1.2", "1.3"] {
+                page.swipeLeft()
+                expectPage(page, place)
+            }
+        }
+    }
+
+    /// The same after going to the next chapter: that one is loaded and read.
+    func testLockScreenPlayAfterClosingReadsTheChapterTurnedTo() {
+        playFromTheLockScreenAfterClosing(turnedTo: "2.") { page in
+            element("book.bar.chapters").tap()
+            XCTAssertTrue(element("book.chapter.next").waitForExistence(slow: 5))
+            element("book.chapter.next").tap()
+            expectPage(page, "2.1")
+        }
+    }
+
+    /// Reads a downloaded book aloud, pauses, moves with `turn`, closes the
+    /// reader, waits for the Lock Screen's Play (its action, from a test
+    /// hook) and opens the book again, in the chapter `turnedTo`.
+    private func playFromTheLockScreenAfterClosing(turnedTo chapter: String, _ turn: (XCUIElement) -> Void) {
+        app.terminate()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-downloadsDemoBooks", "-downloadsDemoLongBook",
+                               "-uiTestingShortcut", "readAloud", "-uiTestingShortcutWhenReading", "\(30 * ciSlow)"]
+        app.launch()
+        XCTAssertTrue(posters.firstMatch.waitForExistence(slow: 15), "No posters on Home")
+        posters.firstMatch.tap()
+        let control = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'chapterDownload.'")).firstMatch
+        XCTAssertTrue(control.waitForExistence(slow: 10), "EPUB chapters have no download button")
+        let chapterID = String(control.identifier.dropFirst("chapterDownload.".count))
+        control.tap()
+        expectValue(element("chapterDownload.\(chapterID)"), "downloaded")
+        app.buttons["chapter.\(chapterID)"].tap()
+        let page = element("book.page")
+        XCTAssertTrue(page.waitForExistence(slow: 15), "The book didn't load")
+        let speaker = element("book.bar.readAloud")
+        XCTAssertTrue(speaker.waitForExistence(slow: 5), "No Read Aloud button")
+        speaker.tap()
+        expectLabel(speaker, "Pause Read Aloud", timeout: 8)
+        speaker.tap()
+        expectLabel(speaker, "Read Aloud", timeout: 8)
+        turn(page)
+        element("reader.chrome.close").tap()
+        let play = app.buttons.matching(identifier: "onDeck.readAloud.play").firstMatch
+        XCTAssertTrue(play.waitForExistence(slow: 10), "The closed book isn't On Deck")
+        expectLabel(play, "Pause", timeout: 40)
+        app.buttons.matching(identifier: "onDeck.open").firstMatch.tap()
+        XCTAssertTrue(page.waitForExistence(slow: 15), "The book didn't open again")
+        expectPage(page, chapter)
+        // The reader follows the voice: the first sentence on page 3 may
+        // start on page 2, never on page 1.
+        let back = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH '1.1'"), object: page)
+        XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 5 * ciSlow), .timedOut, "Play went back to the old page")
+    }
+
+    private func expectPage(_ page: XCUIElement, _ place: String, file: StaticString = #filePath, line: UInt = #line) {
+        let turned = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH %@", place), object: page)
+        XCTAssertEqual(XCTWaiter().wait(for: [turned], timeout: 8 * ciSlow), .completed,
+                       "Page \(place) didn't open: \(String(describing: page.value))", file: file, line: line)
+    }
+
+    private func expectLabel(_ element: XCUIElement, _ label: String, timeout: TimeInterval,
+                             file: StaticString = #filePath, line: UInt = #line) {
+        let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", label), object: element)
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout * ciSlow), .completed,
+                       "Expected \"\(label)\", got \"\(element.exists ? element.label : "<missing>")\"", file: file, line: line)
+    }
+
     /// An EPUB chapter downloads as one file (its ring goes to the check),
-    /// and with the server gone it opens in the book reader from the device.
+    /// and with the server gone it opens in the book reader from the device,
+    /// and On Deck's Play reads it aloud from there.
     func testEPUBDownloadsAndReadsOffline() {
         XCTAssertTrue(posters.firstMatch.waitForExistence(slow: 15), "No posters on Home")
         posters.firstMatch.tap()
@@ -77,5 +153,18 @@ final class BookDownloadsUITests: XCTestCase {
         XCTAssertTrue(element("book.page").waitForExistence(slow: 15), "The book didn't load")
         XCTAssertFalse(element("book.error").exists, "The book showed an error")
         XCTAssertFalse(element("book.unsupported").exists)
+
+        let close = element("reader.chrome.close")
+        XCTAssertTrue(close.waitForExistence(slow: 5), "No Close button")
+        close.tap()
+        let play = app.buttons.matching(identifier: "onDeck.readAloud.play").firstMatch
+        XCTAssertTrue(play.waitForExistence(slow: 10), "The closed book isn't On Deck")
+        play.tap()
+        let reading = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Pause'"), object: play)
+        XCTAssertEqual(XCTWaiter().wait(for: [reading], timeout: 10 * ciSlow), .completed,
+                       "On Deck's Play didn't read the book")
+        // It says Pause while the book loads, too: no "Couldn't Load".
+        XCTAssertFalse(app.alerts.firstMatch.waitForExistence(slow: 3), "The book didn't load")
+        XCTAssertEqual(play.label, "Pause")
     }
 }

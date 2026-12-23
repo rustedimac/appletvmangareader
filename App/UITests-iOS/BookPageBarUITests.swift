@@ -64,6 +64,21 @@ final class BookPageBarUITests: XCTestCase {
         wait(page, "value BEGINSWITH '1.1'")
     }
 
+    /// BOK-23: swipes from one section into the next and back.
+    func testSwipeTurnsBetweenSections() {
+        launch()
+        element("book.bar.chapters").tap()
+        XCTAssertTrue(element("book.chapter.next").waitForExistence(slow: 5))
+        element("book.chapter.next").tap()
+        wait(page, "value BEGINSWITH '2.1'")
+        element("book.bar.chapters").tap()
+        wait(element("book.chaptersPanel"), "exists == false")
+        page.swipeRight()
+        wait(page, "value BEGINSWITH '1.'")
+        page.swipeLeft()
+        wait(page, "value BEGINSWITH '2.1'")
+    }
+
     /// A section that doesn't load is quiet while it's only fetched ahead;
     /// the turn that needs it says so, and a later turn opens it.
     func testTurnIntoASectionThatDidNotLoad() {

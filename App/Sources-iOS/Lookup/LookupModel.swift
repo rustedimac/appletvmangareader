@@ -50,6 +50,11 @@ final class LookupModel {
 
     private static let lastCheckKey = "lookup.dictionary.lastCheck"
 
+    /// The text read on pages, in files named by hashes of the pages' addresses.
+    nonisolated static let pageTextFolder =
+        (FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory)
+            .appendingPathComponent("LookUpPageText", isDirectory: true)
+
     init(defaults: UserDefaults = .standard, session: URLSession = .shared) {
         self.defaults = defaults
         self.session = session
@@ -57,8 +62,7 @@ final class LookupModel {
         let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? fm.temporaryDirectory
         directory = support.appendingPathComponent("LookUp", isDirectory: true)
         files = LookupDictionaryFiles(directory: directory)
-        let caches = fm.urls(for: .cachesDirectory, in: .userDomainMask).first ?? fm.temporaryDirectory
-        let pageText = PageTextCache(directory: caches.appendingPathComponent("LookUpPageText", isDirectory: true))
+        let pageText = PageTextCache(directory: Self.pageTextFolder)
         recognizer = PageTextRecognizer(cache: pageText)
         Task.detached(priority: .utility) { pageText.trimDisk() }
         #if DEBUG

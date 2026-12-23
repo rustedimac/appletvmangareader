@@ -71,6 +71,23 @@ accounts**: chapter read state moves to a per-user `ChapterUser` table,
 `register` creates users and `query { user { id username } }` returns the
 signed-in user. Only `UI_LOGIN` maps a login to a user.
 
+## Stump
+
+Every Stump user has their own progress, written through GraphQL (checked
+on 0.1.14 and 0.1.16).
+
+| Call | What it does |
+| --- | --- |
+| `updateMediaProgress(id, input: {paged: {page}})` | Saves a one-based page. The last page or beyond finishes the book. |
+| `updateMediaProgress(id, input: {epub: {locator, percentage}})` | Saves a place in an EPUB (a Readium locator). |
+| `finishMediaProgress(id)` | Finishes a book, started or not. |
+| `clearMediaProgress(id)`, `deleteMediaReadingHistory(id)` | A book in progress and a finished one are separate records, so unread needs both. |
+| `clearSeriesReadingHistory(id)` | Clears finished books only; books in progress need `clearMediaProgress`. |
+
+A book reports `readProgress {page updatedAt}` while it's being read and
+`readHistory {completedAt dnf}` once finished; Did Not Finish doesn't count
+as read.
+
 ## What this app does
 
 **Kavita: each profile signs in as its own Kavita user.**
@@ -95,6 +112,9 @@ signed-in user. Only `UI_LOGIN` maps a login to a user.
   profile signed in as its own user syncs to it.
 - Otherwise the existing rule stands: one profile syncs (the one that added
   the server) and the others keep progress on the Apple TV.
+
+**Stump: each profile signs in as its own Stump user**, with an API key or a
+username and password. `docs/SERVERS.md`, "Stump notes", has the details.
 
 **Sync rules (all servers)**
 - Pull: series detail and Continue Reading come from the server for
