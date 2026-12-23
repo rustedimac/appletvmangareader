@@ -238,6 +238,16 @@ final class EPUBDetailsTests: XCTestCase {
         XCTAssertEqual(d.printPage(section: 1, anchorsSoFar: ["pg2"]), "1")
         XCTAssertEqual(d.printPage(section: 1, anchorsSoFar: ["pg2", "pg3"]), "2")
         XCTAssertEqual(d.printPage(section: 2), "3")
+
+        XCTAssertEqual(d.pageNumber(" I ")?.section, 0)
+        XCTAssertEqual(d.pageNumber("2")?.anchor, "pg3")
+        XCTAssertNil(d.pageNumber("4"))
+
+        var manifest = p.manifest
+        XCTAssertEqual(manifest.landmarkEntries.map(\.title), ["Start of Text"], "Contents already lists the cover's page")
+        manifest.toc.removeFirst()
+        XCTAssertEqual(manifest.landmarkEntries, [BookTOCEntry(title: "Cover", section: 0),
+                                                  BookTOCEntry(title: "Start of Text", section: 1, anchor: "start")])
     }
 
     func testEPUB2GuideGivesLandmarks() throws {

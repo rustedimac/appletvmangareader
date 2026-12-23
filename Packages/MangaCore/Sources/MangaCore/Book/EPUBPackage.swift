@@ -42,6 +42,7 @@ public struct EPUBPackage: Hashable, Sendable {
             return path.hasPrefix(root) ? String(path.dropFirst(root.count).drop { $0 == "/" }) : ""
         }
         manifest.fixedPages = fixedPages
+        manifest.details = details
         return manifest
     }
 

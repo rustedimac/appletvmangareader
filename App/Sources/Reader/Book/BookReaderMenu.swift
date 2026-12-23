@@ -510,27 +510,14 @@ private struct BookContentsPane: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 16) {
+                    ForEach(session.manifest?.landmarkEntries ?? []) { entry in
+                        row(entry).accessibilityIdentifier("book.toc.\(entry.title)")
+                    }
                     ForEach(stops, id: \.index) { stop in
-                        Button {
-                            Task {
-                                await session.jump(to: stop.entry)
-                                session.isMenuPresented = false
-                            }
-                        } label: {
-                            HStack(spacing: 16) {
-                                Image(panelName: stop.index == currentID ? "bookmark.fill" : "text.alignleft")
-                                    .frame(width: 36)
-                                Text(stop.entry.title).fullTextOnFocus(1)
-                                Spacer(minLength: 0)
-                            }
-                            .padding(.leading, CGFloat(stop.level) * 36)
-                            .font(AppFont.ui(.callout))
-                        }
-                        .id(stop.index)
-                        .focused($focused, equals: stop.index)
-                        .accessibilityIdentifier("book.toc.\(stop.index)")
-                        .fullTextMenu(stop.entry.title)
-                        .accessibilityAddTraits(stop.index == currentID ? .isSelected : [])
+                        row(stop.entry, level: stop.level, isCurrent: stop.index == currentID)
+                            .id(stop.index)
+                            .focused($focused, equals: stop.index)
+                            .accessibilityIdentifier("book.toc.\(stop.index)")
                     }
                 }
                 .padding(.vertical, 20)
@@ -543,6 +530,26 @@ private struct BookContentsPane: View {
                 #endif
             }
         }
+    }
+
+    private func row(_ entry: BookTOCEntry, level: Int = 0, isCurrent: Bool = false) -> some View {
+        Button {
+            Task {
+                await session.jump(to: entry)
+                session.isMenuPresented = false
+            }
+        } label: {
+            HStack(spacing: 16) {
+                Image(panelName: isCurrent ? "bookmark.fill" : "text.alignleft")
+                    .frame(width: 36)
+                Text(entry.title).fullTextOnFocus(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.leading, CGFloat(level) * 36)
+            .font(AppFont.ui(.callout))
+        }
+        .fullTextMenu(entry.title)
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
 }
 

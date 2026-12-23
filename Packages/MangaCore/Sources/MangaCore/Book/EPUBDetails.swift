@@ -110,6 +110,13 @@ public struct EPUBDetails: Hashable, Sendable {
         public var title: String
         public var section: Int
         public var anchor: String?
+
+        public init(type: String, title: String, section: Int, anchor: String? = nil) {
+            self.type = type
+            self.title = title
+            self.section = section
+            self.anchor = anchor
+        }
     }
 
     /// One print page number (`<nav epub:type="page-list">`).
@@ -118,6 +125,12 @@ public struct EPUBDetails: Hashable, Sendable {
         public var label: String
         public var section: Int
         public var anchor: String?
+
+        public init(label: String, section: Int, anchor: String? = nil) {
+            self.label = label
+            self.section = section
+            self.anchor = anchor
+        }
     }
 
     /// What the publisher says about access (`schema:*` metadata).
@@ -195,6 +208,12 @@ public struct EPUBDetails: Hashable, Sendable {
     public var startOfText: Landmark? {
         landmarks.first { $0.type.split(separator: " ").contains("bodymatter") }
             ?? landmarks.first { $0.type == "text" }
+    }
+
+    /// The print page typed into Go to Page: "132", "XIV".
+    public func pageNumber(_ typed: String) -> PageNumber? {
+        let label = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        return pageList.first { $0.label.caseInsensitiveCompare(label) == .orderedSame }
     }
 
     /// The print page a place in the book falls on: the last page number
