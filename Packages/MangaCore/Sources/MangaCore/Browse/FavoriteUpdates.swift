@@ -95,10 +95,18 @@ public struct FavoriteUpdate: Hashable, Identifiable, Sendable {
         guard numbers.count == chapters.count, let low = numbers.min(), let high = numbers.max() else {
             return chapters.count == 1 ? "\(count) · \(chapters[0].title)" : count
         }
-        let label = series.countUnit == .volume ? "Vol." : "Ch."
         return low == high ? "\(count) · \(label) \(Self.text(low))"
             : "\(count) · \(label) \(Self.text(low))–\(Self.text(high))"
     }
+
+    /// "Next for you: Ch. 12" for someone further behind; nil when the
+    /// next chapter is one of the new ones.
+    public var nextLine: String? {
+        guard !nextIsNew, let next else { return nil }
+        return "Next for you: " + (next.number.map { "\(label) \(Self.text($0))" } ?? next.title)
+    }
+
+    private var label: String { series.countUnit == .volume ? "Vol." : "Ch." }
 
     private static func text(_ number: Double) -> String { String(format: "%g", number) }
 }
@@ -126,16 +134,22 @@ public extension AppState {
     /// Chapters read on this device since the last refresh are left out.
     /// Content levels are the caller's to apply, as for `visibleFavorites`.
     func favoriteUpdates(profile: UUID, now: Date = Date()) -> [FavoriteUpdate] {
-        let start = now.addingTimeInterval(-FavoriteUpdates.window)
-        return visibleFavorites(profile: profile).compactMap { favorite -> FavoriteUpdate? in
-            guard let updates = favorite.updates else { return nil }
-            let ref = favorite.series.ref
-            let chapters = updates.chapters.filter {
-                ($0.arrivedAt ?? .distantPast) > start && !hasRead(ref, chapterID: $0.id, profile: profile)
-            }
-            guard !chapters.isEmpty else { return nil }
-            return FavoriteUpdate(series: favorite.series, chapters: chapters, next: updates.next)
-        }
+        visibleFavorites(profile: profile).compactMap { update(of: $0, profile: profile, now: now) }
         .sorted { $0.newestArrival == $1.newestArrival ? $0.series.title < $1.series.title : $0.newestArrival > $1.newestArrival }
+    }
+
+    /// One series' new chapters; nil when it has none or isn't a favorite.
+    func favoriteUpdate(of ref: SeriesRef, profile: UUID, now: Date = Date()) -> FavoriteUpdate? {
+        favorites(profile: profile).first { $0.series.ref == ref }.flatMap { update(of: $0, profile: profile, now: now) }
+    }
+
+    private func update(of favorite: Favorite, profile: UUID, now: Date) -> FavoriteUpdate? {
+        guard let updates = favorite.updates else { return nil }
+        let start = now.addingTimeInterval(-FavoriteUpdates.window)
+        let chapters = updates.chapters.filter {
+            ($0.arrivedAt ?? .distantPast) > start && !hasRead(favorite.series.ref, chapterID: $0.id, profile: profile)
+        }
+        guard !chapters.isEmpty else { return nil }
+        return FavoriteUpdate(series: favorite.series, chapters: chapters, next: updates.next)
     }
 }

@@ -169,6 +169,9 @@ public enum ReaderMenuGroup: String, CaseIterable, Sendable, Identifiable {
     case annotations
     /// Contrast, color and the scan clean-up rows.
     case picture
+    /// iPhone and iPad, a PDF with its file on the device: the voice, speed
+    /// and highlight (docs/READ_ALOUD.md).
+    case readAloud
 
     public var id: String { rawValue }
 
@@ -179,6 +182,7 @@ public enum ReaderMenuGroup: String, CaseIterable, Sendable, Identifiable {
         case .touch: return touch ? "Taps and Zoom" : "Zoom"
         case .annotations: return "Annotations"
         case .picture: return "Picture"
+        case .readAloud: return "Read Aloud"
         }
     }
 }

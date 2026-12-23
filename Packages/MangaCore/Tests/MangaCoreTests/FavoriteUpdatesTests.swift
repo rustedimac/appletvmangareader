@@ -43,6 +43,8 @@ final class FavoriteUpdatesTests: XCTestCase {
     func testBehindPointsAtTheNextUnread() throws {
         let row = try XCTUnwrap(load([chapter(1, days: -9, read: true), chapter(2, days: -1), chapter(3, days: 1)], onDay: 2))
         XCTAssertEqual(row.next?.number, 2)
+        XCTAssertEqual(row.nextLine, "Next for you: Ch. 2")
+        XCTAssertEqual(state.favoriteUpdate(of: ref, profile: profile, now: favorited.addingTimeInterval(2 * day)), row)
         XCTAssertFalse(row.nextIsNew)
     }
 
