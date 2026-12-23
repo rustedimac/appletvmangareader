@@ -44,6 +44,9 @@ import MangaCore
 /// sentences over several pages. With `-readerBookFixed` the text stays
 /// Alice's and only the page says right to left.
 ///
+/// `-readerBookPrintPages` gives Part One landmarks (the first section is
+/// the cover, the text starts at the second) and print page numbers.
+///
 /// `-readerBookNoCharset` hands the pages over as `.html` files that don't
 /// name their encoding (iPhone and iPad).
 ///
@@ -78,7 +81,7 @@ struct DemoBookServer: MangaServer, BookProviding {
         <p>&ldquo;Well!&rdquo; thought Alice to herself, &ldquo;after such a fall as this, I shall think nothing of tumbling down stairs! How brave they&rsquo;ll all think me at home! Why, I wouldn&rsquo;t say anything about it, even if I fell off the top of the house!&rdquo; (Which was very likely true.)</p>
         <p>Down, down, down. Would the fall <i>never</i> come to an end? &ldquo;I wonder how many miles I&rsquo;ve fallen by this time?&rdquo; she said aloud. &ldquo;I must be getting somewhere near the centre of the earth. Let me see: that would be four thousand miles down, I think&mdash;&rdquo; (for, you see, Alice had learnt several things of this sort in her lessons in the schoolroom, and though this was not a <i>very</i> good opportunity for showing off her knowledge, as there was no one to listen to her, still it was good practice to say it over) &ldquo;&mdash;yes, that&rsquo;s about the right distance&mdash;but then I wonder what Latitude or Longitude I&rsquo;ve got to?&rdquo; (Alice had no idea what Latitude was, or Longitude either, but thought they were nice grand words to say.)</p>
         <hr/>
-        <p>Presently she began again. &ldquo;I wonder if I shall fall right <i>through</i> the earth! How funny it&rsquo;ll seem to come out among the people that walk with their heads downward! The Antipathies, I think&mdash;&rdquo; (she was rather glad there <i>was</i> no one listening, this time, as it didn&rsquo;t sound at all the right word) &ldquo;&mdash;but I shall have to ask them what the name of the country is, you know. Please, Ma&rsquo;am, is this New Zealand or Australia?&rdquo; (and she tried to curtsey as she spoke&mdash;fancy <i>curtseying</i> as you&rsquo;re falling through the air! Do you think you could manage it?) &ldquo;And what an ignorant little girl she&rsquo;ll think me for asking! No, it&rsquo;ll never do to ask: perhaps I shall see it written up somewhere.&rdquo;</p>
+        <p id="presently">Presently she began again. &ldquo;I wonder if I shall fall right <i>through</i> the earth! How funny it&rsquo;ll seem to come out among the people that walk with their heads downward! The Antipathies, I think&mdash;&rdquo; (she was rather glad there <i>was</i> no one listening, this time, as it didn&rsquo;t sound at all the right word) &ldquo;&mdash;but I shall have to ask them what the name of the country is, you know. Please, Ma&rsquo;am, is this New Zealand or Australia?&rdquo; (and she tried to curtsey as she spoke&mdash;fancy <i>curtseying</i> as you&rsquo;re falling through the air! Do you think you could manage it?) &ldquo;And what an ignorant little girl she&rsquo;ll think me for asking! No, it&rsquo;ll never do to ask: perhaps I shall see it written up somewhere.&rdquo;</p>
         </div>
         """,
         """
@@ -171,6 +174,14 @@ struct DemoBookServer: MangaServer, BookProviding {
                          children: [BookTOCEntry(title: "Nine Feet High", section: 1, anchor: "tears")]),
             BookTOCEntry(title: "A Caucus-Race", section: 2, anchor: "ch3"),
         ], pageProgression: Self.japanese && !Self.vertical ? .rightToLeft : nil)
+        if ProcessInfo.processInfo.arguments.contains("-readerBookPrintPages") {
+            manifest.toc.removeFirst()
+            manifest.details.landmarks = [.init(type: "cover", title: "Cover", section: 0),
+                                          .init(type: "bodymatter", title: "Text", section: 1, anchor: "ch2")]
+            manifest.details.pageList = [.init(label: "iii", section: 0), .init(label: "v", section: 0, anchor: "presently"),
+                                         .init(label: "7", section: 1, anchor: "ch2"),
+                                         .init(label: "123", section: 2, anchor: "ch3")]
+        }
         if Self.isFixed {
             manifest.fixedPages = Self.sections.indices.map { BookFixedLayout.Page(width: 600, height: 800, side: $0 == 0 ? .right : nil) }
         }

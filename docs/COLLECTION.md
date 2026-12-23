@@ -123,12 +123,18 @@ device (UserDefaults), like iOS's own permission.
   which series it hides or blurs holds back only its own chapters, until it
   answers. A profile that opens with the
   PIN gets counts without names.
+- Held, a notification lists every series in it (up to 20) with its cover
+  and new chapters, and offers Download All New, which queues them without
+  opening the app. The notification extension (App/Notification-iOS) draws
+  it from what the notification carries (`ChapterNotificationList`, small
+  covers as attachments), because the two share no storage.
 - A tap opens the series, or Updates when there are several. With the app
   open, As They Arrive sends nothing: the chapters show in the app.
 - Removing a server also removes the waiting notifications that may name its
   series, whichever profile they are for. The next check, or leaving the app,
   makes them again without it.
-- UI tests never ask for permission or send anything.
+- UI tests never ask for permission or send anything, except with
+  `-uiTestingNotify`: what is new then comes after 8 seconds.
 
 ## Where the data lives
 
@@ -321,7 +327,10 @@ never saved, so guests leave no history or stats behind.
     `seriesStates`, so only series the profile can see by name, and with
     no dates, as read state keeps none). A card shows the number, a bar
     toward the next step and each step reached with the day the running
-    total first reached it. Under the cards, the hidden stats reached, as
+    total first reached it. After the ladders, Firsts (`AppState.firsts`)
+    lists the first day the log has each format and each language (the
+    languages What You Read knows), newest first, only from series the
+    profile can see by name; no card without any. Under the cards, the hidden stats reached, as
     Secret. On Apple TV each card and Secret tile takes focus and lifts
     a little (`TVFocusLift`), because the page scrolls only by focus.
   - Tiles for now: Today, Streak (from the log, with this week as dots
@@ -447,18 +456,20 @@ never saved, so guests leave no history or stats behind.
     `=`, `+`, `-` or `@` gets an apostrophe first, so a spreadsheet reads
     it as text.
   - Hidden Stats (`HiddenStat`, `AppState.hiddenStats`): Secret on the
-    Achievements page (under More Stats on Stats while that gate is closed), up to eight tiles, each absent (no tile,
+    Achievements page (under More Stats on Stats while that gate is closed), up to nine tiles, each absent (no tile,
     lock or hint) until the whole reading log reaches its milestone,
     whatever range is open, and no section at all until the first one:
     Night Owl (5 hours in sittings begun from 10 PM to 5 AM), Early Bird (3 hours in sittings begun from
     5 to 7 AM), Marathon (one sitting of 2 hours), Binge Day (20
     chapters in one day), Webtoon Distance (1 km scrolled in the vertical
     reader), Comeback (reading again after a break of 60 days), Polyglot
-    (an hour or more in each of 3 languages, as the servers give them)
+    (an hour or more in each of 3 languages, as the servers give them),
+    on iPhone and iPad Kanji Hunter (100 different kanji in the words on
+    the Word List, `WordList.kanjiSaved`; it follows the list, not the log)
     and, on Apple TV only, Couch Time (10 hours read
     on this Apple TV, from the sittings it logged itself). Reached, a tile shows its number: the time, the
     longest sitting, the most chapters in a day, the distance, the longest
-    break in days, the languages. The
+    break in days, the languages, the kanji. The
     distance is the strip's movement on screen (a point counts as about
     0.17 mm on iPhone and iPad, 0.6 mm on Apple TV; jumps and relayouts
     don't count), kept on each sitting (`ReadingSession.metres`, saved as
@@ -512,7 +523,10 @@ never saved, so guests leave no history or stats behind.
     changed most between this calendar week so far and the same days of
     last week (a change
     under a minute isn't listed), as Most Read rows with both weeks' time
-    and the change; under Genres and Tags
+    and the change; over Genres and Tags, Series Read, Time on Top 1
+    (the part of the range's time that went to the series read longest,
+    with more than one read) and Time on Top 3 (with more than three;
+    `ReadingBreakdown.share(ofTop:)`); under Genres and Tags
     the range's time by format (with more than one read), paged or
     vertical (manga and comics, when both were read: a sitting that
     scrolled the vertical reader, `ReadingSession.metres`, counts as
@@ -677,18 +691,27 @@ Library.
   holds no series of its own. With Only Favorites on (the default) it shows
   the profile's Favorites that match, judged on the details saved with each favorite when its series page loads
   (`Favorite.facts`: authors, genres, tags, language, status, rating, age
-  rating, synced with the favorite; a favorite not loaded yet matches only
-  rules on authors and unread chapters). The page shows
+  rating and chapter count, synced with the favorite; a favorite not loaded
+  yet matches only rules its listing answers). The page shows
   the rules in one line under the count. Its sort menu has no List Order and
   calls the date added "Date Favorited"; it has no Move, Reorder or Remove from
   List, and Add to List doesn't offer it. A limit keeps the first series in
   the list's sort. Rules sync and back up with the list.
+- **What rules ask** (`SmartListField`): Author, Genre, Tag, Language,
+  Status, Age Rating, Rating, Unread Chapters, and the same things as
+  Search's operators: Progress (percent read, as on the poster), Chapters,
+  Last Read (by this profile, in the app), Last Updated (newest chapter),
+  Date Added (to the server), Format (Browse's names) and Server (by name).
+  Dates are In the Last or Not in the Last a number of days; a series with
+  no known date is not in the last. A series with no known number passes
+  neither At Least nor At Most.
 - **Smart lists from the whole library** (Only Favorites off,
   `SmartListRules.onlyFavorites`): the list holds every matching series in
   the libraries the profile uses, up to its limit after the sort.
   `SmartListLibrary` asks each server which series each rule names (through
-  `LibraryFilter`; unread counts come from the listing, or are fetched for
-  150 series a server each time) and combines the answers. Rating and Age
+  `LibraryFilter`, or by reading its listing; chapter counts it leaves out
+  are fetched for 150 series a server each time) and combines the answers.
+  A server that a Server rule leaves out isn't asked. Rating and Age
   Rating need a favorite's saved details, so they aren't offered. A server
   that can't answer a rule, doesn't answer, or can't list its library (OPDS)
   is left out and named on the list's page and the Rules page; a list keeps
@@ -710,11 +733,11 @@ Library.
   say for every series), Match (All Rules or Any Rule), a row per rule
   (field, comparison and value; hold or swipe to delete) and Add Rule (pick
   a field). A rule's page (`SmartRuleEditor`)
-  picks its field and comparison, a number for Rating and Unread Chapters,
+  picks its field and comparison, a number (percent for Progress, days for dates),
   or names from the value picker: every name the profile's favorites have,
   most used first with how many have it (with Only Favorites off, every name
   its servers list, A to Z, 200 at a time), narrowed by a search field
-  (status and age rating are short lists without one); picked names stay
+  (status, age rating, format and server are short lists without one); picked names stay
   at the top. Favorites with a Hidden genre or tag give the picker nothing
   (`AppState.smartListSuggestions`). Code can also make one with
   `AppModel.createSmartList` (`SmartListRules.genres(including:excluding:)`

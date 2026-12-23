@@ -120,7 +120,9 @@ final class AppLaunch {
         #if os(iOS)
         NewChaptersRefresh.model = model
         // Here, not earlier: it reads what it saved.
+        ChapterNotifier.shared.model = model
         UNUserNotificationCenter.current().delegate = ChapterNotifier.shared
+        UNUserNotificationCenter.current().setNotificationCategories([ChapterNotifier.category])
         #endif
         // Siri and Shortcuts commands run in this process (docs/SHORTCUTS.md).
         ShortcutRouter.shared.model = model

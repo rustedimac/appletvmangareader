@@ -45,9 +45,9 @@ Parts not listed are not handled.
 | `rendition:orientation` | Read | `EPUBDetails.orientation` |
 | Pages outside the reading order (`linear="no"`) | Read | `EPUBDetails.readingOrder` |
 | Foreign spine items with a manifest fallback | Shown | `OPFDetails.readableID` |
-| Landmarks (start of text, cover), EPUB 2 guide | Read | `EPUBDetails.landmarks`, `.startOfText` |
-| Print page numbers (`page-list`) | Read | `EPUBDetails.pageList`, `printPage(section:anchorsSoFar:)` |
-| Recorded narration (media overlays, SMIL), durations, active class | Shown (iPhone, iPad: Read Aloud plays it, phrase by phrase, with the sentence highlight, play/pause, Speaking Rate and back/next phrase; docs/READ_ALOUD.md); read (Apple TV). The book's own active class is not applied: the reader's highlight is used | `MediaOverlay`, `BookSection.narration`, `ReadAloudText.narration` |
+| Landmarks (start of text, cover), EPUB 2 guide | Shown | A first open goes to the start of the text (`BookPositionStore.isFirstOpen`); Contents starts with Cover (unless it already lists that page) and Start of Text (`BookManifest.landmarkEntries`) |
+| Print page numbers (`page-list`) | Shown; Go to Page on iPhone and iPad only | "p. 123" in the bottom bar (iPhone, iPad) and the position line, for the last printed page that starts on the screen or before it (`BookReaderSession.printPage`). A tap on the bar's number is Go to Page (`EPUBDetails.pageNumber`) |
+| Recorded narration (media overlays, SMIL), durations, active class | Shown (Read Aloud plays it, phrase by phrase, with the sentence highlight, play/pause, Speaking Rate and back/next phrase; docs/READ_ALOUD.md). The book's own active class is not applied: the reader's highlight is used | `MediaOverlay`, `BookSection.narration`, `ReadAloudText.narration` |
 | Embedded fonts: which files, which are obfuscated | Shown (iPhone, iPad: plain font files); read (Apple TV) | `EPUBDetails.fonts`, `.encrypted`. WebKit can't read obfuscated font files; the text falls back to the reader's font |
 | Accessibility metadata (`schema:*`, `conformsTo`) | Read | `EPUBDetails.accessibility` |
 | Scripted, MathML and SVG page flags | Read | `EPUBDetails.SpineItem` |

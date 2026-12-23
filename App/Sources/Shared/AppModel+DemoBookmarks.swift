@@ -22,7 +22,8 @@ extension AppModel {
         let base = Date(timeIntervalSince1970: 1_750_000_000)
         func summary(_ n: Int) -> SeriesSummary {
             var s = SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: String(n)),
-                                  title: SampleLibraryServer.title(for: n), coverURL: nil, libraryID: "all")
+                                  title: SampleLibraryServer.title(for: n),
+                                  coverURL: SampleLibraryServer.coverBase?.appendingPathComponent("\(n).jpg"), libraryID: "all")
             s.authors = SampleLibraryServer.authors(for: n)
             return s
         }

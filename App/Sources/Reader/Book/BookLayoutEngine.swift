@@ -225,10 +225,15 @@ final class BookSectionLayout: BookPages {
         return (words, ReadAloudText.ordinal(of: ReadAloudSentence(text: words, start: start), in: spoken.text))
     }
 
-    /// The screen page the `ordinal`-th `words` (spaces left out) are on.
-    func page(ofWords words: String, ordinal: Int) -> Int? {
-        ReadAloudText.offset(of: words, ordinal: ordinal, in: spoken.text)
-            .map { page(forCharacter: spoken.index.character(atOffset: $0)) }
+    /// The places (`textRange` counts) of the `ordinal`-th `words` (spaces
+    /// left out), and of a run in them.
+    func places(ofWords words: String, ordinal: Int, word: Range<Int>?) -> (words: Range<Int>, word: Range<Int>?)? {
+        guard !words.isEmpty, let start = ReadAloudText.offset(of: words, ordinal: ordinal, in: spoken.text) else { return nil }
+        func places(_ from: Int, _ to: Int) -> Range<Int> {
+            let first = spoken.index.character(atOffset: start + from), last = spoken.index.character(atOffset: start + to - 1)
+            return textIndex.offset(atCharacter: first)..<textIndex.offset(atCharacter: last + 1)
+        }
+        return (places(0, words.utf16.count), word.map { places($0.lowerBound, $0.upperBound) })
     }
 
     /// The places (`Bookmark.bookOffset`) on a screen page: from its first

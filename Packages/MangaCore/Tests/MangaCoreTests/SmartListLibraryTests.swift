@@ -106,6 +106,56 @@ final class SmartListLibraryTests: XCTestCase {
         XCTAssertFalse(matches.isRecent(now: matches.savedAt.addingTimeInterval(301)))
     }
 
+    func testServerFormatAndDateRules() async {
+        let attic = demo(), cellar = demo(.suwayomi, "Cellar")
+        // A server another rule leaves out isn't asked, nor named.
+        let onAttic = library([SmartListRule(field: .server, values: ["attic"]), SmartListRule(field: .language, values: ["Japanese"])])
+        let found = await run(onAttic, on: [attic, cellar])
+        XCTAssertEqual(ids(found), Set((1...90).filter { $0 % 4 == 0 }))
+        XCTAssertEqual(found.leftOut, [:])
+
+        let pictures = await run(library([SmartListRule(field: .format, values: ["Comics and Manga"])]), on: [attic])
+        XCTAssertEqual(pictures.total, 90)
+
+        // The demo gives no dates, so it can't say.
+        let dated = await run(library([SmartListRule(field: .dateAdded, number: 30)]), on: [attic])
+        XCTAssertEqual(dated.leftOut, [attic.config.id: "can't filter by Date Added"])
+
+        // Reading dates are the app's own.
+        let read = SeriesRef(serverID: attic.config.id, seriesID: "7")
+        let recent = await run(library([SmartListRule(field: .lastRead, number: 7)]), on: [attic],
+                               local: .init(lastRead: [read: Date()]))
+        XCTAssertEqual(ids(recent), [7])
+        let longAgo = await run(library([SmartListRule(field: .lastRead, comparison: .notInLast, number: 7)]), on: [attic],
+                                local: .init(lastRead: [read: Date()]))
+        XCTAssertEqual(longAgo.total, 89)
+    }
+
+    /// Kavita has no plain text: asking for it finds nothing, not everything.
+    func testAFormatKavitaLacksMatchesNothing() async {
+        let mock = MockTransport()
+        mock.on("POST", "api/Plugin/authenticate", body: #"{"username":"u","token":"jwt"}"#)
+        mock.on("GET", "api/Library/libraries", body: #"[{"id":1,"name":"L"}]"#)
+        mock.on("POST", "api/Series/v2", body: #"[{"id":5,"name":"Harbor Lights","libraryId":1}]"#)
+        let kavita = KavitaClient(config: ServerConfig(kind: .kavita, name: "K", baseURL: URL(string: "http://k.local")!),
+                                  apiKey: "KEY", transport: mock)
+        let text = await run(library([SmartListRule(field: .format, values: ["Text"])]), on: [kavita])
+        XCTAssertEqual(text.total, 0)
+        let notText = await run(library([SmartListRule(field: .format, comparison: .isNone, values: ["Text"])]), on: [kavita])
+        XCTAssertEqual(ids(notText), [5])
+        XCTAssertEqual(notText.leftOut, [:])
+    }
+
+    func testProgressAndChaptersOverTheLibrary() async {
+        let server = PagesOnlyServer(base: demo(), count: 20)
+        let half = await run(library([SmartListRule(field: .progress, comparison: .atMost, number: 50)]), on: [server])
+        XCTAssertEqual(half.total, 20)
+        // Only the server's chapter lists count chapters.
+        let six = await run(library([SmartListRule(field: .chapters, comparison: .atLeast, number: 5)]), on: [server])
+        XCTAssertEqual(six.total, 20)
+        XCTAssertFalse(six.isEstimate)
+    }
+
     func testHiddenSeriesAreNeitherListedNorCounted() async {
         let filtered = ContentFilteredServer(base: demo(), filter: ContentFilter(hiddenGenres: ["Horror"]))
         let found = await run(library([SmartListRule(field: .genre, values: ["Demo"])]), on: [filtered])

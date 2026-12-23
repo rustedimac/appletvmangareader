@@ -1,12 +1,14 @@
-import ActivityKit
 import AVFoundation
-import MediaPlayer
 import NaturalLanguage
 import os
 import UIKit
 import MangaCore
+#if os(iOS)
+import ActivityKit
+import MediaPlayer
+#endif
 
-/// Read Aloud for books and PDFs on iPhone and iPad (docs/READ_ALOUD.md): speaks an
+/// Read Aloud for books, and for PDFs on iPhone and iPad (docs/READ_ALOUD.md): speaks an
 /// EPUB or a PDF's words sentence by sentence from where the reader stopped, with the voice
 /// and speed Look Up uses (`LookupVoices`).
 ///
@@ -19,23 +21,29 @@ import MangaCore
 /// - Pause and play again starts the sentence over.
 /// - A section with recorded narration (an EPUB 3 media overlay) plays
 ///   the book's own audio instead, phrase by phrase, marked the same way.
+/// - Apple TV reads only while the book is open: no On Deck, Now Playing or
+///   Live Activity. Its reader takes the remote (`BookReaderContent`).
 @MainActor
 @Observable
-final class BookReadAloud: ReadAloudPlaying {
+final class BookReadAloud {
     static let shared = BookReadAloud()
 
     /// What's being read.
     struct Book {
         let server: MangaServer
+        #if os(iOS)
         /// The open PDF, whose pages are the sections; nil for a book.
         var pdf: PDFReadAloud?
+        #endif
         let series: SeriesSummary
         let chapter: Chapter
         let sectionCount: Int
         var language: String?
 
         func section(_ n: Int) async throws -> BookSection {
+            #if os(iOS)
             if let pdf { return await pdf.section(n) }
+            #endif
             guard let books = server as? BookProviding else { throw MangaError.notFound }
             return try await books.bookSection(n, of: chapter)
         }
@@ -92,6 +100,7 @@ final class BookReadAloud: ReadAloudPlaying {
     @ObservationIgnored private var run = 0
     @ObservationIgnored private var lastBack: Date?
 
+    #if os(iOS)
     /// iPhone/iPad app start: Read Aloud plugs into On Deck.
     static func install(model: AppModel) {
         // Left from a run that ended without stopping (the app was closed).
@@ -126,6 +135,7 @@ final class BookReadAloud: ReadAloudPlaying {
             MainActor.assumeIsolated { BookReadAloud.shared.stopIfPausedLong() }
         }
     }
+    #endif
 
     func isPlaying(chapter: Chapter, series: SeriesRef) -> Bool {
         (speaking || isLoading) && book?.chapter.id == chapter.id && book?.series.ref == series
@@ -167,7 +177,7 @@ final class BookReadAloud: ReadAloudPlaying {
     private func showsPausedPage(_ reader: any ReadAloudReader) -> Bool {
         guard let pausedAt else { return false }
         // A finished PDF opens at page 1 again, its saved place too.
-        return reader.shows(book?.pdf == nil ? pausedAt : BookPosition(section: section, fraction: 0))
+        return reader.shows(book?.chapter.format == .pdf ? BookPosition(section: section, fraction: 0) : pausedAt)
     }
 
     /// Paused, and pages were turned by hand since: reads from the page
@@ -300,7 +310,9 @@ final class BookReadAloud: ReadAloudPlaying {
 
     private func speak() {
         guard let book, sentences.indices.contains(index) else { return }
+        #if os(iOS)
         if reader == nil { ReaderCard.forgetPicture() }
+        #endif
         activateAudio()
         if clips.indices.contains(index), let audio = clips[index].audioURL {
             stopSpeech()
@@ -438,8 +450,9 @@ final class BookReadAloud: ReadAloudPlaying {
         if end.isFinite, time >= end - 0.02 { next() }
     }
 
-    // MARK: ReadAloudPlaying (On Deck)
+    // MARK: ReadAloudPlaying (On Deck, iPhone and iPad)
 
+    #if os(iOS)
     func canReadAloud(_ entry: OnDeckEntry) -> Bool {
         guard let model else { return false }
         // A PDF only while it's being read or paused: its file opens with the reader.
@@ -485,6 +498,7 @@ final class BookReadAloud: ReadAloudPlaying {
             await begin(book, section: saved.section, start: .fraction(saved.fraction))
         }
     }
+    #endif
 
     func pause() {
         guard book != nil else { return }
@@ -559,6 +573,7 @@ final class BookReadAloud: ReadAloudPlaying {
         updateNowPlaying()
     }
 
+    #if os(iOS)
     func restartSentence(_ entry: OnDeckEntry) {
         isPlaying(entry) || resumes(entry) ? speak() : play(entry)
     }
@@ -576,6 +591,7 @@ final class BookReadAloud: ReadAloudPlaying {
         if speaking { pause() } else { _ = resume() }
         await activityUpdate?.value
     }
+    #endif
 
     /// A tap on the page while it reads: goes on from the tapped sentence.
     /// False when that's the one being read (the tap is the reader's).
@@ -606,7 +622,8 @@ final class BookReadAloud: ReadAloudPlaying {
     }
 
     func nextSentence() {
-        guard book != nil, !sentences.isEmpty, !playsFromTurnedPage() else { return }
+        // Another press while the next part loads would start it twice.
+        guard book != nil, !isLoading, !sentences.isEmpty, !playsFromTurnedPage() else { return }
         stopSpeaking()
         next()
     }
@@ -666,7 +683,7 @@ final class BookReadAloud: ReadAloudPlaying {
     private func save(completed: Bool = false) {
         guard let book, let model, sentences.indices.contains(index),
               reader?.chapter.id != book.chapter.id else { return }
-        if book.pdf == nil {
+        if book.chapter.format != .pdf {
             let place = completed ? BookPositionStore.end(sectionCount: book.sectionCount)
                 : BookPosition(section: section, fraction: ReadAloudText.fraction(of: sentences[index], in: text))
             model.bookPositionStore.setPosition(place, profile: model.activeProfile.id, chapter: book.chapter)
@@ -691,6 +708,9 @@ final class BookReadAloud: ReadAloudPlaying {
         remoteReady = true
         // shortcut: the player lives as long as the app, so these targets
         // and observers are never removed.
+        #if os(iOS)
+        // Not on Apple TV, where the reader takes Play/Pause itself: one
+        // press would act twice.
         let center = MPRemoteCommandCenter.shared()
         center.playCommand.addTarget { _ in
             MainActor.assumeIsolated { BookReadAloud.shared.resume() }
@@ -714,6 +734,7 @@ final class BookReadAloud: ReadAloudPlaying {
             MainActor.assumeIsolated { BookReadAloud.shared.back() }
             return .success
         }
+        #endif
         // Taking headphones out pauses (Apple's rule for spoken audio).
         NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil,
                                                queue: .main) { note in
@@ -740,6 +761,10 @@ final class BookReadAloud: ReadAloudPlaying {
         AudioSessionSetup.configure()
     }
 
+    #if os(tvOS)
+    private func updateNowPlaying() {}
+    private func endActivity() {}
+    #else
     /// Play from the Lock Screen: the sentence it paused on, or the page
     /// turned to since.
     private func resume() -> MPRemoteCommandHandlerStatus {
@@ -844,7 +869,12 @@ final class BookReadAloud: ReadAloudPlaying {
             updateNowPlaying()
         }
     }
+    #endif
 }
+
+#if os(iOS)
+extension BookReadAloud: ReadAloudPlaying {}
+#endif
 
 /// An open reader Read Aloud follows: a book's or a PDF's.
 @MainActor

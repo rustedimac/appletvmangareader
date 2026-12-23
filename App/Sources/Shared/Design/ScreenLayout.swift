@@ -255,16 +255,13 @@ private struct MarginRule: ViewModifier {
                 ruledForm(content, margin: margin)
             }
         case .readingScroll(let elsewhere):
-            if onIPadColumn {
-                let side = Layout.iPadColumnInset(available: room.available)
-                content
-                    .pageScrollIndicatorHidden()
-                    .safeAreaPadding(.horizontal, side)
-            } else if elsewhere == .screenMargins {
-                screen(content, margin: margin)
-            } else {
-                ruledColumn(content, margin: margin, column: Size.formColumn)
-            }
+            // One view at every width: a branch would rebuild the page, back
+            // at its top, when a phone unfolds or turns or a window resizes.
+            let side = onIPadColumn ? Layout.iPadColumnInset(available: room.available) : nil
+            content
+                .pageScrollIndicatorHidden()
+                .safeAreaPadding(.leading, side ?? margin + mirrored)
+                .safeAreaPadding(.trailing, side ?? (elsewhere == .screenMargins ? margin : trailingInset(margin: margin)))
         case .column(let column):
             ruledColumn(content, margin: margin, column: column)
         }

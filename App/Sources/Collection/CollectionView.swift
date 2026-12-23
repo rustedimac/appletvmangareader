@@ -145,8 +145,12 @@ struct CollectionView: View {
             .browseBar("Collection")
             #endif
             .seriesNavigation(path: $path)
-            .navigationDestination(for: ReadingListRoute.self) { ListPage(id: $0.id) }
-            .navigationDestination(for: SmartListEditorRoute.self) { SmartListEditor(id: $0.id) }
+            .navigationDestination(for: ReadingListRoute.self) { ListPage(id: $0.id, path: $path) }
+            .navigationDestination(for: SmartListEditorRoute.self) { SmartListEditor(id: $0.id, path: $path) }
+            .navigationDestination(for: SmartRuleRoute.self) { SmartRuleEditor(list: $0.list, ruleID: $0.rule) }
+            #if os(iOS)
+            .navigationDestination(for: ReadingListReorderRoute.self) { ListReorderPage(id: $0.id) }
+            #endif
             // A day of the Stats calendar: what was read on it.
             .navigationDestination(for: StatsDayRoute.self) { StatsDayView(day: $0.day, path: $path) }
             .navigationDestination(for: StatsStateRoute.self) { StatsStateView(state: $0.state, path: $path) }

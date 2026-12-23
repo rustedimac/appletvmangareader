@@ -785,6 +785,14 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(hidden.exists, "No Secret group:\n\(app.debugDescription)")
         XCTAssertEqual(hidden.frame.minX, time.frame.minX, accuracy: 1, "Secret off the cards' leading line")
         XCTAssertLessThan(time.frame.maxY, hidden.frame.minY, "Secret should be under the ladders")
+        let cardWidth = time.frame.width
+        // Firsts: manga and comics and three languages in the demo reading.
+        let firsts = any["stats.firsts"]
+        for _ in 0..<4 where !firsts.isHittable { app.swipeUp() }
+        XCTAssertTrue(firsts.label.contains("Manga and Comics") && firsts.label.contains("Korean"),
+                      "Firsts should list the format and the languages: \(firsts.label)")
+        XCTAssertEqual(firsts.frame.width, cardWidth, accuracy: 1, "Firsts isn't as wide as the ladders")
+        keep("stats-firsts-portrait")
         // Up until the tiles are in the upper half (they are drawn lazily).
         for _ in 0..<8 where hidden.frame.minY > app.frame.height / 2 { app.swipeUp() }
         let marathon = any["stats.hidden.marathon"], nightOwl = any["stats.hidden.nightOwl"]
@@ -853,6 +861,12 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(authors.waitForExistence(slow: 8), "No Authors on What You Read:\n\(app.debugDescription)")
         XCTAssertEqual(authors.frame.minX, genres.frame.minX, accuracy: 1, "Authors off Genres' leading line")
         XCTAssertLessThan(genres.frame.maxY, authors.frame.minY, "Authors should be under Genres")
+        // Series Read, Time on Top 1 and Time on Top 3 over them.
+        let topSeries = any["stats.variety.top1"], topThree = any["stats.variety.top3"]
+        XCTAssertTrue(any["stats.variety.series"].label.contains("5"), "Series Read should count the demo's five")
+        XCTAssertTrue(topSeries.exists && topThree.exists, "No Time on Top 1 or Time on Top 3")
+        XCTAssertLessThan(topThree.frame.maxY, genres.frame.minY, "Time on Top 3 should be over Genres")
+        keep("stats-variety")
         // This Week vs Last Week, only while the range is this week
         // (today's reading is always this week's).
         let compare = any["stats.weekCompare"], ranges = any["stats.ranges"]
