@@ -98,8 +98,12 @@ public struct DownloadEntry: Codable, Hashable, Sendable, Identifiable {
     /// Only a Look-Ahead Cache holds it: no profile downloaded it.
     public var isLookAheadCacheOnly: Bool { owners.isEmpty && !cachedFor.isEmpty }
 
-    /// Whose login fetches it: the profile reading now.
-    public func requester(active: UUID) -> UUID { active }
+    /// Whose login fetches it: the profile reading now when it asked for
+    /// this chapter, else one that did.
+    public func requester(active: UUID) -> UUID {
+        let asked = owners.union(cachedFor)
+        return asked.contains(active) ? active : asked.min { $0.uuidString < $1.uuidString } ?? active
+    }
 
     /// When `profile` finished reading this chapter, if it has.
     public func finishedAt(_ profile: UUID) -> Date? { finishedBy[profile.uuidString] }
@@ -244,6 +248,8 @@ public struct DownloadIndex: Codable, Hashable, Sendable {
         for key in keys {
             guard var entry = entries[key] else { continue }
             entry.owners.remove(owner)
+            // Downloaded again, it hasn't been read yet.
+            entry.finishedBy[owner.uuidString] = nil
             if !keepingLookAheadCache { entry.cachedFor.remove(owner) }
             if entry.owners.isEmpty && entry.cachedFor.isEmpty {
                 drop(key)

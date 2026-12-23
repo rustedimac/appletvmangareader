@@ -36,6 +36,7 @@ Library/Application Support/Downloads/
 ```
 
 - Application Support, not Caches: iOS may purge Caches; downloads must stay. The folder is excluded from iCloud/iTunes backups (`isExcludedFromBackup`), since it can be gigabytes and can be downloaded again.
+- At launch, folders the index doesn't name are deleted, but only against an index read whole. One that can't be read whole is kept as `index.json.unreadable`, and the chapters on disk it doesn't name go back in the list from their `chapter.json` (also when the list is empty), as downloads of the profile active at that launch: who asked for them, and what was only cached, was only in the index. A chapter with all its pages, or a book that opens, is downloaded; any other is queued and only what's missing is fetched. A chapter whose page count the server never gave is queued too, and checked against the page list.
 - Pages are keyed by chapter and page index, not by URL, because a server's address can change. `chapter.json` maps each `PageDescriptor` to its file.
 - A chapter is **complete** only when every page is on disk and decodes (`ImageDecoder.pixelSize`); a partial chapter is resumed, never opened as offline.
 - `ChapterPageCache` (preloading) stays separate. `ImagePipeline` asks downloads first, then the chapter cache, then `DiskImageCache`. Reading a downloaded chapter never copies it into the preload cache.
@@ -55,7 +56,7 @@ Library/Application Support/Downloads/
 
 ## 6. Profiles, content filters, PIN, guests
 
-- Files are stored once per device; each download records the profiles that asked for it (`owners`). A profile sees only its own downloads, and only on servers it can use. Deleting removes that profile from the owners; the files go when no owner is left. Removing a profile or a server removes its downloads.
+- Files are stored once per device; each download records the profiles that asked for it (`owners`). A profile sees only its own downloads, and only on servers it can use. Deleting removes that profile from the owners; the files go when no owner is left. Removing a profile or a server removes its downloads. A download runs with the login, libraries and content filter of a profile that asked for it (the active one when it did), whoever is reading, a guest included (`DownloadEntry.requester`, `AppModel.downloadClient`).
 - Content filters still apply offline: the series snapshot keeps the series' genres, tags, age rating and library, and the Downloads list and the Downloaded row go through `AppModel.contentLevel(of:)` with the server's last known gate saved next to the index. Hidden series don't show; Blurred ones are blurred and ask for the parental PIN. With no saved gate and an active filter, a series is treated as hidden (fail closed, as `MangaServer.hiddenSeriesIDs` does).
 - Profile PINs: switching to a PIN profile still asks; downloads never bypass a lock.
 - Guests can't download and don't see downloads.

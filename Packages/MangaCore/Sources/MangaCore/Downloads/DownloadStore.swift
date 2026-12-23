@@ -65,6 +65,8 @@ public final class DownloadStore: @unchecked Sendable {
     private let fm = FileManager.default
     private var _index: DownloadIndex
 
+    /// `recoveringFor`: who gets the chapters found on disk when the index
+    /// can't be read whole. Who asked for them was only in the index.
     public init(directory: URL = DownloadStore.defaultDirectory, recoveringFor owner: UUID? = nil) {
         self.directory = directory
         try? fm.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -78,11 +80,43 @@ public final class DownloadStore: @unchecked Sendable {
         // Only against an index read whole: one that failed, came back
         // empty, or dropped entries it couldn't read (damage, a newer
         // build's format) would make good downloads look like leftovers.
-        if let saved, !saved.entries.isEmpty,
-           let object = raw.flatMap({ try? JSONSerialization.jsonObject(with: $0) }) as? [String: Any],
-           (object["entries"] as? [Any])?.count == saved.entries.count {
+        let object = raw.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
+        let isWhole = saved != nil && (object?["entries"] as? [Any])?.count == saved?.entries.count
+        if isWhole, !index.entries.isEmpty {
             sweepOrphans()
+        } else if let owner {
+            // Kept before anything is saved over it, like the Word List.
+            let keep = url.appendingPathExtension("unreadable")
+            if !isWhole, let raw, !fm.fileExists(atPath: keep.path) { try? raw.write(to: keep, options: .atomic) }
+            recover(for: owner)
         }
+    }
+
+    /// Chapters on disk the index doesn't name go back in it. One with all
+    /// its pages opens at once; any other is queued, and only what's
+    /// missing is fetched.
+    private func recover(for owner: UUID) {
+        guard let files = fm.enumerator(at: directory, includingPropertiesForKeys: nil) else { return }
+        let known = _index
+        // <server>/<series>/<chapter>/chapter.json; a book's own files are deeper.
+        for case let file as URL in files where files.level == 4 && file.lastPathComponent == "chapter.json" {
+            guard let manifest = (try? Data(contentsOf: file))
+                .flatMap({ try? JSONDecoder.downloads.decode(DownloadedChapter.self, from: $0) }) else { continue }
+            let key = DownloadKey(manifest.chapter)
+            guard _index[key] == nil else { continue }
+            _index.enqueue([manifest.chapter], seriesTitle: series(key.seriesRef)?.summary.title ?? "", owner: owner)
+            let isBook = manifest.book != nil
+            let pages = isBook ? 1 : pagesOnDisk(key).count, bytes = bytesOnDisk(key)
+            _index.update(key) {
+                $0.pagesDone = pages
+                if isBook { $0.pageCount = 1 }
+                $0.bytes = bytes
+            }
+            let isComplete = manifest.book.map { localBook($0, key: key) != nil }
+                ?? (pages > 0 && pages == manifest.chapter.pageCount)
+            if isComplete { _index.setState(.complete, for: key) }
+        }
+        if _index != known { saveIndexLocked() }
     }
 
     /// Removes server, series and chapter folders the index doesn't name:

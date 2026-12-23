@@ -377,7 +377,8 @@ final class AppModel {
     /// use, including any it turned off (so it can turn them back on).
     var settingsServers: [ServerConfig] { state.servers(availableTo: activeProfile.id) }
 
-    /// The reader sessions there are, held weakly (`finishReading`).
+    /// The reader sessions that are open, held weakly (`finishReading`,
+    /// `DownloadManager.removeFinished`).
     @ObservationIgnored let openReaders = NSHashTable<AnyObject>.weakObjects()
 
     /// Keeps the note as typed on each open highlight card, by highlight

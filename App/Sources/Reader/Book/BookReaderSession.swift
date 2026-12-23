@@ -1265,6 +1265,7 @@ final class BookReaderSession {
     }
 
     func close() {
+        model.openReaders.remove(self)
         flushProgress()
         sendPlace()
         savePace()

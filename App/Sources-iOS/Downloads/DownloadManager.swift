@@ -11,9 +11,9 @@ import MangaCore
 /// a time, each one page after another, through the shared
 /// `ImagePipeline`'s low-priority slots (`downloadPage`), so the pages a
 /// reader has on screen always go first and the server sees at most two
-/// download requests from here. Page lists come from the active profile's
-/// filtered client (`model.client(for:)`), so a content filter applies to
-/// downloads too.
+/// download requests from here. Page lists come from the filtered client
+/// of a profile that asked for the chapter (`model.downloadClient`), so its
+/// login and content filter apply, whoever is reading now.
 ///
 /// A download starts only while the network allows it (`DownloadNetwork`:
 /// online, not Low Data Mode, cellular only when allowed) and there is room
@@ -332,7 +332,7 @@ final class DownloadManager {
     func removeFinished(now: Date = Date()) {
         guard let model, let owner, canDownload else { return }
         let state = model.state
-        let due = DownloadRemoval.due(in: store.index, profile: owner,
+        let due = DownloadRemoval.due(in: store.index, profile: owner, whileReading: !model.openReaders.allObjects.isEmpty,
                                       rule: { state.removeAfterReading(for: $0, profile: owner).value }, now: now)
         guard !due.isEmpty else { return }
         // Series Keep Next Chapters Downloaded is on for stay in it, so the top-up refills them.
@@ -435,7 +435,7 @@ final class DownloadManager {
     }
 
     private func start(_ key: DownloadKey) {
-        guard let entry = index[key], let model, let config = model.state.server(key.serverID),
+        guard let entry = index[key], let model, let config = model.savedState.server(key.serverID),
               let chapter = chapter(for: key) else {
             store.mutate { $0.setState(.failed, for: key, error: "The server or chapter is gone.") }
             refresh()
@@ -455,7 +455,7 @@ final class DownloadManager {
         }
         store.mutate { $0.setState(.downloading, for: key) }
         refresh()
-        let client = model.client(for: config)
+        let client = model.downloadClient(for: config, profile: entry.requester(active: model.activeProfile.id))
         let fetcher = self.fetcher
         let downloader = ChapterDownloader(
             store: store,
