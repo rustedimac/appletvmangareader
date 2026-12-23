@@ -1455,13 +1455,25 @@ then the drawer, and focus goes back to Sort & View.
   Back goes to the tab bar or the page before. Put
   `.backFocusesSectionRow { … }` on the content under the row, setting the
   selected button's `@FocusState` (John, 2026-12-07). The series page has
-  its own rule: Back from anywhere but Continue puts focus on Continue,
+  its own rule: Back from anywhere but Continue scrolls to the top, the
+  tab bar showing (John, 2026-12-22), and puts focus on Continue,
   and Back on Continue leaves the page, scrolled or not (John,
   2026-12-08; `backScrollsToTop(enabled:)` stays off while Continue is
   there). Where tvOS's own focus search lands on the wrong neighbour, set
   it with `.defaultFocus(_:_:priority: .userInitiated)` on the region
   focus enters (the series page's bookmarks and chapters, its header), and
   use `.onMoveCommand` only where tvOS finds nothing in that direction.
+- tvOS clicks only when its own focus engine moves focus; setting a
+  `@FocusState` in code is silent. Leave single presses to the engine (the
+  chapter rows, John, 2026-12-22). A held arrow that code takes over
+  (`RemoteHoldCatcher`, since the engine's own repeat turns into a fast
+  scroll to the end of the list) plays our click (`FocusClick.wav`) with
+  each move.
+- A column of short rows (the series page's header) gives each row its own
+  focus section as wide as the column (`headerRow()`), or Up from an item
+  further right than the row above skips it.
+- A focus plate switches at once; animate only the lift. A fading plate
+  leaves two items lit and its text unreadable on the way.
 - A tab left for 10 seconds or more goes back to its top screen
   (`NavigationReset`). A new tab gets `.navigationResetTab("<tag>")` in
   RootView and `.resetsNavigationWhenLeft(path:)` on its NavigationStack;

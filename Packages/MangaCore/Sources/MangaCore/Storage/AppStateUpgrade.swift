@@ -21,7 +21,7 @@ public enum AppStateUpgrade {
         /// Decoded normally (after any migrations).
         case decoded
         /// Decoded only partly; some entries couldn't be read and were left
-        /// out, or content levels were replaced by stricter ones. The
+        /// out, or content rules were replaced or dropped. The
         /// original bytes are kept under `StateStore.backupKey`.
         case salvaged
     }

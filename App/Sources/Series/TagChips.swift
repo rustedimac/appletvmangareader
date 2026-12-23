@@ -156,7 +156,10 @@ struct TagChips<FocusKey: Hashable>: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("series.tags")
-        .tvFocusSection()
+        .headerRow()
+        // From the rows above and below, always the first tag: tvOS picked
+        // a different one each time.
+        .defaultFocus(focus, shown.first.map(focusKey), priority: .userInitiated)
     }
 }
 
@@ -180,8 +183,9 @@ struct TagChipStyle: ButtonStyle {
                 .frame(minHeight: Size.minTarget)
                 .background(Capsule().fill(isFocused ? AnyShapeStyle(Color.white) : AnyShapeStyle(HierarchicalShapeStyle.quaternary)))
                 .shadow(color: .black.opacity(isFocused ? 0.35 : 0), radius: isFocused ? Space.s : 0, y: isFocused ? Space.xs : 0)
-                .scaleEffect(isFocused ? 1.1 : (configuration.isPressed ? 0.97 : 1))
-                .animation(.easeOut(duration: 0.15), value: isFocused)
+                // Only the lift is animated: a fading plate left two things
+                // lit at once and its text unreadable on the way.
+                .animation(.easeOut(duration: 0.15)) { $0.scaleEffect(isFocused ? 1.1 : (configuration.isPressed ? 0.97 : 1)) }
         }
     }
 }
@@ -221,9 +225,11 @@ struct LookupTextStyle: ButtonStyle {
                     .fill(isFocused ? AnyShapeStyle(Color.white) : AnyShapeStyle(Color.clear))
                     .padding(.vertical, inline ? Space.xs : 0)
                     .shadow(color: .black.opacity(isFocused ? 0.35 : 0), radius: isFocused ? Space.s : 0, y: isFocused ? Space.xs : 0))
-                .scaleEffect(isFocused && !inline ? 1.03 : (configuration.isPressed ? 0.98 : 1), anchor: .leading)
+                // Only the lift is animated, as on the tags.
+                .animation(.easeOut(duration: 0.15)) {
+                    $0.scaleEffect(isFocused && !inline ? 1.03 : (configuration.isPressed ? 0.98 : 1), anchor: .leading)
+                }
                 .padding(.horizontal, -overhang)
-                .animation(.easeOut(duration: 0.15), value: isFocused)
         }
     }
 }
