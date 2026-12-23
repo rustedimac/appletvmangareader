@@ -8,7 +8,8 @@ import FoundationNetworking
 ///
 /// Auth (see docs/PROGRESS_SYNC.md): none, HTTP basic auth, or, for servers
 /// in `UI_LOGIN` mode, the `login` mutation and Bearer tokens. Tokens are
-/// refreshed, or the client logs in again, when the server answers 401.
+/// refreshed, or the client logs in again, when the server answers 401,
+/// for pages and covers too (`MangaServer.withImageRequest`).
 public final class SuwayomiClient: MangaServer, @unchecked Sendable {
     public let config: ServerConfig
     let transport: HTTPTransport
@@ -69,22 +70,9 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
     }
 
     func rawGraphQL<T: Decodable>(_ query: String, variables: [String: JSONValue], client: HTTPClient) async throws -> T {
-        let body = GraphQLRequest(query: query, variables: variables)
-        let request = try client.request("POST", "api/graphql", body: HTTPClient.encoder.encode(body))
-        let data = try await client.send(request)
-        let response = try HTTPClient.decode(GraphQLResponse<T>.self, from: data)
-        if let errors = response.errors, !errors.isEmpty {
-            let messages = errors.map(\.message)
-            if messages.contains(where: { $0.localizedCaseInsensitiveContains("unauthorized") }) {
-                throw MangaError.unauthorized
-            }
-            // Partial answer: the data still decoded, so one failing field
-            // (a source that's down, say) doesn't fail the whole list.
-            if let value = response.data { return value }
-            throw MangaError.graphQL(messages)
-        }
-        guard let value = response.data else { throw MangaError.decoding("GraphQL response had no data") }
-        return value
+        // Partial answers count: one failing field (a source that's down,
+        // say) doesn't fail the whole list.
+        try await client.graphQL(query, variables: variables, allowsPartial: true)
     }
 
     // MARK: Login (UI_LOGIN)
@@ -119,8 +107,21 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
                 return
             }
         }
-        tokens.clear()
+        // The old tokens stay until then: another request may have just
+        // renewed them, and this sign-in may fail.
         try await signIn()
+    }
+
+    /// For a page or cover this server refused: makes sure there's a newer
+    /// login than the one it carried. False when signing in doesn't help.
+    // shortcut: pages refused together each renew it (six at most); share
+    // one renewal if a server ever limits sign-ins.
+    func renewLogin(refused request: URLRequest) async throws -> Bool {
+        guard loginMode == .token, username != nil, request.url.map(config.isOwnAddress) == true else { return false }
+        // Another request may have renewed it meanwhile.
+        guard request.value(forHTTPHeaderField: "Authorization") == authHeaders["Authorization"] else { return true }
+        do { try await renewToken() } catch MangaError.graphQL { return false }  // a wrong password
+        return true
     }
 
     /// Works out how a server takes this username and password: the
@@ -627,8 +628,6 @@ final class SuwayomiTokens: @unchecked Sendable {
     func set(access: String, refresh: String) {
         lock.withLock { self.access = access; self.refresh = refresh }
     }
-
-    func clear() { lock.withLock { access = nil; refresh = nil } }
 }
 
 struct Nodes<T: Decodable>: Decodable {
@@ -646,12 +645,33 @@ struct GraphQLResponse<T: Decodable>: Decodable {
     var errors: [GraphQLError]?
 }
 
+extension HTTPClient {
+    /// Posts to `api/graphql` (Suwayomi, Stump). With `allowsPartial`, an
+    /// answer that has errors but whose data still decodes is returned.
+    func graphQL<T: Decodable>(_ query: String, variables: [String: JSONValue], allowsPartial: Bool) async throws -> T {
+        let body = GraphQLRequest(query: query, variables: variables)
+        let request = try request("POST", "api/graphql", body: Self.encoder.encode(body))
+        let response = try Self.decode(GraphQLResponse<T>.self, from: try await send(request))
+        if let errors = response.errors, !errors.isEmpty {
+            let messages = errors.map(\.message)
+            if messages.contains(where: { $0.localizedCaseInsensitiveContains("unauthorized") }) {
+                throw MangaError.unauthorized
+            }
+            if allowsPartial, let value = response.data { return value }
+            throw MangaError.graphQL(messages)
+        }
+        guard let value = response.data else { throw MangaError.decoding("GraphQL response had no data") }
+        return value
+    }
+}
+
 public enum JSONValue: Encodable, Hashable, Sendable {
     case int(Int)
     case double(Double)
     case string(String)
     case bool(Bool)
     case array([JSONValue])
+    case object([String: JSONValue])
     case null
 
     public func encode(to encoder: Encoder) throws {
@@ -662,6 +682,7 @@ public enum JSONValue: Encodable, Hashable, Sendable {
         case .string(let v): try c.encode(v)
         case .bool(let v): try c.encode(v)
         case .array(let v): try c.encode(v)
+        case .object(let v): try c.encode(v)
         case .null: try c.encodeNil()
         }
     }

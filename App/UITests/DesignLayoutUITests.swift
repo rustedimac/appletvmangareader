@@ -38,7 +38,12 @@ final class DesignLayoutUITests: XCTestCase {
         back(app, to: "settings.manageProfiles")
 
         select(app.element("settings.readerDefaults"))
-        XCTAssertTrue(app.element("readerDefaults.mode").waitForExistence(timeout: 5))
+        for (page, row) in [("allReaders", "zoomScale"), ("manga", "mode"), ("pdf", "mode"), ("books", "bookDirection")] {
+            select(app.element("readerDefaults.\(page)"))
+            XCTAssertTrue(app.element("readerDefaults.\(row)").waitForExistence(timeout: 5))
+            audit(app, "settings-reader-defaults-\(page)")
+            back(app, to: "readerDefaults.\(page)")
+        }
         audit(app, "settings-reader-defaults")
         back(app, to: "settings.readerDefaults")
 
@@ -103,8 +108,31 @@ final class DesignLayoutUITests: XCTestCase {
     func testSettingsTitleNeverOverlapsRows() {
         let app = XCUIApplication.launched(tab: "settings")
         select(app.element("settings.readerDefaults"))
+        select(app.element("readerDefaults.manga"))
         checkTitleBesideForm(app, "settings-reader-defaults",
-                             first: app.element("readerDefaults.mode"), last: app.element("readerDefaults.reset"))
+                             first: app.element("readerDefaults.mode"), last: app.element("readerDefaults.webtoonScrollStep"))
+    }
+
+    /// Default Reader Settings: the focused row's help sits under the page
+    /// title, beside the rows, and the title stays put whether or not the
+    /// row has any.
+    func testReaderDefaultsHelpSitsUnderTheTitle() {
+        let app = XCUIApplication.launched(tab: "settings", extra: ["-uiTestingAppearance", "light"])
+        select(app.element("settings.readerDefaults"))
+        select(app.element("readerDefaults.manga"))
+        focus(app.element("readerDefaults.mode"))
+        let title = app.element("settingsPage.title")
+        let help = app.element("settingsPage.help")
+        XCTAssertFalse(help.exists, "Reading Mode has no help")
+        audit(app, "settings-reader-defaults-light")
+        let before = title.frame
+
+        focus(app.element("readerDefaults.firstPageAlone"))
+        XCTAssertTrue(help.waitForExistence(timeout: 5), "No help for Cover on Its Own Page")
+        audit(app, "settings-reader-defaults-light-help")
+        XCTAssertEqual(title.frame, before, "The title moved when help appeared")
+        XCTAssertGreaterThan(help.frame.minY, title.frame.maxY, "Help isn't under the title")
+        XCTAssertLessThanOrEqual(help.frame.maxX, app.element("settingsPage.form").frame.minX, "Help runs into the rows")
     }
 
     /// Settings > Remote and Controller on every tab: the section tabs sit
@@ -222,7 +250,7 @@ final class DesignLayoutUITests: XCTestCase {
         XCTAssertTrue(title.exists, "\(name) has no settings page title", file: file, line: line)
 
         for step in ["top", "bottom", "back-to-top"] {
-            // 30: Default Reader Settings has 21 rows above Reset since #149 (Page Tone, Noise Reduction).
+            // 30: the Manga page has about 20 rows.
             if step == "bottom" { focus(last, maxPresses: 30) }
             if step == "back-to-top" { focus(first, .up, maxPresses: 30) }
             Thread.sleep(forTimeInterval: 0.8)
@@ -242,7 +270,8 @@ final class DesignLayoutUITests: XCTestCase {
     func testSettingsValueSitsNextToChevron() {
         let app = XCUIApplication.launched(tab: "settings")
         select(app.element("settings.readerDefaults"))
-        let rows = ["readerDefaults.mode", "readerDefaults.direction", "readerDefaults.background"]
+        select(app.element("readerDefaults.manga"))
+        let rows = ["readerDefaults.mode", "readerDefaults.direction", "readerDefaults.layout"]
         XCTAssertTrue(app.element(rows[0]).waitForExistence(timeout: 5))
 
         // Chevron ends on rows without focus; a focused row grows (about 3 %

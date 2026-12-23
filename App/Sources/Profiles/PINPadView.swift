@@ -241,6 +241,14 @@ struct PINPadView: View {
     }
 }
 
+/// An open `PINGate` with another page on top of it. The stack keeps that
+/// page when the gate closes, so `AppModel.lockAll` closes it: the tab goes
+/// back to its first screen.
+@MainActor
+final class CoveredPINGate {
+    var close: () -> Void = {}
+}
+
 /// Shows `content` once the parental PIN is entered here, or right away
 /// when no parental PIN is set. There's one parental PIN for every profile
 /// (`ParentalPIN`) and no admin profile.
@@ -261,6 +269,9 @@ struct PINGate<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     @State private var visit = PINVisit()
+    @State private var covered = CoveredPINGate()
+    @Environment(NavigationReset.self) private var reset: NavigationReset?
+    @Environment(\.navigationResetTab) private var tab
 
     var body: some View {
         Group {
@@ -271,7 +282,16 @@ struct PINGate<Content: View>: View {
                     .modalExit(identifier: "pin.cancel", perform: onCancel)
             }
         }
-        .onAppear(perform: refreshVisit)
+        .onAppear {
+            model.coveredGates.remove(covered)
+            refreshVisit()
+        }
+        .onDisappear {
+            // Also with no PIN yet: one may be set on the page on top.
+            guard visit.isOpen(hasPIN: true, generation: model.lockGeneration), let reset, let tab else { return }
+            covered.close = { reset.reset(tab) }
+            model.coveredGates.add(covered)
+        }
         .onChange(of: model.pinRevision) { refreshVisit() }
         .onChange(of: model.lockGeneration) { refreshVisit() }
     }

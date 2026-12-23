@@ -18,7 +18,7 @@
 | `MangaCore/ContentFilter` | `ContentFilter` (genre/tag levels, Visible / Not on Home / Blurred / Blurred and Locked / Hidden, and age limit), `ContentRules` (the one set every profile shares, with library and category levels per server), `ContentFilteredServer` (wraps a client so every list leaves Hidden series out, marks Blurred ones `isBlurred` and keeps them off Home feeds), `SeriesGate` (a server's Hidden and Blurred ids), `ContentVisibility` (the same rules for local lists). |
 | `MangaCore/Images` | `ImagePipeline` (`ImageLoading`): authorized image fetch, ImageIO downsampling, memory + disk cache, shared downloads, prefetch with original pixel sizes. Views use `RemoteImage` in `App/Sources/Shared/Images`. |
 | `MangaCore/Sync` | iCloud sync and backup: `SyncMapper` (AppState ↔ `SyncRecord`), `SyncMerge`, `SyncEngine`, `SyncStore` (`CloudKitSyncStore`, `LocalOnlySyncStore`, `InMemoryCloudStore`), `MangaBackup`, `BackupWebServer`. See [ICLOUD.md](ICLOUD.md). |
-| `MangaCore/Trackers` | AniList and MyAnimeList: `TrackerSignIn` (sign-in URLs, state nonce, callbacks), `AniListClient`, `MyAnimeListClient` + `MyAnimeListAuth`, `TrackerTokenStore` (Keychain only), `TrackerStore` (accounts, links, queued pushes), `TrackerProgress` (what to write, never lower), `TrackerSync`. See [TRACKERS.md](TRACKERS.md). |
+| `MangaCore/Trackers` | AniList, MyAnimeList and MangaUpdates: `TrackerSignIn` (sign-in URLs, state nonce, callbacks), `AniListClient`, `MyAnimeListClient` + `MyAnimeListAuth`, `MangaUpdatesClient`, `TrackerTokenStore` (Keychain only), `TrackerStore` (accounts, links, queued pushes), `TrackerProgress` (what to write, never lower), `TrackerSync`. See [TRACKERS.md](TRACKERS.md). |
 | `MangaCore/Reader` | `ReaderSettings`, `SpreadLayout` (two-page pairing), `ReaderNavigator` (page turns, chapter edges, re-layout anchoring, preload order) and `SpreadGeometry` (seamless spread frames). |
 | `App/Sources/Shared` | `AppModel`, the `@Observable` app model in the SwiftUI environment, plus shared views. |
 | `App/Sources/Shared/Design` | Design tokens (`Space`, `Radius`, `Size`, `Grid`, `Layout`) and shared layout components (`SettingsPage`, `ActionRow`). Rules in `docs/DESIGN_GUIDE.md`. |
@@ -136,8 +136,10 @@ server keeps its own list) leave those series out.
   cached five minutes) and drops them from feeds, library pages, search,
   collections, smart filters, reading lists and series detail (which reads as not found). Lists built from saved
   data go through `AppModel.visibleSeries(_:)` / `ContentVisibility`:
-  Favorites now, and **Top Shelf must too**. Both fail closed: if the
-  hidden ids can't be loaded, nothing from that server shows.
+  Favorites, Pick Up Again and the **Top Shelf**. All fail closed: if the
+  hidden ids can't be loaded, nothing from that server shows; once they
+  have been, saved lists and open pages go by the last answer while the
+  server can't be reached.
 - **Kavita**: one FilterV2 query, `combination` 0 (or): `Genres contains`
   and `Tags contains` with ids from `api/Metadata/genres` / `tags`,
   `AgeRating > limit`, and optionally `AgeRating <= 1` for unrated. Paged
@@ -148,7 +150,9 @@ server keeps its own list) leave those series out.
 - **Suwayomi** has genres (`MangaType.genre`) and `source.isNsfw`, read for
   the whole library in one query. Any age limit hides NSFW-source manga (as
   X18+); "hide unrated" doesn't apply. Tags don't apply.
-- **OPDS** has no filter support: with a filter on, it shows nothing.
+- **OPDS** has no filter support: with a genre, tag or age rule it shows
+  nothing; with a Hidden or a Blurred and Locked section its search results
+  are left out, as they don't say which section they're from.
 - **The genre and tag checklist** (`contentFacets()`) lists only what the
   profile imports: Kavita passes `libraryIds` to `api/Metadata/genres` and
   `tags`, Suwayomi keeps manga in the ticked categories (no category =
@@ -267,6 +271,10 @@ Images are decoded at that size, never upscaled, and capped at 16,384 px.
   SHA-256 file names. Only bytes ImageIO can read are stored. A URL ending
   in `#tile-<chapter id>` (Suwayomi's chapter grid, whose tiles are whole first pages)
   keeps a JPEG of about 384 px instead, under its own key.
+- A cover replaced on its server keeps its address, so a picture kept on disk
+  for over a day shows at once and is asked for again behind it
+  (`ImagePipeline.checkAgain`): one at a time, once a day at most, and never
+  tiles or a folder's files. The new one shows the next time it's drawn.
 - Chapter cache: pages of the open chapter (and the two opened before it, and
   the next one once 70% is read) live in `Caches/ChapterPages`, one folder per
   chapter, with small decoded thumbnails in memory (`ChapterPageCache`, filled
@@ -592,14 +600,18 @@ Per-profile browsing preferences live in `ProfileData.browse`
 fields are encoded). `AppState+Browse.swift` and `AppModel+Browse.swift`
 hold the accessors.
 
-- **Sort & View** (`Library/LibraryOptionsView`, one per library or
-  category, keyed by `LibraryKey`): `LibrarySort` (title A–Z/Z–A, recently
-  added, updated, read), the library's `LibraryReadingStyle`, `GridOrder`,
+- **Sort & View** (`LibraryOptionsSheet` on iPhone and iPad,
+  `LibraryOptionsDrawer` on Apple TV, one per library or category, keyed by
+  `LibraryKey`): `LibrarySort` (a field and its order in one saved value;
+  menus list `LibrarySort.fields` and switch the order with `reversed`),
+  the library's `LibraryReadingStyle`, `GridOrder`,
   and the profile-wide `GridDensity` (poster size for library grids,
   Favorites and the Home and Search shelves; Medium is 230 pt).
 - **Sorting.** `MangaServer.series(in:page:pageSize:sort:)` (the default
   implementation ignores `sort`). Kavita sends FilterV2 `sortOptions`
-  (SortName 1, CreatedDate 2, LastChapterAdded 4, ReadProgress 7). Suwayomi
+  (SortName 1, CreatedDate 2, LastChapterAdded 4, ReadProgress 7); Last
+  Read, oldest first, is two queries, as Kavita would put never read series
+  first. Suwayomi
   returns whole categories, so `SuwayomiClient+Sorting` asks for
   `inLibraryAt`, `chapters { totalCount }`, `latestFetchedChapter` and
   `lastReadChapter`, sorts on the client, and keeps page 1's answer for
@@ -944,11 +956,15 @@ owner's data.
   published to the Top Shelf. Book positions go to an in-memory store.
 - Anything that changes who's reading (a guest session starting or ending,
   `switchProfile`, `removeProfile`, `applySync`) calls
-  `AppModel.finishReading` first: a note being typed on a highlight is kept,
-  Read Aloud stops, and the open readers save and close, for the profile
-  still active. A reader session saves only while the profile that opened it
+  `AppModel.finishReading` first: a note being typed (highlight, bookmark,
+  saved word) is kept, Read Aloud stops, and the open readers save and
+  close, for the profile still active; what the servers told that person
+  (poster counts, library names) is dropped. A reader session saves only while the profile that opened it
   is the active one, and a cover that SwiftUI builds again as its tabs go
   opens no reader (`opened(from:)`, on every cover that can show one).
+  A server's answer that comes after the change is dropped: `seriesDetail`
+  throws `CancellationError`, and work on several series stops at the one
+  it's on.
 - Servers are read with the host profile's login (`loginProfileID`; with
   Apple TV users that falls back to the shared login). `syncsProgress` is
   false for every server, so progress, read marks and bookmarks stay
@@ -997,12 +1013,12 @@ server comes back on the next merge.
 
 `FavoritesSort` (key + direction) is saved per profile in
 `ProfileData.favoritesSort`. Keys: date favorited, title, author, latest
-chapter ("Newly Updated"), added to the server ("Newly Added"), last read
+chapter ("Last Updated"), added to the server ("Date Added"), last read
 (local progress time), unread chapters, server.
-Picking the selected key again, or the direction button, flips the order.
+The order button flips the order.
 Missing values sort last either way; ties go by title.
 
-Newly Updated, Newly Added and Unread need server data, kept on `Favorite`
+Last Updated, Date Added and Unread need server data, kept on `Favorite`
 (`latestChapterAt`, `unreadChapters`, `refreshedAt`) and its series
 (`SeriesSummary.serverAddedAt` and `latestChapterAt`, which Kavita, Suwayomi,
 Komga and Calibre listings fill in). They refresh whenever
@@ -1011,7 +1027,7 @@ tab opens, for favorites not refreshed in the last hour (four at a time).
 `SeriesDetail.latestChapterDate` is Kavita's `lastChapterAdded` when present,
 else the newest chapter date; `serverAddedDate` is Kavita's `created` or
 Suwayomi's `inLibraryAt`. The same refresh updates the dates saved with a
-listed series, so Lists sort by Newly Updated and Newly Added too; a list
+listed series, so Lists sort by Last Updated and Date Added too; a list
 sorted by either reloads its series that aren't favorites when its page
 opens, at most once an hour each (`AppModel.refreshListDates`). The
 Library sort menu uses the same two names for the server's own sorts.
@@ -1086,7 +1102,7 @@ removed from the row on Home) and Favorites (favorites with new chapters first, 
   snapshot is JSON in the App Group's UserDefaults (suite
   `group.com.rustedimac.MangaReader`, key `TopShelfSnapshot`); covers are in
   `<App Group>/Library/Caches/TopShelf/Covers`, which tvOS may purge (the
-  app writes them again on its next run). Until PR "Top Shelf on a real
+  app writes them again on its next run, and any over a day old). Until PR "Top Shelf on a real
   Apple TV" the snapshot went to `<App Group>/TopShelf/snapshot.json`: the
   simulator allowed it, a real Apple TV refused it silently, and the Top
   Shelf stayed empty. Save errors are now logged (subsystem

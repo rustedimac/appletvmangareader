@@ -229,8 +229,16 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         s.authors = Self.authors(for: n)
         (s.writers, s.artists) = credits(n)
         if Self.formatTags { s.format = n.isMultiple(of: 2) ? .pdf : .epub }
+        if Self.listsPages {
+            s.pagesRead = read * 20
+            s.chapterCount = nil
+        }
         return s
     }
+
+    /// Listings count pages, not chapters, as Kavita's do
+    /// (`-demoPageCounts`): posters ask for their chapter count.
+    public static var listsPages = false
 
     /// Format tags on the covers (`-demoCoverTags`): odd series say
     /// "EPUB", even ones "PDF", for checking the cover's bottom tags. Only
@@ -323,12 +331,27 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         try await series(in: category, page: page, pageSize: pageSize, sort: sort, filter: .empty)
     }
 
-    public var libraryFilterSupport: LibraryFilterSupport { .all }
+    public var libraryFilterSupport: LibraryFilterSupport {
+        LibraryFilterSupport.all.union(config.kind == .suwayomi ? .missingNames : [.missingNames, .years, .languages])
+    }
+
+    /// 2010 to 2019, by id.
+    public static func year(for n: Int) -> Int { 2010 + n % 10 }
+
+    /// Every fourth series is Japanese, the rest English.
+    public static func language(for n: Int) -> String { n % 4 == 0 ? "ja" : "en" }
+
+    public func languages() async throws -> [String] {
+        try await wait()
+        return ["en", "ja"]
+    }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
         try await wait()
         let inCategory = Array(1...seriesCount).filter { category.id != "short" || $0 % 3 == 0 }
+            .filter { filter.years?.contains(Self.year(for: $0)) ?? true }
+            .filter { filter.languages.isEmpty || filter.languages.contains(Self.language(for: $0)) }
             .filter { n in
                 let read = chapters(n).filter(\.isRead).count
                 let total = Self.chapterCount(for: n)
@@ -338,12 +361,14 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         let ids: [Int]
         switch sort {
         case .titleAscending, .random: ids = byTitle
-        case .authorAscending: ids = AuthorOrder.sorted(byTitle.map(summary)).compactMap { Int($0.ref.seriesID) }
+        case .authorAscending, .authorDescending:
+            ids = AuthorOrder.sorted(byTitle.map(summary), ascending: sort.ascending).compactMap { Int($0.ref.seriesID) }
         case .titleDescending: ids = byTitle.reversed()
         case .recentlyAdded, .recentlyUpdated: ids = inCategory.sorted(by: >)
-        case .recentlyRead:
+        case .oldestAdded, .oldestUpdated: ids = inCategory
+        case .recentlyRead, .oldestRead:
             let read = store.lock.withLock { store.lastReadSeries }.compactMap { Int($0) }.filter { inCategory.contains($0) }
-            ids = read + byTitle.filter { !read.contains($0) }
+            ids = (sort.ascending ? read.reversed() : read) + byTitle.filter { !read.contains($0) }
         }
         let start = max(0, (page - 1) * pageSize)
         guard start < ids.count else { return Paged(items: [], hasMore: false) }
@@ -440,6 +465,17 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
             store.progress[chapter.id] = (page, completed)
             store.lastReadSeries.removeAll { $0 == chapter.seriesRef.seriesID }
             store.lastReadSeries.insert(chapter.seriesRef.seriesID, at: 0)
+        }
+    }
+
+    /// One request for all of them, as on Kavita and Suwayomi.
+    public func markRead(chapters: [Chapter], libraryID: String?) async throws {
+        guard let first = chapters.first else { return }
+        try await wait()
+        store.lock.withLock {
+            for chapter in chapters { store.progress[chapter.id] = (max(0, chapter.pageCount - 1), true) }
+            store.lastReadSeries.removeAll { $0 == first.seriesRef.seriesID }
+            store.lastReadSeries.insert(first.seriesRef.seriesID, at: 0)
         }
     }
 

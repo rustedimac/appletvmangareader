@@ -101,6 +101,15 @@ final class MemoryImageCacheTests: XCTestCase {
         XCTAssertEqual(cache.count, 0)
         XCTAssertEqual(cache.totalCost, 0)
     }
+
+    func testDropsEverySizeOfOnePicture() {
+        let cache = MemoryImageCache(costLimit: 300, watchesMemoryPressure: false)
+        for key in ["a|64x64", "a|128x128", "ab|64x64"] { cache.set(image(), forKey: key, cost: 100) }
+        cache.removeAll(forKeysStarting: "a|")
+        XCTAssertNotNil(cache.image(forKey: "ab|64x64"))
+        XCTAssertEqual(cache.count, 1)
+        XCTAssertEqual(cache.totalCost, 100)
+    }
 }
 
 /// Timings for Xcode's test report (no baselines: they compare runs on the

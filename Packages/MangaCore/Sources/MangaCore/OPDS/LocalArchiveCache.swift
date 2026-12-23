@@ -246,6 +246,19 @@ public actor LocalArchiveCache {
         }
     }
 
+    /// Removes every book (a server was removed: the names here are hashes,
+    /// so one server's can't be told from another's). A book still being
+    /// fetched stays.
+    public func removeAll() {
+        let busy = Set(inFlight.keys).union(inFlightFolders.keys).union(openingStreams.keys).union(streamingPages.keys)
+        let fm = FileManager.default
+        for name in (try? fm.contentsOfDirectory(atPath: directory.path)) ?? []
+        where !name.hasPrefix(".download-") && !busy.contains(where: { name.hasPrefix($0) }) {
+            try? fm.removeItem(at: directory.appendingPathComponent(name))
+        }
+        packages = [:]
+    }
+
     /// A file-system-safe key for a URL (credentials are never in it).
     static func key(for url: URL) -> String {
         let text = url.absoluteString

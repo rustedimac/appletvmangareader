@@ -35,10 +35,13 @@ struct BookPageBar: View {
 
     var body: some View {
         let position = dragging.map { $0 / Self.steps } ?? session.bookPosition
-        HStack(spacing: 0) {
+        // Options at the outer edge on the left half of an open iPhone too.
+        let mirrored = FoldLine.controlsHalf == .leading
+        let end = options == nil ? ReaderBarMetrics.textTrailing : ReaderBarMetrics.groupedEndInset
+        MirroredRow(isMirrored: mirrored) {
             // Chapters and Read Aloud touch, grouped narrow (`groupedWidth`),
             // where the image readers have Play and Pages.
-            HStack(spacing: 0) {
+            MirroredRow(isMirrored: mirrored) {
                 panelButton(.chapters, symbol: "list.bullet", label: "Chapters", id: "book.bar.chapters")
                 readAloudButton
                 wordByWordButton
@@ -61,13 +64,13 @@ struct BookPageBar: View {
             .accessibilityIdentifier("book.bar.slider")
             .accessibilityValue("\(BookScrubber.percent(position)) percent")
             BookPercentCounter(percent: BookScrubber.percent(position))
-                .padding(.leading, Space.xs)
+                .padding(mirrored ? .trailing : .leading, Space.xs)
             if let options {
                 options
             }
         }
-        .readerBarSurface(leading: ReaderBarMetrics.groupedEndInset,
-                          trailing: options == nil ? ReaderBarMetrics.textTrailing : ReaderBarMetrics.groupedEndInset)
+        .readerBarSurface(leading: mirrored ? end : ReaderBarMetrics.groupedEndInset,
+                          trailing: mirrored ? ReaderBarMetrics.groupedEndInset : end)
         // While the slider moves, the place it would open.
         .overlay(alignment: .top) {
             if let dragging {

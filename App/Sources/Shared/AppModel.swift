@@ -57,7 +57,7 @@ final class AppModel {
     /// Series whose genres Stats already asked a server for since launch.
     @ObservationIgnored var facetsAsked: Set<SeriesRef> = []
     /// When this session last reloaded a listed series (not a favorite)
-    /// for a list's Newly Updated or Newly Added order
+    /// for a list's Last Updated or Date Added order
     /// (`refreshListDates`). Favorites keep their own time.
     @ObservationIgnored var listedSeriesRefreshedAt: [SeriesRef: Date] = [:]
     /// True while the "Who's reading?" picker is showing. Set at launch when
@@ -199,6 +199,7 @@ final class AppModel {
             if ProcessInfo.processInfo.arguments.contains("-mockKomga") { model.installMockKomga() }
             if ProcessInfo.processInfo.arguments.contains("-mockOPDS") { model.installMockOPDS() }
             if ProcessInfo.processInfo.arguments.contains("-demoFavorites") { model.installDemoFavoritesAndBookmarks() }
+            if ProcessInfo.processInfo.arguments.contains("-demoHighlights") { model.installDemoHighlights() }
             if ProcessInfo.processInfo.arguments.contains("-demoHistory") { model.installDemoHistory() }
             if ProcessInfo.processInfo.arguments.contains("-demoGoals") {
                 model.readingGoals = ReadingGoals(dailyMinutes: 30, yearlyChapters: 500)
@@ -206,6 +207,9 @@ final class AppModel {
             if ProcessInfo.processInfo.arguments.contains("-demoPickUpAgain") { model.installDemoPickUpAgain() }
             if ProcessInfo.processInfo.arguments.contains("-demoHiddenStats") { model.installDemoHiddenStats() }
             if ProcessInfo.processInfo.arguments.contains("-demoLists") { model.installDemoLists() }
+            #if os(iOS)
+            if ProcessInfo.processInfo.arguments.contains("-demoWords") { model.installDemoWords() }
+            #endif
             if ProcessInfo.processInfo.arguments.contains("-freeLibrary") {
                 model.installFreeLibraryDemo()
             } else if ProcessInfo.processInfo.arguments.contains("-welcome") {
@@ -380,8 +384,8 @@ final class AppModel {
     /// The reader sessions there are, held weakly (`finishReading`).
     @ObservationIgnored let openReaders = NSHashTable<AnyObject>.weakObjects()
 
-    /// Keeps the note as typed on each open highlight card, by highlight
-    /// (`finishReading`).
+    /// Keeps the note as typed in each open editor (`finishReading`): a
+    /// highlight card's by highlight, a sheet's by an id of its own.
     @ObservationIgnored var openNotes: [UUID: () -> Void] = [:]
 
     /// Who was active when a cover opened, by its route (`opened(from:)`).
@@ -397,10 +401,11 @@ final class AppModel {
     /// cover said who, as in the reader demo).
     func isReading(_ opener: UUID?) -> Bool { opener == nil || opener == activeProfile.id }
 
-    /// Someone else is about to read: a note being typed on a highlight is
-    /// kept, Read Aloud stops and the open readers save and close, for the
-    /// profile still active, and Undo for what they did goes. Anything that
-    /// changes who's reading calls this first.
+    /// Someone else is about to read: a note being typed is kept, Read
+    /// Aloud stops and the open readers save and close, for the profile
+    /// still active, and Undo for what they did and what the servers told
+    /// them go. Anything that changes who's reading calls this first, and so
+    /// does removing a server.
     func finishReading() {
         undoCenter.dismiss()
         for save in openNotes.values { save() }
@@ -410,6 +415,16 @@ final class AppModel {
         BookReadAloud.shared.couldNotLoad = false
         #endif
         for reader in openReaders.allObjects { (reader as? OpenReader)?.close() }
+        // New stores, so an answer still on its way doesn't reach the next
+        // person. After the readers, whose close reads the counts.
+        seriesCounts = SeriesCountStore()
+        libraryNames = LibraryNameStore()
+        listedSeriesRefreshedAt = [:]
+        facetsAsked = []
+        #if os(iOS)
+        // The Look-Ahead Cache starts with what the next person reads.
+        downloads?.noteReading(nil)
+        #endif
     }
 
     func switchProfile(_ id: UUID) {
@@ -436,15 +451,14 @@ final class AppModel {
     /// can't be removed.
     func removeProfile(_ id: UUID) {
         guard state.profiles.count > 1 else { return }
-        if id == activeProfile.id { finishReading() }
-        for server in state.servers { secrets.setCredential(nil, profile: id, server: server.id) }
         // Servers added for this profile only go with it (`removeProfile`).
-        for server in state.serversOnlyFor(id) {
-            ServerAddressRouter.shared.forget(server.id)
-            secrets.removeCredentials(server: server.id, profiles: state.profiles.map(\.id))
-        }
+        let own = state.serversOnlyFor(id)
+        if id == activeProfile.id || !own.isEmpty { finishReading() }
+        for server in state.servers { secrets.setCredential(nil, profile: id, server: server.id) }
+        for server in own { secrets.removeCredentials(server: server.id, profiles: state.profiles.map(\.id)) }
         update { $0.removeProfile(id) }
         forgetDeviceData(profile: id)
+        for server in own { forgetDeviceData(server: server.id) }
         resetClients()
     }
 
@@ -459,6 +473,8 @@ final class AppModel {
         // And their Word List (docs/WORD_LIST.md).
         FileWordListStore.defaultRoot().map(FileWordListStore.init(root:))?.removeProfile(id)
         FileWordListStore.recentRoot().map(FileWordListStore.init(root:))?.removeProfile(id)
+        // And how fast they read each series.
+        ReaderPace.store?.remove(profile: id)
         #if os(iOS)
         downloads?.removeOwner(id)
         ChapterNotifier.shared.forget(profile: id)
@@ -591,7 +607,7 @@ final class AppModel {
                 credential.suwayomiLogin = await SuwayomiClient.detectLoginMode(
                     config: server, username: user, password: credential.password ?? "", transport: transport)
             }
-        case .komga, .opds, .calibre, .freeLibrary, .folder:
+        case .komga, .stump, .opds, .calibre, .freeLibrary, .folder:
             break
         }
         return credential
@@ -642,6 +658,8 @@ final class AppModel {
     }
 
     func removeServer(_ server: ServerConfig) {
+        // Read Aloud and Undo would save something of it again.
+        finishReading()
         secrets.removeCredentials(server: server.id, profiles: state.profiles.map(\.id))
         if server.kind == .freeLibrary {
             update { $0.removeFreeLibrary() }
@@ -656,14 +674,45 @@ final class AppModel {
     }
 
     /// What a removed server leaves outside `AppState`, removed here or
-    /// through sync from another device.
+    /// through sync from another device. The one list: whatever keeps
+    /// something per server or series is cleared here (docs/SERVERS.md).
     func forgetDeviceData(server id: UUID) {
+        // Ink and links can't come back: never for a server that is still here.
+        guard state.server(id) == nil else { return }
         ServerAddressRouter.shared.forget(id)
         #if os(iOS)
         downloads?.removeServer(id)
+        forgetAutoDownload(server: id)
+        FolderBookmarks.remove(id)
+        WordListModel.shared.removeServer(id, model: self)
+        ChapterNotifier.shared.forget(server: id)
         #endif
         libraryStats.forget(server: id)
         homeRows.forget(server: id)
+        Self.bookPositions.removeServer(id)
+        onDeck.removeServer(id)
+        ReaderPace.store?.removeServer(id, profiles: state.profiles.map(\.id))
+        trackers.store.removeServer(id)
+        trackerRevision += 1
+        FileAnnotationStore.defaultRoot().map(FileAnnotationStore.init(root:))?.removeServer(id)
+        // Named by hashes, so one server's can't be told from another's: they
+        // all go, and load again when they're needed. Unpacked books first,
+        // before another one opens.
+        Task.detached(priority: .utility) {
+            #if os(iOS)
+            await self.emptyArchiveCache()
+            #else
+            await LocalArchiveCache.shared.removeAll()
+            #endif
+            ImagePipeline.shared.clearAll()
+            BookCoverStore.shared.removeAll()
+            await PDFOutlineLoader.shared.removeAll()
+            await PDFTextLoader.shared.removeAll()
+            await FolderMetadataStore.shared.forget(id)
+            #if os(iOS)
+            try? FileManager.default.removeItem(at: LookupModel.pageTextFolder)
+            #endif
+        }
     }
 
     // MARK: Favorites
@@ -940,7 +989,8 @@ final class AppModel {
         retryTask?.cancel()
         retryTask = nil
         pushFailures = 0
-        await pushTrackerProgress()
+        // On its own: a tracker's pause mustn't hold the servers' progress.
+        Task { await pushTrackerProgress() }
         guard hasPendingProgress else { return }
         await syncPendingProgress()
     }
@@ -977,7 +1027,7 @@ final class AppModel {
         let series: SeriesRef
     }
     /// Chapter counts for poster captions (see `SeriesCountStore`).
-    let seriesCounts = SeriesCountStore()
+    private(set) var seriesCounts = SeriesCountStore()
     /// The reader shrunk to a bar above the tab bar (iPhone and iPad, see
     /// `OnDeckController`). UI tests start with none on deck.
     let onDeck = OnDeckController(saved: OnDeckStore(
@@ -989,7 +1039,7 @@ final class AppModel {
     /// at once (UI tests start with none).
     @ObservationIgnored let homeRows = HomeRowsStore(fileURL: UITestingSeed.isUITesting ? nil : HomeRowsCache.defaultURL)
     /// Library names for the line under Home posters.
-    let libraryNames = LibraryNameStore()
+    private(set) var libraryNames = LibraryNameStore()
     /// Chapter and page for Home's Continue Reading cards.
     let continueCards = ContinueCardStore()
 
@@ -1108,7 +1158,11 @@ final class AppModel {
     /// server's, merged with any queued local changes (latest wins), which
     /// are pushed.
     func seriesDetail(_ ref: SeriesRef) async throws -> SeriesDetail {
+        let profile = activeProfile.id
         let detail = try await resolvedSeriesDetail(ref)
+        // Someone else is reading now: this is the last person's copy, so
+        // neither the downloads below nor the caller may use it.
+        guard activeProfile.id == profile else { throw CancellationError() }
         #if os(iOS)
         // From the server (not the saved copy): Keep Next Chapters Downloaded tops up.
         if downloads?.isShowingSavedCopy(ref) == false {
@@ -1139,6 +1193,7 @@ final class AppModel {
         // Whose login `client` is: another profile may be active once it
         // answers, and only this one's queue goes out with it.
         let profile = activeProfile.id
+        let syncs = syncsProgress(to: ref.serverID)
         let detail: SeriesDetail
         do {
             detail = try await client.seriesDetail(ref.seriesID)
@@ -1150,10 +1205,11 @@ final class AppModel {
             throw error
         }
         #if os(iOS)
-        noteServerSeriesDetail(detail)
+        // Saved for whoever is active, so only while that's who asked.
+        if activeProfile.id == profile { noteServerSeriesDetail(detail) }
         #endif
         noteFacets(of: detail, for: ref)
-        guard syncsProgress(to: ref.serverID) else {
+        guard syncs else {
             // What the server says is the owner's reading (a guest, or a
             // Suwayomi profile that doesn't sync), not this profile's.
             let base = hidesServerProgress(ref.serverID) ? GuestSession.withoutServerProgress(detail) : detail
@@ -1229,6 +1285,29 @@ final class AppModel {
     func setDefaultReaderSettings(_ settings: ReaderSettings) {
         let profile = activeProfile.id
         update { $0.setDefaultReaderSettings(settings, profile: profile) }
+    }
+
+    /// The active profile's default for PDFs.
+    var pdfReaderSettings: ReaderSettings { state.pdfReaderSettings(profile: activeProfile.id) }
+
+    func setPDFReaderSettings(_ settings: ReaderSettings) {
+        let profile = activeProfile.id
+        update { $0.setPDFReaderSettings(settings, profile: profile) }
+    }
+
+    /// Both defaults together, for Reset and Undo.
+    var readerDefaults: ReaderDefaults {
+        get { state.readerDefaults(profile: activeProfile.id) }
+        set {
+            let profile = activeProfile.id
+            update { $0.setReaderDefaults(newValue, profile: profile) }
+        }
+    }
+
+    /// Set as Default while reading `series`.
+    func setDefaultReaderSettings(_ settings: ReaderSettings, from series: SeriesSummary) {
+        let profile = activeProfile.id
+        update { $0.setDefaultReaderSettings(settings, from: series, profile: profile) }
     }
 
     // MARK: Content filter
@@ -1320,8 +1399,9 @@ final class AppModel {
 
     /// Loads which series each server hides and blurs for the active
     /// profile, for lists built from local data and Top Shelf. Servers that
-    /// fail stay missing, so their series stay hidden.
+    /// haven't answered yet stay missing, so their series stay hidden.
     func refreshHiddenSeries() async {
+        let profile = activeProfile.id
         let key = contentFilterKey
         let targets = servers.map { (client(for: $0), contentFilter(for: $0.id)) }.filter { $0.1.needsGate }
         // Every poster reads the gates, and each Home reload comes through
@@ -1335,7 +1415,8 @@ final class AppModel {
             }
             // As each answers: a long first scan of a folder server doesn't
             // hold up the others.
-            for await (id, gate) in group where key == contentFilterKey && contentGates[id] != gate {
+            for await (id, gate) in group
+            where profile == activeProfile.id && key == contentFilterKey && contentGates[id] != gate {
                 contentGates[id] = gate
             }
         }
@@ -1429,6 +1510,10 @@ final class AppModel {
     /// this session.
     func isLocked(_ profile: UUID) -> Bool { !locks.isUnlocked(profile, store: pins) }
 
+    /// The open PIN screens with a page on top, held weakly: one that was
+    /// left for good is gone from here.
+    @ObservationIgnored let coveredGates = NSHashTable<CoveredPINGate>.weakObjects()
+
     /// Changes whenever profiles lock again; `PINVisit` compares against it.
     var lockGeneration: Int { locks.generation }
 
@@ -1519,6 +1604,10 @@ final class AppModel {
     /// the picker if the active profile needs its PIN to open.
     func lockAll() {
         locks.lockAll()
+        if hasParentalPIN {
+            for gate in coveredGates.allObjects { gate.close() }
+            coveredGates.removeAllObjects()
+        }
         if needsPINToOpen(activeProfile.id) {
             isPickingProfile = true
             canCancelProfilePicker = false

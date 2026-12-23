@@ -14,6 +14,8 @@ public enum ServerKind: String, Codable, CaseIterable, Sendable, Identifiable {
     /// Plain folders of books: an SMB or WebDAV share, a folder picked in the
     /// Files app, or the app's own files (docs/FOLDERS.md).
     case folder
+    /// Stump's own API. A Stump server added over OPDS stays `.opds`.
+    case stump
 
     public var id: String { rawValue }
 
@@ -26,11 +28,12 @@ public enum ServerKind: String, Codable, CaseIterable, Sendable, Identifiable {
         case .calibre: return "Calibre"
         case .freeLibrary: return "Free Library"
         case .folder: return "Folder"
+        case .stump: return "Stump"
         }
     }
 
     /// The kinds offered when adding a server, in picker order.
-    public static var userAddable: [ServerKind] { [.kavita, .komga, .suwayomi, .calibre, .opds, .folder] }
+    public static var userAddable: [ServerKind] { [.kavita, .komga, .stump, .suwayomi, .calibre, .opds, .folder] }
 }
 
 /// A saved server connection, shared by every profile. Credentials are not
@@ -271,11 +274,11 @@ public struct SeriesSummary: Codable, Hashable, Identifiable, Sendable {
     public var artists: [String]? = nil
     /// When the series was added to its server, when the listing says
     /// (Kavita `created`, Suwayomi `inLibraryAt`, Komga `created`, Calibre's
-    /// first book). The Newly Added sort of Favorites and Lists.
+    /// first book). The Date Added sort of Favorites and Lists.
     public var serverAddedAt: Date? = nil
     /// When the server last added a chapter, when the listing says (Kavita
     /// `lastChapterAdded`, Suwayomi's newest fetched chapter, Calibre's
-    /// newest book). The Newly Updated sort of Favorites and Lists.
+    /// newest book). The Last Updated sort of Favorites and Lists.
     public var latestChapterAt: Date? = nil
     /// Set by `ContentFilteredServer` on series the profile's filter puts
     /// at a partial level (Not on Home, Blurred, Blurred and Locked).
@@ -527,11 +530,15 @@ public struct Paged<Item: Sendable>: Sendable {
     /// Books the server has that the list leaves out (a Calibre library
     /// past `CalibreClient.maxBooks`); 0 when the list is whole.
     public var leftOut = 0
+    /// The last page this answer covers, when hidden ones were skipped
+    /// (`ContentFilteredServer`); nil: just the page asked for.
+    public var lastPage: Int?
 
-    public init(items: [Item], hasMore: Bool, leftOut: Int = 0) {
+    public init(items: [Item], hasMore: Bool, leftOut: Int = 0, lastPage: Int? = nil) {
         self.items = items
         self.hasMore = hasMore
         self.leftOut = leftOut
+        self.lastPage = lastPage
     }
 }
 

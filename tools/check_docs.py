@@ -18,12 +18,15 @@ INDEX = DOCS / "README.md"
 STALE = {
     "kavita page urls carry the api key": "KavitaClient.authorize adds the key as the request is made (ARCHITECTURE.md)",
     "4 at once": "the Mac queue runs as many as ~/Developer/Agentic/_ci/slots says (3)",
+    "a blurred series asks for the pin first": "only Blurred and Locked asks (PIN_AND_AGE_GATING.md)",
     "features check": "the Features check moved to rustedimac/ato-reader-marketing (PR #357)",
     "profile or server here to the backup's": "a restore keeps this device's ids (ICLOUD.md)",
     "features.csv": "the feature list lives in rustedimac/ato-reader-marketing (PR #357)",
+    "title z–a": "sort menus list each field once, with one order button (DESIGN_GUIDE \"Sort menus\")",
     "closes the options so the new zones show": "the Tap Zones row opens its own page in the options (TapZonesPage, 2026-12-21)",
     "the last page of the last chapter": "On Deck follows the finished mark; the vertical reader's end is its last image's bottom (PROGRESS_SYNC.md)",
     "as of the server's last count": "Stats' Up to Date counts finished series (AppState.seriesStates, COLLECTION.md)",
+    "background stays put and fades": "the whole reader follows the finger as one card (ReaderCard, 2026-12-21)",
     "a goes forward like enter": "a controller's A is the click on iPhone and iPad too, as on Apple TV (CONTROLS.md)",
 }
 LINK = re.compile(r"\]\(([^)#\s]+\.md)(?:#[^)]*)?\)")

@@ -157,6 +157,17 @@ public final class BookPositionStore: @unchecked Sendable {
         backing.set(try? JSONEncoder().encode(all), forKey: Self.key)
     }
 
+    /// A server was removed: the places in its books go.
+    public func removeServer(_ id: UUID) {
+        lock.lock(); defer { lock.unlock() }
+        let all = load()
+        // After the profile's id, as `storageKey` writes it.
+        let kept = all.filter { !$0.key.dropFirst(36).hasPrefix("|\(id.uuidString)|") }
+        guard kept.count < all.count else { return }
+        cache = kept
+        backing.set(try? JSONEncoder().encode(kept), forKey: Self.key)
+    }
+
     private func load() -> [String: BookPosition] {
         if let cache { return cache }
         let decoded = backing.data(forKey: Self.key).map(Self.decode) ?? [:]

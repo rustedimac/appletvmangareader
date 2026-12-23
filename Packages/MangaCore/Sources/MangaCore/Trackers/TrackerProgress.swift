@@ -98,6 +98,13 @@ public enum TrackerWebLinks {
         for url in links {
             guard let host = url.host?.lowercased() else { continue }
             let parts = url.path.split(separator: "/").map(String.init)
+            // mangaupdates.com/series/auem2hr/yotsuba-to: the id in base 36.
+            if host == "mangaupdates.com" || host == "www.mangaupdates.com" {
+                if parts.count >= 2, parts[0].lowercased() == "series", let id = Int(parts[1], radix: 36), id > 0 {
+                    result[.mangaUpdates] = result[.mangaUpdates] ?? id
+                }
+                continue
+            }
             guard parts.count >= 2, parts[0].lowercased() == "manga", let id = Int(parts[1]), id > 0 else { continue }
             if host == "anilist.co" || host == "www.anilist.co" {
                 result[.aniList] = result[.aniList] ?? id

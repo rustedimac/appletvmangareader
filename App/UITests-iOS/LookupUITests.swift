@@ -656,7 +656,8 @@ final class LookupUITests: XCTestCase {
 
     /// Word List (docs/WORD_LIST.md): a tap on a saved word opens its
     /// dictionary card in Look Up, not the page (John, 2026-12-06). Saves in
-    /// the demo reader, then relaunches on Collection
+    /// the demo reader, then relaunches on Stats, whose Words page counts
+    /// the lookup and the save (FAV-32), and on Collection
     /// > Word List with the same list (`-wordListPersist`).
     func testTappingASavedWordOpensItsDictionaryCard() {
         launchReader(["-wordListPersist"])
@@ -668,6 +669,23 @@ final class LookupUITests: XCTestCase {
         if saveWord.label != "Saved" { saveWord.tap() }
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Saved'"), object: saveWord)],
                                         timeout: 3), .completed, "Save Word says \(saveWord.label)")
+        // A lookup counts once the word has been on the card for a second.
+        Thread.sleep(forTimeInterval: 1.5)
+        app.terminate()
+
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-wordListPersist", "-demoServers", "-demoHistory", "-uiTestingTab", "stats"]
+        app.launch()
+        let wordsRow = app.buttons["stats.more.words"]
+        XCTAssertTrue(wordsRow.waitForExistence(timeout: 15), "No Words row:\n\(app.debugDescription)")
+        for _ in 0..<12 where !wordsRow.isHittable { app.swipeUp() }
+        wordsRow.tap()
+        let count = element("stats.words.words")
+        XCTAssertTrue(count.waitForExistence(timeout: 8), "Words didn't open:\n\(app.debugDescription)")
+        XCTAssertFalse(count.label.hasSuffix(" 0"), "The saved word isn't counted: \(count.label)")
+        XCTAssertTrue(element("stats.lookups.lookedUp").exists, "The lookup isn't counted:\n\(app.debugDescription)")
+        XCTAssertTrue(element("stats.chart").exists, "No bars")
+        attachScreenshot("stats-words")
         app.terminate()
 
         app = XCUIApplication()
@@ -783,6 +801,67 @@ final class LookupUITests: XCTestCase {
         menu.press(forDuration: 1)
         app.buttons["Remove"].firstMatch.tap()
         XCTAssertTrue(row.waitForNonExistence(timeout: 5 * ciSlow), "Not removed")
+    }
+
+    /// "Words from This Series" (docs/WORD_LIST.md, "Organize"), in the
+    /// series page's "…" menu and the reader options: the page or the reader
+    /// closes and the Word List shows only that series' word. Not in the
+    /// menu while the gate is locked.
+    func testWordsFromThisSeries() {
+        let base = ["-uiTesting", "-demoServers", "-demoWords", "-uiTestingOpenLink"]
+        func launch(_ extra: String...) {
+            app = XCUIApplication()
+            app.launchArguments = base + extra
+            app.launch()
+        }
+        func expectOnlyItsWords(_ name: String) {
+            let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.tag.' AND label ENDSWITH 'Chronicles 1'")).firstMatch
+            XCTAssertTrue(chip.waitForExistence(slow: 10), "No Word List with its tags:\n\(app.debugDescription)")
+            XCTAssertTrue(chip.isSelected, "The series' tag isn't picked")
+            let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.'"))
+            XCTAssertTrue(rows.firstMatch.waitForExistence(slow: 5), "No word")
+            XCTAssertEqual(rows.count, 1, "Another series' word shows")
+            XCTAssertTrue(rows.firstMatch.isHittable && chip.isHittable, "Something covers the Word List")
+            attachScreenshot(name)
+        }
+
+        launch("series:Demo Kavita:1")
+        let more = app.buttons["series.more"]
+        XCTAssertTrue(more.waitForExistence(slow: 15), "No series page:\n\(app.debugDescription)")
+        more.tap()
+        let item = app.buttons["Words from This Series"]
+        XCTAssertTrue(item.waitForExistence(slow: 5), "Not in the menu:\n\(app.debugDescription)")
+        attachScreenshot("series-words-menu")
+        item.tap()
+        expectOnlyItsWords("series-words-list")
+        app.terminate()
+
+        // The reader half in Dark, and on its side on iPad.
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
+        launch("read:Demo Kavita:1:1-2", "-uiTestingAppearance", "dark")
+        XCTAssertTrue(element("reader.paged").waitForExistence(slow: 15), "No reader:\n\(app.debugDescription)")
+        let options = element("reader.chrome.options")
+        if !options.waitForExistence(slow: 3) { window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+        XCTAssertTrue(options.waitForExistence(slow: 5), "No Reader Options button:\n\(app.debugDescription)")
+        options.tap()
+        let row = app.buttons["reader.menu.seriesWords"]
+        XCTAssertTrue(row.waitForExistence(slow: 5), "Not in the reader options:\n\(app.debugDescription)")
+        let panel = element("reader.options.panel").firstMatch
+        for _ in 0..<6 where !row.isHittable {
+            panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+                .press(forDuration: 0.05, thenDragTo: panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+        }
+        attachScreenshot("series-words-reader-options")
+        row.tap()
+        expectOnlyItsWords("series-words-from-reader")
+        app.terminate()
+
+        XCUIDevice.shared.orientation = .portrait
+        launch("series:Demo Kavita:1", "-featureGate", "locked")
+        XCTAssertTrue(more.waitForExistence(slow: 15), "No series page:\n\(app.debugDescription)")
+        more.tap()
+        XCTAssertTrue(app.buttons["Mark Series as Read"].waitForExistence(slow: 5), "No … menu")
+        XCTAssertFalse(item.exists, "Shows with the gate locked")
     }
 
     /// Word List organizing (docs/WORD_LIST.md, "Organize"): Tags in the
@@ -1035,7 +1114,7 @@ final class LookupUITests: XCTestCase {
 
     // MARK: Settings
 
-    /// Settings > Default Reader Settings > Japanese Look Up: the switch,
+    /// Settings > Default Reader Settings > All Readers > Japanese Look Up: the switch,
     /// the language, hold and voice rows, the dictionary page and the
     /// credits the dictionary's licences ask for.
     func testSettingsShowTheDictionaryAndItsSources() {
@@ -1056,6 +1135,7 @@ final class LookupUITests: XCTestCase {
         let readerDefaults = element("settings.readerDefaults")
         XCTAssertTrue(readerDefaults.waitForExistence(slow: 10), "No Default Reader Settings row")
         readerDefaults.tap()
+        element("readerDefaults.allReaders").tap()
         // Each row is checked as it comes on screen, top to bottom: the form
         // drops rows that scroll away, so the switch can be gone by the time
         // the Dictionary row shows (the form grew a row above it).
@@ -1093,7 +1173,7 @@ final class LookupUITests: XCTestCase {
         attachScreenshot("Dictionary Sources files, \(way)")
     }
 
-    /// Settings > Default Reader Settings > Japanese Look Up > Word Chip
+    /// Settings > Default Reader Settings > All Readers > Japanese Look Up > Word Chip
     /// Colors (Look mockup): three choices with sample chips; a tap picks one
     /// at once and the row behind says it. Shot in both orientations, Light
     /// and Dark.
@@ -1113,6 +1193,7 @@ final class LookupUITests: XCTestCase {
                 let readerDefaults = element("settings.readerDefaults")
                 XCTAssertTrue(readerDefaults.waitForExistence(slow: 10), "No Default Reader Settings row")
                 readerDefaults.tap()
+                element("readerDefaults.allReaders").tap()
                 let row = element("readerDefaults.lookUpChipColors")
                 XCTAssertTrue(row.scrolledIntoView(in: app, swipes: 10), "No Word Chip Colors row")
                 row.tap()

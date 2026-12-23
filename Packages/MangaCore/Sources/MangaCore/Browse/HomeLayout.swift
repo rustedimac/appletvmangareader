@@ -595,6 +595,9 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         libraries = libraries.filter { !$0.key.hasPrefix(prefix) }
         dismissedContinueReading = dismissedContinueReading.filter { !$0.key.hasPrefix(prefix) }
         caughtUp.removeAll { $0.series.ref.serverID == id }
+        seriesBookmarksSection = seriesBookmarksSection.filter { !$0.key.hasPrefix(prefix) }
+        seriesGroupsByVolume = seriesGroupsByVolume.filter { !$0.key.hasPrefix(prefix) }
+        seriesChapterLayout = seriesChapterLayout.filter { !$0.key.hasPrefix(prefix) }
     }
 
     public var isDefault: Bool { self == BrowsePreferences() }
