@@ -338,6 +338,7 @@ final class TrackerClientTests: XCTestCase {
         XCTAssertEqual(finished("Vol. 3", number: 1), [3])
         // It says which of its files are whole volumes; a book file is one book either way.
         XCTAssertEqual(finished("The Long Pier", number: 6, isWholeVolume: true), [6])
+        XCTAssertEqual(finished("The Long Pier", .epub, number: 6, isWholeVolume: true), [6])
         XCTAssertEqual(finished("Harbor v2 012 - The Pier", number: 12, isWholeVolume: false), [])
         XCTAssertEqual(finished("Harbor Vol. 3: 100 Keys", .epub, number: 3, isWholeVolume: false), [3])
     }
