@@ -331,6 +331,23 @@ final class TopShelfSnapshotTests: XCTestCase {
         XCTAssertFalse(store.hasCover("stale.jpg"))
     }
 
+    /// A cover saved over a day ago is made again: it may have been
+    /// replaced on the server. The old one shows until then.
+    func testCoversAreMadeAgainAfterADay() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = TopShelfStore(directory: dir)
+        XCTAssertTrue(store.needsCover("a.jpg"))
+        try store.saveCover(Data([1]), file: "a.jpg")
+        XCTAssertFalse(store.needsCover("a.jpg"))
+        try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSinceNow: -2 * 86_400)],
+                                              ofItemAtPath: store.coverURL("a.jpg").path)
+        XCTAssertTrue(store.needsCover("a.jpg"))
+        XCTAssertTrue(store.hasCover("a.jpg"))
+        try store.saveCover(Data([2]), file: "a.jpg")
+        XCTAssertFalse(store.needsCover("a.jpg"))
+    }
+
     func testStoreKeepsTheSnapshotInDefaults() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let suite = "TopShelfTests.\(UUID().uuidString)"

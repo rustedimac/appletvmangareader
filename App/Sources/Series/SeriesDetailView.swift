@@ -1876,6 +1876,7 @@ private struct SeriesDetailContent: View {
     }
 
     private func load() async {
+        let profile = model.activeProfile.id
         do {
             let firstLoad = detail == nil
             let loaded = try await model.seriesDetail(series.ref)
@@ -1890,6 +1891,8 @@ private struct SeriesDetailContent: View {
                let found = await client.placement(for: series, detail: loaded) {
                 placement = found
             }
+            // Someone else is reading now: these aren't their counts.
+            guard model.activeProfile.id == profile else { return }
             await model.didLoadSeriesDetail(loaded)
         } catch {
             if detail == nil {
