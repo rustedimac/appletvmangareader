@@ -260,6 +260,12 @@ final class BookReadAloud: ReadAloudPlaying {
             let found = ReadAloudText.sentences(in: blocks, split: Self.splitter(self.book?.language))
             let narrated = parsed.narration.map { ReadAloudText.narration($0, in: parsed) } ?? []
             guard !found.sentences.isEmpty || !narrated.isEmpty else { return false }
+            // Before the first word: after a restart the speech service can
+            // take a minute, and the screen would freeze for it.
+            if narrated.isEmpty || narrated.contains(where: { $0.clip.audioURL == nil }) {
+                await LookupVoices.ready()
+                guard mine == run else { throw CancellationError() }
+            }
             section = n
             sentences = narrated.isEmpty ? found.sentences : narrated.map(\.sentence)
             clips = narrated.map(\.clip)
