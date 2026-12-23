@@ -503,7 +503,7 @@ final class GoogleDriveSyncTests: XCTestCase {
         new.persistence.journal = old.persistence.journal
         new.persistence.ledger = old.persistence.ledger
         new.relaunch()
-        await new.engine.startAsNewDevice(host: new.host)
+        try await new.engine.startAsNewDevice(host: new.host)
         let id = await new.engine.deviceID
         XCTAssertNotEqual(id, "A")
         XCTAssertEqual(new.persistence.journal?.deviceID, id)
@@ -543,7 +543,7 @@ final class GoogleDriveSyncTests: XCTestCase {
         await assertFails(.network, a)
         drive.saveFailure = nil
         XCTAssertEqual(a.persistence.journal?.pending.count, 1)
-        await a.engine.startAsNewDevice(host: a.host)
+        try await a.engine.startAsNewDevice(host: a.host)
         drive.status = .available(userID: "user-2")
         try await a.sync()
         XCTAssertFalse(drive.files.isEmpty)
