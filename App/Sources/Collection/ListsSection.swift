@@ -218,7 +218,6 @@ struct ListPage: View {
     @State private var editingRules = false
 
     var body: some View {
-        let _ = Self._printChanges()
         ScrollView(.vertical) {
             if let list = model.readingList(id) {
                 VStack(alignment: .leading, spacing: 0) {
