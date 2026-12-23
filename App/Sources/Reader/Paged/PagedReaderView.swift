@@ -2321,16 +2321,18 @@ private struct KomaStage: View {
         }
         .pictureAdjustments(session.shownPicture)
         .dimmedInDarkMode(session)
-        .background(alignment: .topLeading) {
+        .background {
             // The page's own strips are covered from the first frame, so a
             // strip never shows twice while it moves; the rest of the page
             // fades. A point smaller, so no edge shows around a strip at rest.
-            ForEach(strips) { strip in
-                background
-                    .frame(width: max(0, strip.home.width - 2), height: max(0, strip.home.height - 2))
-                    .offset(x: strip.home.minX + 1, y: strip.home.minY + 1)
+            ZStack(alignment: .topLeading) {
+                ForEach(strips) { strip in
+                    background
+                        .frame(width: max(0, strip.home.width - 2), height: max(0, strip.home.height - 2))
+                        .offset(x: strip.home.minX + 1, y: strip.home.minY + 1)
+                }
+                background.opacity(isSettled ? 1 : 0)
             }
-            background.opacity(isSettled ? 1 : 0)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
