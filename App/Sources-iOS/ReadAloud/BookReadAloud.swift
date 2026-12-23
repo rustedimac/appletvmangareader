@@ -233,17 +233,18 @@ final class BookReadAloud: ReadAloudPlaying {
     private func carryOn() {
         Self.log.info("carry on: paused \(self.synthesizer.isPaused), utterance \(self.utterance != nil)")
         guard (utterance != nil && synthesizer.isPaused) || clipPaused else { return speak() }
+        speaking = true
+        pausedAt = nil
+        pausedSince = nil
+        // The icons change before the audio session wakes, which blocks.
+        updateNowPlaying()
         activateAudio()
         if clipPaused {
             player?.playImmediately(atRate: Float(LookupVoices.rateMultiplier))
         } else {
             synthesizer.continueSpeaking()
         }
-        speaking = true
-        pausedAt = nil
-        pausedSince = nil
         follow()
-        updateNowPlaying()
     }
 
     private func speak() {
@@ -436,8 +437,11 @@ final class BookReadAloud: ReadAloudPlaying {
         Self.log.info("pause: synthesizer paused \(paused)")
         if utterance != nil, !paused { stopSpeaking() }
         player?.pause()
+        let wasSpeaking = speaking
+        speaking = false
+        updateNowPlaying() // Before the save, so the icons change at once.
         // Paused already: the place was saved then, and may have moved since.
-        if speaking {
+        if wasSpeaking {
             if let reader, reader.chapter.id == book?.chapter.id {
                 reader.flushProgress()
             } else {
@@ -445,7 +449,6 @@ final class BookReadAloud: ReadAloudPlaying {
             }
             pausedAt = book.flatMap { savedPosition($0.chapter) }
         }
-        speaking = false
         // The audio session stays active while paused, as a music app's
         // does: given up, it can't be taken back from the background, so
         // Play on the Lock Screen or Dynamic Island stayed silent. A long
@@ -457,7 +460,6 @@ final class BookReadAloud: ReadAloudPlaying {
             guard mine == run else { return }
             stopIfPausedLong()
         }
-        updateNowPlaying()
     }
 
     /// Ten minutes paused, as Podcasts gives up: checked by a timer, and
@@ -504,9 +506,28 @@ final class BookReadAloud: ReadAloudPlaying {
         speak()
     }
 
-    /// The Live Activity's play button.
-    func togglePlayPause() {
+    /// The Live Activity's play button. Waits for the activity's update:
+    /// iOS shows the tapped toggle's new icon until the intent returns,
+    /// then the activity's own state.
+    func togglePlayPause() async {
         if speaking { pause() } else { _ = resume() }
+        await activityUpdate?.value
+    }
+
+    /// A tap on the page while it reads: goes on from the tapped sentence.
+    /// False when that's the one being read (the tap is the reader's).
+    func jump(section: Int, words: String, ordinal: Int) async -> Bool {
+        guard speaking, let book else { return false }
+        guard section == self.section, !isLoading else {
+            await begin(book, section: section, start: .words(words, ordinal: ordinal))
+            return true
+        }
+        guard let offset = ReadAloudText.offset(of: words, ordinal: ordinal, in: text) else { return false }
+        let tapped = ReadAloudText.index(at: offset, in: sentences)
+        guard tapped != index else { return false }
+        index = tapped
+        speak()
+        return true
     }
 
     /// Back, as On Deck's (`ReadAloudBackRule`): the sentence again, or
@@ -689,6 +710,7 @@ final class BookReadAloud: ReadAloudPlaying {
 
     @ObservationIgnored private var activity: Activity<ReadAloudActivityAttributes>?
     @ObservationIgnored private var shownState: ReadAloudActivityAttributes.ContentState?
+    @ObservationIgnored private var activityUpdate: Task<Void, Never>?
 
     /// Starts the Live Activity when reading starts, updates it when the
     /// percent, title or play state changes, and ends it with the chapter or
@@ -712,7 +734,13 @@ final class BookReadAloud: ReadAloudPlaying {
         }
         guard let activity, state != shownState else { return }
         shownState = state
-        Task { await activity.update(.init(state: state, staleDate: nil)) }
+        // Off the main actor, so audio starting up doesn't hold it back;
+        // one after another, so the last state stays.
+        let previous = activityUpdate
+        activityUpdate = Task.detached {
+            await previous?.value
+            await activity.update(.init(state: state, staleDate: nil))
+        }
     }
 
     /// The chapter ended, or another one starts: its card goes.

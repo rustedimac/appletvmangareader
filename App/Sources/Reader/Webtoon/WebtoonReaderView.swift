@@ -70,6 +70,10 @@ struct WebtoonReaderView: View {
                 }
                 .animation(.easeInOut(duration: 0.2), value: session.isAutoScrolling)
                 .animation(.easeInOut(duration: 0.2), value: session.isHUDVisible)
+                .onFoldHalf(FoldLine.controlsHalf)
+                // Centred with the bars, which stop at the side bar; this
+                // layer runs under it.
+                .padding(.trailing, FoldLine.controlsHalf == nil ? 0 : FoldLine.current?.trailingInset ?? 0)
             }
         }
         .ignoresSafeArea()
@@ -98,6 +102,8 @@ struct StripState: Equatable {
     var jump: PageJump?
     var autoScrolling: Bool
     var autoScrollLevel: Int
+    /// The half the strip moves to while a folding iPhone is bent.
+    var bentHalf: HorizontalEdge?
 
     @MainActor
     init(session: ReaderSession) {
@@ -109,6 +115,7 @@ struct StripState: Equatable {
         menuPresented = session.isMenuPresented
         autoScrolling = session.isAutoScrolling
         autoScrollLevel = session.autoScrollLevel
+        bentHalf = FoldLine.bentStripHalf
     }
 }
 

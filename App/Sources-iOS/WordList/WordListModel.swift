@@ -52,6 +52,8 @@ final class WordListModel {
     /// has none yet and the list is kept in files.
     func save(_ entry: WordListEntry, at appearance: WordAppearance?, crop: (() -> Data?)? = nil) {
         var entry = entry
+        // One saved from Recently Looked Up carries the day of its first lookup.
+        entry.createdAt = Date()
         if let crop, list.entry(entry.id).map({ cropImage($0) == nil }) ?? true, let files = store as? FileWordListStore, let owner,
            let data = crop() {
             entry.crop = files.saveCrop(data, profile: owner.profile)
@@ -166,10 +168,14 @@ final class WordListModel {
     // MARK: Recently Looked Up
 
     /// A word a page's Look Up card showed: one more lookup, newest first.
-    func recordLookup(_ entry: WordListEntry, at appearance: WordAppearance) {
+    /// `inStats`: whether Stats counts it too.
+    func recordLookup(_ entry: WordListEntry, at appearance: WordAppearance, inStats: Bool) {
         guard LookupRecents.isOn, let owner else { return }
+        var recent = self.recent
         recent.save(entry, at: appearance)
         recent.keepNewest(WordList.recentLimit)
+        if inStats { recent.countLookup() }
+        self.recent = recent
         if list.entry(entry.id)?.status == .known {
             list.lookedUpAgain(entry.id)
             persist()

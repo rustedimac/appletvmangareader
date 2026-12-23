@@ -181,7 +181,8 @@ book.
 **Pictures** (iPhone and iPad). Text never zooms. A pinch on a picture
 lifts it out of the page and it follows the fingers; let go near its own
 size and it goes back, let go bigger and it stays full screen. Holding a
-finger on a picture, or a double tap on it, opens it full screen too. In
+finger on a picture, or a double tap on it (where Double Tap to Zoom
+listens: by default not where a tap turns the page), opens it full screen too. In
 full screen: pinch, pan, double tap to zoom in or back; a tap, a swipe
 down or Esc puts it back in the page (BOOKS-AND-PDF.md, "Picture zoom").
 
@@ -597,7 +598,8 @@ bar) shows the same menu, built once in `App/Sources/Series/SeriesMenu.swift`
 
 The series page's "…" menu keeps the same order for what it shares (Add to
 List, Mark Series as Read, Mark Series as Unread); Favorite and Download have
-their own buttons there. Chapter menus never offer whole-series marks.
+their own buttons there. On iPhone and iPad it also has Words from This
+Series when the series has saved words (docs/WORD_LIST.md). Chapter menus never offer whole-series marks.
 `tools/check_series_menu.py` (CI) fails when a series menu is built anywhere
 else. Menu copy items say "Copy Text" (or "Copy Word"), never plain "Copy":
 on iOS 27 a plain Copy makes iOS add an Ask Siri item to the menu.

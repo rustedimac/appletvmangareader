@@ -33,6 +33,63 @@ final class WordListTests: XCTestCase {
         XCTAssertEqual(entry.updatedAt, Date(timeIntervalSince1970: 20))
     }
 
+    /// Stats > Words (FAV-32): each entry counts on the day it was
+    /// first saved, days without a save are there, and both ends belong.
+    func testSavedWordsPerDay() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        func day(_ month: Int, _ day: Int, hour: Int = 0) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour))!
+        }
+        func word(_ text: String, _ date: Date) -> WordListEntry {
+            .word(entryID: nil, text: text, reading: nil, meanings: [], meaningLanguage: "eng", now: date)
+        }
+        let list = WordList(entries: [
+            word("a", day(11, 29, hour: 23)), word("b", day(11, 30)), word("c", day(12, 2, hour: 23)),
+            .phrase(text: "d", now: day(12, 2, hour: 1)), word("e", day(12, 3)),
+        ])
+        XCTAssertEqual(list.firstSaved, day(11, 29, hour: 23))
+        let saved = list.saved(from: day(11, 30), through: day(12, 2, hour: 23), calendar: calendar)
+        XCTAssertEqual(saved.days.map(\.count), [1, 0, 2])
+        XCTAssertEqual(saved.words, 2)
+        XCTAssertEqual(saved.phrases, 1)
+        XCTAssertEqual(saved.bestDay?.day, day(12, 2))
+        XCTAssertEqual(saved.months(calendar: calendar).map(\.count), [1, 2])
+        // Seen again on another page: still the day it was first saved.
+        var again = list
+        again.save(word("b", day(12, 2)), at: seen(series("1"), page: 1, at: day(12, 2).timeIntervalSince1970))
+        XCTAssertEqual(again.saved(from: day(11, 30), through: day(12, 2), calendar: calendar).days.map(\.count), [1, 0, 2])
+        XCTAssertTrue(WordList().saved(from: day(12, 1), through: day(12, 2), calendar: calendar).isEmpty)
+        // The other copy of a backup, saved later: still the first day.
+        again.merge([word("a", day(12, 3))])
+        XCTAssertEqual(again.firstSaved, day(11, 29, hour: 23))
+        // An older copy than the one here gives its first day too.
+        again.merge([word("e", day(11, 28))])
+        XCTAssertEqual(again.firstSaved, day(11, 28))
+        XCTAssertEqual(again.entries.first { $0.text == "e" }?.updatedAt, day(12, 3))
+    }
+
+    /// Stats > Words (FAV-32): lookups count per day, stay when their word
+    /// drops off Recently Looked Up, and are kept with the list.
+    func testLookupsPerDay() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        func day(_ day: Int, hour: Int = 0) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour))!
+        }
+        var recent = WordList(entries: [.word(entryID: nil, text: "a", reading: nil, meanings: [], meaningLanguage: "eng", now: day(1))])
+        XCTAssertNil(recent.firstLookup)
+        for date in [day(1, hour: 23), day(3), day(3, hour: 9), day(4)] { recent.countLookup(at: date, calendar: calendar) }
+        recent.keepNewest(0)
+        let loaded = try JSONDecoder().decode(WordList.self, from: JSONEncoder().encode(recent))
+        let counts = loaded.lookedUp(from: day(1), through: day(3, hour: 23), calendar: calendar)
+        XCTAssertEqual(counts.days.map(\.count), [1, 0, 2])
+        XCTAssertEqual(counts.words, 3)
+        XCTAssertEqual(counts.bestDay?.day, day(3))
+        XCTAssertTrue(WordList().lookedUp(from: day(1), through: day(3), calendar: calendar).isEmpty)
+        XCTAssertNil(try JSONDecoder().decode(WordList.self, from: Data(#"{"entries":[]}"#.utf8)).lookupDays, "a list saved before the count")
+    }
+
     func testSavingFromTheSamePageTwiceCountsOncePerPage() {
         var list = WordList()
         let one = series("1")

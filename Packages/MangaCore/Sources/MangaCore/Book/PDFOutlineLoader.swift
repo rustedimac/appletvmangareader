@@ -7,7 +7,7 @@ import CryptoKit
 #endif
 
 /// A server that can hand out a PDF chapter's original file, for reading
-/// its outline (`PDFOutlineEntry`). Komga only serves PDF pages as
+/// its outline (`PDFOutlineEntry`). Komga and Stump serve PDF pages as
 /// pictures, so the chapter list needs the file itself (John, 2026-12-03:
 /// fetch it once in the background). Kavita PDFs are drawn on the device
 /// from their own file (`LocalPDFRenderer`), so they don't need this.
@@ -18,6 +18,12 @@ public protocol PDFFileSource: MangaServer {
 extension KomgaClient: PDFFileSource {
     public func pdfFileRequest(for chapter: Chapter) async throws -> URLRequest {
         try download(chapter).request
+    }
+}
+
+extension StumpClient: PDFFileSource {
+    public func pdfFileRequest(for chapter: Chapter) async throws -> URLRequest {
+        try await download(chapter).request
     }
 }
 

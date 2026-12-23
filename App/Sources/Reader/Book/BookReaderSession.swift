@@ -194,6 +194,8 @@ final class BookReaderSession {
     #if os(iOS)
     /// Holds the web pages (`BookWebSection`); the reader shows it.
     @ObservationIgnored let webStage = BookWebStage()
+    /// The last swipe's page still sliding into place (`BookPageSwipe`).
+    @ObservationIgnored var slideEnd: Task<Void, Never>?
     /// Whether this chapter reads through WebKit: `nil` until the first
     /// section answers, `false` when the server can't hand over pages.
     @ObservationIgnored private var usesWeb: Bool?
@@ -1583,6 +1585,14 @@ extension BookReaderSession {
             return (section, .words(first.words, ordinal: first.ordinal))
         }
         return (section, .fraction(cursor.fraction(pageCount: pageCount)))
+    }
+
+    /// A tap on the text while Read Aloud reads this book: it goes on from
+    /// that sentence. False when there's nothing to jump to.
+    func readAloudJump(to point: CGPoint, in view: UIView) async -> Bool {
+        guard let web = shownWebSections.first(where: { $0.webView.bounds.contains(view.convert(point, to: $0.webView)) }),
+              let found = await web.readAloudWords(at: view.convert(point, to: web.webView)) else { return false }
+        return await BookReadAloud.shared.jump(section: web.section, words: found.words, ordinal: found.ordinal)
     }
 
     /// Read Aloud started a sentence (or, with `word`, a word in it, in the
