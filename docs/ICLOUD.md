@@ -237,6 +237,12 @@ To turn sync back off, build from `project.yml` (`xcodegen generate`).
       the paid team.
 - [ ] App ID `com.rustedimac.MangaReader` has iCloud (container
       `iCloud.com.rustedimac.MangaReader`) and Push Notifications.
+- [ ] Before the paid build goes on, clear the sync data on every test
+      device, so nothing from older builds carries over: save a backup with
+      the current build, delete the app from all of them, and if the
+      container already has a `MangaReaderSync` zone, delete it in the
+      CloudKit Console (Development, private database). The new build syncs
+      as soon as it opens.
 - [ ] `tools/paid_project.sh <TEAM_ID>`; install on the Apple TV
       (`PAID=1 tools/tvos_device_install.sh <TEAM_ID>`) and the iPhone
       (`PAID=1 tools/ios_device_install.sh <TEAM_ID>`).
