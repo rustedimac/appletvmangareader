@@ -48,10 +48,15 @@ public extension WordList {
         }
     }
 
-    /// One more lookup on the day of `date`.
-    mutating func countLookup(at date: Date = Date(), calendar: Calendar = .current) {
+    /// One more lookup on the day of `date`, of a word with JLPT level
+    /// `jlpt` when it has one.
+    mutating func countLookup(jlpt: Int? = nil, at date: Date = Date(), calendar: Calendar = .current) {
+        let day = ReadingActivity.dayKey(for: date, calendar: calendar)
         lookupDays = lookupDays ?? [:]
-        lookupDays?[ReadingActivity.dayKey(for: date, calendar: calendar), default: 0] += 1
+        lookupDays?[day, default: 0] += 1
+        guard let jlpt else { return }
+        lookupLevels = lookupLevels ?? [:]
+        lookupLevels?[day, default: [:]][jlpt, default: 0] += 1
     }
 
     /// The first day with a lookup counted.
@@ -67,15 +72,16 @@ public extension WordList {
         }
     }
 
-    /// Recently Looked Up's words last looked up from `first` through
-    /// `last`, by JLPT level from N5 up, each word once. Words without a
-    /// level aren't counted, and a level without a word has an empty bar;
-    /// no bars when no word has a level.
-    func jlptLevels(from first: Date, through last: Date) -> [PatternBar] {
-        let levels = entries.filter { (first...max(first, last)).contains($0.updatedAt) }.compactMap(\.jlpt)
-        guard !levels.isEmpty else { return [] }
+    /// The lookups from `first` through `last` of words with a JLPT level,
+    /// per level from N5 up. A level without a lookup has an empty bar; no
+    /// bars when none had a level.
+    func jlptLevels(from first: Date, through last: Date, calendar: Calendar = .current) -> [PatternBar] {
+        let from = ReadingActivity.dayKey(for: first, calendar: calendar)
+        let through = ReadingActivity.dayKey(for: last, calendar: calendar)
+        let days = (lookupLevels ?? [:]).filter { $0.key >= from && $0.key <= through }.values
+        guard !days.isEmpty else { return [] }
         return (1...5).reversed().map { level in
-            PatternBar(id: "n\(level)", name: "N\(level)", seconds: Double(levels.filter { $0 == level }.count))
+            PatternBar(id: "n\(level)", name: "N\(level)", seconds: Double(days.reduce(0) { $0 + ($1[level] ?? 0) }))
         }
     }
 }

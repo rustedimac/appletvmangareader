@@ -27,7 +27,7 @@ public enum DayPart: String, CaseIterable, Identifiable, Sendable {
 }
 
 /// One bar of a pattern: a weekday or a part of the day and its time (or,
-/// for `WordList.jlptLevels`, a level and its number of words).
+/// for `WordList.jlptLevels`, a level and its number of lookups).
 public struct PatternBar: Hashable, Identifiable, Sendable {
     public var id: String
     public var name: String
