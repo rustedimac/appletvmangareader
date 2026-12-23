@@ -144,7 +144,10 @@ A link is per profile: `SeriesRef` → (service, media id, title, totals).
    link is used as is.
 2. **Otherwise, a search the person confirms.** "Track" on the series page
    searches the service by title and lists matches (cover, title, year,
-   format); the first one is never linked silently.
+   format); the first one is never linked silently. A Korean title that no
+   match carries is looked up on MangaUpdates (no account needed), and the
+   service is searched again by the main title found there
+   (`TrackerClient.searchByAnyName`). The page says so.
 3. A link can be changed or removed from the same sheet.
 
 ## Pushing progress

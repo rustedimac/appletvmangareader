@@ -43,7 +43,7 @@ struct OnDeckBar: View {
                     .accessibilityLabel("Working")
                     .accessibilityIdentifier("onDeck.busy")
             }
-            if let player = readAloud.player, entry.isEPUB, player.canReadAloud(entry) {
+            if let player = readAloud.player, player.canReadAloud(entry) {
                 OnDeckTransport(entry: entry, player: player,
                                 skips: width == 0 || width >= OnDeckMetrics.skipsMinimumWidth)
             }
@@ -331,7 +331,7 @@ final class DemoReadAloudPlayer: ReadAloudPlaying {
         ReadAloudSlot.shared.player = DemoReadAloudPlayer()
     }
 
-    func canReadAloud(_ entry: OnDeckEntry) -> Bool { true }
+    func canReadAloud(_ entry: OnDeckEntry) -> Bool { entry.isEPUB }
     func isPlaying(_ entry: OnDeckEntry) -> Bool { playing?.series == entry.series }
     func play(_ entry: OnDeckEntry) { playing = entry }
     func pause() { playing = nil }
