@@ -656,7 +656,8 @@ final class LookupUITests: XCTestCase {
 
     /// Word List (docs/WORD_LIST.md): a tap on a saved word opens its
     /// dictionary card in Look Up, not the page (John, 2026-12-06). Saves in
-    /// the demo reader, then relaunches on Collection
+    /// the demo reader, then relaunches on Stats, whose Words page counts
+    /// the lookup and the save (FAV-32), and on Collection
     /// > Word List with the same list (`-wordListPersist`).
     func testTappingASavedWordOpensItsDictionaryCard() {
         launchReader(["-wordListPersist"])
@@ -668,6 +669,23 @@ final class LookupUITests: XCTestCase {
         if saveWord.label != "Saved" { saveWord.tap() }
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Saved'"), object: saveWord)],
                                         timeout: 3), .completed, "Save Word says \(saveWord.label)")
+        // A lookup counts once the word has been on the card for a second.
+        Thread.sleep(forTimeInterval: 1.5)
+        app.terminate()
+
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-wordListPersist", "-demoServers", "-demoHistory", "-uiTestingTab", "stats"]
+        app.launch()
+        let wordsRow = app.buttons["stats.more.words"]
+        XCTAssertTrue(wordsRow.waitForExistence(timeout: 15), "No Words row:\n\(app.debugDescription)")
+        for _ in 0..<12 where !wordsRow.isHittable { app.swipeUp() }
+        wordsRow.tap()
+        let count = element("stats.words.words")
+        XCTAssertTrue(count.waitForExistence(timeout: 8), "Words didn't open:\n\(app.debugDescription)")
+        XCTAssertFalse(count.label.hasSuffix(" 0"), "The saved word isn't counted: \(count.label)")
+        XCTAssertTrue(element("stats.lookups.lookedUp").exists, "The lookup isn't counted:\n\(app.debugDescription)")
+        XCTAssertTrue(element("stats.chart").exists, "No bars")
+        attachScreenshot("stats-words")
         app.terminate()
 
         app = XCUIApplication()

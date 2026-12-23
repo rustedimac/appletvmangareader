@@ -62,6 +62,9 @@ iPhone and iPad (Look Up isn't on Apple TV).
 - Kept per profile in `Application Support/WordList/Recent/<profile>.json`
   (`FileWordListStore.recentRoot()`), never in backups or sync; deleting
   the profile deletes it. A guest's ends with the session.
+- The same file counts the lookups of each day (`WordList.lookupDays`) for
+  Stats > Words (COLLECTION.md), also past the 500 words. **Clear** empties
+  those too, which its message says, and Undo brings them back.
 
 ## Organize
 
