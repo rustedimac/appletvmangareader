@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: LookupUITests/testWordsFromThisSeries
+Commit: 864a011a5a744f3accb94c3af7d044c86755a2c6
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51275844338
+Tests passed: yes
