@@ -232,6 +232,9 @@ public struct TopShelfStore: Sendable {
         FileManager.default.fileExists(atPath: coverURL(file).path)
     }
 
+    /// Whether the app should fetch this cover.
+    public func needsCover(_ file: String) -> Bool { !hasCover(file) }
+
     public func load() -> TopShelfSnapshot? {
         guard let data = savedData() else { return nil }
         return try? JSONDecoder().decode(TopShelfSnapshot.self, from: data)
