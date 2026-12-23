@@ -1416,6 +1416,10 @@ final class AppModel {
     /// this session.
     func isLocked(_ profile: UUID) -> Bool { !locks.isUnlocked(profile, store: pins) }
 
+    /// The open PIN screens with a page on top, held weakly: one that was
+    /// left for good is gone from here.
+    @ObservationIgnored let coveredGates = NSHashTable<CoveredPINGate>.weakObjects()
+
     /// Changes whenever profiles lock again; `PINVisit` compares against it.
     var lockGeneration: Int { locks.generation }
 
@@ -1506,6 +1510,10 @@ final class AppModel {
     /// the picker if the active profile needs its PIN to open.
     func lockAll() {
         locks.lockAll()
+        if hasParentalPIN {
+            for gate in coveredGates.allObjects { gate.close() }
+            coveredGates.removeAllObjects()
+        }
         if needsPINToOpen(activeProfile.id) {
             isPickingProfile = true
             canCancelProfilePicker = false

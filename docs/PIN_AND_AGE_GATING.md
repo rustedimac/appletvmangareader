@@ -63,7 +63,9 @@ Other behavior:
   the right PIN, or setting a new one, clears them.
 - **Locking**: everything locks again when the app goes to the background or
   the profile changes, and the profile that starts a guest session locks as
-  the session starts.
+  the session starts. Going to the background also closes the pages opened
+  from behind a PIN screen: that tab goes back to its first screen
+  (`PINGate`, `CoveredPINGate`).
 - **Storage**: only a salted PBKDF2 hash (of the digits or of the button
   sequence), in this Apple TV's Keychain, together with which kind it is and,
   for a button PIN, how many presses it has. Never synced to iCloud or
