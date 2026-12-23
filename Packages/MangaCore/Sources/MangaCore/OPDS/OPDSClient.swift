@@ -125,7 +125,10 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
     }
 
     public func categories() async throws -> [MangaCategory] {
-        try await allCategories().filter { categoryScope?.contains($0.id) ?? true }
+        let all = try await allCategories()
+        guard let categoryScope else { return all }
+        let picked = asListed(categoryScope, in: all)
+        return all.filter { picked.contains($0.id) }
     }
 
     /// Every section, before the profile's selection.
@@ -295,7 +298,9 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
         case .book(let saved):
             // The id keeps the summary and reading place it was saved with; the listing has today's.
             let book = await state.book(seriesID) ?? saved
-            let chapter = Self.chapter(book, seriesRef: ref(seriesID), number: 1, lastReadFromZero: lastReadCountsFromZero)
+            var chapter = Self.chapter(book, seriesRef: ref(seriesID), number: 1, lastReadFromZero: lastReadCountsFromZero)
+            // Progress and the download are saved under this one, whatever its file is called now (`book(_:)`).
+            chapter.id = saved.chapterID
             let summary = SeriesSummary(ref: ref(seriesID), title: book.title, coverURL: book.cover.flatMap(URL.init(string:)),
                                         format: book.format)
             return SeriesDetail(summary: summary, synopsis: book.summary, authors: book.authors, genres: [], status: nil,
@@ -345,14 +350,14 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
     /// The entry's cover isn't kept in the chapter id; a book read from its
     /// file gets no picture rather than a download.
     public func chapterCoverURL(for chapter: Chapter) async -> URL? {
-        guard let book = OPDSBook(chapterID: chapter.id), !book.isBookFile,
+        guard let book = await book(chapter), !book.isBookFile,
               let template = book.stream, (book.count ?? 0) > 0 else { return nil }
         return URL(string: template.replacingOccurrences(of: "{pageNumber}", with: "0")
             .replacingOccurrences(of: "{maxWidth}", with: String(Self.pseMaxWidth)))
     }
 
     public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
-        guard let book = OPDSBook(chapterID: chapter.id) else { throw MangaError.notFound }
+        guard let book = await book(chapter) else { throw MangaError.notFound }
         // EPUB and text: never the server's page stream (see `format`).
         if book.isBookFile, let download = download(book) { return try await download.pages() }
         if let manifest = book.divina.flatMap(URL.init(string:)) {
@@ -448,6 +453,19 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
         return book.chapterID
     }
 
+    /// What a chapter is read from. A book listed on its own keeps its chapter id, so its links and page count come
+    /// from the listing.
+    func book(_ chapter: Chapter) async -> OPDSBook? {
+        if let listed = await state.book(chapter.seriesRef.seriesID) { return listed }
+        return OPDSBook(chapterID: chapter.id)
+    }
+
+    /// `ids` as `sections` has them: a section may have been picked while another address answered.
+    public func asListed(_ ids: Set<String>, in sections: [MangaCategory]) -> Set<String> {
+        let listed = Dictionary(sections.map { (stableKey($0.id), $0.id) }, uniquingKeysWith: { first, _ in first })
+        return Set(ids.map { listed[stableKey($0)] ?? $0 })
+    }
+
     private func savedByKey(chaptersOf series: String? = nil) async -> [String: String] {
         Dictionary(await savedIDs(series).map { (stableKey($0), $0) }, uniquingKeysWith: { first, _ in first })
     }
@@ -464,7 +482,7 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
         return items
     }
 
-    /// Only another address changes a chapter's id.
+    /// Only another address changes the id of a chapter in a folder that still has it.
     private func underSavedIDs(_ chapters: [Chapter], of series: String) async -> [Chapter] {
         guard config.hasAlternateAddresses else { return chapters }
         let saved = await savedByKey(chaptersOf: series)
@@ -609,17 +627,17 @@ struct OPDSBook: Codable, Hashable {
 /// EPUB and text books are downloaded and read on device.
 extension OPDSClient: DownloadsBookFiles {
     public func bookManifest(for chapter: Chapter) async throws -> BookManifest {
-        guard let book = OPDSBook(chapterID: chapter.id), let download = download(book) else { throw MangaError.notFound }
+        guard let book = await book(chapter), let download = download(book) else { throw MangaError.notFound }
         return try await download.manifest(title: chapter.title)
     }
 
     public func bookSection(_ index: Int, of chapter: Chapter) async throws -> BookSection {
-        guard let book = OPDSBook(chapterID: chapter.id), let download = download(book) else { throw MangaError.notFound }
+        guard let book = await book(chapter), let download = download(book) else { throw MangaError.notFound }
         return try await download.section(index)
     }
 
     public func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument? {
-        guard let book = OPDSBook(chapterID: chapter.id), let download = download(book) else { throw MangaError.notFound }
+        guard let book = await book(chapter), let download = download(book) else { throw MangaError.notFound }
         return try await download.document(index)
     }
 }

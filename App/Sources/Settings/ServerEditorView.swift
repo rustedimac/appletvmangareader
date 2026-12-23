@@ -642,7 +642,7 @@ struct ServerEditorView: View {
             do {
                 let available = try await model.availableCategories(config, credential: credential)
                 guard !Task.isCancelled else { return }
-                categories = .loaded(CategorySelection(available: available, saved: saved))
+                categories = .loaded(CategorySelection(available: available, saved: model.asListed(saved, on: config, in: available)))
             } catch {
                 guard !Task.isCancelled else { return }
                 categories = .failed(ConnectionErrorText.message(for: error))

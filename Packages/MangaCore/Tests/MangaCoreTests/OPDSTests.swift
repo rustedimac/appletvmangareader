@@ -559,6 +559,39 @@ final class OPDSIDTests: XCTestCase {
         XCTAssertEqual(detail.chapters[0].id, chapter.id)
     }
 
+    /// The file was renamed and has two more pages: the same book at the same place, read from today's links.
+    func testABookKeepsItsPlaceWhenItsFileChanges() async throws {
+        let before = try await client().series(in: books, page: 1, pageSize: 20).items[0]
+        let chapter = try await client().seriesDetail(before.ref.seriesID).chapters[0]
+        let xml = loadFixture("opds1-stump-books", ext: "xml")
+            .replacingOccurrences(of: #"pse:count="6""#, with: #"pse:count="8""#)
+            .replacingOccurrences(of: ".cbz\"", with: "-fixed.cbz\"")
+        XCTAssertNotEqual(xml, loadFixture("opds1-stump-books", ext: "xml"))
+        mock = FixtureTransport()
+        mock.on("/opds/v1.2/books", data: Data(xml.utf8), exact: true)
+        let c = client(saved: [before.ref.seriesID])
+        _ = try await c.series(in: books, page: 1, pageSize: 20)
+        let now = try await c.seriesDetail(before.ref.seriesID).chapters[0]
+        XCTAssertEqual(now.id, chapter.id)
+        XCTAssertEqual(now.pageCount, 8)
+        let pages = try await c.pages(for: now)
+        XCTAssertEqual(pages.count, 8)
+        let file = try await c.bookFile(for: now).request.url?.absoluteString ?? ""
+        XCTAssertTrue(file.hasSuffix("-fixed.cbz"), file)
+    }
+
+    /// Its level was set while one address answered and its tick while the other did.
+    func testASectionPickedAtTheOtherAddressStaysPicked() async throws {
+        let level = "http://stump.local:10801/opds/v1.2/series", tick = "https://stump.example.com/opds/v1.2/series"
+        let scoped = OPDSClient(config: config, username: nil, password: nil, categoryScope: [tick],
+                                archives: LocalArchiveCache(directory: cacheDir),
+                                transport: FailoverTransport(inner: mock, config: config, router: ServerAddressRouter()))
+        scoped.savedIDs = { $0 == nil ? [level, tick] : [] }
+        let sections = try await scoped.categories()
+        XCTAssertEqual(sections.map(\.id), [level])
+        XCTAssertEqual(scoped.asListed([tick, "https://elsewhere.example.com/x"], in: sections), [level, "https://elsewhere.example.com/x"])
+    }
+
     /// Nothing is matched by title, and an id that can't be read matches nothing.
     func testAnotherBookWithTheSameTitleIsNotTheSavedOne() async throws {
         let xml = loadFixture("opds1-stump-books", ext: "xml").replacingOccurrences(of: "Lantern Courier v02", with: "Lantern Courier v01")

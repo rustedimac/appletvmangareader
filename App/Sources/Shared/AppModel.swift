@@ -587,6 +587,12 @@ final class AppModel {
         try await knowingSavedIDs(makeClient(server, credential, nil, transport)).categories()
     }
 
+    /// Picked ids as `available` lists them (`OPDSClient.asListed`).
+    func asListed(_ picked: Set<String>?, on server: ServerConfig, in available: [MangaCategory]) -> Set<String>? {
+        guard server.kind == .opds, let picked else { return picked }
+        return OPDSClient(config: server, username: nil, password: nil, transport: transport).asListed(picked, in: available)
+    }
+
     /// The library/category ids the active profile imports (nil = all).
     func selectedCategories(for server: ServerConfig) -> Set<String>? {
         state.selectedCategories(profile: activeProfile.id, server: server.id)
@@ -1333,7 +1339,7 @@ final class AppModel {
         let hidden = contentFilter(for: server.id).hiddenCategoryIDs
         guard !hidden.isEmpty, let visible = try? await filtered.categories() else { return filtered.unfiltered }
         var scope = Set(visible.map(\.id))
-        if let ticked = selectedCategories(for: server) { scope.formIntersection(ticked) }
+        if let ticked = asListed(selectedCategories(for: server), on: server, in: visible) { scope.formIntersection(ticked) }
         let credential = secrets.credential(profile: loginProfileID, server: server.id)
         return knowingSavedIDs(makeClient(server, credential, scope, transport))
     }

@@ -37,7 +37,7 @@ extension BookFileSource {
 
 extension OPDSClient: BookFileSource {
     public func bookFile(for chapter: Chapter) async throws -> BookFileRequest {
-        guard let book = OPDSBook(chapterID: chapter.id), let download = download(book) else { throw MangaError.notFound }
+        guard let book = await book(chapter), let download = download(book) else { throw MangaError.notFound }
         return atAddressInUse(download)
     }
 }
