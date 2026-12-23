@@ -53,11 +53,6 @@ struct FilesBackupView: View {
             }
         }
         .iPadReadingFormColumn()
-        .onAppear { // Temporary: removed before the pull request.
-            let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            try? Data("not a backup".utf8).write(to: docs.appendingPathComponent("broken.json"))
-            try? model.exportBackup().write(to: docs.appendingPathComponent("good.json"))
-        }
         .navigationTitle("Back Up and Restore")
         .navigationBarTitleDisplayMode(.inline)
         .fileExporter(isPresented: Binding(get: { exporting != nil }, set: { if !$0 { exporting = nil } }),
