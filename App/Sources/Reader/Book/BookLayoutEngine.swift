@@ -159,15 +159,27 @@ final class BookSectionLayout: BookPages {
     }
 
     func text(onPage page: Int) -> String {
-        let indices = containerIndices(forPage: page)
-        guard let first = indices.first, let last = indices.last else { return "" }
-        let start = layoutManager.glyphRange(for: containers[first]).location
-        let end = NSMaxRange(layoutManager.glyphRange(for: containers[last]))
-        let chars = layoutManager.characterRange(forGlyphRange: NSRange(location: start, length: end - start),
-                                                 actualGlyphRange: nil)
-        return (storage.string as NSString).substring(with: chars)
+        (storage.string as NSString).substring(with: characters(onPage: page))
             .replacingOccurrences(of: "\u{FFFC}", with: "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// The text on a screen page without furigana readings, for Stats.
+    func textToRead(onPage page: Int) -> String {
+        var text = ""
+        storage.enumerateAttribute(Self.readingKey, in: characters(onPage: page)) { value, range, _ in
+            if value == nil { text += (storage.string as NSString).substring(with: range) }
+        }
+        return text
+    }
+
+    private func characters(onPage page: Int) -> NSRange {
+        let indices = containerIndices(forPage: page)
+        guard let first = indices.first, let last = indices.last else { return NSRange(location: 0, length: 0) }
+        let start = layoutManager.glyphRange(for: containers[first]).location
+        let end = NSMaxRange(layoutManager.glyphRange(for: containers[last]))
+        return layoutManager.characterRange(forGlyphRange: NSRange(location: start, length: end - start),
+                                            actualGlyphRange: nil)
     }
 
     // MARK: Places in the text (book bookmarks)

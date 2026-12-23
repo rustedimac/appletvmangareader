@@ -1245,10 +1245,14 @@ final class BookReaderSession {
     /// A screen of the book is showing: times it for Stats the way the
     /// page reader times a page (`AppModel.notePageShown`, `ReadingClock`),
     /// so a screen counts as a page read and for at most
-    /// `ReadingClock.idleLimit`.
+    /// `ReadingClock.idleLimit`. Its text counts as words read; a web
+    /// page's arrives later (`showWebPage`).
     private func noteScreenShown() {
         guard loadState == .loaded, belongsToActiveProfile else { return }
         model.notePageShown(chapter: chapter, series: series, page: cursor.section * 100_000 + cursor.page)
+        if let layout = currentLayout as? BookSectionLayout {
+            model.noteScreenText(BookText(layout.textToRead(onPage: cursor.page), script: script))
+        }
     }
 
     @ObservationIgnored private var refreshedOnClose = false
@@ -1518,6 +1522,9 @@ extension BookReaderSession {
                 }
             }
             self.webBlocks = blocks
+            if self.loadState == .loaded, self.belongsToActiveProfile {
+                self.model.noteScreenText(BookText(self.pageText, script: self.script))
+            }
             var pictures = web.pictures.map { $0.shown(in: web) }
             var links = web.links.map { $0.shown(in: web) }
             for partner in partners {

@@ -333,6 +333,9 @@ enum SavedFormats {
         // Adds a Stump server, a new `kind`, beside the OPDS one. Built on
         // the pdf-defaults fixture.
         "appstate-v1-2026-12-21-stump",
+        // Sittings with text read in a book (an 8th and a 9th element,
+        // words and characters). Built on the stump fixture.
+        "appstate-v1-2026-12-23-book-text",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
