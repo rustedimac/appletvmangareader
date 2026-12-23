@@ -16,6 +16,39 @@ public struct SeriesStates: Hashable, Sendable {
     public static let pausedAfterDays = 90
 
     public var total: Int { reading + paused + finished }
+
+    public init(reading: Int = 0, paused: Int = 0, finished: Int = 0) {
+        self.reading = reading
+        self.paused = paused
+        self.finished = finished
+    }
+}
+
+/// One of the three `SeriesStates` counts.
+public enum SeriesState: String, CaseIterable, Hashable, Sendable {
+    case reading, paused, finished
+
+    public var title: String {
+        switch self {
+        case .reading: return "Reading"
+        case .paused: return "Paused"
+        case .finished: return "Finished"
+        }
+    }
+}
+
+public extension HistoryEntry {
+    /// How much of the series is read (0...1), as its poster measures it
+    /// (`PosterBadges.readFraction`), or by the chapters this profile has
+    /// read when that is more: the saved listing can be older than the
+    /// last reading. Nil when the series' length isn't known.
+    var readFraction: Double? {
+        var known = PosterBadges.readFraction(series)
+        if let chapters = series.chapterCount, chapters > 0, (series.countUnit ?? .chapter) == .chapter {
+            known = max(known ?? 0, min(1, Double(chaptersRead) / Double(chapters)))
+        }
+        return known
+    }
 }
 
 /// A range's reading split three ways, most time first. Built from the
@@ -68,20 +101,30 @@ public extension AppState {
     /// read and can see (`readSeries`).
     func seriesStates(profile: UUID, gates: [UUID: SeriesGate], now: Date = Date(),
                       calendar: Calendar = .current) -> SeriesStates {
+        let lists = seriesByState(profile: profile, gates: gates, now: now, calendar: calendar)
+        return SeriesStates(reading: lists[.reading]?.count ?? 0, paused: lists[.paused]?.count ?? 0,
+                            finished: lists[.finished]?.count ?? 0)
+    }
+
+    /// The series behind `seriesStates`, each list last read first.
+    func seriesByState(profile: UUID, gates: [UUID: SeriesGate], now: Date = Date(),
+                       calendar: Calendar = .current) -> [SeriesState: [HistoryEntry]] {
         let caughtUp = Set(browse(profile: profile).caughtUp.map(\.series.ref))
         let pausedBefore = calendar.date(byAdding: .day, value: -SeriesStates.pausedAfterDays, to: now) ?? .distantPast
-        var states = SeriesStates()
+        var lists: [SeriesState: [HistoryEntry]] = [:]
         for entry in readSeries(profile: profile, gates: gates, calendar: calendar) {
+            let state: SeriesState
             if entry.series.isFinished || caughtUp.contains(entry.series.ref)
                 || (entry.chaptersRead > 0 && entry.series.unreadChapters == 0) {
-                states.finished += 1
+                state = .finished
             } else if entry.readAt <= pausedBefore {
-                states.paused += 1
+                state = .paused
             } else {
-                states.reading += 1
+                state = .reading
             }
+            lists[state, default: []].append(entry)
         }
-        return states
+        return lists.mapValues { $0.sorted { $0.readAt > $1.readAt } }
     }
 
     /// The reading from `first` through `last` (local days; nil = no

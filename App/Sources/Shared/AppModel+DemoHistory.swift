@@ -25,6 +25,7 @@ extension AppModel {
             var s = SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: String(n)),
                                   title: SampleLibraryServer.title(for: n), coverURL: nil, libraryID: "all")
             s.authors = SampleLibraryServer.authors(for: n)
+            s.chapterCount = SampleLibraryServer.chapterCount(for: n)
             return s
         }
         let today = calendar.startOfDay(for: now)

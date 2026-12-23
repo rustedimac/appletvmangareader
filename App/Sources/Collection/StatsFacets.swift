@@ -90,17 +90,20 @@ struct StatsFacets: View {
                     .font(AppFont.ui(.callout, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
-                VStack(alignment: .leading, spacing: StatsMetrics.facetRowGap) {
-                    ForEach(rows) { row in
-                        StatsBarRow(name: row.name, seconds: row.reading.seconds,
-                                    share: longest > 0 ? row.reading.seconds / longest : 0,
-                                    spokenDetail: row.series == 1 ? "1 series" : "\(row.series) series",
-                                    identifier: "stats.facet.\(row.id)")
+                // Apple TV: takes focus, so the page scrolls to it.
+                TVFocusLift {
+                    VStack(alignment: .leading, spacing: StatsMetrics.facetRowGap) {
+                        ForEach(rows) { row in
+                            StatsBarRow(name: row.name, seconds: row.reading.seconds,
+                                        share: longest > 0 ? row.reading.seconds / longest : 0,
+                                        spokenDetail: row.series == 1 ? "1 series" : "\(row.series) series",
+                                        identifier: "stats.facet.\(row.id)")
+                        }
                     }
+                    .padding(StatsMetrics.tilePadding)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .cardBackground()
                 }
-                .padding(StatsMetrics.tilePadding)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .cardBackground()
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .accessibilityElement(children: .contain)

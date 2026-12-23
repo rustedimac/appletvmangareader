@@ -10,7 +10,9 @@ enum OrientationGate {
     private(set) static var mask: UIInterfaceOrientationMask = .all
 
     static func apply(_ lock: OrientationLock) {
-        guard Platform.canLockOrientation else { return }
+        // Also while an iPhone Duo is open, whose screen ignores it: the
+        // closed screen follows it as soon as the phone is shut.
+        guard !Platform.isPad else { return }
         let next: UIInterfaceOrientationMask
         switch lock {
         case .auto: next = .all
