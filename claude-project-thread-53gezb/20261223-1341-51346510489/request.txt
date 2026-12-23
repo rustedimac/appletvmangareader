@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: ListsUITests/testRulePagesInLightAndDark ListsUITests/testASmartListFromTheWholeLibraryCountsAsRulesChange
+Commit: b37c4a8b096eb0e9da45976fa57c991e1f5a5d62
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51346510489
+Tests passed: yes
