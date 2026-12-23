@@ -47,11 +47,9 @@ public enum WholeCategory {
     /// Requests in flight until the category has shown it's big (more than
     /// `rampPages` pages), so a small one asks for few pages past its end.
     static let rampPages = 3
-    /// Pages in a row with nothing new before loading stops. A content
-    /// filter answers for a hidden page with the next shown one
-    /// (`ContentFilteredServer.maxSkippedPages`), so a run of hidden pages
-    /// repeats one page; a feed whose next link loops repeats forever.
-    static let maxRepeatedPages = ContentFilteredServer.maxSkippedPages + 1
+    /// Pages in a row with nothing new before loading stops: a feed whose
+    /// next link loops repeats forever.
+    static let maxRepeatedPages = 11
     /// How long a loaded list is used again: a browsing session, going back
     /// and switching sorts, but new series show within the hour on an
     /// Apple TV left running for days.
@@ -85,7 +83,8 @@ public enum WholeCategory {
             while hasMore, all.count < maxItems, let (page, result) = try await group.next() {
                 arrived[page] = result
                 while hasMore, all.count < maxItems, let result = arrived.removeValue(forKey: taken) {
-                    taken += 1
+                    // Past the hidden pages it skipped.
+                    taken = (result.lastPage ?? taken) + 1
                     let before = all.count
                     for item in result.items where seen.insert(item.ref.storageKey).inserted {
                         all.append(item)
@@ -94,6 +93,7 @@ public enum WholeCategory {
                     hasMore = result.hasMore && repeats <= maxRepeatedPages
                 }
                 await progress(min(all.count, maxItems))
+                next = max(next, taken)
                 // Ask ahead while the pages in flight could still fit.
                 let window = taken > rampPages ? max(1, parallel) : min(max(1, parallel), 2)
                 while hasMore, next - taken < window, all.count + (next - taken) * pageSize < maxItems {

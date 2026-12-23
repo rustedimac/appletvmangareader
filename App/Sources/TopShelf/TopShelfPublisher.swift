@@ -173,7 +173,7 @@ final class TopShelfPublisher {
         if changed { TVTopShelfContentProvider.topShelfContentDidChange() }
 
         var added = false
-        for cover in snapshot.covers where !store.hasCover(cover.file) {
+        for cover in snapshot.covers where store.needsCover(cover.file) {
             guard !Task.isCancelled else { return }
             guard let model, let server = model.state.server(cover.serverID) else { continue }
             let client = model.client(for: server)
