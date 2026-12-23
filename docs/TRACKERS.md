@@ -77,6 +77,8 @@ that tracker. There is no client secret anywhere.
 - **A guest session never writes to a tracker** and doesn't see the tracker
   settings, like it never writes to a server.
 - Removing a profile signs it out of its trackers (deletes the tokens).
+- Removing a server removes its series' links and the updates waiting to go
+  out, on every profile. Sign-ins and what the tracker has stay.
 
 ## Linking series to entries
 

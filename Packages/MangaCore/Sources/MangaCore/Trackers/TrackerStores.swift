@@ -252,7 +252,20 @@ public final class TrackerStore: @unchecked Sendable {
 
     /// Forgets a removed server's links and queued pushes, for every
     /// profile. Sign-ins stay.
-    public func removeServer(_ id: UUID) {}
+    public func removeServer(_ id: UUID) {
+        lock.withLock {
+            let all = load(), prefix = id.uuidString + "|"
+            let kept = all.mapValues { data in
+                var data = data
+                data.links = data.links.filter { !$0.key.hasPrefix(prefix) }
+                data.pending.removeAll { $0.seriesKey.hasPrefix(prefix) }
+                return data
+            }.filter { $0.value != TrackerProfileData() }
+            guard kept != all else { return }
+            cache = kept
+            backing.set(kept.isEmpty ? nil : try? JSONEncoder().encode(kept), forKey: Self.key)
+        }
+    }
 
     private func load() -> [String: TrackerProfileData] {
         if let cache { return cache }

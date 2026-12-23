@@ -137,7 +137,7 @@ public actor PDFTextLoader {
     }
 
     /// Forgets every book's text (a server was removed; the names are hashes).
-    public func removeAll() {}
+    public func removeAll() { try? FileManager.default.removeItem(at: directory) }
 
     func save(_ texts: [String], key: String) {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

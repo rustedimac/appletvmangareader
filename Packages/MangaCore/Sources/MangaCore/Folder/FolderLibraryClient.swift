@@ -955,6 +955,10 @@ public actor FolderMetadataStore {
     let directory: URL
     private var loaded: [UUID: [String: Stored]] = [:]
     private var dirty = Set<UUID>()
+    /// Servers removed since launch: a read that ends after its server is gone
+    /// must not bring the file back. (Books added back is kept again at the
+    /// next launch.)
+    private var forgotten = Set<UUID>()
     /// Entries set since the last save, and how many start one: a scan
     /// that's cut short goes on from there.
     private var unsaved = 0
@@ -981,6 +985,7 @@ public actor FolderMetadataStore {
     }
 
     func set(_ info: ComicInfo, server: UUID, series: String, version: String) {
+        guard !forgotten.contains(server) else { return }
         var all = entries(server)
         all[series] = Stored(version: version, info: info)
         loaded[server] = all
@@ -990,7 +995,12 @@ public actor FolderMetadataStore {
     }
 
     /// A server was removed: what was read from it goes.
-    public func forget(_ server: UUID) {}
+    public func forget(_ server: UUID) {
+        forgotten.insert(server)
+        loaded[server] = nil
+        dirty.remove(server)
+        try? FileManager.default.removeItem(at: file(server))
+    }
 
     /// Writes what changed since the last save.
     func save() {

@@ -147,6 +147,17 @@ final class WordListModel {
         return changed
     }
 
+    /// A server was removed: the pages and pictures every profile's words were
+    /// saved from there go, also from Recently Looked Up.
+    func removeServer(_ id: UUID, model: AppModel) {
+        let profiles = model.state.profiles.map(\.id)
+        Self.store(for: model, file: Self.fileStore, test: Self.testStore)?.removeServer(id, profiles: profiles)
+        Self.store(for: model, file: Self.recentFileStore, test: Self.testRecentStore)?.removeServer(id, profiles: profiles)
+        // The lists in memory would write the pages back.
+        owner = nil
+        bind(model)
+    }
+
     private func persist() {
         guard let owner else { return }
         store?.save(list, profile: owner.profile)

@@ -95,6 +95,9 @@ device (UserDefaults), like iOS's own permission.
   PIN gets counts without names.
 - A tap opens the series, or Favorites when there are several. With the app
   open, As They Arrive sends nothing: the chapters show in the app.
+- Removing a server also removes the waiting notifications that may name its
+  series, whichever profile they are for. The next check, or leaving the app,
+  makes them again without it.
 - UI tests never ask for permission or send anything.
 
 ## Where the data lives

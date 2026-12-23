@@ -151,7 +151,7 @@ public actor PDFOutlineLoader {
     }
 
     /// Forgets every outline (a server was removed; the names are hashes).
-    public func removeAll() {}
+    public func removeAll() { try? FileManager.default.removeItem(at: directory) }
 
     func save(_ outline: [PDFOutlineEntry], key: String) {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

@@ -321,13 +321,8 @@ struct ServerEditorView: View {
         .onChange(of: draft.komgaMethod) { _, _ in connectionChanged() }
         .confirmDestructive("Remove \(editing?.name ?? "server")?", isPresented: $confirmingRemove,
                             action: "Remove", actionID: "serverEditor.confirmRemove",
-                            message: "Every profile's favorites, bookmarks, local progress, downloads and logins for this server are removed. Nothing on the server changes.") {
-            if let editing {
-                #if os(iOS)
-                FolderBookmarks.remove(editing.id)
-                #endif
-                model.removeServer(editing)
-            }
+                            message: "Every profile's favorites, bookmarks, highlights, drawings, tracker links, local progress, downloads and logins for this server are removed for good. Saved words stay, without their page and picture. Nothing on the server changes.") {
+            if let editing { model.removeServer(editing) }
             dismiss()
         }
     }

@@ -140,6 +140,29 @@ are remapped with the profile, `SyncRemap`), `turnedOff` in the
 `serverSettings` record. Tests: `ServerScopeTests`, upgrade fixture
 `appstate-v1-2026-11-28-scope.json`, UI `ServersUITests`.
 
+## Removing a server
+
+Remove Server, Remove Free Library and Remove Books take everything saved from
+the server, for every profile: favorites, bookmarks, highlights, drawings,
+progress and places in books, settings per series, its series in lists and in
+Search's recent list, tracker links and updates waiting to go out, the On Deck
+entry, waiting notifications, downloads and logins. There is no Undo, and the
+dialog says what goes. An open book is saved and closed first, and Read Aloud
+stops. The same happens to a server that goes with its only profile, or that
+another Apple TV user removed.
+
+- Saved words stay, without the page and picture they were saved from.
+- Reading time stays in Stats, without the series' names.
+- Covers, pages, unpacked books and page text kept to load faster go for every
+  server, since their files are named by hashes. They load again when they're
+  needed.
+- Nothing changes on the server or on a tracker.
+
+Anything new that is kept per server or series is cleared in
+`AppState.removeServer`, or in `AppModel.forgetDeviceData(server:)` when it
+lives outside the saved state. `ServerRemovalTests` removes each server of the
+newest saved-data fixture and looks for its id in what is left.
+
 ## Set up from your phone
 
 **Set Up from Your Phone**, under the login in the server editor, opens a screen

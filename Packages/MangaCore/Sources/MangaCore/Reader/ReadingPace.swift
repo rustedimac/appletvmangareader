@@ -269,7 +269,15 @@ public struct ReadingPaceStore {
 
     /// A server was removed: the pace of each of its series goes. A profile's
     /// overall pace stays.
-    public func removeServer(_ id: UUID, profiles: [UUID]) {}
+    public func removeServer(_ id: UUID, profiles: [UUID]) {
+        let keys = [ReadingPaceBook.key(serverID: id, seriesID: ""), ReadingPaceBook.bookKey(serverID: id, seriesID: "")]
+        for profile in profiles {
+            var book = self.book(profile: profile)
+            let before = book.series.count
+            book.series = book.series.filter { entry in !keys.contains { entry.key.hasPrefix($0) } }
+            if book.series.count < before { save(book, profile: profile) }
+        }
+    }
 
     public func remove(profile: UUID) {
         defaults.removeObject(forKey: key(profile))

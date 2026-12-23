@@ -172,7 +172,9 @@ One JSON file per profile, `Application Support/WordList/<profile>.json`
 on every change, and a list can hold thousands of entries. About 200 bytes
 per page seen, so 2,000 words seen three times each is about 4 MB. A file
 that can't be read is kept beside it (`.unreadable`) before anything is
-saved over it. Deleting a profile deletes its list.
+saved over it. Deleting a profile deletes its list. Removing a server keeps the
+words saved from it, without their page and picture there; Recently Looked Up
+does the same.
 
 A guest's list lives in memory and ends with the guest session. UI tests use
 memory unless they pass `-wordListPersist`.

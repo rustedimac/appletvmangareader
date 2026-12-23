@@ -38,6 +38,11 @@ final class OnDeckController {
         revision += 1
     }
 
+    func removeServer(_ id: UUID) {
+        saved.removeServer(id)
+        revision += 1
+    }
+
     func isEnabled(profile: UUID, guest isGuest: Bool) -> Bool {
         _ = revision
         return store(guest: isGuest).isEnabled(profile: profile)

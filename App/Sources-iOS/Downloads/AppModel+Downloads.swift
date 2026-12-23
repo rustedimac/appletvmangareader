@@ -268,6 +268,15 @@ extension AppModel {
         downloads.store.saveAutoDownloadLedger(ledger)
     }
 
+    /// A server was removed: what its series' checks saw goes, whoever's.
+    func forgetAutoDownload(server id: UUID) {
+        guard let downloads else { return }
+        let old = downloads.store.autoDownloadLedger
+        var ledger = old
+        ledger.removeServer(id)
+        if ledger != old { downloads.store.saveAutoDownloadLedger(ledger) }
+    }
+
     /// At foreground, back online and from background refresh: loads the
     /// auto-downloading favorites not checked in the last half hour (which
     /// queues their new chapters through `seriesDetail`), never-checked

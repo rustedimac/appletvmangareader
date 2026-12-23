@@ -401,7 +401,7 @@ final class AppModel {
     /// Someone else is about to read: a note being typed on a highlight is
     /// kept, Read Aloud stops and the open readers save and close, for the
     /// profile still active, and Undo for what they did goes. Anything that
-    /// changes who's reading calls this first.
+    /// changes who's reading calls this first, and so does removing a server.
     func finishReading() {
         undoCenter.dismiss()
         for save in openNotes.values { save() }
@@ -437,15 +437,14 @@ final class AppModel {
     /// can't be removed.
     func removeProfile(_ id: UUID) {
         guard state.profiles.count > 1 else { return }
-        if id == activeProfile.id { finishReading() }
-        for server in state.servers { secrets.setCredential(nil, profile: id, server: server.id) }
         // Servers added for this profile only go with it (`removeProfile`).
-        for server in state.serversOnlyFor(id) {
-            ServerAddressRouter.shared.forget(server.id)
-            secrets.removeCredentials(server: server.id, profiles: state.profiles.map(\.id))
-        }
+        let own = state.serversOnlyFor(id)
+        if id == activeProfile.id || !own.isEmpty { finishReading() }
+        for server in state.servers { secrets.setCredential(nil, profile: id, server: server.id) }
+        for server in own { secrets.removeCredentials(server: server.id, profiles: state.profiles.map(\.id)) }
         update { $0.removeProfile(id) }
         forgetDeviceData(profile: id)
+        for server in own { forgetDeviceData(server: server.id) }
         resetClients()
     }
 
@@ -460,6 +459,8 @@ final class AppModel {
         // And their Word List (docs/WORD_LIST.md).
         FileWordListStore.defaultRoot().map(FileWordListStore.init(root:))?.removeProfile(id)
         FileWordListStore.recentRoot().map(FileWordListStore.init(root:))?.removeProfile(id)
+        // And how fast they read each series.
+        ReaderPace.store?.remove(profile: id)
         #if os(iOS)
         downloads?.removeOwner(id)
         ChapterNotifier.shared.forget(profile: id)
@@ -643,6 +644,8 @@ final class AppModel {
     }
 
     func removeServer(_ server: ServerConfig) {
+        // Read Aloud and Undo would save something of it again.
+        finishReading()
         secrets.removeCredentials(server: server.id, profiles: state.profiles.map(\.id))
         if server.kind == .freeLibrary {
             update { $0.removeFreeLibrary() }
@@ -657,14 +660,41 @@ final class AppModel {
     }
 
     /// What a removed server leaves outside `AppState`, removed here or
-    /// through sync from another device.
+    /// through sync from another device. The one list: whatever keeps
+    /// something per server or series is cleared here (docs/SERVERS.md).
     func forgetDeviceData(server id: UUID) {
+        // Ink and links can't come back: never for a server that is still here.
+        guard state.server(id) == nil else { return }
         ServerAddressRouter.shared.forget(id)
         #if os(iOS)
         downloads?.removeServer(id)
+        forgetAutoDownload(server: id)
+        FolderBookmarks.remove(id)
+        WordListModel.shared.removeServer(id, model: self)
+        ChapterNotifier.shared.forget(server: id)
         #endif
         libraryStats.forget(server: id)
         homeRows.forget(server: id)
+        Self.bookPositions.removeServer(id)
+        onDeck.removeServer(id)
+        ReaderPace.store?.removeServer(id, profiles: state.profiles.map(\.id))
+        trackers.store.removeServer(id)
+        trackerRevision += 1
+        FileAnnotationStore.defaultRoot().map(FileAnnotationStore.init(root:))?.removeServer(id)
+        // Named by hashes, so one server's can't be told from another's: they
+        // all go, and load again when they're needed. Unpacked books first,
+        // before another one opens.
+        Task.detached(priority: .utility) {
+            await LocalArchiveCache.shared.removeAll()
+            ImagePipeline.shared.clearAll()
+            BookCoverStore.shared.removeAll()
+            await PDFOutlineLoader.shared.removeAll()
+            await PDFTextLoader.shared.removeAll()
+            await FolderMetadataStore.shared.forget(id)
+            #if os(iOS)
+            try? FileManager.default.removeItem(at: LookupModel.pageTextFolder)
+            #endif
+        }
     }
 
     // MARK: Favorites
