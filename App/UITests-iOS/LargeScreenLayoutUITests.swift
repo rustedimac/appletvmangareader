@@ -824,6 +824,8 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(weekdays.waitForExistence(slow: 8), "No Days of the Week:\n\(app.debugDescription)")
         XCTAssertEqual(weekdays.frame.minX, ranges.frame.minX, accuracy: 1, "Days of the Week off the range tabs' leading line")
         XCTAssertLessThan(ranges.frame.maxY, weekdays.frame.minY, "Days of the Week should be under the range tabs")
+        XCTAssertTrue(any["stats.books.wordsPace"].exists, "No Words a Minute in Books")
+        keep("stats-patterns-books")
         XCTAssertTrue(any["stats.dayParts"].exists, "No Time of Day")
         XCTAssertTrue(any["stats.pattern.morning"].exists, "No Morning bar")
         let hours = any["stats.weekdayHours"]
