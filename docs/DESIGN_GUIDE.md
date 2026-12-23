@@ -865,7 +865,7 @@ Annotations, Picture) shows where it starts and ends (John, 2026-12-15):
   next row (`helpTextSpacing()`), still `TextStyle.detail`.
 
 Only groups that open in place outside a `Form` get the rail: a form's
-cards already hold each group, and Apple TV rows keep their focus platters.
+cards already hold each group, and Apple TV draws section cards (below).
 
 Never use another inset (16, 24) for text between rows, and don't use a
 leading symbol on a caption (a `Label`, or an `Image` first): a symbol's
@@ -875,6 +875,26 @@ fixed-width rows beside full-width ones. Checked by
 `ReaderMenuUITests.testSettingsTabLeadingLines` (Apple TV),
 `ReaderOptionsLayoutUITests.testGroupRowsOnTheTextLine` (iPhone and iPad) and
 `LibraryBrowsingUITests.testHomeRowsSpanTheRowLines`.
+
+### Section cards on Apple TV (`SettingsCard`)
+
+The manga reader's options draw each section as one card (John, 2026-12-21:
+the options were "very hard to decipher", and "all depending on the font
+size is not a good idea"). What belongs together shows by the card, not by
+text size:
+
+- **Card**: `SettingsCard { rows } header: { title row }`. The everyday rows
+  are a card with no header; Page Display, Zoom and Picture are a card each,
+  and a closed group is just its header band.
+- **Header band**: a slightly stronger fill, the group's Panel icon, a
+  semibold title at the rows' own size, and the chevron.
+- **Rows**: titles and hairlines start on the header title's text line,
+  values end on one trailing line. A row has no platter of its own; the
+  focused one gets a white platter 8 pt wider than the card on each side.
+- **Help text** is never between the rows. The focused row's help shows in
+  a strip of fixed height at the bottom of the drawer, so nothing moves.
+- **Ground**: solid (`SettingsCardColor`), not glass. Over a page, glass is
+  light in one place and dark in another, and the rows can't be told apart.
 
 ### Value rows outside a form (`PanelValueRow`, `PanelChoiceList`)
 
@@ -895,9 +915,12 @@ pages built from a `ScrollView` (Customize Home).
   iPhone and iPad "On"/"Off" is drawn like the pop-up rows' values beside
   it (`menuValueStyle`): white in the reader's options, the tint elsewhere,
   never grey, which reads as a disabled setting (John, 2026-12-14).
-- A number you nudge (brightness, contrast, column width, auto-scroll speed,
-  text size) keeps its stepper: title above, then − value +. John likes those.
-- Help text goes under the row with `PanelFootnote`, like a form footer.
+- A number you nudge (contrast, column width, auto-scroll speed) keeps its
+  − value + stepper on iPhone and iPad. In the Apple TV manga reader these and
+  brightness are value rows that open a list; the page shows the highlighted
+  brightness or contrast live. The book drawer keeps its text-size stepper.
+- Help text goes under the row with `PanelFootnote`, like a form footer; in a
+  drawer with section cards it goes in the strip at the bottom.
 - **Never draw a setting's values as side-by-side chips** (radio rings,
   `OptionButton`). Labels of different lengths wrap to different heights, a
   row of chips reads as separate actions, and the list scrolls more.
@@ -1284,12 +1307,14 @@ Menu simply goes back.
 ### Reader menu drawer
 
 - Slides in from the trailing edge, 900 pt wide, full height,
-  `.glassChromePanel(fallback: .thickMaterial)` (Liquid Glass on tvOS 26).
+  on a solid ground (`SettingsCardColor.ground`); the book reader's drawer
+  is Liquid Glass (`.glassChromePanel()`).
 - Ignores the safe area for its background only; its content is inset
   `Layout.safeTop` from the top and `Layout.safeSide` from the trailing edge.
-- Settings are value rows (`PanelValueRow`); a row's choices slide in on the
+- Settings are value rows (`PanelValueRow`) in section cards
+  (`SettingsCard`); a row's choices slide in on the
   choices panel over the drawer (`.choicePanel`) and Menu closes the panel
-  before it closes the drawer. No option chips. Steppers keep − value +.
+  before it closes the drawer. No option chips, no steppers.
 - Its section switcher is a `SectionTabBar`, not option chips (see Section tabs).
 
 ### Section tabs (`SectionTabBar`)

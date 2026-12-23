@@ -70,7 +70,9 @@ iPhone and iPad (Look Up isn't on Apple TV).
   again moves it back to Learning.
 - **Tags** filter the list from a chip row under the Kind chips; picking
   several shows entries that have all of them. Automatic tags come from
-  what an entry already holds: its series titles, the JLPT level (N1-N5),
+  what an entry already holds: its series titles, **Korean** for Korean
+  entries, the JLPT level (N1-N5) or KRDict level (Beginner, Intermediate,
+  Advanced),
   the word type (Verb, Adjective, Adverb, Expression, Noun), the status,
   and **Keeps coming up** once a word has been looked up 3 times (very
   basic words such as の or する never get it). The row menu's **Tags**
@@ -128,9 +130,13 @@ iPhone and iPad (Look Up isn't on Apple TV).
 
 `WordListEntry` (MangaCore/Learner/WordList.swift):
 
-- `kind` (word or phrase), `language` ("ja"), `text`, `reading`, `entryID`
-  (the JMdict entry), the meanings as shown when saved and their language,
-  part of speech, JLPT level, common flag, a word's `pitch` (the card's
+- `kind` (word or phrase), `language` ("ja", or "ko" for Korean pages),
+  `text`, `reading`, `entryID` (the JMdict entry, or the KRDict entry for
+  Korean), the meanings as shown when saved and their language (a Korean
+  word saved without meanings in the panel's language keeps KRDict's
+  Korean definitions, language `kor`), part of speech, JLPT level,
+  `koreanLevel` (KRDict's 0 beginner, 1 intermediate, 2 advanced; nil
+  for Japanese and for lists saved before it), common flag, a word's `pitch` (the card's
   first accent), a phrase's `translation`, and the person's `note`.
   Entries saved before pitch was kept have none until saved again.
 - `crop`: the file name of a small JPEG (at most 480 pixels on its longer
@@ -150,7 +156,14 @@ iPhone and iPad (Look Up isn't on Apple TV).
   like の stays small however often it's saved.
 - A word's id is its JMdict entry plus the form and reading saved (生 read
   なま and せい are two words). A phrase's id is its text with spaces and
-  punctuation folded, so the same line saved twice is one entry.
+  punctuation folded, so the same line saved twice is one entry. Both
+  carry the language, so a Korean and a Japanese entry never share one.
+  The panel marks a chip saved by its dictionary and entry
+  (`WordListEntry.dictionaryKey`): JMdict and KRDict number their entries
+  apart.
+- A Korean entry opens in the panel like a Japanese one, read with the
+  Korean dictionary (its download prompt first when it isn't on the
+  device), and Speak reads it with the Korean voice.
 
 ## Where it lives
 

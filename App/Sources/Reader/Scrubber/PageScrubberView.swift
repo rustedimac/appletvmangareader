@@ -25,6 +25,8 @@ struct PageScrubberView: View {
     @FocusState private var focusedPage: Int?
     /// The page the progress bar and label follow (the focused one).
     @State private var shownPage: Int = 0
+    /// Where a 10-page hop is going, until its focus has settled there.
+    @State private var hopTarget: Int?
 
     static let thumbnailHeight: CGFloat = 240
 
@@ -52,7 +54,7 @@ struct PageScrubberView: View {
     private func holdCatcher(proxy: ScrollViewProxy) -> some View {
         RemoteHoldCatcher(arrows: [.up, .down, .left, .right],
                           holdDelay: { $0 == .up || $0 == .down ? ScrubberHold.holdDelay : ScrubberHold.skipAfter },
-                          isEnabled: { focusedPage != nil },
+                          isEnabled: { focusedPage != nil || hopTarget != nil },
                           onStep: { arrow, held in
                               let vertical = arrow == .up || arrow == .down
                               let step = ScrubberHold.step(vertical: vertical, held: held)
@@ -121,7 +123,11 @@ struct PageScrubberView: View {
                 focus(current, proxy: proxy)
             }
             .onChange(of: focusedPage) { _, page in
-                if let page { shownPage = page }
+                // The hop scrolls the focused thumbnail away, and the focus
+                // engine may pick another one on the way, even the target's
+                // neighbour: until the hop settles only the target counts.
+                guard let page, hopTarget == nil || page == hopTarget else { return }
+                shownPage = page
             }
             #if os(tvOS)
             .background(holdCatcher(proxy: proxy))
@@ -135,7 +141,8 @@ struct PageScrubberView: View {
         let width = PageScrubber.thumbnailWidth(height: Double(Self.thumbnailHeight), size: session.size(ofPage: page))
         return VStack(spacing: Space.xs) {
             Button {
-                session.jump(toPage: page)
+                // Mid-hop, the page the label names, not the one still focused.
+                session.jump(toPage: hopTarget ?? page)
             } label: {
                 ScrubberThumbnail(session: session, page: page, pipeline: pipeline,
                                   targetSize: CGSize(width: width * displayScale,
@@ -157,9 +164,14 @@ struct PageScrubberView: View {
         }
     }
 
-    /// Up and down jump 10 pages. Left and right are the focus engine's.
+    /// Up and down jump 10 pages. Left and right are the focus engine's,
+    /// and end a hop that is still settling: the page follows focus again.
     private func move(_ direction: RemoteMoveDirection, proxy: ScrollViewProxy) {
-        guard direction == .up || direction == .down else { return }
+        guard direction == .up || direction == .down else {
+            hopTarget = nil
+            if let focusedPage { shownPage = focusedPage }
+            return
+        }
         _ = hop(direction, pages: ScrubberHold.skipPages, proxy: proxy)
     }
 
@@ -169,7 +181,7 @@ struct PageScrubberView: View {
     private func hop(_ direction: RemoteMoveDirection, pages: Int, proxy: ScrollViewProxy) -> Bool {
         // `shownPage` is ahead of focus while a hop's focus is on its way
         // (a far thumbnail is scrolled in first), so steps never stall.
-        guard focusedPage != nil else { return false }
+        guard focusedPage != nil || hopTarget != nil else { return false }
         let from = shownPage
         let forward: Bool
         switch direction {
@@ -182,6 +194,7 @@ struct PageScrubberView: View {
         let target = ScrubberHold.target(from: from, by: pages, forward: forward, pageCount: pageCount)
         guard target != from else { return false }
         shownPage = target
+        hopTarget = target
         withAnimation { proxy.scrollTo(target, anchor: .center) }
         focus(target, proxy: proxy)
         return true
@@ -189,14 +202,25 @@ struct PageScrubberView: View {
 
     /// The strip is lazy, so a thumbnail far away may not exist yet: scroll
     /// it in, then focus it on the next turns of the run loop (focus set in
-    /// the same pass a view appears is dropped on tvOS).
+    /// the same pass a view appears is dropped on tvOS). While an earlier
+    /// hop still scrolls, a try can miss, so it keeps trying for 2 seconds;
+    /// after that the page goes back to where focus is.
     private func focus(_ page: Int, proxy: ScrollViewProxy) {
-        for delay in [0.05, 0.25, 0.6] {
+        for delay in [0.05, 0.25, 0.6, 1, 1.5, 2] {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                guard focusedPage != page, shownPage == page else { return }
+                guard shownPage == page else { return }
+                if focusedPage == page {
+                    if delay >= 1, hopTarget == page { hopTarget = nil }
+                    return
+                }
                 proxy.scrollTo(page, anchor: .center)
                 focusedPage = page
             }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+            guard hopTarget == page else { return }
+            hopTarget = nil
+            if let focusedPage { shownPage = focusedPage }
         }
     }
 }

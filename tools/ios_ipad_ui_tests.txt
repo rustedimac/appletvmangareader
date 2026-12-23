@@ -16,4 +16,5 @@ BookLinksUITests
 BookVerticalUITests
 BookVoiceOverUITests
 BookFixedLayoutUITests
+BookRightToLeftUITests
 MultiSelectUITests
