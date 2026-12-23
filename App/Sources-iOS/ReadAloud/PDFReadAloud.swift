@@ -135,11 +135,11 @@ extension ReaderSession: ReadAloudReader {
     func clearReadAloud() { lookup.spokenMarks = [:] }
 
     /// The end card, as turning past the last page shows it; the vertical
-    /// reader stops on the last page.
+    /// reader stops on the last page, read to its end however tall it is.
     func readAloudReachedEnd() {
         clearReadAloud()
         turnForReadAloud(to: pageCount - 1)
-        if settings.mode == .paged { forward() }
+        if settings.mode == .paged { forward() } else { reportVisiblePage(currentPage, atEnd: true) }
     }
 
     func showNoMoreText() {

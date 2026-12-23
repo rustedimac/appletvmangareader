@@ -120,6 +120,75 @@ final class BookPageBarUITests: XCTestCase {
         wait(page, "value BEGINSWITH '3.'")
     }
 
+    /// A turn waits for a section that's slow to load, and Contents opens
+    /// another place meanwhile: the reader stays there.
+    func testAJumpEndsAWaitingTurn() {
+        jumpWhileATurnWaits(to: "book.toc.3", opens: "value BEGINSWITH '3.'")
+    }
+
+    /// The same for a place in the section the turn leaves.
+    func testAJumpInTheSameSectionEndsAWaitingTurn() {
+        jumpWhileATurnWaits(to: "book.toc.0", opens: "value == '1.1'")
+    }
+
+    private func jumpWhileATurnWaits(to row: String, opens place: String) {
+        // Part One's second section, asked for as the book opens.
+        let seconds = 45 * ciSlow, launched = Date()
+        launch(["-readerPageFaults", "book.1.page=slow\(Int(seconds))"])
+        let opened = Date()
+        let label = element("reader.chrome.timeLeft") // " · Page 1 of 5"
+        XCTAssertTrue(label.waitForExistence(slow: 5), "No page number in the top bar")
+        func isOnLastPage() -> Bool {
+            let numbers = label.label.split { !$0.isNumber }
+            return numbers.count >= 2 && numbers[0] == numbers[1]
+        }
+        let right = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+        for _ in 0..<15 where !isOnLastPage() {
+            right.tap()
+            sleep(1)
+        }
+        XCTAssertTrue(isOnLastPage(), "Not on the first section's last page: \(label.label)")
+        right.tap() // This turn waits.
+        sleep(1)
+        wait(page, "value BEGINSWITH '1.' AND value != '1.1'")
+        element("book.bar.chapters").tap()
+        XCTAssertTrue(element(row).waitForExistence(slow: 5), "Chapters didn't open")
+        element(row).tap()
+        wait(page, place)
+        // The next turn doesn't wait for the old one.
+        let there = page.value as? String ?? ""
+        right.tap()
+        wait(page, "value != '\(there)'")
+        XCTAssertLessThan(Date().timeIntervalSince(launched), seconds, "The section came before the jump: nothing was tested")
+        let turned = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH '2.'"), object: page)
+        let rest = opened.addingTimeInterval(seconds + 5 * ciSlow).timeIntervalSinceNow
+        XCTAssertEqual(XCTWaiter().wait(for: [turned], timeout: rest), .timedOut, "The waiting turn undid the jump")
+    }
+
+    /// The end was reached and saved, then an earlier page read: the book
+    /// opens there again. (The demo book itself never says it's read.)
+    func testThePlaceFollowsTheReaderBackFromTheEnd() {
+        launch(["-readerDemoCover"])
+        element("book.bar.chapters").tap()
+        XCTAssertTrue(element("book.toc.3").waitForExistence(slow: 5), "Chapters didn't open")
+        element("book.toc.3").tap()
+        wait(page, "value BEGINSWITH '3.'")
+        // The place is saved two seconds after a move.
+        sleep(4)
+        element("book.bar.chapters").tap()
+        XCTAssertTrue(element("book.toc.0").waitForExistence(slow: 5), "Chapters didn't open")
+        element("book.toc.0").tap()
+        wait(page, "value == '1.1'")
+        page.swipeLeft()
+        wait(page, "value == '1.2'")
+        element("reader.chrome.close").tap()
+        let open = element("demo.openReader")
+        XCTAssertTrue(open.waitForExistence(slow: 10), "The book didn't close")
+        open.tap()
+        XCTAssertTrue(page.waitForExistence(slow: 15), "The book didn't open again")
+        wait(page, "value == '1.2'")
+    }
+
     /// BOK-32: Slide for Brightness, the page reader's setting, in the
     /// book: off by default (a slide up the edge does nothing); turned on
     /// in the options, up and down on a side edge sets the level and never
@@ -398,6 +467,30 @@ final class BookPageBarUITests: XCTestCase {
         let row = element("reader.menu.outline.1")
         XCTAssertTrue(row.waitForExistence(slow: 5), "Contents didn't open")
         wait(row, "isSelected == true", timeout: 5)
+    }
+
+    /// Scrolling the vertical reader out of a PDF into the next chapter:
+    /// the PDF's chapters go with it.
+    func testAPDFsChaptersEndWithIt() {
+        launchPDF(["-readerMode", "webtoon", "-readerStartPage", "5"])
+        let strip = element("reader.webtoon.strip"), number = element("reader.chrome.pageNumber")
+        XCTAssertTrue(strip.waitForExistence(slow: 10), "No vertical reader")
+        wait(number, "label ENDSWITH '/ 6'")
+        sleep(2)
+        element("reader.chrome.pages").tap()
+        let next = element("reader.scrubber.nextChapter")
+        XCTAssertTrue(next.waitForExistence(slow: 10), "The PDF's chapters aren't there:\n\(app.debugDescription)")
+        element("reader.chrome.pages").tap()
+        wait(element("reader.pagesPanel"), "exists == false")
+        for _ in 0..<8 where !number.label.hasSuffix("/ 5") {
+            strip.swipeUp()
+            sleep(1)
+        }
+        wait(number, "label ENDSWITH '/ 5'")
+        element("reader.chrome.pages").tap()
+        XCTAssertTrue(element("reader.scrubber.label").waitForExistence(slow: 10), "Pages didn't open")
+        XCTAssertFalse(next.exists, "The next chapter has the PDF's chapters")
+        XCTAssertFalse(element("reader.scrubber.contents").exists)
     }
 
     /// Search in the PDF from the Pages panel's magnifier: the demo PDF has
