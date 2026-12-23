@@ -75,7 +75,8 @@ Rules:
 1. **On the device only.** Annotations are never sent to a manga server
    and no outside service sees them.
 2. **Per profile.** One profile never sees another's annotations.
-   Deleting a profile calls `removeProfile`.
+   Deleting a profile calls `removeProfile`, removing a server
+   `removeServer` (every profile's ink in its books).
 3. **Guest session:** use a `MemoryAnnotationStore` made for the session.
    A guest sees none of the owner's annotations and nothing a guest draws
    is written, synced or exported (docs: guest rules in `GuestSession`).
@@ -201,7 +202,8 @@ stroke.
   help page is Apple TV only). UI tests skip it unless `-annotationDemo`.
 - Opening the options while annotating scrolls straight to the
   Annotations group.
-- Removing a profile removes its ink folder.
+- Removing a profile removes its ink folder; removing a server removes the
+  ink in its books, on every profile (docs/SERVERS.md, "Removing a server").
 - A hidden active layer (or every layer, with Show Annotations off) gets a
   blank input canvas, so its ink stays off the page. A stroke there shows
   the layer again and keeps the ink it had on that page under the new
