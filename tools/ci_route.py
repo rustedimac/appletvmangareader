@@ -43,8 +43,8 @@ Fixed rules on top:
     audit: each Mac UI job wrote about 7 GB to its internal SSD, mostly
     swap). A PR's tvOS or iOS job goes to GitHub while one of its 5
     runners is free, and the Mac is the overflow, weighed by finish time
-    as below. The brakes still win: a stalled GitHub sends new jobs to the
-    Mac, and so does a recent drop unless the Mac's line is long. Merges (build only since 2026-12-21) and
+    as below. A stalled GitHub or a recent drop sends new jobs to the
+    Mac, unless a runner is free and the Mac's line is long. Merges (build only since 2026-12-21) and
     MangaCore keep the Mac first.
   - PR iOS jobs are weighed like the others since 2026-12-07 (the Mac's
     line reached 26 iOS jobs, about 8 hours, while GitHub sat idle; the
@@ -133,8 +133,8 @@ def assign(need, backlog, mac_online=True, stalled=False, hosted_full=False, fre
            dropped=False):
     """need: {"core","tvos","ios"} -> bool;
     backlog: {"mac": minutes, "hosted": minutes} of other runs' jobs;
-    stalled: a GitHub job has waited HOSTED_STALL_MIN minutes;
-    dropped: GitHub dropped a job lately, so it only gets one that a free
+    stalled: a GitHub job has waited HOSTED_STALL_MIN minutes; dropped:
+    GitHub dropped a job lately. Either way it only gets one that a free
     runner would finish DROP_COST_MIN sooner than the Mac's line;
     hosted_full: GitHub's 5 runners are all taken (running or waiting).
     MangaCore always runs on the Mac while it is online: it takes 2
@@ -154,9 +154,9 @@ def assign(need, backlog, mac_online=True, stalled=False, hosted_full=False, fre
             continue
         if not mac_online:
             side = "hosted"
-        elif stalled or (kind == "ios" and not IOS_ON_GITHUB) or kind == "core" or build_only:
+        elif (kind == "ios" and not IOS_ON_GITHUB) or kind == "core" or build_only:
             side = "mac"
-        elif dropped:
+        elif dropped or stalled:
             sooner = finish("hosted", kind, backlog) + DROP_COST_MIN < finish("mac", kind, backlog)
             side = "hosted" if free_hosted > 0 and sooner else "mac"
             free_hosted -= side == "hosted"
@@ -320,8 +320,8 @@ def self_test():
     bad = 0
     # GitHub first (2026-12-21): with free GitHub runners a PR's UI jobs go
     # there even with an empty Mac line; MangaCore stays on the Mac; one
-    # free runner takes one job and the other is weighed; a stall or
-    # CI_IOS_ON_GITHUB=off keeps them on the Mac.
+    # free runner takes one job and the other is weighed; with a short Mac
+    # line a stall keeps them on the Mac, and so does CI_IOS_ON_GITHUB=off.
     first = [
         # need, free, stalled, iOS on GitHub -> want
         (dict(core=True, tvos=True, ios=True), 5, False, True, dict(core="mac", tvos="hosted", ios="hosted")),
@@ -330,8 +330,8 @@ def self_test():
         (dict(core=False, tvos=True, ios=True), 5, False, False, dict(core="mac", tvos="hosted", ios="mac")),
     ]
     # After a drop (2026-12-22): a 3-hour Mac line (585 min) still uses
-    # GitHub's free runners, one job each; a short line, no free runner or a
-    # stall keeps jobs on the Mac; MangaCore never moves.
+    # GitHub's free runners, one job each; a short line or no free runner
+    # keeps jobs on the Mac; a stall counts the same; MangaCore never moves.
     ui = dict(core=True, tvos=True, ios=True)
     after_drop = [
         # Mac minutes, free, stalled -> want
@@ -339,7 +339,8 @@ def self_test():
         (585, 1, False, dict(core="mac", tvos="hosted", ios="mac")),
         (150, 4, False, dict(core="mac", tvos="mac", ios="mac")),
         (585, 0, False, dict(core="mac", tvos="mac", ios="mac")),
-        (585, 4, True, dict(core="mac", tvos="mac", ios="mac")),
+        (585, 4, True, dict(core="mac", tvos="hosted", ios="hosted")),
+        (585, 0, True, dict(core="mac", tvos="mac", ios="mac")),
     ]
     for mac, free, stalled, want in after_drop:
         IOS_ON_GITHUB = True
@@ -492,7 +493,7 @@ def mac_state():
     if hosted_stalled(hosted_jobs, now):
         brake = "stalled"
         print(f"GitHub short of runners (a job waiting {HOSTED_STALL_MIN}+ min): "
-              f"{'new jobs join the Mac line' if online else 'Mac off, GitHub anyway'}", file=sys.stderr)
+              f"{f'it only gets jobs that save {DROP_COST_MIN}+ min' if online else 'Mac off, GitHub anyway'}", file=sys.stderr)
     elif recently_dropped(drops, now):
         brake = "dropped"
         print(f"GitHub dropped a job with no runner in the last {DROP_BRAKE_MIN} min: "

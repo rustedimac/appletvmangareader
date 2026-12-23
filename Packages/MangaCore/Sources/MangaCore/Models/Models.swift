@@ -523,11 +523,15 @@ public struct Paged<Item: Sendable>: Sendable {
     /// Books the server has that the list leaves out (a Calibre library
     /// past `CalibreClient.maxBooks`); 0 when the list is whole.
     public var leftOut = 0
+    /// The last page this answer covers, when hidden ones were skipped
+    /// (`ContentFilteredServer`); nil: just the page asked for.
+    public var lastPage: Int?
 
-    public init(items: [Item], hasMore: Bool, leftOut: Int = 0) {
+    public init(items: [Item], hasMore: Bool, leftOut: Int = 0, lastPage: Int? = nil) {
         self.items = items
         self.hasMore = hasMore
         self.leftOut = leftOut
+        self.lastPage = lastPage
     }
 }
 

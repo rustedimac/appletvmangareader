@@ -56,10 +56,8 @@ struct ReaderView: View {
     @State private var chromeVisible = true
     /// The open chapter's ink (docs/ANNOTATIONS.md).
     @State private var annotations = ReaderAnnotations()
-    /// Swipe to close moves this whole reader, bars included.
+    /// Takes this whole reader off the screen, bars included.
     @State private var closeDrag = ReaderCloseDrag()
-    /// Opened out of the On Deck bar: closes back into it (`OnDeckZoom`).
-    @Environment(\.readerClosesIntoOnDeck) private var closesIntoOnDeck
     #endif
     @Environment(\.readerShowedPage) private var showedPage
     @Environment(\.readerUpNext) private var upNext
@@ -93,13 +91,7 @@ struct ReaderView: View {
 
     private var imageReader: some View {
         ZStack {
-            #if os(iOS)
-            // The backdrop sits under the close drag, which fades it
-            // (`readerCloseDragEffect` below); this keeps the ZStack full size.
-            Color.clear.ignoresSafeArea()
-            #else
             backdrop.ignoresSafeArea()
-            #endif
             if let session {
                 ReaderContent(session: session, onCancel: closeReader)
                     #if os(iOS)
@@ -118,9 +110,6 @@ struct ReaderView: View {
                     .onGeometryChange(for: Bool.self, of: { $0.size.height > $0.size.width }) { portrait in
                         session.isPortrait = portrait
                     }
-                    // Only the page follows a swipe to close; the bars and
-                    // the background stay put and fade (John, 2026-12-20).
-                    .readerCloseDragMoves(closeDrag)
                     #endif
             } else {
                 ProgressView()
@@ -141,14 +130,14 @@ struct ReaderView: View {
             ReaderBrightnessIndicator()
                 .ignoresSafeArea()
                 .zIndex(11)
-            if let session, !chromeVisible, !closeDrag.isPulled {
+            if let session, !chromeVisible {
                 // The top bar's bookmark is filled while the bars are up.
                 // In a view of its own: it reads the page on screen, which
                 // changes at every page of a scroll, and only it should
                 // redraw then, not the whole reader.
                 ReaderBookmarkRibbonLayer(session: session)
             }
-            if let session, showsProgressStrip(session), !closeDrag.isPulled {
+            if let session, showsProgressStrip(session) {
                 // The always-on chapter progress bar, in the page bar's
                 // place while the bars are hidden; the bars replace it
                 // (ChapterProgressStrip). Its own view: it reads the page
@@ -174,8 +163,7 @@ struct ReaderView: View {
                     .onTapGesture { session.tapZonesShowing = false }
                     .accessibilityHidden(true)
             }
-            if let session, !chromeVisible, !annotations.isAnnotating, !closeDrag.isPulled,
-               !annotations.hidesPage, annotations.session != nil {
+            if let session, !chromeVisible, !annotations.isAnnotating, !annotations.hidesPage, annotations.session != nil {
                 // Show or hide the ink without opening the options (John,
                 // 2026-12-02): only while nothing else is up, and not while
                 // the page is hidden for tracing (a clean screenshot). Its
@@ -189,8 +177,7 @@ struct ReaderView: View {
                     .transition(.opacity)
                     .zIndex(20)
             }
-            if let session, chromeVisible || session.isMenuPresented || annotations.isAnnotating,
-               !closeDrag.isPulled {
+            if let session, chromeVisible || session.isMenuPresented || annotations.isAnnotating {
                 // On a chapter's start or end card the top bar is Close and
                 // the title only: no Bookmark, Annotate or Options there
                 // (John, 2026-12-14). Options stays while it's open.
@@ -256,11 +243,9 @@ struct ReaderView: View {
         }
         #if os(iOS)
         // The page's swipe down (or the vertical reader's swipe right)
-        // moves and fades everything here together.
-        .readerCloseDragEffect(closeDrag, backdrop: backdrop)
+        // takes everything here along as one card.
+        .readerCloseDragEffect(closeDrag)
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
-        // The bars fade where they are as a swipe to close starts.
-        .animation(.easeOut(duration: 0.2), value: closeDrag.isPulled)
         // The bars coming back bring Return to page back for its few
         // seconds, when there is a page to go back to.
         .onChange(of: chromeVisible) { _, visible in
@@ -348,7 +333,7 @@ struct ReaderView: View {
             dismiss()
         }
         .task {
-            guard session == nil else { return }
+            guard session == nil, model.isReading(openedBy) else { return }
             let taskAt = CACurrentMediaTime()
             guard let base = server ?? model.client(for: series.ref) else { return }
             #if os(iOS)
@@ -367,6 +352,7 @@ struct ReaderView: View {
                 series.serverReadingStyle = await base.readingStyle(for: series)
             }
             let clientAt = CACurrentMediaTime()
+            // Again: the profile may have changed while the server answered.
             guard model.isReading(openedBy) else { return }
             let s = ReaderSession(model: model, server: client, series: series, chapters: chapters,
                                   start: start, startPage: startPage, tutorial: tutorial,
@@ -391,11 +377,10 @@ struct ReaderView: View {
                 }
             }
             #if os(iOS)
-            // A swipe that closes into On Deck skips its slide off the
-            // screen: the card back into the bar takes it from there.
-            if closesIntoOnDeck != nil {
-                closeDrag.zoomsOnClose = { [weak s] in s?.goesOnDeckOnClose == true }
-            }
+            closeDrag.reader = .init(series: series, model: model, ground: { [weak s, appIsDark] in
+                                         UIColor((s?.settings.background ?? .black).color(appIsDark: appIsDark))
+                                     },
+                                     goesOnDeck: { [weak s, model] in s?.goesOnDeckOnClose == true && model.showsOnDeck })
             #endif
             if tutorial == nil {
                 // Siri and Shortcuts reader commands (docs/SHORTCUTS.md).
@@ -571,16 +556,16 @@ struct ReaderView: View {
     #endif
 
     private func closeReader() {
-        #if os(iOS)
-        // Staying On Deck: the reader shrinks into the bar (docs/ON_DECK.md).
-        if let closesIntoOnDeck, session?.goesOnDeckOnClose == true {
+        let close = {
             session?.close()
-            OnDeckZoom.afterTestPause { closesIntoOnDeck() }
-            return
+            dismiss()
         }
+        #if os(iOS)
+        // Into the On Deck bar, if it stays On Deck (docs/ON_DECK.md).
+        closeDrag.close(close)
+        #else
+        close()
         #endif
-        session?.close()
-        dismiss()
     }
 }
 

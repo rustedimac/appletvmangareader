@@ -107,7 +107,7 @@ struct PagedReaderView: View {
     @State private var slidingBrightness = false
     /// A swiped page is sliding the rest of the way in.
     @State private var settling = false
-    /// Swipe down to close: moves the whole reader, bars included
+    /// Swipe down to close: the whole reader comes along, bars included
     /// (ReaderCloseDrag.swift).
     @Environment(\.readerCloseDrag) private var closeDrag
     @Environment(\.readerClose) private var closeReader
@@ -287,12 +287,16 @@ struct PagedReaderView: View {
         .onDisappear {
             #if os(iOS)
             settler.stop()
+            closeDrag?.pageFrame = { nil }
             #endif
             session.komaStep = nil
         }
         // Called from inside `session.turn`; a slide's own turn goes back
         // in with `stepsKoma: false`, so it never loops.
         .onAppear { session.komaStep = { stepKoma($0) || slideHalf($0) } }
+        #if os(iOS)
+        .onAppear { closeDrag?.pageFrame = { pageFrame } }
+        #endif
         // Pairs found, or the page reshaped (a turn of the device): back on
         // the pair, or onto the first one.
         .onChange(of: komaIndex) { _, index in if index == nil { komaShift = .zero } }
@@ -487,6 +491,19 @@ struct PagedReaderView: View {
                                     neighbor: drawnSpan(other, viewport: beside))
         return Slot(item: other, viewport: beside, x: x - CGFloat(PageSwipe.target(side, pitch: pitch)))
     }
+
+    #if os(iOS)
+    /// Where the page (or spread) on screen is drawn, for the card a closing
+    /// reader becomes (`ReaderCard`). The reader fills the window. Nil on a
+    /// chapter card.
+    private var pageFrame: CGRect? {
+        guard session.edge == nil, session.currentSpread != nil, container != .zero else { return nil }
+        let content = currentCanvas
+        let drawn = viewport.transform(canvas: content, screen: screen)
+        return CGRect(x: -drawn.x, y: -drawn.y, width: content.width * drawn.zoom, height: content.height * drawn.zoom)
+            .intersection(CGRect(origin: .zero, size: container))
+    }
+    #endif
 
     @ViewBuilder
     private func slotView(_ item: PageNeighbor, viewport: PagedViewport, transform: ZoomTransform?,
@@ -1019,11 +1036,10 @@ struct PagedReaderView: View {
                                      canvas: currentCanvas, screen: screen)
         } else if !viewport.isZoomed {
             let dx = Double(translation.width), dy = Double(translation.height)
-            if closeDragAllowed, ReaderTouch.isCloseDrag(dx: dx, dy: dy) {
+            if closeDrag?.isPulled == true || (closeDragAllowed && ReaderTouch.isCloseDrag(dx: dx, dy: dy)) {
                 swipeOffset = 0
                 closeDrag?.pull(CGSize(width: 0, height: translation.height))
             } else {
-                closeDrag?.pull(.zero)
                 // Annotating: the page stays put under a sideways finger.
                 swipeOffset = abs(dx) > abs(dy) && !session.pageTurnsLocked ? translation.width : 0
             }
@@ -1047,6 +1063,9 @@ struct PagedReaderView: View {
     }
 
     private func dragEnded(_ value: PageSwipeRecognizer.Value) {
+        // However this ends, a reader pulled down and not closing comes back:
+        // it is hidden under its card and gets no more touches.
+        defer { closeDrag?.cancel() }
         dragActive = false
         session.touchDragActive = false
         let start = value.startLocation, end = CGPoint(x: start.x + value.translation.width,
@@ -1081,19 +1100,22 @@ struct PagedReaderView: View {
         // read as a fast swipe (CI, 2026-12-04: a pinch out of 4x
         // turned to page 2).
         if sawPinch || recentPinch {
-            closeDrag?.cancel()
             settleSwipe(to: nil)
             return
         }
-        if !caught, !panned, !viewport.isZoomed, closeDragAllowed,
+        if !value.isCancelled, !caught, !panned, !viewport.isZoomed, closeDragAllowed,
            ReaderTouch.swipeDownCloses(dx: Double(translation.width),
                                        dy: Double(translation.height),
                                        velocity: Double(value.velocity.height),
                                        height: Double(container.height)) {
-            if let closeDrag { closeDrag.finish(close: closeReader) } else { closeReader() }
+            if let closeDrag {
+                closeDrag.finish(velocity: CGVector(dx: 0, dy: value.velocity.height), close: closeReader)
+            } else {
+                closeReader()
+            }
             return
         }
-        closeDrag?.cancel()
+        if closeDrag?.isPulled == true { return }
         if panned, settleKoma(dx: Double(translation.width), dy: Double(translation.height),
                               velocity: Double(value.velocity.width)) {
             return

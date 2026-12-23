@@ -579,6 +579,7 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertFalse(ReaderTouch.swipeDownCloses(dx: 180, dy: 200, velocity: 1500, height: 800))
         XCTAssertNil(ReaderTouch.swipeTurn(dx: 20, dy: 200, velocity: 100, width: 400))
         XCTAssertTrue(ReaderTouch.isCloseDrag(dx: 10, dy: 30))
+        XCTAssertFalse(ReaderTouch.isCloseDrag(dx: -2, dy: 6), "Too early to tell: it may still go sideways")
         XCTAssertFalse(ReaderTouch.isCloseDrag(dx: 30, dy: 30))
     }
 
