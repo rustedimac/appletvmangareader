@@ -299,7 +299,7 @@ struct BookPanelHeader<Trailing: View>: View {
     var body: some View {
         HStack(spacing: Space.s) {
             VStack(alignment: .leading, spacing: Space.xxs) {
-                // Five buttons beside it on iPhone: shrinks before it breaks.
+                // Shrinks before it breaks, on a narrow iPhone or in large text.
                 Text(title).font(AppFont.ui(.headline))
                     .lineLimit(1) // full-text: fixed label
                     .minimumScaleFactor(0.8)
@@ -310,8 +310,10 @@ struct BookPanelHeader<Trailing: View>: View {
                     .lineLimit(1) // full-text: long-press menu
                     .accessibilityIdentifier(detailIdentifier)
             }
-            Spacer(minLength: Space.s)
-            trailing()
+            Spacer(minLength: 0)
+            // The buttons touch: gaps between Chapters' five left its title
+            // too little room on iPhone.
+            HStack(spacing: 0) { trailing() }
         }
         .padding(.horizontal, Space.l)
         .padding(.top, Space.xs)
