@@ -348,10 +348,11 @@ final class TrackerClientTests: XCTestCase {
 
     /// Whole volumes and book files finish a book; chapters don't.
     func testFinishedBooks() {
-        func finished(_ title: String, _ format: ContentFormat? = nil, number: Double? = nil, volume: Double? = nil) -> [Double] {
+        func finished(_ title: String, _ format: ContentFormat? = nil, number: Double? = nil, volume: Double? = nil,
+                      isWholeVolume: Bool? = nil) -> [Double] {
             TrackerProgress.books(finished: [
                 Chapter(id: "1", seriesRef: SeriesRef(serverID: UUID(), seriesID: "1"), title: title, number: 1,
-                        pageCount: 9, isRead: true, format: format, chapterNumber: number, volume: volume)])
+                        pageCount: 9, isRead: true, format: format, chapterNumber: number, volume: volume, isWholeVolume: isWholeVolume)])
         }
         XCTAssertEqual(finished("Volume 3", volume: 3), [3])
         XCTAssertEqual(finished("Vol. 3 Ch. 20"), [])
@@ -364,6 +365,11 @@ final class TrackerClientTests: XCTestCase {
         XCTAssertEqual(finished("Harbor #4", .epub, volume: 4), [4])
         // Komga gives a whole volume a number of its own.
         XCTAssertEqual(finished("Vol. 3", number: 1), [3])
+        // It says which of its files are whole volumes; a book file is one book either way.
+        XCTAssertEqual(finished("The Long Pier", number: 6, isWholeVolume: true), [6])
+        XCTAssertEqual(finished("The Long Pier", .epub, number: 6, isWholeVolume: true), [6])
+        XCTAssertEqual(finished("Harbor v2 012 - The Pier", number: 12, isWholeVolume: false), [])
+        XCTAssertEqual(finished("Harbor Vol. 3: 100 Keys", .epub, number: 3, isWholeVolume: false), [3])
     }
 
 

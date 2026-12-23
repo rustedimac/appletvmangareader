@@ -560,8 +560,8 @@ never saved, so guests leave no history or stats behind.
   - `BookmarksUITests.testStatsRangeAndDayOpen` (Apple TV) and
     `LargeScreenLayoutUITests.testStatsCalendarOpensADay` and
     `testStatsAllInDark` (iPhone, iPad).
-- Up to Date counts series with read chapters whose summary says nothing is
-  unread, as of the server's last count.
+- Up to Date counts the same series as Finished in What You Read
+  (`AppState.seriesStates`).
 
 ### Home Screen widget
 

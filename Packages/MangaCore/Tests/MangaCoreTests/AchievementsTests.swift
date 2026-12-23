@@ -80,4 +80,17 @@ final class AchievementsTests: XCTestCase {
         let empty = ReadingActivity(deviceID: "x").achievements(seriesFinished: 0, calendar: calendar)
         XCTAssertEqual(empty.map(\.reached.count), [0, 0, 0, 0, 0])
     }
+
+    /// In Cairo 24 April 2026 starts at 01:00: the clock goes forward at midnight.
+    func testAClockChangeAtMidnightKeepsTheStreak() {
+        var cairo = Calendar(identifier: .gregorian)
+        cairo.timeZone = TimeZone(identifier: "Africa/Cairo")!
+        var log = ReadingActivity(deviceID: "tv")
+        for day in 22...26 {
+            log.add(ReadingDay(seconds: 60), at: cairo.date(from: DateComponents(year: 2026, month: 4, day: day, hour: 12))!,
+                    calendar: cairo)
+        }
+        let streak = log.achievements(seriesFinished: 0, calendar: cairo).first { $0.achievement == .streak }
+        XCTAssertEqual(streak?.value, 5)
+    }
 }

@@ -78,7 +78,9 @@ public extension ReadingActivity {
             let day = day(key)
             guard !day.isEmpty, let date = Self.date(fromDayKey: key, calendar: calendar) else { continue }
             total = total + day
-            run = previous.flatMap { calendar.date(byAdding: .day, value: 1, to: $0) } == date ? run + 1 : 1
+            let next = previous.flatMap { calendar.date(byAdding: .day, value: 1, to: $0) }
+            // By day: the one before may have started at 01:00 (a clock change).
+            run = next.map { calendar.isDate($0, inSameDayAs: date) } == true ? run + 1 : 1
             previous = date
             longest = max(longest, run)
             for (achievement, value) in Self.values(total, longest: longest) {
