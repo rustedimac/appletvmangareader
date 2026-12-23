@@ -57,10 +57,11 @@ public enum TrackerProgress {
             // falls back to the chapter's own number when the server knows
             // it (Folder servers read it from file names). 100,000 or more
             // isn't a chapter (`FolderChapterName` has the same limit).
-            if let c = n.chapter ?? chapter.chapterNumber, (0..<100_000).contains(c) {
+            let own = chapter.chapterNumber.flatMap { (0..<100_000).contains($0) ? $0 : nil }, isVolume = chapter.isWholeVolume == true
+            if let c = n.chapter ?? (isVolume ? nil : own), (0..<100_000).contains(c) {
                 target.chapters = max(target.chapters ?? 0, Int(c.rounded(.down)))
             }
-            if let v = n.volume { target.volumes = max(target.volumes ?? 0, Int(v.rounded(.down))) }
+            if let v = n.volume ?? (isVolume ? own : nil) { target.volumes = max(target.volumes ?? 0, Int(v.rounded(.down))) }
         }
         if target.chapters == 0 { target.chapters = nil }
         if target.volumes == 0 { target.volumes = nil }
@@ -73,13 +74,16 @@ public enum TrackerProgress {
         var books = Set<Double>()
         for chapter in chapters where chapter.isRead {
             let n = numbers(inTitle: chapter.title)
-            let volume = n.volume ?? chapter.volume
-            // Komga numbers whole volumes too: a title with only a volume
-            // ("Vol. 3") is one. Not on Suwayomi (the servers with a
-            // `sourceOrder`), where "Vol. 3 Epilogue" is a chapter.
-            let isVolume = n.volume != nil && n.chapter == nil && chapter.sourceOrder == nil
-            let number = n.chapter ?? (isVolume ? nil : chapter.chapterNumber)
             let isBook = chapter.format == .epub || chapter.format == .text
+            // Komga numbers whole volumes too, and says which they are; a
+            // book file is one book either way.
+            let isWholeVolume = isBook ? nil : chapter.isWholeVolume
+            let volume = n.volume ?? chapter.volume ?? (isWholeVolume == true ? chapter.chapterNumber : nil)
+            // Elsewhere a title with only a volume ("Vol. 3") is one. Not on
+            // Suwayomi (the servers with a `sourceOrder`), where "Vol. 3
+            // Epilogue" is a chapter.
+            let isVolume = isWholeVolume ?? (n.volume != nil && n.chapter == nil && chapter.sourceOrder == nil)
+            let number = n.chapter ?? (isVolume ? nil : chapter.chapterNumber)
             switch (volume, number) {
             case (let v?, nil): books.insert(v)
             // "Book 3.epub" numbers the book, "Chapter 3" of images doesn't.

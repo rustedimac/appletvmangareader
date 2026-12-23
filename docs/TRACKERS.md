@@ -144,7 +144,10 @@ A link is per profile: `SeriesRef` → (service, media id, title, totals).
    link is used as is.
 2. **Otherwise, a search the person confirms.** "Track" on the series page
    searches the service by title and lists matches (cover, title, year,
-   format); the first one is never linked silently.
+   format); the first one is never linked silently. A Korean title that no
+   match carries is looked up on MangaUpdates (no account needed), and the
+   service is searched again by the main title found there
+   (`TrackerClient.searchByAnyName`). The page says so.
 3. A link can be changed or removed from the same sheet.
 
 ## Pushing progress
@@ -154,6 +157,10 @@ runs), each linked tracker gets the highest finished chapter number of the
 series (whole chapters; 10.5 counts as 10) and volume number when known. A
 number of 100,000 or more isn't a chapter and is left out.
 
+- A volume counts as a volume only. Komga numbers volumes and chapters
+  alike, so a book whose title, or file name where the title has no number,
+  names a volume and no chapter sends no chapter number
+  (`Chapter.isWholeVolume`).
 - **Never goes backwards.** The tracker's own value is read first and only
   a higher number is written, so reading on another app is safe and an old
   re-read never lowers it.

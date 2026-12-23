@@ -4,7 +4,8 @@ import QuartzCore
 /// Times opening a book, from the reader appearing to its first page on
 /// screen (docs/MEASURING.md). With `-turnTimingLog <path>` it appends one
 /// line per open: `book-open engine=webkit manifest_ms=4.1 … ms=83.0`, with
-/// the steps on the way (`manifest`, `document`, `loaded`, `measured`).
+/// the steps on the way (`manifest`, `document`, `loaded`, `measured`;
+/// TextKit pages: `text`, when only laying it out is left).
 /// `BookOpenSpeedUITests` reads it and holds the open under its budget.
 @MainActor
 enum BookOpenTiming {

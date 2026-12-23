@@ -6,8 +6,9 @@ viewer to the bottom row right above the menu in a widget form."
 
 ## What it does
 
-- Closing the reader anywhere but the last page of the last chapter leaves
-  the series **On Deck**: a glass capsule with the cover, the title, and
+- Closing the reader anywhere but at the end of the last chapter (once it's
+  finished, PROGRESS_SYNC.md) leaves the series **On Deck**: a glass capsule
+  with the cover, the title, and
   "where you stopped · Author" (the place first, so a narrow bar cuts the
   author, never the chapter; John, 2026-12-13). Nothing else (no progress
   bar, no buttons), except Read Aloud's controls for an EPUB when a Read
@@ -150,7 +151,7 @@ slide.
 
 The bar has a slot for a Read Aloud player: `ReadAloudSlot.shared.player`
 (`ReadAloudPlaying`), set at launch to `BookReadAloud` (docs/READ_ALOUD.md).
-EPUBs on deck get back / play or pause / forward; play starts reading from where the reader stopped, also when nothing
+EPUBs on deck (and a PDF being read or paused) get back / play or pause / forward; play starts reading from where the reader stopped, also when nothing
 was playing. Back re-reads the sentence; pressed again within 2 s of that
 press (`ReadAloudBackRule.window`) it goes to the sentence before and reads on,
 like a music player's Back. The window counts only from a press, never from a

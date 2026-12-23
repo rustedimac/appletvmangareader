@@ -30,6 +30,8 @@ public enum SyncMapper {
         let same: (Data, Data) -> Bool
         /// Whether this build can read the payload.
         let readable: (Data) -> Bool
+        /// The payload with only what this build reads of it.
+        let known: (Data) -> Data?
         /// A timestamp the value carries itself, used for records this device
         /// never synced before (so a device joining sync doesn't stamp
         /// everything "now" and overwrite the cloud).
@@ -60,6 +62,7 @@ public enum SyncMapper {
                values: { values($0).mapValues { encode($0) } },
                same: { a, b in a == b || (decode(V.self, a).map { $0 == decode(V.self, b) } ?? false) },
                readable: { decode(V.self, $0) != nil },
+               known: { decode(V.self, $0).map { encode($0) } },
                natural: { decode(V.self, $0).flatMap(natural) },
                apply: { state, id, data, effects in
                    if let data {
@@ -252,9 +255,12 @@ public enum SyncMapper {
                values: { perProfile($0) { d in
                    d.progress.mapValues { p in
                        var marks: [String: ReadMark] = [:]
-                       for c in p.unreadChapterIDs { marks[c] = ReadMark(read: false, at: p.updatedAt) }
+                       for c in p.unreadChapterIDs {
+                           // Past page 0 the reader went on after marking it unread.
+                           marks[c] = ReadMark(read: false, at: c == p.chapterID && p.page > 0 ? p.lastAtPlace : p.updatedAt)
+                       }
                        for c in p.readChapterIDs { marks[c] = ReadMark(read: true, at: p.updatedAt) }
-                       return SyncedProgress(chapterID: p.chapterID, page: p.page, positionAt: p.updatedAt, marks: marks,
+                       return SyncedProgress(chapterID: p.chapterID, page: p.page, positionAt: p.lastAtPlace, marks: marks,
                                              ignoresServerProgress: p.ignoresServerProgress ? true : nil)
                    }
                } },
@@ -267,12 +273,20 @@ public enum SyncMapper {
                                                                   updatedAt: value.positionAt)
                        p.chapterID = value.chapterID
                        p.page = value.page
-                       p.updatedAt = value.positionAt
+                       p.updatedAt = value.marks.values.map(\.at).reduce(value.positionAt, max)
+                       p.placeAt = value.hasPlace && value.positionAt != p.updatedAt ? value.positionAt : nil
                        p.readChapterIDs = value.readChapterIDs
                        // Every unread mark means "marked unread somewhere";
                        // keep it so the server's read state doesn't win.
                        p.unreadChapterIDs = value.unreadChapterIDs
                        p.ignoresServerProgress = value.ignoresServerProgress ?? false
+                       // Another device's later mark replaced the one made here.
+                       if let old = d.progress[key], !old.markTimes.isEmpty {
+                           p.markTimes = old.markTimes.filter { chapter, _ in
+                               old.readChapterIDs.contains(chapter) == p.readChapterIDs.contains(chapter)
+                                   && old.unreadChapterIDs.contains(chapter) == p.unreadChapterIDs.contains(chapter)
+                           }
+                       }
                        d.progress[key] = p
                    }
                }),
@@ -521,6 +535,24 @@ public enum SyncMapper {
         return out
     }
 
+    /// `payload`, made from this device's state, with the fields of the version
+    /// it replaces that this build doesn't know. Only the outermost ones.
+    static func keepingUnknownFields(of old: Data, in payload: Data, kind: SyncKind) -> Data {
+        func fields(_ data: Data?) -> [String: Any]? { data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any] }
+        guard let before = fields(old), let known = fields(byKind[kind]?.known(old)), var now = fields(payload) else { return payload }
+        var kept = payload
+        for (key, value) in before where known[key] == nil && now[key] == nil {
+            now[key] = value
+            // An old field that is read but not written anymore isn't unknown: it would undo the change.
+            if let more = try? JSONSerialization.data(withJSONObject: now, options: .sortedKeys), samePayload(kind, more, payload) {
+                kept = more
+            } else {
+                now[key] = nil
+            }
+        }
+        return kept
+    }
+
     /// Whether two payloads (nil = deleted) mean the same thing.
     public static func samePayload(_ kind: SyncKind, _ a: Data?, _ b: Data?) -> Bool {
         switch (a, b) {
@@ -549,7 +581,9 @@ public enum SyncMapper {
             effects.credentialMoves = patch.remap.credentialMoves(in: state)
             patch.remap.apply(to: &state)
         }
-        let kept = state.serversKeptOnThisDevice
+        // Only records can overwrite what stays here, and looking for it takes
+        // a while in a big library.
+        let kept = patch.records.isEmpty ? [] : state.serversKeptOnThisDevice
         let before = kept.isEmpty ? nil : state
         let sorted = patch.records.compactMap { r in byKind[r.kind].map { (r, $0) } }
             .sorted { $0.1.order < $1.1.order }
@@ -558,6 +592,11 @@ public enum SyncMapper {
             effects.appliedCount[record.kind, default: 0] += 1
         }
         if let before { state.putBack(keptServers: kept, from: before, oldWins: true) }
+        if let keeps = patch.keepsMarkTimes { state.keepMarkTimes(keeps) }
+        state.forgetMarkTimes(patch.sentMarkTimes)
+        if patch.renewsReadingLog {
+            for profile in state.profileData.keys { state.profileData[profile]?.activity?.deviceID = UUID().uuidString }
+        }
         return effects
     }
 }
@@ -614,12 +653,26 @@ public struct SyncPatch: Sendable {
     public var remap: SyncRemap
     public var records: [SyncRecord]
 
-    public init(remap: SyncRemap = SyncRemap(), records: [SyncRecord] = []) {
+    /// From now on this device's reading time counts under a new id.
+    public var renewsReadingLog: Bool
+
+    /// Sync went on (or off): this device keeps when marks are made (or not).
+    public var keepsMarkTimes: Bool?
+    /// The times of marks a sync has sent (`AppState.markTimes`).
+    public var sentMarkTimes: [String: [String: Date]]
+
+    public init(remap: SyncRemap = SyncRemap(), records: [SyncRecord] = [], renewsReadingLog: Bool = false,
+                keepsMarkTimes: Bool? = nil, sentMarkTimes: [String: [String: Date]] = [:]) {
         self.remap = remap
         self.records = records
+        self.renewsReadingLog = renewsReadingLog
+        self.keepsMarkTimes = keepsMarkTimes
+        self.sentMarkTimes = sentMarkTimes
     }
 
-    public var isEmpty: Bool { remap.isEmpty && records.isEmpty }
+    public var isEmpty: Bool { changesNothingShown && keepsMarkTimes == nil && sentMarkTimes.isEmpty }
+    /// At most `markTimes` change, which no screen shows.
+    public var changesNothingShown: Bool { remap.isEmpty && records.isEmpty && !renewsReadingLog }
 }
 
 /// What applying a patch did that the app must follow up on outside
