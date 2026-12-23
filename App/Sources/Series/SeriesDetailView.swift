@@ -1262,8 +1262,9 @@ private struct SeriesDetailContent: View {
                     }
                 }
                 // With the title's own 12 pt it is `Space.l` under the
-                // header, as Bookmarks is.
-                .padding(.top, model.bookmarks(for: series.ref).isEmpty && !splitsAtFold ? Space.xs : 0)
+                // header, as Bookmarks is. Beside the header, its title starts
+                // level with the cover, as Bookmarks does.
+                .padding(.top, !model.bookmarks(for: series.ref).isEmpty ? 0 : splitsAtFold ? -Space.m : Space.xs)
                 .padding(.bottom, Space.s)
             }
             if let sections = volumeSections(chapters) {

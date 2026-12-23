@@ -612,6 +612,8 @@ private struct ReaderContent: View {
                 // Its button would sit in the bend.
                 .padding(.horizontal, FoldLine.current?.isBent == true ? Space.l : 0)
                 .onFoldHalf(FoldLine.current?.isBent == true ? FoldLine.controlsHalf : nil)
+                // The half ends at the side bar; this layer runs under it.
+                .padding(.trailing, FoldLine.current?.isBent == true ? FoldLine.current?.trailingInset ?? 0 : 0)
             ReaderBookmarkOverlay(session: session)
             ReaderHUD(session: session)
             ReaderPageTimerBadge(session: session)
@@ -1218,7 +1220,7 @@ struct ReaderLoadStateView: View {
         case .failed(let message):
             VStack(spacing: 24) {
                 Text("Couldn't load \(session.chapter.title)").font(AppFont.ui(.title3))
-                Text(message).foregroundStyle(.secondary)
+                Text(message).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 Button("Try Again") { Task { await session.retry() } }
             }
             .padding(60)
