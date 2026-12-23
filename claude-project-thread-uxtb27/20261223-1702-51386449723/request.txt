@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: BookPageBarUITests/testPrintPagesAndLandmarks
+Commit: 0b891bbc9cce90b8f353194763b79e6830f12250
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51386449723
+Tests passed: yes
