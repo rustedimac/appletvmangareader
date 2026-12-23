@@ -219,6 +219,9 @@ final class SmartListLibraryTests: XCTestCase {
 
         // Words, and what only Search knows, are left out and said so.
         XCTAssertEqual(saved("lantern genre:drama")?.isPartial, true)
+        XCTAssertNil(saved("author:nobody"), "a rule with part of a name finds nobody")
+        XCTAssertNil(SearchQuery("author:kim").smartListRules(people: (1...51).map { "Kim \($0)" }))
+        XCTAssertNotNil(SearchQuery("author:kim").smartListRules(), "the button shows before the names are loaded")
         XCTAssertEqual(saved("genre:drama OR chapters:5")?.isPartial, true, "two rules can't be one of Any Rule's")
         XCTAssertEqual(saved("genre:drama -(genre:horror is:completed)")?.isPartial, true)
         for text in ["lantern", "\"lantern\"", "has:notes", "list:weekend", "is:favorite", ""] { XCTAssertNil(saved(text), text) }

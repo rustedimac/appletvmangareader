@@ -219,6 +219,7 @@ final class SearchFlowUITests: XCTestCase {
             save.tap()
             let rules = NSPredicate(format: "label CONTAINS 'Genre is Mystery and Status is Completed'")
             XCTAssertTrue(app.alerts.staticTexts.matching(rules).firstMatch.waitForExistence(slow: 10))
+            XCTAssertEqual(app.alerts.textFields.firstMatch.value as? String, "genre:Mystery is:completed", "the name isn't the search")
             keepShot("search-name-smart-list-\(appearance)")
             app.alerts.buttons["Create List"].tap()
             XCTAssertTrue(element("facet.saved").waitForExistence(slow: 5), "nothing says the list was saved")

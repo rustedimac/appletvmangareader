@@ -8,8 +8,9 @@ public extension SearchQuery {
     /// when nothing in it can be a rule.
     ///
     /// Search takes part of an author's or a server's name, a rule whole
-    /// ones, so they are looked up in `people` and `servers`.
-    func smartListRules(people: [String] = [], servers: [String] = []) -> (rules: SmartListRules, isPartial: Bool)? {
+    /// ones, so they are looked up in `people` and `servers`. An author not
+    /// found there can't be a rule; without `people` the name stays as typed.
+    func smartListRules(people: [String]? = nil, servers: [String] = []) -> (rules: SmartListRules, isPartial: Bool)? {
         guard let root else { return nil }
         let names = RuleNames(people: people, servers: servers)
         var parts = [root], match = SmartListRules.Match.all
@@ -28,7 +29,7 @@ public extension SearchQuery {
     }
 
     private struct RuleNames {
-        let people: [String]
+        let people: [String]?
         let servers: [String]
         /// More authors than this is no longer a name someone typed.
         static let limit = 50
@@ -41,9 +42,10 @@ public extension SearchQuery {
                 case .genre: return [SmartListRule(field: .genre, values: [value])]
                 case .tag: return [SmartListRule(field: .tag, values: [value])]
                 case .author, .writer:
+                    guard let people else { return [SmartListRule(field: .author, values: [value])] }
                     let names = people.filter { SearchQuery.personMatches($0, value, whole: quoted) }
-                    guard names.count <= Self.limit else { return nil }
-                    return [SmartListRule(field: .author, values: names.isEmpty ? [value] : names)]
+                    guard !names.isEmpty, names.count <= Self.limit else { return nil }
+                    return [SmartListRule(field: .author, values: names)]
                 case .server:
                     let names = servers.filter { SearchMatch.fold($0).contains(SearchMatch.fold(value)) }
                     return [SmartListRule(field: .server, values: names.isEmpty ? [value] : names)]

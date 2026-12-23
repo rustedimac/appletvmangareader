@@ -702,7 +702,8 @@ Library.
   Date Added (to the server), Format (Browse's names) and Server (by name).
   Dates are In the Last or Not in the Last a number of days; a series with
   no known date is not in the last. A series with no known number passes
-  neither At Least nor At Most.
+  neither At Least nor At Most. Genre and Tag rules look at a series' genres
+  and tags alike, since some servers have only genres.
 - **Smart lists from the whole library** (Only Favorites off,
   `SmartListRules.onlyFavorites`): the list holds every matching series in
   the libraries the profile uses, up to its limit after the sort.
@@ -744,7 +745,9 @@ Library.
   Both start with Only Favorites off, except a search with `is:favorite`.
   Typed filters become rules: filters side by side are All Rules, `OR`
   between them is Any Rule, and `-` turns a rule round. Part of an author's
-  or server's name becomes the whole names it matches. Words, `title:`,
+  or server's name becomes the whole names it matches; nobody, or
+  more than 50 authors, can't be a rule. When that leaves no rule, or the
+  authors don't load, a line under the button says so. Words, `title:`,
   `artist:`, `pages:`, `volumes:`, `list:`, `collection:`, `has:`, `no:` and
   `is:downloaded` can't be rules; the alert says when they are left out.
 - Gated: `GatedFeature.smartLists`, unlocked in every build. With

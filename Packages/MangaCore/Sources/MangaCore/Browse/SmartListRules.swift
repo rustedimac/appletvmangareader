@@ -324,7 +324,10 @@ public struct SmartListRule: Codable, Hashable, Sendable, Identifiable {
             default: return false
             }
         }
-        let have = Set(Self.names(of: field, in: facts, context: context).map(folded))
+        // Some servers have only genres, or keep one name among their tags:
+        // both are looked at, as Search and whole-library lists do.
+        let names = [.genre, .tag].contains(field) ? facts.genres + facts.tags : Self.names(of: field, in: facts, context: context)
+        let have = Set(names.map(folded))
         let hit = values.contains { have.contains(folded($0)) }
         switch comparison {
         case .isAny: return hit

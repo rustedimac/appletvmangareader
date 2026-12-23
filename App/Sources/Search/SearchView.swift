@@ -48,6 +48,7 @@ struct SearchView: View {
     @Environment(\.featureAccess) private var featureAccess
     @State private var listDraft: SmartListDraft?
     @State private var listNote: String?
+    @State private var isDraftingList = false
     @State private var voice = VoiceSearch()
     #endif
 
@@ -302,6 +303,7 @@ struct SearchView: View {
                 Label("Save as Smart List", panelImage: "line.3.horizontal.decrease.circle")
             }
             .buttonStyle(.bordered)
+            .disabled(isDraftingList)
             .accessibilityIdentifier("search.saveSmartList")
             SmartListSavedNote(note: listNote)
         }
@@ -311,9 +313,19 @@ struct SearchView: View {
         let query = SearchQuery(text)
         // `author:` takes part of a name: the rule needs whole ones.
         let asksAuthor = query.smartListRules()?.rules.rules.contains { $0.field == .author } == true
+        listNote = nil
+        isDraftingList = true
+        defer { isDraftingList = false }
         let people = asksAuthor ? await model.browsePeople().map(\.name) : []
-        guard submitted == text, let (rules, isPartial) = query.smartListRules(people: people, servers: model.servers.map(\.name))
-        else { return }
+        guard submitted == text else { return }
+        if asksAuthor, people.isEmpty {
+            listNote = "Couldn't load the authors on your servers. Try again."
+            return
+        }
+        guard let (rules, isPartial) = query.smartListRules(people: people, servers: model.servers.map(\.name)) else {
+            listNote = "Type more of the author's name to save this search."
+            return
+        }
         listDraft = SmartListDraft(name: text, rules: rules, isPartial: isPartial)
     }
 

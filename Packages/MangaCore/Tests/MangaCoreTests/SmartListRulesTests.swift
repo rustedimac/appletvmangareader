@@ -16,6 +16,13 @@ final class SmartListRulesTests: XCTestCase {
         XCTAssertTrue(SmartListRule(field: .genre, values: [" MYSTERY "]).matches(mystery, unread: nil))
     }
 
+    /// Suwayomi has only genres: a Tag rule finds them, and the reverse.
+    func testGenreAndTagRulesLookAtBoth() {
+        XCTAssertTrue(SmartListRule(field: .tag, values: ["Comedy"]).matches(comedy, unread: nil))
+        XCTAssertTrue(SmartListRule(field: .genre, values: ["Slow Burn"]).matches(mystery, unread: nil))
+        XCTAssertFalse(SmartListRule(field: .tag, comparison: .isNone, values: ["Comedy"]).matches(comedy, unread: nil))
+    }
+
     /// As the whole library's rules do (`LibraryFilter.statuses`).
     func testStatusRulesKnowTheServersWords() {
         let completed = SmartListRule(field: .status, values: ["Completed"])
