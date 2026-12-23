@@ -74,9 +74,11 @@ final class BookTextKit2Columns: BookColumnText {
             guard frame.minY < bottom else { return false }
             context.saveGState()
             // A paragraph that goes on across a page break is one fragment:
-            // only its lines in this column show.
+            // only its lines in this column show. A point less at the top:
+            // descenders of the line before reach just past its bounds.
             if frame.minY < top || frame.maxY > bottom {
-                context.clip(to: CGRect(x: origin.x, y: origin.y, width: width, height: bottom - top).insetBy(dx: -width, dy: 0))
+                let trim: CGFloat = frame.minY < top ? 1 : 0
+                context.clip(to: CGRect(x: origin.x - width, y: origin.y + trim, width: width * 3, height: bottom - top - trim))
             }
             fragment.draw(at: CGPoint(x: origin.x + frame.minX, y: origin.y + frame.minY - top), in: context)
             context.restoreGState()
