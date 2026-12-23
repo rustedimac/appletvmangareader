@@ -16,7 +16,10 @@ extension AppModel {
     func markNewChaptersRead(_ updates: [FavoriteUpdate]) async throws {
         var marked: [(snapshot: ProgressSnapshot, chapters: [Chapter], libraryID: String?)] = []
         var failure: Error?
+        let profile = activeProfile.id
         for update in updates {
+            // Someone else is reading now: the rest would be changed for them.
+            guard activeProfile.id == profile else { return }
             let ref = update.series.ref, ids = Set(update.chapters.map(\.id))
             do {
                 let detail = try await seriesDetail(ref)
@@ -31,6 +34,8 @@ extension AppModel {
                 failure = failure ?? error
             }
         }
+        // Nor would the notice be theirs.
+        guard activeProfile.id == profile else { return }
         let count = marked.reduce(0) { $0 + $1.chapters.count }
         if count > 0 {
             offerUndo("Marked \(count == 1 ? "1 chapter" : "\(count) chapters") read") { [weak self, marked] in
@@ -50,7 +55,10 @@ extension AppModel {
     func downloadNewChapters(_ updates: [FavoriteUpdate]) async throws {
         guard let downloads, downloads.canDownload else { return }
         var failure: Error?
+        let profile = activeProfile.id
         for update in updates {
+            // Someone else is reading now: the rest would be downloaded for them.
+            guard activeProfile.id == profile else { return }
             let ids = Set(update.chapters.map(\.id))
             do {
                 let detail = try await seriesDetail(update.series.ref)
@@ -59,7 +67,7 @@ extension AppModel {
                 failure = failure ?? error
             }
         }
-        if let failure { throw failure }
+        if let failure, activeProfile.id == profile { throw failure }
     }
     #endif
 }
