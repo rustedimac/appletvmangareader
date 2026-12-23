@@ -9,13 +9,16 @@ import MangaCore
 struct ReaderKomaPill: View {
     let session: ReaderSession
 
+    /// Turn off takes it away at once.
+    private var isShown: Bool { session.isKomaPillShown && session.komaIsOn }
+
     var body: some View {
         ZStack {
-            if session.isKomaPillShown, session.edge == nil, !session.isMenuPresented {
+            if isShown, session.edge == nil, !session.isMenuPresented {
                 pill.transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: session.isKomaPillShown)
+        .animation(.easeInOut(duration: 0.2), value: isShown)
     }
 
     #if os(tvOS)
