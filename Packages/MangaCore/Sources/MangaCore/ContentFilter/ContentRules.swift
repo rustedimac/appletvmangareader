@@ -190,6 +190,18 @@ public struct ContentRules: Codable, Hashable, Sendable {
         untrackedCategories[server.uuidString] = ids.isEmpty ? nil : ids
     }
 
+    /// Moves one server's rules onto the ids its sections are listed under
+    /// (`OPDSClient.asListed`), so that each has one switch: the strictest
+    /// level where two ids were the same section.
+    public mutating func renameCategories(server: UUID, _ listed: (String) -> String) {
+        let server = server.uuidString
+        categoryLevels[server] = categoryLevels[server].map {
+            Dictionary($0.map { (listed($0.key), $0.value) }, uniquingKeysWith: max)
+        }
+        adultCategories[server] = adultCategories[server].map { Set($0.map(listed)) }
+        untrackedCategories[server] = untrackedCategories[server].map { Set($0.map(listed)) }
+    }
+
     /// Whether reading a series in `member` goes untracked, against its
     /// server's Not Tracked ids (`AppState.untrackedCategoryIDs(server:)`):
     /// the whole server is, or a library or category it's in. A series whose

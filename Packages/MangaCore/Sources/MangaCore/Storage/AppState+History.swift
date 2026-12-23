@@ -82,7 +82,6 @@ public extension AppState {
             if let hidden = activity?.hiddenFromHistory[key], p.updatedAt <= hidden { return nil }
             return HistoryEntry(series: series, readAt: p.updatedAt, chaptersRead: p.readChapterIDs.count)
         }
-        let rules = self.rules
         let listed = entries.filter {
             !hidesServer($0.series.ref.serverID, from: profile)
                 && imports($0.series, profile: profile)

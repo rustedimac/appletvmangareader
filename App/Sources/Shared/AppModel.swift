@@ -499,12 +499,15 @@ final class AppModel {
         let ref = series.map { SeriesRef(serverID: server, seriesID: $0) }
         let saved = ref.map { state.savedChapterIDs($0, profile: profile) } ?? state.savedIDs(server: server, profile: profile)
         #if os(iOS)
-        // Downloaded but not opened yet, or seen by Auto-Download New Chapters.
-        guard let downloads else { return saved }
+        // Drawn on, downloaded but not opened yet, or seen by Auto-Download New Chapters.
+        let drawn = ref.map { ref in
+            (ReaderAnnotations.store(for: self)?.books(profile: profile) ?? []).filter { $0.key.series == ref }.map(\.key.chapterID)
+        } ?? []
+        guard let downloads else { return saved + drawn }
         let kept = downloads.index.entries.values
             .filter { $0.key.serverID == server && ($0.owners.contains(profile) || $0.cachedFor.contains(profile)) }.map(\.key)
         guard let ref else { return saved + Set(kept.map(\.seriesID)).sorted() }
-        return saved + kept.filter { $0.seriesRef == ref }.map(\.chapterID).sorted()
+        return saved + drawn + kept.filter { $0.seriesRef == ref }.map(\.chapterID).sorted()
             + (downloads.store.autoDownloadLedger[profile, ref]?.known.sorted() ?? [])
         #else
         return saved

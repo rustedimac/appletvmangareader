@@ -631,6 +631,22 @@ final class OPDSIDTests: XCTestCase {
         rules.setUntracked(true, category: level, server: config.id)
         s.setContentRules(rules)
         XCTAssertEqual(saved.map(s.isUntracked), [true, true])
+
+        // Settings lists it once: its rules move to that id, so its switches work.
+        rules = ContentRules()
+        rules.setLevel(.blurred, category: level, server: config.id)
+        rules.setLevel(.hidden, category: tick, server: config.id)
+        rules.setUntracked(true, category: tick, server: config.id)
+        rules.setAdult(true, category: tick, server: config.id)
+        rules.setServerUntracked(true, server: config.id)
+        rules.renameCategories(server: config.id) { scoped.asListed([$0], in: sections).first ?? $0 }
+        XCTAssertEqual(rules.levels(server: config.id), [level: .hidden])
+        XCTAssertEqual(rules.adultCategoryIDs(server: config.id), [level])
+        XCTAssertTrue(rules.isUntracked(category: level, server: config.id))
+        XCTAssertTrue(rules.isServerUntracked(config.id))
+        rules.setUntracked(false, category: level, server: config.id)
+        rules.setServerUntracked(false, server: config.id)
+        XCTAssertEqual(rules.untrackedCategoryIDs(server: config.id), [])
     }
 
     /// Nothing is matched by title, and an id that can't be read matches nothing.
