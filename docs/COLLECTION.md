@@ -304,7 +304,9 @@ never saved, so guests leave no history or stats behind.
     under it, `WeekDots`) on Stats; Chapters Read,
     Series Read, Up to Date (from read state, so complete from the start),
     Favorites and Bookmarks on More Stats > Totals. The footnote at the
-    end of Stats says since when time is counted.
+    end of Stats says since when time is counted and, only while progress
+    has waited over ten minutes for a server the profile syncs to, in how
+    many chapters and for which server (`AppState.unsentProgressLine`).
   - Range tabs (`SectionTabBar`): Week, Month (the default), Year, All.
     The range picked last opens again next time, on this device only
     (UserDefaults `mangareader.statsRange`; UI tests always start on Month).

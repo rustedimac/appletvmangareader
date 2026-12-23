@@ -905,6 +905,11 @@ final class AppModel {
         state.hasPending(servers: syncingServerIDs, profile: activeProfile.id)
     }
 
+    /// Stats' footnote while progress is stuck here.
+    var unsentProgressLine: String? {
+        state.unsentProgressLine(servers: servers.filter { syncsProgress(to: $0.id) }, profile: activeProfile.id)
+    }
+
     private func pushSucceeded() {
         if !hasPendingProgress {
             pushFailures = 0
@@ -1181,7 +1186,11 @@ final class AppModel {
         for server in servers where syncsProgress(to: server.id) {
             for ref in state.seriesWithPending(server: server.id, profile: profile) {
                 guard activeProfile.id == profile else { return }
-                if (try? await seriesDetail(ref)) == nil { break } // Server unreachable.
+                do {
+                    _ = try await seriesDetail(ref)
+                } catch {
+                    if ProgressSync.stopsServer(after: error) { break }
+                }
             }
         }
         if hasPendingProgress { schedulePendingRetry() } else { pushSucceeded() }
