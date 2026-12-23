@@ -1,0 +1,5 @@
+Device: iPhone SE,iPhone 16e,iPhone 17 Pro Max
+Tests: BookPageBarUITests/testPrintPagesAndLandmarks
+Commit: 76947a30ae04fbff2217b0417e6446ce352f5de2
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51410135996
+Tests passed: yes
