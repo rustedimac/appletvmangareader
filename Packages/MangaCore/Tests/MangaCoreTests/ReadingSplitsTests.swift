@@ -142,6 +142,33 @@ final class ReadingSplitsTests: XCTestCase {
         XCTAssertEqual(lists[.finished]?.map(\.series.ref.seriesID), ["done"])
     }
 
+    /// Finished series out of each library's count, the largest part first;
+    /// nothing for a library without a name, a count or a finished series.
+    func testFinishedByLibrary() {
+        func done(_ id: String, in categories: [String], on server: ServerConfig? = nil) {
+            var s = series(id, on: server, unread: 0, chapters: 10)
+            s.categoryIDs = categories
+            read(s, minutes: 5)
+        }
+        done("1", in: ["manga"])
+        done("2", in: ["manga", "short", "unnamed", "uncounted"])
+        var open = series("3", unread: 4, chapters: 10)
+        open.categoryIDs = ["reading"]
+        read(open, minutes: 5)
+        let names = ["manga": "Manga", "short": "Short", "uncounted": "Uncounted", "reading": "Reading"]
+        let counts = ["manga": 40, "short": 4, "unnamed": 5, "reading": 6]
+        func bars() -> [PatternBar] {
+            state.finishedByLibrary(profile: me, gates: [:], now: now, libraryName: { names[$1] }, seriesCount: { counts[$1] })
+        }
+        XCTAssertEqual(bars().map(\.name), ["Short", "Manga"])
+        XCTAssertEqual(bars().map(\.seconds), [1, 2])
+        XCTAssertEqual(bars().map(\.total), [4, 40])
+        // Two servers' libraries stay apart; an old count never reads "5 of 4".
+        for n in 4...8 { done("\(n)", in: ["short"], on: attic) }
+        XCTAssertEqual(bars().map(\.name), ["Short · Attic", "Short · Shelf", "Manga · Shelf"])
+        XCTAssertEqual(bars().first?.total, 5)
+    }
+
     /// Chapters left over the Reading list, and the paces.
     func testBacklogPace() {
         let calendar = Calendar.current
