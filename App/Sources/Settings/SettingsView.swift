@@ -510,6 +510,14 @@ struct SearchSettingsSection: View {
             Toggle("Keep Recent Searches", isOn: Binding(get: { model.searchPreferences.keepsRecents },
                                                          set: { model.setKeepsRecentSearches($0) }))
                 .accessibilityIdentifier("settings.keepRecentSearches")
+            #if os(iOS)
+            NavigationLink {
+                SearchFiltersPage()
+            } label: {
+                Text("Search Filters")
+            }
+            .accessibilityIdentifier("settings.searchFilters")
+            #endif
         } header: {
             SettingsHeader("Search")
         } footer: {

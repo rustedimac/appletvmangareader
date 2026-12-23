@@ -17,10 +17,10 @@ final class ReaderFoldUITests: XCTestCase {
     }
 
     /// The demo reads right to left. Returns the frames of `pages`.
-    private func open(_ fold: String, pages: [Int]) -> [CGRect] {
+    private func open(_ fold: String, pages: [Int], extra: [String] = []) -> [CGRect] {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-readerDemo", "-readerDirectionCueOff", "1", "-readerLayout", "double",
-                               "-readerStartPage", "\(pages[0])", "-uiTestingFold", fold]
+                               "-readerStartPage", "\(pages[0])", "-uiTestingFold", fold] + extra
         app.launch()
         let frames = pages.map { page in
             let element = app.descendants(matching: .any)["reader.page.\(page)"]
@@ -30,10 +30,34 @@ final class ReaderFoldUITests: XCTestCase {
             return element.frame
         }
         let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "fold \(fold) pages \(pages)"
+        shot.name = "fold \(fold) pages \(pages) \(extra.last ?? "")"
         shot.lifetime = .keepAlways
         add(shot)
         return frames
+    }
+
+    private func frame(_ id: String) -> CGRect {
+        let element = app.descendants(matching: .any)[id].firstMatch
+        XCTAssertTrue(element.waitForExistence(slow: 10), "No \(id):\n\(app.debugDescription)")
+        return element.frame
+    }
+
+    /// The bars sit on one half, the right unless Left-handed is on, with
+    /// Close and Options at the outer edge.
+    func testBarsKeepToOneHalf() {
+        for left in [false, true] {
+            _ = open("flat", pages: [1], extra: ["-reader.leftHanded", left ? "YES" : "NO"])
+            let window = app.windows.firstMatch.frame
+            let close = frame("reader.chrome.close"), bookmark = frame("reader.chrome.bookmark")
+            let play = frame("reader.chrome.play"), options = frame("reader.chrome.options")
+            for (name, bar) in [("Close", close), ("bookmark", bookmark), ("Play", play), ("Options", options)] {
+                if left { XCTAssertLessThanOrEqual(bar.maxX, window.midX - 16, name) }
+                else { XCTAssertGreaterThanOrEqual(bar.minX, window.midX + 16, name) }
+            }
+            XCTAssertEqual(close.midX < bookmark.midX, left, "Close isn't at the outer edge")
+            XCTAssertEqual(options.midX < play.midX, left, "Options isn't at the outer edge")
+            app.terminate()
+        }
     }
 
     private var middle: CGFloat { app.windows.firstMatch.frame.midX }

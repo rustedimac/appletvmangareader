@@ -19,7 +19,8 @@ public struct BookFileRequest: Sendable {
 }
 
 /// A server that hands out a book chapter (EPUB or text) as one file, so it
-/// can be downloaded for offline reading: OPDS catalogs, Calibre, Komga.
+/// can be downloaded for offline reading: OPDS catalogs, Calibre, Komga,
+/// Stump.
 /// Kavita serves EPUBs section by section, so its books don't download yet.
 public protocol BookFileSource: MangaServer {
     func bookFile(for chapter: Chapter) async throws -> BookFileRequest
@@ -34,6 +35,15 @@ extension OPDSClient: BookFileSource {
 
 extension CalibreClient: BookFileSource {
     public func bookFile(for chapter: Chapter) async throws -> BookFileRequest {
+        let download = try await download(chapter)
+        return BookFileRequest(request: download.request, kind: download.kind)
+    }
+}
+
+extension StumpClient: BookFileSource {
+    public func bookFile(for chapter: Chapter) async throws -> BookFileRequest {
+        // A password login may have run out while other books downloaded.
+        try await checkLogin()
         let download = try await download(chapter)
         return BookFileRequest(request: download.request, kind: download.kind)
     }

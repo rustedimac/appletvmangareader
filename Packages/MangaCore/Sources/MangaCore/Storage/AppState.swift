@@ -500,6 +500,8 @@ public struct AppState: Codable, Hashable, Sendable {
             data.serverSettings[id.uuidString] = nil
             data.favorites.removeAll { $0.series.ref.serverID == id }
             data.bookmarks.removeAll { $0.series.ref.serverID == id }
+            data.bookHighlights.removeAll { $0.series.ref.serverID == id }
+            data.search?.recents.removeAll { $0.series?.ref.serverID == id }
             data.progress = data.progress.filter { !$0.key.hasPrefix(prefix) }
             data.readerOverrides = data.readerOverrides.filter { !$0.key.hasPrefix(prefix) }
             data.recentSeries = data.recentSeries?.filter { !$0.key.hasPrefix(prefix) }
@@ -507,6 +509,8 @@ public struct AppState: Codable, Hashable, Sendable {
             data.bookSettings?.removeServer(id)
             if var downloads = data.downloads {
                 downloads.removeAfterReadingOverrides = downloads.removeAfterReadingOverrides.filter { !$0.key.hasPrefix(prefix) }
+                downloads.keepNextUnreadOverrides = downloads.keepNextUnreadOverrides.filter { !$0.key.hasPrefix(prefix) }
+                downloads.autoDownloadNewOverrides = downloads.autoDownloadNewOverrides.filter { !$0.key.hasPrefix(prefix) }
                 data.downloads = downloads.isEmpty ? nil : downloads
             }
             if var releases = data.releases {

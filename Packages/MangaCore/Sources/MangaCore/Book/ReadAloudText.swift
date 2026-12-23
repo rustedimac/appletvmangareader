@@ -173,3 +173,19 @@ public enum NextBookSection: Sendable {
         return .ended
     }
 }
+
+/// What Now Playing and the Live Activity say is being read. They show
+/// outside the app, so a Blurred book gives no title and no cover there.
+public struct ReadAloudCard: Equatable, Sendable {
+    /// The chapter, or "Read Aloud".
+    public let title: String
+    /// Nil when the book isn't named.
+    public let series: String?
+    public var showsCover: Bool { series != nil }
+
+    public init(title: String, series: String, level: ContentLevel) {
+        let isNamed = level < .coverBlurred
+        self.title = isNamed ? title : "Read Aloud"
+        self.series = isNamed ? series : nil
+    }
+}
