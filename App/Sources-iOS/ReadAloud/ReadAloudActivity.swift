@@ -6,6 +6,9 @@ import AppIntents
 /// This file is in both targets (docs/READ_ALOUD.md, "Live Activity").
 struct ReadAloudActivityAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
+        /// Nil for a Blurred book (`ReadAloudCard`). Here, not beside
+        /// `chapterID`, because it can change while the card is up.
+        var series: String?
         /// The chapter, or the book's own chapter in an EPUB.
         var title: String
         /// How far through the chapter, 0...1, in steps of 1%.
@@ -15,7 +18,6 @@ struct ReadAloudActivityAttributes: ActivityAttributes {
         var cover: Data?
     }
 
-    var seriesTitle: String
     /// A new book or chapter starts a new activity.
     var chapterID: String
 }

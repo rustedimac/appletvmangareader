@@ -308,7 +308,10 @@ never saved, so guests leave no history or stats behind.
     start with the first version that keeps them; none is counted while
     Pause Stats is on or in a Not Tracked library. A saved entry counts
     once, on the day it was first saved, and only while it is still in the
-    list.
+    list. Under the lookups, bars by JLPT level (`WordList.jlptLevels`),
+    counted with each lookup of a Japanese word that has one: "Estimated",
+    because the levels come from word lists the JLPT didn't publish. Hidden
+    when no word in the range has a level.
   - Achievements (`StatsAchievements`, `ReadingActivity.achievements`): a
     card per ladder, worked out from the whole log each time (nothing is
     saved): Time Read (1, 10, 50, 100, 500 h), Chapters Finished (10, 100,
@@ -554,8 +557,8 @@ never saved, so guests leave no history or stats behind.
   - `BookmarksUITests.testStatsRangeAndDayOpen` (Apple TV) and
     `LargeScreenLayoutUITests.testStatsCalendarOpensADay` and
     `testStatsAllInDark` (iPhone, iPad).
-- Up to Date counts series with read chapters whose summary says nothing is
-  unread, as of the server's last count.
+- Up to Date counts the same series as Finished in What You Read
+  (`AppState.seriesStates`).
 
 ### Home Screen widget
 

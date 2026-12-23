@@ -57,6 +57,7 @@ final class BookReaderSession {
     private(set) var cursor = BookCursor() {
         didSet {
             guard cursor != oldValue else { return }
+            turning = nil
             noteScreenShown()
             if !keepsTextAnchor { textAnchor = nil }
             #if os(iOS)
@@ -261,7 +262,9 @@ final class BookReaderSession {
     /// copies), for Apple TV's picture zoom.
     @ObservationIgnored private(set) var pictureSizes: [URL: CGSize] = [:]
     @ObservationIgnored private var fetches: [Int: Task<BookSection?, Never>] = [:]
-    @ObservationIgnored private var turning = false
+    /// The page turn under way: no other starts until it ends, or until
+    /// the page changes some other way (a jump while the turn waits).
+    @ObservationIgnored private var turning: UUID?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var started = false
     @ObservationIgnored private var lastSaved: Saved?
@@ -516,7 +519,7 @@ final class BookReaderSession {
 
     /// Opens the start of the next or previous chapter in this book.
     func goToChapter(forward: Bool) async {
-        guard loadState == .loaded, !turning, let stop = chapterStop(forward: forward) else { return }
+        guard loadState == .loaded, turning == nil, let stop = chapterStop(forward: forward) else { return }
         await jump(to: stop.entry)
     }
 
@@ -896,13 +899,14 @@ final class BookReaderSession {
     /// One screen forward or back. At a chapter's edge the first press
     /// shows a card, the next opens the neighboring text chapter.
     func turn(forward: Bool) async {
-        guard loadState == .loaded, !turning else { return }
+        guard loadState == .loaded, turning == nil else { return }
         if linkReturn != nil {
             turnsSinceLink += 1
             if turnsSinceLink >= 3 { linkReturn = nil }
         }
-        turning = true
-        defer { turning = false }
+        let turn = UUID()
+        turning = turn
+        defer { if turning == turn { turning = nil } }
 
         if let edge {
             switch (edge, forward) {
@@ -953,6 +957,8 @@ final class BookReaderSession {
                 // Usually already prefetched; otherwise wait for it, then
                 // try the same move again.
                 guard await loadForReader(index) else { return }
+                // A new screen or text size meanwhile changed the page number.
+                if from.section == cursor.section { from = cursor }
             case .atEnd:
                 edge = .end
                 scheduleSave()
@@ -980,13 +986,17 @@ final class BookReaderSession {
     }
 
     /// Loads a section the reader is waiting for and says so when it
-    /// doesn't load, unless the reader closed or moved on meanwhile.
+    /// doesn't load. False, and nothing said, when the reader closed or
+    /// moved on meanwhile: what waited would undo that.
     private func loadForReader(_ index: Int) async -> Bool {
         let chapterID = chapter.id
-        let place = cursor
-        if await ensureLayout(index) { return true }
-        if chapter.id == chapterID, cursor == place, !refreshedOnClose { showPartNotLoaded() }
-        return false
+        let place = cursor, count = pageCount
+        let loaded = await ensureLayout(index)
+        // A new screen or text size changes the page number and the count, a jump the number alone.
+        guard chapter.id == chapterID, !refreshedOnClose, cursor.section == place.section,
+              cursor.page == place.page || pageCount != count else { return false }
+        if !loaded { showPartNotLoaded() }
+        return loaded
     }
 
     /// Opens a table-of-contents entry.
@@ -1229,17 +1239,18 @@ final class BookReaderSession {
         }
     }
 
-    /// Saves now if anything changed since the last save.
+    /// Saves now if anything changed since the last save. An earlier page
+    /// after the end is saved too: the place follows the reader, and the
+    /// chapter stays read (`AppState.keepsFinished`).
     func flushProgress() {
         saveTask?.cancel()
         saveTask = nil
         guard let progress = pending, progress != lastSaved else { return }
-        if let last = lastSaved, last.chapterID == progress.chapterID, last.completed, !progress.completed { return }
         let sectionChanged = lastSaved?.section != progress.section || lastSaved?.completed != progress.completed
         lastSaved = progress
-        model.bookPositionStore.setPosition(BookPosition(section: progress.section,
-                                                         fraction: cursor.fraction(pageCount: pageCount)),
-                                            profile: model.activeProfile.id, chapter: chapter)
+        let place = progress.completed ? BookPositionStore.end(sectionCount: sectionCount)
+            : BookPosition(section: progress.section, fraction: cursor.fraction(pageCount: pageCount))
+        model.bookPositionStore.setPosition(place, profile: model.activeProfile.id, chapter: chapter)
         // The server only knows sections, so only write when that changes.
         guard sectionChanged else { return }
         let chapter = self.chapter

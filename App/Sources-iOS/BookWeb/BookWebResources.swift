@@ -122,7 +122,8 @@ final class BookWebResources: NSObject {
         if type == "text/html" || type == "application/xhtml+xml", let text = String(data: data, encoding: .utf8) {
             data = Data(Self.withoutLookAheads(text).utf8)
             // HTML that doesn't name its encoding would be read as Latin letters.
-            if type == "text/html" { type += "; charset=utf-8" }
+            // An escape character means ISO-2022-JP, all ASCII too.
+            if type == "text/html", !data.contains(0x1B) { type += "; charset=utf-8" }
         }
         let address = task.request.url ?? url
         let response: URLResponse = HTTPURLResponse(url: address, statusCode: 200, httpVersion: "HTTP/1.1",
