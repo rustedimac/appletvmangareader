@@ -22,6 +22,19 @@ public protocol TrackerClient: Sendable {
 }
 
 public extension TrackerClient {
+    /// `search`, and for a Korean title no match carries, also a search by
+    /// the main title MangaUpdates has for it (few entries elsewhere list
+    /// their Korean names). Those matches come first.
+    func searchByAnyName(_ title: String, transport: HTTPTransport = URLSessionTransport()) async throws -> [TrackerMedia] {
+        let found = try await search(title)
+        guard service != .mangaUpdates, KoreanText.hasHangul(title), !found.contains(where: { $0.isNamed(title) }),
+              let main = try? await MangaUpdatesClient.mainTitle(ofKorean: title, transport: transport),
+              let more = try? await search(main) else { return found }
+        // The one of exactly that title first: services put others before a
+        // short one.
+        return more.filter { $0.isNamed(main) } + more.filter { !$0.isNamed(main) } + found.filter { !more.contains($0) }
+    }
+
     /// Reads the entry, applies `TrackerProgress.update` and writes only
     /// when something goes up. Returns what was written, if anything.
     @discardableResult
