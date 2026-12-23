@@ -64,6 +64,8 @@ final class DownloadManager {
     @ObservationIgnored private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
     /// UI tests (`-downloadsDemoStates`): rows keep their seeded states.
     @ObservationIgnored var holdsQueue = false
+    /// How many `whileStopped` are at work.
+    @ObservationIgnored private var stops = 0
     /// False from launch until iOS says which network this is: nothing
     /// starts on a guess.
     @ObservationIgnored private var knowsNetwork: Bool
@@ -307,6 +309,21 @@ final class DownloadManager {
         pump()
     }
 
+    /// Does `work` with no chapter downloading. They stay queued, never
+    /// paused, so they go on by themselves, also when the app quits meanwhile.
+    func whileStopped(_ work: () async -> Void) async {
+        stops += 1
+        let stopped = Array(running.keys)
+        for key in stopped { stop(key) }
+        store.mutate { index in
+            for key in stopped where index[key]?.state == .downloading { index.setState(.queued, for: key) }
+        }
+        refresh()
+        await work()
+        stops -= 1
+        pump()
+    }
+
     /// The active profile's downloads that aren't finished: running,
     /// queued, waiting, paused or failed, in queue order.
     var queue: [DownloadEntry] {
@@ -417,7 +434,7 @@ final class DownloadManager {
     /// Starts what may start: up to two chapters, if the network and the
     /// free space allow.
     func pump() {
-        guard !holdsQueue, knowsNetwork else { return }
+        guard !holdsQueue, stops == 0, knowsNetwork else { return }
         refresh()
         // Pages iOS already has keep the cellular rule they were asked for
         // with. When a chapter's rule changes (the setting, or the Look-Ahead
@@ -443,6 +460,7 @@ final class DownloadManager {
         // The Look-Ahead Cache first: a stop on a ride is short.
         let ahead = ready.filter { index[$0]?.cachedFor.isEmpty == false }
         let next = ahead + ready.filter { index[$0]?.cachedFor.isEmpty != false }
+        guard !next.isEmpty, running.count < Self.concurrentChapters else { return }
         // Down the list until two run. What doesn't fit waits for room, all
         // marked at once: a queue can hold hundreds.
         let used = index.downloadBytes, free = Self.freeBytes()

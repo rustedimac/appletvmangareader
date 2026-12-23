@@ -28,6 +28,28 @@ final class BookDownloadTests: XCTestCase {
         try await downloader.runBook(c, fetch: { (data, kind) })
     }
 
+    /// A copy-protected EPUB doesn't count as downloaded, and the error says
+    /// why instead of "didn't download properly".
+    func testACopyProtectedBookSaysSo() async throws {
+        let c = chapter(11)
+        let zip = try ZipArchive(data: SampleBookFile.epub(title: "Alice"))
+        var files = try zip.entries.map { (path: $0.path, data: try zip.extract($0)) }
+        files.append((path: "META-INF/encryption.xml", data: Data("""
+        <encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#">
+        <enc:EncryptedData><enc:EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#aes256-cbc"/>
+        <enc:CipherData><enc:CipherReference URI="OEBPS/s1.xhtml"/></enc:CipherData></enc:EncryptedData>
+        </encryption>
+        """.utf8)))
+        do {
+            try await run(c, StoredZip.make(files), .epub)
+            XCTFail("should fail")
+        } catch {
+            XCTAssertEqual(error as? BookImportError, .copyProtected)
+        }
+        XCTAssertNotEqual(store.index[DownloadKey(c)]?.state, .complete)
+        XCTAssertNil(store.offlineBook(DownloadKey(c)))
+    }
+
     func testEPUBDownloadCompletesAndReadsOffline() async throws {
         let c = chapter(1)
         try await run(c, SampleBookFile.epub(title: "Alice's Adventures in Wonderland"), .epub)
