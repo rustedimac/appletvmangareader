@@ -8,49 +8,42 @@ import SwiftUI
 /// belongs together shows by the card, never by text size. See
 /// docs/DESIGN_GUIDE.md, "Section cards on Apple TV".
 struct SettingsCard<Header: View, Rows: View>: View {
+    /// Where the rows' titles and hairlines start.
+    var leading: CGFloat = SettingsCardMetrics.titleLeading
     @ViewBuilder let rows: Rows
     @ViewBuilder let header: Header
 
-    private var hasHeader: Bool { Header.self != EmptyView.self }
-
-    private var textLeading: CGFloat {
-        hasHeader ? SettingsCardMetrics.titleLeading : RowMetrics.textLeading
-    }
-
     var body: some View {
-        VStack(spacing: 0) {
-            header
-                .buttonStyle(SettingsCardRowStyle(leading: RowMetrics.textLeading))
+        Group(subviews: rows) { subviews in
             VStack(spacing: 0) {
-                Group(subviews: rows) { subviews in
-                    ForEach(subviews) { row in
-                        if row.id != subviews.first?.id {
-                            Rectangle()
-                                .fill(SettingsCardColor.line)
-                                .frame(height: SettingsCardMetrics.line)
-                                .padding(.leading, textLeading)
-                                .padding(.trailing, RowMetrics.textLeading)
-                                .accessibilityHidden(true)
-                        }
-                        row
+                header
+                    .buttonStyle(SettingsCardRowStyle(leading: RowMetrics.textLeading))
+                    .background(SettingsCardColor.header, in: UnevenRoundedRectangle(
+                        topLeadingRadius: SettingsCardMetrics.radius,
+                        bottomLeadingRadius: subviews.isEmpty ? SettingsCardMetrics.radius : 0,
+                        bottomTrailingRadius: subviews.isEmpty ? SettingsCardMetrics.radius : 0,
+                        topTrailingRadius: SettingsCardMetrics.radius))
+                ForEach(subviews) { row in
+                    if row.id != subviews.first?.id {
+                        Rectangle()
+                            .fill(SettingsCardColor.line)
+                            .frame(height: SettingsCardMetrics.line)
+                            .padding(.leading, leading)
+                            .padding(.trailing, RowMetrics.textLeading)
+                            .accessibilityHidden(true)
                     }
+                    row
                 }
             }
-            .buttonStyle(SettingsCardRowStyle(leading: textLeading))
-            .background(SettingsCardColor.card, in: UnevenRoundedRectangle(
-                topLeadingRadius: hasHeader ? 0 : SettingsCardMetrics.radius,
-                bottomLeadingRadius: SettingsCardMetrics.radius,
-                bottomTrailingRadius: SettingsCardMetrics.radius,
-                topTrailingRadius: hasHeader ? 0 : SettingsCardMetrics.radius))
         }
-        // Shows as the header's band; the rows' ground covers the rest.
-        .background(SettingsCardColor.header, in: RoundedRectangle(cornerRadius: SettingsCardMetrics.radius))
+        .buttonStyle(SettingsCardRowStyle(leading: leading))
+        .background(SettingsCardColor.card, in: RoundedRectangle(cornerRadius: SettingsCardMetrics.radius))
     }
 }
 
 extension SettingsCard where Header == EmptyView {
-    init(@ViewBuilder rows: () -> Rows) {
-        self.init(rows: rows) { EmptyView() }
+    init(leading: CGFloat = RowMetrics.textLeading, @ViewBuilder rows: () -> Rows) {
+        self.init(leading: leading, rows: rows) { EmptyView() }
     }
 }
 
@@ -63,13 +56,16 @@ enum SettingsCardMetrics {
     static let titleLeading: CGFloat = RowMetrics.textLeading + iconWidth + Space.s
 }
 
-/// Solid grounds: over a page, see-through chrome is light in one place and
-/// dark in another, and rows on it can't be told apart.
+/// A card sits on a solid ground (`ground` in the reader, the page's own in
+/// Settings): over a page, see-through chrome is light in one place and dark
+/// in another, and rows on it can't be told apart. Its fills are thin layers
+/// of white or black, so they take the ground's tint; `header` and `line`
+/// are drawn over `card`.
 enum SettingsCardColor {
     static let ground = Color(light: UIColor(white: 0.96, alpha: 1), dark: UIColor(white: 0.09, alpha: 1))
-    static let card = Color(light: UIColor(white: 0.9, alpha: 1), dark: UIColor(white: 0.17, alpha: 1))
-    static let header = Color(light: UIColor(white: 0.845, alpha: 1), dark: UIColor(white: 0.225, alpha: 1))
-    static let line = Color(light: UIColor(white: 0.785, alpha: 1), dark: UIColor(white: 0.28, alpha: 1))
+    static let card = Color(light: UIColor(white: 0, alpha: 0.06), dark: UIColor(white: 1, alpha: 0.09))
+    static let header = Color(light: UIColor(white: 0, alpha: 0.06), dark: UIColor(white: 1, alpha: 0.07))
+    static let line = Color(light: UIColor(white: 0, alpha: 0.13), dark: UIColor(white: 1, alpha: 0.13))
     /// Values and help text. On the header band, the hardest ground of the
     /// four: 4.9:1 in Light and 5.8:1 in Dark.
     static let detail = Color(light: UIColor(white: 0.35, alpha: 1), dark: UIColor(white: 0.72, alpha: 1))
@@ -77,7 +73,7 @@ enum SettingsCardColor {
 
 /// A row in a `SettingsCard`: plain on the card, a white platter a little
 /// wider than the card while it has focus.
-private struct SettingsCardRowStyle: ButtonStyle {
+struct SettingsCardRowStyle: ButtonStyle {
     let leading: CGFloat
 
     func makeBody(configuration: Configuration) -> some View {
@@ -90,6 +86,8 @@ private struct SettingsCardRow: View {
     let leading: CGFloat
     @Environment(\.isFocused) private var isFocused
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.settingsHelp) private var help
+    @Environment(\.settingsNavigator) private var navigator
 
     var body: some View {
         configuration.label
@@ -110,6 +108,45 @@ private struct SettingsCardRow: View {
             }
             .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.8 : 1)
             .contentShape(Rectangle())
+            // The page shows the focused row's help under its title.
+            .onChange(of: isFocused ? help : nil, initial: true) { old, new in
+                if let new {
+                    navigator?.help = new
+                } else if let old, navigator?.help == old {
+                    navigator?.help = nil
+                }
+            }
+    }
+}
+
+/// A `Toggle` in a `SettingsForm`: a row with "On" or "Off" where the other
+/// rows have their chevron, flipped by a click.
+struct SettingsCardToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            HStack(spacing: Space.m) {
+                configuration.label
+                    .lineLimit(1) // full-text: fixed label
+                Spacer(minLength: 0)
+                Text(configuration.isOn ? "On" : "Off")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityValue(configuration.isOn ? "On" : "Off")
+    }
+}
+
+/// Rows and section titles in a `SettingsForm`: the icon hangs in the column
+/// before the text line, so titles with and without one line up.
+struct SettingsCardLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: Space.s) {
+            configuration.icon
+                .frame(width: SettingsCardMetrics.iconWidth)
+                .accessibilityHidden(true)
+            configuration.title
+        }
+        .padding(.leading, -(SettingsCardMetrics.iconWidth + Space.s))
     }
 }
 #endif

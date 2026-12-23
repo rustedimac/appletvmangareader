@@ -234,6 +234,8 @@ struct SettingsChoicesPanel: View {
 @MainActor
 final class SettingsNavigator {
     fileprivate(set) var choices: SettingsChoices?
+    /// Apple TV: the focused row's help (`settingsHelp`).
+    var help: SettingsHelp?
 
     /// Slides a row's choices in over the page. No system transition: the
     /// panel animates itself in from the right.
@@ -282,7 +284,7 @@ extension EnvironmentValues {
 
 extension View {
     /// For a settings page built from a `ScrollView` instead of a `Form`
-    /// (Customize Home): `SettingsPicker` rows fill the width and get the
+    /// (Customize Home, `SettingsForm`): `SettingsPicker` rows fill the width and get the
     /// same text inset as `PanelValueRow`.
     func settingsRowsOutsideForm() -> some View {
         environment(\.settingsRowsOutsideForm, true)
