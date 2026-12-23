@@ -731,8 +731,8 @@ the server editor and category picker) uses the tvOS Settings layout:
 
 ```swift
 Form { … }
-    .settingsPage("Default Reader Settings", systemImage: "book")
-    // The hero draws the Panel glyph for "book" (PanelSymbol).
+    .settingsPage("Library Defaults", systemImage: "square.grid.3x3")
+    // The hero draws the Panel glyph for that symbol (PanelSymbol).
 ```
 
 - The page title sits under the symbol in the hero column, **not** in
@@ -893,23 +893,32 @@ fixed-width rows beside full-width ones. Checked by
 
 ### Section cards on Apple TV (`SettingsCard`)
 
-The manga reader's options draw each section as one card (John, 2026-12-21:
+The manga reader's options and Default Reader Settings draw each section as
+one card (John, 2026-12-21:
 the options were "very hard to decipher", and "all depending on the font
 size is not a good idea"). What belongs together shows by the card, not by
 text size:
 
-- **Card**: `SettingsCard { rows } header: { title row }`. The everyday rows
-  are a card with no header; Page Display, Zoom and Picture are a card each,
-  and a closed group is just its header band.
-- **Header band**: a slightly stronger fill, the group's Panel icon, a
-  semibold title at the rows' own size, and the chevron.
+- **Card**: in the reader, `SettingsCard { rows } header: { title row }`. The
+  everyday rows are a card with no header; Page Display, Zoom and Picture are
+  a card each, and a closed group is just its header band. On a settings page,
+  `SettingsForm { Section { … } header: { SettingsHeader("Zoom", systemImage:
+  "…") } }.settingsPage(…)`: a card per section on Apple TV, a plain `Form`
+  on iPhone and iPad.
+- **Header band**: a slightly stronger fill, the group's Panel icon and a
+  semibold title at the rows' own size; in the reader also the chevron.
 - **Rows**: titles and hairlines start on the header title's text line,
   values end on one trailing line. A row has no platter of its own; the
   focused one gets a white platter 8 pt wider than the card on each side.
 - **Help text** is never between the rows. The focused row's help shows in
-  a strip of fixed height at the bottom of the drawer, so nothing moves.
-- **Ground**: solid (`SettingsCardColor`), not glass. Over a page, glass is
-  light in one place and dark in another, and the rows can't be told apart.
+  one fixed spot, so nothing moves: a strip at the bottom of the reader's
+  drawer, or under the page title in Settings (`.settingsHelp("Name", "…")`
+  on the row; `SettingsForm` doesn't show section footers on Apple TV).
+- **Links** in a `SettingsForm` end their label with `settingsLinkChevron()`.
+- **Ground**: solid (`SettingsCardColor.ground` in the reader, the page's own
+  in Settings), not glass. Over a page, glass is light in one place and dark
+  in another, and the rows can't be told apart. The card's fills are thin
+  white or black layers, so they take the ground's tint.
 
 ### Value rows outside a form (`PanelValueRow`, `PanelChoiceList`)
 

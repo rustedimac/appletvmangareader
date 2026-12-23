@@ -217,6 +217,9 @@ enum PictureFootnotes {
     static let tint = "Warm is soft cream paper. Sepia is browner, like an old print."
     static let tone = "For old scans. Whiten Paper clears yellowed or gray paper. Restore Faded Scan also darkens faded ink."
     static let denoise = "Smooths scan grain and blocky JPEG patches."
+    static let upscaling = Platform.isTV
+        ? "Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen with crisper line art."
+        : "Sharp (Lanczos) enlarges low-resolution scans to fill the screen with crisper line art."
     /// Both clean-up rows at once, under them in the iPhone and iPad options.
     static let cleanUp = "Scan Clean-Up is for yellowed, gray or faded scans. Noise Reduction smooths grain and blocky JPEG patches."
 }
