@@ -262,7 +262,7 @@ struct WordListSection: View {
             Spacer(minLength: 0)
             Button("Clear", role: .destructive) {
                 let old = words.clearRecent()
-                model.offerUndo("Cleared Recently Looked Up") { words.setRecent(old) }
+                model.offerUndo("Cleared Recently Looked Up and Its Stats") { words.setRecent(old) }
             }
             .buttonStyle(.borderless)
             .accessibilityIdentifier("wordList.recent.clear")

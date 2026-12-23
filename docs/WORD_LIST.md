@@ -64,7 +64,7 @@ iPhone and iPad (Look Up isn't on Apple TV).
   the profile deletes it. A guest's ends with the session.
 - The same file counts the lookups of each day (`WordList.lookupDays`) for
   Stats > Words (COLLECTION.md), also past the 500 words. **Clear** empties
-  those too, and Undo brings them back.
+  those too, which its message says, and Undo brings them back.
 
 ## Organize
 

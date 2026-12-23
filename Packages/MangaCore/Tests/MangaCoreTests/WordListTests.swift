@@ -63,6 +63,10 @@ final class WordListTests: XCTestCase {
         // The other copy of a backup, saved later: still the first day.
         again.merge([word("a", day(12, 3))])
         XCTAssertEqual(again.firstSaved, day(11, 29, hour: 23))
+        // An older copy than the one here gives its first day too.
+        again.merge([word("e", day(11, 28))])
+        XCTAssertEqual(again.firstSaved, day(11, 28))
+        XCTAssertEqual(again.entries.first { $0.text == "e" }?.updatedAt, day(12, 3))
     }
 
     /// Stats > Words (FAV-32): lookups count per day, stay when their word
