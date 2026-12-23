@@ -96,7 +96,21 @@ jobs:
           ONLY: ${{ steps.req.outputs.only }}
         run: |
           status=0
-          tools/ci_run_piece.sh "$PLATFORM" "$DEVICE" "$RUNNER_TEMP/DD/Build/Products" $ONLY || status=$?
+          mkdir -p build/sorted
+          ( while true; do
+              xcrun simctl spawn booted log stream --level debug --style compact --predicate '(process IN {"usernotificationsd","SpringBoard","MangaReader","lsd","installcoordinationd"}) AND eventMessage CONTAINS "com.rustedimac.MangaReader" AND (subsystem CONTAINS "otification" OR eventMessage CONTAINS "otif" OR eventMessage CONTAINS "nstall")' 2>&1 | cut -c1-400 >> build/sorted/notify.log
+              sleep 2
+            done ) &
+          logger=$!
+          for pass in 1 2; do
+            echo "=== PASS $pass $(date)" >> build/sorted/notify.log
+            status=0
+            tools/ci_run_piece.sh "$PLATFORM" "$DEVICE" "$RUNNER_TEMP/DD/Build/Products" $ONLY || status=$?
+            echo "=== PASS $pass status $status" >> build/sorted/notify.log
+            for r in build/Results-*.xcresult; do mv "$r" "build/P$pass-$(basename "$r")"; done
+          done
+          kill $logger || true
+          tail -20000 build/sorted/notify.log > build/n && mv build/n build/sorted/notify.log
           echo "status=$status" >> "$GITHUB_OUTPUT"
           if [ $status -ne 0 ]; then echo "::warning::Some tests failed (exit $status); their screenshots are still delivered."; fi
       - name: Sort the screenshots
