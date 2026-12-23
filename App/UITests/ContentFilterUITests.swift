@@ -184,6 +184,83 @@ final class ContentFilterUITests: XCTestCase {
         XCTAssertFalse(app.element("pin.title").exists)
     }
 
+    /// The administrator's login counts until the app is left, as an
+    /// entered PIN does.
+    func testLeavingTheAppEndsAPINReset() {
+        let args = ["-demoServers", "-uiTestingSeed", "pins", "-uiTestingTab", "settings", "-pinResetLogin", "admin:admin"]
+        var app = launch(args)
+        select(app.element("profilePicker.Kid"), .right)
+        select(app.element("settings.forgotPIN"))
+        select(app.element("pinReset.signIn"))
+        XCTAssertTrue(app.element("pinSetup.continue").waitForExistence(timeout: 10), "the admin login didn't open PIN setup")
+        leaveAndReturn(app)
+        XCTAssertTrue(app.element("pinReset.signIn").waitForExistence(timeout: 10), "the login still counts")
+        XCTAssertFalse(app.element("pinSetup.continue").exists)
+        app.terminate()
+
+        // A login typed but not used goes too.
+        app = launch(args)
+        select(app.element("profilePicker.Kid"), .right)
+        select(app.element("settings.forgotPIN"))
+        XCTAssertTrue(app.element("pinReset.signIn").waitForExistence(timeout: 10))
+        leaveAndReturn(app)
+        select(app.element("pinReset.signIn"))
+        XCTAssertTrue(app.element("pinReset.error").waitForExistence(timeout: 10), "the typed password was still there")
+    }
+
+    /// A page opened from behind the PIN closes when the app is left:
+    /// Settings shows its first screen, and the PIN is asked for again.
+    func testLeavingTheAppClosesThePagesBehindThePIN() {
+        let app = launch(["-uiTestingSeed", "pins", "-uiTestingTab", "settings"])
+        select(app.element("profilePicker.Kid"), .right)
+        select(app.element("settings.content"))
+        XCTAssertTrue(app.element("pin.title").waitForExistence(timeout: 10))
+        enter(1, in: app)
+        select(app.element("content.changePIN"))
+        XCTAssertTrue(app.element("pinSetup.continue").waitForExistence(timeout: 10), "Change Parental PIN didn't open")
+        leaveAndReturn(app)
+        XCTAssertTrue(app.element("settings.content").waitForExistence(timeout: 10), "Settings isn't on its first screen")
+        XCTAssertFalse(app.element("pinSetup.continue").exists, "the page is still open")
+        select(app.element("settings.content"))
+        XCTAssertTrue(waitUntil(app.element("pin.title"), "label == 'Enter the Parental PIN'"), "the PIN isn't asked for again")
+    }
+
+    /// The same for a page the first PIN was set on: locking a library
+    /// asks to set one, then goes back to that page.
+    func testLeavingTheAppClosesAPageTheFirstPINWasSetOn() {
+        let app = launch(["-demoServers", "-uiTestingTab", "settings"])
+        select(app.element("settings.content"))
+        let server = app.element("content.categories.Demo Kavita")
+        XCTAssertTrue(focus(server, .down, maxPresses: 30))
+        remote.press(.select)
+        let all = app.element("content.category.all")
+        XCTAssertTrue(all.waitForExistence(timeout: 10))
+        XCTAssertTrue(focus(all, .down, maxPresses: 10))
+        remote.press(.select)
+        let locked = app.element("settingsPicker.option.Blurred and Locked")
+        XCTAssertTrue(locked.waitForExistence(timeout: 10))
+        select(locked, .down)
+        let setPIN = app.alerts.buttons["Set Parental PIN"].firstMatch
+        XCTAssertTrue(setPIN.waitForExistence(timeout: 10), "no prompt to set a PIN first")
+        select(setPIN)
+        select(app.element("pinSetup.continue"))
+        XCTAssertTrue(app.element("pin.title").waitForExistence(timeout: 10))
+        enter(1, in: app)
+        XCTAssertTrue(waitUntil(app.element("pin.title"), "label == 'Enter it again'"))
+        enter(1, in: app)
+        XCTAssertTrue(waitUntil(all, "value == 'Blurred and Locked'"), "the library wasn't locked")
+        leaveAndReturn(app)
+        XCTAssertTrue(app.element("settings.content").waitForExistence(timeout: 10), "Settings isn't on its first screen")
+        XCTAssertFalse(all.exists, "the page is still open")
+    }
+
+    private func leaveAndReturn(_ app: XCUIApplication) {
+        remote.press(.home)
+        // Away long enough for the scene to reach the background.
+        _ = app.wait(for: .runningBackgroundSuspended, timeout: 5)
+        app.activate()
+    }
+
     func testSetPINOnProfileWithoutOne() {
         let app = launch(["-uiTestingTab", "settings"])
         select(app.element("settings.content"))
