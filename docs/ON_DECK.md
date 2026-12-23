@@ -76,9 +76,8 @@ book reader and the link's error page), at most 4 s after opening. A reader
 opened elsewhere (Home, a series page, a list, a link) opens with the usual
 slide.
 
-- **Where the bar is** comes from the measured tab bar or iPad menu
-  (`BottomChrome.deckFrame`), so a series' first close has a place to land
-  before its bar is laid out.
+- **Where the bar is:** `OnDeckZoom.landing` (see "Where it sits"), known
+  before a series' first close has laid out its bar.
 - **Reduce Motion:** the reader opens and closes with the system's usual
   presentation; a swipe slides it off the screen.
 - A series that asks for the PIN opens with the usual slide (the PIN screen
@@ -89,21 +88,27 @@ slide.
 
 ## Where it sits
 
-- **iPhone** (and iPad in Split View, which has the system tab bar): as wide
-  as the tab bar and centered on it, `OnDeckMetrics.phoneGapAboveTabBar` over
-  it. The tab bar is measured (`TabBarProbe`): in landscape its safe area
-  starts higher than its top, and a fixed inset left the bar 40 pt up and
-  wider than the tab bar.
-  It floats over the tab's pages, and while it shows every page leaves
-  room at its end for it (`ipadTabMenuClearance`, set to the bar's height
-  above the safe area plus `phoneAir`, applied by each page's margin rule
-  inside its NavigationStack), so the last row scrolls clear of it, as in
-  Apple Music (John, 2026-12-13). A safe-area inset on the tab didn't reach
-  Forms, Lists or pushed pages. Its place follows the tab bar only once
-  the tab bar settles for a layout (window and text size): following the
-  tab bar's bounce on every tab tap made it shake (John, 2026-12-13).
-  The settled frame isn't re-read while the layout stays the same, so a tab
-  bar that minimizes on scroll (none does today) would need a new trigger.
+- **iPhone** (and iPad in Split View, which has the system tab bar): the tab
+  bar's own accessory (`tabViewBottomAccessory`), on iOS's glass, which is
+  48 pt tall whatever is inside it (44 pt folded, in landscape). iOS places it
+  8 pt above the tab bar, as wide, and keeps it out of each page's safe area,
+  so the last row scrolls clear of it. A sideways swipe slides its contents off
+  the glass, then the glass goes.
+- **The tab bar folds** (`tabBarMinimizeBehavior(.onScrollDown)`; John,
+  2026-12-21) while a page scrolls down: the tabs become the selected one,
+  Search its own circle, and the bar drops between them, as tall as they are.
+  A tap on the tab or the top of the page brings the tabs back; scrolling up
+  partway doesn't (iOS's rule). iOS moves the bar and the tabs together. A bar
+  of our own over the tab bar can't follow: nothing public says when the tabs
+  start to fold.
+- **At a page's end** another pull past it brings the tabs back, and the next
+  one folds them again (iOS's rule, 26 and 27). iOS keeps the folded safe area
+  meanwhile, so the bar would cover the last row: while the bar shows, each
+  page keeps its height and gap (56 pt) as room at its end
+  (`ipadTabMenuClearance`).
+- **The reader closes into it either way:** the bar reports its place
+  (`OnDeckZoom.accessoryFrame`). At a series' first close there is no bar
+  yet, so its place is worked out from the tab bar (`OnDeckTabBar`).
 - **iPad** (floating menu, `IPadTabMenu`): always the left of the bottom row
   (John, 2026-12-05), on the menu's line and as tall as it, from the leading
   edge (`IPadTabMenuMetrics.edge`). Its width is the room up to the menu's
@@ -112,11 +117,10 @@ slide.
   truncates. Never above or over the menu, so tabs need no extra room.
 - Hidden while the keyboard is up, like the tab bar.
 - **Legible over any page:** both lines are primary text (grey is faint on
-  glass). On iOS 26 or later the page's end room is an empty safe-area bar
+  glass). On iPad the page's end room is an empty safe-area bar
   (`BottomClearance`) with the soft scroll edge, so what scrolls under the
-  bar (and the iPad menu) is softened as under the tab bar; in landscape
-  poster titles had shown through the glass beside the bar's text
-  (2026-12-13).
+  bar and the menu is softened as under a tab bar; in landscape poster titles
+  had shown through the glass beside the bar's text (2026-12-13).
 
 ## Where it says you are (`OnDeckLabel`)
 
@@ -140,9 +144,9 @@ slide.
   turned off; turning it off also puts the current entry away.
 - **Light/Dark:** system glass and label colors only.
 - **Radius:** the bar is a capsule; the cover keeps its own small radius and
-  sits `coverMargin` (14 pt) from the top, the bottom and the curved end:
-  a round end and a square cover need real clearance (John, 2026-12-07). Both
-  bars are 64 pt tall, so the cover is 36 pt.
+  sits 14 pt from the top, the bottom and the curved end of a 64 pt bar:
+  a round end and a square cover need real clearance (John, 2026-12-07). The
+  iPad bar's cover is 36 pt tall, the iPhone's 27 pt (10 pt margins).
 
 ## Read Aloud (EPUB)
 

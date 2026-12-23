@@ -266,11 +266,11 @@ struct CollectionView: View {
     @Environment(\.ipadTabMenuClearance) private var menuClearance
 
     /// The camera button's bottom above the safe area's: iPad, stacked
-    /// on the menu's Search circle; iPhone, over the tab bar, or over the
-    /// On Deck bar while it shows (its room less the air under a page).
+    /// on the menu's Search circle; iPhone, over the tab bar and the On Deck
+    /// bar, which iOS keeps out of the safe area.
     private var cameraBottom: CGFloat {
         if usesIPadTabMenu { return IPadTabMenuMetrics.edge + IPadTabMenuMetrics.searchSize + CameraButtonMetrics.gap }
-        return menuClearance > 0 ? menuClearance - OnDeckMetrics.phoneAir + CameraButtonMetrics.gap : CameraButtonMetrics.gap
+        return CameraButtonMetrics.gap
     }
 
     /// Room the Word List adds to the page's own (the bar's room and the

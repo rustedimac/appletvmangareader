@@ -21,9 +21,9 @@ final class OnDeckZoomUITests: XCTestCase {
         super.tearDown()
     }
 
-    private func launch() {
+    private func launch(_ extra: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-demoServers", "-demoProgress", "-slowOnDeckZoom"]
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoProgress", "-slowOnDeckZoom"] + extra
         app.launch()
     }
 
@@ -39,20 +39,41 @@ final class OnDeckZoomUITests: XCTestCase {
     }
 
     /// Opens Home's first poster and reads from Continue, then closes the
-    /// reader so the series is On Deck.
-    private func putASeriesOnDeck() {
+    /// reader so the series is On Deck: a first close, with no bar yet to
+    /// say where it lands. `folded` (iPhone): the tabs are folded first.
+    private func putASeriesOnDeck(folded: Bool = false) {
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home:\n\(app.debugDescription)")
         poster.tap()
         let read = element("series.continue")
         XCTAssertTrue(read.waitForExistence(slow: 10), "No Continue button:\n\(app.debugDescription)")
-        read.tap()
+        if folded {
+            app.swipeUp()
+            XCTAssertTrue(app.tabBars.buttons["Settings"].waitForNonExistence(timeout: 5 * ciSlow), "The tabs didn't fold")
+            sleep(1)
+            let chapters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chapter.'"))
+            chapters.allElementsBoundByIndex.first { $0.isHittable }?.tap()
+        } else {
+            read.tap()
+        }
         XCTAssertTrue(reader.waitForExistence(slow: 15), "Reader didn't open")
         tapClose()
-        XCTAssertTrue(bar.waitForExistence(slow: 10), "No On Deck bar:\n\(app.debugDescription)")
-        // The bar now sits over the series page, as Music's sits over a page;
-        // the slowed card lands on it about 5.5 s after the Close.
+        checkLanding()
+    }
+
+    /// The slowed card on its way goes where the bar then is. The bar sits
+    /// over the series page, as Music's sits over a page; the card lands on
+    /// it about 5.5 s after the Close.
+    private func checkLanding(file: StaticString = #filePath, line: UInt = #line) {
+        let card = element("onDeck.closing")
+        XCTAssertTrue(card.waitForExistence(slow: 10), "The reader didn't shrink into the bar", file: file, line: line)
+        let landing = NSCoder.cgRect(for: card.value as? String ?? "")
+        XCTAssertTrue(bar.waitForExistence(slow: 10), "No On Deck bar:\n\(app.debugDescription)", file: file, line: line)
         sleep(8)
+        let place = element("onDeck").frame
+        for (landed, there) in [(landing.minX, place.minX), (landing.minY, place.minY), (landing.maxX, place.maxX), (landing.maxY, place.maxY)] {
+            XCTAssertEqual(landed, there, accuracy: 2, "The card landed at \(landing), the bar is at \(place)", file: file, line: line)
+        }
     }
 
     /// Taps Close, bringing the bars up first if they're hidden; with
@@ -115,6 +136,18 @@ final class OnDeckZoomUITests: XCTestCase {
         tapClose()
         keepFrames("\(name), Close")
         checkClosedIntoTheBar()
+    }
+
+    /// iPhone: a series' first close while the tabs are folded goes between
+    /// them, where its bar then shows.
+    func testFirstCloseLandsBetweenTheFoldedTabs() throws {
+        try XCTSkipIf(isPad, "The iPad menu never folds")
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            launch(["-demoLongSeries", "40"])
+            putASeriesOnDeck(folded: true)
+            app.terminate()
+        }
     }
 
     /// A swipe down that closes: the card carries on into the bar from where

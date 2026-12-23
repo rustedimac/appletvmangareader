@@ -8,7 +8,7 @@ import MangaCore
 // the picked items and then ends the selection.
 
 /// Tells the tab's bottom chrome to make way while `isActive` (the tab
-/// root then hides the iPhone tab bar, `TabScreen`; the iPad menu and On
+/// root then hides the iPhone tab bar, `IOSMainTabs`; the iPad menu and On
 /// Deck step aside), and ends the selection when the screen goes.
 private struct SelectionChromeLink: ViewModifier {
     @Environment(\.selectionChrome) private var chrome

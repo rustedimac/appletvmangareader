@@ -188,7 +188,10 @@ final class ReaderCard: UIView {
         isGoingBack = false
         setOff = CACurrentMediaTime()
         isUserInteractionEnabled = false
-        if UITestingSeed.isUITesting { accessibilityIdentifier = "onDeck.closing" }
+        if UITestingSeed.isUITesting {
+            accessibilityIdentifier = "onDeck.closing"
+            accessibilityValue = NSCoder.string(for: bar)
+        }
         let swiped = velocity != .zero
         spring(card, "position.y", to: bar.minY, Pace.top, damping: swiped ? 0.8 : 1, velocity: velocity.dy)
         spring(card, "position.x", to: bar.minX, Pace.sides, velocity: velocity.dx)

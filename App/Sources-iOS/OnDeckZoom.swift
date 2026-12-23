@@ -8,31 +8,30 @@ import MangaCore
 /// to know of the bar and the window. See docs/ON_DECK.md.
 @MainActor
 enum OnDeckZoom {
-    /// The id of the iPad bar on the menu's row, for Go to Series' zoom.
-    static let padSource = "onDeck.pad"
+    /// The id of the bar, for Go to Series' zoom.
+    static let source = "onDeck"
 
-    /// The id of one tab's bar: on iPhone each tab draws its own bar, so
-    /// each needs its own.
-    static func source(tab: String) -> String { "onDeck.tab.\(tab)" }
+    /// Where the bar sits in the window: iPad, on the menu's row, also while
+    /// nothing is on deck; iPhone, while it shows.
+    static var padFrame: CGRect?
+    static var accessoryFrame: CGRect?
 
-    /// Where the bar sits in the window, also while nothing is on deck
-    /// (`BottomChrome.deckFrame`): a first close lands there before the bar
-    /// is laid out.
-    static var barFrame: CGRect?
-
-    /// `barFrame`, unless it is from before a rotation under the reader or
-    /// another cover hides the tabs: the reader's card leaves the screen then.
+    /// Where the bar is, or will be after a series' first close; nil if a
+    /// rotation under the reader made that place out of date or another
+    /// cover hides the tabs: the reader slides away as usual then.
     static var landing: CGRect? {
-        guard let barFrame, isOverTabs, keyWindow?.bounds.contains(barFrame) == true else { return nil }
-        return barFrame
+        guard isOverTabs, let window = keyWindow,
+              let frame = padFrame ?? accessoryFrame ?? OnDeckTabBar.deckFrame(in: window),
+              window.bounds.contains(frame) else { return nil }
+        return frame
     }
 
     /// The cover's place inside a bar laid out in `bar`, as `OnDeckBar`
     /// draws it.
     static func thumbnailFrame(in bar: CGRect) -> CGRect {
-        let height = bar.height - 2 * OnDeckMetrics.coverMargin
+        let height = OnDeckMetrics.coverHeight(barHeight: bar.height)
         return CGRect(x: bar.minX + OnDeckMetrics.coverInset(barHeight: bar.height),
-                      y: bar.minY + OnDeckMetrics.coverMargin,
+                      y: bar.midY - height / 2,
                       width: height * OnDeckMetrics.coverAspect, height: height)
     }
 

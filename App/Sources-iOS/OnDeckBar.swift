@@ -17,6 +17,8 @@ struct OnDeckBar: View {
     /// The hold menu's Go to Series.
     let onOpenSeries: () -> Void
     let onDismiss: () -> Void
+    /// iPhone: false, the tab bar's accessory brings iOS's own glass.
+    var hasGlass = true
 
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -48,12 +50,12 @@ struct OnDeckBar: View {
                                 skips: width == 0 || width >= OnDeckMetrics.skipsMinimumWidth)
             }
         }
-        .padding(.leading, coverInset)
+        .padding(.leading, OnDeckMetrics.coverInset(barHeight: height))
         .padding(.trailing, OnDeckMetrics.trailingInset)
         .frame(height: height)
         .frame(maxWidth: .infinity)
         .contentShape(Capsule())
-        .glassChrome(in: Capsule())
+        .modifier(OnDeckGlass(isOn: hasGlass))
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .offset(x: offset)
         .opacity(leaving ? 0 : 1 - min(abs(offset) / max(width, 1), 1) * 0.7)
@@ -71,11 +73,7 @@ struct OnDeckBar: View {
         }
     }
 
-    /// The cover's corners sit as far in from the capsule's curved end as
-    /// the cover does from its top and bottom (John, 2026-12-05: the cover
-    /// was too close to the border).
-    private var coverInset: CGFloat { OnDeckMetrics.coverInset(barHeight: height) }
-    private var coverHeight: CGFloat { height - 2 * OnDeckMetrics.coverMargin }
+    private var coverHeight: CGFloat { OnDeckMetrics.coverHeight(barHeight: height) }
 
     /// Cover, title and the place · author line: one button.
     private var details: some View {
@@ -187,6 +185,14 @@ private extension OnDeckEntry {
     }
 }
 
+private struct OnDeckGlass: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        if isOn { content.glassChrome(in: Capsule()) } else { content }
+    }
+}
+
 private struct OnDeckFailure {
     let title: String
     let message: String
@@ -275,14 +281,14 @@ final class ReadAloudSlot {
 }
 
 enum OnDeckMetrics {
-    /// iPhone: as tall as the iPad bar, so the cover keeps a readable size
-    /// inside its 14 pt margins (36 pt tall).
-    static let phoneHeight: CGFloat = 64
+    /// iPhone: iOS's own; its glass is this tall whatever is inside it.
+    static let phoneHeight: CGFloat = 48
     /// iPad: as tall as the floating menu (`IPadTabMenuMetrics.searchSize`),
     /// so the two sit on one line.
     static var padHeight: CGFloat { IPadTabMenuMetrics.searchSize }
-    /// Above and below the cover, inside the capsule.
-    static let coverMargin: CGFloat = 14
+    /// The cover inside the capsule: 14 pt from the top and the bottom of a
+    /// 64 pt bar, and as much less as the iPhone's bar is lower.
+    static func coverHeight(barHeight: CGFloat) -> CGFloat { barHeight * 36 / 64 }
     /// Manga covers are about 2:3.
     static let coverAspect: CGFloat = 0.7
     /// Cover art keeps its own small radius (John's radius rule, 2026-12-04).
@@ -293,9 +299,9 @@ enum OnDeckMetrics {
     /// above and below.
     static func coverInset(barHeight: CGFloat) -> CGFloat {
         let radius = barHeight / 2
-        let cover = barHeight - 2 * coverMargin
+        let cover = coverHeight(barHeight: barHeight)
         let curve = radius - max(0, radius * radius - cover * cover / 4).squareRoot()
-        return curve + coverMargin
+        return curve + (barHeight - cover) / 2
     }
     static let trailingInset: CGFloat = 22
     static let transportButton: CGFloat = 40
@@ -303,15 +309,12 @@ enum OnDeckMetrics {
     static let skipsMinimumWidth: CGFloat = 340
     /// A swipe past this share of the bar's width puts it away.
     static let dismissShare: CGFloat = 0.35
-    /// iPhone: from the screen's sides, lined up with the tab bar's ends.
-    static let phoneSideInset: CGFloat = 16
-    /// iPhone in landscape: no wider than this, centered like the tab bar.
-    static let phoneMaximumWidth: CGFloat = 560
-    /// iPhone: from the bar to the tab bar under it.
+    /// iPhone: from the bar to the tab bar under it, and to the folded tabs
+    /// beside it (iOS's own).
     static let phoneGapAboveTabBar: CGFloat = 8
-    /// iPhone: between the bar's top and the end of a page scrolled all
-    /// the way down.
-    static let phoneAir: CGFloat = 16
+    static var phoneGapBesideTabs: CGFloat { if #available(iOS 27, *) { 14 } else { 8 } }
+    /// iPhone in landscape: iOS makes the tabs this wide while the bar shows.
+    static let phoneMaximumWidth: CGFloat = 640
     /// iPad: the bar takes the room left of the menu, up to this; narrower
     /// windows (iPad mini upright) shrink it and the text truncates.
     static let padMaximumWidth: CGFloat = 400
