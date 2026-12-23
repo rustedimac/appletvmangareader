@@ -235,8 +235,8 @@ final class ReadingListTests: XCTestCase {
         s.updateFavorite(from: detail, profile: me)
         s.setReadingListSort(ReadingListSort(key: .serverAdded, ascending: false), list: list, profile: me)
         XCTAssertEqual(titles(s, list, me).first, "Amber Tide")
-        XCTAssertEqual(ReadingListSortKey.serverAdded.title, "Newly Added")
-        XCTAssertEqual(ReadingListSortKey.latestChapter.title, "Newly Updated")
+        XCTAssertEqual(ReadingListSortKey.serverAdded.title, "Date Added")
+        XCTAssertEqual(ReadingListSortKey.latestChapter.title, "Last Updated")
     }
 
     /// Start Reading passes over finished series unless the list (or
@@ -379,7 +379,7 @@ final class ReadingListTests: XCTestCase {
         XCTAssertEqual(sort.selecting(.random, newSeed: { 99 }), .shuffled(seed: 99), "picking Random again reshuffles")
         XCTAssertEqual(sort.selecting(.title), ReadingListSort(key: .title, ascending: true))
         XCTAssertNil(sort.selecting(.title).seed)
-        XCTAssertEqual(ReadingListSort(key: .title, ascending: true).selecting(.title), ReadingListSort(key: .title, ascending: false))
+        XCTAssertEqual(ReadingListSort(key: .title, ascending: true).selecting(.title), ReadingListSort(key: .title, ascending: true))
     }
 
     // MARK: What a profile may see

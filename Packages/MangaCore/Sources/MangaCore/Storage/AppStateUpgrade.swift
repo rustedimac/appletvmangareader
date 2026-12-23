@@ -21,7 +21,7 @@ public enum AppStateUpgrade {
         /// Decoded normally (after any migrations).
         case decoded
         /// Decoded only partly; some entries couldn't be read and were left
-        /// out, or content levels were replaced by stricter ones. The
+        /// out, or content rules were replaced or dropped. The
         /// original bytes are kept under `StateStore.backupKey`.
         case salvaged
     }
@@ -159,6 +159,7 @@ struct SalvagedProfileData: Decodable {
         d.favorites = c.lossyArray(Favorite.self, "favorites")
         d.progress = c.lossyDictionary(SeriesProgress.self, "progress")
         d.defaultReaderSettings = c.lossy(ReaderSettings.self, "defaultReaderSettings") ?? .default
+        d.pdfReaderSettings = c.lossy(ReaderSettings.self, "pdfReaderSettings")
         d.readerOverrides = c.lossyDictionary(ReaderSettingsOverride.self, "readerOverrides")
         d.bookSettings = c.lossy(BookSettings.self, "bookSettings")
         d.bookmarks = c.lossyArray(Bookmark.self, "bookmarks")

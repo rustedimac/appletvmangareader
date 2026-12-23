@@ -24,6 +24,7 @@ final class BrowseFacetsTests: XCTestCase {
         }
         let all = [series("B", added: nil, updated: 5), series("A", added: 1, updated: nil), series("C", added: 9, updated: 2)]
         XCTAssertEqual(LibrarySort.recentlyAdded.ordered(all).map(\.title), ["C", "A", "B"])
+        XCTAssertEqual(LibrarySort.oldestAdded.ordered(all).map(\.title), ["A", "C", "B"], "undated still last")
         XCTAssertEqual(LibrarySort.recentlyUpdated.ordered(all).map(\.title), ["B", "C", "A"])
         XCTAssertEqual(LibrarySort.titleDescending.ordered(all).map(\.title), ["C", "B", "A"])
     }

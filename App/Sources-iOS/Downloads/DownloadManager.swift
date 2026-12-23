@@ -44,7 +44,7 @@ final class DownloadManager {
     }
     /// The series in the reader now, for the Look-Ahead Cache top-up. Set when
     /// a reader opens; kept after it closes so the next stop still tops
-    /// that series up.
+    /// that series up, until someone else is reading (`finishReading`).
     @ObservationIgnored private(set) var readingSeries: SeriesRef?
 
     @ObservationIgnored let store: DownloadStore
@@ -350,7 +350,7 @@ final class DownloadManager {
     // MARK: Look-Ahead Cache (docs/DOWNLOADS.md §6f)
 
     /// A reader opened on `ref`: the series the top-up looks at first.
-    func noteReading(_ ref: SeriesRef) {
+    func noteReading(_ ref: SeriesRef?) {
         readingSeries = ref
     }
 

@@ -120,7 +120,7 @@ struct PlayRequest: Identifiable {
 }
 
 /// Loads the series, then shows the reader at its Continue chapter, asking
-/// for the parental PIN first on a Blurred series. Menu (✕ on iPhone and
+/// for the parental PIN first on a Blurred and Locked series. Menu (✕ on iPhone and
 /// iPad) while it loads, or on its message, goes back to where Play or
 /// Start Reading was pressed.
 struct PlayReaderView: View {
@@ -188,7 +188,7 @@ struct PlayReaderView: View {
         let shown = detail.filtered(by: model.releaseChoice(for: series.ref))
         let summary = summary(detail)
         if let chapter = shown.continueAction?.chapter {
-            if model.isBlurred(summary) && model.hasParentalPIN {
+            if model.asksPIN(toOpen: summary) {
                 PINGate(reason: "Enter the parental PIN to open \(summary.title).", onCancel: { dismiss() }) {
                     reader(summary, chapters: shown.chapters, start: chapter)
                 }

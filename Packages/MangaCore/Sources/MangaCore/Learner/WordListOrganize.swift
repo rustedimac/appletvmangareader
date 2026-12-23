@@ -40,11 +40,20 @@ public enum WordListSort: String, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .newest: "Newest"
-        case .kana: "Kana Order"
-        case .mostLookedUp: "Most Looked Up"
+        case .newest: "Date Saved"
+        case .kana: "Kana"
+        case .mostLookedUp: "Times Looked Up"
         case .fading: "Fading"
         case .common: "Common in Your Manga"
+        }
+    }
+
+    /// The order's name, as listed or `reversed`.
+    public func directionLabel(reversed: Bool) -> String {
+        switch self {
+        case .newest: reversed ? "Oldest First" : "Newest First"
+        case .kana: reversed ? "ん to あ" : "あ to ん"
+        case .mostLookedUp, .fading, .common: reversed ? "Least First" : "Most First"
         }
     }
 }
@@ -107,6 +116,16 @@ extension WordList {
         if has({ $0 == "adverb" || $0.hasSuffix("-adverb") }) { return "Adverb" }
         if has({ $0 == "expression" }) { return "Expression" }
         if has({ $0 == "noun" }) { return "Noun" }
+        return nil
+    }
+
+    /// The automatic tag that finds a series' saved words, or nil when no
+    /// entry has it.
+    public func seriesTag(of series: SeriesRef) -> String? {
+        for entry in entries {
+            if let title = entry.appearances.first(where: { $0.series.ref == series })?.series.title,
+               !(entry.removedTags ?? []).contains(title) { return title }
+        }
         return nil
     }
 

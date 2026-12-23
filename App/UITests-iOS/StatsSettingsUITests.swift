@@ -200,6 +200,22 @@ final class StatsSettingsUITests: XCTestCase {
                           "The month grid opened out of sight in landscape")
     }
 
+    /// Stats blurs the covers History blurs (series 5).
+    func testABlurredSeriesHasItsCoverBlurred() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingSeed", "coverBlurred",
+                               "-uiTestingTab", "stats"]
+        app.launch()
+        XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+        show("stats.range.all").tap() // The month may have begun after series 5 was read.
+        XCTAssertEqual(show("stats.mostRead.5").value as? String, "blurred")
+        XCTAssertEqual(show("stats.mostRead.1").value as? String ?? "", "")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "stats-blurred-cover"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     /// Hide Titles (FAV-22): Most Read keeps its rows and numbers but no
     /// title; Show Titles brings them back.
     func testHideTitlesKeepsTheNumbers() {

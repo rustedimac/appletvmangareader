@@ -154,7 +154,7 @@ struct BrowseSettingsView: View {
                     LibraryDefaultsView()
                 } label: {
                     LabeledContent("Library Defaults",
-                                   value: "\(model.libraryDefaults.sort.title), \(model.libraryDefaults.filter.summary)")
+                                   value: "\(model.libraryDefaults.sort.summary), \(model.libraryDefaults.filter.summary)")
                 }
                 .accessibilityIdentifier("browse.libraryDefaults")
             } header: {
@@ -276,7 +276,7 @@ struct BrowseSettingsView: View {
                     LibraryDefaultsView()
                 } label: {
                     SettingsValueRow(title: "Library Defaults",
-                                     value: "\(model.libraryDefaults.sort.title), \(model.libraryDefaults.filter.summary)")
+                                     value: "\(model.libraryDefaults.sort.summary), \(model.libraryDefaults.filter.summary)")
                         .padding(.vertical, RowMetrics.textInset)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }

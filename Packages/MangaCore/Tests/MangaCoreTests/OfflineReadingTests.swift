@@ -231,7 +231,9 @@ final class OfflineReadingTests: XCTestCase {
         XCTAssertTrue(OfflineFallback.allowsSavedCopy(after: MangaError.unreachable(server: "K", addresses: 2)))
         XCTAssertTrue(OfflineFallback.allowsSavedCopy(after: MangaError.http(status: 503, body: "")))
         XCTAssertTrue(OfflineFallback.allowsSavedCopy(after: NSError(domain: NSURLErrorDomain, code: URLError.Code.notConnectedToInternet.rawValue)))
+        XCTAssertTrue(OfflineFallback.allowsSavedCopy(after: FolderError("Lost", isUnanswered: true)))
         // The server answered: a deleted or filtered series, a sign-out.
+        XCTAssertFalse(OfflineFallback.allowsSavedCopy(after: FolderError("No", isRefusal: true)))
         XCTAssertFalse(OfflineFallback.allowsSavedCopy(after: MangaError.notFound))
         XCTAssertFalse(OfflineFallback.allowsSavedCopy(after: MangaError.unauthorized))
         XCTAssertFalse(OfflineFallback.allowsSavedCopy(after: MangaError.missingCredential))

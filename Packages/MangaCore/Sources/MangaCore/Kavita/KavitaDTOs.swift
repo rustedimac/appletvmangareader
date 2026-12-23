@@ -240,14 +240,18 @@ struct KavitaFilterV2: Encodable {
         static let readProgress = 20
         static let publisher = 10
         static let formats = 21
+        static let languages = 3
+        static let releaseYear = 22
     }
 
     /// `FilterComparison`.
     enum Comparison {
         static let equal = 0
         static let greaterThan = 1
+        static let greaterThanEqual = 2
         static let lessThan = 3
         static let contains = 5
+        static let isEmpty = 16
     }
 
     /// Series in any of these libraries.
@@ -262,6 +266,8 @@ struct KavitaFilterV2: Encodable {
         static let lastChapterAdded = 4
     }
 }
+
+struct KavitaLanguageDTO: Decodable { let isoCode: String }
 
 /// Kavita PublicationStatus enum.
 enum KavitaPublicationStatus {

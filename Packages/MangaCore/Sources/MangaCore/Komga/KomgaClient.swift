@@ -74,18 +74,31 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
     }
 
     /// Komga filters series on the server (`seriesStatus`, `readStatus`
-    /// and `genre` search conditions). It keeps title order.
-    public var libraryFilterSupport: LibraryFilterSupport { LibraryFilterSupport.all.union(.publishers) }
+    /// and `genre` search conditions) and sorts
+    /// them there (`sortQuery`).
+    public var libraryFilterSupport: LibraryFilterSupport { LibraryFilterSupport.all.union([.publishers, .missingNames, .years, .languages]) }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
         let search = KomgaSearch(condition: Self.condition(library: category.id, filter: filter.limited(to: libraryFilterSupport)))
         let result: KomgaPage<KomgaSeriesDTO> = try await http.post(
             "api/v1/series/list",
-            query: ["page": String(max(0, page - 1)), "size": String(pageSize), "sort": "metadata.titleSort,asc"],
+            query: ["page": String(max(0, page - 1)), "size": String(pageSize), "sort": Self.sortQuery(sort)],
             body: search)
         let hasMore = result.last.map { !$0 } ?? (result.content.count >= pageSize)
         return Paged(items: result.content.map(summary), hasMore: hasMore)
+    }
+
+    /// Komga's `sort` parameter. Last Read, Random and Author keep title
+    /// order (the app orders the last two itself).
+    static func sortQuery(_ sort: LibrarySort) -> String {
+        let order = sort.ascending ? "asc" : "desc"
+        switch sort.field {
+        case .titleAscending: return "metadata.titleSort,\(order)"
+        case .recentlyAdded: return "createdDate,\(order)"
+        case .recentlyUpdated: return "lastModifiedDate,\(order)"
+        default: return "metadata.titleSort,asc"
+        }
     }
 
     /// The library condition, and with each filter part an `anyOf` of its
@@ -106,6 +119,13 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
         // as one chip list (GenreVocabulary), so a tag chip opens its series too.
         parts.append(.any(filter.genres.sorted().flatMap { [.is(field: "genre", value: $0), .is(field: "tag", value: $0)] }))
         parts.append(.any(filter.publishers.sorted().map { .is(field: "publisher", value: $0) }))
+        parts.append(.any(filter.languages.sorted().map { .is(field: "language", value: $0) }))
+        if let years = filter.years {
+            // Both ends are left out; noon UTC is the same day in every zone near it.
+            parts.append(.released("after", "\(String(format: "%04d", years.lowerBound - 1))-12-31T12:00:00Z"))
+            parts.append(.released("before", "\(years.upperBound + 1)-01-01T12:00:00Z"))
+        }
+        parts += filter.missing.map(\.rawValue).sorted().map { .isNull(field: $0) }
         return .all(parts)
     }
 
