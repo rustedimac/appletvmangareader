@@ -238,7 +238,7 @@ final class ReadingSessionTests: XCTestCase {
         XCTAssertEqual(breakdown.total.seconds, 90 * 60)
     }
 
-    /// What You Read's Time on Top Series and Time on Top 3: of the series
+    /// What You Read's Time on Top 1 and Time on Top 3: of the series
     /// that may be named only, and only with more series than it counts.
     func testShareOfTheLongestRead() {
         var (state, me) = stateWithReading()

@@ -24,14 +24,12 @@ extension AppModel {
     /// The series the profile read longest over the summary's days, at most
     /// `StatsMetrics.mostReadCount`; ones it can't see by name are left out.
     func mostRead(_ summary: ReadingRangeSummary) -> [SeriesReading] {
-        Array(readingBreakdown(summary).series.prefix(StatsMetrics.mostReadCount))
+        Array((readingBreakdown(summary)?.series ?? []).prefix(StatsMetrics.mostReadCount))
     }
 
-    /// The summary's reading by series.
-    func readingBreakdown(_ summary: ReadingRangeSummary) -> ReadingBreakdown {
-        guard let first = summary.days.first?.day, let last = summary.days.last?.day else {
-            return ReadingBreakdown(series: [], unnamed: .zero)
-        }
+    /// The summary's reading by series; nil for a summary without days.
+    func readingBreakdown(_ summary: ReadingRangeSummary) -> ReadingBreakdown? {
+        guard let first = summary.days.first?.day, let last = summary.days.last?.day else { return nil }
         return state.readingBreakdown(profile: activeProfile.id, gates: contentGates, from: first, through: last)
     }
 
@@ -254,8 +252,8 @@ struct StatsSection: View {
             if summary.activeDays == 0 {
                 emptyPage
             } else {
-                let read = model.readingBreakdown(summary)
-                if featureAccess.isUnlocked(.statsBreakdowns), !read.timedSeries.isEmpty {
+                if featureAccess.isUnlocked(.statsBreakdowns), let read = model.readingBreakdown(summary),
+                   !read.timedSeries.isEmpty {
                     tileGrid(tiles(read), prefix: "stats.variety", focusable: true)
                 }
                 if StatsPart.genres.isOpen, !tally.isEmpty {
@@ -692,7 +690,7 @@ struct StatsSection: View {
     /// share of their time the longest read took.
     private func tiles(_ b: ReadingBreakdown) -> [Tile] {
         var tiles = [Tile(id: "series", value: b.timedSeries.count.formatted(), label: "Series Read")]
-        for (count, label) in [(1, "Time on Top Series"), (3, "Time on Top 3")] {
+        for (count, label) in [(1, "Time on Top 1"), (3, "Time on Top 3")] {
             guard let share = b.share(ofTop: count) else { continue }
             tiles.append(Tile(id: "top\(count)", value: share.formatted(.percent.precision(.fractionLength(0))), label: label))
         }

@@ -509,7 +509,7 @@ never saved, so guests leave no history or stats behind.
     changed most between this calendar week so far and the same days of
     last week (a change
     under a minute isn't listed), as Most Read rows with both weeks' time
-    and the change; over Genres and Tags, Series Read, Time on Top Series
+    and the change; over Genres and Tags, Series Read, Time on Top 1
     (the part of the range's time that went to the series read longest,
     with more than one read) and Time on Top 3 (with more than three;
     `ReadingBreakdown.share(ofTop:)`); under Genres and Tags
