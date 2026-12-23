@@ -99,7 +99,7 @@ public struct TopShelfSnapshot: Codable, Hashable, Sendable {
         let serverIDs = Set(state.servers(shownTo: profile).map(\.id))
         let gates = gates ?? hidden.mapValues { SeriesGate(hidden: $0) }
         func mayShow(_ s: SeriesSummary) -> Bool {
-            state.serverSettings(profile: profile, server: s.ref.serverID).includes(s)
+            state.imports(s, profile: profile)
                 && ContentVisibility.level(of: s, filter: state.topShelfFilter(profile: profile, server: s.ref.serverID),
                                            gates: gates) == .visible
         }

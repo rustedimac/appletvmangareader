@@ -811,7 +811,7 @@ final class BookReaderSession {
         let keep = (cursor.section - max(2, nearbyReach))...(cursor.section + max(2, nearbyReach))
         for index in layouts.keys where !keep.contains(index) {
             #if os(iOS)
-            if let web = layouts[index] as? BookWebSection { BookWebPool.shared.give(web.webView) }
+            if let web = layouts[index] as? BookWebSection { BookWebPool.shared.give(web) }
             webLoads[index] = nil
             #endif
             layouts[index] = nil
@@ -1212,7 +1212,13 @@ final class BookReaderSession {
         return Saved(chapterID: chapter.id, section: cursor.section, page: cursor.page, completed: completed)
     }
 
-    private func scheduleSave() {
+    /// How often the reader was moved by hand (turns, jumps, Word by Word).
+    /// Read Aloud compares it after a pause: the page number also changes when the
+    /// screen turns or the text size does.
+    @ObservationIgnored private(set) var moves = 0
+
+    private func scheduleSave(byHand: Bool = true) {
+        if byHand { moves += 1 }
         saveTask?.cancel()
         let delay = saveDelay
         saveTask = Task { [weak self] in
@@ -1380,11 +1386,11 @@ extension BookReaderSession {
                     try await web.load(document, settings: self.settings, script: self.script,
                                        writing: self.bookWriting, viewport: self.viewport)
                 } catch {
-                    BookWebPool.shared.give(web.webView)
+                    BookWebPool.shared.give(web)
                     return .failed
                 }
                 guard self.chapter.id == chapter.id, !Task.isCancelled else {
-                    BookWebPool.shared.give(web.webView)
+                    BookWebPool.shared.give(web)
                     return .failed
                 }
                 return .section(web)
@@ -1482,7 +1488,7 @@ extension BookReaderSession {
         web.onProcessEnded = nil
         layouts[index] = nil
         webLoads[index] = nil
-        BookWebPool.shared.give(web.webView)
+        BookWebPool.shared.give(web)
         guard webScreen(cursor.section).contains(index) else { return }
         Task { [weak self] in await self?.loadScreen() }
     }
@@ -1602,6 +1608,8 @@ extension BookReaderSession {
         guard loadState == .loaded else { return }
         readAloudToken += 1
         let token = readAloudToken
+        // Word by Word turns the pages with this too, for its reader.
+        let byHand = wordByWord != nil
         Task { [weak self] in
             guard let self, await self.ensureLayout(section), token == self.readAloudToken,
                   let web = self.layouts[section] as? BookWebSection else { return }
@@ -1620,7 +1628,7 @@ extension BookReaderSession {
             self.edge = nil
             guard target != self.cursor else { return }
             self.cursor = target
-            self.scheduleSave()
+            self.scheduleSave(byHand: byHand)
             self.prefetchNeighbors()
         }
     }
@@ -1638,7 +1646,7 @@ extension BookReaderSession {
     func readAloudReachedEnd() {
         clearReadAloud()
         edge = .end
-        scheduleSave()
+        scheduleSave(byHand: false)
     }
 
     /// Started where no text is left (pictures to the chapter's end).

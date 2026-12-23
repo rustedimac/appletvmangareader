@@ -152,6 +152,15 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     /// serve covers from the Mac); nil gives series no cover.
     public static var coverBase: URL?
 
+    /// How long the demo takes to say how a series reads
+    /// (`-demoReadingStyleWait`, a server that doesn't answer as a chapter opens).
+    public static var readingStyleWait = Duration.zero
+
+    public func readingStyle(for series: SeriesSummary) async -> LibraryReadingStyle? {
+        if Self.readingStyleWait > .zero { try? await Task.sleep(for: Self.readingStyleWait) }
+        return series.serverReadingStyle
+    }
+
     /// With `mixedScriptTitles`, the demo answers like Suwayomi: the exact
     /// letters its titles start with. Otherwise nil, like Kavita.
     public func titleIndexLetters(in category: MangaCategory, filter: LibraryFilter) async throws -> Set<String>? {
@@ -331,12 +340,27 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         try await series(in: category, page: page, pageSize: pageSize, sort: sort, filter: .empty)
     }
 
-    public var libraryFilterSupport: LibraryFilterSupport { .all }
+    public var libraryFilterSupport: LibraryFilterSupport {
+        LibraryFilterSupport.all.union(config.kind == .suwayomi ? .missingNames : [.missingNames, .years, .languages])
+    }
+
+    /// 2010 to 2019, by id.
+    public static func year(for n: Int) -> Int { 2010 + n % 10 }
+
+    /// Every fourth series is Japanese, the rest English.
+    public static func language(for n: Int) -> String { n % 4 == 0 ? "ja" : "en" }
+
+    public func languages() async throws -> [String] {
+        try await wait()
+        return ["en", "ja"]
+    }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
         try await wait()
         let inCategory = Array(1...seriesCount).filter { category.id != "short" || $0 % 3 == 0 }
+            .filter { filter.years?.contains(Self.year(for: $0)) ?? true }
+            .filter { filter.languages.isEmpty || filter.languages.contains(Self.language(for: $0)) }
             .filter { n in
                 let read = chapters(n).filter(\.isRead).count
                 let total = Self.chapterCount(for: n)

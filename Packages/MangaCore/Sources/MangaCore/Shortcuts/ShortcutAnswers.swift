@@ -84,6 +84,11 @@ public enum ShortcutAnswers {
         return ContinueTarget(series: entry.series, chapterID: p.chapterID, page: p.page)
     }
 
+    /// What Siri says as "Continue reading" opens it. A Blurred series isn't named.
+    public static func opening(_ target: ContinueTarget, blurred: Bool) -> String {
+        blurred ? "Opening where you left off." : "Opening \(target.series.title)."
+    }
+
     /// "How much did I read today?"
     public static func today(_ stats: ReadingStats) -> String {
         let day = stats.today

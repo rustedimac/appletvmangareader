@@ -112,6 +112,12 @@ final class ShortcutAnswersTests: XCTestCase {
         XCTAssertNil(ShortcutAnswers.randomPick(from: [], using: &rng))
     }
 
+    func testContinueDoesNotNameABlurredSeries() {
+        let target = ContinueTarget(series: series("a"), chapterID: "c3", page: 7)
+        XCTAssertEqual(ShortcutAnswers.opening(target, blurred: false), "Opening Series a.")
+        XCTAssertEqual(ShortcutAnswers.opening(target, blurred: true), "Opening where you left off.")
+    }
+
     // MARK: Reader commands
 
     func testReaderCommandWording() {

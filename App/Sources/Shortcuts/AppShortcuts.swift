@@ -37,7 +37,7 @@ struct ContinueReadingIntent: AppIntent {
             return .result(dialog: "There's nothing to continue yet. Open a series to start reading.")
         }
         ShortcutRouter.shared.send(.link(model.link(for: target)))
-        return .result(dialog: "Opening \(target.series.title).")
+        return .result(dialog: "\(ShortcutAnswers.opening(target, blurred: model.isBlurred(target.series)))")
     }
 }
 

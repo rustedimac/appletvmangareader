@@ -100,6 +100,8 @@ that tracker. There is no client secret anywhere.
 - **A guest session never writes to a tracker** and doesn't see the tracker
   settings, like it never writes to a server.
 - Removing a profile signs it out of its trackers (deletes the tokens).
+- Removing a server removes its series' links and the updates waiting to go
+  out, on every profile. Sign-ins and what the tracker has stay.
 
 ## Linking series to entries
 
@@ -118,7 +120,8 @@ A link is per profile: `SeriesRef` → (service, media id, title, totals).
 
 When a chapter is finished (the same moment `recordProgress(completed:)`
 runs), each linked tracker gets the highest finished chapter number of the
-series (whole chapters; 10.5 counts as 10) and volume number when known.
+series (whole chapters; 10.5 counts as 10) and volume number when known. A
+number of 100,000 or more isn't a chapter and is left out.
 
 - **Never goes backwards.** The tracker's own value is read first and only
   a higher number is written, so reading on another app is safe and an old
