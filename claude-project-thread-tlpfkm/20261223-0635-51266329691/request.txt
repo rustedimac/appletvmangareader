@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: OnDeckUITests/testBothOrientationsKeepItsPlace OnDeckUITests/testPagesScrollClearOfTheBar OnDeckUITests/testSettingsEndsAboveTheBar OnDeckZoomUITests
+Commit: 79c70f77492f3178bbd20ff99876c6d0506a407e
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51266329691
+Tests passed: yes
