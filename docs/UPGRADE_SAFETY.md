@@ -8,7 +8,7 @@ app saves, the rules for changing it, and the tests that enforce them.
 
 | Data | Where | Type | Fixture (`Tests/MangaCoreTests/Fixtures/SavedData`) |
 | --- | --- | --- | --- |
-| Profiles, servers, favorites, progress, bookmarks, reader/book/browse settings, reading log, History choices, reading goals and Search's recent searches and options, lists of series, Not Tracked and Adult libraries, content levels, the Home layout, Show Favorite Mark, Group by Volume, Chapter Layout, Chapter Progress Bar, Shelf Direction, Chapter Order, book Character and Word Spacing, Show Stats and Pause Stats, the server's reading direction on saved series, Word by Word speed and timing, Book Writing, book highlight sync, Webtoon Distance on sittings, Picture Presets, Move to Next Series on lists, a favorite's new chapters, Look Up's Page Language, reverse orders of library sorts, book text settings and a series' own, the PDF default, Dim in Dark Mode, a Stump server, text read in books (newest: `appstate-v1-2026-12-23-book-text.json`) | UserDefaults `mangareader.appstate.v1` | `AppState` | `appstate-v1-*.json` (older shapes inline in `AppStateUpgradeTests`) |
+| Profiles, servers, favorites, progress, bookmarks, reader/book/browse settings, reading log, History choices, reading goals and Search's recent searches and options, lists of series, Not Tracked and Adult libraries, content levels, the Home layout, Show Favorite Mark, Group by Volume, Chapter Layout, Chapter Progress Bar, Shelf Direction, Chapter Order, book Character and Word Spacing, Show Stats and Pause Stats, the server's reading direction on saved series, Word by Word speed and timing, Book Writing, book highlight sync, Webtoon Distance on sittings, Picture Presets, Move to Next Series on lists, a favorite's new chapters, Look Up's Page Language, reverse orders of library sorts, book text settings and a series' own, the PDF default, Dim in Dark Mode, a Stump server, text read in books, when marks were made while sync is on (newest: `appstate-v1-2026-12-23-mark-times.json`) | UserDefaults `mangareader.appstate.v1` | `AppState` | `appstate-v1-*.json` (older shapes inline in `AppStateUpgradeTests`) |
 | Servers shared by every Apple TV user, with the first login for each | user-independent keychain | `SharedServerDirectory` | `shared-servers-v1.json`, `shared-servers-v2.json`, `shared-servers-v3.json`, `shared-servers-v4.json`, `shared-servers-v5.json`, `shared-servers-v6.json` |
 | Logins, per profile and server | keychain | `ServerCredential` | `credentials-v1.json` |
 | Place inside a book chapter | UserDefaults `mangareader.bookpositions.v1` | `[String: BookPosition]` | `book-positions-v1.json` |
@@ -18,6 +18,7 @@ app saves, the rules for changing it, and the tests that enforce them.
 | Tracker sign-ins, per profile and service | keychain (`com.rustedimac.MangaReader.trackers`, this device only) | `TrackerToken` | none (rebuilt by signing in again) |
 | iCloud offline queue | UserDefaults `mangareader.sync.journal.v1` | `SyncJournal` | `sync-journal-v1.json` |
 | The list of downloads on iPhone and iPad (docs/DOWNLOADS.md §3) | file `Application Support/Downloads/index.json` | `DownloadIndex` | none (chapters it loses are found again on disk, `DownloadTests`) |
+| This device's Google Drive sync file (its ID, account and whether it was deleted) and the files it read before it had one | UserDefaults `mangareader.sync.drive.v1` | `GoogleDriveSyncStore.Saved` | `sync-drive-file-v1.json` |
 | Backup files people export | a file | `MangaBackup` | `backup-v1.json`, `backup-v2.json` (adds Home's Continue Reading style), `backup-v3.json` (adds a sparse series override) |
 
 Reader settings that only some devices use (Apple Pencil Draws on iPad,
@@ -53,7 +54,8 @@ it. Only that address shape is matched: never widen it, because ids must stay
 exactly as saved.
 
 Not covered on purpose, because they are rebuilt: the iCloud sync ledger
-(Application Support on iPhone and iPad, Caches on Apple TV), the Top Shelf snapshot (rewritten on every launch), image caches,
+(Application Support on iPhone and iPad, Caches on Apple TV), the copies of
+Google Drive sync files (Caches), the Top Shelf snapshot (rewritten on every launch), image caches,
 the ComicInfo kept for folder servers (`FolderMetadataStore`).
 Small flags (`mangareader.icloud.enabled`, reader hint counts) are plain
 booleans and numbers.

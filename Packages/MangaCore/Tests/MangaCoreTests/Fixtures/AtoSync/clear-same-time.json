@@ -1,0 +1,212 @@
+{
+  "about": "At the exact millisecond of the clear, the clear wins. Series 1: a mark and place at that time are gone, one millisecond later they stay. Series 2: a mark survives but no place, so the place is an empty chapter dated at the clear. Series 3: nothing survives a newer record, so it is a deletion dated at the clear, by the device that made it. Series 4: two clears, the later one counts.",
+  "files": [
+    {
+      "format": "ato-sync",
+      "version": 1,
+      "device": {
+        "id": "device-a",
+        "name": "Device A",
+        "platform": "iOS",
+        "app": "1.0"
+      },
+      "records": [
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|1",
+          "kind": "progress",
+          "modifiedAtMs": 1797932146000,
+          "deviceID": "device-a",
+          "deleted": true
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|2",
+          "kind": "progress",
+          "modifiedAtMs": 1797932146000,
+          "deviceID": "device-a",
+          "deleted": true
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|3",
+          "kind": "progress",
+          "modifiedAtMs": 1797932146000,
+          "deviceID": "device-a",
+          "deleted": true
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|4",
+          "kind": "progress",
+          "modifiedAtMs": 1797932546000,
+          "deviceID": "device-a",
+          "value": {
+            "chapterID": "c6",
+            "page": 0,
+            "positionAt": 819625346,
+            "marks": {
+              "c1": {
+                "read": true,
+                "at": 819624996
+              },
+              "c2": {
+                "read": true,
+                "at": 819625146
+              }
+            },
+            "clearedAt": 819624946
+          }
+        }
+      ]
+    },
+    {
+      "format": "ato-sync",
+      "version": 1,
+      "device": {
+        "id": "device-b",
+        "name": "Device B",
+        "platform": "tvOS",
+        "app": "1.0"
+      },
+      "records": [
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|1",
+          "kind": "progress",
+          "modifiedAtMs": 1797932446000,
+          "deviceID": "device-b",
+          "value": {
+            "chapterID": "c3",
+            "page": 5,
+            "positionAt": 819624946.0009999,
+            "marks": {
+              "c1": {
+                "read": true,
+                "at": 819624946
+              },
+              "c2": {
+                "read": true,
+                "at": 819624946.0009999
+              }
+            }
+          }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|2",
+          "kind": "progress",
+          "modifiedAtMs": 1797932446000,
+          "deviceID": "device-b",
+          "value": {
+            "chapterID": "c1",
+            "page": 5,
+            "positionAt": 819624946,
+            "marks": {
+              "c2": {
+                "read": true,
+                "at": 819625246
+              }
+            }
+          }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|3",
+          "kind": "progress",
+          "modifiedAtMs": 1797932446000,
+          "deviceID": "device-b",
+          "value": {
+            "chapterID": "c1",
+            "page": 5,
+            "positionAt": 819624946,
+            "marks": {
+              "c1": {
+                "read": true,
+                "at": 819624946
+              }
+            }
+          }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|4",
+          "kind": "progress",
+          "modifiedAtMs": 1797932446000,
+          "deviceID": "device-b",
+          "value": {
+            "chapterID": "c5",
+            "page": 5,
+            "positionAt": 819625246,
+            "marks": {
+              "c3": {
+                "read": true,
+                "at": 819625096
+              }
+            },
+            "clearedAt": 819625046
+          }
+        }
+      ]
+    }
+  ],
+  "expected": [
+    {
+      "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|1",
+      "kind": "progress",
+      "modifiedAtMs": 1797932446000,
+      "deviceID": "device-b",
+      "value": {
+        "chapterID": "c3",
+        "page": 5,
+        "positionAt": 819624946.0009999,
+        "marks": {
+          "c2": {
+            "read": true,
+            "at": 819624946.0009999
+          }
+        },
+        "clearedAt": 819624946
+      }
+    },
+    {
+      "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|2",
+      "kind": "progress",
+      "modifiedAtMs": 1797932446000,
+      "deviceID": "device-b",
+      "value": {
+        "chapterID": "",
+        "page": 0,
+        "positionAt": 819624946,
+        "marks": {
+          "c2": {
+            "read": true,
+            "at": 819625246
+          }
+        },
+        "clearedAt": 819624946
+      }
+    },
+    {
+      "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|3",
+      "kind": "progress",
+      "modifiedAtMs": 1797932146000,
+      "deviceID": "device-a",
+      "deleted": true
+    },
+    {
+      "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|4",
+      "kind": "progress",
+      "modifiedAtMs": 1797932546000,
+      "deviceID": "device-a",
+      "value": {
+        "chapterID": "c6",
+        "page": 0,
+        "positionAt": 819625346,
+        "marks": {
+          "c2": {
+            "read": true,
+            "at": 819625146
+          },
+          "c3": {
+            "read": true,
+            "at": 819625096
+          }
+        },
+        "clearedAt": 819625046
+      }
+    }
+  ]
+}

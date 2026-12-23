@@ -1,0 +1,520 @@
+{
+  "about": "A mark made by hand doesn't move the place. Nine to eleven are the hours. Series 1: device A was in chapter 4 at nine and marked chapter 1 read at ten; device B's place in chapter 6 at half past nine wins. Series 2: A never opened it, so it has no place. Series 3: an empty chapter loses to a real one even when it is dated later. Series 4: the open chapter was marked unread, so its page is 0, also against another file with the old page. Series 5: the same, but the newer place in chapter 6 wins. Series 6: chapter 4 was opened again after the unread mark, so its page counts. Series 7: marks but no place anywhere. Series 8: the whole series was marked unread, which is a place of its own. Series 9: chapter 1 was read, marked unread at nine and read again at eleven; B's unread mark at ten loses. Series 10: never opened, chapter 1 marked read by hand, then the whole series marked unread at ten and that undone at eleven; device B's file still has the version from ten.",
+  "files": [
+    {
+      "format": "ato-sync",
+      "version": 1,
+      "device": {
+        "id": "device-a",
+        "name": "Device A",
+        "platform": "iOS",
+        "app": "1.0"
+      },
+      "records": [
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|1",
+          "kind": "progress",
+          "modifiedAtMs": 1797928846000,
+          "deviceID": "device-a",
+          "value": {
+            "chapterID": "c4",
+            "page": 3,
+            "positionAt": 819618046,
+            "marks": {
+              "c1": {
+                "read": true,
+                "at": 819621646
+              }
+            }
+          }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|2",
+          "kind": "progress",
+          "modifiedAtMs": 1797928846000,
+          "deviceID": "device-a",
+          "value": {
+            "chapterID": "",
+            "page": 0,
+            "positionAt": -63114076800,
+            "marks": {
+              "c1": {
+                "read": true,
+                "at": 819621646
+              }
+            }
+          }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|3",
+          "kind": "progress",
+          "modifiedAtMs": 1797928846000,
+          "deviceID": "device-a",
+          "value": {
+            "chapterID": "",
+            "page": 0,
+            "positionAt": 819621646,
+            "marks": {
+              "c1": {
+                "read": true,
+                "at": 819621646
+              }
+            }
+          }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|4",
+          "kind": "progress",
+          "modifiedAtMs": 1797928846000,
+          "deviceID": "device-a",
+          "value": {
+            "chapterID": "c4",
+            "page": 0,
+            "positionAt": 819618046,
+            "marks": {
+              "c4": {
+                "read": false,
+                "at": 819621646
+              }
+            }
+          }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|5",
+          "kind": "progress",
+          "modifiedAtMs": 1797928846000,
+          "deviceID": "device-a",
+          "value": {
+            "chapterID": "c4",
+            "page": 0,
+            "positionAt": 819618046,
+            "marks": {
+              "c4": {
+                "read": false,
+                "at": 819621646
+              }
+            }
+          }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|6",
+          "kind": "progress",
+          "modifiedAtMs": 1797928846000,
+          "deviceID": "device-a",
+          "value": {
+            "chapterID": "c4",
+            "page": 0,
+            "positionAt": 819618046,
+            "marks": {
+              "c4": {
+                "read": false,
+                "at": 819621646
+              }
+            }
+          }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|7",
+          "kind": "progress",
+          "modifiedAtMs": 1797928846000,
+          "deviceID": "device-a",
+          "value": {
+            "chapterID": "",
+            "page": 0,
+            "positionAt": -63114076800,
+            "marks": {
+              "c1": {
+                "read": true,
+                "at": 819621646
+              }
+            }
+          }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|8",
+          "kind": "progress",
+          "modifiedAtMs": 1797928846000,
+          "deviceID": "device-a",
+          "value": {
+            "chapterID": "",
+            "page": 0,
+            "positionAt": 819621646,
+            "marks": {
+              "c5": {
+                "read": false,
+                "at": 819621646
+              }
+            },
+            "ignoresServerProgress": true
+          }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|9",
+          "kind": "progress",
+          "modifiedAtMs": 1797932446000,
+          "deviceID": "device-a",
+          "value": {
+            "chapterID": "c4",
+            "page": 3,
+            "positionAt": 819618046,
+            "marks": {
+              "c1": {
+                "read": true,
+                "at": 819625246
+              }
+            }
+          }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|10",
+          "kind": "progress",
+          "modifiedAtMs": 1797932446000,
+          "deviceID": "device-a",
+          "value": {
+            "chapterID": "",
+            "page": 0,
+            "positionAt": 819621646,
+            "marks": {
+              "c1": {
+                "read": true,
+                "at": 819625246
+              }
+            },
+            "clearedAt": 819621646
+          }
+        }
+      ]
+    },
+    {
+      "format": "ato-sync",
+      "version": 1,
+      "device": {
+        "id": "device-b",
+        "name": "Device B",
+        "platform": "Android",
+        "app": "1.0"
+      },
+      "records": [
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|1",
+          "kind": "progress",
+          "modifiedAtMs": 1797927046000,
+          "deviceID": "device-b",
+          "value": {
+            "chapterID": "c6",
+            "page": 2,
+            "positionAt": 819619846,
+            "marks": {}
+          }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|2",
+          "kind": "progress",
+          "modifiedAtMs": 1797927046000,
+          "deviceID": "device-b",
+          "value": {
+            "chapterID": "c6",
+            "page": 2,
+            "positionAt": 819619846,
+            "marks": {}
+          }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|3",
+          "kind": "progress",
+          "modifiedAtMs": 1797927046000,
+          "deviceID": "device-b",
+          "value": {
+            "chapterID": "c6",
+            "page": 2,
+            "positionAt": 819619846,
+            "marks": {}
+          }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|4",
+          "kind": "progress",
+          "modifiedAtMs": 1797925246000,
+          "deviceID": "device-b",
+          "value": {
+            "chapterID": "c4",
+            "page": 12,
+            "positionAt": 819618046,
+            "marks": {}
+          }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|5",
+          "kind": "progress",
+          "modifiedAtMs": 1797927046000,
+          "deviceID": "device-b",
+          "value": {
+            "chapterID": "c6",
+            "page": 2,
+            "positionAt": 819619846,
+            "marks": {}
+          }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|6",
+          "kind": "progress",
+          "modifiedAtMs": 1797932446000,
+          "deviceID": "device-b",
+          "value": {
+            "chapterID": "c4",
+            "page": 5,
+            "positionAt": 819625246,
+            "marks": {}
+          }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|7",
+          "kind": "progress",
+          "modifiedAtMs": 1797927046000,
+          "deviceID": "device-b",
+          "value": {
+            "chapterID": "",
+            "page": 0,
+            "positionAt": -63114076800,
+            "marks": {
+              "c2": {
+                "read": true,
+                "at": 819619846
+              }
+            }
+          }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|8",
+          "kind": "progress",
+          "modifiedAtMs": 1797927046000,
+          "deviceID": "device-b",
+          "value": {
+            "chapterID": "c6",
+            "page": 2,
+            "positionAt": 819619846,
+            "marks": {
+              "c5": {
+                "read": true,
+                "at": 819619846
+              }
+            }
+          }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|9",
+          "kind": "progress",
+          "modifiedAtMs": 1797928846000,
+          "deviceID": "device-b",
+          "value": {
+            "chapterID": "c4",
+            "page": 3,
+            "positionAt": 819618046,
+            "marks": {
+              "c1": {
+                "read": false,
+                "at": 819621646
+              }
+            }
+          }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|10",
+          "kind": "progress",
+          "modifiedAtMs": 1797928846000,
+          "deviceID": "device-a",
+          "value": {
+            "chapterID": "",
+            "page": 0,
+            "positionAt": 819621646,
+            "marks": {
+              "c1": {
+                "read": false,
+                "at": 819621646
+              }
+            },
+            "ignoresServerProgress": true
+          }
+        }
+      ]
+    }
+  ],
+  "expected": [
+    {
+      "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|1",
+      "kind": "progress",
+      "modifiedAtMs": 1797928846000,
+      "deviceID": "device-a",
+      "value": {
+        "chapterID": "c6",
+        "page": 2,
+        "positionAt": 819619846,
+        "marks": {
+          "c1": {
+            "read": true,
+            "at": 819621646
+          }
+        }
+      }
+    },
+    {
+      "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|10",
+      "kind": "progress",
+      "modifiedAtMs": 1797932446000,
+      "deviceID": "device-a",
+      "value": {
+        "chapterID": "",
+        "page": 0,
+        "positionAt": 819621646,
+        "marks": {
+          "c1": {
+            "read": true,
+            "at": 819625246
+          }
+        },
+        "clearedAt": 819621646
+      }
+    },
+    {
+      "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|2",
+      "kind": "progress",
+      "modifiedAtMs": 1797928846000,
+      "deviceID": "device-a",
+      "value": {
+        "chapterID": "c6",
+        "page": 2,
+        "positionAt": 819619846,
+        "marks": {
+          "c1": {
+            "read": true,
+            "at": 819621646
+          }
+        }
+      }
+    },
+    {
+      "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|3",
+      "kind": "progress",
+      "modifiedAtMs": 1797928846000,
+      "deviceID": "device-a",
+      "value": {
+        "chapterID": "c6",
+        "page": 2,
+        "positionAt": 819619846,
+        "marks": {
+          "c1": {
+            "read": true,
+            "at": 819621646
+          }
+        }
+      }
+    },
+    {
+      "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|4",
+      "kind": "progress",
+      "modifiedAtMs": 1797928846000,
+      "deviceID": "device-a",
+      "value": {
+        "chapterID": "c4",
+        "page": 0,
+        "positionAt": 819618046,
+        "marks": {
+          "c4": {
+            "read": false,
+            "at": 819621646
+          }
+        }
+      }
+    },
+    {
+      "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|5",
+      "kind": "progress",
+      "modifiedAtMs": 1797928846000,
+      "deviceID": "device-a",
+      "value": {
+        "chapterID": "c6",
+        "page": 2,
+        "positionAt": 819619846,
+        "marks": {
+          "c4": {
+            "read": false,
+            "at": 819621646
+          }
+        }
+      }
+    },
+    {
+      "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|6",
+      "kind": "progress",
+      "modifiedAtMs": 1797932446000,
+      "deviceID": "device-b",
+      "value": {
+        "chapterID": "c4",
+        "page": 5,
+        "positionAt": 819625246,
+        "marks": {
+          "c4": {
+            "read": false,
+            "at": 819621646
+          }
+        }
+      }
+    },
+    {
+      "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|7",
+      "kind": "progress",
+      "modifiedAtMs": 1797928846000,
+      "deviceID": "device-a",
+      "value": {
+        "chapterID": "",
+        "page": 0,
+        "positionAt": -63114076800,
+        "marks": {
+          "c1": {
+            "read": true,
+            "at": 819621646
+          },
+          "c2": {
+            "read": true,
+            "at": 819619846
+          }
+        }
+      }
+    },
+    {
+      "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|8",
+      "kind": "progress",
+      "modifiedAtMs": 1797928846000,
+      "deviceID": "device-a",
+      "value": {
+        "chapterID": "",
+        "page": 0,
+        "positionAt": 819621646,
+        "marks": {
+          "c5": {
+            "read": false,
+            "at": 819621646
+          }
+        },
+        "ignoresServerProgress": true
+      }
+    },
+    {
+      "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|9",
+      "kind": "progress",
+      "modifiedAtMs": 1797932446000,
+      "deviceID": "device-a",
+      "value": {
+        "chapterID": "c4",
+        "page": 3,
+        "positionAt": 819618046,
+        "marks": {
+          "c1": {
+            "read": true,
+            "at": 819625246
+          }
+        }
+      }
+    }
+  ]
+}
