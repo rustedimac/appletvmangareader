@@ -781,7 +781,9 @@ final class AppModel {
     /// The text on the book screen the clock is timing. It counts once the
     /// screen is read past (`BookText.read(in:)`).
     func noteScreenText(_ text: BookText) {
-        if readingClock.isRunning { screenText = text }
+        guard readingClock.isRunning else { return }
+        screenText = text
+        readingClock.showing(text)
     }
 
     private func finishScreenText(after seconds: Double) {

@@ -447,13 +447,15 @@ public final class ReadingVisit {
 /// per open reader; `AppModel` feeds it every page change and stops it when
 /// the reader closes or the app leaves the foreground.
 public struct ReadingClock: Sendable {
-    /// The most one page counts for. Longer means the reader was left open.
+    /// The most one page counts for, unless its text takes a slow reader
+    /// longer (`showing`). Longer means the reader was left open.
     public static let idleLimit: TimeInterval = 120
     /// How long the last page must stay on screen to count as read when
     /// the reader closes on it.
     public static let lastPageMinimum: TimeInterval = 3
 
     private var last: (chapterID: String, page: Int, at: Date)?
+    private var limit = idleLimit
 
     public init() {}
 
@@ -469,7 +471,12 @@ public struct ReadingClock: Sendable {
         // The same page again (a re-save): keep timing from its first show.
         guard previous.chapterID != chapterID || previous.page != page else { return .zero }
         last = (chapterID, page, now)
-        return ReadingDay(seconds: Self.span(from: previous.at, to: now), pages: 1)
+        return ReadingDay(seconds: span(from: previous.at, to: now), pages: 1)
+    }
+
+    /// The page on screen is a book's, with this text.
+    public mutating func showing(_ text: BookText) {
+        limit = max(Self.idleLimit, text.slowReadingTime)
     }
 
     /// The reader closed or went to the background: counts the page that
@@ -477,12 +484,14 @@ public struct ReadingClock: Sendable {
     public mutating func stop(at now: Date = Date()) -> ReadingDay {
         guard let previous = last else { return .zero }
         last = nil
-        let seconds = Self.span(from: previous.at, to: now)
+        let seconds = span(from: previous.at, to: now)
         return ReadingDay(seconds: seconds, pages: seconds >= Self.lastPageMinimum ? 1 : 0)
     }
 
-    private static func span(from start: Date, to end: Date) -> Double {
-        min(max(end.timeIntervalSince(start), 0), idleLimit)
+    /// The time a page counts for. The next page starts at `idleLimit`.
+    private mutating func span(from start: Date, to end: Date) -> Double {
+        defer { limit = Self.idleLimit }
+        return min(max(end.timeIntervalSince(start), 0), limit)
     }
 }
 

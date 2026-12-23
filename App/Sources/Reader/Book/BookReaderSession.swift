@@ -1244,9 +1244,9 @@ final class BookReaderSession {
 
     /// A screen of the book is showing: times it for Stats the way the
     /// page reader times a page (`AppModel.notePageShown`, `ReadingClock`),
-    /// so a screen counts as a page read and for at most
-    /// `ReadingClock.idleLimit`. Its text counts as words read; a web
-    /// page's arrives later (`showWebPage`).
+    /// so a screen counts as a page read. Its text counts as words read and
+    /// sets how long the screen may count for (`ReadingClock.showing`); a
+    /// web page's arrives later (`showWebPage`).
     private func noteScreenShown() {
         guard loadState == .loaded, belongsToActiveProfile else { return }
         model.notePageShown(chapter: chapter, series: series, page: cursor.section * 100_000 + cursor.page)

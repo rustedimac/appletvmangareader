@@ -34,6 +34,12 @@ public struct BookText: Hashable, Sendable {
         Double(words) <= seconds * 1_200 / 60 && Double(characters) <= seconds * 2_400 / 60 ? self : .zero
     }
 
+    /// Seconds a slow reader, such as a learner, takes for it: 60 words or
+    /// 100 characters a minute.
+    var slowReadingTime: Double {
+        Double(words) + Double(characters) * 60 / 100
+    }
+
     public static func + (a: BookText, b: BookText) -> BookText {
         BookText(words: a.words + b.words, characters: a.characters + b.characters)
     }

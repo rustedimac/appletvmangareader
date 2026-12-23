@@ -140,7 +140,9 @@ profile first reads after the update.
   The screen's text is counted too (`BookText`): words, or characters in
   Japanese and Chinese, without furigana. It counts once the screen is left,
   unless it went by faster than 1,200 words or 2,400 characters a minute
-  (leafing through). It's kept on the sitting only (`ReadingSession.text`).
+  (leafing through). A screen with a lot of text may count for longer than
+  `idleLimit`: as long as 60 words or 100 characters a minute take, so a slow
+  reader's speed comes out right. It's kept on the sitting only (`ReadingSession.text`).
 
 ### Sittings: what was read, and when
 
