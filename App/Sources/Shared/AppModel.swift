@@ -685,7 +685,11 @@ final class AppModel {
         // all go, and load again when they're needed. Unpacked books first,
         // before another one opens.
         Task.detached(priority: .utility) {
+            #if os(iOS)
+            await self.emptyArchiveCache()
+            #else
             await LocalArchiveCache.shared.removeAll()
+            #endif
             ImagePipeline.shared.clearAll()
             BookCoverStore.shared.removeAll()
             await PDFOutlineLoader.shared.removeAll()

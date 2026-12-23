@@ -277,6 +277,15 @@ extension AppModel {
         if ledger != old { downloads.store.saveAutoDownloadLedger(ledger) }
     }
 
+    /// Empties the cache of unpacked books (a server was removed). Downloads copy their pages out of it, so they stop
+    /// meanwhile and go on with the pages they have.
+    func emptyArchiveCache() async {
+        let busy = downloads?.index.pending.filter { $0.state == .queued || $0.state == .downloading }.map(\.key) ?? []
+        downloads?.pause(busy)
+        await LocalArchiveCache.shared.removeAll()
+        downloads?.resume(busy)
+    }
+
     /// At foreground, back online and from background refresh: loads the
     /// auto-downloading favorites not checked in the last half hour (which
     /// queues their new chapters through `seriesDetail`), never-checked
