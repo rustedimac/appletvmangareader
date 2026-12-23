@@ -5,7 +5,7 @@ What two or more devices saved, and what merging it must give. `SyncSharedFilesT
 ## Files
 
 - `stamps.json`: how a change is dated. `deviceMs` is the device's clock, `serverMs` the sync service's (if it tells), `previousMs` the date of the version being replaced (if any), `stampMs` the result.
-- `mark-stamps.json`: how a read or unread mark is dated. `madeMs` is when the reader made it, by the device's clock; `deviceMs` and `serverMs` are the clocks when it syncs; `previousMs` is the date of the mark it replaces and `clearedMs` the last clear (if any); `atMs` is the result.
+- `mark-stamps.json`: how a read or unread mark is dated. The new mark is read. `madeMs` is when the reader made it, by the device's clock (missing if nothing was changed); `deviceMs` and `serverMs` are the clocks when it syncs; `previousMs` is the date of the mark it replaces (an unread one, or a read one with `previousRead`) and `clearedMs` the last clear (if any); `atMs` is the result.
 - Every other `.json` is one case: `files` holds one file per device, `expected` the merged records sorted by key. A case with `error` instead must stop without merging.
 
 Check each case with its files in **every** order. Compare values as JSON, not as text.
@@ -32,24 +32,31 @@ Reader and Home settings differ between the apps, so they aren't shared between 
 ## Rules
 
 1. Take all versions of a record from all files at once. Merging them in pairs can give another result.
-2. The newest version wins. On equal times the larger `deviceID` wins. If those are equal too, a value wins over its deletion, then the larger JSON text (sorted keys, no spaces, `/` not escaped).
+2. The newest version wins. On equal times the larger `deviceID` wins. If those are equal too, a value wins over its deletion, then the larger JSON text (see below).
 3. A `progress` record is put together from all its versions:
    - the **clear** is the latest of every version's `clearedAt` and every deletion's `modifiedAtMs`. A place whose `positionAt`, and a mark whose `at`, is at or before the clear doesn't count, whichever version it is in and however new that version is. At the exact same millisecond the clear wins;
-   - the place (`chapterID`, `page`, `positionAt` and any field not named here) from the version with the newest `positionAt`; on equal times the larger `chapterID`, then the larger `page`, then the one with `ignoresServerProgress`;
+   - the place (`chapterID`, `page`, `positionAt` and any field not named here): a version with a `chapterID` beats one without, whatever their dates. The whole series marked unread (an empty `chapterID` with `ignoresServerProgress`) is a place too, and counts like one with a `chapterID`. Then the newest `positionAt` wins; on equal times the larger `chapterID`, then the larger `page`, then the one with `ignoresServerProgress`;
+   - if the chapter of that place ends up marked unread, with an `at` later than its `positionAt`, its `page` is 0;
    - each chapter's mark from the version with the newest `at`; on equal times, read;
    - `clearedAt` is the clear, if there was one;
    - `modifiedAtMs` and `deviceID` from the winner of rule 2.
    - Marks but no place: `chapterID` is `""`, `page` 0 and `positionAt` the clear. Neither: a deletion dated at the clear, with the `deviceID` of the version the clear came from (on equal times the larger one).
 4. Times are compared in whole milliseconds, texts by UTF-16 code unit.
 
+**JSON text** for rule 2: no spaces; keys in order of their UTF-16 code units; numbers as the fewest plain decimal digits that read back as the same 64-bit floating-point number, without an exponent, a trailing `.0` or `-0` (`1`, `0.00001`, `819624766.123`); in strings only `"`, `\` and characters below U+0020 are escaped, as `\"`, `\\`, `\b`, `\f`, `\n`, `\r`, `\t`, or `\u` and four small hex digits.
+
 ## Writing
 
 - **`clearedAt`** (optional, in a `progress` value, seconds since 2001 like the other dates in it): when the progress was last deleted. A value that replaces a deletion gets the deletion's time, and every later version of the record keeps it. Files without it still work.
 - **A mark's `at` is when the reader made it**, not when the device syncs: a read made offline at 9:00 and synced at 11:00 loses to an unread made elsewhere at 10:00. A time later than the sync counts as the time of the sync. After that, it is moved to one millisecond after the mark it replaces, and after the last clear the device knows, if it isn't later already. A device keeps that time until the upload that carries the mark has succeeded, so a failed sync doesn't change it. A device that doesn't know the time (a mark made before it kept times) uses the last time it changed that series' progress, never the time of the sync.
+- **`positionAt` is when the reader was last at that place.** A mark made by hand doesn't change it, and doesn't count as a place.
+- **The open chapter marked unread** gets `page` 0 and keeps its `positionAt`. Opening it again dates the place anew.
+- **Marks but no place:** `chapterID` is `""`, `page` 0, and `positionAt` the last clear the device knows, or `-63114076800` (1 January of the year 1, UTC, which means never) if there was none. The whole series marked unread is different: its `positionAt` is when that was done.
+- A mark is new only when the state changes. Finishing a chapter again that is already read doesn't date it anew; reading it again after it was marked unread does.
 - A device that adds a place or a mark to a series it knows was cleared (the version it last synced is a deletion or has `clearedAt`) dates it at least one millisecond after the clear, also when its clock is behind or the reading comes from a backup. A device that never synced the clear leaves its dates alone.
 - A deletion is dated after everything it deletes: the version's own date, its place, marks and `clearedAt`.
 - A device that changes a record keeps the outermost fields of the old value that it doesn't know.
 
-A place inside an EPUB isn't in these files. If a field for it is added later, it has to name the chapter it belongs to and is ignored for any other chapter: a device that doesn't know the field keeps it when the reader has moved on.
+A place inside an EPUB isn't in these files. If a field for it is added later, it has to name both the chapter and the section (`page`) it belongs to, and it counts only when both match the place: a device that doesn't know the field keeps it when the reader has moved on, also to another section of the same chapter.
 
 A change is dated in whole milliseconds, by the service's clock when the device's is more than two minutes off, and always at least one millisecond after the version it replaces. When the clock is off, the time a mark was made moves by the same difference.

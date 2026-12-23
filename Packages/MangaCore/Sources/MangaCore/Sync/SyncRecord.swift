@@ -153,6 +153,8 @@ public struct SyncedProgress: Codable, Hashable, Sendable {
         self.clearedAt = clearedAt
     }
 
+    /// As `SeriesProgress.hasPlace`.
+    var hasPlace: Bool { !chapterID.isEmpty || ignoresServerProgress == true }
     public var readChapterIDs: Set<String> { Set(marks.filter { $0.value.read }.keys) }
     public var unreadChapterIDs: Set<String> { Set(marks.filter { !$0.value.read }.keys) }
 }

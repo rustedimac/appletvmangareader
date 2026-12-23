@@ -251,7 +251,7 @@ public enum SyncMapper {
                        var marks: [String: ReadMark] = [:]
                        for c in p.unreadChapterIDs { marks[c] = ReadMark(read: false, at: p.updatedAt) }
                        for c in p.readChapterIDs { marks[c] = ReadMark(read: true, at: p.updatedAt) }
-                       return SyncedProgress(chapterID: p.chapterID, page: p.page, positionAt: p.updatedAt, marks: marks,
+                       return SyncedProgress(chapterID: p.chapterID, page: p.page, positionAt: p.lastAtPlace, marks: marks,
                                              ignoresServerProgress: p.ignoresServerProgress ? true : nil)
                    }
                } },
@@ -264,7 +264,8 @@ public enum SyncMapper {
                                                                   updatedAt: value.positionAt)
                        p.chapterID = value.chapterID
                        p.page = value.page
-                       p.updatedAt = value.positionAt
+                       p.updatedAt = value.marks.values.map(\.at).reduce(value.positionAt, max)
+                       p.placeAt = value.hasPlace && value.positionAt != p.updatedAt ? value.positionAt : nil
                        p.readChapterIDs = value.readChapterIDs
                        // Every unread mark means "marked unread somewhere";
                        // keep it so the server's read state doesn't win.

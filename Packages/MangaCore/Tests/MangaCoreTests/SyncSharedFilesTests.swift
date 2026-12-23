@@ -36,7 +36,7 @@ final class SyncSharedFilesTests: XCTestCase {
 
     func testEveryOrderGivesTheExpectedRecords() throws {
         let cases = try Self.cases()
-        XCTAssertEqual(cases.count, 15)
+        XCTAssertEqual(cases.count, 17)
         for (name, content) in cases {
             let files = try XCTUnwrap(content["files"] as? [[String: Any]]).map { try JSONSerialization.data(withJSONObject: $0) }
             for order in Self.orders(files) {
@@ -95,17 +95,18 @@ final class SyncSharedFilesTests: XCTestCase {
     /// A chapter whose mark changes from unread to read, or is new.
     func testMarkStamps() throws {
         let rows = try XCTUnwrap(Self.json("mark-stamps.json") as? [[String: Any]])
-        XCTAssertEqual(rows.count, 8)
+        XCTAssertEqual(rows.count, 10)
         for row in rows {
             func date(_ field: String) -> Date? { (row[field] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) } }
             let device = try XCTUnwrap(date("deviceMs")), old = Date(timeIntervalSince1970: 0)
             let correction = SyncMerge.clockCorrection(device: device, server: date("serverMs"))
-            let made = ReadMark(read: true, at: try XCTUnwrap(date("madeMs")) + correction)
+            let now = device + correction, made = date("madeMs").map { min($0 + correction, now) }
+            let read = row["previousRead"] as? Bool ?? false
             let previous = SyncedProgress(chapterID: "c1", page: 0, positionAt: old,
-                                          marks: date("previousMs").map { ["c5": ReadMark(read: false, at: $0)] } ?? [:],
+                                          marks: date("previousMs").map { ["c5": ReadMark(read: read, at: $0)] } ?? [:],
                                           clearedAt: date("clearedMs"))
-            let local = SyncedProgress(chapterID: "c1", page: 0, positionAt: old, marks: ["c5": made])
-            let mark = SyncMerge.stampProgress(local, previous: previous, now: device + correction).marks["c5"]
+            let local = SyncedProgress(chapterID: "c1", page: 0, positionAt: old, marks: ["c5": ReadMark(read: true, at: now)])
+            let mark = SyncMerge.stampProgress(local, previous: previous, made: made.map { ["c5": $0] } ?? [:], now: now).marks["c5"]
             XCTAssertEqual(mark?.at.milliseconds, row["atMs"] as? Double, row["about"] as? String ?? "")
         }
     }

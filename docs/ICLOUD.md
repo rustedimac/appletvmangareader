@@ -79,6 +79,9 @@ Code: `Packages/MangaCore/Sources/MangaCore/Sync`, app side in
   `SeriesProgress.markTimes` keeps the time of each mark until the upload that
   carries it has succeeded; signing out or turning sync off empties it. A mark
   made while sync was off gets the time its series last changed here.
+- A place (`positionAt`) counts from when the reader was last there. A mark
+  made by hand changes `SeriesProgress.updatedAt`, which Last Read, History
+  and Pick Up Again go by, and `placeAt` then keeps the time of the place.
 - Before a device's first sync changes anything, it saves a backup
   (`BeforeFirstSync.json` in Application Support; in Caches on Apple TV,
   which may empty it). If that fails, nothing syncs. Settings → iCloud Sync

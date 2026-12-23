@@ -46,6 +46,18 @@ final class SyncMergeTests: XCTestCase {
         XCTAssertEqual(s.positionAt, t0 + 60)
     }
 
+    func testNumbersInJSONText() {
+        for (number, text) in [(0, "0"), (-0.0, "0"), (1, "1"), (-2.5, "-2.5"), (0.1, "0.1"), (1e-5, "0.00001"), (-1.25e-7, "-0.000000125"),
+                               (819624766.123, "819624766.123"), (1e16, "10000000000000000"), (1.5e21, "1500000000000000000000"),
+                               (1.2345e2, "123.45"), (9007199254740993, "9007199254740992")] as [(Double, String)] {
+            XCTAssertEqual(JSONText.digits(number), text)
+        }
+        for _ in 0..<2000 {
+            let number = Double.random(in: 1...10) * pow(10, Double(Int.random(in: -30...30)))
+            XCTAssertEqual(Double(JSONText.digits(number)), number)
+        }
+    }
+
     func testLocalRecordsStampChangesAndDeletions() {
         let s = SyncFixtures.populated()
         let first = SyncMerge.localRecords(state: s, reference: [:], deviceID: "A", now: t0, joining: true)

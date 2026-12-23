@@ -53,7 +53,11 @@ public struct SeriesProgress: Codable, Hashable, Sendable {
     public var chapterID: String
     /// Zero-based page within `chapterID`.
     public var page: Int
+    /// The last change of any kind: reading, or a mark made by hand.
     public var updatedAt: Date
+    /// When the reader was last at this place, if marks made by hand have
+    /// changed `updatedAt` since. Read `lastAtPlace`.
+    public var placeAt: Date?
     public var readChapterIDs: Set<String>
     /// Enough to draw the series on a local Continue Reading row (no
     /// secrets, see `SeriesSummary.withoutSecrets`).
@@ -83,8 +87,13 @@ public struct SeriesProgress: Codable, Hashable, Sendable {
         self.pending = pending
     }
 
+    /// Whether it says where the reader is. The whole series marked unread
+    /// does: at its start.
+    public var hasPlace: Bool { !chapterID.isEmpty || ignoresServerProgress }
+    public var lastAtPlace: Date { placeAt ?? (hasPlace ? updatedAt : .distantPast) }
+
     private enum CodingKeys: String, CodingKey {
-        case chapterID, page, updatedAt, readChapterIDs, unreadChapterIDs, ignoresServerProgress, series, pending, markTimes
+        case chapterID, page, updatedAt, placeAt, readChapterIDs, unreadChapterIDs, ignoresServerProgress, series, pending, markTimes
     }
 
     // Older saved state has no unread, series or pending fields.
@@ -94,6 +103,7 @@ public struct SeriesProgress: Codable, Hashable, Sendable {
         page = try c.decode(Int.self, forKey: .page)
         // Undated progress loses to any dated progress, but is kept.
         updatedAt = c.tolerant(.updatedAt, default: .distantPast)
+        placeAt = c.tolerant(.placeAt)
         readChapterIDs = c.tolerant(.readChapterIDs, default: [])
         unreadChapterIDs = c.tolerant(.unreadChapterIDs, default: [])
         ignoresServerProgress = c.tolerant(.ignoresServerProgress, default: false)
@@ -109,6 +119,7 @@ public struct SeriesProgress: Codable, Hashable, Sendable {
         try c.encode(chapterID, forKey: .chapterID)
         try c.encode(page, forKey: .page)
         try c.encode(updatedAt, forKey: .updatedAt)
+        try c.encodeIfPresent(placeAt, forKey: .placeAt)
         try c.encode(readChapterIDs, forKey: .readChapterIDs)
         if !unreadChapterIDs.isEmpty { try c.encode(unreadChapterIDs, forKey: .unreadChapterIDs) }
         if ignoresServerProgress { try c.encode(true, forKey: .ignoresServerProgress) }
@@ -633,6 +644,7 @@ public struct AppState: Codable, Hashable, Sendable {
             p.chapterID = chapterID
             p.page = page
             p.updatedAt = now
+            p.placeAt = nil
             if let series { p.series = series.withoutSecrets }
             if completed { p.readChapterIDs.insert(chapterID) }
             // Reading a chapter again means its progress is real, not a reset.
@@ -650,6 +662,7 @@ public struct AppState: Codable, Hashable, Sendable {
             p.readChapterIDs.subtract(chapterIDs)
             if !p.ignoresServerProgress { p.unreadChapterIDs.formUnion(chapterIDs) }
             if chapterIDs.contains(p.chapterID) { p.page = 0 }
+            if p.hasPlace { p.placeAt = p.lastAtPlace }
             p.updatedAt = now
             data.progress[ref.storageKey] = p
         }
@@ -663,6 +676,7 @@ public struct AppState: Codable, Hashable, Sendable {
             var p = data.progress[ref.storageKey] ?? SeriesProgress(chapterID: "", page: 0, updatedAt: now)
             p.readChapterIDs.formUnion(chapterIDs)
             p.unreadChapterIDs.subtract(chapterIDs)
+            if p.hasPlace { p.placeAt = p.lastAtPlace }
             p.updatedAt = now
             data.progress[ref.storageKey] = p
         }

@@ -265,6 +265,91 @@ class SyncEngineTests: XCTestCase {
         XCTAssertEqual(try marks(a)["c7"], ReadMark(read: true, at: later + 3600))
     }
 
+    // MARK: The place and marks made by hand
+
+    private func place(_ device: SyncTestDevice) throws -> SyncedProgress {
+        let key = "progress/\(device.profile.uuidString)/\(SeriesRef(serverID: device.state.servers[0].id, seriesID: "1").storageKey)"
+        return try XCTUnwrap(cloud.record(key)?.payload.flatMap { SyncMapper.decode(SyncedProgress.self, $0) })
+    }
+
+    private func open(_ chapter: String, page: Int, on device: SyncTestDevice) {
+        let ref = SeriesRef(serverID: device.state.servers[0].id, seriesID: "1")
+        device.change { $0.recordProgress(ref, chapterID: chapter, page: page, completed: false, profile: device.profile, now: device.now) }
+    }
+
+    /// A read in chapter 4, B later in chapter 6; then A marks `chapter`.
+    private func markAfterNewerPlace(_ chapter: String, read: Bool, syncedBefore: Bool) async throws {
+        let (a, b) = try await pair()
+        a.advance(3600)
+        open("c4", page: 3, on: a)
+        if syncedBefore { try await a.sync() }
+        b.advance(5400)
+        open("c6", page: 2, on: b)
+        try await b.sync()
+        a.advance(3600)
+        mark(chapter, read: read, on: a)
+        a.advance(600)
+        try await syncAll(a, b)
+        let ref = SeriesRef(serverID: a.state.servers[0].id, seriesID: "1")
+        for device in [a, b] {
+            let progress = try XCTUnwrap(device.state.progress(ref, profile: device.profile))
+            XCTAssertEqual(progress.chapterID, "c6")
+            XCTAssertEqual(progress.page, 2)
+            XCTAssertEqual(progress.readChapterIDs.contains(chapter), read)
+            XCTAssertEqual(progress.unreadChapterIDs.contains(chapter), !read)
+        }
+        try await assertSettled(a, b)
+    }
+
+    func testAMarkMadeByHandDoesNotMoveThePlace() async throws { try await markAfterNewerPlace("c2", read: true, syncedBefore: true) }
+    func testNorBeforeThePlaceWasSynced() async throws { try await markAfterNewerPlace("c2", read: true, syncedBefore: false) }
+    func testMarkingTheOpenChapterUnreadDoesNotMoveThePlace() async throws { try await markAfterNewerPlace("c4", read: false, syncedBefore: true) }
+
+    func testTheOpenChapterMarkedUnreadStartsOver() async throws {
+        let (a, b) = try await pair()
+        a.advance(3600)
+        open("c4", page: 12, on: a)
+        let opened = a.now
+        try await syncAll(a, b)
+        a.advance(3600)
+        mark("c4", read: false, on: a)
+        try await syncAll(a, b)
+        let ref = SeriesRef(serverID: a.state.servers[0].id, seriesID: "1")
+        for device in [a, b] {
+            XCTAssertEqual(device.state.progress(ref, profile: device.profile)?.chapterID, "c4")
+            XCTAssertEqual(device.state.progress(ref, profile: device.profile)?.page, 0)
+        }
+        XCTAssertEqual(try place(a).positionAt, opened, "the place keeps its time")
+        try await assertSettled(a, b)
+    }
+
+    /// The fixture's series 2: B is reading it, A never opened it.
+    func testAMarkInASeriesNeverOpenedHasNoPlace() async throws {
+        let (a, b) = try await pair()
+        let ref = SeriesRef(serverID: a.state.servers[0].id, seriesID: "2")
+        b.advance(3600)
+        b.change { $0.recordProgress(ref, chapterID: "c6", page: 2, completed: false, profile: b.profile, now: b.now) }
+        try await b.sync()
+        a.advance(7200)
+        a.change { $0.markRead(ref, chapterIDs: ["c1"], profile: a.profile, now: a.now) }
+        let marked = a.now
+        try await syncAll(a, b)
+        for device in [a, b] {
+            let progress = try XCTUnwrap(device.state.progress(ref, profile: device.profile))
+            XCTAssertEqual(progress.chapterID, "c6")
+            XCTAssertEqual(progress.readChapterIDs, ["c1"])
+            XCTAssertEqual(progress.updatedAt.milliseconds, marked.milliseconds, "the last change, for Last Read")
+        }
+        // Alone, it says it has none.
+        let other = SeriesRef(serverID: ref.serverID, seriesID: "3")
+        a.change { $0.markRead(other, chapterIDs: ["c1"], profile: a.profile, now: a.now) }
+        try await syncAll(a, b)
+        let value = try XCTUnwrap(cloud.record("progress/\(a.profile.uuidString)/\(other.storageKey)")?.payload
+            .flatMap { SyncMapper.decode(SyncedProgress.self, $0) })
+        XCTAssertEqual(value.positionAt.timeIntervalSinceReferenceDate, -63_114_076_800)
+        try await assertSettled(a, b)
+    }
+
     func testMarkTimesAreKeptOnlyWhileSyncing() async throws {
         let alone = SyncTestDevice(cloud: cloud, state: SyncFixtures.populated(), deviceID: "C")
         mark("c5", read: true, on: alone)

@@ -4,7 +4,8 @@ import Foundation
 /// `Tests/MangaCoreTests/Fixtures/AtoSync` pin them down for every platform.
 ///
 /// - Most records: the newest change wins (ties: larger device id).
-/// - Progress: the newest place wins (ties: the later chapter and page), and
+/// - Progress: the newest place wins (ties: the later chapter and page), never
+///   one without a chapter over one with, and
 ///   every chapter's read mark merges on its own, so reading chapter 3 on
 ///   one device and chapter 5 on another keeps both.
 /// - A deletion is a record like any other: it wins if it's newer. For
@@ -40,8 +41,10 @@ public enum SyncMerge {
         let marks = values.map { $0.value.marks.filter { counts($0.value.at) } }
             .reduce([:]) { $0.merging($1, uniquingKeysWith: laterMark) }
         if let place {
-            newest.payload = marks == place.value.marks && clear?.at.milliseconds == place.value.clearedAt?.milliseconds ? place.data
-                : replacing(marks, clearedAt: clear?.at, in: place.data)
+            // Marked unread since: it starts over, also when another file has the old page.
+            let startsOver = place.value.page != 0 && isUnreadSince(place.value.positionAt, marks[place.value.chapterID])
+            newest.payload = marks == place.value.marks && clear?.at.milliseconds == place.value.clearedAt?.milliseconds && !startsOver
+                ? place.data : replacing(marks, clearedAt: clear?.at, startsOver: startsOver, in: place.data)
         } else if let clear {
             guard !marks.isEmpty else {
                 return SyncRecord(key: newest.key, kind: .progress, payload: nil, modifiedAt: clear.at, deviceID: clear.device)
@@ -67,10 +70,15 @@ public enum SyncMerge {
     }
 
     private static func isLaterPlace(_ a: SyncedProgress, _ b: SyncedProgress) -> Bool {
+        if a.hasPlace != b.hasPlace { return a.hasPlace }
         if a.positionAt.milliseconds != b.positionAt.milliseconds { return a.positionAt.milliseconds > b.positionAt.milliseconds }
         if a.chapterID != b.chapterID { return isLarger(a.chapterID, b.chapterID) }
         if a.page != b.page { return a.page > b.page }
         return a.ignoresServerProgress == true && b.ignoresServerProgress != true
+    }
+
+    private static func isUnreadSince(_ positionAt: Date, _ mark: ReadMark?) -> Bool {
+        mark.map { !$0.read && $0.at.milliseconds > positionAt.milliseconds } ?? false
     }
 
     /// Ties: read wins over unread.
@@ -83,19 +91,16 @@ public enum SyncMerge {
         b.utf16.lexicographicallyPrecedes(a.utf16)
     }
 
-    /// Sorted keys, no spaces, `/` not escaped.
     private static func jsonText(_ payload: Data?) -> String {
-        guard let payload, let value = try? JSONSerialization.jsonObject(with: payload, options: .fragmentsAllowed),
-              let data = try? JSONSerialization.data(withJSONObject: value, options: [.sortedKeys, .fragmentsAllowed, .withoutEscapingSlashes])
-        else { return "" }
-        return String(decoding: data, as: UTF8.self)
+        payload.flatMap { try? JSONDecoder().decode(JSONText.self, from: $0) }?.text ?? ""
     }
 
     /// Works on the JSON, so fields this build doesn't know stay.
-    private static func replacing(_ marks: [String: ReadMark], clearedAt: Date?, in payload: Data) -> Data {
+    private static func replacing(_ marks: [String: ReadMark], clearedAt: Date?, startsOver: Bool, in payload: Data) -> Data {
         guard var value = (try? JSONSerialization.jsonObject(with: payload)) as? [String: Any],
               let new = try? JSONSerialization.jsonObject(with: SyncMapper.encode(marks)) else { return payload }
         value["marks"] = new
+        if startsOver { value["page"] = 0 }
         if let clearedAt { value["clearedAt"] = clearedAt.timeIntervalSinceReferenceDate }
         return (try? JSONSerialization.data(withJSONObject: value, options: .sortedKeys)) ?? payload
     }
@@ -128,6 +133,8 @@ public enum SyncMerge {
             // right: only a place in the future is known to be wrong.
             let corrected = joining && old == nil ? min(place.positionAt, deviceNow + correction) : place.positionAt + correction
             guard corrected != place.positionAt else { return nil }
+            // Marks without a time of their own have the series' last change.
+            place.marks = place.marks.mapValues { ReadMark(read: $0.read, at: $0.at + corrected.timeIntervalSince(place.positionAt)) }
             place.positionAt = corrected
             return SyncRecord(key: key, kind: .progress, payload: SyncMapper.encode(place), modifiedAt: corrected, deviceID: deviceID)
         }
@@ -154,7 +161,7 @@ public enum SyncMerge {
             var out = local
             out.clearedAt = deletedAt
             func moved(_ date: Date) -> Date { date.milliseconds > deletedAt.milliseconds ? date : stamp(date, after: deletedAt) }
-            out.positionAt = moved(local.positionAt)
+            out.positionAt = local.hasPlace ? moved(local.positionAt) : deletedAt
             out.marks = local.marks.mapValues { ReadMark(read: $0.read, at: moved($0.at)) }
             return out
         }
@@ -172,8 +179,12 @@ public enum SyncMerge {
             marks[chapter] = old.read ? ReadMark(read: false, at: stamp(min(made[chapter] ?? local.positionAt, now), after: after(old.at))) : old
         }
         out.marks = marks
-        if previous.chapterID == local.chapterID && previous.page == local.page {
+        // Page 0 since the open chapter was marked unread: the same place.
+        let startsOver = local.page == 0 && isUnreadSince(previous.positionAt, marks[local.chapterID])
+        if previous.chapterID == local.chapterID, previous.page == local.page || startsOver {
             out.positionAt = max(previous.positionAt, local.positionAt)
+        } else if !local.hasPlace {
+            out.positionAt = previous.clearedAt ?? .distantPast
         } else if let last = after(previous.positionAt), local.positionAt <= last {
             // Read after `previous`, on a clock that is a little behind.
             out.positionAt = stamp(local.positionAt, after: last)
@@ -240,6 +251,61 @@ public enum SyncMerge {
     /// Same value and timestamp.
     public static func sameContent(_ a: SyncRecord, _ b: SyncRecord) -> Bool {
         a.modifiedAt.milliseconds == b.modifiedAt.milliseconds && SyncMapper.samePayload(a.kind, a.payload, b.payload)
+    }
+}
+
+/// A value as the shared README writes JSON text, the same on every platform.
+indirect enum JSONText: Decodable {
+    case plain(String)
+    case string(String)
+    case array([JSONText])
+    case object([String: JSONText])
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if c.decodeNil() { self = .plain("null") }
+        else if let v = try? c.decode(Bool.self) { self = .plain(v ? "true" : "false") }
+        else if let v = try? c.decode(Double.self) { self = .plain(Self.digits(v)) }
+        else if let v = try? c.decode(String.self) { self = .string(v) }
+        else if let v = try? c.decode([JSONText].self) { self = .array(v) }
+        else { self = .object(try c.decode([String: JSONText].self)) }
+    }
+
+    var text: String {
+        switch self {
+        case .plain(let text): return text
+        case .string(let text): return Self.quoted(text)
+        case .array(let list): return "[" + list.map(\.text).joined(separator: ",") + "]"
+        case .object(let fields):
+            return "{" + fields.sorted { $0.key.utf16.lexicographicallyPrecedes($1.key.utf16) }
+                .map { Self.quoted($0.key) + ":" + $0.value.text }.joined(separator: ",") + "}"
+        }
+    }
+
+    /// `description` has the fewest digits, but "1e-05" and "1.0" too.
+    static func digits(_ number: Double) -> String {
+        guard number != 0 else { return "0" }
+        let parts = "\(abs(number))".split(separator: "e")
+        let mantissa = parts[0].split(separator: ".", omittingEmptySubsequences: false)
+        var whole = String(mantissa[0]), fraction = mantissa.count > 1 && mantissa[1] != "0" ? String(mantissa[1]) : ""
+        let exponent = parts.count > 1 ? Int(parts[1]) ?? 0 : 0
+        if exponent > 0 {
+            fraction += String(repeating: "0", count: max(0, exponent - fraction.count))
+            whole += fraction.prefix(exponent)
+            fraction = String(fraction.dropFirst(exponent))
+        } else if exponent < 0 {
+            whole = String(repeating: "0", count: max(0, 1 - exponent - whole.count)) + whole
+            fraction = whole.suffix(-exponent) + fraction
+            whole = String(whole.dropLast(-exponent))
+        }
+        return (number < 0 ? "-" : "") + whole + (fraction.isEmpty ? "" : "." + fraction)
+    }
+
+    private static func quoted(_ text: String) -> String {
+        let short: [Unicode.Scalar: String] = ["\"": "\\\"", "\\": "\\\\", "\u{8}": "\\b", "\u{C}": "\\f", "\n": "\\n", "\r": "\\r", "\t": "\\t"]
+        return "\"" + text.unicodeScalars.map { scalar in
+            short[scalar] ?? (scalar.value < 0x20 ? "\\u" + String(format: "%04x", scalar.value) : String(scalar))
+        }.joined() + "\""
     }
 }
 

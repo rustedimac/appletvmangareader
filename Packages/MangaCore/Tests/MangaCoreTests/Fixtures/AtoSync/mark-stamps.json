@@ -52,5 +52,20 @@
     "deviceMs": 1797932446000,
     "serverMs": 1797931846000,
     "atMs": 1797924646000
+  },
+  {
+    "about": "Changed and changed back since the last sync: when it was changed back",
+    "madeMs": 1797928846000,
+    "deviceMs": 1797932446000,
+    "previousMs": 1797921646000,
+    "previousRead": true,
+    "atMs": 1797928846000
+  },
+  {
+    "about": "Read before and never changed, so no time was kept: the old mark stays",
+    "deviceMs": 1797932446000,
+    "previousMs": 1797921646000,
+    "previousRead": true,
+    "atMs": 1797921646000
   }
 ]
