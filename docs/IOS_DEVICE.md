@@ -51,6 +51,11 @@ because the app is updated in place, not removed.
   in: the device isn't connected yet, so no profile could be made for it.
 - *"The bundle identifier is not available"*: another team owns it. Build
   with a different `PRODUCT_BUNDLE_IDENTIFIER` (for example add `.dev`).
+- *The provisioning profile "doesn't include" the App Group* (the Reading
+  Today widget shares the app's reading through one): in Xcode, open the
+  widget target > Signing & Capabilities and tick the group under App
+  Groups, once. The install script turns App Groups on for the widget's
+  app ID but doesn't pick the group.
 - The app opens and closes straight away: trust the developer (above), or
   the 7-day profile has expired; reinstall.
 
