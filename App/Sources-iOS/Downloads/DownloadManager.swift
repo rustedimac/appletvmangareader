@@ -455,10 +455,9 @@ final class DownloadManager {
             guard let entry = index[key] else { continue }
             let average = averages[key.seriesRef] ?? averagePageBytes(of: key.seriesRef) ?? DownloadSpace.defaultPageBytes
             averages[key.seriesRef] = average
-            let pages = entry.pageCount > 0 ? entry.pageCount : chapter(for: key)?.pageCount ?? 0
             // The Look-Ahead Cache is outside the storage limit (it holds a few
             // chapters and empties itself) but still leaves room on the device.
-            if DownloadSpace.canStart(estimatedBytes: DownloadSpace.estimate(pageCount: pages, averagePageBytes: average),
+            if DownloadSpace.canStart(estimatedBytes: DownloadSpace.estimate(pageCount: entry.pageCount, averagePageBytes: average),
                                       usedBytes: used, limitBytes: entry.isLookAheadCacheOnly ? nil : settings.limitBytes,
                                       freeBytes: free) {
                 start(key)
