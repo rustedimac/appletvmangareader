@@ -160,6 +160,8 @@ final class CloudSyncController {
             }
             await MainActor.run {
                 self.running = nil
+                // Turned off meanwhile: the sync may have turned this on again.
+                if !self.isEnabled { self.model?.applySync(SyncPatch(keepsMarkTimes: false)) }
                 if let missing = self.again {
                     self.again = nil
                     self.syncNow(missing: missing)
