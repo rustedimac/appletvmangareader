@@ -178,11 +178,14 @@ public final class BookPositionStore: @unchecked Sendable {
     /// Where to open a book chapter: the server's (or local) section, and
     /// the saved fraction only if it was saved for that same section. A
     /// read one starts over, unless the reader left it before its last
-    /// section (after a look at the end, or reading it again).
+    /// section (after a look at the end, or reading it again) and it hasn't
+    /// been read elsewhere since. A server dates this device's own save a
+    /// little later, so a minute doesn't count.
     public static func resume(chapter: Chapter, saved: BookPosition?, sectionCount: Int) -> (section: Int, fraction: Double) {
         let last = max(0, sectionCount - 1)
         if chapter.isRead {
-            guard let saved, (0..<last).contains(saved.section) else { return (0, 0) }
+            guard let saved, (0..<last).contains(saved.section),
+                  chapter.lastReadAt.map({ $0.timeIntervalSince(saved.updatedAt) < 60 }) ?? true else { return (0, 0) }
             return (saved.section, saved.fraction)
         }
         let section = min(max(0, chapter.lastPageRead), last)
