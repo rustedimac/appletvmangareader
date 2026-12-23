@@ -75,7 +75,7 @@ final class ChapterNotifier: NSObject {
         }
         let profile = model.activeProfile.id
         if Self.sendsInTests, ledger == .init() {
-            _ = ledger.plan([], settings: settings, profile: profile, now: .distantPast)
+            _ = ledger.plan([], settings: settings, profile: profile, now: Date(timeIntervalSinceNow: -86_400))
         }
         // A server out of reach can't say which series it hides or blurs:
         // its own wait, the rest go out.

@@ -38,9 +38,17 @@ final class ChapterNotificationUITests: XCTestCase {
             }
             XCTAssertTrue(banner.exists, "No notification came:\n\(springboard.debugDescription)")
             shot("notification-\(style == .light ? "light" : "dark")")
+            // Held in Notification Center: iOS takes a test's hold on the
+            // banner itself as a tap.
+            sleep(8)
+            springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.001))
+                .press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.8)))
+            XCTAssertTrue(banner.waitForExistence(slow: 10), "Not in Notification Center:\n\(springboard.debugDescription)")
             banner.press(forDuration: 3)
             XCTAssertTrue(springboard.buttons["Download All New"].firstMatch.waitForExistence(slow: 10),
                           "Holding it didn't open the list:\n\(springboard.debugDescription)")
+            let since = springboard.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Since '")).firstMatch
+            XCTAssertTrue(since.waitForExistence(slow: 20), "The list stayed empty:\n\(springboard.debugDescription)")
             shot("notification-held-\(style == .light ? "light" : "dark")")
             XCUIDevice.shared.press(.home)
         }
