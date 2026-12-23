@@ -188,6 +188,10 @@ final class ReadAloudUITests: XCTestCase {
         wait(speaker, label: "Pause Read Aloud")
         let turned = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH '3 '"), object: page)
         XCTAssertEqual(XCTWaiter().wait(for: [turned], timeout: 40 * ciSlow), .completed, "The pages didn't turn: \(page.label)")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "pdf-read-aloud"
+        shot.lifetime = .keepAlways
+        add(shot)
         speaker.tap()
         wait(speaker, label: "Read Aloud")
         let paused = page.label
