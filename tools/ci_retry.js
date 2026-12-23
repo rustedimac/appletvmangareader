@@ -1,4 +1,4 @@
-// Runs after every CI, daily full and screenshots run (.github/workflows/ci-retry.yml):
+// Runs after every CI and daily full run (.github/workflows/ci-retry.yml):
 //
 //   await require('./tools/ci_retry.js')({ github, context, core });
 //
@@ -85,7 +85,9 @@ module.exports = async ({ github, context, core }) => {
     const replaced = newer.workflow_runs.some(r => r.id !== run.id &&
       new Date(r.created_at) > new Date(run.created_at) &&
       r.head_repository && run.head_repository && r.head_repository.full_name === run.head_repository.full_name);
-    if (!mayRetry(run.run_attempt, verdicts)) {
+    if (run.event === 'pull_request' && run.name === 'Daily full run') {
+      core.info("A PR's sample of the daily run is not retried: it would take GitHub's runners from PR checks.");
+    } else if (!mayRetry(run.run_attempt, verdicts)) {
       core.info(verdicts.every(v => v.infra) ? 'Its retries are used up.' : 'A job failed for a real reason, so nothing is retried.');
     } else if (replaced) {
       core.info('A newer run of this branch replaced this one, so it is not retried.');
