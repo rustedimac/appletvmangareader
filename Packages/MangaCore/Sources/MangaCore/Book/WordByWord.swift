@@ -60,11 +60,15 @@ public enum WordByWord {
                 starts.append(range.lowerBound)
             }
         }
+        var offset = 0
+        var from = block.startIndex
         return pieces.enumerated().compactMap { i, text in
+            // Counted on from the piece before: long blocks have thousands.
+            offset += ReadAloudText.compact(String(block[from..<starts[i]])).utf16.count
+            from = starts[i]
             guard text.contains(where: { $0.isLetter || $0.isNumber }) else { return nil }
             var pause = pauseAfter(text)
             if i == pieces.count - 1 { pause = .paragraph }
-            let offset = ReadAloudText.compact(String(block[..<starts[i]])).utf16.count
             return WordCard(text: text, focus: focusIndex(text), weight: weight(text), pause: pause, offset: offset)
         }
     }

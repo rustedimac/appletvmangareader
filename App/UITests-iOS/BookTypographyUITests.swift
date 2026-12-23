@@ -119,6 +119,17 @@ final class BookTypographyUITests: XCTestCase {
                        "A left tap didn't turn forward: \(String(describing: page.value))")
     }
 
+    /// A chapter file that doesn't name its encoding is read as UTF-8.
+    func testAChapterThatNamesNoEncodingReadsRight() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook", "-readerBookJapanese", "-readerBookNoCharset"]
+        app.launch()
+        XCTAssertTrue(element("book.page").waitForExistence(slow: 20), "The book didn't load")
+        let line = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH 'book.block.' AND label CONTAINS '吾輩は猫である'")).firstMatch
+        XCTAssertTrue(line.waitForExistence(slow: 10), "The page's letters are garbled:\n\(app.debugDescription)")
+    }
+
     /// Character and Word Spacing (John, 2026-12-14): both under Line
     /// Spacing in Layout, applied to the page while the options are open.
     /// In dark mode, for the pictures.

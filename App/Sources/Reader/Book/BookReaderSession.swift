@@ -811,7 +811,7 @@ final class BookReaderSession {
         let keep = (cursor.section - max(2, nearbyReach))...(cursor.section + max(2, nearbyReach))
         for index in layouts.keys where !keep.contains(index) {
             #if os(iOS)
-            if let web = layouts[index] as? BookWebSection { BookWebPool.shared.give(web.webView) }
+            if let web = layouts[index] as? BookWebSection { BookWebPool.shared.give(web) }
             webLoads[index] = nil
             #endif
             layouts[index] = nil
@@ -1386,11 +1386,11 @@ extension BookReaderSession {
                     try await web.load(document, settings: self.settings, script: self.script,
                                        writing: self.bookWriting, viewport: self.viewport)
                 } catch {
-                    BookWebPool.shared.give(web.webView)
+                    BookWebPool.shared.give(web)
                     return .failed
                 }
                 guard self.chapter.id == chapter.id, !Task.isCancelled else {
-                    BookWebPool.shared.give(web.webView)
+                    BookWebPool.shared.give(web)
                     return .failed
                 }
                 return .section(web)
@@ -1488,7 +1488,7 @@ extension BookReaderSession {
         web.onProcessEnded = nil
         layouts[index] = nil
         webLoads[index] = nil
-        BookWebPool.shared.give(web.webView)
+        BookWebPool.shared.give(web)
         guard webScreen(cursor.section).contains(index) else { return }
         Task { [weak self] in await self?.loadScreen() }
     }

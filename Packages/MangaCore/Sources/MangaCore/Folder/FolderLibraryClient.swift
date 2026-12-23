@@ -682,7 +682,7 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         let size = try await source.size(of: path)
         let found: (cover: Data?, comicInfo: Data?, error: Error?)
         if size <= Self.archiveWholeReadLimit {
-            found = LibArchive.coverAndComicInfo(try await source.read(path, range: nil), isWhole: true,
+            found = LibArchive.coverAndComicInfo(try await source.read(path, range: nil),
                                                  cover: !comicInfo, comicInfo: comicInfo)
         } else {
             // Looking for ComicInfo.xml skips a RAR's other pages, so reading
