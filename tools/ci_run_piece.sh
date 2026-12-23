@@ -58,10 +58,13 @@ warm_up() {
   xcrun simctl install "$sim" "$app" 2>/dev/null || return 0
   xcrun simctl launch "$sim" com.rustedimac.MangaReader > /dev/null 2>&1 || true
   sleep 15
+  xcrun simctl terminate "$sim" com.rustedimac.MangaReader 2>/dev/null || true
   # Until a restart, a new simulator drops a just installed app's
-  # notifications (ChapterNotificationUITests).
-  xcrun simctl shutdown "$sim" 2>/dev/null || true
-  xcrun simctl bootstatus "$sim" -b > /dev/null
+  # notifications.
+  if [[ "${ONLY[*]-}" == *ChapterNotificationUITests* ]]; then
+    xcrun simctl shutdown "$sim" 2>/dev/null || true
+    xcrun simctl bootstatus "$sim" -b > /dev/null
+  fi
 }
 
 flaky() {
