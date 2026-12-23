@@ -177,6 +177,13 @@ struct ReaderKeyCatcher: UIViewRepresentable {
 
         override var canBecomeFirstResponder: Bool { true }
 
+        /// An empty view in place of the software keyboard: there is nothing
+        /// to type here, and iOS 27 raised one over a pop-up menu opened
+        /// while this view held the keys (reader options on an iPhone with
+        /// no hardware keyboard).
+        private let noKeyboard = UIView()
+        override var inputView: UIView? { noKeyboard }
+
         /// A key's release goes to the first responder: once another view
         /// takes the keys (the ink canvas when Annotate turns on, a field),
         /// a key held here would never report its release and would repeat

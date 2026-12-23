@@ -243,7 +243,7 @@ struct WordListSection: View {
     private var emptyKindMessage: String {
         if showsRecent {
             return LookupRecents.isOn ? "Words you look up while reading show here."
-                : "Keep Recently Looked Up is off (Settings > Default Reader Settings > Japanese Look Up)."
+                : "Keep Recently Looked Up is off (Settings > Default Reader Settings > All Readers > Japanese Look Up)."
         }
         if openPlaylist != nil { return "Nothing here yet. Add words from a row\u{2019}s \u{22EF} menu > Add to Playlist." }
         return kind == .phrase ? "No saved phrases yet." : "No saved words yet."
@@ -433,7 +433,7 @@ struct WordListSection: View {
                 Label("Open Page", panelImage: "book")
             }
         }
-        if LookupSession.canSpeak {
+        if LookupSession.canSpeak(LookupVoices.language(of: entry)) {
             Button {
                 speak(entry)
             } label: {
@@ -501,7 +501,9 @@ struct WordListSection: View {
     private func speak(_ entry: WordListEntry) {
         let speaker = self.speaker ?? LookupSession(isGuest: model.isGuest)
         self.speaker = speaker
-        speaker.speak(entry.reading ?? entry.text, key: entry.id)
+        // A Korean word is spoken as written: the voice knows how it sounds.
+        let korean = entry.language == "ko"
+        speaker.speak(korean ? entry.text : (entry.reading ?? entry.text), language: LookupVoices.language(of: entry), key: entry.id)
     }
 
     private func speakingSymbol(_ entry: WordListEntry) -> String {
@@ -545,8 +547,8 @@ struct WordListRow: View {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                     Text(entry.text)
-                        .font(entry.kind == .word ? AppFont.ui(.title3, weight: .semibold, family: .zenKakuGothicNew)
-                              : AppFont.ui(.body, family: .zenKakuGothicNew))
+                        .font(entry.kind == .word ? AppFont.ui(.title3, weight: .semibold, family: AppFont.family(forText: entry.language))
+                              : AppFont.ui(.body, family: AppFont.family(forText: entry.language)))
                         .lineLimit(entry.kind == .word ? 1 : 3) // full-text: long-press menu
                     if let pitch = entry.pitch {
                         // The reading with its pitch lines, as on the Look Up card.
@@ -554,7 +556,7 @@ struct WordListRow: View {
                             .foregroundStyle(.secondary)
                     } else if let reading = entry.reading {
                         Text(reading)
-                            .font(AppFont.ui(.subheadline, family: .zenKakuGothicNew))
+                            .font(AppFont.ui(.subheadline, family: AppFont.family(forText: entry.language)))
                             .foregroundStyle(.secondary)
                             .lineLimit(1) // full-text: long-press menu
                     }

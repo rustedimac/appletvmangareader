@@ -3,17 +3,6 @@ import Foundation
 import CryptoKit
 #endif
 
-/// The App Group the app and its Top Shelf extension share.
-public enum AppGroup {
-    public static let identifier = "group.com.rustedimac.MangaReader"
-
-    /// The shared container, or nil when the app isn't signed with the App
-    /// Group (CI simulator builds). Top Shelf content is skipped then.
-    public static var containerURL: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier)
-    }
-}
-
 /// What the Top Shelf shows, written by the app and read by the extension.
 /// Kept tiny: the extension runs with a small memory limit, so it only
 /// decodes this file and points at cover files the app already wrote.
@@ -38,7 +27,7 @@ public struct TopShelfSnapshot: Codable, Hashable, Sendable {
         /// Opens the reader.
         public var playURL: URL
 
-        /// `coverURL` is left out on purpose. Kavita cover URLs carry the
+        /// `coverURL` is left out on purpose. A cover URL may carry a
         /// login's `?apiKey=`, and the snapshot is saved as plain JSON in
         /// the App Group, where the Top Shelf extension (and anything else
         /// signed into the group) can read it. The extension only needs
@@ -175,9 +164,9 @@ public struct TopShelfSnapshot: Codable, Hashable, Sendable {
              displayURL: DeepLink.series(s.ref, profile: profile).url, playURL: play.url)
     }
 
-    /// A file name for a cover that doesn't contain the URL (Kavita cover
-    /// URLs carry an API key). Query parameters named `apiKey` are dropped
-    /// first so a changed key doesn't re-download every cover.
+    /// A file name for a cover that doesn't contain the URL (it may carry an
+    /// API key). Query parameters named `apiKey` are dropped first so a
+    /// changed key doesn't re-download every cover.
     public static func coverFileName(for url: URL) -> String {
         var key = url.absoluteString
         if var c = URLComponents(url: url, resolvingAgainstBaseURL: false) {
@@ -242,6 +231,10 @@ public struct TopShelfStore: Sendable {
     public func hasCover(_ file: String) -> Bool {
         FileManager.default.fileExists(atPath: coverURL(file).path)
     }
+
+    /// Whether the app should fetch this cover: missing, or saved over a
+    /// day ago, as it may have been replaced on the server.
+    public func needsCover(_ file: String) -> Bool { !hasCover(file) || DiskImageCache.isOld(coverURL(file)) }
 
     public func load() -> TopShelfSnapshot? {
         guard let data = savedData() else { return nil }

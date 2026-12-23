@@ -67,6 +67,15 @@ public struct URLSessionTransport: HTTPTransport {
         self.session = session
     }
 
+    #if !canImport(FoundationNetworking)
+    /// Keeps server answers in memory only, not in the system's web cache
+    /// on disk. Call before any request.
+    public static func keepAnswersOffDisk() {
+        URLCache.shared.removeAllCachedResponses()
+        URLCache.shared = URLCache(memoryCapacity: 4_000_000, diskCapacity: 0)
+    }
+    #endif
+
     public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         // Pages unpacked from a downloaded archive (`LocalArchiveCache`),
         // or PDF pages drawn the first time they're read.
@@ -77,7 +86,7 @@ public struct URLSessionTransport: HTTPTransport {
             return (data, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
         // Files inside a Folder server (covers, pages on a share).
-        if request.url?.scheme == FolderURL.scheme { return await FolderRoutes.shared.respond(to: request) }
+        if request.url?.scheme == FolderURL.scheme { return try await FolderRoutes.shared.respond(to: request) }
         let (data, response) = try await data(for: request)
         guard let http = response as? HTTPURLResponse else {
             throw MangaError.http(status: -1, body: "Not an HTTP response")

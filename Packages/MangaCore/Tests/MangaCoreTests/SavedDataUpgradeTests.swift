@@ -315,9 +315,21 @@ enum SavedFormats {
         // Adds `updates` to favorites (their new chapters). Built on the
         // list-favorite-offer fixture.
         "appstate-v1-2026-12-21-favorite-updates",
+        // Adds `lookUpPageLanguage` to reader settings (Look Up reads a page
+        // as Japanese, Korean, or Japanese then Korean). Built on the
+        // favorite-updates fixture.
+        "appstate-v1-2026-12-22-page-language",
         // A library on Last Updated, oldest first (sorts got a reverse
-        // order). Built on the favorite-updates fixture.
+        // order). Built on the page-language fixture.
         "appstate-v1-2026-12-21-sort-order",
+        // Adds the book text settings (Bold Text, Publisher Styles, Margins,
+        // First-line Indent, Hyphenation, Dark Theme) and a series' own
+        // (`seriesStyles`). Built on the sort-order fixture.
+        "appstate-v1-2026-12-21-book-style",
+        // Adds the PDF default (`pdfReaderSettings`), changed from the
+        // profile default it started as, and Dim in Dark Mode
+        // (`dimsInDarkMode`). Built on the book-style fixture.
+        "appstate-v1-2026-12-21-pdf-defaults",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -450,6 +462,21 @@ final class SavedDataUpgradeTests: XCTestCase {
         for key in profile.keys where key != "favorites" {
             XCTAssertFalse(back[key] == nil || back[key] is NSNull, "\(key) is dropped when another field is damaged")
         }
+    }
+
+    /// One server this build can't read makes the whole state load piece by
+    /// piece. Everything else must come back. The newest snapshot sets every
+    /// field, so a new field is checked here without editing this test.
+    func testDamagedStateKeepsEveryOtherField() throws {
+        let data = try SavedJSON.load(SavedFormats.newestAppState)
+        let (whole, _) = try decodeState(data)
+        var json = try XCTUnwrap(SavedJSON.parse(data) as? [String: Any])
+        var servers = try XCTUnwrap(json["servers"] as? [Any])
+        servers.append(["id": UUID().uuidString, "kind": "fromANewerBuild", "name": "New", "baseURL": "http://new.local"])
+        json["servers"] = servers
+        let (state, outcome) = try decodeState(SavedJSON.data(json))
+        XCTAssertEqual(outcome, .salvaged)
+        XCTAssertEqual(state, whole)
     }
 
     /// The newest snapshot names everything stored today, field by field.
@@ -858,6 +885,48 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(saved.lineSpacing, .relaxed)
     }
 
+    /// The book text settings and a series' own come back after a
+    /// restart; book settings saved before them read as they did.
+    func testBookStyleSurvivesARestart() throws {
+        let me = "0E5B8C3A-1111-4A7B-9C3D-000000000001"
+        let series = SeriesRef(serverID: try XCTUnwrap(UUID(uuidString: "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A")), seriesID: "12")
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-book-style"))
+        let book = try XCTUnwrap(state.profileData[me]?.bookSettings)
+        XCTAssertEqual(book.theme(appIsDark: true), .gray)
+        XCTAssertEqual(book.margins, .wide)
+        let own = book.resolved(for: series, appIsDark: true)
+        XCTAssertEqual(own.theme, .black)
+        XCTAssertEqual(own.margins, .narrow)
+        XCTAssertFalse(own.boldText)
+        let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-list-favorite-offer"))
+        let old = try XCTUnwrap(before.profileData[me]?.bookSettings)
+        XCTAssertEqual(old.darkTheme, .dark)
+        XCTAssertTrue(old.publisherStyles)
+        XCTAssertTrue(old.hyphenation)
+        XCTAssertFalse(old.boldText)
+        XCTAssertEqual(old.margins, .normal)
+        XCTAssertEqual(old.firstLineIndent, .automatic)
+    }
+
+    /// The PDF default comes back after a restart; a profile saved before it
+    /// (or that never changed it) opens PDFs as it did.
+    func testPDFDefaultsSurviveARestart() throws {
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        var pdf = SeriesSummary(ref: SeriesRef(serverID: UUID(), seriesID: "atlas"), title: "Atlas", coverURL: nil)
+        pdf.format = .pdf
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-pdf-defaults"))
+        let new = state.readerSettings(for: pdf, profile: me)
+        XCTAssertEqual(new.background, .white)
+        XCTAssertEqual(new.fit, .width)
+        XCTAssertTrue(new.dimsInDarkMode)
+        XCTAssertEqual(new.direction, .leftToRight)
+        XCTAssertEqual(state.profileData[me.uuidString]?.defaultReaderSettings.background, .black)
+        let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-book-style"))
+        XCTAssertNil(before.profileData[me.uuidString]?.pdfReaderSettings)
+        XCTAssertEqual(before.readerSettings(for: pdf, profile: me),
+                       before.profileData[me.uuidString]?.defaultReaderSettings.with(\.direction, .leftToRight))
+    }
+
     /// Favorites in Random order keep their shuffle after a restart.
     func testFavoritesRandomSurvivesARestart() throws {
         let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-favorites-random"))
@@ -1074,6 +1143,39 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(journal.deviceID, "7C0FFEE0-0000-4000-8000-000000000001")
         XCTAssertEqual(journal.pending.count, 4)
         XCTAssertTrue(journal.pending.values.contains { $0.isDeleted })
+    }
+
+    // MARK: Cover addresses
+
+    /// The newest snapshot with `apiKey` in its Kavita covers' addresses: it
+    /// leaves the saved text and nothing else does, and what the app writes
+    /// from that state holds none.
+    func testCoverKeysLeaveTheSavedState() throws {
+        let coverKey = "apiKey=fixture-kavita-key&"
+        let saved = String(decoding: try SavedJSON.load("appstate-v1-2026-12-21-cover-keys"), as: UTF8.self)
+        XCTAssertEqual(saved.components(separatedBy: coverKey).count - 1, 3)
+        let backing = InMemoryKeyValueStore()
+        backing.set(Data(saved.utf8), forKey: StateStore.key)
+        let store = StateStore(backing: backing)
+        let state = store.load()
+
+        let clean = saved.replacingOccurrences(of: coverKey, with: "")
+        XCTAssertEqual(store.lastLoad, .decoded)
+        XCTAssertEqual(backing.data(forKey: StateStore.key).map { String(decoding: $0, as: UTF8.self) }, clean)
+        XCTAssertEqual(state, try decodeState(Data(clean.utf8)).0)
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let shelf = TopShelfStore(directory: folder)
+        var reader = state
+        reader.activeProfileID = try XCTUnwrap(state.profiles.first { !state.favorites(profile: $0.id).isEmpty }).id
+        let snapshot = TopShelfSnapshot.make(from: reader, hidden: Dictionary(uniqueKeysWithValues: state.servers.map { ($0.id, []) }))
+        XCTAssertFalse(snapshot.covers.isEmpty)
+        try shelf.save(snapshot)
+        for (name, data) in ["state": try JSONEncoder().encode(state), "backup": MangaBackup.export(state: state),
+                             "Top Shelf": try Data(contentsOf: shelf.snapshotURL)] {
+            XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("fixture-kavita-key"), name)
+        }
     }
 
     /// A backup file restores into a fresh install: one exported by this

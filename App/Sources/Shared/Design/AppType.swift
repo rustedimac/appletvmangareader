@@ -35,6 +35,12 @@ enum AppFont {
         return language.hasPrefix("ja") ? .zenKakuGothicNew : .pretendard
     }()
 
+    /// The family for text in a reading language: Zen Kaku Gothic New for
+    /// Japanese, Pretendard for Korean (Zen Kaku has no Hangul).
+    static func family(forText language: String) -> Family {
+        language.hasPrefix("ko") ? .pretendard : .zenKakuGothicNew
+    }
+
     /// UI text in `style`, scaled with Dynamic Type. `weight` defaults to
     /// the style's own (semibold for `.headline`, regular otherwise; on
     /// Apple TV the system's weight for the style).

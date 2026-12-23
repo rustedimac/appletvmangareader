@@ -8,6 +8,12 @@ public struct HistoryEntry: Hashable, Identifiable, Sendable {
     /// Chapters this profile has read in the series.
     public var chaptersRead: Int
     public var id: SeriesRef { series.ref }
+
+    /// Whether the History search finds it: by title, author or the name
+    /// of its server.
+    public func matches(_ query: String, serverName: String?) -> Bool {
+        ListSearch.matches(query, in: [series.title, serverName ?? ""] + (series.authors ?? []))
+    }
 }
 
 /// The numbers on Collection > Stats.

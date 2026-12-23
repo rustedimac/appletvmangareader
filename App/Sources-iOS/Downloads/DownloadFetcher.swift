@@ -14,7 +14,8 @@ protocol DownloadFetching: Sendable {
 /// In the app process: the shared pipeline's low-priority slots for pages
 /// (a page a reader already cached isn't fetched again) and a plain
 /// transport for book files. Used by UI tests (`-uiTesting`), whose demo
-/// servers live in the app process, and as the fallback.
+/// servers live in the app process, and by `BackgroundFetcher` for pages
+/// that aren't on the web.
 struct ForegroundFetcher: DownloadFetching {
     let pipeline: ImagePipeline
     var transport: HTTPTransport = URLSessionTransport()
@@ -41,8 +42,12 @@ struct ForegroundFetcher: DownloadFetching {
 ///
 /// Server load: `DownloadManager` runs two chapters at a time and each
 /// asks for at most `ChapterDownloader.batchSize` (100) pages ahead, at most two
-/// connections per host. Requests carry the server's auth headers
-/// (`imageRequest` → `authorize`); Kavita's page URLs carry its key.
+/// connections per host. Requests carry the server's login
+/// (`imageRequest` → `authorize`).
+///
+/// A background session takes only http(s), so pages the app reads itself
+/// (a CBZ or PDF from a Folder, OPDS or Calibre server, already on the
+/// device, or a picture on a share) go through `local` instead.
 ///
 /// Each finished file is moved out of the system's temporary folder at
 /// once (it's deleted when the delegate call returns), read, and checked
@@ -69,6 +74,7 @@ final class BackgroundFetcher: NSObject, DownloadFetching, URLSessionDownloadDel
     private var slots: [String: Slot] = [:]
     private var _systemCompletion: (() -> Void)?
     private let incoming: URL
+    private let local = ForegroundFetcher(pipeline: .shared)
     private lazy var session: URLSession = {
         let config = URLSessionConfiguration.background(withIdentifier: Self.identifier)
         config.isDiscretionary = false
@@ -95,17 +101,20 @@ final class BackgroundFetcher: NSObject, DownloadFetching, URLSessionDownloadDel
     // MARK: DownloadFetching
 
     func prefetch(_ urls: [URL], server: MangaServer) {
-        for url in urls { start(server.imageRequest(url), key: url.absoluteString) }
+        for url in urls where Self.isWeb(url) { start(server.imageRequest(url), key: url.absoluteString) }
     }
 
     func page(_ url: URL, server: MangaServer) async throws -> Data {
+        guard Self.isWeb(url) else { return try await local.page(url, server: server) }
         // `ChapterDownloader` checks the bytes with ImageIO before the page counts.
-        try await result(server.imageRequest(url), key: url.absoluteString)
+        return try await result(server.imageRequest(url), key: url.absoluteString)
     }
 
     func file(_ request: URLRequest) async throws -> Data {
         try await result(request, key: request.url?.absoluteString ?? UUID().uuidString)
     }
+
+    private static func isWeb(_ url: URL) -> Bool { ["http", "https"].contains(url.scheme?.lowercased()) }
 
     // MARK: Tasks
 

@@ -26,11 +26,49 @@ final class HiddenStatsTests: XCTestCase {
 
         let all = log.hiddenStats { $0 != "hidden" }
         XCTAssertEqual(all.map(\.stat), HiddenStat.allCases)
-        XCTAssertEqual(all.map(\.value), [5 * 3600, 3600, 3 * 3600, 21, 0, 0] as [Double])
-        XCTAssertEqual(all.map(\.isUnlocked), [true, false, true, true, false, false])
+        XCTAssertEqual(all.map(\.value), [5 * 3600, 3600, 3 * 3600, 21, 0, 0, 1, 0] as [Double])
+        XCTAssertEqual(all.map(\.isUnlocked), [true, false, true, true, false, false, false, false])
 
         XCTAssertEqual(ReadingActivity(deviceID: "tv").hiddenStats { _ in true }.map(\.isUnlocked),
-                       [false, false, false, false, false, false])
+                       HiddenStat.allCases.map { _ in false })
+    }
+
+    /// Comeback: the longest break between two reading days, 60 at least. A
+    /// day with only a series that can't be named is a reading day too.
+    func testComebackIsTheLongestBreak() {
+        var log = ReadingActivity(deviceID: "phone")
+        let first = date(1, 12)
+        for (after, series) in [(0, "a"), (5, "a"), (64, "hidden")] {
+            log.add(ReadingDay(seconds: 60, pages: 1), series: series,
+                    at: calendar.date(byAdding: .day, value: after, to: first)!, calendar: calendar)
+        }
+        let comeback = { (log: ReadingActivity) in
+            log.hiddenStats(calendar: self.calendar) { $0 != "hidden" }.first { $0.stat == .comeback }!
+        }
+        XCTAssertEqual(comeback(log).value, 59)
+        XCTAssertFalse(comeback(log).isUnlocked)
+        log.add(ReadingDay(seconds: 60, pages: 1), series: "a",
+                at: calendar.date(byAdding: .day, value: 124, to: first)!, calendar: calendar)
+        XCTAssertEqual(comeback(log).value, 60)
+        XCTAssertTrue(comeback(log).isUnlocked)
+    }
+
+    /// Polyglot: an hour in each of three languages; less, an unknown
+    /// language or a series that doesn't count adds none.
+    func testPolyglotNeedsAnHourInEachLanguage() {
+        var log = ReadingActivity(deviceID: "phone")
+        let languages = ["a": "Japanese", "b": "Korean", "c": "English", "hidden": "French"]
+        for (day, series) in ["a", "b", "hidden", "unknown"].enumerated() {
+            log.add(ReadingDay(seconds: 3600, pages: 1), series: series, at: date(day + 1, 12), calendar: calendar)
+        }
+        log.add(ReadingDay(seconds: 1800, pages: 1), series: "c", at: date(7, 12), calendar: calendar)
+        let polyglot = { (log: ReadingActivity) in
+            log.hiddenStats(language: { languages[$0] }, counts: { $0 != "hidden" }).first { $0.stat == .polyglot }!
+        }
+        XCTAssertEqual(polyglot(log).value, 2)
+        log.add(ReadingDay(seconds: 1800, pages: 1), series: "c", at: date(8, 12), calendar: calendar)
+        XCTAssertEqual(polyglot(log).value, 3)
+        XCTAssertTrue(polyglot(log).isUnlocked)
     }
 
     /// Couch Time counts this Apple TV's own sittings, only on Apple TV.

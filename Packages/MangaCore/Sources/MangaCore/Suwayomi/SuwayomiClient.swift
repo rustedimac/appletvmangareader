@@ -8,7 +8,8 @@ import FoundationNetworking
 ///
 /// Auth (see docs/PROGRESS_SYNC.md): none, HTTP basic auth, or, for servers
 /// in `UI_LOGIN` mode, the `login` mutation and Bearer tokens. Tokens are
-/// refreshed, or the client logs in again, when the server answers 401.
+/// refreshed, or the client logs in again, when the server answers 401,
+/// for pages and covers too (`MangaServer.withImageRequest`).
 public final class SuwayomiClient: MangaServer, @unchecked Sendable {
     public let config: ServerConfig
     let transport: HTTPTransport
@@ -119,8 +120,21 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
                 return
             }
         }
-        tokens.clear()
+        // The old tokens stay until then: another request may have just
+        // renewed them, and this sign-in may fail.
         try await signIn()
+    }
+
+    /// For a page or cover this server refused: makes sure there's a newer
+    /// login than the one it carried. False when signing in doesn't help.
+    // shortcut: pages refused together each renew it (six at most); share
+    // one renewal if a server ever limits sign-ins.
+    func renewLogin(refused request: URLRequest) async throws -> Bool {
+        guard loginMode == .token, username != nil, request.url.map(config.isOwnAddress) == true else { return false }
+        // Another request may have renewed it meanwhile.
+        guard request.value(forHTTPHeaderField: "Authorization") == authHeaders["Authorization"] else { return true }
+        do { try await renewToken() } catch MangaError.graphQL { return false }  // a wrong password
+        return true
     }
 
     /// Works out how a server takes this username and password: the
@@ -395,6 +409,16 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
         }
     }
 
+    /// The first page of a chapter on Suwayomi's own disk, kept as a small
+    /// tile (`ImagePipeline.tileFragment`). Nil for the rest: Suwayomi
+    /// would have to fetch those from the source site. The id keeps a saved
+    /// tile from standing in for another chapter once Suwayomi renumbers
+    /// `sourceOrder`.
+    public func chapterCoverURL(for chapter: Chapter) async -> URL? {
+        guard chapter.isDownloaded == true, let index = chapter.sourceOrder else { return nil }
+        return resolve("/api/v1/manga/\(chapter.seriesRef.seriesID)/chapter/\(index)/page/0#\(ImagePipeline.tileFragment)\(chapter.id)")
+    }
+
     public func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws {
         struct Response: Decodable {
             struct Payload: Decodable { var clientMutationId: String? }
@@ -554,6 +578,8 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
                 chapterNumber: c.chapterNumber.flatMap { $0 >= 0 ? $0 : nil },
                 // Sources write it in the name ("Vol.2 Ch.11").
                 volume: c.name.flatMap { FolderChapterName($0).volume },
+                sourceOrder: c.sourceOrder,
+                isDownloaded: c.isDownloaded,
                 addedAt: date(c.fetchedAt)
             )
         }
@@ -581,7 +607,7 @@ struct SuwayomiMangaDTO: Decodable {
 }
 
 struct SuwayomiChapterDTO: Decodable {
-    static let fields = "id name chapterNumber scanlator sourceOrder isRead lastPageRead lastReadAt pageCount uploadDate fetchedAt"
+    static let fields = "id name chapterNumber scanlator sourceOrder isRead lastPageRead lastReadAt pageCount uploadDate fetchedAt isDownloaded"
     var id: Int
     var name: String?
     var chapterNumber: Double?
@@ -594,6 +620,7 @@ struct SuwayomiChapterDTO: Decodable {
     var lastReadAt: FlexibleNumber?
     var pageCount: Int?
     var uploadDate: FlexibleNumber?
+    var isDownloaded: Bool?
     /// When Suwayomi found the chapter, in seconds.
     var fetchedAt: FlexibleNumber?
 }
@@ -611,8 +638,6 @@ final class SuwayomiTokens: @unchecked Sendable {
     func set(access: String, refresh: String) {
         lock.withLock { self.access = access; self.refresh = refresh }
     }
-
-    func clear() { lock.withLock { access = nil; refresh = nil } }
 }
 
 struct Nodes<T: Decodable>: Decodable {

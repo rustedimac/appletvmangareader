@@ -62,12 +62,15 @@ Other behavior:
   Keychain beside the PIN, so force-quitting the app doesn't reset them;
   the right PIN, or setting a new one, clears them.
 - **Locking**: everything locks again when the app goes to the background or
-  the profile changes.
+  the profile changes, and the profile that starts a guest session locks as
+  the session starts.
 - **Storage**: only a salted PBKDF2 hash (of the digits or of the button
   sequence), in this Apple TV's Keychain, together with which kind it is and,
   for a button PIN, how many presses it has. Never synced to iCloud or
   included in backups, so there's nothing about the PIN in the sync or
-  export formats.
+  export formats. A PIN that can't be read counts as set: only a missing
+  Keychain item, or a build that can't use the Keychain at all, means there
+  is none.
 - **Upgrading**: builds before this had one PIN per profile. The first one
   found becomes the parental PIN (a profile with "Ask for PIN to Open" first,
   then profile order) and the others stop working. On a multi-user Apple TV,
@@ -75,7 +78,9 @@ Other behavior:
 - **Removing the parental PIN** turns "Ask for PIN to Open" off everywhere.
 - **Guest**: a guest reads with the filter of the profile that started the
   session and can't open Content & PIN, servers, profiles or sync. The Guest
-  tile is hidden when the last-used profile asks for the PIN to open.
+  tile is hidden when the last-used profile asks for the PIN to open. When
+  the session ends, a profile that asks for the PIN to open shows "Who's
+  reading?" and needs its PIN again.
 - **Deep links and Top Shelf** (`DeepLinkGate`): a Top Shelf item from a
   profile with "Ask for PIN to Open" asks for the PIN; such a profile
   publishes nothing to Top Shelf. An item made for another profile than the
@@ -292,7 +297,9 @@ Blurred or Hidden in Content & PIN → the server.
   any of it to Blurred if adults should still reach it with the PIN. Each
   profile's old filter stays for its own servers.
 - **Apple TV users** share the set through the user-independent keychain
-  with the servers; the set already there wins over a new user's.
+  with the servers; the set already there wins over a new user's. If its
+  levels can't be read, each user's own set stays and the lowest age limit
+  is added, until someone changes the age limit.
 
 
 **Where hidden content disappears**: Home rows, Library pages, Search,
@@ -303,7 +310,12 @@ which used to vanish entirely for a filtered profile.
 
 **Fails closed**: if the app can't work out what to hide on a server (it's
 offline, or the server type doesn't support filters), it shows nothing from
-that server rather than everything.
+that server rather than everything. If the saved levels themselves can't be
+read, the lowest age limit applies and unrated series are hidden, until
+someone changes the age limit. That goes for every server, also one added
+for a single profile; Suwayomi, Calibre and the Free Library, which have no
+age ratings, show nothing until then. A single library's level that can't be
+read is Hidden, and a profile whose "Ask for PIN to Open" can't be read asks.
 
 **Strongest option for Kavita**: give a child their own Kavita login with
 Kavita's per-user age restriction and library access. Logins are per

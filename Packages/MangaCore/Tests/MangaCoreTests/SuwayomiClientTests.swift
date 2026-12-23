@@ -146,6 +146,23 @@ final class SuwayomiClientTests: XCTestCase {
         XCTAssertNil(pages[0].size)
     }
 
+    /// A tile gets a first page only when Suwayomi has the chapter on disk,
+    /// addressed by `sourceOrder`, not by reading order.
+    func testChapterCoverOnlyForDownloadedChapters() async throws {
+        mock.onGraphQL("manga(id", body: """
+        {"data":{"manga":{"id":4,"title":"Fixture Series","chapters":{"nodes":[
+           {"id":31,"name":"Chapter 1","chapterNumber":1,"sourceOrder":7,"isDownloaded":true},
+           {"id":32,"name":"Chapter 2","chapterNumber":2,"sourceOrder":8,"isDownloaded":false},
+           {"id":33,"name":"Chapter 3","chapterNumber":3,"sourceOrder":9}
+         ]}}}}
+        """)
+        let chapters = try await client.seriesDetail("4").chapters
+        XCTAssertTrue(SuwayomiChapterDTO.fields.contains("isDownloaded"))
+        var covers: [String?] = []
+        for chapter in chapters { covers.append(await client.chapterCoverURL(for: chapter)?.absoluteString) }
+        XCTAssertEqual(covers, ["http://suwayomi.local:4567/api/v1/manga/4/chapter/7/page/0#tile-31", nil, nil])
+    }
+
     func testSaveProgressMutation() async throws {
         mock.onGraphQL("updateChapter", body: #"{"data":{"updateChapter":{"clientMutationId":null}}}"#)
         let ref = SeriesRef(serverID: config.id, seriesID: "4")
@@ -214,6 +231,64 @@ final class SuwayomiClientTests: XCTestCase {
         XCTAssertEqual(mock.lastRequest(containing: "categories")?.value(forHTTPHeaderField: "Authorization"), "Bearer A2")
     }
 
+    /// Pages and covers renew a login that ran out, like lists do, and sign
+    /// in when nothing has yet. Another host's 401 never does.
+    func testPagesAndCoversRenewTheLogin() async throws {
+        let script = ExpiringTokenTransport(inner: mock)
+        script.needsLogin = true
+        mock.onGraphQL("login(", body: #"{"data":{"login":{"accessToken":"A1","refreshToken":"R1"}}}"#)
+        mock.onGraphQL("refreshToken(", body: #"{"data":{"refreshToken":{"accessToken":"A2"}}}"#)
+        mock.on("GET", "/page/", body: "page")
+        // As the app has it: under a content filter.
+        let server = ContentFilteredServer(base: tokenClient(script), filter: ContentFilter(hiddenGenres: ["Horror"]))
+        let pipeline = ImagePipeline(transport: script, diskDirectory: nil, watchesMemoryPressure: false)
+        let page: @Sendable (Int) async throws -> Data = { n in
+            let url = URL(string: "http://suwayomi.local:4567/api/v1/manga/4/chapter/1/page/\(n)")!
+            return try await pipeline.encodedData(for: url, server: server, high: true)
+        }
+        let first = try await page(0)
+        XCTAssertEqual(first, Data("page".utf8), "signed in for it")
+        script.expired = "Bearer A1"
+        // Several refused at once.
+        async let second = page(1)
+        async let third = page(2)
+        let both = try await [second, third]
+        XCTAssertEqual(both, [Data("page".utf8), Data("page".utf8)])
+        XCTAssertEqual(mock.lastRequest(containing: "/page/1")?.value(forHTTPHeaderField: "Authorization"), "Bearer A2")
+
+        let before = mock.requests.count
+        do {
+            _ = try await pipeline.encodedData(for: XCTUnwrap(URL(string: "https://cdn.example/t.jpg")), server: server, high: true)
+            XCTFail("expected a refusal")
+        } catch { XCTAssertEqual(error as? MangaError, .unauthorized) }
+        XCTAssertEqual(mock.requests.count, before, "no login for another host")  // `script` answers its 401 itself
+    }
+
+    /// A wrong password still reads as a refused login.
+    func testAPageRefusedForAWrongPassword() async throws {
+        let script = ExpiringTokenTransport(inner: mock)
+        script.needsLogin = true
+        mock.onGraphQL("login(", body: #"{"data":null,"errors":[{"message":"Incorrect username or password."}]}"#)
+        let pipeline = ImagePipeline(transport: script, diskDirectory: nil, watchesMemoryPressure: false)
+        do {
+            _ = try await pipeline.encodedData(for: XCTUnwrap(URL(string: "http://suwayomi.local:4567/api/v1/manga/4/thumbnail")),
+                                               server: tokenClient(script), high: true)
+            XCTFail("expected a refusal")
+        } catch { XCTAssertEqual(error as? MangaError, .unauthorized) }
+    }
+
+    /// A renewal that doesn't get through leaves the login it had: another
+    /// request may have just renewed it.
+    func testAFailedRenewalKeepsTheLogin() async throws {
+        let script = ExpiringTokenTransport(inner: mock)
+        mock.onGraphQL("login(", body: #"{"data":{"login":{"accessToken":"A1","refreshToken":"R1"}}}"#)
+        let c = tokenClient(script)
+        try await c.signIn()
+        script.isOffline = true
+        do { try await c.renewToken(); XCTFail("expected an error") } catch { XCTAssertTrue(error is URLError) }
+        XCTAssertEqual(c.authHeaders, ["Authorization": "Bearer A1"])
+    }
+
     func testDetectLoginMode() async {
         mock.onGraphQL("login(", body: #"{"data":{"login":{"accessToken":"A","refreshToken":"R"}}}"#)
         let token = await SuwayomiClient.detectLoginMode(config: config, username: "john", password: "pw", transport: mock)
@@ -264,10 +339,17 @@ final class ExpiringTokenTransport: HTTPTransport, @unchecked Sendable {
     let inner: MockTransport
     var expired: String?
     var asGraphQLError = false
+    /// Refuses pictures asked for without a login.
+    var needsLogin = false
+    var isOffline = false
 
     init(inner: MockTransport) { self.inner = inner }
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        if isOffline { throw URLError(.notConnectedToInternet) }
+        if needsLogin, request.httpMethod == "GET", request.value(forHTTPHeaderField: "Authorization") == nil {
+            return (Data(), HTTPURLResponse(url: request.url!, statusCode: 401, httpVersion: nil, headerFields: nil)!)
+        }
         if let expired, request.value(forHTTPHeaderField: "Authorization") == expired {
             if asGraphQLError {
                 let body = #"{"data":null,"errors":[{"message":"suwayomi.tachidesk.server.user.UnauthorizedException: Unauthorized"}]}"#

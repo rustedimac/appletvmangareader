@@ -140,7 +140,8 @@ struct SMBSource: FolderSource {
                     if attempt == 1 { break }
                 }
             }
-            throw FolderError("Lost the connection to \(address.host). Check that the server is on and reachable.")
+            throw FolderError("Lost the connection to \(address.host). Check that the server is on and reachable.",
+                              isUnanswered: true)
         }
 
         private func live() async throws -> SMB2Client {
@@ -158,7 +159,8 @@ struct SMBSource: FolderSource {
             } catch let error as FolderError {
                 throw error
             } catch {
-                throw FolderError("Couldn't reach \(address.host) on port \(address.port). Check the address and that file sharing (SMB) is on.")
+                throw FolderError("Couldn't reach \(address.host) on port \(address.port). Check the address and that file sharing (SMB) is on.",
+                                  isUnanswered: true)
             }
             let made = SMB2Client(host: address.host, share: address.share, username: username, password: password, stream: stream)
             do {

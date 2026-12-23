@@ -5,8 +5,9 @@ import UIKit
 import WidgetKit
 
 @main
-struct ReadAloudWidgets: WidgetBundle {
+struct AtoWidgets: WidgetBundle {
     var body: some Widget {
+        ReadingTodayWidget()
         ReadAloudLiveActivity()
     }
 }
@@ -173,7 +174,7 @@ private func percent(_ progress: Double) -> Int { Int((min(1, max(0, progress)) 
 
 /// The logo's colours on dark grounds (design/logo BRAND_GUIDE: ring-gradient,
 /// logo-ivory, logo-midnight), and the app's typeface, Pretendard.
-private enum Brand {
+enum Brand {
     static let ivory = Color(red: 0xFF / 255, green: 0xF1 / 255, blue: 0xE1 / 255)
     static let midnight = Color(red: 0x19 / 255, green: 0x10 / 255, blue: 0x23 / 255)
     static let ringMiddle = Color(red: 0xFF / 255, green: 0x94 / 255, blue: 0x2A / 255)

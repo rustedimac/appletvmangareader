@@ -133,8 +133,8 @@ public protocol MangaServer: Sendable {
     /// list. The default saves each chapter's progress as completed.
     func markRead(chapters: [Chapter], libraryID: String?) async throws
 
-    /// Adds any auth headers the server needs to fetch an image URL it
-    /// returned (covers and pages).
+    /// Adds what the server needs to fetch an image URL it returned (covers
+    /// and pages): auth headers, or Kavita's key.
     func authorize(_ request: URLRequest) -> URLRequest
 
     /// The genres and tags used on the server, for the content filter
@@ -174,8 +174,8 @@ public extension MangaServer {
     func readingStyle(for series: SeriesSummary) async -> LibraryReadingStyle? { series.serverReadingStyle }
 
     /// None: finding a first page through `pages(for:)` opens the chapter
-    /// (Calibre downloads the book, Suwayomi has the server fetch it from
-    /// its source), too much for every tile of a grid.
+    /// (Calibre downloads the book, Suwayomi may have to fetch it from its
+    /// source), too much for every tile of a grid.
     func chapterCoverURL(for chapter: Chapter) async -> URL? { nil }
 
     /// Backends without genre data offer nothing to filter on.
@@ -260,6 +260,21 @@ public extension MangaServer {
         // JPEG.
         request.setValue(imageAcceptHeader, forHTTPHeaderField: "Accept")
         return authorize(request)
+    }
+
+    /// Runs `fetch` with the request for a page or cover, and once more
+    /// with a new login when the server says the one it carried ran out
+    /// (Suwayomi's lasts five minutes).
+    func withImageRequest<T>(_ url: URL, _ fetch: (URLRequest) async throws -> T) async throws -> T {
+        let request = imageRequest(url)
+        do {
+            return try await fetch(request)
+        } catch MangaError.unauthorized {
+            guard try await (unfiltered as? SuwayomiClient)?.renewLogin(refused: request) == true else {
+                throw MangaError.unauthorized
+            }
+            return try await fetch(imageRequest(url))
+        }
     }
 }
 

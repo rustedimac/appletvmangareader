@@ -63,7 +63,13 @@ final class BookWordByWord {
             BookReadAloud.shared.pause()
         }
         let start = await session.readAloudStart()
-        guard await load(section: start.section) else { return finish() }
+        let loaded = await load(section: start.section)
+        // Closed while the section loaded.
+        guard isUp else { return }
+        guard loaded == .found else {
+            close()
+            return loaded == .failed ? session.showPartNotLoaded() : session.showNoMoreText()
+        }
         switch start.start {
         case .words(let words, let ordinal):
             if let offset = ReadAloudText.offset(of: words, ordinal: ordinal, in: text) {
@@ -73,8 +79,6 @@ final class BookWordByWord {
             index = min(items.count - 1, Int(Double(items.count) * fraction))
         }
         index = sentenceStart(before: index + 1)
-        // Closed while the section loaded.
-        guard isUp else { return }
         play()
     }
 
@@ -132,8 +136,18 @@ final class BookWordByWord {
             first = false
             if index + 1 < items.count {
                 index += 1
-            } else if !(await load(section: section + 1)) {
-                return finish()
+            } else {
+                let next = await load(section: section + 1)
+                // Paused or closed while it loaded: neither the end nor a failure.
+                guard !Task.isCancelled, playing, isUp else { return }
+                switch next {
+                case .found: break
+                case .ended: return finish()
+                case .failed:
+                    // The last word stays up; Play tries the next part again.
+                    pause()
+                    return session.showPartNotLoaded()
+                }
             }
         }
     }
@@ -185,24 +199,21 @@ final class BookWordByWord {
         return max(0, i)
     }
 
-    /// The section's cards, or the next section's with any. False past the
-    /// chapter's last section.
-    private func load(section first: Int) async -> Bool {
-        var n = first
-        while n < session.sectionCount {
-            guard let parsed = try? await session.server.bookSection(n, of: session.chapter) else { return false }
+    /// The section's cards, or the next section's with any.
+    private func load(section first: Int) async -> NextBookSection {
+        await NextBookSection.find(from: first, count: session.sectionCount) { n in
+            let parsed = try await session.server.bookSection(n, of: session.chapter)
+            // Paused meanwhile: the word that's up stays.
+            try Task.checkCancellation()
             let found = Self.items(in: parsed.blocks, language: session.speechLanguage)
-            if found.items.contains(where: { if case .word = $0 { true } else { false } }) {
-                section = n
-                items = found.items
-                text = found.text
-                index = 0
-                followed = nil
-                return true
-            }
-            n += 1
+            guard found.items.contains(where: { if case .word = $0 { true } else { false } }) else { return false }
+            section = n
+            items = found.items
+            text = found.text
+            index = 0
+            followed = nil
+            return true
         }
-        return false
     }
 
     static func items(in blocks: [BookBlock], language: String) -> (items: [Item], text: String) {

@@ -30,6 +30,7 @@ struct BookReaderView: View {
     var onPictureBook: (() -> Void)? = nil
 
     @Environment(AppModel.self) private var model
+    @Environment(\.openedBy) private var openedBy
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.appIsDark) private var appIsDark
@@ -37,7 +38,7 @@ struct BookReaderView: View {
     @State private var unsupported = false
     #if os(iOS)
     @State private var chromeVisible = true
-    /// Swipe down moves this whole reader, bars included.
+    /// Takes this whole reader off the screen, bars included.
     @State private var closeDrag = ReaderCloseDrag()
     /// Picture zoom (`BookPictureViewer`): pinch, hold or double tap on a
     /// picture.
@@ -51,9 +52,9 @@ struct BookReaderView: View {
     }
 
     /// The bars stay up while the options or a panel is open, and hide
-    /// while a picture is out of the page or a swipe to close pulls the page.
+    /// while a picture is out of the page.
     private func barsVisible(_ session: BookReaderSession) -> Bool {
-        !session.isPictureZoomed && !closeDrag.isPulled
+        !session.isPictureZoomed
             && (chromeVisible || session.isMenuPresented || session.panel != nil)
     }
 
@@ -130,20 +131,15 @@ struct BookReaderView: View {
         return session.timeLeftLabel.map { "\(page) · \($0)" } ?? page
     }
 
-    /// Opened out of the On Deck bar: closes back into it (`OnDeckZoom`).
-    @Environment(\.readerClosesIntoOnDeck) private var closesIntoOnDeck
     @Environment(\.readerShowedPage) private var showedPage
 
-    /// Close, swipe down or ⌘W. Opened out of the On Deck bar and staying
-    /// On Deck, the book shrinks back into it (docs/ON_DECK.md).
+    /// Close, swipe down or ⌘W: into the On Deck bar, if the book stays On
+    /// Deck (docs/ON_DECK.md).
     private func closeBook() {
-        if let closesIntoOnDeck, session?.goesOnDeckOnClose == true {
+        closeDrag.close {
             session?.close()
-            OnDeckZoom.afterTestPause { closesIntoOnDeck() }
-            return
+            dismiss()
         }
-        session?.close()
-        dismiss()
     }
     #endif
 
@@ -154,7 +150,7 @@ struct BookReaderView: View {
 
     var body: some View {
         ZStack {
-            Color(uiColor: (session?.settings.theme ?? model.bookSettings.theme(appIsDark: appIsDark)).backgroundColor)
+            Color(uiColor: (session?.settings.theme ?? model.bookSettings.resolved(for: series.ref, appIsDark: appIsDark).theme).backgroundColor)
                 .ignoresSafeArea()
             if let session {
                 BookReaderContent(session: session)
@@ -237,11 +233,15 @@ struct BookReaderView: View {
                                   panel: session.panel.map { AnyView(BookBarPanel(session: session, panel: $0)) },
                                   onPanelDismiss: { session.panel = nil },
                                   // Light and Sepia pages wash out glass.
-                                  opaqueOptions: session.settings.theme != .dark)
+                                  opaqueOptions: !session.settings.theme.isDark)
             }
             if let player = session?.wordByWord {
                 WordByWordView(player: player)
                     .transition(.opacity)
+            }
+            if let session, let notice = session.notice {
+                ReaderNoticeBanner(notice: notice, belowTopBar: barsVisible(session) && session.wordByWord == nil)
+                    .transition(.move(edge: .top).combined(with: .opacity))
             }
             if let session, session.note != nil {
                 // A tap anywhere else closes the note.
@@ -275,17 +275,17 @@ struct BookReaderView: View {
             #endif
         }
         #if os(iOS)
-        .readerCloseDragEffect(closeDrag, moves: true)
+        .readerCloseDragEffect(closeDrag)
         // The On Deck zoom's picture over the loading screen lifts once a
         // page shows (or the book can't open).
         .onChange(of: showsSomething, initial: true) { _, shown in
             if shown { showedPage?() }
         }
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
-        .animation(.easeOut(duration: 0.2), value: closeDrag.isPulled)
         .readerSystemOverlays(visible: chromeVisible && session?.isPictureZoomed != true)
         .animation(.easeOut(duration: 0.2), value: session?.note)
         .animation(.easeOut(duration: 0.2), value: session?.openHighlightID)
+        .animation(.easeInOut(duration: 0.2), value: session?.notice)
         // A highlight added, recoloured, removed or put back: the marks follow.
         .onChange(of: session?.chapterHighlights) { _, _ in session?.paintHighlights() }
         // Picking text hides the bars, so its menu never sits under them.
@@ -350,7 +350,7 @@ struct BookReaderView: View {
             }
         }
         .task {
-            guard session == nil, !unsupported else { return }
+            guard session == nil, !unsupported, model.isReading(openedBy) else { return }
             BookOpenTiming.begin()
             var client = server ?? model.client(for: series.ref)
             #if os(iOS)
@@ -370,15 +370,14 @@ struct BookReaderView: View {
                 onPictureBook()
                 return
             }
+            // Again: the profile may have changed while the server answered.
+            guard model.isReading(openedBy) else { return }
             let s = BookReaderSession(model: model, server: books, series: series, chapters: chapters, start: start,
                                       appIsDark: appIsDark)
             session = s
             #if os(iOS)
-            // A swipe that closes into On Deck skips its slide off the
-            // screen: the card back into the bar takes it from there.
-            if closesIntoOnDeck != nil {
-                closeDrag.zoomsOnClose = { [weak s] in s?.goesOnDeckOnClose == true }
-            }
+            closeDrag.reader = .init(series: series, model: model, ground: { [weak s] in s?.settings.theme.backgroundColor ?? .black },
+                                     goesOnDeck: { [weak s, model] in s?.goesOnDeckOnClose == true && model.showsOnDeck })
             #endif
             GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
                 s?.handleController(button)
@@ -575,7 +574,7 @@ private struct BookReaderSurface: View {
                     // What VoiceOver reads: the page's text, links and
                     // pictures, in the book's order (`BookAccessibilityPage`).
                     BookAccessibilityPageView(session: session)
-                    ForEach(Array((session.currentWebSection?.media ?? []).enumerated()), id: \.offset) { index, media in
+                    ForEach(Array(session.webMedia.enumerated()), id: \.offset) { index, media in
                         Color.clear
                             .frame(width: media.rect.width, height: media.rect.height)
                             .position(x: media.rect.midX, y: media.rect.midY)
@@ -596,7 +595,7 @@ private struct BookReaderSurface: View {
                     let page = min(session.cursor.page, max(0, layout.pageCount - 1))
                     BookPageCanvas(layout: layout, page: page, background: session.settings.theme.backgroundColor,
                                    highlights: session.shownHighlights(section: layout.section),
-                                   dark: session.settings.theme == .dark,
+                                   dark: session.settings.theme.isDark,
                                    pick: pick(on: layout, page: page),
                                    pickColor: session.nextHighlightColor)
                         .accessibilityElement()

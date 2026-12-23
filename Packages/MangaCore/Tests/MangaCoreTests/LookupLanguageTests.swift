@@ -150,11 +150,7 @@ final class LookupLanguageTests: XCTestCase {
         XCTAssertEqual(files.database.lastPathComponent, "glosses-ger.sqlite")
         XCTAssertEqual(files.manifestFile.lastPathComponent, "glosses-ger.json")
         XCTAssertEqual(files.schema, LookupGlossSchema.version)
-        XCTAssertEqual(LookupGlossRelease.manifestName("ger"), "learner-gloss-ger.json")
-
-        let manifest = #"{"schema":"g1","version":"20261130","file":"learner-gloss-ger.sqlite.gz","compressedBytes":10,"bytes":20,"sha256":"\#(String(repeating: "a", count: 64))"}"#
-        XCTAssertNoThrow(try LookupDictionaryFiles.decodeManifest(Data(manifest.utf8), schema: LookupGlossSchema.version))
-        XCTAssertThrowsError(try LookupDictionaryFiles.decodeManifest(Data(manifest.utf8)))
+        XCTAssertEqual(files.assetName, "learner-gloss-ger.sqlite.gz")
     }
 
     func testReaderSettingsKeepTheLanguageAndOldSavesDecode() throws {

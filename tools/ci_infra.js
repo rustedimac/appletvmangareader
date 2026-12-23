@@ -26,16 +26,18 @@ const TEST_HICCUPS = [
   /Timed out while (?:enabling automation mode|loading accessibility)/,
 ];
 
+const NO_RUNNER = 'no runner picked the job up';
 const JOB_HICCUPS = [
   [/hung: no output for \d+ min/, 'the test run hung and the hang guard stopped it'],
   [/test runner crashed while preparing to run tests/, 'the test runner crashed before any test ran'],
   [/Test runner exited before starting test execution/, 'the test runner quit before any test ran'],
   [/Early unexpected exit, operation never finished bootstrapping/, 'the test runner quit before any test ran'],
-  [/Failed to CreateArtifact: .*(?:ECONNRESET|ETIMEDOUT|socket hang up)/, 'uploading the results to GitHub failed'],
+  [/Failed to establish communication with the test runner/, 'the test runner lost its connection before any test ran'],
+  [/Failed to (?:Create|Finalize)Artifact: .*(?:ECONNRESET|ETIMEDOUT|socket hang up)/, 'uploading the results to GitHub failed'],
   [/lost communication with the server/, 'the runner lost its connection to GitHub'],
   [/The runner has received a shutdown signal/, 'the runner was shut down'],
   [/Unable to boot (?:the )?(?:Simulator|device)/i, "the simulator wouldn't start"],
-  [/was not acquired by Runner of type \S+ even after multiple attempts/, 'no runner picked the job up'],
+  [/was not acquired by Runner of type \S+ even after multiple attempts/, NO_RUNNER],
 ];
 
 // Strips the timestamp GitHub puts on every log line.
@@ -73,7 +75,17 @@ function classify(text) {
   return { infra: false, reason: 'no hiccup found in the log' };
 }
 
-module.exports = { classify, failingTests };
+// Whether CI retry may re-run the failed jobs. `verdicts`: classify() of each.
+// Every one must be a hiccup. A first attempt always gets one retry; when the
+// only trouble is that no runner picked the jobs up (nothing ran), up to
+// MAX_NO_RUNNER_RETRIES: on 2026-12-22 GitHub dropped 6 of 9 retried jobs too.
+const MAX_NO_RUNNER_RETRIES = 3;
+function mayRetry(attempt, verdicts) {
+  if (!verdicts.length || !verdicts.every(v => v.infra)) return false;
+  return attempt === 1 || (attempt <= MAX_NO_RUNNER_RETRIES && verdicts.every(v => v.reason === NO_RUNNER));
+}
+
+module.exports = { classify, failingTests, mayRetry };
 
 if (require.main === module && process.argv.includes('--self-test')) {
   const assert = require('assert');
@@ -105,8 +117,17 @@ if (require.main === module && process.argv.includes('--self-test')) {
     ['test runner crash before tests', [
       `${ts}\tMangaReaderiOSUITests-Runner (8223) encountered an error (The test runner crashed while preparing to run tests: MangaReaderiOSUITests-Runner at -[XCTWaiter(StallHandling) handleStalledWait:])`,
       `${ts}##[error]Process completed with exit code 65.`], true],
+    ['test runner disconnected before tests', [
+      `${ts}\tMangaReaderiOSUITests-Runner encountered an error (Failed to establish communication with the test runner. (Underlying Error: Channel disconnected))`,
+      `${ts}** TEST EXECUTE FAILED **`, `${ts}##[error]Process completed with exit code 65.`], true],
     ['no runner picked the job up', ['The job was not acquired by Runner of type hosted even after multiple attempts'], true],
     ['artifact upload reset', [`${ts}##[error]Failed to CreateArtifact: Unable to make request: ECONNRESET`], true],
+    ['artifact upload timed out while finishing', [
+      tc('BrowseUITests', 'testB', 'passed'),
+      `${ts}##[error]Failed to FinalizeArtifact: Unable to make request: ETIMEDOUT`], true],
+    ['artifact upload timeout after a real failure is real', [
+      tc('HomeUITests', 'testShelf', 'failed'), er('HomeUITests', 'testShelf', 'XCTAssertTrue failed'),
+      `${ts}##[error]Failed to FinalizeArtifact: Unable to make request: ETIMEDOUT`], false],
     ['build error is real', [`${ts}/Users/x/App/Sources/Home.swift:40:9: error: cannot find 'shelf' in scope`, `${ts}** BUILD FAILED **`, `${ts}##[error]Process completed with exit code 65.`], false],
     ['lint error is real', [`${ts}App/Sources/Home.swift:12: pinned header missing`, `${ts}##[error]Process completed with exit code 1.`], false],
     ['failing test with no message is real', [tc('HomeUITests', 'testShelf', 'failed')], false],
@@ -116,5 +137,16 @@ if (require.main === module && process.argv.includes('--self-test')) {
     const got = classify(log.join('\n'));
     assert.strictEqual(got.infra, want, `${name}: got ${JSON.stringify(got)}`);
   }
-  console.log(`ci_infra self-test: ${cases.length} cases pass`);
+  const drop = classify('The job was not acquired by Runner of type hosted even after multiple attempts');
+  const hang = classify('hung: no output for 15 min');
+  const real = classify('** BUILD FAILED **');
+  const retries = [
+    [1, [], false], [1, [hang], true], [1, [drop, hang], true], [1, [drop, real], false],
+    [2, [drop, drop], true], [2, [hang], false], [2, [drop, hang], false], [2, [drop, real], false],
+    [3, [drop], true], [4, [drop], false],
+  ];
+  for (const [attempt, verdicts, want] of retries) {
+    assert.strictEqual(mayRetry(attempt, verdicts), want, `retry after attempt ${attempt}: ${JSON.stringify(verdicts)}`);
+  }
+  console.log(`ci_infra self-test: ${cases.length + retries.length} cases pass`);
 }

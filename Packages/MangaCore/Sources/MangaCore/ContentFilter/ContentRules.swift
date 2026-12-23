@@ -57,27 +57,36 @@ public struct ContentRules: Codable, Hashable, Sendable {
     /// Tolerant: an unreadable filter becomes "nothing hidden" only if
     /// it's missing; one that's there but damaged keeps what it can (see
     /// `ContentFilter.init(from:)`). An unreadable library level becomes
-    /// Hidden, never Visible.
+    /// Hidden, never Visible. When it can't be told which libraries have a
+    /// level or are Adult, `ContentFilter.unreadable` applies as well.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         filter = c.tolerant(.filter) ?? .none
-        let raw: [String: [String: String]] = c.tolerant(.categoryLevels) ?? [:]
+        let raw: [String: [String: Lossy<String>]] = c.tolerantDictionary(.categoryLevels)
         var levels: [String: [String: ContentLevel]] = [:]
         for (server, categories) in raw {
             var out: [String: ContentLevel] = [:]
             for (id, value) in categories {
-                let level = ContentLevel(rawValue: value) ?? .hidden
+                let level = value.value.flatMap(ContentLevel.init(rawValue:)) ?? .hidden
                 if level != .visible { out[id] = level }
             }
             if !out.isEmpty { levels[server] = out }
         }
         categoryLevels = levels
         // Missing (saved before Not Tracked existed) or unreadable: tracked.
-        let untracked: [String: [String]] = c.tolerant(.untrackedCategories) ?? [:]
-        untrackedCategories = untracked.mapValues(Set.init).filter { !$0.value.isEmpty }
-        // Missing (saved before Adult existed) or unreadable: none marked.
-        let adult: [String: [String]] = c.tolerant(.adultCategories) ?? [:]
-        adultCategories = adult.mapValues(Set.init).filter { !$0.value.isEmpty }
+        let untracked: [String: [Lossy<String>]] = c.tolerantDictionary(.untrackedCategories)
+        untrackedCategories = untracked.mapValues { Set($0.compactMap(\.value)) }.filter { !$0.value.isEmpty }
+        // Missing (saved before Adult existed): none marked.
+        let adult: [String: [Lossy<String>]] = c.tolerantDictionary(.adultCategories)
+        adultCategories = adult.mapValues { Set($0.compactMap(\.value)) }.filter { !$0.value.isEmpty }
+        let adultUnreadable = c.isUnreadable(.adultCategories, as: [String: [String]].self)
+        if adultUnreadable || c.isUnreadable(.categoryLevels, as: [String: [String: Lossy<String>]].self) {
+            filter = .strictest([filter, .unreadable])
+        }
+        if adultUnreadable || c.isUnreadable(.categoryLevels, as: [String: [String: ContentLevel]].self)
+            || c.isUnreadable(.untrackedCategories, as: [String: [String]].self) {
+            decoder.noteReplacedLevels()
+        }
     }
 
     public func encode(to encoder: Encoder) throws {

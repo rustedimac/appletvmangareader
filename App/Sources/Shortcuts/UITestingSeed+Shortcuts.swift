@@ -1,5 +1,5 @@
-import Foundation
 import MangaCore
+import UIKit
 
 extension UITestingSeed {
     /// `-uiTestingShortcut open:<screen>` (a `ShortcutScreen` raw value),
@@ -25,5 +25,32 @@ extension UITestingSeed {
         default:
             return nil
         }
+    }
+
+    /// `-uiTestingShortcutWhenReading [<seconds>]`: `-uiTestingShortcut`
+    /// runs that long (5 s) after the image reader shows its chapter or
+    /// Read Aloud starts to speak, instead of at launch. An open book alone
+    /// doesn't count. `-uiTestingShortcutOnReturn`: it runs when the app
+    /// comes back from the Home Screen.
+    @MainActor
+    static func waitForReading() async {
+        if isUITesting, arguments.contains("-uiTestingShortcutOnReturn") {
+            for name in [UIApplication.didEnterBackgroundNotification, UIApplication.didBecomeActiveNotification] {
+                for await _ in NotificationCenter.default.notifications(named: name) { break }
+            }
+            return
+        }
+        guard isUITesting, arguments.contains("-uiTestingShortcutWhenReading") else { return }
+        while !isReading, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(200)) }
+        let seconds = value(after: "-uiTestingShortcutWhenReading").flatMap(Double.init) ?? 5
+        try? await Task.sleep(for: .seconds(seconds))
+    }
+
+    @MainActor
+    private static var isReading: Bool {
+        #if os(iOS)
+        if BookReadAloud.shared.speaking { return true }
+        #endif
+        return ShortcutRouter.shared.reader?.loadState == .loaded
     }
 }

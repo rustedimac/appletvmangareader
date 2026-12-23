@@ -1,7 +1,9 @@
 import Foundation
 
 public enum BookTheme: String, Codable, CaseIterable, Sendable, Identifiable {
+    case black
     case dark
+    case gray
     case sepia
     case light
 
@@ -10,6 +12,78 @@ public enum BookTheme: String, Codable, CaseIterable, Sendable, Identifiable {
 
     /// The themes Automatic can use while the app is light.
     public static let lightThemes: [BookTheme] = [.light, .sepia]
+    /// The themes Automatic can use while the app is dark.
+    public static let darkThemes: [BookTheme] = [.dark, .gray, .black]
+
+    /// Light text on a dark page.
+    public var isDark: Bool { Self.darkThemes.contains(self) }
+}
+
+/// The Theme setting: Automatic (follow the app's look) or one theme.
+public enum BookThemeChoice: String, Codable, CaseIterable, Sendable, Identifiable {
+    case automatic
+    case black
+    case dark
+    case gray
+    case sepia
+    case light
+
+    public var id: String { rawValue }
+    public var title: String { rawValue.capitalized }
+    /// nil for Automatic.
+    public var theme: BookTheme? { BookTheme(rawValue: rawValue) }
+}
+
+/// Room at the sides of the text. Normal is the reader's own.
+public enum BookMargins: String, Codable, CaseIterable, Sendable, Identifiable {
+    case narrow
+    case normal
+    case wide
+
+    public var id: String { rawValue }
+    public var title: String { rawValue.capitalized }
+}
+
+/// The first line of a paragraph: the book's own indent (Automatic), always
+/// indented, or never.
+public enum BookIndent: String, Codable, CaseIterable, Sendable, Identifiable {
+    case automatic
+    case on
+    case off
+
+    public var id: String { rawValue }
+    public var title: String { rawValue.capitalized }
+
+    /// On's indent in ems: one character in Chinese, Japanese and Korean.
+    public static func em(for script: BookScript) -> Double { script.isCJK ? 1 : 1.5 }
+
+    /// Whether a paragraph already opens with a full-width space, the way
+    /// many Japanese books indent; On adds nothing to it.
+    public static func isIndented(_ text: String) -> Bool { text.first == "\u{3000}" }
+}
+
+/// What one series changed from the profile's book settings. nil follows
+/// the profile's default.
+public struct BookSeriesStyle: Codable, Hashable, Sendable {
+    public var theme: BookThemeChoice?
+    public var boldText: Bool?
+    public var publisherStyles: Bool?
+    public var margins: BookMargins?
+    public var firstLineIndent: BookIndent?
+    public var hyphenation: Bool?
+
+    public init() {}
+
+    /// A value this build doesn't know follows the default.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        theme = c.tolerant(.theme)
+        boldText = c.tolerant(.boldText)
+        publisherStyles = c.tolerant(.publisherStyles)
+        margins = c.tolerant(.margins)
+        firstLineIndent = c.tolerant(.firstLineIndent)
+        hyphenation = c.tolerant(.hyphenation)
+    }
 }
 
 public enum BookFont: String, Codable, CaseIterable, Sendable, Identifiable {
@@ -143,6 +217,20 @@ public struct BookSettings: Codable, Hashable, Sendable {
     public var automaticTheme: Bool
     /// Automatic's theme while the app is light (Light or Sepia).
     public var lightTheme: BookTheme
+    /// Automatic's theme while the app is dark (Dark, Gray or Black).
+    public var darkTheme: BookTheme
+    /// All text in bold.
+    public var boldText: Bool
+    /// The book's own look: its fonts, indents, alignment and spacing. Off
+    /// keeps only what carries meaning (bold, italics, vertical text).
+    public var publisherStyles: Bool
+    public var margins: BookMargins
+    public var firstLineIndent: BookIndent
+    /// Long words split at a line's end.
+    public var hyphenation: Bool
+    /// What a series changed from the theme and the five settings above
+    /// (`seriesKey` → `BookSeriesStyle`).
+    public var seriesStyles: [String: BookSeriesStyle]
     /// One column, two side by side like an open book, or 0 for Automatic:
     /// one on an upright screen, two on a wide one (the manga reader's
     /// Page Layout rule; an Apple TV is always wide).
@@ -200,7 +288,10 @@ public struct BookSettings: Codable, Hashable, Sendable {
                 characterSpacing: BookTextSpacing = .normal, wordSpacing: BookTextSpacing = .normal,
                 wordsPerMinute: Int = WordByWord.defaultSpeed, seriesWordsPerMinute: [String: Int] = [:],
                 timesWordLength: Bool = true,
-                writing: BookWriting = .automatic, seriesWritings: [String: String] = [:]) {
+                writing: BookWriting = .automatic, seriesWritings: [String: String] = [:],
+                darkTheme: BookTheme = .dark, boldText: Bool = false, publisherStyles: Bool = true,
+                margins: BookMargins = .normal, firstLineIndent: BookIndent = .automatic, hyphenation: Bool = true,
+                seriesStyles: [String: BookSeriesStyle] = [:]) {
         self.fontSize = fontSize
         self.font = font
         self.lineSpacing = lineSpacing
@@ -222,27 +313,26 @@ public struct BookSettings: Codable, Hashable, Sendable {
         self.timesWordLength = timesWordLength
         self.automaticTheme = automaticTheme
         self.lightTheme = BookTheme.lightThemes.contains(lightTheme) ? lightTheme : .light
+        self.darkTheme = BookTheme.darkThemes.contains(darkTheme) ? darkTheme : .dark
+        self.boldText = boldText
+        self.publisherStyles = publisherStyles
+        self.margins = margins
+        self.firstLineIndent = firstLineIndent
+        self.hyphenation = hyphenation
+        self.seriesStyles = seriesStyles
     }
 
     // MARK: Theme
 
     /// The theme for the app's look: Automatic's pick, or the fixed theme.
     public func theme(appIsDark: Bool) -> BookTheme {
-        automaticTheme ? (appIsDark ? .dark : lightTheme) : theme
+        automaticTheme ? (appIsDark ? darkTheme : lightTheme) : theme
     }
 
     /// These settings with `theme` set for the app's look.
     public func resolvingTheme(appIsDark: Bool) -> BookSettings {
         var s = self
         s.theme = theme(appIsDark: appIsDark)
-        return s
-    }
-
-    /// Picks a fixed theme (Automatic off).
-    public func withTheme(_ theme: BookTheme) -> BookSettings {
-        var s = self
-        s.automaticTheme = false
-        s.theme = theme
         return s
     }
 
@@ -261,8 +351,50 @@ public struct BookSettings: Codable, Hashable, Sendable {
         return s.resolvingTheme(appIsDark: appIsDark)
     }
 
-    /// How bright pictures are drawn: 0.8 on Dark with Dim Pictures on.
-    public var pictureBrightness: Double { dimsPictures && theme == .dark ? 0.8 : 1 }
+    /// The Theme setting as one value.
+    public var themeChoice: BookThemeChoice {
+        get { automaticTheme ? .automatic : BookThemeChoice(rawValue: theme.rawValue) ?? .automatic }
+        set {
+            automaticTheme = newValue == .automatic
+            if let picked = newValue.theme { theme = picked }
+        }
+    }
+
+    // MARK: Style per series
+
+    /// What the series changed, empty when it follows the defaults.
+    public func seriesStyle(for series: SeriesRef) -> BookSeriesStyle {
+        seriesStyles[Self.seriesKey(series)] ?? BookSeriesStyle()
+    }
+
+    /// Changes one of the series' own values; nil in it follows the default.
+    public func withSeriesStyle<T>(_ key: WritableKeyPath<BookSeriesStyle, T?>, _ value: T?,
+                                   for series: SeriesRef) -> BookSettings {
+        var s = self
+        var style = seriesStyle(for: series)
+        style[keyPath: key] = value
+        s.seriesStyles[Self.seriesKey(series)] = style == BookSeriesStyle() ? nil : style
+        return s
+    }
+
+    /// These settings as a series reads them: its own values over the
+    /// defaults, and `theme` set for the app's look. For drawing, never for
+    /// saving: the series' values would become the profile's.
+    public func resolved(for series: SeriesRef, appIsDark: Bool) -> BookSettings {
+        var s = self
+        let style = seriesStyle(for: series)
+        if let theme = style.theme { s.themeChoice = theme }
+        if let boldText = style.boldText { s.boldText = boldText }
+        if let publisherStyles = style.publisherStyles { s.publisherStyles = publisherStyles }
+        if let margins = style.margins { s.margins = margins }
+        if let firstLineIndent = style.firstLineIndent { s.firstLineIndent = firstLineIndent }
+        if let hyphenation = style.hyphenation { s.hyphenation = hyphenation }
+        return s.resolvingTheme(appIsDark: appIsDark)
+    }
+
+    /// How bright pictures are drawn: 0.8 on a dark theme with Dim
+    /// Pictures on.
+    public var pictureBrightness: Double { dimsPictures && theme.isDark ? 0.8 : 1 }
 
     public static let `default` = BookSettings()
 
@@ -417,6 +549,7 @@ public struct BookSettings: Codable, Hashable, Sendable {
         case automaticTheme, lightTheme
         case characterSpacing, wordSpacing
         case wordsPerMinute, seriesWordsPerMinute, timesWordLength
+        case darkTheme, boldText, publisherStyles, margins, firstLineIndent, hyphenation, seriesStyles
     }
 
     /// Missing or unknown values fall back to defaults, so adding a setting
@@ -447,5 +580,13 @@ public struct BookSettings: Codable, Hashable, Sendable {
         automaticTheme = (try? c.decodeIfPresent(Bool.self, forKey: .automaticTheme)) ?? false
         let light = (try? c.decodeIfPresent(BookTheme.self, forKey: .lightTheme)) ?? d.lightTheme
         lightTheme = BookTheme.lightThemes.contains(light) ? light : d.lightTheme
+        let dark = c.tolerant(.darkTheme, default: d.darkTheme)
+        darkTheme = BookTheme.darkThemes.contains(dark) ? dark : d.darkTheme
+        boldText = c.tolerant(.boldText, default: d.boldText)
+        publisherStyles = c.tolerant(.publisherStyles, default: d.publisherStyles)
+        margins = c.tolerant(.margins, default: d.margins)
+        firstLineIndent = c.tolerant(.firstLineIndent, default: d.firstLineIndent)
+        hyphenation = c.tolerant(.hyphenation, default: d.hyphenation)
+        seriesStyles = c.tolerantDictionary(.seriesStyles)
     }
 }

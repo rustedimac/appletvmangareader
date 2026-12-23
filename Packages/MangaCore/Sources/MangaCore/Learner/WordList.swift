@@ -112,19 +112,6 @@ public struct WordList: Codable, Hashable, Sendable {
         return changed
     }
 
-    /// Pages on a server that a restored backup renamed (local id → the
-    /// backup's, `SyncRemap.servers`) follow it.
-    public mutating func renameServers(_ ids: [UUID: UUID]) {
-        guard !ids.isEmpty else { return }
-        for e in entries.indices {
-            for a in entries[e].appearances.indices {
-                if let new = ids[entries[e].appearances[a].series.ref.serverID] {
-                    entries[e].appearances[a].series.ref.serverID = new
-                }
-            }
-        }
-    }
-
     /// The list narrowed to a kind and a search (word, reading in either
     /// kana, meanings, phrase text, translation, note, series and chapter).
     public func filtered(_ kind: WordListEntry.Kind?, query: String) -> [WordListEntry] {
@@ -162,6 +149,9 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
     public var meaningLanguage: String
     public var partsOfSpeech: [String]
     public var jlpt: Int?
+    /// A Korean word's KRDict level (`KoreanLevel`: 0 beginner, 1
+    /// intermediate, 2 advanced); nil for Japanese words.
+    public var koreanLevel: Int?
     public var isCommon: Bool
     /// A word's pitch accent, as the Look Up card showed it.
     public var pitch: LookupCard.Pitch?
@@ -190,8 +180,8 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
 
     public init(id: String, kind: Kind, language: String, text: String, reading: String? = nil, entryID: Int? = nil,
                 meanings: [String] = [], meaningLanguage: String = "eng", partsOfSpeech: [String] = [],
-                jlpt: Int? = nil, isCommon: Bool = false, pitch: LookupCard.Pitch? = nil, note: String? = nil,
-                translation: String? = nil, appearances: [WordAppearance] = [], timesSeen: Int = 0,
+                jlpt: Int? = nil, koreanLevel: Int? = nil, isCommon: Bool = false, pitch: LookupCard.Pitch? = nil,
+                note: String? = nil, translation: String? = nil, appearances: [WordAppearance] = [], timesSeen: Int = 0,
                 createdAt: Date = Date(), updatedAt: Date? = nil) {
         self.id = id
         self.kind = kind
@@ -203,6 +193,7 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
         self.meaningLanguage = meaningLanguage
         self.partsOfSpeech = partsOfSpeech
         self.jlpt = jlpt
+        self.koreanLevel = koreanLevel
         self.isCommon = isCommon
         self.pitch = pitch
         self.note = note
@@ -220,6 +211,12 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
         return "w|\(language)|\(entry)|\(text)|\(reading ?? "")"
     }
 
+    /// One dictionary entry across languages ("ja|1234", "ko|5678"): the
+    /// Japanese and Korean dictionaries number their entries apart.
+    public static func dictionaryKey(language: String, entryID: Int) -> String {
+        "\(language)|\(entryID)"
+    }
+
     /// A phrase's id: its text with spacing and the usual punctuation
     /// differences folded, so the same line saved twice is one entry.
     public static func phraseID(language: String, text: String) -> String {
@@ -228,12 +225,12 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
 
     public static func word(language: String = "ja", entryID: Int?, text: String, reading: String?,
                             meanings: [String], meaningLanguage: String, partsOfSpeech: [String] = [],
-                            jlpt: Int? = nil, isCommon: Bool = false, pitch: LookupCard.Pitch? = nil,
-                            now: Date = Date()) -> WordListEntry {
+                            jlpt: Int? = nil, koreanLevel: Int? = nil, isCommon: Bool = false,
+                            pitch: LookupCard.Pitch? = nil, now: Date = Date()) -> WordListEntry {
         WordListEntry(id: wordID(language: language, entryID: entryID, text: text, reading: reading), kind: .word,
                       language: language, text: text, reading: reading, entryID: entryID, meanings: meanings,
                       meaningLanguage: meaningLanguage, partsOfSpeech: partsOfSpeech, jlpt: jlpt,
-                      isCommon: isCommon, pitch: pitch, createdAt: now)
+                      koreanLevel: koreanLevel, isCommon: isCommon, pitch: pitch, createdAt: now)
     }
 
     public static func phrase(language: String = "ja", text: String, translation: String? = nil,
@@ -265,6 +262,7 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
         }
         if !newer.partsOfSpeech.isEmpty { partsOfSpeech = newer.partsOfSpeech }
         jlpt = newer.jlpt ?? jlpt
+        koreanLevel = newer.koreanLevel ?? koreanLevel
         isCommon = newer.isCommon || isCommon
         pitch = newer.pitch ?? pitch
         // A new crop only comes when this device had no picture for it.
@@ -348,6 +346,20 @@ public protocol WordListStoring: AnyObject, Sendable {
     func removeProfile(_ profile: UUID)
 }
 
+public extension WordListStoring {
+    /// Moves a profile's list to its new id, into the one already there.
+    func move(from old: UUID, to new: UUID) {
+        let moving = load(profile: old)
+        guard !moving.isEmpty else { return }
+        var list = load(profile: new)
+        list.merge(moving.entries)
+        list.mergePlaylists(moving.playlists ?? [])
+        save(list, profile: new)
+        (self as? FileWordListStore)?.moveCrops(from: old, to: new)
+        removeProfile(old)
+    }
+}
+
 /// Word Lists as one JSON file per profile:
 ///
 ///     <root>/<profile>.json
@@ -421,6 +433,14 @@ public final class FileWordListStore: WordListStoring, @unchecked Sendable {
 
     public func cropURL(_ name: String, profile: UUID) -> URL {
         crops(profile).appendingPathComponent(name)
+    }
+
+    /// Names are UUIDs, so none is in both folders.
+    func moveCrops(from old: UUID, to new: UUID) {
+        lock.lock(); defer { lock.unlock() }
+        guard let names = try? files.contentsOfDirectory(atPath: crops(old).path) else { return }
+        try? files.createDirectory(at: crops(new), withIntermediateDirectories: true)
+        for name in names { try? files.moveItem(at: cropURL(name, profile: old), to: cropURL(name, profile: new)) }
     }
 
     /// Writes a crop; returns its file name for `WordListEntry.crop`.

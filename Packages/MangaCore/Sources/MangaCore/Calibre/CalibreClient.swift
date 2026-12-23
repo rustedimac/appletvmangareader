@@ -200,6 +200,7 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
 
     public func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String> {
         guard filter.isActive else { return [] }
+        if filter.isUnreadable { throw MangaError.contentFilterUnsupported }
         var hidden = Set<String>()
         for library in try await allLibraries() {
             for group in try await index(library.id).groups

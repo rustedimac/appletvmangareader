@@ -80,17 +80,12 @@ extension AppModel {
     }
 }
 
-/// Collection > Stats. From the top: tiles for now (today, streak, read
-/// state), then one stretch of the reading log picked with the range tabs
-/// and the period bar under them (a calendar week, month or year, stepped
-/// with ‹ ›, `StatsPeriodBar`): its tiles, minutes per day (per month for Year and All), the series
-/// read longest (Most Read), the genres and tags the reading went to
-/// (`StatsFacets`), when the reading happened (`StatsPatterns`, behind the
-/// `statsPatterns` gate), what kind of reading it was (`StatsSplits`, behind
-/// `statsBreakdowns`, which also adds the Reading, Paused and Finished
-/// tiles), the hidden stats (all time, behind the `statsHidden` gate), and
-/// a calendar whose days open what was read that day
-/// (`StatsDayView`).
+/// Collection > Stats. From the top: today and the streak, the goals, then
+/// one stretch of the reading log picked with the range tabs and the period
+/// bar under them (`StatsPeriodBar`): its tiles, its days (a calendar for a
+/// week or a month, whose days open `StatsDayView`, and bars) and the series
+/// read longest (Most Read). Under those the recaps and More Stats, whose
+/// pages (`StatsPage`) this view also draws.
 ///
 /// On Apple TV the range tabs, the Most Read rows and the days with
 /// reading take focus; days without reading and everything else are plain.
@@ -100,6 +95,11 @@ struct StatsSection: View {
     @Binding var path: NavigationPath
     /// A page behind More Stats; nil for Collection > Stats itself.
     var page: StatsPage?
+    #if os(iOS)
+    /// The month grid opened under `periodBarID`.
+    var monthsOpened: () -> Void = {}
+    static let periodBarID = "stats.periodBar"
+    #endif
     @State private var range: ReadingRange = StatsSection.savedRange
     /// The day the period on screen is picked by; nil = the current one.
     @State private var anchor: Date? = StatsSection.periodAnchor
@@ -107,6 +107,7 @@ struct StatsSection: View {
     /// Hide Titles, as shown; the rows are built from it.
     @State private var titlesHidden = StatsSection.hidesTitles
     #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
     /// The share card picked from the ⋯ menu.
     @State private var sharedCard: StatsShareFile?
     #endif
@@ -152,38 +153,68 @@ struct StatsSection: View {
             StatsGoals(daily: model.state.dailyGoalProgress(profile: model.activeProfile.id),
                        yearly: model.state.yearlyGoalPace(profile: model.activeProfile.id))
         }
-        Text(footnote)
-            .font(AppFont.ui(.callout))
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityIdentifier("stats.footnote")
         rangeTabs
         tileGrid(tiles(summary), prefix: "stats.range")
         #if os(tvOS)
         hideTitlesButton
             .tvFocusSection()
         #endif
-        reviewButtons
-        if summary.days.isEmpty {
+        if summary.activeDays == 0 {
             emptyPage
         } else {
-            chart(summary)
+            activity(summary)
             if StatsPart.mostRead.isOpen {
                 mostRead(model.mostRead(summary))
             }
         }
+        reviewButtons
         moreStats(chapters: stats.chaptersRead)
         // With Achievements open, the hidden stats reached live there.
         if !featureAccess.isUnlocked(.statsAchievements) {
             hiddenStats(title: "Hidden Stats")
         }
-        // Last: under Year and All it is the longest part.
-        if !summary.days.isEmpty, StatsPart.calendar.isOpen {
-            StatsCalendar(blocks: ReadingCalendar.blocks(summary.days, byMonth: range.showsMonths),
-                          best: summary.bestDay?.reading.seconds ?? 0) { day in
-                path.append(StatsDayRoute(day: day.day))
+        note([footnote, model.unsentProgressLine].compactMap { $0 }.joined(separator: " "), id: "footnote")
+    }
+
+    /// The range's days: the calendar for a week or a month, the bars for
+    /// any range. Side by side where there is room; on iPhone a month is
+    /// its calendar alone, which says the same as its bars.
+    @ViewBuilder
+    private func activity(_ summary: ReadingRangeSummary) -> some View {
+        if (range == .week || range == .month), StatsPart.calendar.isOpen {
+            let calendar = StatsCalendar(days: summary.wholePeriod()) { path.append(StatsDayRoute(day: $0.day)) }
+            if isWide {
+                // The calendar leads, so on Apple TV Down from above lands
+                // on its days; the bars are as tall as it is.
+                HStack(alignment: .top, spacing: StatsMetrics.blockGap) {
+                    calendar
+                    chart(summary, fills: true)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .tvFocusSection()
+            } else {
+                calendar
+                if range == .week { chart(summary) }
             }
+        } else {
+            chart(summary)
         }
+    }
+
+    private var isWide: Bool {
+        #if os(iOS)
+        return sizeClass == .regular
+        #else
+        return true
+        #endif
+    }
+
+    private func note(_ text: String, id: String) -> some View {
+        Text(text)
+            .font(AppFont.ui(.callout))
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("stats.\(id)")
     }
 
     /// A page behind More Stats: its own range tabs (starting on the range
@@ -197,15 +228,14 @@ struct StatsSection: View {
             if patterns.isEmpty {
                 emptyPage
             } else {
-                StatsPatterns(patterns: patterns)
                 tileGrid(tiles(patterns), prefix: "stats.patterns", focusable: true)
+                StatsPatterns(patterns: patterns)
             }
         case .whatYouRead:
-            if featureAccess.isUnlocked(.statsBreakdowns) {
-                tileGrid(tiles(model.seriesStates), prefix: "stats")
+            rangeTabs
+            if featureAccess.isUnlocked(.statsBreakdowns), range == .week, range.samePeriod(anchor ?? Date(), Date()) {
                 weekCompare(model.weekOverWeek)
             }
-            rangeTabs
             let tally = model.readingFacets(summary)
             if summary.activeDays == 0 {
                 emptyPage
@@ -216,6 +246,9 @@ struct StatsSection: View {
                 if featureAccess.isUnlocked(.statsBreakdowns) {
                     StatsSplits(splits: model.readingSplits(summary))
                 }
+            }
+            if featureAccess.isUnlocked(.statsBreakdowns) {
+                stateTiles(model.seriesStates)
             }
         case .goals:
             let profile = model.activeProfile.id
@@ -248,14 +281,14 @@ struct StatsSection: View {
             hiddenStats(title: "Secret", focusable: true)
         case .allTime:
             tileGrid(Array(tiles(model.readingStats).dropFirst(2)), prefix: "stats")
+            note("Chapters, series and Up to Date come from what each series has marked read, so they include reading from before Stats.",
+                 id: "allTime.footnote")
         }
     }
 
     private var emptyPage: some View {
-        Text("Days you read show up here.")
-            .font(AppFont.ui(.callout))
-            .foregroundStyle(.secondary)
-            .accessibilityIdentifier("stats.empty")
+        note(model.readingLogStart == nil ? "Days you read show up here."
+             : "Nothing read \(range == .all ? "yet" : "in this \(range.title.lowercased())").", id: "empty")
     }
 
     /// The range tabs, and under them the period on screen with ‹ ›.
@@ -263,8 +296,14 @@ struct StatsSection: View {
         VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
             tabBar
             if range != .all {
+                #if os(tvOS)
                 StatsPeriodBar(range: range, anchor: $anchor, firstDay: model.readingLogStart,
                                monthsRead: model.readingMonths)
+                #else
+                StatsPeriodBar(range: range, anchor: $anchor, firstDay: model.readingLogStart,
+                               monthsRead: model.readingMonths, monthsOpened: monthsOpened)
+                    .id(Self.periodBarID)
+                #endif
             }
         }
     }
@@ -301,7 +340,7 @@ struct StatsSection: View {
                 }
                 if featureAccess.isUnlocked(.statsAchievements) {
                     let reached = achievements.reduce(0) { $0 + $1.reached.count }
-                    moreRow(.achievements, detail: reached == 1 ? "1 step" : "\(reached.formatted()) steps")
+                    moreRow(.achievements, detail: reached == 0 ? nil : "\(reached.formatted()) earned")
                 }
                 moreRow(.allTime, detail: chapters == 1 ? "1 chapter" : "\(chapters.formatted()) chapters")
             }
@@ -366,8 +405,7 @@ struct StatsSection: View {
     }
 
     /// This Week vs Last Week: the series whose time changed most, the
-    /// change on the right. Whatever range is open, so it sits above the
-    /// range tabs with the other tiles that don't follow them.
+    /// change on the right. Shown while the range is this week.
     @ViewBuilder
     private func weekCompare(_ changes: [SeriesChange]) -> some View {
         if !changes.isEmpty {
@@ -484,8 +522,7 @@ struct StatsSection: View {
     #endif
 
     /// The recaps on offer (`StatsYearRoute.offered`), each on its own
-    /// line under the range's tiles (Apple TV: under Hide Titles), so Apple
-    /// TV's Down from the range tabs still lands where it did.
+    /// line under Most Read.
     @ViewBuilder
     private var reviewButtons: some View {
         ForEach(StatsYearRoute.offered(model: model, featureAccess: featureAccess), id: \.self) { route in
@@ -517,7 +554,8 @@ struct StatsSection: View {
     private func tile(_ p: HiddenStatProgress) -> Tile {
         let value: String
         switch p.stat {
-        case .bingeDay: value = Int(p.value).formatted()
+        case .bingeDay, .polyglot: value = Int(p.value).formatted()
+        case .comeback: value = "\(Int(p.value).formatted()) days"
         case .webtoonDistance:
             value = Measurement(value: p.value, unit: UnitLength.meters)
                 .formatted(.measurement(width: .abbreviated, usage: .road, numberFormatStyle: .number.precision(.fractionLength(0...1))))
@@ -567,6 +605,34 @@ struct StatsSection: View {
         }
     }
 
+    /// Reading, Paused and Finished, each only when it counts a series;
+    /// picking one lists its series (`StatsStateView`).
+    /// All time, so they sit under what follows the range.
+    @ViewBuilder
+    private func stateTiles(_ s: SeriesStates) -> some View {
+        let counts = [(SeriesState.reading, s.reading), (.paused, s.paused), (.finished, s.finished)].filter { $0.1 > 0 }
+        if !counts.isEmpty {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text("All Your Series")
+                    .font(AppFont.ui(.callout, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: StatsMetrics.tileMinWidth), spacing: StatsMetrics.gap,
+                                             alignment: .leading)],
+                          alignment: .leading, spacing: StatsMetrics.gap) {
+                    ForEach(counts, id: \.0) { state, count in
+                        Button { path.append(StatsStateRoute(state: state)) } label: {
+                            StatTile(value: count.formatted(), label: state.title)
+                        }
+                        .buttonStyle(StatsTileButtonStyle())
+                        .accessibilityIdentifier("stats.\(state.rawValue)")
+                    }
+                }
+                .tvFocusSection()
+            }
+        }
+    }
+
     /// What is true now, whatever range is open.
     private func tiles(_ s: ReadingStats) -> [Tile] {
         [
@@ -580,13 +646,6 @@ struct StatsSection: View {
         ]
     }
 
-    /// Where the series read stand now; a kind with none has no tile.
-    private func tiles(_ s: SeriesStates) -> [Tile] {
-        [("reading", s.reading, "Reading"), ("paused", s.paused, "Paused"), ("finished", s.finished, "Finished")]
-            .filter { $0.1 > 0 }
-            .map { Tile(id: $0.0, value: $0.1.formatted(), label: $0.2) }
-    }
-
     /// The open range of the reading log.
     private func tiles(_ s: ReadingRangeSummary) -> [Tile] {
         let daysRead = s.range == .all ? s.activeDays.formatted() : "\(s.activeDays) of \(s.days.count)"
@@ -596,27 +655,29 @@ struct StatsSection: View {
             Tile(id: "pages", value: s.total.pages.formatted(), label: "Pages Read"),
             Tile(id: "days", value: daysRead, label: "Days Read"),
             Tile(id: "best", value: Self.duration(s.bestDay?.reading.seconds ?? 0), label: best),
-            Tile(id: "longestStreak", value: Self.days(s.longestStreak?.days ?? 0), label: "Longest Streak"),
         ]
     }
 
     #if os(iOS)
-    /// The open range's tiles as a picture to share: its days and the same
-    /// numbers the tiles show, no series. Nil when the range has no reading.
+    /// The open range as a picture to share: its days, the numbers its
+    /// tiles show and its longest streak, no series. Nil when the range has no reading.
     private func shareCard(_ summary: ReadingRangeSummary) -> StatsShareCard? {
         guard summary.activeDays > 0, let first = summary.days.first?.day, let last = summary.days.last?.day else { return nil }
-        let numbers = tiles(summary).map { StatsShareCard.Number(value: $0.value, label: $0.label) }
+        let streak = Tile(id: "longestStreak", value: Self.days(summary.longestStreak?.days ?? 0), label: "Longest Streak")
+        let numbers = (tiles(summary) + [streak]).map { StatsShareCard.Number(value: $0.value, label: $0.label) }
         let day = Date.FormatStyle(date: .abbreviated, time: .omitted)
         return StatsShareCard(span: first == last ? last.formatted(day) : "\(first.formatted(day)) – \(last.formatted(day))",
                               headline: numbers[0], numbers: Array(numbers.dropFirst()))
     }
     #endif
 
-    private func chart(_ summary: ReadingRangeSummary) -> some View {
-        let monthly = summary.range.showsMonths
+    /// `fills`: as tall as what stands beside it.
+    private func chart(_ summary: ReadingRangeSummary, fills: Bool = false) -> some View {
+        let monthly = summary.chartsByMonth
+        let days = summary.wholePeriod()
         let points: [ChartPoint] = monthly
-            ? ReadingCalendar.months(summary.days).map { ChartPoint(day: $0.month, minutes: $0.reading.seconds / 60) }
-            : summary.days.map { ChartPoint(day: $0.day, minutes: $0.reading.seconds / 60) }
+            ? ReadingCalendar.months(days).map { ChartPoint(day: $0.month, minutes: $0.reading.seconds / 60) }
+            : days.map { ChartPoint(day: $0.day, minutes: $0.reading.seconds / 60) }
         let label: Date.FormatStyle = monthly ? .dateTime.month(.abbreviated)
             : (summary.range == .week ? .dateTime.weekday(.abbreviated) : .dateTime.month(.abbreviated).day())
         return VStack(alignment: .leading, spacing: Space.xs) {
@@ -635,7 +696,8 @@ struct StatsSection: View {
                     AxisValueLabel(format: label, anchor: .topLeading)
                 }
             }
-            .frame(height: StatsMetrics.chartHeight)
+            .frame(minHeight: StatsMetrics.chartHeight, idealHeight: StatsMetrics.chartHeight,
+                   maxHeight: fills ? .infinity : StatsMetrics.chartHeight)
             .accessibilityIdentifier("stats.chart")
         }
     }
@@ -670,14 +732,13 @@ struct StatsSection: View {
     }
 
     private var footnote: String {
-        let counts = "Chapters, series and Up to Date come from each series' read state."
         if model.statsPreferences.pausesRecording {
-            return "Stats are paused in Settings, so reading time and pages aren't being counted. " + counts
+            return "Stats are paused in Settings, so reading time and pages aren't being counted."
         }
         guard let start = model.readingLogStart else {
-            return "Reading time and pages start counting the next time you read. " + counts
+            return "Reading time and pages start counting the next time you read."
         }
-        return "Reading time and pages are counted since \(start.formatted(date: .long, time: .omitted)). " + counts
+        return "Reading time and pages are counted since \(start.formatted(date: .long, time: .omitted))."
     }
 
     #if os(tvOS)
@@ -740,6 +801,28 @@ struct StatTile: View {
     }
 }
 
+/// A tile that opens something: lifts while focused on Apple TV (like
+/// `TVFocusLift`), dims while pressed on iPhone and iPad.
+struct StatsTileButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Lifted(configuration: configuration)
+    }
+
+    private struct Lifted: View {
+        let configuration: Configuration
+        @Environment(\.isFocused) private var isFocused
+
+        var body: some View {
+            configuration.label
+                .opacity(configuration.isPressed ? 0.6 : 1)
+                .scaleEffect(isFocused ? 1.04 : 1)
+                .shadow(color: .black.opacity(isFocused ? 0.3 : 0), radius: 12, y: 6)
+                .animation(.easeOut(duration: 0.15), value: isFocused)
+                .contentShape(Rectangle())
+        }
+    }
+}
+
 /// This week under the streak, one 。-shaped dot a day with its letter:
 /// filled orange when read, grey when not, an outline for days to come,
 /// and today ringed (visual elements sheet, John 2026-12-20). Flat, no
@@ -796,12 +879,14 @@ enum StatsMetrics {
     static let gap: CGFloat = platformValue(tv: Space.m, touch: Space.s)
     static let tilePadding: CGFloat = platformValue(tv: Space.m, touch: Space.s)
     static let chartHeight: CGFloat = platformValue(tv: 210, touch: 180)
-    /// One calendar block (a month, or a short range): seven day cells
-    /// across. Apple TV cells stay at least `Size.minTarget` (66 pt) wide.
-    static let blockMinWidth: CGFloat = platformValue(tv: 510, touch: 280)
+    /// The calendar: seven day cells across. Apple TV cells stay at least
+    /// `Size.minTarget` (66 pt) wide.
     static let blockMaxWidth: CGFloat = platformValue(tv: 580, touch: 364)
-    /// Between two blocks.
+    /// Between the calendar and the bars beside it.
     static let blockGap: CGFloat = platformValue(tv: Space.l, touch: Space.xl)
+    /// Between the calendar's title and its weekday letters (John,
+    /// 2026-12-21: more air than between the rows of days).
+    static let calendarTitleGap: CGFloat = Space.m
     /// Series listed under Most Read.
     static let mostReadCount = 5
     /// Names listed under Genres and under Tags.
@@ -835,7 +920,7 @@ enum StatsPage: String, Hashable {
         case .whatYouRead: "What You Read"
         case .goals: "Goals"
         case .achievements: "Achievements"
-        case .allTime: "All Time"
+        case .allTime: "Totals"
         }
     }
 }
@@ -853,7 +938,24 @@ struct StatsPageView: View {
 
     private var title: String { page?.title ?? "Stats" }
 
+    #if os(iOS)
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    /// iPhone on its side: the month grid would open under the screen's
+    /// bottom edge, so the page scrolls its title to the top.
     var body: some View {
+        ScrollViewReader { proxy in
+            scroll {
+                guard verticalSizeClass == .compact else { return }
+                withAnimation(.snappy) { proxy.scrollTo(StatsSection.periodBarID, anchor: .top) }
+            }
+        }
+    }
+    #else
+    var body: some View { scroll {} }
+    #endif
+
+    private func scroll(monthsOpened: @escaping () -> Void) -> some View {
         ScrollView(.vertical) {
             #if os(tvOS)
             // tvOS pushed pages have no navigation title.
@@ -862,9 +964,12 @@ struct StatsPageView: View {
                 .lineLimit(1) // full-text: fixed label
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, Space.l)
-            #endif
             StatsSection(path: $path, page: page)
                 .backScrollsToTop()
+            #else
+            StatsSection(path: $path, page: page, monthsOpened: monthsOpened)
+                .backScrollsToTop()
+            #endif
         }
         .screenMargins()
         .browseBar(title, titled: true)

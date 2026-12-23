@@ -33,6 +33,119 @@ final class ImageCachingTests: XCTestCase {
         XCTAssertEqual(names[0].count, 64, "SHA-256 hex file name")
     }
 
+    /// Makes the kept copy of `url` look saved two days ago.
+    private func age(_ url: URL) throws {
+        let file = directory.appendingPathComponent(DiskImageCache.fileName(for: url.absoluteString))
+        try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSinceNow: -2 * 86_400)], ofItemAtPath: file.path)
+    }
+
+    private func width(_ url: URL, _ pipeline: ImagePipeline) async throws -> Double {
+        try await pipeline.load(url, server: server, targetSize: nil).pixelSize.width
+    }
+
+    /// A cover replaced on its server keeps its address.
+    func testAReplacedCoverShowsAfterADay() async throws {
+        let transport = ImageTransport()
+        let url = URL(string: "http://k/api/Image/series-cover?seriesId=1")!
+        transport.serve(url.absoluteString, data: makePNG(width: 200, height: 300))
+        let first = ImagePipeline(transport: transport, diskDirectory: directory)
+        _ = try await width(url, first)
+        first.disk?.flush()
+        transport.serve(url.absoluteString, data: makePNG(width: 210, height: 300))
+        let sameDay = try await width(url, ImagePipeline(transport: transport, diskDirectory: directory))
+        XCTAssertEqual(sameDay, 200)
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertEqual(transport.count(url.absoluteString), 1, "nothing asked the same day")
+
+        try age(url)
+        let later = ImagePipeline(transport: transport, diskDirectory: directory, watchesMemoryPressure: false)
+        let atOnce = try await width(url, later)
+        XCTAssertEqual(atOnce, 200, "the kept cover shows at once")
+        var shown = atOnce
+        for _ in 0..<50 where shown != 210 {
+            try await Task.sleep(nanoseconds: 100_000_000)
+            shown = try await width(url, later)
+        }
+        XCTAssertEqual(shown, 210)
+        XCTAssertEqual(later.cachedPixelSize(for: url)?.width, 210)
+
+        later.disk?.flush()
+        let next = try await width(url, ImagePipeline(transport: transport, diskDirectory: directory))
+        XCTAssertEqual(next, 210, "kept for the next launch")
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertEqual(transport.count(url.absoluteString), 2, "and not asked for again that day")
+    }
+
+    /// The same in an app left running, whose covers come from memory.
+    func testAReplacedCoverStillInMemoryShowsAfterADay() async throws {
+        let transport = ImageTransport()
+        let url = URL(string: "http://k/api/Image/series-cover?seriesId=2")!
+        transport.serve(url.absoluteString, data: makePNG(width: 200, height: 300))
+        let pipeline = ImagePipeline(transport: transport, diskDirectory: directory, watchesMemoryPressure: false)
+        _ = try await width(url, pipeline)
+        pipeline.disk?.flush()
+        transport.serve(url.absoluteString, data: makePNG(width: 210, height: 300))
+        try age(url)
+        var shown = try await width(url, pipeline)
+        XCTAssertEqual(shown, 200, "the kept cover shows at once")
+        for _ in 0..<50 where shown != 210 {
+            try await Task.sleep(nanoseconds: 100_000_000)
+            shown = try await width(url, pipeline)
+        }
+        XCTAssertEqual(shown, 210)
+        XCTAssertEqual(transport.count(url.absoluteString), 2)
+    }
+
+    /// A server that fails, or answers with a page that isn't a picture,
+    /// leaves the kept cover alone, and is asked once.
+    func testAFailedCheckKeepsTheCover() async throws {
+        for (status, body) in [(500, Data()), (404, Data()), (200, Data("<html>login</html>".utf8))] {
+            let transport = ImageTransport()
+            let url = URL(string: "http://stub/cover/\(status)")!
+            transport.serve(url.absoluteString, data: makePNG(width: 200, height: 300))
+            let first = ImagePipeline(transport: transport, diskDirectory: directory)
+            _ = try await width(url, first)
+            first.disk?.flush()
+            try age(url)
+            transport.serve(url.absoluteString, status: status, data: body)
+
+            let later = ImagePipeline(transport: transport, diskDirectory: directory)
+            for _ in 0..<5 {
+                later.clearMemory()
+                let shown = try await width(url, later)
+                XCTAssertEqual(shown, 200)
+                try await Task.sleep(nanoseconds: 100_000_000)
+            }
+            XCTAssertEqual(transport.count(url.absoluteString), 2, "\(status): asked once more, not each time it's drawn")
+        }
+    }
+
+    /// A chapter tile keeps a small copy; the reader's page at the same
+    /// address still comes whole.
+    func testTileKeepsASmallCopyApartFromThePage() async throws {
+        let transport = ImageTransport()
+        let page = URL(string: "http://stub/page/0")!
+        let tile = URL(string: "http://stub/page/0#tile-31")!
+        for url in [page, tile] { transport.serve(url.absoluteString, data: makePNG(width: 1400, height: 2000)) }
+        let first = ImagePipeline(transport: transport, diskDirectory: directory)
+        _ = try await first.load(tile, server: server, targetSize: nil)
+        let whole = try await first.load(page, server: server, targetSize: nil)
+        XCTAssertEqual(whole.pixelSize, PageSize(width: 1400, height: 2000))
+        first.disk?.flush()
+
+        let second = ImagePipeline(transport: transport, diskDirectory: directory)
+        let kept = try await second.load(tile, server: server, targetSize: nil)
+        XCTAssertEqual(kept.pixelSize.height, 576)
+        XCTAssertEqual(kept.pixelSize.width, 403, accuracy: 1)
+        XCTAssertEqual(transport.count(tile.absoluteString), 1, "the small copy comes from disk")
+
+        // A kept tile isn't checked again: that would download a whole page.
+        try age(tile)
+        _ = try await ImagePipeline(transport: transport, diskDirectory: directory).load(tile, server: server, targetSize: nil)
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertEqual(transport.count(tile.absoluteString), 1)
+    }
+
     func testNonImageResponsesAreNotCachedOnDisk() async {
         let transport = ImageTransport()
         let url = "http://stub/login-page"

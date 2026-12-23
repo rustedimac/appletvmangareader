@@ -16,6 +16,40 @@ final class ProgressSyncTests: XCTestCase {
                      authors: [], genres: [], status: nil, chapters: chapters)
     }
 
+    // MARK: Stats' footnote
+
+    func testUnsentProgressLine() {
+        let profile = UUID()
+        let a = ServerConfig(id: server, kind: .kavita, name: "Kavita", baseURL: URL(string: "http://a.test")!)
+        let b = ServerConfig(id: UUID(), kind: .komga, name: "Komga", baseURL: URL(string: "http://b.test")!)
+        var state = AppState()
+        func queue(_ chapter: String, on server: ServerConfig) {
+            state.queuePending(PendingProgress(chapterID: chapter, page: 3, completed: false, at: t0),
+                               for: SeriesRef(serverID: server.id, seriesID: "7"), profile: profile)
+        }
+        func line(after seconds: TimeInterval, _ servers: [ServerConfig]) -> String? {
+            state.unsentProgressLine(servers: servers, profile: profile, now: t0.addingTimeInterval(seconds))
+        }
+        queue("1", on: a)
+        XCTAssertNil(line(after: 60, [a, b]), "A save on its way isn't stuck")
+        XCTAssertEqual(line(after: 900, [a, b]),
+                       "Progress in 1 chapter hasn't reached Kavita yet. The app keeps trying.")
+        XCTAssertNil(line(after: 900, [b]), "Only servers the profile syncs to count")
+        queue("2", on: b)
+        XCTAssertEqual(line(after: 900, [a, b]),
+                       "Progress in 2 chapters hasn't reached 2 servers yet. The app keeps trying.")
+    }
+
+    func testOneMissingSeriesDoesNotHoldBackTheRest() {
+        for error: Error in [MangaError.notFound, MangaError.graphQL(["gone"]), MangaError.decoding("empty")] {
+            XCTAssertFalse(ProgressSync.stopsServer(after: error), "\(error)")
+        }
+        for error: Error in [MangaError.unreachable(server: "K", addresses: 1), URLError(.timedOut),
+                             MangaError.unauthorized, MangaError.missingCredential] {
+            XCTAssertTrue(ProgressSync.stopsServer(after: error), "\(error)")
+        }
+    }
+
     // MARK: Reconcile
 
     func testLocalChangeNewerThanServerWinsAndIsPushed() {
@@ -85,6 +119,17 @@ final class ProgressSyncTests: XCTestCase {
         s.clearPending(ref, chapterIDs: ["1", "2"], through: t0.addingTimeInterval(9), profile: p)
         XCTAssertEqual(s.pending(ref, profile: p), [])
         XCTAssertEqual(s.seriesWithPending(server: server, profile: p), [])
+    }
+
+    /// A save can still be on its way to the server when its profile is
+    /// removed: the server's answer keeps nothing for that profile.
+    func testClearingTheQueueOfARemovedProfileKeepsNothing() {
+        var s = AppState.initial()
+        let kid = s.addProfile(name: "Kid").id
+        s.queuePending(PendingProgress(chapterID: "1", page: 1, completed: false, at: t0), for: ref, profile: kid)
+        s.removeProfile(kid)
+        s.clearPending(ref, chapterIDs: ["1"], through: t0, profile: kid)
+        XCTAssertNil(s.profileData[kid.uuidString])
     }
 
     /// Page changes are capped; finished marks aren't (OnDeckTests

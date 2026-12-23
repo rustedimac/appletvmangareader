@@ -23,10 +23,12 @@ final class ReaderTouchUITests: XCTestCase {
 
     /// Scrolls the reader options until `target` can be tapped: a drag on
     /// the options panel (iOS 27.2 XCUITest can refuse `swipeUp()` on the
-    /// options' scroll view with "visible frame is empty").
+    /// options' scroll view with "visible frame is empty"). All of it must
+    /// clear the bottom edge: a row peeking in there already counts as hittable.
     private func revealInOptions(_ target: XCUIElement, tries: Int = 10) {
         let panel = element("reader.options.panel").firstMatch
-        for _ in 0..<tries where !(target.exists && target.isHittable) {
+        for _ in 0..<tries
+        where !(target.exists && target.isHittable && target.frame.maxY <= window.frame.maxY - 20) {
             let from = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
             let to = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
             from.press(forDuration: 0.05, thenDragTo: to)
@@ -419,13 +421,14 @@ final class ReaderTouchUITests: XCTestCase {
         revealInOptions(tapZones)
         XCTAssertTrue(tapZones.exists, "No Tap Zones row:\n\(app.debugDescription)")
         tapZones.tap()
-        // The system pop-up menu: items are buttons named by their titles.
-        let off = app.buttons["Disabled"].firstMatch
-        XCTAssertTrue(off.waitForExistence(slow: 3), "No pop-up menu:\n\(app.debugDescription)")
+        // The Tap Zones page, inside the options: a card per layout.
+        let off = element("tapZones.layout.disabled")
+        XCTAssertTrue(off.waitForExistence(slow: 5), "No Tap Zones page:\n\(app.debugDescription)")
         off.tap()
-        // Picking Tap Zones closes the options by itself, so the zones show
-        // on the page; with Tap Zones disabled a side tap only toggles.
-        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Picking Tap Zones didn't close the options")
+        closeOptions()
+        // With Tap Zones disabled a side tap only toggles (or puts away the
+        // zones the overlay shows once the options close).
+        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Options didn't close")
         point(0.1, 0.5).tap()
         expectPageStays("1 / 6")
     }
@@ -521,7 +524,7 @@ final class ReaderTouchUITests: XCTestCase {
         let opened: CGRect = panel.frame
         if UIDevice.current.userInterfaceIdiom == .phone {
             XCTAssertGreaterThan(opened.minY, window.height * 0.4, "Options cover too much of the page: \(opened)")
-            let invert = element("reader.menu.tapZoneInvert")
+            let invert = element("reader.menu.brightnessSlide")
             revealInOptions(invert)
             XCTAssertTrue(invert.isHittable, "Couldn't scroll to the last rows")
             XCTAssertEqual(panel.frame.minY, opened.minY, accuracy: 2, "Scrolling grew the sheet over the page")

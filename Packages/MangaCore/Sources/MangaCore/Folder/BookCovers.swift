@@ -2,9 +2,6 @@ import Foundation
 #if canImport(CoreGraphics)
 import CoreGraphics
 #endif
-#if canImport(ImageIO)
-import ImageIO
-#endif
 
 /// Covers for PDF and EPUB books in a Folder library, made on device
 /// because neither format has a picture file to point at.
@@ -137,15 +134,18 @@ enum BookCovers {
     static let pdfReadLimit = 48 * 1024 * 1024
 
     /// Page 1 of the PDF as a JPEG, or nil when it can't be drawn
-    /// (damaged, password protected, or not a PDF).
-    static func pdfCover(size: Int, read: @escaping Reader) async -> Data? {
+    /// (damaged, password protected, or not a PDF). A read that failed on
+    /// the way is thrown.
+    static func pdfCover(size: Int, read: @escaping Reader) async throws -> Data? {
         #if canImport(CoreGraphics) && canImport(ImageIO)
         guard size > 0 else { return nil }
         // CoreGraphics reads synchronously, and each read waits on an
         // async one from the share.
-        return await ShareReader.blocking {
-            drawFirstPage(ShareReader(size: size, limit: pdfReadLimit, read: read))
-        }
+        let file = ShareReader(size: size, limit: pdfReadLimit, read: read)
+        let cover = await ShareReader.blocking { drawFirstPage(file) }
+        // Whatever was drawn after a read stopped is blank or cut off.
+        if let error = file.readError { throw error }
+        return file.failed ? nil : cover
         #else
         return nil
         #endif
@@ -157,13 +157,7 @@ enum BookCovers {
               !doc.isEncrypted || doc.unlockWithPassword(""),
               let page = doc.page(at: 1),
               let image = LocalPDFRenderer.image(of: page, longSide: pdfCoverLongSide) else { return nil }
-        let out = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(out as CFMutableData, "public.jpeg" as CFString, 1, nil) else {
-            return nil
-        }
-        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
-        guard CGImageDestinationFinalize(destination) else { return nil }
-        return out as Data
+        return image.jpegData()
     }
     #endif
 }

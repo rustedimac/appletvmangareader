@@ -69,6 +69,15 @@ public enum ProgressSync {
         }
         return Resolution(detail: d, push: push, dropped: dropped)
     }
+
+    /// Whether sending the queue stops for the whole server after `error`:
+    /// it can't be reached or turned the login down. Any other error is
+    /// about one series (deleted there, or hidden from this login), whose
+    /// progress keeps waiting while the next ones go out.
+    public static func stopsServer(after error: Error) -> Bool {
+        if let error = error as? MangaError, error.isAuthFailure || error == .missingCredential { return true }
+        return OfflineFallback.allowsSavedCopy(after: error)
+    }
 }
 
 public extension AppState {
@@ -96,8 +105,10 @@ public extension AppState {
     }
 
     /// Forgets queued changes the server now has (or has moved past):
-    /// those for these chapters made no later than `through`.
+    /// those for these chapters made no later than `through`. Nothing for a
+    /// profile that was removed meanwhile.
     mutating func clearPending(_ ref: SeriesRef, chapterIDs: Set<String>, through: Date, profile: UUID) {
+        guard profileData[profile.uuidString] != nil else { return }
         mutateData(profile) { data in
             guard var p = data.progress[ref.storageKey], !p.pending.isEmpty else { return }
             p.pending.removeAll { chapterIDs.contains($0.chapterID) && $0.at <= through }
@@ -165,8 +176,8 @@ public extension AppState {
 }
 
 public extension SeriesSummary {
-    /// A copy safe to keep in `AppState`: Kavita cover URLs carry the
-    /// user's API key, which must not leave the Keychain.
+    /// A copy safe to keep in `AppState`: an API key in the cover URL must
+    /// not leave the Keychain.
     var withoutSecrets: SeriesSummary {
         var s = self
         if let url = coverURL, var components = URLComponents(url: url, resolvingAgainstBaseURL: false),
@@ -208,5 +219,21 @@ public extension AppState {
     /// Whether any series on these servers has changes waiting to be pushed.
     func hasPending(servers: [UUID], profile: UUID) -> Bool {
         servers.contains { !seriesWithPending(server: $0, profile: profile).isEmpty }
+    }
+
+    /// Stats' footnote while progress has waited over ten minutes for a
+    /// server (a save on its way takes seconds); nil when none has.
+    /// `servers`: the ones the profile syncs to.
+    func unsentProgressLine(servers: [ServerConfig], profile: UUID, now: Date = Date()) -> String? {
+        let waiting = servers.map { server in
+            (server.name, seriesWithPending(server: server.id, profile: profile)
+                .flatMap { pending($0, profile: profile) }
+                .filter { now.timeIntervalSince($0.at) > 600 }.count)
+        }.filter { $0.1 > 0 }
+        guard let first = waiting.first else { return nil }
+        let count = waiting.reduce(0) { $0 + $1.1 }
+        let place = waiting.count == 1 ? first.0 : "\(waiting.count) servers"
+        return "Progress in \(count.formatted()) \(count == 1 ? "chapter" : "chapters") hasn't reached \(place) yet. "
+            + "The app keeps trying."
     }
 }

@@ -65,8 +65,9 @@ extension AppModel {
         }
         // The visibility levels are one set for every Apple TV user: the
         // shared copy wins; the first user to get here provides it.
-        if let rules = directory.contentRules {
+        if let rules = directory.contentRules(with: state.rules) {
             if state.contentRules != rules { update { $0.setContentRules(rules) } }
+            directory.contentRules = rules
         } else {
             directory.contentRules = state.rules
         }

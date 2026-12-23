@@ -14,7 +14,7 @@ There is no always-listening microphone: Siri listens, the app only answers.
 | "Check for new chapters in Ato Reader" | `CheckNewChaptersIntent` | no | Refreshes every favorite from its server and names the ones whose newest chapter or unread count went up. |
 | "Show unread in Ato Reader" | `ShowUnreadIntent` | yes | Names the favorites with unread chapters (most first) and opens Favorites sorted by Unread. |
 | "Random manga in Ato Reader" | `RandomSeriesIntent` | yes | A series page picked from favorites, History and Home's rows (never a Blurred one). |
-| "Switch profile in Ato Reader", "Switch to Mina in Ato Reader" | `SwitchProfileIntent` | yes | Picks the named profile (matched forgivingly, see below), or shows Who's reading?. A profile that asks for its PIN shows the picker; the PIN is only typed in the app. A guest session ends first. Apple TV with one profile per Apple TV user: says to switch users in Control Center. |
+| "Switch profile in Ato Reader", "Switch to Mina in Ato Reader" | `SwitchProfileIntent` | yes | Picks the named profile (matched forgivingly, see below), or shows Who's reading?. A profile that asks for its PIN shows the picker; the PIN is only typed in the app. A guest session ends first. When the profile changes, an open reader saves and closes first and Read Aloud stops. Apple TV with one profile per Apple TV user: says to switch users in Control Center. |
 | "Continue reading as Mina in Ato Reader" | `ContinueReadingIntent` (profile) | yes | Switches to that profile, then continues its reading. |
 | "Read <series> in Ato Reader", "Read a series in Ato Reader" | `ReadSeriesIntent` | yes | Opens the series in the reader where the profile left off (or its next unread chapter). Siri knows the 50 most recent and favorite series ahead of time; any other is found when asked. Without a name, Siri asks "Which series?" (say or type it); unsure matches come back as a list to pick from. |
 | "Next chapter / Previous chapter / Bookmark this page / Night mode on / Night mode off / Start annotating / Stop annotating in Ato Reader" | `ReaderCommandIntent` | no (acts on the open reader) | Next or previous chapter (says its title, or that it's the last/first); bookmarks the page on screen (never removes one); Picture > Color to Night (Invert) or Normal, saved like the menu does; annotating on iPhone and iPad. With no reader open it says to open a chapter first. |
@@ -84,7 +84,11 @@ router.
 
 ## Testing
 
-`-uiTestingShortcut open:<screen>`, `continue` or `unread` runs a command at
-launch the way its intent does (`UITestingSeed+Shortcuts.swift`). UI tests:
+`-uiTestingShortcut open:<screen>`, `continue`, `unread` or
+`profile[:<name>]` runs a command at launch the way its intent does, or with
+`-uiTestingShortcutWhenReading [<seconds>]` that long (5 s) after the image
+reader shows its chapter or Read Aloud starts to speak, or with
+`-uiTestingShortcutOnReturn` when the app comes back from the Home Screen
+(`UITestingSeed+Shortcuts.swift`). UI tests:
 `ShortcutsUITests` (tvOS), `ShortcutsIOSUITests` (iPhone/iPad). Testing
 guide rows SIRI-01 and SIRI-02.

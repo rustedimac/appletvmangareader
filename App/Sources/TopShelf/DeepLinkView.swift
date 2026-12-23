@@ -5,32 +5,23 @@ import MangaCore
 struct DeepLinkRoute: Identifiable {
     let id = UUID()
     let link: DeepLink
+    /// The profile it opens in: it closes when another one is reading
+    /// (`RootView`). Nil in the tabs' own covers, which go with the tabs.
+    var profile: UUID? = nil
     /// A profile that asks for its PIN to open: the link waits for the PIN
     /// before switching to it.
     var unlocking: UUID? = nil
     /// Another profile than the one on screen: the link asks before
     /// switching to it (`DeepLinkGate`).
     var confirming: UUID? = nil
-    /// iPhone/iPad: the On Deck bar this reader opens out of (and closes
-    /// back into), as Music's player does from its mini player
-    /// (`OnDeckZoom`). Nil: the usual slide up.
-    var zoomSource: String? = nil
-    /// The On Deck entry it opens, with `zoomSource`: the card's cover.
-    /// In the route, so the cover never draws before it is known.
-    var onDeckEntry: OnDeckEntry? = nil
     /// iPhone/iPad: the On Deck bar a Go to Series page zooms out of, so a
     /// swipe down closes it (`IOSMainTabs`).
     var seriesZoomSource: String? = nil
 }
 
 extension EnvironmentValues {
-    /// iPhone/iPad: this reader opened out of the On Deck bar. A close that
-    /// keeps the series On Deck calls this instead of dismissing: the
-    /// reader shrinks back into the bar (`OnDeckZoom`), and a swipe to
-    /// close hands over to it from where the finger left the reader.
-    @Entry var readerClosesIntoOnDeck: (() -> Void)? = nil
-    /// Called once the reader shows its first page (or can't): the On Deck
-    /// card fades into the reader then (`OnDeckZoom`).
+    /// Called once the reader shows its first page (or can't): the card it
+    /// opens under gives way to it then (`ReaderCard`).
     @Entry var readerShowedPage: (() -> Void)? = nil
 }
 
@@ -51,12 +42,12 @@ extension AppModel {
         case .reject:
             return nil
         case .unlock(let target):
-            return DeepLinkRoute(link: link, unlocking: target)
+            return DeepLinkRoute(link: link, profile: target, unlocking: target)
         case .confirm(let target):
-            return DeepLinkRoute(link: link, confirming: target)
+            return DeepLinkRoute(link: link, profile: target, confirming: target)
         case .open(let target):
             openForLink(target)
-            return DeepLinkRoute(link: link)
+            return DeepLinkRoute(link: link, profile: target)
         }
     }
 
@@ -243,7 +234,7 @@ struct DeepLinkView: View {
         // No accessibilityIdentifier on this Group: it would land on each
         // child and replace theirs (the reader's "reader.paged").
         .task { await load() }
-        // The error shows from under the On Deck zoom's picture.
+        // The error shows from under the card it opens under.
         .onChange(of: errorMessage != nil) { _, failed in if failed { showedPage?() } }
     }
 
@@ -292,7 +283,6 @@ struct DeepLinkView: View {
                         page: Int?) -> some View {
         ReaderView(series: series, chapters: detail.chapters, start: chapter,
                    startPage: chapter.id == chapterID ? page : nil, seriesTags: detail.genres + (detail.tags ?? []))
-            .closesIntoOnDeck(series.ref)
             // Like ReaderHost: the reader's bars follow the page.
             .readerKnowsAppLook()
     }

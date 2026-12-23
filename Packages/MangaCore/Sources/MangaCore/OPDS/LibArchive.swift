@@ -78,7 +78,7 @@ public enum LibArchive {
             guard n > 0 else { throw error(a, "data") }
             out.append(contentsOf: buffer[0..<n])
             guard out.count <= ZipArchive.maxEntryBytes else {
-                throw MangaError.decoding("A page in this archive is too big to open.")
+                throw ZipArchive.ZipError.unsupported("a file over 256 MB")
             }
         }
         return out
@@ -129,49 +129,58 @@ public enum LibArchive {
 
     /// The first page (natural order when the whole archive is here, else
     /// archive order) and ComicInfo.xml, from the whole file or just its
-    /// start. Either can be nil, e.g. when `data` ends before them.
-    static func coverAndComicInfo(_ data: Data, isWhole: Bool) -> (cover: Data?, comicInfo: Data?) {
-        coverAndComicInfo(isWhole: isWhole) { visit in try forEachFile(in: data, visit) }
+    /// start. Either can be nil, e.g. when `data` ends before them. Without
+    /// `cover` the pages aren't unpacked, so a damaged one doesn't matter,
+    /// nor does a damaged ComicInfo.xml without `comicInfo`.
+    static func coverAndComicInfo(_ data: Data, isWhole: Bool, cover wantsCover: Bool = true, comicInfo wantsInfo: Bool = true)
+        -> (cover: Data?, comicInfo: Data?, error: Error?) {
+        coverAndComicInfo(isWhole: isWhole, wantsCover: wantsCover, wantsInfo: wantsInfo) { visit in
+            try forEachFile(in: data, visit)
+        }
     }
 
     /// The same for an archive on a share, read through `file` in archive
     /// order: libarchive fetches a 7z's header from the end of the file and
     /// unpacks from the start, so a 300 MB CB7's cover costs its header and
     /// first page. RAR has no header to jump to, so it's read from the
-    /// start. Without `comicInfo` it stops at the first page; with it, it
-    /// goes on until ComicInfo.xml too (which can mean unpacking every page
-    /// before it). Blocks: call it inside `ShareReader.blocking`.
-    static func coverAndComicInfo(_ file: ShareReader, comicInfo wantsInfo: Bool) -> (cover: Data?, comicInfo: Data?) {
-        coverAndComicInfo(isWhole: false, wantsInfo: wantsInfo) { visit in try forEachFile(in: file, visit) }
+    /// start. Finds one or the other: the first page, or with `comicInfo`
+    /// ComicInfo.xml, skipping the pages before it (a solid archive's have
+    /// to be unpacked). Blocks: call it inside `ShareReader.blocking`.
+    static func coverAndComicInfo(_ file: ShareReader, comicInfo wantsInfo: Bool)
+        -> (cover: Data?, comicInfo: Data?, error: Error?) {
+        var found = coverAndComicInfo(isWhole: false, wantsCover: !wantsInfo, wantsInfo: wantsInfo) { visit in
+            try forEachFile(in: file, visit)
+        }
+        // To libarchive a read that stopped is the end of a cut-off file.
+        if file.failed { found.error = file.readError ?? ZipArchive.ZipError.tooLong }
+        return found
     }
 
-    private static func coverAndComicInfo(isWhole: Bool, wantsInfo: Bool = true,
+    private static func coverAndComicInfo(isWhole: Bool, wantsCover: Bool, wantsInfo: Bool,
                                           _ each: ((Entry, () throws -> Data) throws -> Bool) throws -> Void)
-        -> (cover: Data?, comicInfo: Data?) {
+        -> (cover: Data?, comicInfo: Data?, error: Error?) {
         // Only the page that sorts first is kept, never every page at once.
         var cover: (name: String, data: Data)?
         var info: Data?
+        var failure: Error?
         do {
             try each { entry, read in
                 if FolderPath.name(entry.path).caseInsensitiveCompare("ComicInfo.xml") == .orderedSame {
-                    info = try read()
-                } else if isImage(entry.path) {
-                    if let current = cover {
-                        guard isWhole else { return info == nil }
-                        if entry.path.localizedStandardCompare(current.name) == .orderedAscending {
-                            cover = (entry.path, try read())
-                        }
-                    } else {
+                    if wantsInfo { info = try read() }
+                } else if wantsCover, isImage(entry.path) {
+                    if cover.map({ entry.path.localizedStandardCompare($0.name) == .orderedAscending }) ?? true {
                         cover = (entry.path, try read())
                     }
                 }
-                // From a partial file, stop once both are found.
-                return isWhole || (wantsInfo && info == nil) || cover == nil
+                // Stop once everything wanted is found; the first page of a
+                // whole archive is only known at its end.
+                return (wantsInfo && info == nil) || (wantsCover && (isWhole || cover == nil))
             }
         } catch {
             // A cut-off file ends in an error; keep what was read before it.
+            failure = error
         }
-        return (cover?.data, info)
+        return (cover?.data, info, failure)
     }
 }
 
@@ -195,8 +204,10 @@ private final class ArchiveFileReader {
         archive_read_set_read_callback(a) { _, data, out in
             let reader = Unmanaged<ArchiveFileReader>.fromOpaque(data!).takeUnretainedValue()
             // Hand libarchive one read's worth at a time, so a skip that
-            // follows can jump over the rest instead of fetching it.
-            let n = reader.file.copy(into: reader.buffer, position: reader.position, count: reader.chunk)
+            // follows can jump over the rest instead of fetching it. It
+            // ends where a block does, so no second block is fetched.
+            let n = reader.file.copy(into: reader.buffer, position: reader.position,
+                                     count: reader.chunk - reader.position % ShareReader.blockSize)
             reader.position += n
             out?.pointee = UnsafeRawPointer(reader.buffer)
             return n

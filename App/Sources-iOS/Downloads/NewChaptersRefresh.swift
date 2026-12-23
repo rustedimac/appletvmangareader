@@ -3,12 +3,14 @@ import Foundation
 import MangaCore
 
 /// Background refresh for Auto-Download New Chapters (docs/DOWNLOADS.md
-/// §6e). While some favorite auto-downloads, the app asks iOS for a
+/// §6e) and new-chapter notifications (docs/COLLECTION.md). While either is
+/// on, the app asks iOS for a
 /// background app refresh about every hour; iOS decides when (often
 /// overnight on Wi-Fi and power, and less for an app that's rarely
 /// opened). The refresh checks the due favorites
-/// (`AppModel.checkFavoritesForNewChapters`) and queues their new
-/// chapters; the background URLSession then downloads the pages while the
+/// (`refreshStaleFavorites` for notifications,
+/// `AppModel.checkFavoritesForNewChapters` for downloads) and queues new
+/// chapters to download; the background URLSession then downloads the pages while the
 /// app stays suspended. The Background Fetch mode is an Info.plist key, so
 /// this needs no entitlement and works with a free Personal Team.
 @MainActor
@@ -33,12 +35,12 @@ enum NewChaptersRefresh {
         }
     }
 
-    /// Asks for the next refresh when some favorite auto-downloads, and
-    /// cancels it when none does. Called when the setting or a favorite
+    /// Asks for the next refresh when some favorite auto-downloads or
+    /// notifications are on, and cancels it otherwise. Called when the setting or a favorite
     /// changes and when the app goes to the background.
     static func schedule(model: AppModel) {
         guard registered else { return }
-        guard model.hasAutoDownloadFavorites else {
+        guard model.hasAutoDownloadFavorites || ChapterNotifier.shared.settings.isOn else {
             BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: identifier)
             return
         }
@@ -54,6 +56,14 @@ enum NewChaptersRefresh {
         }
         schedule(model: model)
         let work = Task { @MainActor in
+            if ChapterNotifier.shared.settings.isOn {
+                // Together: a server out of reach holds up neither. The
+                // favorites may be back before the levels are.
+                async let levels: Void = model.refreshHiddenSeries()
+                await model.refreshStaleFavorites(maxAge: interval / 2)
+                await levels
+                ChapterNotifier.shared.update(from: model)
+            }
             await model.checkFavoritesForNewChapters()
             task.setTaskCompleted(success: !Task.isCancelled)
         }

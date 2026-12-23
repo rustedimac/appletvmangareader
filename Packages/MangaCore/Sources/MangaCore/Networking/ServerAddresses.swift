@@ -187,7 +187,7 @@ public final class ServerAddressRouter: @unchecked Sendable {
         return Self.rewrite(url, for: config, to: currentAddress(for: config))
     }
 
-    private static func trimmed(_ s: String) -> String {
+    static func trimmed(_ s: String) -> String {
         var s = s
         while s.hasSuffix("/") { s.removeLast() }
         return s
@@ -196,6 +196,7 @@ public final class ServerAddressRouter: @unchecked Sendable {
     /// Errors that mean "nothing answered at this address", as opposed to
     /// the server answering with an error.
     public static func isConnectivityError(_ error: Error) -> Bool {
+        if (error as? FolderError)?.isUnanswered == true { return true }
         guard let urlError = error as? URLError else { return false }
         switch urlError.code {
         case .cannotFindHost, .cannotConnectToHost, .timedOut, .networkConnectionLost, .notConnectedToInternet,

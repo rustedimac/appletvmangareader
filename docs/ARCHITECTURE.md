@@ -43,7 +43,10 @@
   you do. Renames or moves bump `AppState.currentVersion` with an
   `AppStateUpgrade.step`. If the normal decode still fails, `StateStore`
   salvages what it can entry by entry and keeps the original bytes under
-  `StateStore.backupKey`. Rules: [UPGRADE_SAFETY.md](UPGRADE_SAFETY.md).
+  `StateStore.backupKey`. `AppLaunch` (`MangaReaderApp.swift`) makes the
+  model only once saved data can be read, so nothing loads or saves before
+  the first unlock after a restart. Rules:
+  [UPGRADE_SAFETY.md](UPGRADE_SAFETY.md).
 - **Secrets never go in `AppState`.** Credentials are per profile, per server,
   in the Keychain.
 - **tvOS storage is small.** Only UserDefaults (~1 MB) and the Keychain
@@ -65,8 +68,9 @@ editor shows the checklist once a connection test succeeds, and right away
 when editing; the Library tab's "Choose Libraries/Categories" button opens
 the same list (`CategorySelectionView`), whose first row links to the
 server's content filters (`CategoryLevelsView`). `CategorySelection` holds the
-rules: everything ticked is stored as nil so libraries added to the server
-later show up too, and at least one must be ticked.
+rules: ticking everything is stored as nil so libraries added to the server
+later show up too, a list opened without a change keeps what was saved, and
+at least one must be ticked.
 
 `AppModel.client(for:)` builds clients limited to the selection
 (`MangaServerFactory.make(categoryScope:)`), so Home, Library, Search and
@@ -190,7 +194,7 @@ decides whether a profile opens without asking again.
 Kavita
 - Auth: every call sends the profile's auth key as `x-api-key`. Older servers that refuse it get `POST api/Plugin/authenticate?apiKey=…&pluginName=…` → `{ token }` as `Authorization: Bearer`. Logging in replaces the user's only refresh token, so the app avoids it (see [PROGRESS_SYNC.md](PROGRESS_SYNC.md)).
 - Username/password sign-in: `POST api/Account/login`, then reuse or `create-auth-key` "Apple TV Manga Reader". The password is never stored.
-- Images take `?apiKey=` and need no Bearer header: `api/Reader/image`, `api/Image/series-cover`.
+- Images take `?apiKey=` and need no Bearer header: `api/Reader/image`, `api/Image/series-cover`. `KavitaClient.authorize` adds it as the request is made, for the server's own addresses only; the addresses the app keeps hold no key.
 - `api/Reader/file-dimensions?chapterId=` gives every page's width/height up front, so spreads are known before loading.
 - List endpoints return a `Pagination` response header.
 
@@ -259,13 +263,20 @@ Images are decoded at that size, never upscaled, and capped at 16,384 px.
 - Memory: `NSCache`, 256 MB of decoded bitmaps, cleared on memory warnings.
   Target sizes are rounded up to 64 px so small layout changes reuse a decode.
 - Disk: encoded bytes in `Caches/ImagePipeline`, 512 MB, oldest-first trim,
-  SHA-256 file names. Only bytes ImageIO can read are stored.
+  SHA-256 file names. Only bytes ImageIO can read are stored. A URL ending
+  in `#tile-<chapter id>` (Suwayomi's chapter grid, whose tiles are whole first pages)
+  keeps a JPEG of about 384 px instead, under its own key.
+- A cover replaced on its server keeps its address, so a picture kept on disk
+  for over a day shows at once and is asked for again behind it
+  (`ImagePipeline.checkAgain`): one at a time, once a day at most, and never
+  tiles or a folder's files. The new one shows the next time it's drawn.
 - Chapter cache: pages of the open chapter (and the two opened before it, and
   the next one once 70% is read) live in `Caches/ChapterPages`, one folder per
   chapter, with small decoded thumbnails in memory (`ChapterPageCache`, filled
   by the reader's `ChapterPreloader`). The pipeline reads it before the disk
   cache. See [PRELOADING.md](PRELOADING.md).
 - Cache keys drop Kavita's `apiKey`, so keys never reach disk and profiles share entries.
+- Server answers are kept in memory only, never in the system's web cache on disk (`URLSessionTransport.keepAnswersOffDisk`).
 - Requests for the same URL share one download, which is cancelled only when
   every waiter is gone. At most 6 downloads run at once, and on-screen `load`s
   go ahead of prefetches.
@@ -345,7 +356,8 @@ the failed pages on screen.
   reloaded on every scroll; Select retries those on screen. Size
   prefetches that fail wait 15 s before trying again.
 - A chapter's page list is fetched with `RetryPolicy.pageLists` before the
-  chapter error card (with Retry) shows.
+  chapter error card (with Try Again) shows. Try Again loads it with the
+  start page it was asked for (`ReaderSession.requestedPage`).
 
 ## Reader demo for UI tests
 
@@ -359,7 +371,11 @@ draws `demo://` pages, so it runs the real image path.
 `-readerPageFaults "1.2=fail3,2.0=hang1"` makes chosen pages (chapter
 1-based, page 0-based) return HTTP 503 or hang for their first N requests
 (`DemoPageFaults`), and the demo uses a short retry policy (2 attempts,
-`-readerAttemptTimeout`, default 1.5 s).
+`-readerAttemptTimeout`, default 1.5 s). `2.list=fail2` fails chapter 2's
+page list, and with `-readerBook` `book.2=fail1` the text of the book's third
+section (Apple TV's pages; Read Aloud and Word by Word on iPhone and iPad) and
+`book.2.page=fail1` its page on iPhone and iPad. `fail2after1` serves the
+first request and fails the next two.
 
 ## Live servers in the simulator
 
@@ -849,7 +865,8 @@ See [BOOKS-AND-PDF.md](BOOKS-AND-PDF.md) for what each backend serves.
   Progress: the section index goes to the server as the page; the place
   inside the section is kept in `AppModel.bookPositions`.
 - UI tests: `BookReaderUITests` with `-uiTesting -readerDemo -readerBook`
-  (public-domain Alice in Wonderland, `Reader/Demo/DemoBook.swift`).
+  (public-domain Alice in Wonderland, `Reader/Demo/DemoBook.swift`;
+  `-readerStartChapter 2` opens Part Two).
   Identifiers: `book.page` (value `<section>.<page>`), `book.position`,
   `book.edge`, `book.menu.<row>.<option>`, `book.toc.<n>`.
 
@@ -922,6 +939,17 @@ owner's data.
   `state` only: nothing is saved, synced to iCloud (`CloudSyncController`
   and `applySync` stand down), written to the shared server directory or
   published to the Top Shelf. Book positions go to an in-memory store.
+- Anything that changes who's reading (a guest session starting or ending,
+  `switchProfile`, `removeProfile`, `applySync`) calls
+  `AppModel.finishReading` first: a note being typed (highlight, bookmark,
+  saved word) is kept, Read Aloud stops, and the open readers save and
+  close, for the profile still active; what the servers told that person
+  (poster counts, library names) is dropped. A reader session saves only while the profile that opened it
+  is the active one, and a cover that SwiftUI builds again as its tabs go
+  opens no reader (`opened(from:)`, on every cover that can show one).
+  A server's answer that comes after the change is dropped: `seriesDetail`
+  throws `CancellationError`, and work on several series stops at the one
+  it's on.
 - Servers are read with the host profile's login (`loginProfileID`; with
   Apple TV users that falls back to the shared login). `syncsProgress` is
   false for every server, so progress, read marks and bookmarks stay
@@ -932,8 +960,8 @@ owner's data.
 - Settings hides servers, logins, iCloud and backups, and profile
   switching; reader, Home and library settings work but last only for
   the session. "End Guest Session" restores the saved state (with in-app
-  profiles, back to "Who's reading?"). Quitting the app or opening a Top
-  Shelf link ends it too.
+  profiles, or when the profile asks for its PIN, back to "Who's
+  reading?"). Quitting the app or opening a Top Shelf link ends it too.
 - UI tests: `GuestUITests`.
 
 ## Bookmarks
@@ -1059,7 +1087,7 @@ removed from the row on Home) and Favorites (favorites with new chapters first, 
   snapshot is JSON in the App Group's UserDefaults (suite
   `group.com.rustedimac.MangaReader`, key `TopShelfSnapshot`); covers are in
   `<App Group>/Library/Caches/TopShelf/Covers`, which tvOS may purge (the
-  app writes them again on its next run). Until PR "Top Shelf on a real
+  app writes them again on its next run, and any over a day old). Until PR "Top Shelf on a real
   Apple TV" the snapshot went to `<App Group>/TopShelf/snapshot.json`: the
   simulator allowed it, a real Apple TV refused it silently, and the Top
   Shelf stayed empty. Save errors are now logged (subsystem

@@ -253,6 +253,7 @@ struct ListPage: View {
         .task(id: model.listSort(id).key) { await model.refreshListDates(id) }
         .fullScreenCover(item: $starting) { request in
             PlayReaderView(series: request.series, queue: request.queue)
+                .opened(from: request.id)
                 // Dark like the reader it opens; black, because tvOS gives
                 // a full-screen cover no background of its own.
                 .background(Color.black.ignoresSafeArea())

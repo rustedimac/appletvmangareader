@@ -229,8 +229,16 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         s.authors = Self.authors(for: n)
         (s.writers, s.artists) = credits(n)
         if Self.formatTags { s.format = n.isMultiple(of: 2) ? .pdf : .epub }
+        if Self.listsPages {
+            s.pagesRead = read * 20
+            s.chapterCount = nil
+        }
         return s
     }
+
+    /// Listings count pages, not chapters, as Kavita's do
+    /// (`-demoPageCounts`): posters ask for their chapter count.
+    public static var listsPages = false
 
     /// Format tags on the covers (`-demoCoverTags`): odd series say
     /// "EPUB", even ones "PDF", for checking the cover's bottom tags. Only
@@ -457,6 +465,17 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
             store.progress[chapter.id] = (page, completed)
             store.lastReadSeries.removeAll { $0 == chapter.seriesRef.seriesID }
             store.lastReadSeries.insert(chapter.seriesRef.seriesID, at: 0)
+        }
+    }
+
+    /// One request for all of them, as on Kavita and Suwayomi.
+    public func markRead(chapters: [Chapter], libraryID: String?) async throws {
+        guard let first = chapters.first else { return }
+        try await wait()
+        store.lock.withLock {
+            for chapter in chapters { store.progress[chapter.id] = (max(0, chapter.pageCount - 1), true) }
+            store.lastReadSeries.removeAll { $0 == first.seriesRef.seriesID }
+            store.lastReadSeries.insert(first.seriesRef.seriesID, at: 0)
         }
     }
 

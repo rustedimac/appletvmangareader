@@ -6,6 +6,7 @@ import MangaCore
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.featureAccess) private var featureAccess
     @State private var tab = UITestingSeed.initialTab ?? "home"
     /// A Top Shelf item the user opened.
     @State private var link: DeepLinkRoute?
@@ -73,7 +74,12 @@ struct RootView: View {
             }
             // Another profile's Home loads from scratch (and the first one
             // only loads once the picker or the welcome is done): mask it too.
-            .onChange(of: model.activeProfile.id) { _, _ in armSplash() }
+            .onChange(of: model.activeProfile.id) { _, id in
+                armSplash()
+                // What the last person opened from a link closes, as their
+                // tabs do.
+                if let link, link.profile != id { self.link = nil }
+            }
             .onChange(of: showsMainTabs) { _, shown in
                 if shown { armSplash() }
                 runShortcut()
@@ -96,6 +102,7 @@ struct RootView: View {
             .listFavoriteOffer(model)
             .fullScreenCover(item: $link) { route in
                 DeepLinkHost(route: route)
+                    .environment(\.openedBy, route.profile)
                     // The root's alert can't show over this cover.
                     .listFavoriteOffer(model)
                     #if os(iOS)
@@ -122,6 +129,11 @@ struct RootView: View {
                     Task { await openBook(url) }
                     return
                 }
+                // The Home Screen widget.
+                if url == StatsWidgetSnapshot.link {
+                    shortcuts.send(.open(.stats))
+                    return
+                }
                 #endif
                 if let parsed = DeepLink(url: url) { link = model.route(for: parsed) }
             }
@@ -138,6 +150,7 @@ struct RootView: View {
                 model.startTopShelf()
                 #endif
                 if let test = UITestingSeed.openLink(in: model) { link = model.route(for: test) }
+                await UITestingSeed.waitForReading()
                 if let test = UITestingSeed.shortcut(in: model) { shortcuts.send(test) }
             }
             .task {
@@ -151,6 +164,9 @@ struct RootView: View {
                 if phase == .background {
                     // Time away isn't reading time.
                     model.stopReadingClock()
+                    #if os(iOS)
+                    model.publishStatsWidget(includesGoal: featureAccess.isUnlocked(.statsGoals))
+                    #endif
                     model.lockAll()
                     // The Top Shelf cover sits above "Who's reading?": when
                     // the profile it shows now needs the PIN again, close it
@@ -209,6 +225,8 @@ struct RootView: View {
             link = model.route(for: deepLink)
         case .pickProfile:
             shortcuts.pending = nil
+            // It would cover "Who's reading?".
+            link = nil
             model.openProfilePicker()
         case .recap(let route):
             guard showsMainTabs else { return }

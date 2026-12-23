@@ -51,6 +51,8 @@ import MangaCore
 ///   default. Without it UI tests open them oldest first (they look for a
 ///   series' first chapters near the top); Chapter Order set to Oldest
 ///   First, or the sort arrow, still works either way.
+/// - `-uiTestingSavedDataLocked 15`: saved data can't be read for the first
+///   15 s, as before the first unlock after a restart (`AppLaunch`).
 enum UITestingSeed {
     static var arguments: [String] { ProcessInfo.processInfo.arguments }
 
@@ -67,6 +69,9 @@ enum UITestingSeed {
     }
 
     static var isUITesting: Bool { arguments.contains("-uiTesting") }
+
+    static let savedDataLockedUntil: Date? = value(after: "-uiTestingSavedDataLocked").flatMap(Double.init)
+        .map { Date(timeIntervalSinceNow: $0) }
 
     static var initialTab: String? {
         guard isUITesting, let tab = value(after: "-uiTestingTab") else { return nil }
@@ -99,6 +104,14 @@ enum UITestingSeed {
         guard isUITesting, let raw = value(after: "-uiTestingSwipeHold") else { return nil }
         return Double(raw)
     }
+
+    /// Gives any window the fold an open iPhone Duo has (`FoldLine`), flat
+    /// or bent (`-uiTestingFold flat`, `-uiTestingFold bent`), so its
+    /// layouts can be checked on other simulators.
+    static let foldIsBent: Bool? = {
+        guard isUITesting else { return nil }
+        return value(after: "-uiTestingFold").map { $0 == "bent" }
+    }()
 
     struct ServerPrefill {
         var kind: ServerKind

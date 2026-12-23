@@ -8,6 +8,8 @@ iPhone and iPad (Look Up isn't on Apple TV).
   details saves the word; **Save Phrase** beside Speak and Translate Sentence
   saves the whole bubble. A phrase saved after Translate Sentence keeps the
   translation.
+- The panel saves to the list of whoever is reading, wherever it was opened:
+  a page, book or PDF text, the camera, or the Word List itself.
 - The button shows the Word List's book (`character.book.closed`), filled once
   saved, and its label says what a tap does:
   - **Save Word / Save Phrase**: not in the list yet.
@@ -55,7 +57,7 @@ iPhone and iPad (Look Up isn't on Apple TV).
   Speak, Copy and Go to Series. Above the rows: the count and **Clear**,
   which empties it at once with Undo.
 - **Keep Recently Looked Up** (Settings > Default Reader Settings >
-  Japanese Look Up, on by default, one setting for the device): off stops
+  All Readers > Japanese Look Up, on by default, one setting for the device): off stops
   adding words and keeps what is there until it's cleared.
 - Kept per profile in `Application Support/WordList/Recent/<profile>.json`
   (`FileWordListStore.recentRoot()`), never in backups or sync; deleting
@@ -68,7 +70,9 @@ iPhone and iPad (Look Up isn't on Apple TV).
   again moves it back to Learning.
 - **Tags** filter the list from a chip row under the Kind chips; picking
   several shows entries that have all of them. Automatic tags come from
-  what an entry already holds: its series titles, the JLPT level (N1-N5),
+  what an entry already holds: its series titles, **Korean** for Korean
+  entries, the JLPT level (N1-N5) or KRDict level (Beginner, Intermediate,
+  Advanced),
   the word type (Verb, Adjective, Adverb, Expression, Noun), the status,
   and **Keeps coming up** once a word has been looked up 3 times (very
   basic words such as の or する never get it). The row menu's **Tags**
@@ -126,9 +130,13 @@ iPhone and iPad (Look Up isn't on Apple TV).
 
 `WordListEntry` (MangaCore/Learner/WordList.swift):
 
-- `kind` (word or phrase), `language` ("ja"), `text`, `reading`, `entryID`
-  (the JMdict entry), the meanings as shown when saved and their language,
-  part of speech, JLPT level, common flag, a word's `pitch` (the card's
+- `kind` (word or phrase), `language` ("ja", or "ko" for Korean pages),
+  `text`, `reading`, `entryID` (the JMdict entry, or the KRDict entry for
+  Korean), the meanings as shown when saved and their language (a Korean
+  word saved without meanings in the panel's language keeps KRDict's
+  Korean definitions, language `kor`), part of speech, JLPT level,
+  `koreanLevel` (KRDict's 0 beginner, 1 intermediate, 2 advanced; nil
+  for Japanese and for lists saved before it), common flag, a word's `pitch` (the card's
   first accent), a phrase's `translation`, and the person's `note`.
   Entries saved before pitch was kept have none until saved again.
 - `crop`: the file name of a small JPEG (at most 480 pixels on its longer
@@ -148,7 +156,14 @@ iPhone and iPad (Look Up isn't on Apple TV).
   like の stays small however often it's saved.
 - A word's id is its JMdict entry plus the form and reading saved (生 read
   なま and せい are two words). A phrase's id is its text with spaces and
-  punctuation folded, so the same line saved twice is one entry.
+  punctuation folded, so the same line saved twice is one entry. Both
+  carry the language, so a Korean and a Japanese entry never share one.
+  The panel marks a chip saved by its dictionary and entry
+  (`WordListEntry.dictionaryKey`): JMdict and KRDict number their entries
+  apart.
+- A Korean entry opens in the panel like a Japanese one, read with the
+  Korean dictionary (its download prompt first when it isn't on the
+  device), and Speak reads it with the Korean voice.
 
 ## Where it lives
 
@@ -168,7 +183,8 @@ per entry, keyed `<profile>/<entry id>`, and its playlists as
 `wordPlaylist` records (`<profile>/<playlist id>`). Restoring merges: an
 entry or playlist not here is added, one saved in both keeps the copy
 changed last (`WordList.merge`, `mergePlaylists`), and nothing is removed
-(so an entry or playlist deleted since the backup comes back). When the restore matches a
-profile or server here to the backup's, the list and its pages follow it.
+(so an entry or playlist deleted since the backup comes back). When the
+backup's profile or server is already here, its entries take this device's ids;
+on a new install, where the profile takes the backup's id, its list moves along.
 A guest's restore leaves lists alone. iCloud sync doesn't carry the Word
 List.
