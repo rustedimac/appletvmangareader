@@ -100,9 +100,12 @@ private struct ReadingTodayView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// The line over the clock; the system sets its font.
+    /// The line over the clock, beside the date; the system sets its font.
     private var inline: some View {
-        Text(day.map(today) ?? Self.nothing)
+        ViewThatFits {
+            Text(day.map(today) ?? Self.nothing)
+            Text(day.map { "\($0.minutes) min" } ?? "No reading")
+        }
     }
 
     private var small: some View {
