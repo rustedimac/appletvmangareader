@@ -266,6 +266,10 @@ Images are decoded at that size, never upscaled, and capped at 16,384 px.
   SHA-256 file names. Only bytes ImageIO can read are stored. A URL ending
   in `#tile-<chapter id>` (Suwayomi's chapter grid, whose tiles are whole first pages)
   keeps a JPEG of about 384 px instead, under its own key.
+- A cover replaced on its server keeps its address, so a picture kept on disk
+  for over a day shows at once and is asked for again behind it
+  (`ImagePipeline.checkAgain`): one at a time, once a day at most, and never
+  tiles or a folder's files. The new one shows the next time it's drawn.
 - Chapter cache: pages of the open chapter (and the two opened before it, and
   the next one once 70% is read) live in `Caches/ChapterPages`, one folder per
   chapter, with small decoded thumbnails in memory (`ChapterPageCache`, filled
@@ -1075,7 +1079,7 @@ removed from the row on Home) and Favorites (favorites with new chapters first, 
   snapshot is JSON in the App Group's UserDefaults (suite
   `group.com.rustedimac.MangaReader`, key `TopShelfSnapshot`); covers are in
   `<App Group>/Library/Caches/TopShelf/Covers`, which tvOS may purge (the
-  app writes them again on its next run). Until PR "Top Shelf on a real
+  app writes them again on its next run, and any over a day old). Until PR "Top Shelf on a real
   Apple TV" the snapshot went to `<App Group>/TopShelf/snapshot.json`: the
   simulator allowed it, a real Apple TV refused it silently, and the Top
   Shelf stayed empty. Save errors are now logged (subsystem
