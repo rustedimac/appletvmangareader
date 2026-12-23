@@ -147,6 +147,21 @@ enum LookupVoices {
         let code = LookupLanguage.normalized(language)
         return code == "ja" ? voiceKey : "voice.\(code)"
     }
+
+    /// A Voice row's choices (saved value, key, title): Best, then the
+    /// language's installed voices once they're read.
+    static func choices(for language: String) -> [(String, String, String)] {
+        let voices = installedIfLoaded == nil ? [] : voices(for: language)
+        return [("", "best", voices.first.map { "Best: \($0.name)" } ?? "Best Installed")]
+            + voices.map { ($0.identifier, $0.identifier, "\($0.name) · \(qualityLabel($0))") }
+    }
+
+    /// The Voice row's saved value; Best when the voice is no longer there.
+    static func chosen(for language: String) -> String {
+        let saved = UserDefaults.standard.string(forKey: voiceKey(for: language)) ?? ""
+        return choices(for: language).contains { $0.0 == saved } ? saved : ""
+    }
+
     static let rateKey = "lookup.speechRate"
     /// Speaking speed as a multiple of `baseRate`.
     static let rates: [Double] = [0.7, 0.85, 1.0, 1.15]
@@ -202,6 +217,13 @@ enum LookupVoices {
             let all = AVSpeechSynthesisVoice.speechVoices()
             LookupVoices.installedLock.lock(); LookupVoices.installedCache = all; LookupVoices.installedLock.unlock()
         }
+    }
+
+    /// Waits until the installed voices are read, off the main thread, so
+    /// `voice(for:)` after it doesn't wait for the speech service.
+    static func ready() async {
+        guard installedIfLoaded == nil else { return }
+        await Task.detached(priority: .userInitiated) { _ = LookupVoices.installed }.value
     }
 
     private static var installed: [AVSpeechSynthesisVoice] {

@@ -225,14 +225,16 @@ extension View {
 
     /// A browse bar with `center` in the middle of its row (Collection's
     /// sections on iPad, where the floating tab menu leaves the top free).
-    /// With an `actionCount` of 0 there is no trailing item.
+    /// With an `actionCount` of 0 there is no trailing item. The title keeps
+    /// the default text size at most: on iPhone it shares the row with Sort
+    /// and the section button, and iOS drops what doesn't fit.
     @ViewBuilder func browseBar<Center: View, Actions: View>(_ title: String, center: Center?, actionCount: Int,
                                                              @ViewBuilder actions: () -> Actions) -> some View {
         #if os(tvOS)
         self
         #else
         modifier(BrowseBar(title: title, alwaysTitled: false, actionCount: actionCount, showsActions: actionCount > 0,
-                           actions: actions(), center: center))
+                           actions: actions(), center: center, largestTitleSize: .large))
         #endif
     }
 
@@ -267,6 +269,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     /// `selectionTopBar`) takes the title's place.
     var showsTitle = true
     var showsMark = false
+    var largestTitleSize: DynamicTypeSize = .accessibility5
     /// The screen's width, which the bar spans.
     @State private var barWidth: CGFloat = 0
 
@@ -309,7 +312,8 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                     // highlighted tab in the menu name it (the mockup's
                     // tab rule: the top row never repeats the tab's name).
                     if showsTitle, center == nil || !Layout.usesIPadShell(sizeClass: sizeClass) {
-                        BarTitle(title: title, isLarge: !alwaysTitled, room: room, showsMark: showsMark)
+                        BarTitle(title: title, isLarge: !alwaysTitled, room: room, showsMark: showsMark,
+                                 largestSize: largestTitleSize)
                     }
                     if let center {
                         ToolbarItem(placement: .principal) { center }
@@ -431,6 +435,7 @@ private struct BarTitle: ToolbarContent {
     /// title is one short word and is never capped (`.infinity`).
     let room: CGFloat
     var showsMark = false
+    let largestSize: DynamicTypeSize
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) { label }
@@ -439,6 +444,7 @@ private struct BarTitle: ToolbarContent {
 
     private var label: some View {
         BarTitleLabel(title: title, isLarge: isLarge, room: room, showsMark: showsMark)
+            .dynamicTypeSize(...largestSize)
     }
 }
 
@@ -465,6 +471,7 @@ private struct BarTitleLabel: View {
     var showsMark = false
     @State private var shift: CGFloat = 0
     @Environment(\.titleOnReadingColumn) private var onReadingColumn
+    @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.colorScheme) private var colorScheme
 
     /// The mark's height: the mockup's 26 pt mark in its 34 pt bar row.
@@ -503,7 +510,7 @@ private struct BarTitleLabel: View {
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("browseBar.title")
             .fullTextMenu(title)
-            .frame(width: min(Self.textWidth(title, style: isLarge ? .largeTitle : .title3), cap),
+            .frame(width: min(Self.textWidth(title, style: isLarge ? .largeTitle : .title3, at: textSize), cap),
                    alignment: .leading)
     }
 
@@ -539,15 +546,18 @@ private struct BarTitleLabel: View {
         isLarge ? AppFont.title(.largeTitle, for: title) : AppFont.ui(.title3, weight: .bold)
     }
 
-    /// The width `font(_:isLarge:)` draws `title` at, at the current text size.
-    static func textWidth(_ title: String, style: UIFont.TextStyle) -> CGFloat {
+    /// The width `font(_:isLarge:)` draws `title` at, at text size `size`
+    /// (the device's when nil).
+    static func textWidth(_ title: String, style: UIFont.TextStyle, at size: DynamicTypeSize? = nil) -> CGFloat {
         let isLarge = style == .largeTitle
+        let traits = size.map { UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory($0)) }
         let font: UIFont
         if isLarge, AppFont.isLatin(title),
            let serif = UIFont(name: AppFont.faceName(.dmSerifDisplay, .regular), size: AppFont.pointSize(.largeTitle)) {
-            font = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: serif)
+            font = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: serif, compatibleWith: traits)
         } else {
-            font = AppFont.uiFont(isLarge ? .largeTitle : .title3, weight: isLarge ? .semibold : .bold)
+            font = AppFont.uiFont(isLarge ? .largeTitle : .title3, weight: isLarge ? .semibold : .bold,
+                                  compatibleWith: traits)
         }
         return ceil((title as NSString).size(withAttributes: [.font: font]).width) + 1
     }
@@ -592,6 +602,9 @@ private struct BarSlotProbe: UIViewRepresentable {
             super.didMoveToWindow()
             trackBarSize()
             scheduleMeasure()
+            // Beside an iPhone Duo's side bar a pushed page's title slot
+            // moves once more, 8 pt, as the back button leaves for the side.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.measure() }
         }
 
         override func layoutSubviews() {

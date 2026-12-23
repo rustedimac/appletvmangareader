@@ -117,6 +117,8 @@ struct StatsFacets: View {
 struct StatsBarRow: View {
     let name: String
     let seconds: Double
+    /// `seconds` is a number of things, not a time.
+    var isCount = false
     /// Its time against the list's longest, 0...1.
     let share: Double
     /// Said after the time by VoiceOver, if anything.
@@ -131,7 +133,7 @@ struct StatsBarRow: View {
                     .fullTextWraps(1)
                     .fullTextMenu(name)
                 Spacer(minLength: Space.s)
-                Text(StatsSection.duration(seconds))
+                Text(isCount ? Int(seconds).formatted() : StatsSection.duration(seconds))
                     .font(AppFont.ui(.callout))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
@@ -151,7 +153,7 @@ struct StatsBarRow: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(name)
-        .accessibilityValue([StatsSection.spokenDuration(seconds), spokenDetail].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityValue([isCount ? Int(seconds).formatted() : StatsSection.spokenDuration(seconds), spokenDetail].compactMap { $0 }.joined(separator: ", "))
         .accessibilityIdentifier(identifier)
     }
 }

@@ -168,6 +168,16 @@ struct BookReaderMenu: View {
     private var settingsPane: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.s) {
+                #if os(tvOS)
+                // iPhone and iPad have it on the page's bar.
+                PanelValueRow(title: "Word by Word", value: "") {
+                    session.isMenuPresented = false
+                    BookWordByWord.open(over: session)
+                }
+                .focused($focus, equals: "wordByWord")
+                .accessibilityIdentifier("book.menu.wordByWord")
+                groupDivider
+                #endif
                 row("Text Size") {
                     Button { set(saved.smaller()) } label: {
                         Image(panelName: "textformat.size.smaller").lineHeightLabel()
@@ -441,13 +451,8 @@ struct BookReaderMenu: View {
             // language's installed voices; listed once they're read.
             _ = voicePicks
             let language = session.speechLanguage
-            let voiceKey = LookupVoices.voiceKey(for: language)
-            let voices = LookupVoices.installedIfLoaded == nil ? [] : LookupVoices.voices(for: language)
-            let options = [("", "best", voices.first.map { "Best: \($0.name)" } ?? "Best Installed")]
-                + voices.map { ($0.identifier, $0.identifier, "\($0.name) · \(LookupVoices.qualityLabel($0))") }
-            let saved = UserDefaults.standard.string(forKey: voiceKey) ?? ""
-            return makeSpec(key, "Voice", options, selected: options.contains { $0.0 == saved } ? saved : "") {
-                UserDefaults.standard.set($0, forKey: voiceKey)
+            return makeSpec(key, "Voice", LookupVoices.choices(for: language), selected: LookupVoices.chosen(for: language)) {
+                UserDefaults.standard.set($0, forKey: LookupVoices.voiceKey(for: language))
                 voicePicks += 1
             }
         case "speechRate":

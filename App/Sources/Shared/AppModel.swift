@@ -468,6 +468,7 @@ final class AppModel {
         locks.lock(id)
         // Its tracker sign-ins, links and queue go too.
         trackers.removeProfile(id)
+        smartLists.forget(id)
         // Their ink goes with them (docs/ANNOTATIONS.md).
         FileAnnotationStore.defaultRoot().map(FileAnnotationStore.init(root:))?.removeProfile(id)
         // And their Word List (docs/WORD_LIST.md).
@@ -585,6 +586,7 @@ final class AppModel {
         if credential != previousLogin {
             libraryStats.forget(server: server.id)
             homeRows.forget(server: server.id)
+            smartLists.forget(server.id)
         }
         resetClients()
     }
@@ -722,6 +724,7 @@ final class AppModel {
         #endif
         libraryStats.forget(server: id)
         homeRows.forget(server: id)
+        smartLists.forget(id)
         Self.bookPositions.removeServer(id)
         onDeck.removeServer(id)
         ReaderPace.store?.removeServer(id, profiles: state.profiles.map(\.id))
@@ -1092,6 +1095,8 @@ final class AppModel {
     /// Home's last rows, kept between launches so a cold launch shows them
     /// at once (UI tests start with none).
     @ObservationIgnored let homeRows = HomeRowsStore(fileURL: UITestingSeed.isUITesting ? nil : HomeRowsCache.defaultURL)
+    /// What smart lists from the whole library last matched.
+    @ObservationIgnored let smartLists = SmartListStore(onDisk: !UITestingSeed.isUITesting)
     /// Library names for the line under Home posters.
     private(set) var libraryNames = LibraryNameStore()
     /// Chapter and page for Home's Continue Reading cards.
@@ -1181,6 +1186,7 @@ final class AppModel {
 
     func refreshUnreadCount(_ ref: SeriesRef) async {
         await refreshProgressOverride(ref)
+        await smartLists.progressChanged(on: ref.serverID)
         refreshHomeAfterReading(ref)
     }
 
@@ -1190,17 +1196,21 @@ final class AppModel {
         let profile = activeProfile.id
         await waitForProgressSaves(ref)
         guard let detail = try? await seriesDetail(ref), profile == activeProfile.id else { return }
-        noteProgress(of: detail, for: ref)
+        // A series finished without its page opening joins Up to Date too.
+        noteSeriesDetail(detail, summary: state.progress(ref, profile: profile)?.series ?? detail.summary)
         // What's still new after reading or marking.
         if isFavorite(ref) { update { $0.updateFavorite(from: detail, profile: profile) } }
     }
 
     /// Records fresh progress from a series detail resolved for the active
-    /// profile, for its posters.
+    /// profile, for its posters and for the listing saved with its progress
+    /// (Pick Up Again, Stats).
     func noteProgress(of detail: SeriesDetail, for ref: SeriesRef) {
         let key = ProfileSeriesKey(profile: activeProfile.id, series: ref)
         let override = SeriesProgressOverride(detail: detail)
         if progressOverrides[key] != override { progressOverrides[key] = override }
+        var next = state
+        if next.noteOwnCounts(of: detail, profile: activeProfile.id) { update { $0 = next } }
     }
 
     /// Series detail with progress resolved for this profile: local

@@ -22,7 +22,9 @@ on:
       device:
         description: Simulator
         type: choice
-        options: [Apple TV, iPhone, iPad Pro 13, iPad mini]
+        # The last one is three phones in one run: the narrow, usual and
+        # widest bar (tools/ci_run_piece.sh takes a list).
+        options: [Apple TV, iPhone, iPad Pro 13, iPad mini, "iPhone SE,iPhone 16e,iPhone 17 Pro Max"]
         default: iPhone
       tests:
         description: "UI test classes or Class/test, separated by spaces (up to 20)"

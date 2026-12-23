@@ -10,6 +10,9 @@ enum ReaderMenuPicker: Hashable {
     case picture(PictureMenuItem)
     /// Picture Presets (`PicturePreset`).
     case picturePreset
+    #if os(iOS)
+    case readAloud(ReadAloudSetting)
+    #endif
 }
 
 enum ReaderOverlay: Equatable {
@@ -44,7 +47,7 @@ protocol WebtoonInputTarget: AnyObject {
 /// Contract for the readers:
 /// - Call `start()` once (ReaderView does this).
 /// - Paged: call `turn(_:)` for remote presses. Webtoon: call
-///   `reportVisiblePage(_:)` as the strip scrolls.
+///   `reportVisiblePage(_:atEnd:)` as the strip scrolls.
 /// - Call `reportSize(_:forPage:)` when an image arrives and its pixel size
 ///   is known. Spreads re-lay out and the current page stays on screen.
 /// - Menu: call `updateSettings(_:)`; it applies live and saves per series.
@@ -333,7 +336,7 @@ final class ReaderSession {
     /// Last position written to local state.
     @ObservationIgnored private var lastLocal: SavedProgress?
     /// Which chapters this time in the reader has counted as finished.
-    @ObservationIgnored private let visit = ReadingVisit()
+    @ObservationIgnored let visit = ReadingVisit()
     /// Where each chapter was left during this session, by chapter id.
     @ObservationIgnored private var visitedPages: [String: Int] = [:]
     @ObservationIgnored private var started = false
@@ -414,6 +417,7 @@ final class ReaderSession {
             }
             self.preloader = preloader
         }
+        seriesHasKoma = ReaderHintTracker.app?.knowsKoma(series.ref.storageKey) == true
         model.openReaders.add(self)
     }
 
@@ -543,6 +547,8 @@ final class ReaderSession {
     func openUpNext(after index: Int? = nil) -> Bool {
         guard let upNext,
               let next = index.map({ upNextSeries(after: $0) }) ?? upNextSeries else { return false }
+        // Moving on finishes the chapter, as in `load`.
+        if index == nil || index == chapterIndex { navigator.finishStrip() }
         close()
         upNext.open(next)
         return true
@@ -567,10 +573,6 @@ final class ReaderSession {
     func start() async {
         guard !started else { return }
         started = true
-        #if os(iOS)
-        // A manga opens: Read Aloud's book is done (its Live Activity goes).
-        BookReadAloud.shared.stop()
-        #endif
         if !isTutorial { model.noteReading(series) }
         await load(chapter: chapter, startPage: requestedPage)
     }
@@ -578,11 +580,19 @@ final class ReaderSession {
     /// Opens a chapter. `startPage` nil resumes saved progress (or page 0 if
     /// the chapter is read). Pass `Int.max` to open on the last page.
     func load(chapter: Chapter, startPage: Int? = nil) async {
+        // Vertical reader: moving on from the last image finishes the chapter.
+        if chapter.id == nextChapterInList?.id { navigator.finishStrip() }
         flushProgress()
         loadTask?.cancel()
         // The first chapter's open is timed from init (the tap).
         if !openTiming.isTiming { openTiming.begin() }
         self.chapter = chapter
+        #if os(iOS)
+        // Another chapter or a manga opens: what Read Aloud was reading is
+        // done (its Live Activity goes).
+        BookReadAloud.shared.readerOpened(self)
+        lookup.readAloudPDF = nil
+        #endif
         requestedPage = startPage
         isAutoScrolling = false
         stopAutoTurn()
@@ -665,6 +675,9 @@ final class ReaderSession {
         loadState = .loaded
         preloader?.open(chapter, pages: ordered, at: navigator.currentPage)
         loadOutline(chapter: chapter, pages: ordered)
+        #if os(iOS)
+        loadReadAloud(chapter: chapter)
+        #endif
         notePaceAfterMove()
         if ReaderHUDPolicy.pinned { showHUD() }
         showDirectionCueOnOpen()
@@ -702,11 +715,17 @@ final class ReaderSession {
     /// Webtoon reader: makes `chapter` current using pages the strip has
     /// already loaded, without a loading state, when the reader scrolls
     /// across a chapter boundary. Saves progress for the chapter it leaves.
-    func adopt(chapter: Chapter, pages loaded: [PageDescriptor], sizes known: [Int: PageSize], page: Int) {
+    /// `atEnd`: as in `reportVisiblePage`.
+    func adopt(chapter: Chapter, pages loaded: [PageDescriptor], sizes known: [Int: PageSize], page: Int, atEnd: Bool) {
         guard chapter.id != self.chapter.id else { return }
         flushProgress()
         loadTask?.cancel()
         self.chapter = chapter
+        #if os(iOS)
+        BookReadAloud.shared.readerOpened(self)
+        lookup.readAloudPDF = nil
+        loadReadAloud(chapter: chapter)
+        #endif
         let ordered = loaded.sorted { $0.index < $1.index }
         pages = ordered
         sizes = known
@@ -716,11 +735,16 @@ final class ReaderSession {
         pageFailures = [:]
         let sizeList: [PageSize?] = (0..<ordered.count).map { known[$0] }
         navigator = ReaderNavigator(sizes: sizeList, settings: layoutSettings, startPage: page)
+        // Before the first save: scrolled back up into, a read chapter isn't being read again.
+        if atEnd { navigator.finishStrip() }
         clearPageReturn()
         lastSaved = nil
         lastLocal = nil
+        pdfOutline = []
+        textSearch.reset()
         loadState = .loaded
         preloader?.open(chapter, pages: ordered, at: navigator.currentPage)
+        loadOutline(chapter: chapter, pages: ordered)
         progressChanged()
     }
 
@@ -865,12 +889,15 @@ final class ReaderSession {
         }
     }
 
-    /// Webtoon reader: the page now at the top of the screen.
-    func reportVisiblePage(_ page: Int) {
-        guard loadState == .loaded, page != navigator.currentPage || navigator.edge != nil else { return }
+    /// Webtoon reader: the page now at the top of the screen, and whether
+    /// the chapter's end is on it (`WebtoonLayout.readingPosition`).
+    func reportVisiblePage(_ page: Int, atEnd: Bool) {
+        guard loadState == .loaded, page != navigator.currentPage || navigator.edge != nil
+                || (atEnd && !navigator.stripFinished) else { return }
         // Scrolling on, not the strip settling where a jump landed.
         if abs(page - navigator.currentPage) == 1 { notePageTurnForReturn() }
         navigator.go(toPage: page)
+        if atEnd { navigator.finishStrip() }
         progressChanged()
     }
 
@@ -936,21 +963,44 @@ final class ReaderSession {
         if blankSides[page] != margins.blank { blankSides[page] = margins.blank }
     }
 
-    /// 4-koma (John, 2026-12-19): read 4-koma pages two panels at a time,
-    /// per the 4-Koma Panels setting. Single Page layout in the paged
-    /// reader, every device. `-reader4koma 1` turns it on everywhere.
-    var detectsKoma: Bool {
-        komaIsOn && settings.mode == .paged && layoutSettings.layout == .single
+    /// Panel by Panel (John, 2026-12-19): 4-koma pages are read two panels
+    /// at a time in the paged reader, on every device and in every page
+    /// layout: such a page shows on its own, as a wide one does.
+    var detectsKoma: Bool { komaIsOn && settings.mode == .paged && !isTutorial }
+    var komaIsOn: Bool { settings.fourKoma != .off }
+    /// 4-koma pages were found in this series, now or before on this
+    /// device, or its server tags it 4-Koma (`FourKoma.isTag`).
+    private(set) var seriesHasKoma = false
+    @ObservationIgnored private var seriesHasKomaTag = false
+    func noteSeriesTags(_ names: [String]) {
+        guard FourKoma.isTag(names) else { return }
+        seriesHasKomaTag = true
+        seriesHasKoma = true
     }
-    var komaIsOn: Bool { komaSwitch || settings.fourKoma.isOn(tagged: seriesHasKomaTag) }
-    /// The series has a 4-Koma genre or tag on its server (`FourKoma.isTag`).
-    private(set) var seriesHasKomaTag = false
-    func noteSeriesTags(_ names: [String]) { seriesHasKomaTag = FourKoma.isTag(names) }
+    /// The options lead with Panel by Panel: also in a series with its own
+    /// choice, so one turned off can be turned on again.
+    var offersKoma: Bool {
+        settings.mode == .paged && !isTutorial
+            && (seriesHasKoma || settings.fourKoma != model.libraryDefaultReaderSettings(for: series).fourKoma)
+    }
+    /// "Panel by panel" shows over the page (`ReaderKomaPill`).
+    private(set) var isKomaPillShown = false
+    /// A 4-koma page just zoomed to its first panels. The first time in a
+    /// series, a pill says so for 4 seconds; a 4-Koma tag means it's no
+    /// surprise, so none then (John, 2026-12-23).
+    func noteKomaZoomed() {
+        guard ReaderHintTracker.app?.takeKomaHint(for: series.ref.storageKey) == true, !seriesHasKomaTag else { return }
+        isKomaPillShown = true
+        Task { [weak self] in
+            // UI tests get longer, as Undo does (`UndoCenter.duration`).
+            try? await Task.sleep(for: .seconds(ProcessInfo.processInfo.arguments.contains("-uiTesting") ? 20 : 4))
+            self?.isKomaPillShown = false
+        }
+    }
     /// The paged reader's step to the next or previous pair on a 4-koma
     /// page, or (iOS) its slide to the other half of a split wide page;
     /// false when there's none that way and the page turns at once.
     @ObservationIgnored var komaStep: ((ScreenDirection) -> Bool)?
-    private let komaSwitch = UserDefaults.standard.bool(forKey: "reader4koma")
 
     func komaPairs(ofPage index: Int) -> [CropInsets]? { komaPairs[index] }
 
@@ -960,6 +1010,13 @@ final class ReaderSession {
         let pairs = direction == settings.direction ? pairs : KomaStripDetector.flipped(pairs)
         guard pages.indices.contains(page), komaPairs[page] != pairs else { return }
         komaPairs[page] = pairs
+        guard !pairs.isEmpty else { return }
+        seriesHasKoma = true
+        showKomaPagesAlone()
+    }
+
+    private func showKomaPagesAlone() {
+        navigator.setAlonePages(detectsKoma ? Set(komaPairs.filter { !$0.value.isEmpty }.keys) : [])
     }
 
     // MARK: Settings
@@ -976,6 +1033,7 @@ final class ReaderSession {
         // The vertical reader has no page timer: a paused one would linger.
         if newSettings.mode != .paged { stopAutoTurn() }
         navigator.updateSettings(layoutSettings)
+        showKomaPagesAlone()
         guard !isTutorial else { return }
         model.recordReaderSettingsChange(from: old, to: newSettings, for: series)
     }
@@ -1027,6 +1085,10 @@ final class ReaderSession {
         let now = CACurrentMediaTime()
         guard now - lastPlayToggle > 0.3 else { return }
         lastPlayToggle = now
+        #if os(iOS)
+        // Only one of them turns the pages.
+        if BookReadAloud.shared.isPlaying(chapter: chapter, series: series.ref) { BookReadAloud.shared.pause() }
+        #endif
         if settings.mode == .webtoon {
             // While annotating the strip holds still (`pageTurnsLocked`).
             guard !pageTurnsLocked else { return }
@@ -1400,6 +1462,8 @@ final class ReaderSession {
 
     /// Saves the position locally right away and schedules the server push.
     private func progressChanged() {
+        // Read back to a 4-koma page that waited (`ReaderNavigator.setAlonePages`).
+        if detectsKoma { showKomaPagesAlone() }
         preloader?.moved(to: navigator.currentPage)
         notePaceAfterMove()
         if stripIsMoving {
@@ -1485,12 +1549,15 @@ final class ReaderSession {
                                      quietly: !progress.completed)
     }
 
-    @ObservationIgnored private var refreshedOnClose = false
+    @ObservationIgnored private(set) var refreshedOnClose = false
 
     /// Call when the reader closes. Posters of the series pick up the new
     /// progress once the save lands.
     func close() {
         flushProgress()
+        #if os(iOS)
+        BookReadAloud.shared.readerClosed(self)
+        #endif
         if !isTutorial { model.stopReadingClock() }
         model.showQuietChanges()
         loadTask?.cancel()

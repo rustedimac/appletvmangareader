@@ -24,9 +24,13 @@ extension AppModel {
     /// The series the profile read longest over the summary's days, at most
     /// `StatsMetrics.mostReadCount`; ones it can't see by name are left out.
     func mostRead(_ summary: ReadingRangeSummary) -> [SeriesReading] {
-        guard let first = summary.days.first?.day, let last = summary.days.last?.day else { return [] }
-        let breakdown = state.readingBreakdown(profile: activeProfile.id, gates: contentGates, from: first, through: last)
-        return Array(breakdown.series.prefix(StatsMetrics.mostReadCount))
+        Array((readingBreakdown(summary)?.series ?? []).prefix(StatsMetrics.mostReadCount))
+    }
+
+    /// The summary's reading by series; nil for a summary without days.
+    func readingBreakdown(_ summary: ReadingRangeSummary) -> ReadingBreakdown? {
+        guard let first = summary.days.first?.day, let last = summary.days.last?.day else { return nil }
+        return state.readingBreakdown(profile: activeProfile.id, gates: contentGates, from: first, through: last)
     }
 
     /// The series read more or less this week than last
@@ -248,6 +252,10 @@ struct StatsSection: View {
             if summary.activeDays == 0 {
                 emptyPage
             } else {
+                if featureAccess.isUnlocked(.statsBreakdowns), let read = model.readingBreakdown(summary),
+                   !read.timedSeries.isEmpty {
+                    tileGrid(tiles(read), prefix: "stats.variety", focusable: true)
+                }
                 if StatsPart.genres.isOpen, !tally.isEmpty {
                     StatsFacets(tally: tally)
                 }
@@ -683,6 +691,17 @@ struct StatsSection: View {
         ]
     }
 
+    /// How spread out the open range's reading is: the series read, and the
+    /// share of their time the longest read took.
+    private func tiles(_ b: ReadingBreakdown) -> [Tile] {
+        var tiles = [Tile(id: "series", value: b.timedSeries.count.formatted(), label: "Series Read")]
+        for (count, label) in [(1, "Time on Top 1"), (3, "Time on Top 3")] {
+            guard let share = b.share(ofTop: count) else { continue }
+            tiles.append(Tile(id: "top\(count)", value: share.formatted(.percent.precision(.fractionLength(0))), label: label))
+        }
+        return tiles
+    }
+
     #if os(iOS)
     /// The open range as a picture to share: its days, the numbers its
     /// tiles show and its longest streak, no series. Nil when the range has no reading.
@@ -752,6 +771,8 @@ struct StatsSection: View {
         if !lookedUp.isEmpty {
             wordCounts(lookedUp, tiles: [Tile(id: "lookedUp", value: lookedUp.words.formatted(), label: "Looked Up")],
                        title: "Looked Up", id: "lookups")
+            StatsBarList(title: "JLPT Level (Estimated)", bars: words.recent.jlptLevels(from: first, through: last),
+                         identifier: "stats.jlpt", rowPrefix: "stats.jlpt", isCount: true)
         }
         if !saved.isEmpty {
             wordCounts(saved, tiles: [

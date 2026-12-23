@@ -127,7 +127,7 @@ final class PDFTextSelection {
     }
 
     /// A selection's lines on its page, in page fractions (top-left origin, as drawn).
-    private static func lineBoxes(_ selection: PDFSelection, on page: PDFPage) -> [TextBox] {
+    static func lineBoxes(_ selection: PDFSelection, on page: PDFPage) -> [TextBox] {
         let size = displaySize(of: page)
         guard size.width > 0, size.height > 0 else { return [] }
         let transform = page.transform(for: .cropBox)
@@ -158,11 +158,20 @@ final class PDFTextSelection {
     private func document(for session: ReaderSession) async -> PDFDocument? {
         guard opened != session.chapter.id else { return document }
         document = nil
-        guard let file = await Self.file(for: session) else { return nil }
-        opened = session.chapter.id
-        let doc = await Task.detached(priority: .userInitiated) { PDFDocument(url: file) }.value
-        if let doc, !doc.isLocked || doc.unlock(withPassword: "") { document = doc }
+        let chapter = session.chapter.id
+        guard await Self.file(for: session) != nil else { return nil }
+        opened = chapter
+        document = await Self.open(session)
         return document
+    }
+
+    /// The open chapter's PDF, or nil when it's locked or not whole on the
+    /// device.
+    static func open(_ session: ReaderSession) async -> PDFDocument? {
+        guard let file = await file(for: session),
+              let doc = await Task.detached(priority: .userInitiated, operation: { PDFDocument(url: file) }).value,
+              !doc.isLocked || doc.unlock(withPassword: "") else { return nil }
+        return doc
     }
 
     private static func file(for session: ReaderSession) async -> URL? {

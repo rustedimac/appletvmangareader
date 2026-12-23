@@ -66,8 +66,8 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .keepZoom: return "Keep Zoom"
         case .naturalScrolling: return "Natural Scrolling"
         case .splitWidePages: return "Split Wide Pages"
-        case .fourKoma: return "4-Koma Panels"
-        case .komaView: return "4-Koma View"
+        case .fourKoma: return "Panel by Panel"
+        case .komaView: return "Panel View"
         case .background: return "Background"
         case .dimInDarkMode: return "Dim in Dark Mode"
         case .webtoonWidth: return "Column Width"
@@ -169,6 +169,9 @@ public enum ReaderMenuGroup: String, CaseIterable, Sendable, Identifiable {
     case annotations
     /// Contrast, color and the scan clean-up rows.
     case picture
+    /// iPhone and iPad, a PDF with its file on the device: the voice, speed
+    /// and highlight (docs/READ_ALOUD.md).
+    case readAloud
 
     public var id: String { rawValue }
 
@@ -179,6 +182,7 @@ public enum ReaderMenuGroup: String, CaseIterable, Sendable, Identifiable {
         case .touch: return touch ? "Taps and Zoom" : "Zoom"
         case .annotations: return "Annotations"
         case .picture: return "Picture"
+        case .readAloud: return "Read Aloud"
         }
     }
 }
@@ -221,20 +225,19 @@ public enum ReaderMenuOptions {
     /// can't affect what's on screen are hidden (pairing in single-page
     /// layout, column width in paged mode, and so on), the way Mihon swaps
     /// its reading-mode sheet per mode.
-    /// `touch` adds the touch-screen rows (iPhone, iPad).
-    public static func items(for settings: ReaderSettings, touch: Bool = false) -> [ReaderMenuItem] {
+    /// `touch` adds the touch-screen rows (iPhone, iPad). `koma`: the series
+    /// has 4-koma pages, so Panel by Panel comes first, whatever the page
+    /// layout, with its Panel View right under it (John, 2026-12-23).
+    public static func items(for settings: ReaderSettings, touch: Bool = false, koma: Bool = false) -> [ReaderMenuItem] {
         // Touch screens group their rows (`touchSections`).
-        if touch { return touchSections(for: settings).flatMap(\.items) }
+        if touch { return touchSections(for: settings, koma: koma).flatMap(\.items) }
         var items: [ReaderMenuItem]
         switch settings.mode {
         case .paged:
-            items = [.mode, .layout, .direction]
+            items = komaItems(for: settings, koma: koma) + [.mode, .layout, .direction]
             if settings.layout != .single { items.append(.firstPageAlone) }
             items += [.fit, .cropBorders, .zoom, .keepZoom, .naturalScrolling]
-            if settings.layout != .double {
-                items += [.splitWidePages, .fourKoma]
-                if settings.fourKoma != .off { items.append(.komaView) }
-            }
+            if settings.layout != .double { items.append(.splitWidePages) }
             items += [.background, .dimInDarkMode]
         case .webtoon:
             items = [.mode, .webtoonWidth, .autoScroll, .background, .dimInDarkMode]
@@ -244,6 +247,10 @@ public enum ReaderMenuOptions {
         // after the rows above (they keep their places).
         if settings.mode == .paged { items.append(.pageTimerBorder) }
         return items
+    }
+
+    private static func komaItems(for settings: ReaderSettings, koma: Bool) -> [ReaderMenuItem] {
+        !koma ? [] : settings.fourKoma == .off ? [.fourKoma] : [.fourKoma, .komaView]
     }
 
     /// Whether the series has its own value for any of `items` (a group's
@@ -267,7 +274,7 @@ public enum ReaderMenuOptions {
     /// and a row that depends on another comes right after it. Rows that
     /// can't affect what's on screen are left out, as on Apple TV, and a
     /// group with no rows is dropped.
-    public static func touchSections(for settings: ReaderSettings) -> [TouchSection] {
+    public static func touchSections(for settings: ReaderSettings, koma: Bool = false) -> [TouchSection] {
         var reading: [ReaderMenuItem] = [.mode]
         var pages: [ReaderMenuItem] = []
         var display: [ReaderMenuItem] = []
@@ -282,13 +289,10 @@ public enum ReaderMenuOptions {
         if settings.lookUp { touch.append(.lookUpPageLanguage) }
         switch settings.mode {
         case .paged:
-            reading.append(.direction)
+            reading = komaItems(for: settings, koma: koma) + reading + [.direction]
             pages.append(.layout)
             if settings.layout != .single { pages.append(.firstPageAlone) }
             if settings.layout != .double { pages.append(.splitWidePages) }
-            if settings.layout != .double { pages.append(.fourKoma) }
-            // Shown on iPad only (the reader menu drops it elsewhere).
-            if settings.layout != .double, settings.fourKoma != .off { pages.append(.komaView) }
             display += [.fit, .cropBorders]
             touch.append(.doubleTapZoom)
             // How far a double tap zooms: nothing to set when it's off.
@@ -314,6 +318,7 @@ public enum ReaderMenuOptions {
             public var id: String { group.rawValue }
         }
 
+        /// Panel by Panel and Panel View (a series with 4-koma pages),
         /// Reading Mode, Page Layout, Direction, Cover on Its Own Page (it
         /// follows the layout it depends on), Page Fit; in the vertical
         /// reader Reading Mode, Column Width, Auto-Scroll.
@@ -326,7 +331,7 @@ public enum ReaderMenuOptions {
     }
 
     /// Rows that are on the first screen when they apply.
-    static let everydayItems: Set<ReaderMenuItem> = [.mode, .layout, .direction, .firstPageAlone, .fit,
+    static let everydayItems: Set<ReaderMenuItem> = [.fourKoma, .komaView, .mode, .layout, .direction, .firstPageAlone, .fit,
                                                      .webtoonWidth, .autoScroll]
     /// Rows of the Taps and Zoom group (Zoom on Apple TV).
     static let touchGroupItems: Set<ReaderMenuItem> = [.zoom, .keepZoom, .naturalScrolling, .tapZones,
@@ -335,11 +340,11 @@ public enum ReaderMenuOptions {
     /// The same rows as `items(for:touch:)`, split into the everyday rows
     /// and the closed groups. The first screen is what people change while
     /// reading; everything else is one tap away (John, 2026-12-04).
-    public static func plan(for settings: ReaderSettings, touch: Bool = false) -> Plan {
-        let all = items(for: settings, touch: touch)
+    public static func plan(for settings: ReaderSettings, touch: Bool = false, koma: Bool = false) -> Plan {
+        let all = items(for: settings, touch: touch, koma: koma)
         var everyday: [ReaderMenuItem]
         switch settings.mode {
-        case .paged: everyday = [.mode, .layout, .direction, .firstPageAlone, .fit]
+        case .paged: everyday = [.fourKoma, .komaView, .mode, .layout, .direction, .firstPageAlone, .fit]
         case .webtoon: everyday = [.mode, .webtoonWidth, .autoScroll]
         }
         everyday = everyday.filter { all.contains($0) }

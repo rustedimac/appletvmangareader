@@ -160,7 +160,7 @@ final class LibraryFilterTests: XCTestCase {
         mock.on("GET", "api/Metadata/genres", body: #"[{"id":4,"title":"Mystery"},{"id":9,"title":"Comedy"},{"id":2,"title":"Drama"}]"#)
         mock.on("POST", "api/Series/v2", body: #"[{"id":5,"name":"Harbor Lights","libraryId":1}]"#)
         let client = kavita(mock)
-        XCTAssertEqual(client.libraryFilterSupport, LibraryFilterSupport.all.union([.publishers, .formats, .missingNames, .years, .languages]))
+        XCTAssertEqual(client.libraryFilterSupport, LibraryFilterSupport.all.union([.publishers, .formats, .missingNames, .years, .languages, .authors]))
         let filter = LibraryFilter(statuses: [.completed, .ongoing], readProgress: .inProgress, genres: ["comedy", "mystery"])
         let page = try await client.series(in: category, page: 1, pageSize: 10, sort: .titleAscending, filter: filter)
         XCTAssertEqual(page.items.map(\.title), ["Harbor Lights"])
@@ -183,6 +183,23 @@ final class LibraryFilterTests: XCTestCase {
         XCTAssertTrue(page.items.isEmpty)
         XCTAssertFalse(page.hasMore)
         XCTAssertNil(mock.lastRequest(containing: "api/Series/v2"))
+    }
+
+    func testKavitaAuthorsFilterByWriter() async throws {
+        let mock = MockTransport()
+        mock.on("GET", "api/Metadata/people", body: #"[{"id":3,"name":"Mira Tolland","role":3},{"id":4,"name":"Mira Tolland","role":4}]"#)
+        mock.on("POST", "api/Series/v2", body: #"[{"id":5,"name":"Harbor Lights","libraryId":1}]"#)
+        let client = kavita(mock)
+        var filter = LibraryFilter()
+        filter.authors = ["Nobody"]
+        let none = try await client.series(in: category, page: 1, pageSize: 10, sort: .titleAscending, filter: filter)
+        XCTAssertTrue(none.items.isEmpty)
+        filter.authors = ["mira tolland"]
+        let page = try await client.series(in: category, page: 1, pageSize: 10, sort: .titleAscending, filter: filter)
+        XCTAssertEqual(page.items.map(\.title), ["Harbor Lights"])
+        let statements = try XCTUnwrap(jsonBody(mock.lastRequest(containing: "api/Series/v2"))["statements"] as? [[String: Any]])
+        XCTAssertEqual(statements.map { $0["field"] as? Int }, [19, 17])
+        XCTAssertEqual(statements.last?["value"] as? String, "3")
     }
 
     func testKavitaTagNameFallsBackToTags() async throws {

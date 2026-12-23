@@ -54,10 +54,15 @@ public extension WordList {
         }
     }
 
-    /// One more lookup on the day of `date`.
-    mutating func countLookup(at date: Date = Date(), calendar: Calendar = .current) {
+    /// One more lookup on the day of `date`, of a word with JLPT level
+    /// `jlpt` when it has one.
+    mutating func countLookup(jlpt: Int? = nil, at date: Date = Date(), calendar: Calendar = .current) {
+        let day = ReadingActivity.dayKey(for: date, calendar: calendar)
         lookupDays = lookupDays ?? [:]
-        lookupDays?[ReadingActivity.dayKey(for: date, calendar: calendar), default: 0] += 1
+        lookupDays?[day, default: 0] += 1
+        guard let jlpt else { return }
+        lookupLevels = lookupLevels ?? [:]
+        lookupLevels?[day, default: [:]][jlpt, default: 0] += 1
     }
 
     /// The first day with a lookup counted.
@@ -70,6 +75,19 @@ public extension WordList {
     func lookedUp(from first: Date, through last: Date, calendar: Calendar = .current) -> SavedWords {
         SavedWords(from: first, through: last, calendar: calendar) { day in
             (lookupDays?[ReadingActivity.dayKey(for: day, calendar: calendar)] ?? 0, 0)
+        }
+    }
+
+    /// The lookups from `first` through `last` of words with a JLPT level,
+    /// per level from N5 up. A level without a lookup has an empty bar; no
+    /// bars when none had a level.
+    func jlptLevels(from first: Date, through last: Date, calendar: Calendar = .current) -> [PatternBar] {
+        let from = ReadingActivity.dayKey(for: first, calendar: calendar)
+        let through = ReadingActivity.dayKey(for: last, calendar: calendar)
+        let days = (lookupLevels ?? [:]).filter { $0.key >= from && $0.key <= through }.values
+        guard !days.isEmpty else { return [] }
+        return (1...5).reversed().map { level in
+            PatternBar(id: "n\(level)", name: "N\(level)", seconds: Double(days.reduce(0) { $0 + ($1[level] ?? 0) }))
         }
     }
 }

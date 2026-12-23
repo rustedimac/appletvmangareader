@@ -685,6 +685,8 @@ final class LookupUITests: XCTestCase {
         XCTAssertFalse(count.label.hasSuffix(" 0"), "The saved word isn't counted: \(count.label)")
         XCTAssertTrue(element("stats.lookups.lookedUp").exists, "The lookup isn't counted:\n\(app.debugDescription)")
         XCTAssertTrue(element("stats.chart").exists, "No bars")
+        // The demo page's words are N5.
+        XCTAssertTrue(element("stats.jlpt").exists, "No JLPT levels:\n\(app.debugDescription)")
         attachScreenshot("stats-words")
         app.terminate()
 

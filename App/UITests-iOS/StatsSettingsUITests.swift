@@ -297,8 +297,9 @@ final class StatsSettingsUITests: XCTestCase {
         wait(for: [expectation(for: off, evaluatedWith: element("settings.showStats"))], timeout: 5 * ciSlow)
 
         tab("Collection")
-        XCTAssertTrue(element("collection.section.history").waitForExistence(slow: 10),
+        XCTAssertTrue(app.collectionItem("collection.section.history", "History").waitForExistence(slow: 10),
                       "Collection never showed:\n\(app.debugDescription)")
-        XCTAssertFalse(element("collection.stats").exists, "Collection's bar still has Stats")
+        let stats = NSPredicate(format: "identifier == 'collection.stats' OR label == 'Stats'")
+        XCTAssertFalse(app.buttons.matching(stats).firstMatch.exists, "Collection still has Stats")
     }
 }
