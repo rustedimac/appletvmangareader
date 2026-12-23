@@ -132,7 +132,7 @@ struct KoreanMeaningNote: View {
     }
 }
 
-/// Settings > Default Reader Settings > Japanese Look Up > Dictionary >
+/// Settings > Default Reader Settings > All Readers > Japanese Look Up > Dictionary >
 /// Korean Dictionary: the Korean dictionary and its meanings in other
 /// languages, each a download with its size and one button.
 struct KoreanDictionaryPage: View {

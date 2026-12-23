@@ -1,7 +1,7 @@
 import SwiftUI
 import MangaCore
 
-/// Settings > Default Reader Settings > Japanese Look Up > Dictionary >
+/// Settings > Default Reader Settings > All Readers > Japanese Look Up > Dictionary >
 /// Meanings in Other Languages: every language the release index lists
 /// (`LookupPackIndex`), each with its size and one button.
 struct LookupMeaningsPage: View {

@@ -180,6 +180,8 @@ extension AppModel {
         } catch {
             serverError = error
         }
+        // Someone else is reading now: the notice would show to them.
+        guard activeProfile.id == snapshot.profile else { return }
         offerUndo(read ? "Marked the series read" : "Marked the series unread") { [weak self] in
             Task { await self?.restoreReadState(snapshot, chapters: changed, libraryID: libraryID) }
         }

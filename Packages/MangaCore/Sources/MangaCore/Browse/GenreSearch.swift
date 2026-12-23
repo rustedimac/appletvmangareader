@@ -39,7 +39,7 @@ public enum GenreSearch {
                                                         sort: sort, filter: filter)
                     for series in batch.items where seen.insert(series.ref).inserted { found.append(series) }
                     guard batch.hasMore, !batch.items.isEmpty else { break }
-                    page += 1
+                    page = (batch.lastPage ?? page) + 1
                 }
                 if found.count >= limit { break }
             }
