@@ -752,7 +752,8 @@ struct StatsSection: View {
 
     #if os(iOS)
     /// The words looked up over the range, and the words and phrases saved
-    /// in it that are still in the Word List: tiles over bars for each.
+    /// in it that are still in the Word List, then the pages read in
+    /// Japanese: tiles over bars for each.
     @ViewBuilder
     private var wordsPage: some View {
         let period = range.period(containing: anchor ?? Date())
@@ -760,6 +761,8 @@ struct StatsSection: View {
         let last = period?.end.addingTimeInterval(-1) ?? Date()
         let lookedUp = words.recent.lookedUp(from: first, through: last)
         let saved = words.list.saved(from: first, through: last)
+        let pages = model.state.japanesePages(profile: model.activeProfile.id, gates: model.contentGates,
+                                              from: period?.start, through: last)
         if lookedUp.isEmpty && saved.isEmpty {
             note("No words looked up or saved \(range == .all ? "yet" : "in this \(range.title.lowercased())").", id: "empty")
         }
@@ -779,6 +782,10 @@ struct StatsSection: View {
                 Tile(id: "words", value: saved.words.formatted(), label: "Words Saved"),
                 Tile(id: "phrases", value: saved.phrases.formatted(), label: "Phrases Saved"),
             ], title: "Saved", id: "words")
+        }
+        if !pages.isEmpty {
+            wordCounts(pages, tiles: [Tile(id: "pages", value: pages.words.formatted(), label: "Japanese Pages")],
+                       title: "Japanese Pages", id: "japanese")
         }
     }
 

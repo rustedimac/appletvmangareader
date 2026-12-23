@@ -694,8 +694,12 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(element("stats.jlpt").exists, "No JLPT levels:\n\(app.debugDescription)")
         attachScreenshot("stats-words")
         XCTAssertTrue(element("stats.topWords").exists, "The word looked up twice isn't listed:\n\(app.debugDescription)")
+        // Demo reading has a series in Japanese.
+        XCTAssertTrue(element("stats.japanese.pages").exists, "No pages in Japanese:\n\(app.debugDescription)")
         app.swipeUp()
         attachScreenshot("stats-words-top")
+        app.swipeUp()
+        attachScreenshot("stats-words-japanese")
         app.terminate()
 
         app = XCUIApplication()

@@ -3,6 +3,7 @@ import Foundation
 /// Words over a stretch of days (Collection > Stats > More Stats > Words):
 /// what was saved to the Word List in it and is still there, or what was
 /// looked up. It names no word and no series, so it needs no content rules.
+/// Also the pages read in Japanese (`AppState.japanesePages`), as `words`.
 public struct SavedWords: Hashable, Sendable {
     public struct Day: Hashable, Identifiable, Sendable {
         /// The start of the day (or, from `months`, of the month).
@@ -106,6 +107,27 @@ public extension WordList {
                 .map { PatternBar(id: $0.key, name: $0.key, seconds: Double($0.value)) }
         }
         return (top(words), top(kanji))
+    }
+}
+
+public extension AppState {
+    /// The pages read on each day from `first` (nil: the first day with any)
+    /// through `last` in series their server says are in Japanese; only
+    /// series the profile can be shown by name.
+    func japanesePages(profile: UUID, gates: [UUID: SeriesGate], from first: Date?, through last: Date,
+                       calendar: Calendar = .current) -> SavedWords {
+        let activity = profileData[profile.uuidString]?.activity ?? ReadingActivity(deviceID: "")
+        let japanese = nameableSeries(profile: profile, gates: gates).keys.filter {
+            seriesLanguages?[$0].flatMap(SeriesFacts.languageName) == "Japanese"
+        }
+        let keys = Set(japanese)
+        let pages = activity.sessions.mapValues { devices in
+            devices.values.joined().filter { activity.seriesKey(of: $0).map(keys.contains) ?? false }.reduce(0) { $0 + $1.pages }
+        }.filter { $0.value > 0 }
+        let start = first ?? pages.keys.min().flatMap { ReadingActivity.date(fromDayKey: $0, calendar: calendar) } ?? last
+        return SavedWords(from: start, through: last, calendar: calendar) { day in
+            (pages[ReadingActivity.dayKey(for: day, calendar: calendar)] ?? 0, 0)
+        }
     }
 }
 
