@@ -591,7 +591,9 @@ bar) shows the same menu, built once in `App/Sources/Series/SeriesMenu.swift`
 3. The place's own items: Remove from Continue Reading, Remove from Pick Up
    Again (that Home row only), Open Series, Go to Series, Remove from History, Mark Chapter as Read (On Deck).
 4. Favorite, Add to List (and Move, Remove from List on a list's page).
-5. Mark Series as Read, Mark Series as Unread (Undo, see below).
+5. Mark New Chapters as Read (only on a favorite with new chapters,
+   docs/COLLECTION.md), Mark Series as Read, Mark Series as Unread (Undo, see
+   below).
 6. Download (iPhone and iPad, not for a guest): Next 5 Unread, Next 10
    Unread, Unread Chapters, All Chapters (greyed while offline), then Delete
    Downloads, greyed until the series has downloaded chapters; it asks first.
@@ -611,8 +613,8 @@ One rule for actions that change or remove saved things:
 
 | The action | iPhone and iPad | Apple TV |
 | --- | --- | --- |
-| Can be put back exactly: Mark Series as Read / Unread (series page and every series long-press menu), Mark Previous as Read and a chapter's Mark as Read / Unread on the series page, Reset to Defaults (Default Reader Settings, Library Defaults) | Happens at once; a notice with **Undo** shows at the bottom, above the tab bar or the iPad menu, for about 6 seconds. A swipe down puts it away; it never blocks a tap elsewhere (`UndoCenter`, `UndoBar`) | Asks first, with Cancel |
-| Takes one thing out of a list: Remove from Continue Reading, Remove from Pick Up Again, Remove from History, removing a favorite (the heart or a menu), Remove from List, Remove Bookmark (its note goes with it), Remove on a Word List word, a highlight's Remove (book and PDF highlight card) | Happens at once, with the same **Undo** notice (`AppModel.offerUndo`); Undo puts it back exactly, in its old place | Remove from History asks first, with Cancel (John 2026-12-13); the rest happen at once (Remove from Continue Reading and from Pick Up Again are undone by reading the series again) |
+| Can be put back exactly: Mark Series as Read / Unread (series page and every series long-press menu), Mark New Chapters as Read and Updates' Mark All as Read, Mark Previous as Read and a chapter's Mark as Read / Unread on the series page, Reset to Defaults (Default Reader Settings, Library Defaults) | Happens at once; a notice with **Undo** shows at the bottom, above the tab bar or the iPad menu, for about 6 seconds. A swipe down puts it away; it never blocks a tap elsewhere (`UndoCenter`, `UndoBar`) | Asks first, with Cancel |
+| Takes one thing out of a list: Remove from Continue Reading, Remove from Pick Up Again, Remove from History, removing a favorite (the heart or a menu), Remove from List, Remove Bookmark (its note goes with it), Remove on a Word List word, a highlight's Remove (book and PDF highlight card) | Happens at once, with the same **Undo** notice (`AppModel.offerUndo`); Undo puts it back exactly, in its old place | Remove from History asks first, with Cancel (John 2026-12-13); the rest happen at once (Remove from Continue Reading is undone by reading the series again) |
 | Set as Default in the reader options | Happens at once; "Now the default for every series" with Undo shows in place of the buttons. Set as Default and Reset to Default are greyed while the series already uses the default | Asks first, with Cancel |
 | A full swipe right on a chapter row (series page) | Marks it read (Mark as Read), or unread on a read chapter, with the app's own swipe (`rowSwipe`, a short swipe shows the button), and Undo like the menu items; nothing stays open, nothing downloads | No swipe; the row's menu has the items |
 | Swiping the On Deck bar away (iPhone and iPad) | Happens at once, with no Undo notice (John 2026-12-14: it only clears a shortcut; reading the series again brings it back) | No On Deck bar |

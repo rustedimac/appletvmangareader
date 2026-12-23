@@ -30,15 +30,11 @@ final class CollectionLookUITests: XCTestCase {
         for appearance in ["light", "dark"] {
             launch(appearance)
             for section in ["bookmarks", "favorites", "lists", "wordList", "history", "downloads"] {
-                let tab = app.descendants(matching: .any)["collection.section.\(section)"].firstMatch
-                XCTAssertTrue(tab.waitForExistence(slow: 5), "No \(section) tab")
-                tab.tap()
+                app.openCollectionSection(section)
                 sleep(1)
                 snapshot("collection-\(name)-\(appearance)-\(section)")
             }
-            let stats = app.buttons["collection.stats"]
-            XCTAssertTrue(stats.waitForExistence(slow: 5), "No Stats button")
-            stats.tap()
+            app.openCollectionStats()
             XCTAssertTrue(app.descendants(matching: .any)["stats.page.stats"].waitForExistence(slow: 10))
             snapshot("collection-\(name)-\(appearance)-stats")
         }

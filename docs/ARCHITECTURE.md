@@ -781,7 +781,8 @@ hold the accessors.
   reading log; nothing of its own is saved. `HomeGlanceRow` draws it as one chip (iPhone, iPad) or one focus
   button (Apple TV) under Continue Reading that opens Collection > Stats
   through `ShortcutRouter`; nothing for a guest, while Show Stats is off,
-  or with no parts. A Home row kind, so Customize Home hides or moves it.
+  or with no parts. Before it, a chip with the favorites' new chapters opens
+  Collection > Updates (docs/COLLECTION.md). A Home row kind, so Customize Home hides or moves it.
   In a recap's season a second chip opens the recap page: Stats and Home
   both take the recaps on offer from `StatsYearRoute.offered` (season,
   gates, reading in those days); Home shows one (`homePick`) and sends
