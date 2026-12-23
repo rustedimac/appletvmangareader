@@ -1,11 +1,12 @@
 import SwiftUI
 import MangaCore
 
-/// Sort & View for one library or category on iPhone and iPad: a sheet
+/// Filter & Display for one library or category on iPhone and iPad: a sheet
 /// from the library's bar that opens at half height, so the grid above
 /// stays visible and changes live as options change (no Save button). A
 /// tap outside the sheet closes it (`slideUpSheet()`).
-/// Three tabs: Filter, Sort, Display. Under each tab's options, a line
+/// Two tabs: Filter and Display. Sort has its own icon in the bar
+/// (`SortControl`). Under each tab's options, a line
 /// says whether the library uses Library Defaults for them or its own,
 /// with Reset to Default when it has its own. tvOS has `LibraryOptionsDrawer`.
 struct LibraryOptionsSheet: View {
@@ -13,25 +14,23 @@ struct LibraryOptionsSheet: View {
     let server: ServerConfig
     let category: MangaCategory
     /// The library's window is regular width (an iPad, not a narrow Split
-    /// View): the sheet opens tall enough for every sort row and the tabs
+    /// View): the sheet opens at a set height and the tabs
     /// are larger. iPhones keep the half-height sheet.
     var isRegularWidth = false
 
     enum Tab: String, CaseIterable, Identifiable {
         case filter = "Filter"
-        case sort = "Sort"
         case display = "Display"
         var id: String { rawValue }
     }
 
-    @State private var tab: Tab = .sort
+    @State private var tab: Tab = .filter
 
     var body: some View {
         NavigationStack {
             Form {
                 switch tab {
                 case .filter: filterTab
-                case .sort: sortTab
                 case .display: displayTab
                 }
                 defaultsSection(scope)
@@ -159,37 +158,6 @@ struct LibraryOptionsSheet: View {
         }
     }
 
-    // MARK: Sort
-
-    @ViewBuilder
-    private var sortTab: some View {
-        let sort = options.sort ?? defaults.sort
-        Section {
-            ForEach(LibrarySort.fields) { option in
-                OptionRow(title: option.title, isOn: sort.field == option, style: .radio,
-                          identifier: "libraryOptions.sort.\(option.rawValue)") {
-                    if option == .random && sort == .random {
-                        // Picking Random again shuffles again.
-                        model.reshuffle(server, category)
-                    } else {
-                        model.updateLibraryOptions(server, category) { $0.sort = sort.selecting(option) }
-                    }
-                }
-            }
-        } header: {
-            SortByHeader(order: sort.directionLabel, ascending: sort.ascending,
-                         identifier: "libraryOptions.sort.direction") {
-                model.updateLibraryOptions(server, category) { $0.sort = sort.reversed }
-            }
-        } footer: {
-            Text(sort == .random
-                 ? "Random keeps its order while you scroll. Tap it again for a new one."
-                 : sort.isTitleOrder ? "The A–Z index beside the grid jumps to a letter."
-                 : sort.field == .authorAscending ? "Series without an author go last. A big library takes a moment to sort the first time." : "")
-                .font(TextStyle.fineDetail)
-        }
-    }
-
     // MARK: Display
 
     @ViewBuilder
@@ -257,11 +225,6 @@ struct LibraryOptionsSheet: View {
                          usingDefaults: "Using Library Defaults: \(defaults.filter.limited(to: support).summary)",
                          own: "\(category.name) has its own filters.",
                          identifier: "filter") { $0.filter = nil }
-        case .sort:
-            return Scope(isOwn: options.sort != nil,
-                         usingDefaults: "Using Library Defaults: \(defaults.sort.summary).",
-                         own: "\(category.name) has its own sort order.",
-                         identifier: "sort") { $0.sort = nil }
         case .display:
             return Scope(isOwn: options.display != nil || options.gridOrder != nil || options.readingStyle != nil,
                          usingDefaults: "Using your defaults for layout, shelf direction and reading direction.",
@@ -317,9 +280,9 @@ struct LibraryOptionsSheet: View {
 
 enum LibraryOptionsSheetMetrics {
     static let tabsMaxWidth: CGFloat = 320
-    /// iPad: the sheet's first height, tall enough for the tabs and all six
-    /// sort options without scrolling (half height showed four on a 13-inch
-    /// iPad, 2026-12-02); the large detent stays for the longer Filter tab.
+    /// iPad: the sheet's first height, tall enough for a tab's first options
+    /// (half height showed four on a 13-inch iPad, 2026-12-02); the large
+    /// detent stays for the longer Filter tab.
     static let regularDetent: PresentationDetent = .height(600)
 }
 

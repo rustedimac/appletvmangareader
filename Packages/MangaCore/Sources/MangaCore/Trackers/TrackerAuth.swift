@@ -6,11 +6,12 @@ import Security
 /// Client ids for the tracker apps registered for this app. They are public
 /// by design (every sign-in URL carries them) and there is no client secret.
 /// The app reads them from Info.plist (`ANILIST_CLIENT_ID`,
-/// `MAL_CLIENT_ID`, set in `Config/Trackers.xcconfig`); an empty one turns
+/// `MAL_CLIENT_ID`, `HARDCOVER_CLIENT_ID`, set in `Config/Trackers.xcconfig`); an empty one turns
 /// that tracker off in this build.
 public struct TrackerConfiguration: Equatable, Sendable {
     public var aniListClientID: String?
     public var myAnimeListClientID: String?
+    public var hardcoverClientID: String?
     /// MangaUpdates needs no client id: every app build has it.
     public var offersMangaUpdates: Bool
     /// The one redirect both services send the browser to (`web/oauth/`).
@@ -21,7 +22,7 @@ public struct TrackerConfiguration: Equatable, Sendable {
     public static let appCallbackScheme = "atoreader-tracker"
 
     public init(aniListClientID: String?, myAnimeListClientID: String?, offersMangaUpdates: Bool = false,
-                redirectURL: URL = TrackerConfiguration.defaultRedirectURL) {
+                hardcoverClientID: String? = nil, redirectURL: URL = TrackerConfiguration.defaultRedirectURL) {
         func clean(_ s: String?) -> String? {
             let t = (s ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             // An unexpanded build setting ("$(ANILIST_CLIENT_ID)") is empty too.
@@ -29,6 +30,7 @@ public struct TrackerConfiguration: Equatable, Sendable {
         }
         self.aniListClientID = clean(aniListClientID)
         self.myAnimeListClientID = clean(myAnimeListClientID)
+        self.hardcoverClientID = clean(hardcoverClientID)
         self.offersMangaUpdates = offersMangaUpdates
         self.redirectURL = redirectURL
     }
@@ -36,7 +38,8 @@ public struct TrackerConfiguration: Equatable, Sendable {
     public init(infoDictionary: [String: Any]?) {
         self.init(aniListClientID: infoDictionary?["ANILIST_CLIENT_ID"] as? String,
                   myAnimeListClientID: infoDictionary?["MAL_CLIENT_ID"] as? String,
-                  offersMangaUpdates: infoDictionary != nil)
+                  offersMangaUpdates: infoDictionary != nil,
+                  hardcoverClientID: infoDictionary?["HARDCOVER_CLIENT_ID"] as? String)
     }
 
     public func clientID(for service: TrackerService) -> String? {
@@ -44,6 +47,7 @@ public struct TrackerConfiguration: Equatable, Sendable {
         case .aniList: return aniListClientID
         case .myAnimeList: return myAnimeListClientID
         case .mangaUpdates: return nil
+        case .hardcover: return hardcoverClientID
         }
     }
 
@@ -118,7 +122,7 @@ public struct TrackerSignIn: Equatable, Sendable {
                             .init(name: "code_challenge", value: codeVerifier),
                             .init(name: "code_challenge_method", value: "plain"),
                             .init(name: "state", value: state)]
-        case .mangaUpdates: throw TrackerError.notConfigured
+        case .mangaUpdates, .hardcover: throw TrackerError.notConfigured
         }
         guard let url = c.url else { throw TrackerError.notConfigured }
         return url
@@ -158,7 +162,7 @@ public struct TrackerSignIn: Equatable, Sendable {
                 throw TrackerError.signInFailed("MyAnimeList didn't send a code.")
             }
             return .code(code)
-        case .mangaUpdates: throw TrackerError.notConfigured
+        case .mangaUpdates, .hardcover: throw TrackerError.notConfigured
         }
     }
 

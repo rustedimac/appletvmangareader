@@ -848,19 +848,37 @@ final class AppModel {
         // Not Tracked: the clock runs (so the next page is timed from
         // here) but nothing is kept.
         if !readingClockUntracked { pendingReading = pendingReading + shown }
+        if shown.pages > 0 { finishScreenText(after: shown.seconds) }
+    }
+
+    /// The text on the book screen the clock is timing. It counts once the
+    /// screen is read past (`BookText.read(in:)`).
+    func noteScreenText(_ text: BookText) {
+        guard readingClock.isRunning else { return }
+        screenText = text
+        readingClock.showing(text)
+    }
+
+    private func finishScreenText(after seconds: Double) {
+        if !readingClockUntracked { pendingText = pendingText + screenText.read(in: seconds) }
+        screenText = .zero
     }
 
     /// The reader closed or the app left the foreground: counts the page
     /// that was showing and stops the clock until the next page change.
     func stopReadingClock() {
-        let reading = pendingReading + readingClock.stop()
+        let shown = readingClock.stop()
+        finishScreenText(after: shown.seconds)
+        let reading = pendingReading + shown
+        let text = pendingText
         pendingReading = .zero
+        pendingText = .zero
         let metres = pendingMetres
         pendingMetres = 0
         guard !reading.isEmpty || metres > 0, !readingClockUntracked else { return }
         let profile = activeProfile.id
         let series = readingClockSeries
-        update { $0.recordReading(reading, series: series, profile: profile, metres: metres) }
+        update { $0.recordReading(reading, series: series, profile: profile, metres: metres, text: text) }
     }
 
     /// The vertical strip moved by `metres` (Webtoon Distance). Kept with
@@ -976,6 +994,9 @@ final class AppModel {
     @ObservationIgnored var pendingReading = ReadingDay.zero
     /// Metres scrolled in the vertical strip, not saved yet.
     @ObservationIgnored var pendingMetres = 0.0
+    /// Text read in a book, not saved yet, and the text on screen now.
+    @ObservationIgnored var pendingText = BookText.zero
+    @ObservationIgnored private var screenText = BookText.zero
 
     /// Consecutive failed attempts to push queued progress.
     @ObservationIgnored private var pushFailures = 0

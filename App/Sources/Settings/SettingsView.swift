@@ -185,7 +185,7 @@ struct SettingsView: View {
                 ICloudSyncLabel()
             }
             .accessibilityIdentifier("settings.icloud")
-            // AniList, MyAnimeList and MangaUpdates, per profile
+            // AniList, MyAnimeList, MangaUpdates and Hardcover, per profile
             // (docs/TRACKERS.md).
             if model.showsTrackers {
                 NavigationLink {

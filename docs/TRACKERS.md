@@ -1,4 +1,4 @@
-# Reading trackers (AniList, MyAnimeList and MangaUpdates)
+# Reading trackers (AniList, MyAnimeList, MangaUpdates and Hardcover)
 
 Opt-in: nothing talks to a tracker until a profile signs in to it.
 Each profile signs in to its own tracker accounts, and the app pushes that
@@ -40,6 +40,22 @@ account) works differently:
   app's name and address; search stays under about 2 requests a second (the
   search field waits half a second after typing); data shown from it is
   credited (docs/CREDITS.md).
+
+**Hardcover** (`HardcoverClient`, checked 2026-12-22 against
+`https://docs.hardcover.app/api/` and with a real account) tracks books, not chapters:
+
+- GraphQL, `https://api.hardcover.app/v1/graphql`, in beta. 60 requests a
+  minute per person, 10 at once; the client waits when told to. A read right
+  after a write can still show the old state.
+- A series is linked to one book: the book itself, or any volume of its
+  series. A finished volume (or EPUB, PDF or text book) marks the book at
+  that place in the linked book's Hardcover series as Read, and adds it to
+  the person's library when it isn't there. A finished chapter marks
+  nothing. A volume Hardcover doesn't have is skipped. The place comes from
+  the title, the server or Calibre's series number; a book without one is the
+  linked book only when its series has no other book, else nothing is marked.
+- Books the person paused, didn't finish or already read stay as they are.
+- Progress inside a book isn't sent.
 
 ## Sign-in
 
@@ -86,6 +102,21 @@ that tracker. There is no client secret anywhere.
    **GitHub Actions**. Its Pages workflow publishes `web/` after each sync.
 4. Put both ids in `project.yml` and run `xcodegen generate`. (Done 2026-11-30:
    AniList 58543, MyAnimeList client registered as an iOS app.)
+
+### Hardcover's code
+
+Hardcover uses the device authorization grant (`HardcoverAuth`) on every
+platform, with a public client id (`HARDCOVER_CLIENT_ID`) and no redirect.
+The app shows a code and asks for the token every few seconds while the page
+is open (`TrackerCodeSignInView`): iPhone and iPad open Hardcover's page with
+the code filled in, the Apple TV shows it as a QR code. The access token
+lasts a week and is refreshed; each refresh replaces the refresh token, and
+using an old one again signs the person out, so `TrackerSync` runs one
+refresh at a time.
+
+The app is registered at hardcover.app/account/developer-apps: public
+client, Device Authorization Grant on, scopes `read:catalog read:library
+read:me write:library`.
 
 ## Accounts, profiles, guests
 
