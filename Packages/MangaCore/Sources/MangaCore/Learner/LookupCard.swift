@@ -147,9 +147,7 @@ public extension LookupCard {
         default:
             if let glosses {
                 if var own = glosses.senses(entry.id), !own.isEmpty {
-                    if let script {
-                        for i in own.indices { own[i].glosses = own[i].glosses.map(script.convert) }
-                    }
+                    if let script { own = Self.converted(own, to: script) }
                     senses = Self.senses(own)
                     shownSenses = own
                     meaningSource = .target
@@ -176,6 +174,19 @@ public extension LookupCard {
             return SensePick(senses: matched, source: .translation)
         }
         return SenseFit.fittingSenses(senses, usage: usage).map { SensePick(senses: $0, source: .grammar) }
+    }
+
+    /// Chinese meanings in one script; "貓" and "猫" were two ways of
+    /// writing one meaning, so the second is left out once they match.
+    static func converted(_ senses: [LookupSense], to script: LookupChineseScript) -> [LookupSense] {
+        var seen = Set<[String]>()
+        return senses.compactMap { sense in
+            var sense = sense
+            var glosses: [String] = []
+            for gloss in sense.glosses.map(script.convert) where !glosses.contains(gloss) { glosses.append(gloss) }
+            sense.glosses = glosses
+            return seen.insert(glosses).inserted ? sense : nil
+        }
     }
 
     private static func senses(_ senses: [LookupSense]) -> [Sense] {

@@ -40,7 +40,9 @@ KANA_ONLY_RE = re.compile(r"[\u3040-\u30ffー]+")
 POINTER_RE = re.compile(
     r"(的|之)(另一種|另一种|另外一種)(寫法|写法|拼寫法|拼写法|拼寫|拼写)|(的|之)(舊字體|旧字体|新字體|新字体)(形式)?"
     r"|(的|之)(罗马字|羅馬字)(转写|轉寫)|(的|之)(縮寫|缩写|簡寫|简写|縮略形式|缩略形式|簡稱|简称|縮約形|缩约形)"
-    r"|(的|之)(同義詞|同义词|異體|异体|過時拼寫|过时拼写)|(的|之)\S{0,6}形( \[\w+\])?$|的(轉寫|转写)$")
+    r"|(的|之)(同義詞|同义词|異體|异体|過時拼寫|过时拼写)|的(轉寫|转写)$"
+    # Japanese grammar forms only ("的未然形及連用形"), not meanings that end in 形 (三角形, 地形).
+    r"|(的|之)\s*\S{0,6}(未然|連用|连用|終止|终止|連體|连体|連体|假定|仮定|命令|已然|意志|推量|音便|て|た)形")
 COLONS = ("：", ":")
 
 
@@ -101,6 +103,19 @@ def readings(entry):
     return sorted(found)
 
 
+def entry_ids(entry, forms):
+    """The JMdict entries a Wiktionary entry names. A kanji word without a
+    reading counts only when its spelling fits one entry: 辛い alone could be
+    からい or つらい."""
+    word = entry.get("word") or ""
+    if KANA_ONLY_RE.fullmatch(word):
+        return forms.match([word], [])
+    found = forms.match(readings(entry), [word])
+    if not readings(entry) and len(found) > 1:
+        return set()
+    return found
+
+
 def source_files(path):
     """The JSONL files: one file, or every .jsonl in a folder."""
     if os.path.isdir(path):
@@ -120,9 +135,7 @@ def matches(path, forms):
                 texts = meanings(entry)
                 if not texts:
                     continue
-                word = entry.get("word") or ""
-                kana = KANA_ONLY_RE.fullmatch(word)
-                ids = forms.match([word] if kana else readings(entry), [] if kana else [word])
+                ids = entry_ids(entry, forms)
                 for entry_id in ids:
                     have = found.setdefault(entry_id, [])
                     have.extend(t for t in texts if t not in have)
@@ -165,9 +178,15 @@ def build_chinese(path, forms, out, version, min_entries, compress, dumps, schem
     return manifest
 
 
-def self_test():
-    """(cases, failures) for build.py --self-test."""
+def self_test(forms):
+    """(cases, failures) for build.py --self-test; `forms`: JMdictForms of
+    testdata/jmdict-eng.json, which has two 猫 entries (ねこ and びょう)."""
+    cat = {"word": "猫", "forms": [{"form": "猫", "tags": ["canonical"], "ruby": [["猫", "ねこ"]]}]}
     cases = [
+        # Without a reading a spelling that fits two entries names neither (辛い: からい or つらい).
+        (entry_ids({"word": "猫", "forms": []}, forms), set()),
+        (entry_ids(cat, forms), {1467640}),
+        (entry_ids({"word": "ねこ", "forms": []}, forms), {1467640}),
         (reading({"form": "食べる", "ruby": [["食", "た"]]}), "たべる"),
         (reading({"form": "猫", "ruby": [["猫", "ねこ"]]}), "ねこ"),
         (reading({"form": "猫"}), None),
@@ -183,8 +202,9 @@ def self_test():
         (meanings({"senses": [{"glosses": ["貓"]}, {"glosses": ["貓"]}, {"tags": ["no-gloss"], "glosses": ["x"]},
                               {"glosses": ["動物", "動物發出叫聲"]}]}), ["貓", "動物發出叫聲"]),
         (readings({"word": "いつでも", "forms": []}), ["いつでも"]),
-        (readings({"word": "猫", "forms": [{"form": "猫", "tags": ["canonical"], "ruby": [["猫", "ねこ"]]},
-                                          {"form": "匹", "raw_tags": ["量詞"]}]}), ["ねこ"]),
+        (clean("三角形"), "三角形"),
+        (clean("情形，地形"), "情形，地形"),
+        (clean("食べる (taberu) 的連用形"), None),
     ]
     failed = 0
     for got, expected in cases:

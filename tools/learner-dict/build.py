@@ -784,7 +784,7 @@ def self_test():
         if got != expected:
             failed += 1
             print("FAIL shape: %r, expected %r" % (got, expected))
-    chinese_cases, chinese_failed = chinese.self_test()
+    chinese_cases, chinese_failed = chinese.self_test(forms)
     failed += chinese_failed
     total = len(cases) + len(shapes) + chinese_cases
     print("build.py self-test: %d of %d cases passed" % (total - failed, total))

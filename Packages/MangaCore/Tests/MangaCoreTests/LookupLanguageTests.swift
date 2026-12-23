@@ -136,14 +136,16 @@ final class LookupLanguageTests: XCTestCase {
 
         let finder = LookupTestDictionary.finder
         let match = try XCTUnwrap(finder.lookup("猫").first)
-        let chinese = try glosses("zho", [match.entry.id: [LookupSense(partsOfSpeech: [], glosses: ["貓"])]])
+        let chinese = try glosses("zho", [match.entry.id: [LookupSense(partsOfSpeech: [], glosses: ["貓"]),
+                                                          LookupSense(partsOfSpeech: [], glosses: ["猫"])]])
         let simplified = LookupCard(match: match, dictionary: LookupTestDictionary.dictionary, meaningLanguage: "zho",
                                     glosses: chinese, script: .simplified)
         XCTAssertEqual(simplified.meaningSource, .target)
-        XCTAssertEqual(simplified.senses.first?.glosses, ["猫"])
+        // The two spellings are one meaning once converted.
+        XCTAssertEqual(simplified.senses.map(\.glosses), [["猫"]])
         let traditional = LookupCard(match: match, dictionary: LookupTestDictionary.dictionary, meaningLanguage: "zho",
                                      glosses: chinese, script: .traditional)
-        XCTAssertEqual(traditional.senses.first?.glosses, ["貓"])
+        XCTAssertEqual(traditional.senses.map(\.glosses), [["貓"]])
     }
 
     func testCardSaysWhyItShowsEnglish() throws {
