@@ -125,6 +125,10 @@ struct IOSMainTabs: View {
                 }
                 .opened(from: route.id)
             }
+            // "Words from This Series" on a series page opened from the bar.
+            .onChange(of: ShortcutRouter.shared.collectionRequest) { _, request in
+                if request?.wordTag != nil { onDeckRoute = nil }
+            }
             .onChange(of: bottom.deckFrame(usesMenu: usesMenu), initial: true) { OnDeckZoom.barFrame = $1 }
     }
 

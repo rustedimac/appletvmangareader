@@ -206,6 +206,9 @@ final class AppModel {
             if ProcessInfo.processInfo.arguments.contains("-demoPickUpAgain") { model.installDemoPickUpAgain() }
             if ProcessInfo.processInfo.arguments.contains("-demoHiddenStats") { model.installDemoHiddenStats() }
             if ProcessInfo.processInfo.arguments.contains("-demoLists") { model.installDemoLists() }
+            #if os(iOS)
+            if ProcessInfo.processInfo.arguments.contains("-demoWords") { model.installDemoWords() }
+            #endif
             if ProcessInfo.processInfo.arguments.contains("-freeLibrary") {
                 model.installFreeLibraryDemo()
             } else if ProcessInfo.processInfo.arguments.contains("-welcome") {

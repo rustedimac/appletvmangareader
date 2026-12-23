@@ -85,10 +85,16 @@ iPhone and iPad (Look Up isn't on Apple TV).
 - **Sort** (the icon beside the search field): Date Saved, Kana, Times
   Looked Up, Fading (looked up often but not lately), Common in Your
   Manga (seen in the most series), and one button that switches the order.
+- **Words from This Series**, in a series page's "…" menu and in the page
+  and vertical readers' options, opens the list with that series' tag picked and the
+  other choices (kind, Recent, playlist, search, tags) cleared; the reader
+  closes first. It shows only when the series has saved words; words
+  saved in a book keep no series, so a book has neither the tag nor this
+  (`WordList.seriesTag`, `App/Sources-iOS/WordList/SeriesWords.swift`).
 - Recent has **Not Saved Yet** beside Clear: words looked up but not in
   the list, most looked up first.
 - The tools sit behind the `studyOrganize` gate. With it locked the sort
-  menu, tag chips, Status and Tags are hidden; saved statuses and tags
+  menu, tag chips, Status, Tags and Words from This Series are hidden; saved statuses and tags
   stay in the file and come back when it unlocks. Statuses and tags go
   into backups with the entry; tag renames stay on the device.
 

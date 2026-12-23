@@ -440,6 +440,7 @@ struct ReaderMenu: View {
             ForEach(plan.everyday) { item in
                 row(item)
             }
+            ReaderSeriesWordsRow(series: session.series.ref) { session.isMenuPresented = false }
             Divider().padding(.vertical, Space.s)
             #else
             SettingsCard {

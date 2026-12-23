@@ -119,6 +119,16 @@ extension WordList {
         return nil
     }
 
+    /// The automatic tag that finds a series' saved words, or nil when no
+    /// entry has it.
+    public func seriesTag(of series: SeriesRef) -> String? {
+        for entry in entries {
+            if let title = entry.appearances.first(where: { $0.series.ref == series })?.series.title,
+               !(entry.removedTags ?? []).contains(title) { return title }
+        }
+        return nil
+    }
+
     /// Every tag on the list, automatic ones first, each once, for the chip row.
     public func allTags(lookups: (WordListEntry) -> WordLookups) -> [WordTag] {
         var seen = Set<String>(), auto: [WordTag] = [], own: [WordTag] = []
