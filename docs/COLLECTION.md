@@ -511,8 +511,8 @@ never saved, so guests leave no history or stats behind.
     they take focus on Apple TV), and under them Finished by Library
     (`AppState.finishedByLibrary`): "3 of 84" for each library or category
     with a finished series, the largest part first, out of the series counts
-    the Library keeps (`AppModel.libraryStats`, asked for when none is
-    saved; not for OPDS); Reading and Paused show how much of each
+    the Library keeps (`AppModel.libraryStats`, loaded again when the page
+    opens; not for OPDS); Reading and Paused show how much of each
     series is read as a bar and a percentage (`HistoryEntry.readFraction`,
     the poster's share, or the profile's own read chapters when the saved
     listing is behind; none when the length isn't known) and have Last Read

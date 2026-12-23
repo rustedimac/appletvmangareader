@@ -73,14 +73,14 @@ extension AppModel {
                                 })
     }
 
-    /// Asks the servers with a finished series for library names and series
-    /// counts that aren't saved yet.
+    /// Asks the servers with a finished series for their library names and
+    /// series counts; the saved counts show until the answer.
     func loadFinishedByLibrary() {
         let finished = state.seriesByState(profile: activeProfile.id, gates: contentGates)[.finished] ?? []
         for id in Set(finished.map(\.series.ref.serverID)) {
             guard let server = state.server(id), server.kind != .opds else { continue }
             libraryNames.request(server: id, client: client(for: server))
-            if libraryStats(for: server) == nil { refreshLibraryStats(for: server) }
+            refreshLibraryStats(for: server)
         }
     }
 
