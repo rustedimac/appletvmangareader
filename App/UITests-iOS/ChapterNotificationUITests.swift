@@ -44,8 +44,14 @@ final class ChapterNotificationUITests: XCTestCase {
             springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.001))
                 .press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.8)))
             XCTAssertTrue(banner.waitForExistence(slow: 10), "Not in Notification Center:\n\(springboard.debugDescription)")
-            banner.press(forDuration: 3)
-            XCTAssertTrue(springboard.buttons["Download All New"].firstMatch.waitForExistence(slow: 10),
+            // Still sliding in, Notification Center takes no hold.
+            sleep(2)
+            let download = springboard.buttons["Download All New"].firstMatch
+            for _ in 1...2 where !download.exists {
+                banner.press(forDuration: 3)
+                _ = download.waitForExistence(slow: 10)
+            }
+            XCTAssertTrue(download.exists,
                           "Holding it didn't open the list:\n\(springboard.debugDescription)")
             let since = springboard.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Since '")).firstMatch
             XCTAssertTrue(since.waitForExistence(slow: 20), "The list stayed empty:\n\(springboard.debugDescription)")
