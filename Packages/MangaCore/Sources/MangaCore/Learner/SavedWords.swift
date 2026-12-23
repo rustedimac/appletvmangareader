@@ -66,6 +66,18 @@ public extension WordList {
             (lookupDays?[ReadingActivity.dayKey(for: day, calendar: calendar)] ?? 0, 0)
         }
     }
+
+    /// Recently Looked Up's words last looked up from `first` through
+    /// `last`, by JLPT level from N5 up, each word once. Words without a
+    /// level aren't counted, and a level without a word has an empty bar;
+    /// no bars when no word has a level.
+    func jlptLevels(from first: Date, through last: Date) -> [PatternBar] {
+        let levels = entries.filter { (first...max(first, last)).contains($0.updatedAt) }.compactMap(\.jlpt)
+        guard !levels.isEmpty else { return [] }
+        return (1...5).reversed().map { level in
+            PatternBar(id: "n\(level)", name: "N\(level)", seconds: Double(levels.filter { $0 == level }.count))
+        }
+    }
 }
 
 private extension SavedWords {

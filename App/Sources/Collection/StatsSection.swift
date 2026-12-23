@@ -745,6 +745,8 @@ struct StatsSection: View {
         if !lookedUp.isEmpty {
             wordCounts(lookedUp, tiles: [Tile(id: "lookedUp", value: lookedUp.words.formatted(), label: "Looked Up")],
                        title: "Looked Up", id: "lookups")
+            StatsBarList(title: "JLPT Level (Estimated)", bars: words.recent.jlptLevels(from: first, through: last),
+                         identifier: "stats.jlpt", rowPrefix: "stats.jlpt", isCount: true)
         }
         if !saved.isEmpty {
             wordCounts(saved, tiles: [

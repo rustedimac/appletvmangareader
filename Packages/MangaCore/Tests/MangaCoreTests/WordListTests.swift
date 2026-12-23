@@ -87,6 +87,18 @@ final class WordListTests: XCTestCase {
         XCTAssertEqual(counts.words, 3)
         XCTAssertEqual(counts.bestDay?.day, day(3))
         XCTAssertTrue(WordList().lookedUp(from: day(1), through: day(3), calendar: calendar).isEmpty)
+
+        // By JLPT level: each word once, on its last lookup; no level, no count.
+        func word(_ text: String, jlpt: Int?, _ date: Date) -> WordListEntry {
+            var entry = WordListEntry.word(entryID: nil, text: text, reading: nil, meanings: [], meaningLanguage: "eng", now: date)
+            entry.jlpt = jlpt
+            return entry
+        }
+        let words = WordList(entries: [word("b", jlpt: 5, day(1)), word("c", jlpt: 5, day(2)), word("d", jlpt: 2, day(3)),
+                                       word("e", jlpt: nil, day(2)), word("f", jlpt: 1, day(4))])
+        XCTAssertEqual(words.jlptLevels(from: day(1), through: day(3)).map(\.name), ["N5", "N4", "N3", "N2", "N1"])
+        XCTAssertEqual(words.jlptLevels(from: day(1), through: day(3)).map(\.seconds), [2, 0, 0, 1, 0])
+        XCTAssertTrue(WordList(entries: [word("e", jlpt: nil, day(2))]).jlptLevels(from: day(1), through: day(3)).isEmpty)
         XCTAssertNil(try JSONDecoder().decode(WordList.self, from: Data(#"{"entries":[]}"#.utf8)).lookupDays, "a list saved before the count")
     }
 
