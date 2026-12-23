@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: ListsUITests/testRulesFreezeProbe ListsUITests/testRulePagesInLightAndDark
+Commit: 17a0c3b8f6687a40a15af2e43eca86f23bcb70fb
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51406107118
+Tests passed: yes
