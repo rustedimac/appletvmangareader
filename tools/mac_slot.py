@@ -502,6 +502,19 @@ def overlaps(a, b):
     return any(x == y or x.startswith(y + os.sep) or y.startswith(x + os.sep) for x in a for y in b)
 
 
+def held_back(job, everyone):
+    """What a running job has that this one needs (None when it may start).
+    Two jobs on one simulator end each other: the first to finish shuts it
+    down under the other (jobs 7850 and 7852, 2026-12-22)."""
+    for j in everyone:
+        if j.get("started"):
+            if overlaps(job.get("dds", []), j.get("dds", [])):
+                return "DerivedData"
+            if set(job.get("sims", [])) & set(j.get("sims", [])):
+                return "simulator"
+    return None
+
+
 def sim_runtime(udid):
     try:
         out = subprocess.run(["xcrun", "simctl", "list", "devices", "-j"],
@@ -701,15 +714,17 @@ def run(argv, kind="test"):
     with Queue() as q:
         ticket = q.q["next"]
         q.q["next"] += 1
-        q.q["jobs"].append({"ticket": ticket, "pid": os.getpid(), "cwd": os.getcwd(),
-                            "cmd": " ".join(cmd), "queued": time.time(), "started": None, "v": 2, "lane": kind, "dds": dds,
-                            "sims": [u.upper() for u in sims]})
+        me = {"ticket": ticket, "pid": os.getpid(), "cwd": os.getcwd(),
+              "cmd": " ".join(cmd), "queued": time.time(), "started": None, "v": 2, "lane": kind, "dds": dds,
+              "sims": [u.upper() for u in sims]}
+        q.q["jobs"].append(me)
 
     child = []  # the running command, once it has a slot
     ended = threading.Event()
 
     def leave(*_):
-        shutdown(sims)
+        if child:  # a job stopped in the line has booted nothing, and another may be using them
+            shutdown(sims)
         with Queue() as q:
             q.q["jobs"] = [j for j in q.q["jobs"] if j["ticket"] != ticket]
             quit_leftover_simulator_app(q.q["jobs"])
@@ -757,8 +772,6 @@ def run(argv, kind="test"):
     while True:
         with Queue() as q:
             everyone = q.q["jobs"]
-            # DerivedData in use by a running job in either lane.
-            busy = [d for j in everyone if j.get("started") for d in j.get("dds", [])]
             jobs = sorted((j for j in everyone if lane(j) == kind), key=lambda j: j["ticket"])
             running = [j for j in jobs if j.get("started")]
             # Re-read the limit every pass, so a change to _ci/slots applies
@@ -766,19 +779,20 @@ def run(argv, kind="test"):
             # (no "v") hold an older limit in memory and start on their own
             # terms; don't let them block the line for everyone behind.
             limit = _build_slots() if kind == "build" else _slots()
-            # A waiter held back by a busy DerivedData doesn't block the line.
+            # A waiter held back by what a running job (in either lane) uses
+            # doesn't block the line.
             ahead = [j for j in jobs if not j.get("started") and j["ticket"] < ticket and j.get("v")
-                     and not overlaps(j.get("dds", []), busy)]
+                     and not held_back(j, everyone)]
             ok_disk = free_gb() >= MIN_FREE_GB
-            dd_free = not overlaps(dds, busy)
-            if len(running) < limit and not ahead and ok_disk and dd_free:
+            held = held_back(me, everyone)
+            if len(running) < limit and not ahead and ok_disk and not held:
                 for j in q.q["jobs"]:
                     if j["ticket"] == ticket:
                         j["started"] = time.time()
                 break
         if time.time() - told > 300:
             why = ("disk below %.0f GB" % MIN_FREE_GB if not ok_disk else
-                   "its DerivedData is in use by a running job" if not dd_free else
+                   f"its {held} is in use by a running job" if held else
                    f"{len(running)} running, {len(ahead)} ahead")
             print(f"mac_slot: #{ticket} waiting ({why})", file=sys.stderr, flush=True)
             told = time.time()
@@ -2029,6 +2043,17 @@ def signal_self_test():
     return 0
 
 
+def held_back_self_test():
+    on = {"started": 1, "dds": ["/d/a"], "sims": ["A", "B"]}
+    for job, want in (({"dds": ["/d/b"], "sims": ["B"]}, "simulator"), ({"dds": ["/d/a/x"], "sims": ["C"]}, "DerivedData"),
+                      ({"dds": ["/d/b"], "sims": ["C"]}, None), ({}, None)):
+        if held_back(job, [on, job]) != want or held_back(job, [dict(on, started=None), job]):
+            print(f"FAIL held_back({job}): {held_back(job, [on, job])}")
+            return 1
+    print("busy simulator self-test passed")
+    return 0
+
+
 def simulator_app_self_test():
     from unittest import mock
     off, on, test = {"A": ("a", "Shutdown")}, {"A": ("a", "Booted")}, {"started": 1, "lane": "test"}
@@ -2067,7 +2092,7 @@ def main():
     if len(sys.argv) == 2 and sys.argv[1] == "self-test":
         # Runs on Linux in CI's UI lint job: a broken mac_slot.py would
         # otherwise merge and then fail every Mac job.
-        return dd_self_test() or moved_sim_self_test() or signal_self_test() or simulator_app_self_test() or quiet_self_test() or ac_self_test()
+        return dd_self_test() or moved_sim_self_test() or signal_self_test() or held_back_self_test() or simulator_app_self_test() or quiet_self_test() or ac_self_test()
     if len(sys.argv) == 3 and sys.argv[1] == "in-use":
         return in_use(sys.argv[2])
     if len(sys.argv) >= 3 and sys.argv[1] == "delete-sim":
