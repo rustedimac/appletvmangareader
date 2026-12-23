@@ -573,7 +573,8 @@ struct StatsSection: View {
     private func tile(_ p: HiddenStatProgress) -> Tile {
         let value: String
         switch p.stat {
-        case .bingeDay: value = Int(p.value).formatted()
+        case .bingeDay, .polyglot: value = Int(p.value).formatted()
+        case .comeback: value = "\(Int(p.value).formatted()) days"
         case .webtoonDistance:
             value = Measurement(value: p.value, unit: UnitLength.meters)
                 .formatted(.measurement(width: .abbreviated, usage: .road, numberFormatStyle: .number.precision(.fractionLength(0...1))))

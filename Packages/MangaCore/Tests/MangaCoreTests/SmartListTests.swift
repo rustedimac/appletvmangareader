@@ -81,7 +81,7 @@ final class SmartListTests: XCTestCase {
         s.setReadingListSort(ReadingListSort(key: .listOrder, ascending: true), list: list.id, profile: me)
         XCTAssertEqual(s.readingListSort(list.id, profile: me), .default)
         XCTAssertFalse(ReadingListSortKey.offered(smart: true).contains(.listOrder))
-        XCTAssertEqual(ReadingListSortKey.dateAdded.title(smart: true), "Favorited")
+        XCTAssertEqual(ReadingListSortKey.dateAdded.title(smart: true), "Date Favorited")
         XCTAssertEqual(ReadingListSortKey.dateAdded.title(smart: false), "Added to List")
 
         s.setSeries(series[3], inReadingList: list.id, true, profile: me, now: at(1))

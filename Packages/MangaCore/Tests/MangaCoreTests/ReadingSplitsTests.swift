@@ -160,7 +160,7 @@ final class ReadingSplitsTests: XCTestCase {
         for week in 9...12 { log(weeksAgo: week, chapters: 28) }
         // 140 chapters over 12 weeks: 28 a week at best, and four weeks
         // with none, which have no end to name.
-        XCTAssertEqual(line(entries), "84 chapters left. At your usual pace that's about 8 weeks: "
+        XCTAssertEqual(line(entries), "84 chapters left. At your usual pace that's about 8 weeks, "
             + "3 weeks at your fastest.")
         XCTAssertEqual(BacklogPace(usual: 14, fastest: 28, slowest: 7).text(left: 84, isAtLeast: false),
                        "84 chapters left. At your usual pace that's about 6 weeks: 3 weeks at your fastest, "

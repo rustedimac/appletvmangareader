@@ -22,6 +22,7 @@ extension View {
 private struct BookSwipeToTurn: ViewModifier {
     let session: BookReaderSession
     let isEnabled: Bool
+    @Environment(\.readerCloseDrag) private var closeDrag
     @State private var width: CGFloat = 0
     /// Decided at the drag's first move, kept until the finger lifts: a
     /// swipe down (to close) never slides the page. Gesture state, so a
@@ -48,13 +49,14 @@ private struct BookSwipeToTurn: ViewModifier {
     }
 
     private var drag: some Gesture {
-        // In the window: the reader moves with a swipe down.
         DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .updating($sideways) { value, state, _ in
                 if state == nil { state = abs(value.translation.width) > abs(value.translation.height) }
                 if state == true { session.slidePage(by: value.translation.width) }
             }
             .onEnded { value in
+                // Pulled down to close first: the page behind the card stays.
+                guard closeDrag?.isPulled != true else { return }
                 guard abs(value.translation.width) > abs(value.translation.height) || sideways == true else { return }
                 released = true
                 let turn = ReaderTouch.swipeTurn(dx: Double(value.translation.width), dy: Double(value.translation.height),

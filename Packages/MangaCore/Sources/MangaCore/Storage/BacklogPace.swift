@@ -25,7 +25,7 @@ public struct BacklogPace: Hashable, Sendable {
         var ends: [String] = []
         if fast != usual { ends.append("\(fast) at your fastest") }
         if let slow, slow != usual { ends.append("\(slow) at your slowest") }
-        if !ends.isEmpty { text += ": " + ends.joined(separator: ", ") }
+        if !ends.isEmpty { text += (ends.count == 1 ? ", " : ": ") + ends.joined(separator: ", ") }
         return text + "."
     }
 
