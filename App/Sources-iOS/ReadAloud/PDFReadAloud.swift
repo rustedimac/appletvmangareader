@@ -61,13 +61,20 @@ extension ReaderSession: ReadAloudReader {
     var readAloudPDF: PDFReadAloud? { lookup.readAloudPDF }
 
     /// Opens the PDF's words, and follows Read Aloud if it's reading them.
+    /// A big PDF opens before all of it is here: it looks again until then.
     func loadReadAloud(chapter: Chapter) {
         guard chapter.format == .pdf, !isTutorial else { return }
         Task { [weak self] in
-            guard let self, let document = await PDFTextSelection.open(self), self.chapter.id == chapter.id,
-                  !self.refreshedOnClose else { return }
-            self.lookup.readAloudPDF = PDFReadAloud(document)
-            BookReadAloud.shared.readerOpened(self)
+            while let self, self.chapter.id == chapter.id, !self.refreshedOnClose {
+                if let document = await PDFTextSelection.open(self) {
+                    guard self.chapter.id == chapter.id, !self.refreshedOnClose else { return }
+                    self.lookup.readAloudPDF = PDFReadAloud(document)
+                    return BookReadAloud.shared.readerOpened(self)
+                }
+                // Only pages kept beside the PDF have a file on its way.
+                guard self.pages.first?.url.isFileURL == true else { return }
+                try? await Task.sleep(for: .seconds(3))
+            }
         }
     }
 
@@ -136,9 +143,14 @@ extension ReaderSession: ReadAloudReader {
     }
 
     func showNoMoreText() {
-        let hasText = (0..<currentPage).contains { !(readAloudPDF?.page($0).text ?? "").isEmpty }
-        notice = ReaderNotice(text: hasText ? "No more text in this PDF" : "This PDF has no text to read",
-                              systemImage: "text.page.slash")
+        guard let pdf = readAloudPDF else { return }
+        let pages = 0..<currentPage
+        Task {
+            var hasText = false
+            for page in pages where !hasText { hasText = await !pdf.section(page).sampleText().allSatisfy(\.isWhitespace) }
+            notice = ReaderNotice(text: hasText ? "No more text in this PDF" : "This PDF has no text to read",
+                                  systemImage: "text.page.slash")
+        }
     }
 
     func showPartNotLoaded() {

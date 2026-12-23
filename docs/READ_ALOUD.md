@@ -49,7 +49,7 @@ Now Playing, the Live Activity, pause and the ten-minute stop. What differs:
 - **Button:** a speaker on the bottom bar (`reader.chrome.readAloud`), as
   Play there is the page timer or auto-scroll. Starting one stops the other.
   It shows once the PDF is whole on the device (as text selection does,
-  docs/LOOKUP.md "PDF text") and reads from the top of the page in view.
+  docs/LOOKUP.md "PDF text"; a big one opens sooner) and reads from the top of the page in view.
 - **Options:** Reader Options have a Read Aloud group with the same Voice,
   Speaking Rate and Highlight rows. The language is detected from the PDF's
   first words.
@@ -66,8 +66,8 @@ Now Playing, the Live Activity, pause and the ten-minute stop. What differs:
 - **Place:** the page, saved as the page reader saves it.
 - **No words:** a scanned PDF says "This PDF has no text to read".
 - Another chapter or a manga stops it; the same PDF opened again picks it
-  up. On Deck has no Read Aloud controls for a PDF, and a tap on a sentence
-  does what the Tap Zones say.
+  up. On Deck has the controls for a PDF only while it is being read or
+  paused, and a tap on a sentence does what the Tap Zones say.
 
 ## Where it starts and stops
 

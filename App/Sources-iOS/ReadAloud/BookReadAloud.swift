@@ -441,16 +441,23 @@ final class BookReadAloud: ReadAloudPlaying {
 
     func canReadAloud(_ entry: OnDeckEntry) -> Bool {
         guard let model else { return false }
-        return entry.isEPUB && !model.asksPIN(toOpen: entry.summary)
+        // A PDF only while it's being read or paused: its file opens with the reader.
+        let readsPDF = book?.pdf != nil && (isPlaying(entry) || (isOf(entry) && pausedAt != nil))
+        return (entry.isEPUB || readsPDF) && !model.asksPIN(toOpen: entry.summary)
     }
 
     func isPlaying(_ entry: OnDeckEntry) -> Bool {
-        (speaking || isLoading) && book?.series.ref == entry.series && book?.chapter.id == entry.chapterID
+        (speaking || isLoading) && isOf(entry)
+    }
+
+    private func isOf(_ entry: OnDeckEntry) -> Bool {
+        book?.series.ref == entry.series && book?.chapter.id == entry.chapterID
     }
 
     /// On Deck's play: the book on deck from its saved place.
     func play(_ entry: OnDeckEntry) {
         if let book, book.series.ref == entry.series, resumes(book.chapter) { return carryOn() }
+        if book?.pdf != nil, isOf(entry), playsFromTurnedPage() { return }
         guard let model, let client = model.client(for: entry.series),
               // Downloaded and cached books are read from the device, as in the reader.
               let server = (model.downloads?.offlineBookServer(client) ?? client as MangaServer).unfiltered as? BookProviding
