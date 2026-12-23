@@ -105,11 +105,12 @@ public extension LookupCard {
     ///   - meaningLanguage: the target's JMdict code ("ger"); "eng" for
     ///     English; empty when JMdict has no meanings in the target language.
     ///   - glosses: that language's meanings, when downloaded.
+    ///   - script: for Chinese, the reader's script (`LookupChineseScript`).
     ///   - usage: how the word is used in its sentence (LookupToken.usage).
     ///   - translation: the bubble translated into English on the device, when there is one.
     ///   - modelSense: the sense Apple's on-device model picked for this entry (ModelPick).
     init(match: WordMatch, dictionary: LookupDictionary, meaningLanguage: String = "eng", glosses: LookupGlossDictionary? = nil,
-         usage: WordUsage? = nil, translation: String? = nil, modelSense: Int? = nil) {
+         script: LookupChineseScript? = nil, usage: WordUsage? = nil, translation: String? = nil, modelSense: Int? = nil) {
         let entry = match.entry
         let word: String
         if entry.kanji.contains(where: { $0.text == match.lemma }) { word = match.lemma }
@@ -145,7 +146,10 @@ public extension LookupCard {
             meaningSource = .englishNoLanguage
         default:
             if let glosses {
-                if let own = glosses.senses(entry.id), !own.isEmpty {
+                if var own = glosses.senses(entry.id), !own.isEmpty {
+                    if let script {
+                        for i in own.indices { own[i].glosses = own[i].glosses.map(script.convert) }
+                    }
                     senses = Self.senses(own)
                     shownSenses = own
                     meaningSource = .target

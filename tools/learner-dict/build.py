@@ -26,6 +26,11 @@ each Korean word, so read the other way round each JMdict entry gets the
 Korean words that translate it, with KRDict's Korean explanation. That file
 is KRDict's licence, CC BY-SA 2.0 KR.
 
+With --zhwikt (Kaikki.org's JSONL of Chinese Wiktionary's Japanese entries,
+one file or a folder of them), Chinese meanings for Japanese words become
+learner-gloss-zho.sqlite.gz and its manifest (chinese.py). That file is
+Wiktionary's licence, CC BY-SA 4.0.
+
 The database is a derived work of the sources and is licensed CC BY-SA 4.0
 (NOTICE.md next to this script). Only the Python standard library is used.
 """
@@ -42,6 +47,7 @@ import sqlite3
 import sys
 import zipfile
 
+import chinese  # Chinese meanings from Chinese Wiktionary (chinese.py, next to this script)
 import korean  # the Korean dictionary (korean.py, next to this script)
 
 # Must equal LookupDictionarySchema.version in MangaCore. Bump both when the
@@ -660,6 +666,16 @@ def build_krdict_files(args, version):
             print("::warning::%s not built this run (%s)" % (stems[0], error))
 
 
+def build_chinese_file(args, version):
+    """Chinese meanings (chinese.py); a surprise in the source skips them, never the Japanese build."""
+    try:
+        chinese.build_chinese(args.zhwikt, JMdictForms(args.jmdict), args.out, version, args.min_zhwikt_entries,
+                              compress, dumps, GLOSS_SCHEMA, GLOSS_CREATE)
+    except Exception as error:
+        remove_outputs(args.out, [chinese.STEM])
+        print("::warning::%s not built this run (%s)" % (chinese.STEM, error))
+
+
 def compress(database, version, schema, entries):
     """Gzips a database next to itself and returns its manifest."""
     compressed = database + ".gz"
@@ -727,6 +743,8 @@ def build(args):
         build_glosses(args, version)
     if args.krdict:
         build_krdict_files(args, version)
+    if args.zhwikt:
+        build_chinese_file(args, version)
     if args.kanjivg is None:
         nearby = os.path.join(os.path.dirname(os.path.abspath(args.jmdict)), "kanjivg.xml")
         args.kanjivg = nearby if os.path.exists(nearby) else ""
@@ -766,7 +784,9 @@ def self_test():
         if got != expected:
             failed += 1
             print("FAIL shape: %r, expected %r" % (got, expected))
-    total = len(cases) + len(shapes)
+    chinese_cases, chinese_failed = chinese.self_test()
+    failed += chinese_failed
+    total = len(cases) + len(shapes) + chinese_cases
     print("build.py self-test: %d of %d cases passed" % (total - failed, total))
     return 1 if failed else 0
 
@@ -790,6 +810,8 @@ def main():
     parser.add_argument("--krdict", help="KRDict's JSON download (the zip, a folder of its .json files, or one file), for Korean meanings")
     parser.add_argument("--min-krdict-entries", type=int, default=0, help="skip a Korean-meanings or via-Korean file with fewer JMdict entries")
     parser.add_argument("--min-korean-entries", type=int, default=0, help="skip the Korean dictionary with fewer Korean words")
+    parser.add_argument("--zhwikt", help="Kaikki.org's JSONL of Chinese Wiktionary's Japanese entries (a file, or a folder of .jsonl files), for Chinese meanings")
+    parser.add_argument("--min-zhwikt-entries", type=int, default=0, help="skip the Chinese-meanings file with fewer JMdict entries")
     build(parser.parse_args())
 
 
