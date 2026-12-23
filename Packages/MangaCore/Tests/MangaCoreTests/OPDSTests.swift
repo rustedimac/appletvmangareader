@@ -265,6 +265,25 @@ final class OPDSClientTests: XCTestCase {
         XCTAssertEqual(url.absoluteString, "http://stump.local:10801/opds/v1.2/search/feed?search=lantern%20courier")
     }
 
+    /// A search result doesn't say which section it's from, so with a
+    /// Hidden or a Blurred and Locked section none are listed. Other levels
+    /// leave search alone.
+    func testSearchWithAHiddenSectionListsNothing() async throws {
+        let sections = try await client().categories()
+        func found(_ level: ContentLevel) async throws -> [SeriesSummary] {
+            let filter = ContentFilter().withCategories([sections[3].id: level])
+            return try await ContentFilteredServer.wrapping(client(), filter: filter).search("lantern courier")
+        }
+        for level in [ContentLevel.hidden, .blurred] {
+            let none = try await found(level)
+            XCTAssertEqual(none, [], "\(level)")
+        }
+        for level in [ContentLevel.offHome, .coverBlurred] {
+            let all = try await found(level)
+            XCTAssertEqual(all.count, 4, "\(level)")
+        }
+    }
+
     func testCBZOnlyBooksDownloadAndUnpack() async throws {
         mock.on("/opds/new", fixture: "opds1-calibreweb-books")
         mock.on("/opds/download/12/cbz", data: Data(loadFixtureData("pages-stored", ext: "cbz")))

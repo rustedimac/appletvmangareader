@@ -156,7 +156,7 @@ extension AppModel {
     /// Home's Pick Up Again row: started, not read for 60 days, not
     /// finished. Local like Favorites, so only what may show on Home.
     var pickUpAgainSeries: [SeriesSummary] {
-        state.pickUpAgain(profile: activeProfile.id).filter { showsOnHome($0) }
+        state.pickUpAgain(profile: activeProfile.id, gates: contentGates)
     }
 
     // MARK: Up to Date
