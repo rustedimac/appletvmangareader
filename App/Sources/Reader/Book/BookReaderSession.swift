@@ -148,6 +148,10 @@ final class BookReaderSession {
     @discardableResult
     func back() -> Bool {
         #if os(tvOS)
+        if let wordByWord {
+            wordByWord.close()
+            return true
+        }
         // A picture zoomed out of the page goes first, back to the book.
         if pictureZoom != nil {
             closePictureZoom()
@@ -192,6 +196,11 @@ final class BookReaderSession {
     /// The highlight whose card (colour, note) is open.
     var openHighlightID: UUID?
 
+    /// Word by Word, while it's up over the page (docs/WORD_BY_WORD.md).
+    var wordByWord: BookWordByWord?
+    /// Read Aloud's or Word by Word's latest sentence.
+    @ObservationIgnored var readAloudToken = 0
+
     #if os(iOS)
     /// Holds the web pages (`BookWebSection`); the reader shows it.
     @ObservationIgnored let webStage = BookWebStage()
@@ -205,13 +214,10 @@ final class BookReaderSession {
     /// How far into its section the page in view was when WebKit ended it.
     @ObservationIgnored private var lostPlace: (cursor: BookCursor, fraction: Double)?
     @ObservationIgnored var webShowToken = 0
-    /// Read Aloud's latest sentence, and the section its mark is in.
-    @ObservationIgnored var readAloudToken = 0
+    /// The section Read Aloud's mark is in.
     @ObservationIgnored var readAloudSection: Int?
     /// The page Read Aloud last turned to.
     @ObservationIgnored var readAloudPage: BookCursor?
-    /// Word by Word, while it's up over the page (docs/WORD_BY_WORD.md).
-    var wordByWord: BookWordByWord?
     private enum WebLoad { case section(BookWebSection), noDocument, failed }
     /// The text blocks on the WebKit page in view, for VoiceOver.
     private(set) var webBlocks: [BookWebBlock] = []
@@ -547,9 +553,9 @@ final class BookReaderSession {
     /// L1/R1 previous and next chapter in the book, Menu the options.
     func handleController(_ button: GamepadButton) {
         #if os(tvOS)
-        // A zoomed picture or a highlight being picked takes the remote's
-        // presses only; Back closes it.
-        guard pictureZoom == nil, highlightPick == nil, openHighlightID == nil else { return }
+        // Word by Word, a zoomed picture or a highlight being picked takes
+        // the remote's presses only; Back closes it.
+        guard wordByWord == nil, pictureZoom == nil, highlightPick == nil, openHighlightID == nil else { return }
         #endif
         guard let action = GamepadMapping.action(for: button, mode: .paged, menuOpen: isMenuPresented) else { return }
         switch action {
@@ -642,11 +648,11 @@ final class BookReaderSession {
         panel = nil
         note = nil
         linkReturn = nil
-        #if os(iOS)
-        resetWeb()
         // Word by Word reads the chapter before (a key or a controller can
         // turn the page under it).
         wordByWord?.close()
+        #if os(iOS)
+        resetWeb()
         #else
         highlightPick = nil
         #endif
@@ -1338,8 +1344,8 @@ final class BookReaderSession {
         for task in fetches.values { task.cancel() }
         galleryTask?.cancel()
         searchTask?.cancel()
-        #if os(iOS)
         wordByWord?.pause()
+        #if os(iOS)
         // The pages stay on screen while the reader slides away.
         for task in webLoads.values { task.cancel() }
         webRelayout?.cancel()
@@ -1641,19 +1647,6 @@ extension BookReaderSession: ReadAloudReader {
                                               page: BookCursor.page(forFraction: place.fraction, pageCount: pageCount))
     }
 
-    /// The language Read Aloud speaks: the book's, else its script's.
-    var speechLanguage: String { manifest?.language ?? script.languageTag }
-
-    /// Where Read Aloud starts: the first words on the page in view, or
-    /// the page's share of its section when the page isn't a web page.
-    func readAloudStart() async -> (section: Int, start: BookReadAloud.Start) {
-        let section = cursor.section
-        if let web = currentLayout as? BookWebSection, let first = await web.readAloudFirstWords(page: cursor.page) {
-            return (section, .words(first.words, ordinal: first.ordinal))
-        }
-        return (section, .fraction(cursor.fraction(pageCount: pageCount)))
-    }
-
     /// A tap on the text while Read Aloud reads this book: it goes on from
     /// that sentence. False when there's nothing to jump to.
     func readAloudJump(to point: CGPoint, in view: UIView) async -> Bool {
@@ -1702,7 +1695,62 @@ extension BookReaderSession: ReadAloudReader {
         readAloudPage = nil
     }
 
-    /// Read Aloud finished the chapter: the end card, as turning past the
+}
+#else
+// MARK: - Following Word by Word (Apple TV)
+
+extension BookReaderSession {
+    /// Word by Word started a sentence: the reader turns to its page
+    /// (another section's too).
+    func followReadAloud(section: Int, words: String, ordinal: Int) {
+        guard loadState == .loaded else { return }
+        readAloudToken += 1
+        let token = readAloudToken
+        Task { [weak self] in
+            guard let self, await self.ensureLayout(section), token == self.readAloudToken,
+                  let layout = self.layouts[section] as? BookSectionLayout else { return }
+            let page = layout.page(ofWords: words, ordinal: ordinal)
+            let target = BookCursor(section: section, page: page ?? (self.cursor.section == section ? self.cursor.page : 0))
+            self.edge = nil
+            guard target != self.cursor else { return }
+            self.cursor = target
+            self.scheduleSave()
+            self.prefetchNeighbors()
+        }
+    }
+
+    func clearReadAloud() { readAloudToken += 1 }
+}
+#endif
+
+// MARK: - Read Aloud and Word by Word (both engines)
+
+/// Where Read Aloud or Word by Word starts in a section.
+enum BookReadingStart {
+    /// The first words on the reader's page, and which time they appear.
+    case words(String, ordinal: Int)
+    /// A share of the section's text (a saved `BookPosition`).
+    case fraction(Double)
+}
+
+extension BookReaderSession {
+    /// The language the book is read in: its own, else its script's.
+    var speechLanguage: String { manifest?.language ?? script.languageTag }
+
+    /// Where reading starts: the first words on the page in view, or the
+    /// page's share of its section when it has none.
+    func readAloudStart() async -> (section: Int, start: BookReadingStart) {
+        let section = cursor.section
+        #if os(iOS)
+        let first = await (currentLayout as? BookWebSection)?.readAloudFirstWords(page: cursor.page)
+        #else
+        let first = (currentLayout as? BookSectionLayout)?.firstWords(onPage: cursor.page)
+        #endif
+        if let first { return (section, .words(first.words, ordinal: first.ordinal)) }
+        return (section, .fraction(cursor.fraction(pageCount: pageCount)))
+    }
+
+    /// Reading finished the chapter: the end card, as turning past the
     /// last page shows it.
     func readAloudReachedEnd() {
         clearReadAloud()
@@ -1715,7 +1763,6 @@ extension BookReaderSession: ReadAloudReader {
         show(ReaderNotice(text: "No more text in this chapter", systemImage: "text.page.slash"))
     }
 }
-#endif
 
 // MARK: - Bookmarks
 

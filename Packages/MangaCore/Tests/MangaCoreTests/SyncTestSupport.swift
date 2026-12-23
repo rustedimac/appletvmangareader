@@ -41,6 +41,8 @@ final class SyncTestDevice: @unchecked Sendable {
     /// The state at each backup the engine asked for.
     var backups: [AppState] = []
     var backupError: Error?
+    /// A guest session: nothing can be changed here.
+    var isGuest = false
 
     init(cloud: any TestCloud, state: AppState = .initial(), deviceID: String,
          start: Date = Date(timeIntervalSince1970: 1_800_000_000), store: (any SyncStore)? = nil) {
@@ -77,6 +79,7 @@ final class SyncTestDevice: @unchecked Sendable {
     var host: SyncHost {
         SyncHost(currentState: { [unowned self] in self.state },
                  apply: { [unowned self] patch in
+                     if self.isGuest { throw GuestIsReading() }
                      var s = self.state
                      let effects = SyncMapper.apply(patch, to: &s)
                      self.state = s

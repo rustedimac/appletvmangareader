@@ -148,10 +148,8 @@ struct BookPageBar: View {
     /// Word by Word from the page in view (docs/WORD_BY_WORD.md).
     private var wordByWordButton: some View {
         Button {
-            let player = BookWordByWord(session: session)
             session.panel = nil
-            session.wordByWord = player
-            Task { await player.start() }
+            BookWordByWord.open(over: session)
         } label: {
             Image(panelName: "text.word.spacing")
                 .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)

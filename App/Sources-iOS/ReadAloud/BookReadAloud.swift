@@ -41,13 +41,7 @@ final class BookReadAloud: ReadAloudPlaying {
         }
     }
 
-    /// Where reading starts in a section.
-    enum Start {
-        /// The first words on the reader's page, and which time they appear.
-        case words(String, ordinal: Int)
-        /// A share of the section's text (a saved `BookPosition`).
-        case fraction(Double)
-    }
+    typealias Start = BookReadingStart
 
     private(set) var book: Book?
     private(set) var speaking = false
@@ -260,6 +254,12 @@ final class BookReadAloud: ReadAloudPlaying {
             let found = ReadAloudText.sentences(in: blocks, split: Self.splitter(self.book?.language))
             let narrated = parsed.narration.map { ReadAloudText.narration($0, in: parsed) } ?? []
             guard !found.sentences.isEmpty || !narrated.isEmpty else { return false }
+            // Before the first word: after a restart the speech service can
+            // take a minute, and the screen would freeze for it.
+            if narrated.isEmpty || narrated.contains(where: { $0.clip.audioURL == nil }) {
+                await LookupVoices.ready()
+                guard mine == run else { throw CancellationError() }
+            }
             section = n
             sentences = narrated.isEmpty ? found.sentences : narrated.map(\.sentence)
             clips = narrated.map(\.clip)

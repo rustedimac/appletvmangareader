@@ -59,6 +59,6 @@ struct UndoBar: View {
 extension View {
     /// Shows the Undo notice at the bottom of this view's safe area.
     func undoBar(clearance: CGFloat = 0) -> some View {
-        overlay(alignment: .bottom) { UndoBar(clearance: clearance).onFoldHalf(FoldLine.tabsHalf) }
+        overlay(alignment: .bottom) { UndoBar(clearance: clearance).onTabsHalf() }
     }
 }

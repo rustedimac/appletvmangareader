@@ -14,7 +14,7 @@ struct ReaderRoute: Identifiable {
     var startPage: Int? = nil
     /// A book bookmark's place in section `startPage` (`Bookmark.bookOffset`).
     var startBookOffset: Int? = nil
-    /// The series' genres and tags, when the caller has them (4-Koma Tag Only).
+    /// The series' genres and tags, when the caller has them (Panel by Panel).
     var tags: [String]? = nil
 }
 

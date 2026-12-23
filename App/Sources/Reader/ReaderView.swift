@@ -31,7 +31,7 @@ struct ReaderView: View {
     /// A book bookmark's place in section `startPage` (`Bookmark.bookOffset`).
     var startBookOffset: Int? = nil
     /// The series' genres and tags when the caller already has them; nil
-    /// fetches them for 4-Koma Tag Only.
+    /// fetches them for Panel by Panel (a 4-Koma tag).
     var seriesTags: [String]? = nil
     /// Overrides the server client (UI tests and previews).
     var server: MangaServer? = nil
@@ -160,6 +160,12 @@ struct ReaderView: View {
                     .zIndex(11)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
+            if let session, !chromeVisible {
+                // While the bars are up it sits above the page bar.
+                ReaderKomaPill(session: session)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .zIndex(9)
+            }
             if let session, session.tapZonesShowing {
                 // Under the bars: a tap on the page only puts the zones away
                 // (no turn, no bars, no hold); the bars' buttons still work.
@@ -219,6 +225,7 @@ struct ReaderView: View {
                                       // to the top bar then, and while the
                                       // page bar is clear).
                                       if !annotations.isAnnotating {
+                                          ReaderKomaPill(session: session)
                                           ReaderPageReturnRow(session: session)
                                           // Not built at all while hidden: Liquid Glass
                                           // ignores opacity, so a faded bar still drew.
@@ -379,8 +386,8 @@ struct ReaderView: View {
             s.openTiming.mark("session")
             if tutorial == nil { s.upNext = upNext }
             session = s
-            // 4-Koma Tag Only: the series' genres and tags say whether it's 4-koma.
-            if tutorial == nil, s.settings.fourKoma == .tagged {
+            // The series' genres and tags may say it's 4-koma.
+            if tutorial == nil, !s.seriesHasKoma {
                 if let seriesTags {
                     s.noteSeriesTags(seriesTags)
                 } else {
@@ -609,6 +616,9 @@ private struct ReaderContent: View {
             // Nothing behind the card (a placeholder "1 / 1" page).
             .opacity(isDownloading ? 0 : 1)
             ReaderLoadStateView(session: session, onCancel: onCancel)
+                // Its button would sit in the bend.
+                .padding(.horizontal, FoldLine.current?.isBent == true ? Space.l : 0)
+                .onFoldHalf(FoldLine.current?.isBent == true ? FoldLine.controlsHalf : nil)
             ReaderBookmarkOverlay(session: session)
             ReaderHUD(session: session)
             ReaderPageTimerBadge(session: session)
@@ -616,6 +626,9 @@ private struct ReaderContent: View {
             ReaderPageTimerBorder(session: session)
             #endif
             ReaderReturnOffer(session: session)
+            #if os(tvOS)
+            ReaderKomaPill(session: session)
+            #endif
             ReaderDirectionCue(session: session)
             if session.isTutorial {
                 ReaderTutorialOverlay(session: session)
@@ -1252,8 +1265,8 @@ struct ReaderDownloadCard: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// iPad (regular width) gets a longer bar, so the card isn't lost on
-    /// a 13" screen.
-    private var barWidth: CGFloat { sizeClass == .regular ? 400 : 260 }
+    /// a 13" screen. On one half of a bent iPhone Duo, the iPhone's.
+    private var barWidth: CGFloat { sizeClass == .regular && FoldLine.current?.isBent != true ? 400 : 260 }
     #else
     private let barWidth: CGFloat = 640
     #endif

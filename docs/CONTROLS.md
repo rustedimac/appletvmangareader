@@ -32,6 +32,7 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | Tap the touch surface | Show the page number and reading info; they stay up through page turns and zoom until the next tap (or Menu) |
 | Swipe or click left / right | Turn the page (follows the reading direction); pans first when zoomed |
 | Left / right on a split wide page | Slides the whole page across to its other half on a quick spring (not with Reduce Motion); the next press turns the page |
+| Left / right on a 4-koma page | The next / previous two panels, then the next or previous page. Up and down pan, as on any zoomed page |
 | Hold left / right | Flip through pages: after half a second about 3 pages a second, then 5, then 10. The page number shows while flipping. Stops on the chapter's first or last page. On a 4-koma page, steps pair by pair |
 | Click up | Bookmark the page, or remove the bookmark (pans up first when zoomed). The notice reads "Bookmarked page 3 · Press Up again to remove". A swipe never bookmarks |
 | Click down | Page thumbnails (pans down first when zoomed). A swipe never opens them |
@@ -168,7 +169,8 @@ the options are open. With Reduce Motion it steps every half second.
 | Click down | Contents, with the chapter you're in focused: Up / Down to the chapter before or after, click to open it. A swipe never opens it |
 | Click Select (page with text) | Mark the page's first sentence for a highlight. Left / right: the sentence before or after. Down: take in the next sentence too; Up: let the last one go. Select: highlight it in the colour used last and open its panel (colours, Add a Note, Remove Highlight); words already in a highlight open that one's panel. Menu: drop the mark or close the panel |
 | Hold Select (page with a picture) | Zoom the page's first picture: fitted to the screen (a small one at its own size). Click: 1.5x, 2x, back. Left / right: the page's other pictures. Swipe: pan when it's bigger than the screen. Menu: back to the book |
-| Menu (Back) | Close the zoomed picture, a highlight's panel or mark, or the options, then close the book |
+| During Word by Word (the options' first row) | Select or Play/Pause: play and pause. Left / right: back a sentence, or on to the next. Click up / down: faster, slower. Menu: back to the page of the last word shown |
+| Menu (Back) | Close Word by Word, the zoomed picture, a highlight's panel or mark, or the options, then close the book |
 
 On a game controller L1 / R1 go to the previous / next chapter of the
 book (its Contents entries) and Y bookmarks the page. The options'

@@ -168,6 +168,16 @@ struct BookReaderMenu: View {
     private var settingsPane: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.s) {
+                #if os(tvOS)
+                // iPhone and iPad have it on the page's bar.
+                PanelValueRow(title: "Word by Word", value: "") {
+                    session.isMenuPresented = false
+                    BookWordByWord.open(over: session)
+                }
+                .focused($focus, equals: "wordByWord")
+                .accessibilityIdentifier("book.menu.wordByWord")
+                groupDivider
+                #endif
                 row("Text Size") {
                     Button { set(saved.smaller()) } label: {
                         Image(panelName: "textformat.size.smaller").lineHeightLabel()

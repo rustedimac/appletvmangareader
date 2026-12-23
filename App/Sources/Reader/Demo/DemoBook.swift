@@ -32,6 +32,9 @@ import MangaCore
 /// indented, wide-set paragraphs in a typewriter face), for Publisher
 /// Styles on iPhone and iPad.
 ///
+/// `-readerBookSmallCaps` sets the first section's paragraphs in small
+/// capitals (Word by Word finding its place on Apple TV).
+///
 /// `-readerBookFixed` makes Part One a fixed-layout book: each section is
 /// one 600 × 800 page, the first a right-hand cover that stands alone,
 /// so in landscape sections 2 and 3 show side by side as a spread.
@@ -290,7 +293,11 @@ struct DemoBookServer: MangaServer, BookProviding {
         if Self.japanese {
             return HTMLBookParser().parse(Self.vertical ? Self.verticalSection : Self.japaneseSection, section: index)
         }
-        var section = HTMLBookParser().parse(Self.html(index), section: index)
+        var html = Self.html(index)
+        if index == 0, ProcessInfo.processInfo.arguments.contains("-readerBookSmallCaps") {
+            html = html.replacingOccurrences(of: "<p>", with: "<p style=\"font-variant: small-caps\">")
+        }
+        var section = HTMLBookParser().parse(html, section: index)
         if index == 2, Self.hasNarration {
             let base = FileManager.default.temporaryDirectory.appendingPathComponent("demo.smil")
             section.narration = MediaOverlay(smil: Data(Self.narrationSMIL.utf8), base: base)
