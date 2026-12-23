@@ -137,6 +137,7 @@ slide.
 - **Profiles and guests:** one entry per profile, kept on this device
   (`OnDeckStore`, UserDefaults key `mangareader.ondeck.v1`, not in `AppState`,
   not synced). A guest's entry lives in memory and goes when the session ends.
+  Removing a server removes the entries for its series.
 - **Setting:** Customize Home > On Deck > Show On Deck, per profile, on unless
   turned off; turning it off also puts the current entry away.
 - **Light/Dark:** system glass and label colors only.

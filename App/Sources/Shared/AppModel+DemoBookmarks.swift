@@ -91,6 +91,20 @@ extension AppModel {
         }
     }
 
+    /// With `-demoServers -demoHighlights`, a highlight in a book of each
+    /// demo server, "Marked on <server>", for RemoveServerUITests.
+    func installDemoHighlights() {
+        let profile = activeProfile.id
+        for server in servers {
+            let series = SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: "1"),
+                                       title: SampleLibraryServer.title(for: 1), coverURL: nil, libraryID: "all")
+            update {
+                $0.setBookHighlight(BookHighlight(series: series, chapterID: "1-1", chapterTitle: "Chapter 1", section: 0,
+                                                  start: 0, end: 6, text: "Marked on \(server.name)"), profile: profile)
+            }
+        }
+    }
+
     #if os(iOS)
     /// With `-demoServers -demoWords`, saves 悩む from "Demo Kavita" series 1
     /// and 魚 from series 2 in the Word List.
