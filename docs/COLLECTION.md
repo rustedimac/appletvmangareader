@@ -1,11 +1,12 @@
 # Collection: the reader's own things in one place
 
 The Collection tab holds everything that belongs to the reader rather than to
-a server: **Favorites**, **Lists**, **Bookmarks**, **Word List** (iPhone and iPad), **History**, then **Downloads** on
+a server: **Favorites**, **Updates** (not for guests), **Lists**, **Bookmarks**, **Word List** (iPhone and iPad), **History**, then **Downloads** on
 iPhone and iPad (not for guests, docs/DOWNLOADS.md) or **Stats** on Apple TV, as sections
-across the top of one screen (`SectionTabBar`, the reader menu's tabs). On
-iPhone and iPad Stats is a page of its own, from the Stats button in the
-bar (John, 2026-12-20). It
+of one screen: tabs across the top on Apple TV (`SectionTabBar`, the reader
+menu's tabs), segments in the bar on iPad, the bar's section button on
+iPhone. On iPhone and iPad Stats is a page of its own (John, 2026-12-20),
+from the section menu on iPhone and the Stats button in the bar on iPad. It
 replaces the separate Favorites and Bookmarks tabs on Apple TV, and the
 Favorites tab (with its Bookmarks button) on iPhone and iPad.
 
@@ -17,27 +18,36 @@ Settings > History and Stats > Clear History & Stats.
 
 - One tab named Collection: Apple TV Home, Library, Collection, Search,
   Settings; iPhone and iPad Home, Library, Collection, Settings, Search.
-- Section tabs (`SectionTabBar`) at the top of the content (on an iPhone too
-  narrow for all the pills they scroll sideways from edge
-  to edge with the open one kept in view; the segmented control that used
-  to stand in cut "Bookmarks" short at five), their track on
-  the screen margin line that the posters and row cards below start on.
-  Favorites sorts from an icon in the bar on iPhone and iPad (left of Stats, only on Favorites) and from a row under the pills on Apple TV (Sort, the order button, Shuffle; `FavoritesSortControl`, docs/DESIGN_GUIDE.md "Sort menus"); Random keeps its order until the next shuffle, as on a list's page (the seed syncs with the sort, so the profile's other devices show the same new order); Bookmarks its grouped row cards
+- Apple TV: section tabs (`SectionTabBar`) at the top of the content, their
+  track on the screen margin line that the posters and row cards below start on.
+- iPhone and compact iPad windows (John, 2026-12-21: the row of pills ran off
+  the screen): a section button at the trailing end of the bar
+  (`CollectionSectionMenu`), the open section's icon and name with an arrow
+  down. It opens the system menu: every section with its icon and a check on
+  the open one, then Stats after a line (not with Show Stats off). On
+  Favorites, where Sort is left of it, the button shows its icon and name
+  from 430 pt, its name from 390 pt and its icon on narrower iPhones (SE,
+  mini); without the room the bar would fold the button into a "…" menu.
+  The title and the button stay at the default text size at most. Under the bar a row of dots
+  (`CollectionPageDots`), one per section, marks the open one.
+- Favorites sorts from an icon in the bar on iPhone and iPad (left of the section button or Stats, only on Favorites) and from a row under the pills on Apple TV (Sort, the order button, Shuffle; `FavoritesSortControl`, docs/DESIGN_GUIDE.md "Sort menus"); Random keeps its order until the next shuffle, as on a list's page (the seed syncs with the sort, so the profile's other devices show the same new order); Bookmarks its grouped row cards
   (iPhone/iPad: grouped background while Bookmarks is open).
 - iPhone and iPad: the sections are pages side by side. A swipe left or
   right on the content follows the finger to the next or previous section,
-  and the open tab switches as the page passes halfway; a tapped tab turns
-  the pages too. On iPhone the tabs stay put above the pages (they used to
-  scroll away with the content); each page scrolls on its own, on its own
+  and the open section switches as the page passes halfway; picking a section
+  turns the pages too. On iPhone the names in the section button and the dots
+  slide with the finger (`CollectionPagerPosition`, the pager's offset; with
+  Reduce Motion the name just changes at halfway); each page scrolls on its own, on its own
   background. No row or poster in a section reacts to a sideways drag, so
   the swipe takes nothing away, except on Downloads: its rows swipe to
-  delete, so that page doesn't swipe and the tabs leave it. A rotation (or
+  delete, so that page doesn't swipe and the section button (iPad: the
+  segments) leaves it. A rotation (or
   a launch in landscape) keeps the open section's page in view. Apple TV
   keeps one page and the tabs.
 - Tapping Collection's tab again (iPhone tab bar, iPad menu) goes back to
   Favorites from any section.
-- iPhone and iPad: the bar's one button is Stats (Panel stats glyph),
-  which pushes the Stats page (`StatsPageView` with no `StatsPage`;
+- iPad: the bar's button is Stats (Panel stats glyph); it and the iPhone
+  menu's Stats push the Stats page (`StatsPageView` with no `StatsPage`;
   hidden with Show Stats off). On Word List, Look Up a Photo is a floating
   56 pt violet button at the bottom trailing corner (`CameraButtonMetrics`):
   16 pt from the screen edge and 16 pt above the tab bar (or the On Deck
@@ -56,7 +66,7 @@ Settings > History and Stats > Clear History & Stats.
 chapters, worked out from its chapter list every time that loads
 (`AppState.updateFavorite(from:)`), so it needs no extra requests.
 `AppState.favoriteUpdates(profile:)` lists the favorites that have some,
-the newest arrival first. No screen shows it yet.
+the newest arrival first; `AppModel.newChapters` applies the content levels.
 
 - **New** means it arrived on the server after the series was favorited,
   in the last 30 days, and isn't read. The arrival date is
@@ -70,6 +80,26 @@ the newest arrival first. No screen shows it yet.
 - Reading or marking a chapter read takes it out at once.
 - UI tests: `-demoServers -demoFavorites -demoUpdates` gives the four demo
   favorites 2, 3, 1 and 2 new chapters.
+
+**Collection > Updates** (`UpdatesSection`, all platforms) shows them, one
+row per series, under Today, Yesterday, Last 7 Days and Earlier:
+
+- A row has the cover, the title, "2 new · Ch. 74–75", then one line: what
+  its downloads need or do, "Next for you: Ch. 12" for someone further
+  behind, or when the newest chapter arrived. It leaves when its new chapters
+  are read.
+- Picking a row opens the chapter Continue opens. Holding it is the shared
+  series menu, whose Mark New Chapters as Read leaves older chapters unread.
+- iPhone and iPad: one download mark at the end of the row stands for all its
+  new chapters (`DownloadRowState.combined`): download, stop, retry, or a
+  check once all are on the device. Pulling down checks the servers again.
+- The line on top counts chapters and series and says when favorites were
+  last checked and which server can't be reached. Its "…" (iPhone and iPad)
+  has Download All New, Mark All as Read (Undo) and Check Now. Apple TV has
+  the text only.
+- Home's At a Glance line starts with a chip, "9 new chapters in 6 series",
+  that opens Updates. It is there only while something is new, and never
+  counts a series Home hides.
 
 ## Notifications
 
@@ -93,7 +123,7 @@ device (UserDefaults), like iOS's own permission.
   which series it hides or blurs holds back only its own chapters, until it
   answers. A profile that opens with the
   PIN gets counts without names.
-- A tap opens the series, or Favorites when there are several. With the app
+- A tap opens the series, or Updates when there are several. With the app
   open, As They Arrive sends nothing: the chapters show in the app.
 - Removing a server also removes the waiting notifications that may name its
   series, whichever profile they are for. The next check, or leaving the app,
@@ -278,7 +308,10 @@ never saved, so guests leave no history or stats behind.
     start with the first version that keeps them; none is counted while
     Pause Stats is on or in a Not Tracked library. A saved entry counts
     once, on the day it was first saved, and only while it is still in the
-    list.
+    list. Under the lookups, bars by JLPT level (`WordList.jlptLevels`),
+    counted with each lookup of a Japanese word that has one: "Estimated",
+    because the levels come from word lists the JLPT didn't publish. Hidden
+    when no word in the range has a level.
   - Achievements (`StatsAchievements`, `ReadingActivity.achievements`): a
     card per ladder, worked out from the whole log each time (nothing is
     saved): Time Read (1, 10, 50, 100, 500 h), Chapters Finished (10, 100,
@@ -371,7 +404,7 @@ never saved, so guests leave no history or stats behind.
   - Show Stats and Pause Stats (`StatsPreferences`, Settings > History
     and Stats, saved per profile in `ProfileData.stats`, on the device they
     were set on): with Show Stats off, Collection has no Stats section
-    (iPhone and iPad: no Stats button) and a profile that was on it lands on Favorites; nothing is deleted and
+    (iPhone: no Stats in the section menu; iPad: no Stats button) and a profile that was on it lands on Favorites; nothing is deleted and
     reading is still logged. While Pause Stats is on,
     `AppState.recordReading` adds nothing to the reading log (no time,
     pages, sittings or chapters per day), so those days count as not read
@@ -644,24 +677,46 @@ Library.
   that hold the series and New List. That menu also has Favorite / Unfavorite
   and, on a list's page, Remove from List (`CollectionMenuItems`).
 - **Smart lists** (`ReadingList.rules`, `SmartListRules`): a list with rules
-  holds no series of its own; it shows the profile's Favorites that match,
-  judged on the details saved with each favorite when its series page loads
+  holds no series of its own. With Only Favorites on (the default) it shows
+  the profile's Favorites that match, judged on the details saved with each favorite when its series page loads
   (`Favorite.facts`: authors, genres, tags, language, status, rating, age
   rating, synced with the favorite; a favorite not loaded yet matches only
   rules on authors and unread chapters). The page shows
   the rules in one line under the count. Its sort menu has no List Order and
-  calls the date added "Favorited"; it has no Move, Reorder or Remove from
+  calls the date added "Date Favorited"; it has no Move, Reorder or Remove from
   List, and Add to List doesn't offer it. A limit keeps the first series in
   the list's sort. Rules sync and back up with the list.
+- **Smart lists from the whole library** (Only Favorites off,
+  `SmartListRules.onlyFavorites`): the list holds every matching series in
+  the libraries the profile uses, up to its limit after the sort.
+  `SmartListLibrary` asks each server which series each rule names (through
+  `LibraryFilter`; unread counts come from the listing, or are fetched for
+  150 series a server each time) and combines the answers. Rating and Age
+  Rating need a favorite's saved details, so they aren't offered. A server
+  that can't answer a rule, doesn't answer, or can't list its library (OPDS)
+  is left out and named on the list's page and the Rules page; a list keeps
+  the series it last had from a server that doesn't answer. It has no Date
+  Favorited sort: lists on that or List Order use Date Added. What matched is
+  never part of the saved state: `SmartListStore` keeps one file per list in
+  Caches, and the list's page and Collection > Lists ask again when it is
+  over five minutes old, something was read, or the rules, sort, servers or
+  content filter changed (the list's own page also asks again for an
+  "About" count). A changed login, or a removed server or profile, forgets
+  the list's file. Hidden series are neither listed nor counted.
 - **Making and editing smart lists**: New Smart List (beside New List) asks
   for a name, then opens the rules page (`SmartListEditor`) over the new
   list's page; a smart list's More menu has Edit Rules. The rules page has
-  Match (All Rules or Any Rule, with a count of the favorites that match),
-  a row per rule (field, comparison and value; hold or swipe to delete),
-  Add Rule (pick a field) and Limit. A rule's page (`SmartRuleEditor`)
+  Only Favorites, Limit (10 to 1,000; No Limit only for Favorites, and
+  turning Only Favorites off starts at 100), Matches (how many series match,
+  counted again after each change here and on a rule's page: "43 series",
+  "100 of 312 series" when the limit cuts it, "About" when a server couldn't
+  say for every series), Match (All Rules or Any Rule), a row per rule
+  (field, comparison and value; hold or swipe to delete) and Add Rule (pick
+  a field). A rule's page (`SmartRuleEditor`)
   picks its field and comparison, a number for Rating and Unread Chapters,
   or names from the value picker: every name the profile's favorites have,
-  most used first with how many have it, narrowed by a search field
+  most used first with how many have it (with Only Favorites off, every name
+  its servers list, A to Z, 200 at a time), narrowed by a search field
   (status and age rating are short lists without one); picked names stay
   at the top. Favorites with a Hidden genre or tag give the picker nothing
   (`AppState.smartListSuggestions`). Code can also make one with

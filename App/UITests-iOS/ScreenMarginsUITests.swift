@@ -106,11 +106,6 @@ final class ScreenMarginsUITests: XCTestCase {
             checkLeadingEdge(title: "Collection", content: { snap in
                 Self.first(in: snap) { $0.elementType == .button && $0.identifier.hasPrefix("poster.") }
             })
-            // The section tabs' track starts on the same line as the posters.
-            // On a narrow iPhone the five tabs scroll sideways past the edge.
-            checkLeadingEdge(title: "Collection", content: { snap in
-                Self.first(in: snap) { $0.identifier == "collection.sections" }
-            }, scrolls: true)
         }
     }
 
@@ -277,7 +272,7 @@ final class ScreenMarginsUITests: XCTestCase {
     /// Content edge (minus `inset`, the gap a row card has to its text) =
     /// title edge, within 1 pt.
     private func checkLeadingEdge(title: String, content: (XCUIElementSnapshot) -> XCUIElementSnapshot?,
-                                  inset: CGFloat = 0, readableColumn: Bool = false, scrolls: Bool = false,
+                                  inset: CGFloat = 0, readableColumn: Bool = false,
                                   file: StaticString = #filePath, line: UInt = #line) {
         sleep(1)  // let the large title settle
         let snap = snapshot()
@@ -305,11 +300,8 @@ final class ScreenMarginsUITests: XCTestCase {
             XCTAssertLessThanOrEqual(width, Self.readableColumn + Self.tolerance,
                                      "\(title): column is \(width) wide", file: file, line: line)
         }
-        // A sideways strip may run off the trailing edge; it scrolls.
-        if !scrolls {
-            XCTAssertLessThanOrEqual(element.frame.maxX, snap.frame.maxX + Self.tolerance,
-                                     "\(title): content ends past the window", file: file, line: line)
-        }
+        XCTAssertLessThanOrEqual(element.frame.maxX, snap.frame.maxX + Self.tolerance,
+                                 "\(title): content ends past the window", file: file, line: line)
     }
 
     /// A Settings form, which has no large title to line up with (the tab

@@ -150,7 +150,7 @@ slide.
 
 The bar has a slot for a Read Aloud player: `ReadAloudSlot.shared.player`
 (`ReadAloudPlaying`), set at launch to `BookReadAloud` (docs/READ_ALOUD.md).
-EPUBs on deck get back / play or pause / forward; play starts reading from where the reader stopped, also when nothing
+EPUBs on deck (and a PDF being read or paused) get back / play or pause / forward; play starts reading from where the reader stopped, also when nothing
 was playing. Back re-reads the sentence; pressed again within 2 s of that
 press (`ReadAloudBackRule.window`) it goes to the sentence before and reads on,
 like a music player's Back. The window counts only from a press, never from a

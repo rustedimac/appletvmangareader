@@ -761,6 +761,7 @@ final class BookReaderSession {
         guard chapter.id == chapterID else { return false }
         sections[index] = section
         noteScript(of: section)
+        BookOpenTiming.mark("text")
         guard viewport.width > 0 else { return true } // Laid out once the size is known.
         if layouts[index] == nil {
             layouts[index] = BookLayoutEngine.layout(section, settings: settings, script: script, viewport: viewport,
@@ -1586,7 +1587,22 @@ extension BookReaderSession {
 
 // MARK: - Read Aloud (iPhone and iPad)
 
-extension BookReaderSession {
+extension BookReaderSession: ReadAloudReader {
+    var readAloudBook: BookReadAloud.Book? {
+        BookReadAloud.Book(server: server, series: series, chapter: chapter, sectionCount: sectionCount, language: speechLanguage)
+    }
+
+    var readAloudTitle: String? { currentTOCEntry?.title }
+
+    var readAloudPlace: BookPosition? {
+        pageCount > 0 ? BookPosition(section: cursor.section, fraction: cursor.fraction(pageCount: pageCount)) : nil
+    }
+
+    func shows(_ place: BookPosition) -> Bool {
+        pageCount > 0 && cursor == BookCursor(section: place.section,
+                                              page: BookCursor.page(forFraction: place.fraction, pageCount: pageCount))
+    }
+
     /// The language Read Aloud speaks: the book's, else its script's.
     var speechLanguage: String { manifest?.language ?? script.languageTag }
 

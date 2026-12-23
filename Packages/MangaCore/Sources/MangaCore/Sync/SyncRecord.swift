@@ -141,16 +141,22 @@ public struct SyncedProgress: Codable, Hashable, Sendable {
     /// The whole series was marked unread here: only local progress counts.
     /// Travels with the position. Nil (absent) means false.
     public var ignoresServerProgress: Bool?
+    /// When the series' progress was last deleted, if it ever was. No place or
+    /// mark dated then or before counts, whichever file it comes from.
+    public var clearedAt: Date?
 
     public init(chapterID: String, page: Int, positionAt: Date, marks: [String: ReadMark] = [:],
-                ignoresServerProgress: Bool? = nil) {
+                ignoresServerProgress: Bool? = nil, clearedAt: Date? = nil) {
         self.chapterID = chapterID
         self.page = page
         self.positionAt = positionAt
         self.marks = marks
         self.ignoresServerProgress = ignoresServerProgress
+        self.clearedAt = clearedAt
     }
 
+    /// As `SeriesProgress.hasPlace`.
+    var hasPlace: Bool { !chapterID.isEmpty || ignoresServerProgress == true }
     public var readChapterIDs: Set<String> { Set(marks.filter { $0.value.read }.keys) }
     public var unreadChapterIDs: Set<String> { Set(marks.filter { !$0.value.read }.keys) }
 }

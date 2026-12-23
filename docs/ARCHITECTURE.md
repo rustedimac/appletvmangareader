@@ -781,7 +781,8 @@ hold the accessors.
   reading log; nothing of its own is saved. `HomeGlanceRow` draws it as one chip (iPhone, iPad) or one focus
   button (Apple TV) under Continue Reading that opens Collection > Stats
   through `ShortcutRouter`; nothing for a guest, while Show Stats is off,
-  or with no parts. A Home row kind, so Customize Home hides or moves it.
+  or with no parts. Before it, a chip with the favorites' new chapters opens
+  Collection > Updates (docs/COLLECTION.md). A Home row kind, so Customize Home hides or moves it.
   In a recap's season a second chip opens the recap page: Stats and Home
   both take the recaps on offer from `StatsYearRoute.offered` (season,
   gates, reading in those days); Home shows one (`homePick`) and sends
@@ -867,7 +868,8 @@ See [BOOKS-AND-PDF.md](BOOKS-AND-PDF.md) for what each backend serves.
 - `HTMLBookParser` / `PlainTextBookParser` (MangaCore/Book) turn a section
   into `BookBlock`s. `BookLayoutEngine` builds attributed text and
   paginates it with TextKit into one or two columns; `BookSectionLayout`
-  draws a page with the same layout manager. `BookCursor` (MangaCore, tested)
+  draws a page with the engine that cut it (`BookColumnText`: TextKit 2 on
+  Apple TV, TextKit 1 elsewhere). `BookCursor` (MangaCore, tested)
   moves across pages and sections.
 - Settings (`BookSettings`) are per profile in `ProfileData.bookSettings`.
   Progress: the section index goes to the server as the page; the place
