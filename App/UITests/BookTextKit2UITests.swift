@@ -54,7 +54,8 @@ final class BookTextKit2UITests: XCTestCase {
     }
 
     /// Opens a long chapter (about 200,000 characters) with both engines
-    /// on the same machine (`BookOpenTiming`).
+    /// on the same machine (`BookOpenTiming`). Times the layout alone: how
+    /// long the chapter takes to arrive has nothing to do with the engine.
     func testLongChapterOpensFasterThanTextKit1() throws {
         let log = FileManager.default.temporaryDirectory.appendingPathComponent("tvOS-book-open.log")
         try? FileManager.default.removeItem(at: log)
@@ -65,7 +66,14 @@ final class BookTextKit2UITests: XCTestCase {
         let text = try String(contentsOf: log, encoding: .utf8)
         print("BOOK-OPEN tvOS (TextKit 2, then 1):\n\(text)")
         let times = text.split(separator: "\n").filter { $0.hasPrefix("book-open ") }
-            .compactMap { $0.split(separator: " ").last.flatMap { Double($0.dropFirst(3)) } }
+            .compactMap { line -> Double? in
+                let steps = line.split(separator: " ")
+                func ms(_ name: String) -> Double? {
+                    steps.first { $0.hasPrefix("\(name)=") }.flatMap { Double($0.dropFirst(name.count + 1)) }
+                }
+                guard let shown = ms("ms"), let text = ms("text_ms") else { return nil }
+                return shown - text
+            }
         XCTAssertEqual(times.count, 2, text)
         XCTAssertLessThan(times[0], times[1] / 2, "TextKit 2 isn't twice as fast: \(text)")
     }
