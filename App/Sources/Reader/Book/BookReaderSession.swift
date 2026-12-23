@@ -53,6 +53,7 @@ final class BookReaderSession {
     private(set) var cursor = BookCursor() {
         didSet {
             guard cursor != oldValue else { return }
+            turning = nil
             noteScreenShown()
             if !keepsTextAnchor { textAnchor = nil }
             #if os(iOS)
@@ -255,7 +256,9 @@ final class BookReaderSession {
     /// copies), for Apple TV's picture zoom.
     @ObservationIgnored private(set) var pictureSizes: [URL: CGSize] = [:]
     @ObservationIgnored private var fetches: [Int: Task<BookSection?, Never>] = [:]
-    @ObservationIgnored private var turning = false
+    /// The page turn under way: no other starts until it ends, or until
+    /// the page changes some other way (a jump while the turn waits).
+    @ObservationIgnored private var turning: UUID?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var started = false
     @ObservationIgnored private var lastSaved: Saved?
@@ -511,7 +514,7 @@ final class BookReaderSession {
 
     /// Opens the start of the next or previous chapter in this book.
     func goToChapter(forward: Bool) async {
-        guard loadState == .loaded, !turning, let stop = chapterStop(forward: forward) else { return }
+        guard loadState == .loaded, turning == nil, let stop = chapterStop(forward: forward) else { return }
         await jump(to: stop.entry)
     }
 
@@ -885,13 +888,14 @@ final class BookReaderSession {
     /// One screen forward or back. At a chapter's edge the first press
     /// shows a card, the next opens the neighboring text chapter.
     func turn(forward: Bool) async {
-        guard loadState == .loaded, !turning else { return }
+        guard loadState == .loaded, turning == nil else { return }
         if linkReturn != nil {
             turnsSinceLink += 1
             if turnsSinceLink >= 3 { linkReturn = nil }
         }
-        turning = true
-        defer { turning = false }
+        let turn = UUID()
+        turning = turn
+        defer { if turning == turn { turning = nil } }
 
         if let edge {
             switch (edge, forward) {

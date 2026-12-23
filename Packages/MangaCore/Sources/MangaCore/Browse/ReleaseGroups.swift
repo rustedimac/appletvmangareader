@@ -52,12 +52,18 @@ public enum ReleaseGroups {
         return raw
     }
 
+    enum Key: Hashable { case chapter(Double), volume(Double) }
+
     /// Where two chapters are the same chapter from different groups:
-    /// the server's chapter number. Nil (unknown, or a negative "no
-    /// number" from Suwayomi) never matches another chapter.
-    static func key(of chapter: Chapter) -> Double? {
-        guard let n = chapter.chapterNumber, n >= 0, n.isFinite else { return nil }
-        return n
+    /// the server's chapter number, or for a whole volume, which has none,
+    /// the one in its title. Nil (unknown, or a negative "no number" from
+    /// Suwayomi) never matches another chapter.
+    static func key(of chapter: Chapter) -> Key? {
+        if let n = chapter.chapterNumber { return n >= 0 && n.isFinite ? .chapter(n) : nil }
+        // Suwayomi's extras name a volume too ("Vol.3 Afterword").
+        guard chapter.sourceOrder == nil else { return nil }
+        let name = FolderChapterName(chapter.title)
+        return name.isSpecial || name.chapter != nil ? nil : name.volume.map(Key.volume)
     }
 }
 
@@ -96,24 +102,22 @@ public extension ReleaseGroups {
     /// them.
     static func chapters(_ chapters: [Chapter], for choice: ReleaseChoice) -> [Chapter] {
         guard let group = resolved(choice, in: chapters).group else { return chapters }
-        let mine = chapters.filter { name(of: $0) == group }
-        guard choice.fillsGaps else { return mine }
-        let covered = Set(mine.compactMap(key(of:)))
+        guard choice.fillsGaps else { return chapters.filter { name(of: $0) == group } }
+        let keyed = chapters.map { (chapter: $0, key: key(of: $0)) }
+        let covered = Set(keyed.filter { name(of: $0.chapter) == group }.compactMap(\.key))
         let rank = Dictionary(uniqueKeysWithValues: groups(in: chapters).enumerated().map { ($0.element.name, $0.offset) })
         // The best other release of each missing number.
-        var fill: [Double: (id: String, rank: Int)] = [:]
-        for chapter in chapters where name(of: chapter) != group {
-            guard let key = key(of: chapter), !covered.contains(key) else { continue }
+        var fill: [Key: (id: String, rank: Int)] = [:]
+        for (chapter, key) in keyed where name(of: chapter) != group {
+            guard let key, !covered.contains(key) else { continue }
             let r = name(of: chapter).flatMap { rank[$0] } ?? Int.max
             if let best = fill[key], best.rank <= r { continue }
             fill[key] = (chapter.id, r)
         }
         let fillIDs = Set(fill.values.map(\.id))
-        return chapters.filter { chapter in
-            if name(of: chapter) == group { return true }
-            guard key(of: chapter) != nil else { return true }
-            return fillIDs.contains(chapter.id)
-        }
+        return keyed.filter { chapter, key in
+            name(of: chapter) == group || key == nil || fillIDs.contains(chapter.id)
+        }.map(\.chapter)
     }
 }
 

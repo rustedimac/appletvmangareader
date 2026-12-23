@@ -118,7 +118,7 @@ final class BookPageBarUITests: XCTestCase {
 
     private func jumpWhileATurnWaits(to row: String, opens place: String) {
         // Part One's second section, asked for as the book opens.
-        let seconds = 25 * ciSlow, launched = Date()
+        let seconds = 45 * ciSlow, launched = Date()
         launch(["-readerPageFaults", "book.1.page=slow\(Int(seconds))"])
         let opened = Date()
         let label = element("reader.chrome.timeLeft") // " · Page 1 of 5"
@@ -140,11 +140,14 @@ final class BookPageBarUITests: XCTestCase {
         XCTAssertTrue(element(row).waitForExistence(slow: 5), "Chapters didn't open")
         element(row).tap()
         wait(page, place)
+        // The next turn doesn't wait for the old one.
+        let there = page.value as? String ?? ""
+        right.tap()
+        wait(page, "value != '\(there)'")
         XCTAssertLessThan(Date().timeIntervalSince(launched), seconds, "The section came before the jump: nothing was tested")
         let turned = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH '2.'"), object: page)
         let rest = opened.addingTimeInterval(seconds + 5 * ciSlow).timeIntervalSinceNow
         XCTAssertEqual(XCTWaiter().wait(for: [turned], timeout: rest), .timedOut, "The waiting turn undid the jump")
-        wait(page, place)
     }
 
     /// The end was reached and saved, then an earlier page read: the book

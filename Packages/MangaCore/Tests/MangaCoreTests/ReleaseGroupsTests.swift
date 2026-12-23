@@ -44,6 +44,19 @@ final class ReleaseGroupsTests: XCTestCase {
         XCTAssertTrue(detail(mixed).showsChapterGroups)
     }
 
+    /// Whole volumes have no chapter number: the one in the title says which are the same.
+    func testAPickedTeamsVolumesCoverTheOtherTeams() {
+        func volume(_ id: String, _ title: String, _ group: String) -> Chapter {
+            Chapter(id: id, seriesRef: ref, title: title, number: 0, pageCount: 180, group: group)
+        }
+        let volumes = [volume("a1", "Lantern Courier v01", "Alpha Scans"), volume("b1", "Lantern Courier v01", "Beta Team"),
+                       volume("a2", "Lantern Courier v02", "Alpha Scans"), volume("b2", "Lantern Courier v02", "Beta Team"),
+                       volume("b3", "Lantern Courier v03", "Beta Team"), volume("bx", "Lantern Courier v02 Extras", "Beta Team"),
+                       volume("by", "Afterword", "Beta Team")]
+        XCTAssertEqual(ReleaseGroups.chapters(volumes, for: ReleaseChoice(group: "Alpha Scans", fillsGaps: true)).map(\.id),
+                       ["a1", "a2", "b3", "bx", "by"])
+    }
+
     func testOneTeamOffersNoChoice() {
         // One team plus an uploader's one-off: rows name groups (two labels),
         // but there's nothing to pick.
