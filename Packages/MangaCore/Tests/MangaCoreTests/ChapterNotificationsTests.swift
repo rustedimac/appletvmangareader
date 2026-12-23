@@ -68,6 +68,7 @@ final class ChapterNotificationsTests: XCTestCase {
         plan = check([row("Tide", [8, 9])], s, at(22, 9))
         XCTAssertEqual(plan.next?.body, "1 new · Ch. 9")
         XCTAssertEqual(plan.nextAt, at(22, 20))
+        XCTAssertEqual(plan.since, at(21, 20))
         XCTAssertNil(check([row("Tide", [8])], s, at(22, 10)).next, "read before it went out")
     }
 

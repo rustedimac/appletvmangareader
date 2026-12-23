@@ -47,7 +47,7 @@ Parts not listed are not handled.
 | Foreign spine items with a manifest fallback | Shown | `OPFDetails.readableID` |
 | Landmarks (start of text, cover), EPUB 2 guide | Read | `EPUBDetails.landmarks`, `.startOfText` |
 | Print page numbers (`page-list`) | Read | `EPUBDetails.pageList`, `printPage(section:anchorsSoFar:)` |
-| Recorded narration (media overlays, SMIL), durations, active class | Shown (iPhone, iPad: Read Aloud plays it, phrase by phrase, with the sentence highlight, play/pause, Speaking Rate and back/next phrase; docs/READ_ALOUD.md); read (Apple TV). The book's own active class is not applied: the reader's highlight is used | `MediaOverlay`, `BookSection.narration`, `ReadAloudText.narration` |
+| Recorded narration (media overlays, SMIL), durations, active class | Shown (Read Aloud plays it, phrase by phrase, with the sentence highlight, play/pause, Speaking Rate and back/next phrase; docs/READ_ALOUD.md). The book's own active class is not applied: the reader's highlight is used | `MediaOverlay`, `BookSection.narration`, `ReadAloudText.narration` |
 | Embedded fonts: which files, which are obfuscated | Shown (iPhone, iPad: plain font files); read (Apple TV) | `EPUBDetails.fonts`, `.encrypted`. WebKit can't read obfuscated font files; the text falls back to the reader's font |
 | Accessibility metadata (`schema:*`, `conformsTo`) | Read | `EPUBDetails.accessibility` |
 | Scripted, MathML and SVG page flags | Read | `EPUBDetails.SpineItem` |

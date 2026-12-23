@@ -15,7 +15,8 @@ struct SmartListEditorRoute: Hashable {
 struct SmartListEditor: View {
     @Environment(AppModel.self) private var model
     let id: UUID
-    @State private var editing: SmartRuleRoute?
+    /// The tab's own path (see `ListPage.path`).
+    @Binding var path: NavigationPath
     /// Apple TV asks before deleting a rule (it has no Undo bar).
     @State private var confirmsDelete = false
     @State private var pendingDelete: UUID?
@@ -56,6 +57,18 @@ struct SmartListEditor: View {
                     model.deleteSmartListRules(Set(offsets.map { rules.rules[$0].id }), list: id)
                 }
                 #endif
+                #if os(tvOS)
+                // The app's side panel, like the rows above: a system menu
+                // draws a button inside the row. The rule waits for the
+                // panel to slide out and close: a page opened under it
+                // loses the focus to the tab bar.
+                SettingsPicker("Add Rule", selection: Binding<SmartListField?>(get: { nil }, set: { field in
+                    guard let field else { return }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { add(field) }
+                }),
+                               options: rules.fields, systemImage: "line.3.horizontal.decrease") { $0?.title ?? "" }
+                    .accessibilityIdentifier("smartList.add")
+                #else
                 Menu {
                     ForEach(rules.fields) { field in
                         Button(field.title) { add(field) }
@@ -71,6 +84,7 @@ struct SmartListEditor: View {
                         .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("smartList.add")
+                #endif
             } header: {
                 SettingsHeader("Rules")
             } footer: {
@@ -83,13 +97,12 @@ struct SmartListEditor: View {
                             actionID: "smartList.rule.confirmDelete") { [model, id, pendingDelete] in
             if let pendingDelete { model.deleteSmartListRules([pendingDelete], list: id) }
         }
-        .navigationDestination(item: $editing) { SmartRuleEditor(list: $0.list, ruleID: $0.rule) }
     }
 
     @ViewBuilder private func ruleRow(_ rule: SmartListRule) -> some View {
         let value = "\(rule.comparison.title) \(rule.valueSummary)"
         Button {
-            editing = SmartRuleRoute(list: id, rule: rule.id)
+            path.append(SmartRuleRoute(list: id, rule: rule.id))
         } label: {
             SettingsValueRow(title: rule.field.title, value: value)
                 .contentShape(Rectangle())
@@ -126,7 +139,7 @@ struct SmartListEditor: View {
     private func add(_ field: SmartListField) {
         let rule = SmartListRule(field: field)
         update { $0.rules.append(rule) }
-        editing = SmartRuleRoute(list: id, rule: rule.id)
+        path.append(SmartRuleRoute(list: id, rule: rule.id))
     }
 
     private func update(_ change: (inout SmartListRules) -> Void) {
@@ -161,9 +174,10 @@ struct SmartRuleRoute: Hashable {
 /// (author, genre, tag, language) come from the value picker: every name
 /// the profile's favorites have, most used first (or what its servers list,
 /// with Only Favorites off), narrowed by the search field above them;
-/// several can be picked and any of them counts. Status
-/// and age rating are short pick lists without a search field. Rating and
-/// Unread Chapters pick a number. Delete Rule sits at the bottom.
+/// several can be picked and any of them counts. Status, age rating,
+/// format and server are short pick lists without a search field. Rating,
+/// Progress and the chapter counts pick a number, dates a number of days.
+/// Delete Rule sits at the bottom.
 struct SmartRuleEditor: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -195,7 +209,7 @@ struct SmartRuleEditor: View {
                     if rule.field.isNumeric {
                         SettingsPicker(rule.field.title, selection: Binding(get: { rule.number ?? rule.field.numberChoices[0] },
                                                                             set: { n in update { $0.number = n } }),
-                                       options: rule.field.numberChoices(keeping: rule.number), systemImage: "list.number") { OnDeckLabel.format($0) }
+                                       options: rule.field.numberChoices(keeping: rule.number), systemImage: "list.number") { rule.field.label($0) }
                             .accessibilityIdentifier("smartRule.number")
                     }
                     SmartListMatchesRow(id: list)

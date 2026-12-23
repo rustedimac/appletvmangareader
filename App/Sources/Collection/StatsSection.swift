@@ -153,7 +153,7 @@ struct StatsSection: View {
             range = Self.savedRange
             anchor = Self.periodAnchor
             #if os(iOS)
-            if featureAccess.isUnlocked(.statsWords) { words.bind(model) }
+            words.bind(model)
             #endif
             if page == .whatYouRead, featureAccess.isUnlocked(.statsBreakdowns) { model.loadFinishedByLibrary() }
         }
@@ -496,9 +496,14 @@ struct StatsSection: View {
     /// On the Achievements page they are the Secret group.
     @ViewBuilder
     private func hiddenStats(title: String, focusable: Bool = false) -> some View {
+        #if os(iOS)
+        let kanji = words.list.kanjiSaved
+        #else
+        let kanji = 0
+        #endif
         let reached = featureAccess.isUnlocked(.statsHidden)
             ? model.state.hiddenStats(profile: model.activeProfile.id, gates: model.contentGates,
-                                    onTV: Self.isTV).filter(\.isUnlocked) : []
+                                    onTV: Self.isTV, kanji: kanji).filter(\.isUnlocked) : []
         if !reached.isEmpty {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(title)
@@ -607,7 +612,7 @@ struct StatsSection: View {
     private func tile(_ p: HiddenStatProgress) -> Tile {
         let value: String
         switch p.stat {
-        case .bingeDay, .polyglot: value = Int(p.value).formatted()
+        case .bingeDay, .polyglot, .kanjiHunter: value = Int(p.value).formatted()
         case .comeback: value = "\(Int(p.value).formatted()) days"
         case .webtoonDistance:
             value = Measurement(value: p.value, unit: UnitLength.meters)

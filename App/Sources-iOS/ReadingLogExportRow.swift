@@ -24,11 +24,7 @@ struct ReadingLogExportRow: View {
                       defaultFilename: "\(AppName.written) Reading Log \(Date().formatted(.iso8601.year().month().day()))") { outcome in
             if case .failure(let error) = outcome { problem = error.localizedDescription }
         }
-        .alert("Couldn't Export", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(problem ?? "")
-        }
+        .failureAlert("Couldn't Export", $problem)
     }
 }
 

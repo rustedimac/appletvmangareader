@@ -450,7 +450,7 @@ public struct SeriesDetail: Codable, Hashable, Sendable {
         let rated = ageRating.flatMap { $0 == .unknown || $0 == .notApplicable ? nil : $0.title }
         return SeriesFacts(authors: authors, genres: genres, tags: tags ?? [],
                            language: language.flatMap(SeriesFacts.languageName), status: status,
-                           rating: rating, ageRating: rated)
+                           rating: rating, ageRating: rated, chapterCount: chapters.isEmpty ? nil : chapters.count)
     }
 
     public init(summary: SeriesSummary, synopsis: String?, authors: [String], genres: [String],
