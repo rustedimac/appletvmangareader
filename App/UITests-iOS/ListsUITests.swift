@@ -216,14 +216,16 @@ final class ListsUITests: XCTestCase {
             app.backButton().tap()
             XCTAssertEqual(app.buttons["smartList.rule.lastRead"].value as? String, "In the Last 30 days")
             XCUIDevice.shared.orientation = .landscapeLeft
+            Thread.sleep(forTimeInterval: 2)
             shot("rules-landscape-\(appearance)")
             XCUIDevice.shared.orientation = .portrait
+            Thread.sleep(forTimeInterval: 2)
         }
     }
 
     private func shot(_ name: String) {
         Thread.sleep(forTimeInterval: 0.6)
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
