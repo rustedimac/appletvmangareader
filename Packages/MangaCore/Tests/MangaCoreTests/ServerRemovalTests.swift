@@ -66,6 +66,7 @@ final class ServerRemovalTests: XCTestCase {
                 data.bookSettings?.seriesDirections[bookKey] = "rightToLeft"
                 data.bookSettings?.seriesWritings[bookKey] = "vertical"
                 data.bookSettings?.seriesWordsPerMinute[bookKey] = 300
+                data.bookSettings = data.bookSettings?.withSeriesStyle(\.boldText, true, for: ref(server))
                 data.browse?.seriesBookmarksSection[key] = .collapsed
                 data.browse?.seriesGroupsByVolume[key] = true
                 data.browse?.seriesChapterLayout[key] = .grid
@@ -86,6 +87,7 @@ final class ServerRemovalTests: XCTestCase {
             XCTAssertEqual(data.bookSettings?.seriesDirections.map(\.key), [bookKey])
             XCTAssertEqual(data.bookSettings?.seriesWritings.map(\.key), [bookKey])
             XCTAssertEqual(data.bookSettings?.seriesWordsPerMinute.map(\.key), [bookKey])
+            XCTAssertEqual(data.bookSettings?.seriesStyles.map(\.key), [bookKey])
             XCTAssertEqual(data.browse?.seriesBookmarksSection.map(\.key), [key])
             XCTAssertEqual(data.browse?.seriesGroupsByVolume.map(\.key), [key])
             XCTAssertEqual(data.browse?.seriesChapterLayout.map(\.key), [key])
