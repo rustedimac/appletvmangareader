@@ -187,6 +187,7 @@ private struct SeriesDetailContent: View {
     @FocusState private var chapterFocus: String?
     #if os(tvOS)
     @State private var chapterHold = ChapterHoldState()
+    @State private var scrollTop = ScrollTopTracker()
     #endif
 
     fileprivate enum Field: Hashable {
@@ -275,6 +276,9 @@ private struct SeriesDetailContent: View {
             Text(bookDeleteError ?? "")
         }
         #endif
+        #if os(iOS)
+        .onAppear { WordListModel.shared.bind(model) } // for "Words from This Series"
+        #endif
         .task { await load() }
         .fullScreenCover(item: $reader, onDismiss: {
             // After the reader's last save lands, or the server answers
@@ -337,7 +341,7 @@ private struct SeriesDetailContent: View {
                             // Room for the header's 44 pt target, which
                             // reaches past the row when it's collapsed (the
                             // row's cell would cut it); the Chapters line
-                            // takes the same off its own top.
+                            // adds nothing on top of it.
                             .padding(.bottom, Space.m)
                     }
                 }
@@ -427,11 +431,12 @@ private struct SeriesDetailContent: View {
             .tvPadding(.horizontal, 20)
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
             #if os(tvOS)
-            // Apple TV: Back from anywhere on the page but Continue puts
-            // focus on Continue (scrolling up to it); Back on Continue
+            // Apple TV: Back from anywhere on the page but Continue scrolls
+            // to the top and puts focus on Continue; Back on Continue
             // leaves the page, scrolled or not (John, 2026-12-08). A page
             // with no Continue (no chapters, or still loading) scrolls to
             // the top first, like the other pages.
+            .background(ScrollViewFinder(tracker: scrollTop))
             .modifier(BackToItem(focus: $focus, item: hasContinue ? .primary : nil, action: backToContinue))
             .backScrollsToTop(enabled: !hasContinue)
             #endif
@@ -477,7 +482,10 @@ private struct SeriesDetailContent: View {
             VStack(alignment: .leading, spacing: 20) {
                 titleBlock
                 aboutBlock
-                actions.padding(.top, 10)
+                actions
+                    .headerRow()
+                    .modifier(FocusEntry(focus: $focus) { headerEntry(from: $0) })
+                    .padding(.top, 10)
             }
         }
         // The section spans the page's width, so Up from the Release menu
@@ -658,6 +666,7 @@ private struct SeriesDetailContent: View {
         .focused($focus, equals: .title)
         .accessibilityHint("Search for this title")
         .accessibilityIdentifier("series.title")
+        .headerRow()
         if let detail { metaLine(detail) }
         #endif
         if let server = model.state.server(series.ref.serverID),
@@ -698,6 +707,9 @@ private struct SeriesDetailContent: View {
             .accessibilityLabel(collapsed ? server.name : location)
             .accessibilityHint(collapsed ? "Shows the library and source" : "Opens this library")
             .accessibilityIdentifier("series.location")
+            #if os(tvOS)
+            .headerRow()
+            #endif
         }
     }
 
@@ -706,9 +718,7 @@ private struct SeriesDetailContent: View {
     @ViewBuilder
     private var aboutBlock: some View {
         lookupChips
-        synopsisBlock
-            // Down is Continue, the row's start (it found Favorite).
-            .onMoveCommand { if $0 == .down, hasContinue { focus = .primary } }
+        synopsisBlock.headerRow()
     }
     #endif
 
@@ -893,7 +903,7 @@ private struct SeriesDetailContent: View {
                     .accessibilityIdentifier("series.meta")
                 }
             }
-            .tvFocusSection()
+            .headerRow()
         }
     }
 
@@ -1090,6 +1100,9 @@ private struct SeriesDetailContent: View {
                     }
                     .accessibilityIdentifier("series.more.tracking")
                 }
+                #if os(iOS)
+                SeriesWordsMenuItem(series: series.ref)
+                #endif
                 groupByVolumeSection(detail)
             } label: {
                 Label("More", panelImage: "ellipsis")
@@ -1195,6 +1208,8 @@ private struct SeriesDetailContent: View {
                     // on the page margin like the header's.
                     HStack(alignment: .center, spacing: Space.m) {
                         RowCardHeader("Chapters")
+                            // Room of its own, for text taller than the buttons.
+                            .padding(.vertical, Space.m)
                         Spacer(minLength: 0)
                         HStack(spacing: Space.m) {
                             releaseMenu(all)
@@ -1208,7 +1223,9 @@ private struct SeriesDetailContent: View {
                                             isOffline: downloads.isShowingSavedCopy(series.ref))
                     }
                 }
-                .padding(.top, model.bookmarks(for: series.ref).isEmpty ? Space.xl : Space.xl - Space.m)
+                // With the title's own 12 pt it is `Space.l` under the
+                // header, as Bookmarks is.
+                .padding(.top, model.bookmarks(for: series.ref).isEmpty ? Space.xs : 0)
                 .padding(.bottom, Space.s)
             }
             if let sections = volumeSections(chapters) {
@@ -1683,7 +1700,9 @@ private struct SeriesDetailContent: View {
     private func backToContinue() {
         // A jump still walking would pull focus back into the list.
         chapterHold.stopJumping()
-        focus = .primary
+        // All the way up, so the whole header and the tab bar show (John,
+        // 2026-12-22), not just far enough for Continue.
+        scrollTop.scrollToTop(while: { focus == .primary }) { focus = .primary }
     }
 
     /// Where focus lands moving Down from the buttons into the bookmarks
@@ -1750,13 +1769,13 @@ private struct SeriesDetailContent: View {
         }
     }
 
-    /// Where focus lands moving Up into the header: More from All
-    /// Releases, Continue from a bookmark. Nil: the nearest item.
+    /// Where focus lands entering the header, and its row of buttons: More
+    /// from the Chapters line, else Continue, from the tab bar (it lit the
+    /// title for a moment first, or stayed there) and the description too.
     private func headerEntry(from focus: Field?) -> Field? {
         switch focus {
         case .release, .layout, .sort: return .more
-        case .bookmark: return hasContinue ? .primary : nil
-        default: return nil
+        default: return hasContinue ? .primary : nil
         }
     }
     #endif
@@ -1876,6 +1895,7 @@ private struct SeriesDetailContent: View {
     }
 
     private func load() async {
+        let profile = model.activeProfile.id
         do {
             let firstLoad = detail == nil
             let loaded = try await model.seriesDetail(series.ref)
@@ -1890,6 +1910,8 @@ private struct SeriesDetailContent: View {
                let found = await client.placement(for: series, detail: loaded) {
                 placement = found
             }
+            // Someone else is reading now: these aren't their counts.
+            guard model.activeProfile.id == profile else { return }
             await model.didLoadSeriesDetail(loaded)
         } catch {
             if detail == nil {
@@ -2338,6 +2360,17 @@ struct ChapterMenuItems: View {
 }
 
 #if os(tvOS)
+extension View {
+    /// A row of the series page's header (title, authors, server, tags,
+    /// description, buttons): its own focus section as wide as the column,
+    /// so Up and Down stop at every row whatever is right above. Rows are as
+    /// short as their text, and Up from a tag further right went past them
+    /// to the tab bar, or nowhere (John, 2026-12-22).
+    func headerRow() -> some View {
+        frame(maxWidth: .infinity, alignment: .leading).focusSection()
+    }
+}
+
 // These follow the page's focus with `FocusReader`, so moving between two
 // buttons doesn't redraw the whole page.
 

@@ -74,8 +74,8 @@ public struct ContentRules: Codable, Hashable, Sendable {
         }
         categoryLevels = levels
         // Missing (saved before Not Tracked existed) or unreadable: tracked.
-        let untracked: [String: [String]] = c.tolerant(.untrackedCategories) ?? [:]
-        untrackedCategories = untracked.mapValues(Set.init).filter { !$0.value.isEmpty }
+        let untracked: [String: [Lossy<String>]] = c.tolerantDictionary(.untrackedCategories)
+        untrackedCategories = untracked.mapValues { Set($0.compactMap(\.value)) }.filter { !$0.value.isEmpty }
         // Missing (saved before Adult existed): none marked.
         let adult: [String: [Lossy<String>]] = c.tolerantDictionary(.adultCategories)
         adultCategories = adult.mapValues { Set($0.compactMap(\.value)) }.filter { !$0.value.isEmpty }
@@ -83,7 +83,8 @@ public struct ContentRules: Codable, Hashable, Sendable {
         if adultUnreadable || c.isUnreadable(.categoryLevels, as: [String: [String: Lossy<String>]].self) {
             filter = .strictest([filter, .unreadable])
         }
-        if adultUnreadable || c.isUnreadable(.categoryLevels, as: [String: [String: ContentLevel]].self) {
+        if adultUnreadable || c.isUnreadable(.categoryLevels, as: [String: [String: ContentLevel]].self)
+            || c.isUnreadable(.untrackedCategories, as: [String: [String]].self) {
             decoder.noteReplacedLevels()
         }
     }

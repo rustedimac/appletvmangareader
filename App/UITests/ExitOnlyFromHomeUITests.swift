@@ -84,13 +84,44 @@ final class ExitOnlyFromHomeUITests: XCTestCase {
     }
 
     /// A tab with a page pushed (Settings > Customize Home): Menu with focus
-    /// in the tab bar still goes to Home, not out of the app.
-    func testMenuOnTabWithPushedPageGoesHome() {
+    /// in the tab bar goes back a page, and only from the tab's top to Home.
+    func testMenuOnTabWithPushedPageGoesBackAPage() {
         launch(tab: "settings")
         select(app.element("settings.customizeHome"))
         XCTAssertTrue(app.element("homeLayout.reset").waitForExistence(timeout: 10), "Customize Home didn't open")
         focusTabBar()
         XCTAssertTrue(tabButton("Settings").hasFocus, "focus went to another tab: \(focusedDescription())")
+        remote.press(.menu)
+        XCTAssertTrue(app.element("settings.customizeHome").waitForExistence(timeout: 10), "Menu didn't go back to Settings")
+        XCTAssertFalse(app.element("homeLayout.reset").exists, "Customize Home is still open")
+        focusTabBar()
         assertMenuGoesHome(from: "Settings")
+    }
+
+    /// The same from a series page, in Home too: Menu on the tab goes back
+    /// to the posters, and the app stays open (John, 2026-12-22).
+    func testMenuOnTabFromSeriesGoesBackToThePosters() {
+        for tab in ["home", "library"] {
+            launch(tab: tab)
+            if tab == "library" {
+                select(app.buttons["library.server.Demo Kavita"])
+                XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+                    .waitForExistence(timeout: 15), "no posters in the Library")
+            }
+            openFocusedPoster(app, maxPresses: 10)
+            XCTAssertTrue(app.element("series.continue").waitForExistence(timeout: 10))
+            focusTabBar()
+            remote.press(.menu)
+            let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.element("series.title"))
+            XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 8), .completed, "Menu on the tab didn't leave the series page")
+            Thread.sleep(forTimeInterval: 1)
+            XCTAssertEqual(app.state, .runningForeground)
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+                .waitForExistence(timeout: 4), "no posters (\(tab))")
+            XCTAssertTrue(tabButton(tab.capitalized).hasFocus, "focus left the tab (\(tab)): \(focusedDescription())")
+            // And a series opens again from there.
+            openFocusedPoster(app, maxPresses: 10)
+            app.terminate()
+        }
     }
 }

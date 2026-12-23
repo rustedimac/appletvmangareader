@@ -63,6 +63,7 @@ struct BookmarkNoteEditor: View {
 /// applies as it's typed (after a short pause, and again when the sheet
 /// closes), so there is no Save button. At most `TextLimit.bookmarkNote`.
 struct NoteEditor: View {
+    @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let isNew: Bool
     let header: String
@@ -75,6 +76,8 @@ struct NoteEditor: View {
     @State private var text = ""
     @State private var loaded = false
     @State private var pendingWrite: Task<Void, Never>?
+    /// This sheet in `AppModel.openNotes`.
+    @State private var openID = UUID()
 
     var body: some View {
         NavigationStack {
@@ -118,11 +121,21 @@ struct NoteEditor: View {
             guard !loaded else { return }
             loaded = true
             text = current()
+            model.openNotes[openID] = { finish() }
         }
         .onDisappear {
-            pendingWrite?.cancel()
-            save()
+            finish()
+            model.openNotes[openID] = nil
         }
+    }
+
+    /// Saves what's typed, once: after someone else is picked, `write`
+    /// would change theirs.
+    private func finish() {
+        guard loaded else { return }
+        loaded = false
+        pendingWrite?.cancel()
+        save()
     }
 
     private func save() {

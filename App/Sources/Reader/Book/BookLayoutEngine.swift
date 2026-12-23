@@ -20,25 +20,37 @@ struct BookPageGeometry: Equatable {
 
     /// TV-safe margins: text never sits in the overscan band, and the
     /// bottom leaves room for the position line.
-    static func make(viewport: CGSize, columns: Int) -> BookPageGeometry {
+    static func make(viewport: CGSize, columns: Int, margins: BookMargins = .normal) -> BookPageGeometry {
         #if os(tvOS)
-        return tv(viewport: viewport, columns: columns)
+        return tv(viewport: viewport, columns: columns, margins: margins)
         #else
-        return touch(viewport: viewport, columns: columns)
+        return touch(viewport: viewport, columns: columns, margins: margins)
         #endif
     }
 
-    /// iPhone and iPad: margins that grow with the screen (clearing the
-    /// iPhone's landscape safe areas), two columns only when each is a
-    /// comfortable line long, otherwise one column of at most 600 pt.
-    private static func touch(viewport: CGSize, columns: Int) -> BookPageGeometry {
-        let horizontal = max(28, (viewport.width * 0.09).rounded())
+    /// iPhone and iPad: the side margin, growing with the screen. A phone
+    /// held sideways keeps the text clear of the Dynamic Island.
+    static func sideMargin(viewport: CGSize, margins: BookMargins) -> CGFloat {
+        let (least, share): (CGFloat, CGFloat) = switch margins {
+        case .narrow: (20, 0.05)
+        case .normal: (28, 0.09)
+        case .wide: (44, 0.13)
+        }
+        let isPhoneLandscape = viewport.width > viewport.height && viewport.height < 600
+        return max(isPhoneLandscape ? 64 : least, (viewport.width * share).rounded())
+    }
+
+    /// iPhone and iPad: two columns only when each is a comfortable line
+    /// long, otherwise one column of at most 600 pt (Narrow 720, Wide 480).
+    private static func touch(viewport: CGSize, columns: Int, margins: BookMargins) -> BookPageGeometry {
+        let horizontal = sideMargin(viewport: viewport, margins: margins)
         // Clear of the reader's top bar when it shows: on a phone held
         // upright it sits under the status bar and Dynamic Island.
         let isPhonePortrait = viewport.height > viewport.width && viewport.width < 600
         let top: CGFloat = isPhonePortrait ? 124 : 96
         let bottom: CGFloat = 100
-        let minColumn: CGFloat = 400
+        // An open folding iPhone held wide is a book: a column on each half.
+        let minColumn: CGFloat = FoldLine.current?.isVertical == true ? 360 : 400
         let height = max(200, viewport.height - top - bottom)
         let usable = max(200, viewport.width - horizontal * 2)
         // Two columns: the gap between them is the two side margins, so
@@ -46,19 +58,20 @@ struct BookPageGeometry: Equatable {
         // column strip tiles screen by screen (no next column peeking in).
         let gap = horizontal
         let width2 = (viewport.width - gap * 2) / 2
-        if columns >= 2, width2 >= minColumn {
+        // Never on a phone: a column would start under the Dynamic Island.
+        if columns >= 2, width2 >= minColumn, viewport.height >= 600 {
             return BookPageGeometry(columnSize: CGSize(width: width2, height: height),
                                     origins: [CGPoint(x: gap / 2, y: top),
                                               CGPoint(x: gap / 2 + width2 + gap, y: top)])
         }
-        // About 75 characters a line at the default size.
-        let width = min(usable, 600)
+        // Normal is about 75 characters a line at the default size.
+        let width = min(usable, margins == .narrow ? 720 : margins == .wide ? 480 : 600)
         return BookPageGeometry(columnSize: CGSize(width: width, height: height),
                                 origins: [CGPoint(x: floor((viewport.width - width) / 2), y: top)])
     }
 
-    private static func tv(viewport: CGSize, columns: Int) -> BookPageGeometry {
-        let horizontal: CGFloat = 130
+    private static func tv(viewport: CGSize, columns: Int, margins: BookMargins) -> BookPageGeometry {
+        let horizontal: CGFloat = margins == .narrow ? 90 : margins == .wide ? 220 : 130
         let top: CGFloat = 90
         let bottom: CGFloat = 120
         let gap: CGFloat = 120
@@ -71,7 +84,7 @@ struct BookPageGeometry: Equatable {
                                               CGPoint(x: horizontal + width + gap, y: top)])
         }
         // A single column is capped at a comfortable line length and centered.
-        let width = min(usable, 1250)
+        let width = min(usable, margins == .narrow ? 1500 : margins == .wide ? 1000 : 1250)
         return BookPageGeometry(columnSize: CGSize(width: width, height: height),
                                 origins: [CGPoint(x: floor((viewport.width - width) / 2), y: top)])
     }
@@ -341,7 +354,8 @@ enum BookLayoutEngine {
 
     static func layout(_ section: BookSection, settings: BookSettings, script: BookScript = .latin, viewport: CGSize,
                        images: [URL: UIImage]) -> BookSectionLayout {
-        let geometry = BookPageGeometry.make(viewport: viewport, columns: settings.columns(width: viewport.width, height: viewport.height))
+        let geometry = BookPageGeometry.make(viewport: viewport, columns: settings.columns(width: viewport.width, height: viewport.height),
+                                             margins: settings.margins)
         let (text, offsets) = attributedText(section, settings: settings, script: script, columnSize: geometry.columnSize,
                                              images: images)
         let storage = NSTextStorage(attributedString: text)
@@ -400,7 +414,7 @@ enum BookLayoutEngine {
             p.paragraphSpacing = spacingAfter ?? size * 0.6
             p.paragraphSpacingBefore = spacingBefore
             p.alignment = alignment ?? (settings.justified ? .justified : .natural)
-            p.hyphenationFactor = settings.justified ? 0.9 : 0.3
+            p.hyphenationFactor = !settings.hyphenation ? 0 : settings.justified ? 0.9 : 0.3
             p.headIndent = indent
             p.firstLineHeadIndent = firstIndent ?? indent
             p.tailIndent = -tail
@@ -424,7 +438,7 @@ enum BookLayoutEngine {
                 if s.contains(.lowered) { runSize *= 0.7; baseline = -fontSize * 0.15 }
                 let font: UIFont
                 if s.contains(.monospace) {
-                    font = UIFont.monospacedSystemFont(ofSize: runSize * 0.9, weight: s.contains(.bold) || bold ? .semibold : .regular)
+                    font = UIFont.monospacedSystemFont(ofSize: runSize * 0.9, weight: s.contains(.bold) || bold || settings.boldText ? .semibold : .regular)
                 } else {
                     font = baseFont(settings, size: runSize, bold: bold || s.contains(.bold), italic: italic != s.contains(.italic),
                                     quote: quote)
@@ -432,6 +446,10 @@ enum BookLayoutEngine {
                 var attributes: [NSAttributedString.Key: Any] = [
                     .font: font, .foregroundColor: color, .paragraphStyle: paragraph,
                 ]
+                // Bold Text in a typeface with no bold: thickened outlines.
+                if settings.boldText, !font.fontDescriptor.symbolicTraits.contains(.traitBold) {
+                    attributes[.strokeWidth] = -3
+                }
                 if baseline != 0 { attributes[.baselineOffset] = baseline }
                 // Character Spacing: points after every letter.
                 if letterEm > 0 { attributes[.kern] = runSize * letterEm }
@@ -460,7 +478,8 @@ enum BookLayoutEngine {
             let piece: NSAttributedString
             // The book's own spacing, indents and sizes, kept within
             // limits so a stylesheet can't make a page unreadable.
-            let book = section.blockStyles[index]
+            // Publisher Styles off leaves them all out.
+            let book = settings.publisherStyles ? section.blockStyles[index] : nil
             func ems(_ value: Double?, _ range: ClosedRange<Double>, of base: CGFloat) -> CGFloat? {
                 value.map { CGFloat(min(max($0, range.lowerBound), range.upperBound)) * base }
             }
@@ -479,7 +498,15 @@ enum BookLayoutEngine {
                                        spacingAfter: size * 0.8, indent: left, tail: right, lineMultiple: 1.15)
                 piece = runs(r, fontSize: hSize, bold: true, paragraph: p)
             case .paragraph(let r, let alignment, _):
-                let a: NSTextAlignment? = alignment == .center ? .center : alignment == .right ? .right : nil
+                let a: NSTextAlignment? = !settings.publisherStyles ? nil
+                    : alignment == .center ? .center : alignment == .right ? .right : nil
+                // First-line Indent; a centered line has none to set.
+                let firstLine: CGFloat = switch settings.firstLineIndent {
+                case .automatic: firstLine
+                case .off: left
+                case .on: a != nil || BookIndent.isIndented(r.first?.text ?? "") ? left
+                    : left + textSize * CGFloat(BookIndent.em(for: script))
+                }
                 piece = runs(r, fontSize: textSize, paragraph: paragraphStyle(
                     alignment: a, spacingBefore: before, spacingAfter: after, indent: left, firstIndent: firstLine, tail: right))
             case .quote(let r, _):
@@ -488,7 +515,8 @@ enum BookLayoutEngine {
                 let tail = book?.marginRight == nil ? size * 1.5 : right
                 piece = runs(r, fontSize: textSize, paragraph: paragraphStyle(
                     spacingBefore: before, spacingAfter: after, indent: inset,
-                    firstIndent: max(0, inset + (ems(book?.textIndent, -3...4, of: textSize) ?? 0)), tail: tail), quote: true)
+                    firstIndent: settings.firstLineIndent == .off ? inset
+                        : max(0, inset + (ems(book?.textIndent, -3...4, of: textSize) ?? 0)), tail: tail), quote: true)
             case .listItem(let marker, let depth, let r):
                 let indent = CGFloat(max(1, depth)) * size * 1.6 + left
                 let p = NSMutableParagraphStyle()

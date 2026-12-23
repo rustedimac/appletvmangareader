@@ -201,7 +201,7 @@ public enum PreloadPlan {
     }
 }
 
-/// The preload settings (Settings > Default Reader Settings > Preloading).
+/// The preload settings (Settings > Default Reader Settings > All Readers > Preloading).
 /// They belong to this device, not a profile: the cache is the device's.
 public struct ChapterPreloadSettings: Codable, Equatable, Sendable {
     /// Load every page and thumbnail of a chapter as it opens, and the next

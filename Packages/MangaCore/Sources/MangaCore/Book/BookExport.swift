@@ -199,6 +199,13 @@ extension KomgaClient: BookExporting {
     }
 }
 
+extension StumpClient: BookExporting {
+    public func originalBookFile(for chapter: Chapter) async throws -> OriginalBookFile {
+        guard let format = chapter.format else { throw DownloadError.bookNotOffered }
+        return OriginalBookFile(try await download(chapter), format: format)
+    }
+}
+
 extension FolderLibraryClient: BookExporting {
     public func originalBookFile(for chapter: Chapter) async throws -> OriginalBookFile {
         guard let id = FolderItemID(chapter.id), id.isFile else { throw DownloadError.bookNotOffered }

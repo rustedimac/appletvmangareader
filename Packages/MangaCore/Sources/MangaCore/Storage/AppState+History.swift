@@ -170,8 +170,8 @@ public extension AppState {
     /// The series in the profile's log that it can be shown by name, by
     /// storage key: the rules of `history` (servers it hides, library
     /// choices, content levels), without History's own hides and clear.
-    /// Anything else in the log is counted but never named, so a hidden or
-    /// blurred series can't show through Stats.
+    /// Anything else in the log is counted but never named, so a
+    /// Hidden or a Blurred and Locked series can't show through Stats.
     func nameableSeries(profile: UUID, gates: [UUID: SeriesGate]) -> [String: SeriesSummary] {
         let known: [SeriesSummary] = (profileData[profile.uuidString]?.progress ?? [:]).compactMap { key, p in
             guard let series = p.series, series.ref.storageKey == key else { return nil }

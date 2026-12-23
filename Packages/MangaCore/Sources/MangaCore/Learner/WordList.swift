@@ -11,6 +11,10 @@ public struct WordList: Codable, Hashable, Sendable {
     public var renamedTags: [String: String]?
     /// Hand-made playlists (`WordPlaylists.swift`), in the order made.
     public var playlists: [WordPlaylist]?
+    /// Recently Looked Up only: how many lookups each local day
+    /// (`ReadingActivity.dayKey`) had, for Stats (`SavedWords.swift`). Kept
+    /// apart from the entries, which drop off past `recentLimit`.
+    public var lookupDays: [String: Int]?
 
     public init(entries: [WordListEntry] = []) {
         self.entries = entries.sorted(by: WordListEntry.newestFirst)
@@ -58,11 +62,13 @@ public struct WordList: Codable, Hashable, Sendable {
         entries.sort(by: WordListEntry.newestFirst)
     }
 
-    /// Entries on a server that was removed go with it, like bookmarks.
-    /// An entry with no page left on another server stays.
+    /// The pages words were saved from on a removed server go. The words
+    /// stay, without their picture, which may be of one of those pages.
     public mutating func removeServer(_ server: UUID) {
         for index in entries.indices {
+            let pages = entries[index].appearances.count
             entries[index].appearances.removeAll { $0.series.ref.serverID == server }
+            if entries[index].appearances.count < pages { entries[index].crop = nil }
         }
     }
 
@@ -90,6 +96,10 @@ public struct WordList: Codable, Hashable, Sendable {
         var changed = 0
         for new in incoming {
             if let index = entries.firstIndex(where: { $0.id == new.id }) {
+                // The day first saved is the earlier of the two, whichever
+                // copy wins; not counted as a change.
+                let firstSaved = min(entries[index].createdAt, new.createdAt)
+                entries[index].createdAt = firstSaved
                 if new.updatedAt == entries[index].updatedAt {
                     // Notes, status and tags don't change the date: same save,
                     // filled in on the other side.
@@ -103,6 +113,7 @@ public struct WordList: Codable, Hashable, Sendable {
                 }
                 guard new.updatedAt > entries[index].updatedAt else { continue }
                 entries[index] = new
+                entries[index].createdAt = firstSaved
             } else {
                 entries.append(new)
             }
@@ -357,6 +368,20 @@ public extension WordListStoring {
         save(list, profile: new)
         (self as? FileWordListStore)?.moveCrops(from: old, to: new)
         removeProfile(old)
+    }
+
+    /// A server was removed: the pages and pictures its words were saved
+    /// from go; the words stay.
+    func removeServer(_ id: UUID, profiles: [UUID]) {
+        for profile in profiles {
+            let list = load(profile: profile)
+            var kept = list
+            kept.removeServer(id)
+            // Nothing changes in a file that can't be read: it loads empty.
+            guard kept != list else { continue }
+            save(kept, profile: profile)
+            (self as? FileWordListStore)?.pruneCrops(keeping: kept, profile: profile)
+        }
     }
 }
 

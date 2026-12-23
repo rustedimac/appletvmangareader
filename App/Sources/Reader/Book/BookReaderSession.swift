@@ -49,6 +49,10 @@ final class BookReaderSession {
     private(set) var chapter: Chapter
     private(set) var manifest: BookManifest?
     private(set) var loadState: LoadState = .loading
+    /// The profile's book settings as saved; every edit goes here.
+    private(set) var saved: BookSettings
+    /// `saved` as this series reads it, for drawing
+    /// (`BookSettings.resolved(for:appIsDark:)`).
     private(set) var settings: BookSettings
     private(set) var cursor = BookCursor() {
         didSet {
@@ -190,6 +194,8 @@ final class BookReaderSession {
     #if os(iOS)
     /// Holds the web pages (`BookWebSection`); the reader shows it.
     @ObservationIgnored let webStage = BookWebStage()
+    /// The last swipe's page still sliding into place (`BookPageSwipe`).
+    @ObservationIgnored var slideEnd: Task<Void, Never>?
     /// Whether this chapter reads through WebKit: `nil` until the first
     /// section answers, `false` when the server can't hand over pages.
     @ObservationIgnored private var usesWeb: Bool?
@@ -287,7 +293,8 @@ final class BookReaderSession {
         self.chapter = start
         self.pipeline = pipeline
         self.appIsDark = appIsDark
-        self.settings = model.bookSettings.resolvingTheme(appIsDark: appIsDark)
+        self.saved = model.bookSettings
+        self.settings = model.bookSettings.resolved(for: series.ref, appIsDark: appIsDark)
         self.paceBook = ReaderPace.book(for: model, tutorial: false)
         BookFontLibrary.shared.activate(settings)
         #if os(iOS)
@@ -312,7 +319,7 @@ final class BookReaderSession {
 
     /// nil goes back to Automatic.
     func setLanguage(_ script: BookScript?) {
-        updateSettings(settings.withLanguage(script, for: series.ref))
+        updateSettings(saved.withLanguage(script, for: series.ref))
     }
 
     // MARK: Direction
@@ -347,20 +354,18 @@ final class BookReaderSession {
 
     /// nil goes back to the default. The pages are cut again.
     func setWriting(_ writing: BookWriting?) {
-        updateSettings(settings.withWriting(writing, for: series.ref))
+        updateSettings(saved.withWriting(writing, for: series.ref))
     }
 
     /// nil goes back to the default. Nothing moves on the page, so no
     /// new layout.
     func setDirection(_ direction: BookDirection?) {
-        settings = settings.withDirection(direction, for: series.ref)
-        model.setBookSettings(settings)
+        save(saved.withDirection(direction, for: series.ref))
     }
 
     /// Word by Word's speed for this series; nil goes back to the default.
     func setWordsPerMinute(_ speed: Int?) {
-        settings = settings.withWordsPerMinute(speed, for: series.ref)
-        model.setBookSettings(settings)
+        save(saved.withWordsPerMinute(speed, for: series.ref))
     }
 
     // MARK: Slide for Brightness
@@ -385,7 +390,7 @@ final class BookReaderSession {
     /// downloading, and the page changes to it when it's ready.
     func setTypeface(_ id: String) {
         let script = self.script
-        updateSettings(settings.withTypeface(id, for: script))
+        updateSettings(saved.withTypeface(id, for: script))
         if let face = BookTypeface.choice(id: id, for: script), face.isDownloadable {
             BookFontLibrary.shared.download(face)
         }
@@ -834,18 +839,23 @@ final class BookReaderSession {
     /// in place (nothing is saved; the setting is still Automatic).
     func setAppIsDark(_ dark: Bool) {
         appIsDark = dark
-        let resolved = settings.resolvingTheme(appIsDark: dark)
+        let resolved = saved.resolved(for: series.ref, appIsDark: dark)
         guard resolved != settings else { return }
         settings = resolved
         relayout()
     }
 
+    /// Saves an edited copy of `saved` and lays the pages out again.
     func updateSettings(_ newSettings: BookSettings) {
-        let newSettings = newSettings.resolvingTheme(appIsDark: appIsDark)
-        guard newSettings != settings else { return }
-        settings = newSettings
-        model.setBookSettings(newSettings)
+        guard newSettings != saved else { return }
+        save(newSettings)
         relayout()
+    }
+
+    private func save(_ newSettings: BookSettings) {
+        saved = newSettings
+        settings = newSettings.resolved(for: series.ref, appIsDark: appIsDark)
+        model.setBookSettings(newSettings)
     }
 
     /// Lays out every cached section again, keeping the reader on the same
@@ -1202,7 +1212,13 @@ final class BookReaderSession {
         return Saved(chapterID: chapter.id, section: cursor.section, page: cursor.page, completed: completed)
     }
 
-    private func scheduleSave() {
+    /// How often the reader was moved by hand (turns, jumps, Word by Word).
+    /// Read Aloud compares it after a pause: the page number also changes when the
+    /// screen turns or the text size does.
+    @ObservationIgnored private(set) var moves = 0
+
+    private func scheduleSave(byHand: Bool = true) {
+        if byHand { moves += 1 }
         saveTask?.cancel()
         let delay = saveDelay
         saveTask = Task { [weak self] in
@@ -1577,6 +1593,14 @@ extension BookReaderSession {
         return (section, .fraction(cursor.fraction(pageCount: pageCount)))
     }
 
+    /// A tap on the text while Read Aloud reads this book: it goes on from
+    /// that sentence. False when there's nothing to jump to.
+    func readAloudJump(to point: CGPoint, in view: UIView) async -> Bool {
+        guard let web = shownWebSections.first(where: { $0.webView.bounds.contains(view.convert(point, to: $0.webView)) }),
+              let found = await web.readAloudWords(at: view.convert(point, to: web.webView)) else { return false }
+        return await BookReadAloud.shared.jump(section: web.section, words: found.words, ordinal: found.ordinal)
+    }
+
     /// Read Aloud started a sentence (or, with `word`, a word in it, in the
     /// sentence's spaceless text): it's marked on its page, and the reader
     /// turns to that page (another section's too).
@@ -1584,6 +1608,8 @@ extension BookReaderSession {
         guard loadState == .loaded else { return }
         readAloudToken += 1
         let token = readAloudToken
+        // Word by Word turns the pages with this too, for its reader.
+        let byHand = wordByWord != nil
         Task { [weak self] in
             guard let self, await self.ensureLayout(section), token == self.readAloudToken,
                   let web = self.layouts[section] as? BookWebSection else { return }
@@ -1602,7 +1628,7 @@ extension BookReaderSession {
             self.edge = nil
             guard target != self.cursor else { return }
             self.cursor = target
-            self.scheduleSave()
+            self.scheduleSave(byHand: byHand)
             self.prefetchNeighbors()
         }
     }
@@ -1620,7 +1646,7 @@ extension BookReaderSession {
     func readAloudReachedEnd() {
         clearReadAloud()
         edge = .end
-        scheduleSave()
+        scheduleSave(byHand: false)
     }
 
     /// Started where no text is left (pictures to the chapter's end).

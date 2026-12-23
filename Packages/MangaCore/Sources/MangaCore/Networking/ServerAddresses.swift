@@ -214,6 +214,7 @@ public final class ServerAddressRouter: @unchecked Sendable {
     /// Errors that mean "nothing answered at this address", as opposed to
     /// the server answering with an error.
     public static func isConnectivityError(_ error: Error) -> Bool {
+        if (error as? FolderError)?.isUnanswered == true { return true }
         guard let urlError = error as? URLError else { return false }
         switch urlError.code {
         case .cannotFindHost, .cannotConnectToHost, .timedOut, .networkConnectionLost, .notConnectedToInternet,

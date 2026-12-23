@@ -28,6 +28,7 @@ final class RetryPolicyTests: XCTestCase {
         XCTAssertFalse(RetryPolicy.isRetryable(MangaError.notFound))
         XCTAssertFalse(RetryPolicy.isRetryable(MangaError.http(status: 400, body: "")))
         XCTAssertFalse(RetryPolicy.isRetryable(ImagePipelineError.undecodable))
+        XCTAssertFalse(RetryPolicy.isRetryable(FolderError("This folder has no pictures.")))
     }
 
     func testRetriesUntilSuccess() async throws {
@@ -133,6 +134,7 @@ final class RetryPolicyTests: XCTestCase {
         XCTAssertEqual(PageLoadFailure.message(for: MangaError.http(status: 500, body: "")),
                        "The server returned an error (HTTP 500).")
         XCTAssertEqual(PageLoadFailure.message(for: MangaError.notFound), "The server doesn't have this page.")
+        XCTAssertEqual(PageLoadFailure.message(for: FolderError("Lost the connection to nas.")), "Lost the connection to nas.")
     }
 }
 
@@ -148,6 +150,25 @@ final class ImagePipelineRetryTests: XCTestCase {
         let image = try await pipeline.load(URL(string: "http://stub/p1")!, server: ImageStubServer(), targetSize: nil)
         XCTAssertEqual(image.pixelSize, PageSize(width: 40, height: 60))
         XCTAssertEqual(transport.count("http://stub/p1"), 3)
+    }
+
+    /// A page on a folder server recovers from a lost connection like one
+    /// from any other server.
+    func testFolderPagesRecoverFromALostConnection() async throws {
+        let id = UUID(), attempts = AttemptCounter(), png = self.png
+        FolderRoutes.shared.register(id) { _ in
+            await attempts.bump()
+            if await attempts.value == 1 { throw FolderError("Lost", isUnanswered: true) }
+            return png
+        }
+        defer { FolderRoutes.shared.remove(id) }
+        let pipeline = ImagePipeline(transport: URLSessionTransport(), diskDirectory: nil,
+                                     retryPolicy: RetryPolicy(maxAttempts: 3, attemptTimeout: 5), sleep: noWait)
+        let image = try await pipeline.load(FolderURL.file(server: id, path: "1.png", version: nil),
+                                            server: ImageStubServer(), targetSize: nil)
+        XCTAssertEqual(image.pixelSize, PageSize(width: 40, height: 60))
+        let count = await attempts.value
+        XCTAssertEqual(count, 2)
     }
 
     func testHangingDownloadTimesOutAndRetries() async throws {

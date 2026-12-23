@@ -34,6 +34,19 @@ final class KavitaBookTests: XCTestCase {
         XCTAssertEqual(auth, "KEY")
     }
 
+    /// On Deck's Play takes the book this way: with content levels on, a
+    /// book that isn't downloaded still comes from the server.
+    func testABookThatIsNotDownloadedReadsThroughContentLevels() async throws {
+        mock.on("GET", "api/Book/42/book-info", body: #"{"bookTitle":"Alice","pages":3}"#)
+        mock.on("GET", "api/Book/42/chapters", body: "[]")
+        let filtered = ContentFilteredServer.wrapping(client, filter: ContentFilter(hiddenGenres: ["Horror"]))
+        XCTAssertFalse(filtered is BookProviding)
+        let books = try XCTUnwrap(OfflineBookServer(base: filtered) { _ in nil }.unfiltered as? BookProviding)
+        let chapter = Chapter(id: "42", seriesRef: ref, title: "Volume 1", number: 1, pageCount: 3, format: .epub)
+        let manifest = try await books.bookManifest(for: chapter)
+        XCTAssertEqual(manifest.sectionCount, 3)
+    }
+
     func testManifestWithoutTOCStillOpens() async throws {
         mock.on("GET", "api/Book/42/book-info", body: #"{"bookTitle":"","pages":3}"#)
         mock.on("GET", "api/Book/42/chapters", status: 400, body: "epub-malformed")

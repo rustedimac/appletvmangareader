@@ -26,7 +26,10 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
     private let peopleCache: HiddenSeriesCache<Set<String>>
 
     /// Most extra pages fetched when a whole library page is hidden.
-    static let maxSkippedPages = 10
+    // shortcut: a run of 1,000 hidden pages ends the list (48,000 series in
+    // a grid); raise it with `WholeCategory.maxItems`. It also stops a feed
+    // whose next link loops.
+    static let maxSkippedPages = 1_000
 
     /// The client itself when the filter hides nothing, otherwise a wrapper.
     /// How long the hidden series are trusted before they're asked again.
@@ -134,22 +137,21 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
     }
 
     /// One page with hidden series left out. An empty page would end
-    /// paging, so this keeps going until something shows. The pager skips
-    /// repeats if it asks for these pages again.
+    /// paging, so this keeps going until something shows, and says how far
+    /// it got (`lastPage`), so those pages aren't asked for again.
     private func filteredPage(from page: Int,
                               _ fetch: (Int) async throws -> Paged<SeriesSummary>) async throws -> Paged<SeriesSummary> {
         let gate = try await gate()
         var current = page
         var result = try await fetch(current)
         var items = visible(result.items, gate: gate)
-        var skipped = 0
-        while items.isEmpty && result.hasMore && !result.items.isEmpty && skipped < Self.maxSkippedPages {
-            skipped += 1
+        while items.isEmpty && result.hasMore && !result.items.isEmpty && current - page < Self.maxSkippedPages {
+            try Task.checkCancellation()
             current += 1
             result = try await fetch(current)
             items = visible(result.items, gate: gate)
         }
-        return Paged(items: items, hasMore: result.hasMore && !items.isEmpty, leftOut: result.leftOut)
+        return Paged(items: items, hasMore: result.hasMore && !items.isEmpty, leftOut: result.leftOut, lastPage: current)
     }
 
     // MARK: Collections, reading lists, smart filters
@@ -213,9 +215,11 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
         return Array(onHome(try await base.feed(feed, limit: fetch), gate: gate).prefix(limit))
     }
 
-    /// Search lists Blurred series, blurred, like Library does.
+    /// Search lists Blurred series, blurred, like Library does. A result
+    /// that may be from a Hidden or a Blurred and Locked section is left
+    /// out (OPDS never says which section it's from).
     public func search(_ query: String) async throws -> [SeriesSummary] {
-        visible(try await base.search(query), gate: try await gate())
+        visible(try await base.search(query).filter { !filter.mayHide($0) }, gate: try await gate())
     }
 
     /// A series at a partial level loads, marked with it (for Blurred and
@@ -272,6 +276,9 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
     public func publishers() async throws -> [String] {
         try await gate().hidden.isEmpty ? base.publishers() : []
     }
+
+    /// Every language: a language names no series, so nothing is given away.
+    public func languages() async throws -> [String] { try await base.languages() }
 
     /// The base list, less anyone whose every series is Hidden: the
     /// writers of hidden series are looked up and kept only if a search
@@ -333,8 +340,15 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
     }
 
     public func seriesGate(for filter: ContentFilter) async throws -> SeriesGate {
-        if filter == self.filter { return try await gate() }
-        return try await base.seriesGate(for: filter)
+        guard filter == self.filter else { return try await base.seriesGate(for: filter) }
+        do {
+            return try await gate()
+        } catch {
+            // For series already listed or open: while the server doesn't
+            // answer, they go by what it said last.
+            guard let last = await cache.value else { throw error }
+            return last
+        }
     }
 }
 
@@ -354,7 +368,7 @@ public extension MangaServer {
 /// One cached value with a time limit. Concurrent callers share a fetch.
 actor HiddenSeriesCache<Value: Sendable> {
     let ttl: TimeInterval
-    private var value: Value?
+    private(set) var value: Value?
     private var fetchedAt: Date?
     private var inFlight: Task<Value, Error>?
 
