@@ -137,7 +137,11 @@ struct TrackerSearchView: View {
             } header: {
                 SettingsHeader("Matches")
             } footer: {
-                SettingsFooter("Pick the entry for “\(series.title)”. Finished chapters then update it on \(service.displayName). Matches come from \(service.displayName).")
+                if service.tracksBooks {
+                    SettingsFooter("Pick the book, or any volume of “\(series.title)”. Each volume you finish is then marked as read on \(service.displayName). Matches come from \(service.displayName).")
+                } else {
+                    SettingsFooter("Pick the entry for “\(series.title)”. Finished chapters then update it on \(service.displayName). Matches come from \(service.displayName).")
+                }
             }
         }
     }

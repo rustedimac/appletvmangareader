@@ -36,6 +36,7 @@ Every third-party piece the app uses that needs credit, and where that credit mu
 | AniList API | Tracker sync | AniList API terms | No implied endorsement; name the service | A, Trackers settings | Yes | Check terms |
 | MyAnimeList API | Tracker sync | MAL API licence agreement | Check its attribution clause before release | A, Trackers settings | Yes | **Check terms** |
 | MangaUpdates API | Tracker sync | [MangaUpdates acceptable use policy](https://api.mangaupdates.com/) (checked 2026-12-22) | Name the app and a contact in the `User-Agent`; keep within its limits; credit MangaUpdates where its data shows, with a link where possible; no bulk copying, no AI training. Commercial use is discouraged, not prohibited | A, Trackers settings, under the matches in Find on MangaUpdates | Yes | Done |
+| Hardcover API | Tracker sync for books | [Hardcover API notes](https://docs.hardcover.app/api/getting-started/) (checked 2026-12-22) | Sign in with OAuth, never a pasted token; use a person's library only as that person allows; name the app in the `User-Agent`; stay under 60 requests a minute; no training of AI models | A, Trackers settings, under the matches in Find on Hardcover | Yes | Done |
 | Kavita, Komga, Suwayomi, Calibre, OPDS (names) | Server types | Trademarks of their projects | Name them only to describe compatibility; say "not affiliated" in store text | A, E, F | Yes | Done (store draft, site footer, Acknowledgements) |
 | Apple: SF Symbols, Vision, Translation, AVSpeech voices, Foundation Models | Icons, OCR, translation, speech, meaning pick | Apple SDK terms | No credit. SF Symbols can't be used in the app icon or logos, or outside Apple-platform UI (e.g. not on the website) | — | No | OK; watch website and icon |
 | Panel icon set (v2.1, 98 glyphs) | UI icons (iPhone, iPad, Apple TV; also allowed on the website) | Our own work: drawn by John, the app's developer, 2026-12 (audit Q-23) | Nothing | — | No | Picked 2026-12-05; in the app (`App/Resources/PanelIcons.xcassets`); no licence needed |
@@ -298,6 +299,15 @@ So a new Yes row can't reach `main` without its entry, and the screen can't say 
 - licence: MangaUpdates acceptable use policy
 - text: Tracker sync and its series matches use the MangaUpdates API. MangaUpdates does not endorse this app.
 - link: MangaUpdates | https://www.mangaupdates.com
+
+### Hardcover
+- row: Hardcover API
+- group: Services
+- title: Hardcover
+- by: Hardcover
+- licence: Hardcover API terms
+- text: Tracker sync for books and its matches use the Hardcover API. Hardcover does not endorse this app.
+- link: Hardcover | https://hardcover.app
 
 ### Server names
 - row: Kavita, Komga
