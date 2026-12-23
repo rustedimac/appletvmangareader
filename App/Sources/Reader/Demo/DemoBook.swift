@@ -267,7 +267,9 @@ struct DemoBookServer: MangaServer, BookProviding {
         if chapter.id == "alice-2" { return PlainTextBookParser.parse(Self.partTwo, section: 0) }
         guard Self.sections.indices.contains(index) else { throw MangaError.notFound }
         try await DemoPageFaults.shared.apply(key: "book.\(index)")
-        if Self.japanese { return HTMLBookParser().parse(Self.japaneseSection, section: index) }
+        if Self.japanese {
+            return HTMLBookParser().parse(Self.vertical ? Self.verticalSection : Self.japaneseSection, section: index)
+        }
         var section = HTMLBookParser().parse(Self.html(index), section: index)
         if index == 2, Self.hasNarration {
             let base = FileManager.default.temporaryDirectory.appendingPathComponent("demo.smil")
