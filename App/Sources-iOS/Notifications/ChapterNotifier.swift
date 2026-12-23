@@ -122,13 +122,13 @@ extension ChapterNotifier: UNUserNotificationCenterDelegate {
         done([.banner, .list])
     }
 
-    /// A tap opens the series, or Favorites for several.
+    /// A tap opens the series, or Updates for several.
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                             withCompletionHandler done: @escaping () -> Void) {
         let link = (response.notification.request.content.userInfo["link"] as? String)
             .flatMap(URL.init(string:)).flatMap(DeepLink.init(url:))
         MainActor.assumeIsolated {
-            ShortcutRouter.shared.send(link.map { .link($0) } ?? .open(.favorites))
+            ShortcutRouter.shared.send(link.map { .link($0) } ?? .open(.updates))
         }
         done()
     }

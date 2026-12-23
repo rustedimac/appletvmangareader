@@ -44,13 +44,9 @@ final class SmokeUITests: XCTestCase {
         XCTAssertFalse(app.tabBars.buttons["Bookmarks"].exists, "Bookmarks is back in the tab bar")
         XCTAssertTrue(app.staticTexts["No favorites yet"].waitForExistence(slow: 10),
                       "Collection didn't open on Favorites:\n\(app.debugDescription)")
-        // Section tabs where they fit, a segmented control on narrow iPhones.
-        let pill = app.buttons["collection.section.bookmarks"]
-        let button = pill.waitForExistence(slow: 10) ? pill : app.segmentedControls.buttons["Bookmarks"]
-        XCTAssertTrue(button.exists, "No Bookmarks section in Collection:\n\(app.debugDescription)")
-        button.tap()
+        app.openCollectionSection("bookmarks")
         XCTAssertTrue(app.staticTexts["No bookmarks yet"].waitForExistence(slow: 5), "Bookmarks didn't open")
-        XCTAssertTrue(button.isSelected, "the Bookmarks section isn't marked open")
+        app.expectCollectionSection("bookmarks")
     }
 
     /// iPad: no sidebar and no button for one (John, 2026-12-01); a
