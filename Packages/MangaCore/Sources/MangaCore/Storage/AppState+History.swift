@@ -82,12 +82,18 @@ public extension AppState {
             if let hidden = activity?.hiddenFromHistory[key], p.updatedAt <= hidden { return nil }
             return HistoryEntry(series: series, readAt: p.updatedAt, chaptersRead: p.readChapterIDs.count)
         }
-        let rules = self.rules
+        // Worked out once for each server: a history can hold thousands.
+        var untracked: [UUID: Set<String>] = [:]
+        func isUntracked(_ series: SeriesSummary) -> Bool {
+            let server = series.ref.serverID, ids = untracked[server] ?? untrackedCategoryIDs(server: server)
+            untracked[server] = ids
+            return ContentRules.isUntracked(memberOf: series.memberCategoryIDs, in: ids)
+        }
         let listed = entries.filter {
             !hidesServer($0.series.ref.serverID, from: profile)
-                && serverSettings(profile: profile, server: $0.series.ref.serverID).includes($0.series)
+                && imports($0.series, profile: profile)
                 // Not Tracked libraries and categories keep no History.
-                && !rules.isUntracked($0.series)
+                && !isUntracked($0.series)
         }
         let allowed = Set(ContentVisibility.visible(listed.map(\.series),
                                                     filter: { contentFilter(profile: profile, server: $0) },
@@ -174,7 +180,7 @@ public extension AppState {
         }
         let listed = known.filter {
             !hidesServer($0.ref.serverID, from: profile)
-                && serverSettings(profile: profile, server: $0.ref.serverID).includes($0)
+                && imports($0, profile: profile)
         }
         // The same series History names: locked ones stay unnamed.
         let allowed = ContentVisibility.visible(listed, filter: { contentFilter(profile: profile, server: $0) },

@@ -457,6 +457,270 @@ final class OPDSClientTests: XCTestCase {
     }
 }
 
+/// What an OPDS server lists keeps its ids, because favorites, progress and section levels are saved by them.
+final class OPDSIDTests: XCTestCase {
+    let home = URL(string: "http://stump.local:10801")!
+    let away = URL(string: "https://stump.example.com")!
+    let books = MangaCategory(id: "http://stump.local:10801/opds/v1.2/books", name: "All books")
+    var mock: FixtureTransport!
+    var cacheDir: URL!
+    lazy var config = ServerConfig(kind: .opds, name: "Stump", baseURL: home, alternateURLs: [away])
+
+    override func setUp() {
+        mock = FixtureTransport()
+        cacheDir = FileManager.default.temporaryDirectory.appendingPathComponent("opds-ids-\(UUID().uuidString)")
+        let p = "/opds/v1.2/"
+        mock.on(p + "catalog", fixture: "opds1-stump-root")
+        mock.on(p + "series/0d6d970f", fixture: "opds1-stump-series")
+        mock.on(p + "series", fixture: "opds1-stump-series-list", exact: true)
+        mock.on(p + "books", fixture: "opds1-stump-books", exact: true)
+        mock.on(p + "search", fixture: "opds1-stump-opensearch", exact: true)
+    }
+
+    override func tearDown() { try? FileManager.default.removeItem(at: cacheDir) }
+
+    /// `chapters` by the series they were saved under.
+    func client(_ config: ServerConfig? = nil, saved ids: [String] = [], chapters: [String: [String]] = [:]) -> OPDSClient {
+        let config = config ?? self.config
+        let c = OPDSClient(config: config, username: nil, password: nil, archives: LocalArchiveCache(directory: cacheDir),
+                           transport: FailoverTransport(inner: mock, config: config, router: ServerAddressRouter()))
+        c.savedIDs = { series in series.map { chapters[$0] ?? [] } ?? ids }
+        return c
+    }
+
+    func ids(_ c: OPDSClient) async throws -> [String] {
+        let sections = try await c.categories()
+        let series = try await c.series(in: XCTUnwrap(sections.first { $0.name == "All series" }), page: 1, pageSize: 20).items
+        let books = try await c.series(in: XCTUnwrap(sections.first { $0.name == "All books" }), page: 1, pageSize: 20).items
+        let chapters = try await c.seriesDetail(series[0].ref.seriesID).chapters
+        return sections.map(\.id) + (series + books).map(\.ref.seriesID) + chapters.map(\.id)
+    }
+
+    func testIDsAreTheSameFromEveryAddress() async throws {
+        let atHome = try await ids(client())
+        mock.down = ["stump.local"]
+        let remote = try await ids(client())
+        XCTAssertEqual(remote, atHome)
+        XCTAssertEqual(atHome.first, "http://stump.local:10801/opds/v1.2/series", "as it was with one address")
+    }
+
+    func testASectionsLevelHoldsFromEveryAddress() async throws {
+        let filter = ContentFilter().withCategories(["http://stump.local:10801/opds/v1.2/series": .hidden])
+        mock.down = ["stump.local"]
+        let names = try await ContentFilteredServer.wrapping(client(), filter: filter).categories().map(\.name)
+        XCTAssertEqual(names, ["All books"])
+    }
+
+    /// The addresses end in the same folders, and the catalog lists itself.
+    func testTheCatalogItselfIsNoSectionFromAnyAddress() async throws {
+        let root = #"{"metadata":{"title":"Shelf"},"navigation":[{"title":"Start","href":"catalog"},{"title":"Manga","href":"manga"}]}"#
+        let manga = #"{"metadata":{"title":"Manga"},"publications":[{"metadata":{"title":"Moss"},"links":"# +
+            #"[{"rel":"http://opds-spec.org/acquisition","href":"moss.cbz","type":"application/vnd.comicbook+zip"}],"images":[{"href":"moss.jpg"}]}]}"#
+        for prefix in ["", "/shelf"] {
+            mock.on(prefix + "/opds/v2/catalog", data: Data(root.utf8))
+            mock.on(prefix + "/opds/v2/manga", data: Data(manga.utf8))
+        }
+        let both = ServerConfig(kind: .opds, name: "Shelf", baseURL: home.appendingPathComponent("opds/v2/catalog"),
+                                alternateURLs: [away.appendingPathComponent("shelf/opds/v2/catalog")])
+        func listed(_ c: OPDSClient) async throws -> ([MangaCategory], [SeriesRef]) {
+            let sections = try await c.categories()
+            return (sections, try await c.series(in: XCTUnwrap(sections.first), page: 1, pageSize: 20).items.map(\.ref))
+        }
+        let atHome = try await listed(client(both))
+        mock.down = ["stump.local"]
+        let remote = try await listed(client(both))
+        XCTAssertEqual(atHome.0.map(\.id), ["http://stump.local:10801/opds/v2/manga"])
+        XCTAssertEqual(atHome.1.count, 1)
+        XCTAssertEqual(remote.0, atHome.0)
+        XCTAssertEqual(remote.1, atHome.1)
+    }
+
+    /// Ids saved while the second address answered.
+    func testWhatWasSavedUnderAnotherAddressIsFound() async throws {
+        let section = "https://stump.example.com/opds/v1.2/series"
+        let series = "f:" + section + "/0d6d970f-47f5-41d0-98a1-05b5a1c2992e"
+        let chapter = "c:eyJhdXRob3JzIjpbXSwiY291bnQiOjYsImZpbGUiOiJodHRwczpcL1wvc3R1bXAuZXhhbXBsZS5jb21cL29wZHNcL3YxLjJcL2Jvb2tzXC84ZDI5YTcyMi0yOGRhLTRjMGQtYWJiMy0zMGY1NTExZjMxNjdcL2ZpbGVcL1Rlc3QlMjBQYXR0ZXJuJTIwQWxwaGElMjB2MDEuY2J6IiwiZmlsZVR5cGUiOiJhcHBsaWNhdGlvblwvemlwIiwic3RyZWFtIjoiaHR0cHM6XC9cL3N0dW1wLmV4YW1wbGUuY29tXC9vcGRzXC92MS4yXC9ib29rc1wvOGQyOWE3MjItMjhkYS00YzBkLWFiYjMtMzBmNTUxMWYzMTY3XC9wYWdlc1wve3BhZ2VOdW1iZXJ9P3plcm9fYmFzZWQ9dHJ1ZSIsInRpdGxlIjoiIn0"
+        let c = client(saved: [series, section], chapters: [series: [chapter]])
+        let first = try await c.categories()[0]
+        XCTAssertEqual(first.id, section)
+        let listed = try await c.series(in: first, page: 1, pageSize: 20).items[0]
+        XCTAssertEqual(listed.ref.seriesID, series)
+        let detail = try await c.seriesDetail(listed.ref.seriesID)
+        XCTAssertEqual(detail.chapters.first?.id, chapter)
+        XCTAssertEqual(mock.requested.last?.host, "stump.local", "opened through the address in use")
+
+        // The same series saved from the main address too: each keeps the chapters it was read by.
+        let other = "f:http://stump.local:10801/opds/v1.2/series/0d6d970f-47f5-41d0-98a1-05b5a1c2992e"
+        let own = try await c.seriesDetail(other)
+        XCTAssertNotEqual(own.chapters.first?.id, chapter)
+        XCTAssertEqual(own.chapters.count, detail.chapters.count)
+    }
+
+    func testABookKeepsTheIDItWasSavedUnder() async throws {
+        let before = try await client().series(in: books, page: 1, pageSize: 20).items
+        let chapter = try await client().seriesDetail(before[0].ref.seriesID).chapters[0]
+        let xml = loadFixture("opds1-stump-books", ext: "xml")
+            .replacingOccurrences(of: "0.2 MiB - cbz", with: "A courier crosses the harbor.")
+            .replacingOccurrences(of: #"pse:count="6""#, with: #"pse:count="6" pse:lastRead="4""#)
+        mock = FixtureTransport()
+        mock.on("/opds/v1.2/catalog", fixture: "opds1-stump-root")
+        mock.on("/opds/v1.2/books", data: Data(xml.utf8), exact: true)
+        mock.on("/opds/v1.2/search/feed", data: Data(xml.utf8))
+        mock.on("/opds/v1.2/search", fixture: "opds1-stump-opensearch", exact: true)
+        let c = client(saved: [before[0].ref.seriesID])
+        let after = try await c.series(in: books, page: 1, pageSize: 20).items
+        XCTAssertEqual(after.map(\.ref.seriesID), before.map(\.ref.seriesID))
+        let found = try await c.search("courier")
+        XCTAssertEqual(found.first?.ref, before[0].ref)
+        let detail = try await c.seriesDetail(after[0].ref.seriesID)
+        XCTAssertEqual(detail.synopsis, "A courier crosses the harbor.", "shown as the server has it now")
+        XCTAssertEqual(detail.chapters[0].lastPageRead, 3)
+        XCTAssertEqual(detail.chapters[0].id, chapter.id)
+    }
+
+    /// The file was renamed and has two more pages: the same book at the same place, read from today's links.
+    func testABookKeepsItsPlaceWhenItsFileChanges() async throws {
+        let before = try await client().series(in: books, page: 1, pageSize: 20).items[0]
+        let chapter = try await client().seriesDetail(before.ref.seriesID).chapters[0]
+        let xml = loadFixture("opds1-stump-books", ext: "xml")
+            .replacingOccurrences(of: #"pse:count="6""#, with: #"pse:count="8""#)
+            .replacingOccurrences(of: ".cbz\"", with: "-fixed.cbz\"")
+        XCTAssertNotEqual(xml, loadFixture("opds1-stump-books", ext: "xml"))
+        mock = FixtureTransport()
+        mock.on("/opds/v1.2/books", data: Data(xml.utf8), exact: true)
+        let c = client(saved: [before.ref.seriesID])
+        _ = try await c.series(in: books, page: 1, pageSize: 20)
+        let now = try await c.seriesDetail(before.ref.seriesID).chapters[0]
+        XCTAssertEqual(now.id, chapter.id)
+        XCTAssertEqual(now.pageCount, 8)
+        let pages = try await c.pages(for: now)
+        XCTAssertEqual(pages.count, 8)
+        let file = try await c.bookFile(for: now).request.url?.absoluteString ?? ""
+        XCTAssertTrue(file.hasSuffix("-fixed.cbz"), file)
+    }
+
+    /// Share Book… sends the file by its name now.
+    func testAListedBookIsSharedFromItsFileNow() async throws {
+        let first = loadFixture("opds1-stump-books", ext: "xml").replacingOccurrences(of: ".cbz\"", with: ".epub\"")
+            .replacingOccurrences(of: "application/zip", with: "application/epub+zip")
+        mock = FixtureTransport()
+        mock.on("/opds/v1.2/books", data: Data(first.utf8), exact: true)
+        let before = try await client().series(in: books, page: 1, pageSize: 20).items[0]
+        mock = FixtureTransport()
+        mock.on("/opds/v1.2/books", data: Data(first.replacingOccurrences(of: ".epub\"", with: "-fixed.epub\"").utf8), exact: true)
+        let c = client(saved: [before.ref.seriesID])
+        _ = try await c.series(in: books, page: 1, pageSize: 20)
+        let chapter = try await c.seriesDetail(before.ref.seriesID).chapters[0]
+        let file = try await c.originalBookFile(for: chapter).request.url?.absoluteString ?? ""
+        XCTAssertTrue(file.hasSuffix("-fixed.epub"), file)
+    }
+
+    /// Its level was set while one address answered and its tick while the other did.
+    func testASectionPickedAtTheOtherAddressStaysPicked() async throws {
+        let level = "http://stump.local:10801/opds/v1.2/series", tick = "https://stump.example.com/opds/v1.2/series"
+        let scoped = OPDSClient(config: config, username: nil, password: nil, categoryScope: [tick],
+                                archives: LocalArchiveCache(directory: cacheDir),
+                                transport: FailoverTransport(inner: mock, config: config, router: ServerAddressRouter()))
+        scoped.savedIDs = { $0 == nil ? [level, tick] : [] }
+        let sections = try await scoped.categories()
+        XCTAssertEqual(sections.map(\.id), [level])
+        XCTAssertEqual(scoped.asListed([tick, "https://elsewhere.example.com/x"], in: sections), [level, "https://elsewhere.example.com/x"])
+
+        // What is saved from it shows too, whichever id its section had.
+        var s = AppState.initial()
+        let me = s.profiles[0].id
+        s.addServer(config)
+        s.setSelectedCategories([tick], profile: me, server: config.id)
+        for (id, section) in [("1", level), ("2", tick), ("3", "http://stump.local:10801/opds/v1.2/books")] {
+            s.setFavorite(SeriesSummary(ref: SeriesRef(serverID: config.id, seriesID: id), title: id, coverURL: nil, libraryID: section),
+                          true, profile: me, now: Date(timeIntervalSince1970: Double(id)!))
+        }
+        XCTAssertEqual(s.visibleFavorites(profile: me).map(\.series.title), ["2", "1"])
+
+        // So do the section's level and Not Tracked.
+        let saved = s.visibleFavorites(profile: me).map(\.series)
+        var rules = ContentRules()
+        rules.setLevel(.hidden, category: level, server: config.id)
+        s.setContentRules(rules)
+        XCTAssertEqual(ContentVisibility.visible(saved, filter: { s.contentFilter(profile: me, server: $0) }, gates: [:], upTo: .blurred), [])
+        rules.setLevel(.blurred, category: level, server: config.id)
+        rules.setLevel(.hidden, category: tick, server: config.id)
+        s.setContentRules(rules)
+        XCTAssertEqual(saved.map { s.contentFilter(profile: me, server: config.id).categoryLevel(of: $0) }, [.hidden, .hidden], "the strictest")
+        rules.setUntracked(true, category: level, server: config.id)
+        s.setContentRules(rules)
+        XCTAssertEqual(saved.map(s.isUntracked), [true, true])
+
+        // Settings lists it once: its rules move to that id, so its switches work.
+        rules = ContentRules()
+        rules.setLevel(.blurred, category: level, server: config.id)
+        rules.setLevel(.hidden, category: tick, server: config.id)
+        rules.setUntracked(true, category: tick, server: config.id)
+        rules.setAdult(true, category: tick, server: config.id)
+        rules.setServerUntracked(true, server: config.id)
+        rules.renameCategories(server: config.id) { scoped.asListed([$0], in: sections).first ?? $0 }
+        XCTAssertEqual(rules.levels(server: config.id), [level: .hidden])
+        XCTAssertEqual(rules.adultCategoryIDs(server: config.id), [level])
+        XCTAssertTrue(rules.isUntracked(category: level, server: config.id))
+        XCTAssertTrue(rules.isServerUntracked(config.id))
+        rules.setUntracked(false, category: level, server: config.id)
+        rules.setServerUntracked(false, server: config.id)
+        XCTAssertEqual(rules.untrackedCategoryIDs(server: config.id), [])
+    }
+
+    /// Nothing is matched by title, and an id that can't be read matches nothing.
+    func testAnotherBookWithTheSameTitleIsNotTheSavedOne() async throws {
+        let xml = loadFixture("opds1-stump-books", ext: "xml").replacingOccurrences(of: "Lantern Courier v02", with: "Lantern Courier v01")
+        mock = FixtureTransport()
+        mock.on("/opds/v1.2/books", data: Data(xml.utf8), exact: true)
+        let plain = try await client().series(in: books, page: 1, pageSize: 20).items
+        let again = try await client(saved: [plain[0].ref.seriesID, "b:not-a-book"]).series(in: books, page: 1, pageSize: 20).items
+        XCTAssertEqual(again.map(\.ref.seriesID), plain.map(\.ref.seriesID))
+        XCTAssertNotEqual(again[0].ref, again[1].ref)
+    }
+
+    func testSavedIDsPutTheLastReadAndTheStrictestFirst() throws {
+        var s = AppState.initial()
+        let me = s.profiles[0].id
+        s.addServer(config)
+        func ref(_ id: String) -> SeriesRef { SeriesRef(serverID: config.id, seriesID: id) }
+        func day(_ n: Double) -> Date { Date(timeIntervalSince1970: n * 86_400) }
+        s.recordProgress(ref("f:old"), chapterID: "c:1", page: 0, completed: true, profile: me, now: day(1))
+        s.recordProgress(ref("f:new"), chapterID: "c:2", page: 0, completed: false, profile: me, now: day(2))
+        s.setFavorite(SeriesSummary(ref: ref("b:fav"), title: "T", coverURL: nil), true, profile: me)
+        s.setFavorite(SeriesSummary(ref: SeriesRef(serverID: UUID(), seriesID: "f:elsewhere"), title: "T", coverURL: nil), true, profile: me)
+        // Adult under the profile's age limit is Hidden: stricter than Blurred.
+        var rules = ContentRules(filter: ContentFilter(maxAgeRating: .teen))
+        rules.setLevel(.coverBlurred, category: "http://a", server: config.id)
+        rules.setAdult(true, category: "http://b", server: config.id)
+        s.setContentRules(rules)
+        s.setSelectedCategories(["http://a", "http://c"], profile: me, server: config.id)
+        let ids = s.savedIDs(server: config.id, profile: me)
+        XCTAssertEqual(ids.filter { !$0.hasPrefix("http") }, ["f:new", "f:old", "b:fav"])
+        var seen = Set<String>()
+        XCTAssertEqual(ids.filter { $0.hasPrefix("http") && seen.insert($0).inserted }, ["http://b", "http://a", "http://c"])
+        XCTAssertEqual(s.savedIDs(server: config.id, profile: UUID()).filter { !$0.hasPrefix("http") }, [], "another profile's stay its own")
+    }
+
+    func testSavedChapterIDsAreTheSeriesOwn() {
+        var s = AppState.initial()
+        let me = s.profiles[0].id
+        func ref(_ id: String) -> SeriesRef { SeriesRef(serverID: config.id, seriesID: id) }
+        func day(_ n: Double) -> Date { Date(timeIntervalSince1970: n * 86_400) }
+        let series = SeriesSummary(ref: ref("f:1"), title: "T", coverURL: nil)
+        s.recordProgress(series.ref, chapterID: "c:1", page: 0, completed: true, profile: me)
+        s.recordProgress(series.ref, chapterID: "c:2", page: 3, completed: false, profile: me)
+        s.recordProgress(ref("f:2"), chapterID: "c:other", page: 0, completed: true, profile: me)
+        // A new chapter that is on the favorite already.
+        s.setFavorite(series, true, profile: me, now: day(1))
+        let new = Chapter(id: "c:3", seriesRef: series.ref, title: "3", number: 3, pageCount: 1, updatedAt: day(2))
+        let old = Chapter(id: "c:2", seriesRef: series.ref, title: "2", number: 2, pageCount: 1, updatedAt: day(0))
+        s.updateFavorite(from: SeriesDetail(summary: series, synopsis: nil, authors: [], genres: [], status: nil, chapters: [old, new]),
+                         profile: me, now: day(3))
+        XCTAssertEqual(s.savedChapterIDs(series.ref, profile: me), ["c:2", "c:1", "c:3"])
+    }
+}
+
 final class ZipArchiveTests: XCTestCase {
     func testStoredArchive() throws {
         let zip = try ZipArchive(data: loadFixtureData("pages-stored", ext: "cbz"))
@@ -496,6 +760,8 @@ final class FixtureTransport: HTTPTransport, @unchecked Sendable {
     private var routes: [Route] = []
     private(set) var requests: [URLRequest] = []
     var status401 = false
+    /// Hosts where nothing answers.
+    var down: Set<String> = []
 
     var requested: [URL] { lock.withLock { requests.compactMap(\.url) } }
 
@@ -510,6 +776,7 @@ final class FixtureTransport: HTTPTransport, @unchecked Sendable {
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let url = request.url!
+        if down.contains(url.host ?? "") { throw URLError(.cannotConnectToHost) }
         let route: Route? = lock.withLock {
             requests.append(request)
             return routes.first { $0.exact ? url.path == $0.path : url.path.hasPrefix($0.path) }

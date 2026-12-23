@@ -119,7 +119,7 @@ whoever is active, even a profile with no limits.
 
 Libraries and categories can also be **Not Tracked**
 (`ContentRules.untrackedCategories`, a second section in
-`CategoryLevelsView`), apart from their level. `ContentRules.isUntracked`
+`CategoryLevelsView`), apart from their level. `AppState.isUntracked`
 matches a series by `memberCategoryIDs`. The section's first switch sets a
 whole server Not Tracked (`ContentRules.isServerUntracked`, kept as
 `wholeServerID` in that server's set): every series there matches, one
@@ -220,7 +220,7 @@ Komga (verified against 1.30.2)
 OPDS (verified against Komga 1.30.2 and Stump)
 - OPDS-PSE `{pageNumber}` is zero-based. `pse:lastRead` is one-based in Komga. Stump links are relative and its templates already carry a query (`?zero_based=true`).
 - `URL` percent-encodes `{}`, so templates are kept as strings (`OPDSLink.template`).
-- Series and chapter ids carry what's needed to reopen a book (`OPDSBook`, base64 JSON), so favorites and progress survive catalog changes. OPDS can't store progress; the editor hides the sync toggle and saves it off.
+- Series and chapter ids carry what's needed to reopen a book (`OPDSBook`, base64 JSON), so favorites and progress survive catalog changes. What a listing shows takes the id it was saved under (`AppState.savedIDs`), matched by its link (`OPDSClient.stableKey`), so a new summary, cover or reading place, or another address, doesn't make it a new series. Saved ids are never rewritten. OPDS can't store progress; the editor hides the sync toggle and saves it off. Settings' pages for libraries and content levels move what was picked or set for a section to the id it's listed under when they open (`OPDSClient.asListed`, `ContentRules.renameCategories`).
 
 ## Double-page spreads
 

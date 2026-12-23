@@ -13,9 +13,7 @@ final class ICloudSyncUITests: XCTestCase {
         let toggle = app.element("icloud.toggle")
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
         XCTAssertFalse(toggle.isEnabled)
-        let status = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "Not set up", "Not set up")).firstMatch
-        XCTAssertTrue(status.waitForExistence(timeout: 5), "status says sync isn't set up")
+        XCTAssertTrue(status(in: app, says: "Not set up").waitForExistence(timeout: 5), "status says sync isn't set up")
         XCTAssertTrue(app.element("icloud.explanation").exists)
         XCTAssertFalse(app.element("icloud.syncNow").exists)
     }
@@ -34,5 +32,50 @@ final class ICloudSyncUITests: XCTestCase {
             XCTAssertTrue(address.label.hasPrefix("http://"), address.label)
             XCTAssertTrue(app.element("backup.qr").exists)
         }
+    }
+
+    /// Removing a server with 40 favorites stops sync until the person
+    /// answers; Put Back brings them back.
+    func testManyMissingItemsStopSyncAndComeBack() {
+        for appearance in ["light", "dark"] {
+            let app = XCUIApplication.launched(seed: "sync", tab: "settings", extra: ["-uiTestingAppearance", appearance])
+            select(app.element("settings.icloud"), maxPresses: 30)
+            XCTAssertTrue(status(in: app, says: "Up to date").waitForExistence(timeout: 15))
+            focus(app.element("icloud.restoreFirst"))
+            shot("sync-up-to-date-\(appearance)")
+            XCUIRemote.shared.press(.menu)
+
+            select(app.element("settings.server.Test Kavita"), .up, maxPresses: 30)
+            select(app.element("serverEditor.remove"), maxPresses: 22)
+            let confirm = app.buttons["serverEditor.confirmRemove"]
+            XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+            select(confirm, .right)
+
+            select(app.element("settings.icloud"), maxPresses: 30)
+            let putBack = app.element("icloud.putBack")
+            XCTAssertTrue(putBack.waitForExistence(timeout: 20))
+            focus(putBack)
+            shot("sync-stopped-\(appearance)")
+            select(app.element("icloud.deleteMissing"))
+            XCTAssertTrue(app.buttons["icloud.confirmDelete"].waitForExistence(timeout: 5))
+            shot("sync-confirm-delete-\(appearance)")
+            XCUIRemote.shared.press(.menu)
+            select(putBack, .up)
+            XCTAssertTrue(status(in: app, says: "Up to date").waitForExistence(timeout: 15))
+            XCUIRemote.shared.press(.menu)
+            focus(app.element("settings.server.Test Kavita"), .up, maxPresses: 30)
+        }
+    }
+
+    private func status(in app: XCUIApplication, says text: String) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)).firstMatch
+    }
+
+    private func shot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 }
