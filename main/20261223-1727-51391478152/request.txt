@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: ReadAloudUITests/testPDFReadsToTheEndCard
+Commit: 3a774ccecf3fdf6a99efc962380d7ec0fcc81d31
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51391478152
+Tests passed: yes
