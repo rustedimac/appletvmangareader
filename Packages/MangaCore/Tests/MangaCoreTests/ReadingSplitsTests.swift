@@ -63,6 +63,28 @@ final class ReadingSplitsTests: XCTestCase {
         XCTAssertNil(state.seriesLanguages, "a removed server's languages go with it")
     }
 
+    /// Status and decade from the series page, kept only for series read;
+    /// a status or year that isn't one is left out.
+    func testSplitsByStatusAndDecade() {
+        let old = series("1"), newer = series("2"), odd = series("3")
+        XCTAssertFalse(state.noteRelease(status: "Ongoing", year: 1998, for: old.ref), "kept for a series nobody read")
+        read(old, minutes: 30)
+        read(newer, minutes: 20)
+        read(odd, minutes: 5)
+        XCTAssertTrue(state.noteRelease(status: "Ended", year: 1998, for: old.ref))
+        XCTAssertFalse(state.noteRelease(status: "Completed", year: 1998, for: old.ref), "no change, no save")
+        state.noteRelease(status: "Ongoing", year: 2010, for: newer.ref)
+        XCTAssertFalse(state.noteRelease(status: "Public Domain", year: 0, for: odd.ref))
+        let splits = state.readingSplits(profile: me, gates: [:])
+        XCTAssertEqual(splits.statuses.map(\.name), ["Completed", "Ongoing"])
+        XCTAssertEqual(splits.decades.map(\.name), ["1990s", "2010s"])
+        XCTAssertEqual(splits.decades.map(\.seconds), [1800, 1200])
+        let saved = try! JSONDecoder().decode(AppState.self, from: JSONEncoder().encode(state))
+        XCTAssertEqual(saved.seriesReleases, state.seriesReleases)
+        state.removeServer(shelf.id)
+        XCTAssertNil(state.seriesReleases, "a removed server's releases go with it")
+    }
+
     /// Kavita libraries and Suwayomi categories by name; a library whose
     /// name isn't loaded counts in no bar, and with more than one server
     /// each bar names its server.

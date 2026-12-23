@@ -1236,15 +1236,16 @@ final class AppModel {
         return detail
     }
 
-    /// Keeps the genres, tags and language of a series someone has read,
-    /// for Stats (`AppState.noteFacets`, `noteLanguage`). Saves only when
-    /// they changed.
+    /// Keeps the genres, tags, language and release of a series someone has
+    /// read, for Stats (`AppState.noteFacets`, `noteLanguage`,
+    /// `noteRelease`). Saves only when they changed.
     func noteFacets(of detail: SeriesDetail, for ref: SeriesRef) {
         guard guestSession == nil else { return }
         var next = state
         let facets = next.noteFacets(detail.genres, for: ref)
         let language = next.noteLanguage(detail.language, for: ref)
-        guard facets || language else { return }
+        let release = next.noteRelease(status: detail.status, year: detail.releaseYear, for: ref)
+        guard facets || language || release else { return }
         update { $0 = next }
     }
 

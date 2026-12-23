@@ -82,7 +82,7 @@ final class KavitaClientTests: XCTestCase {
 
     func testSeriesDetailOrdersVolumesAndChapters() async throws {
         mock.on("GET", "api/Series/5", body: #"{"id":5,"name":"Lantern Courier","libraryId":1}"#)
-        mock.on("GET", "api/Series/metadata", body: #"{"summary":"Letters by night.","genres":[{"title":"Dark Fantasy"}],"tags":[{"id":3,"title":"Mercenaries"},{"id":4,"title":"Action"}],"writers":[{"name":"Fixture Author"}],"publicationStatus":0}"#)
+        mock.on("GET", "api/Series/metadata", body: #"{"summary":"Letters by night.","genres":[{"title":"Dark Fantasy"}],"tags":[{"id":3,"title":"Mercenaries"},{"id":4,"title":"Action"}],"writers":[{"name":"Fixture Author"}],"publicationStatus":0,"releaseYear":1998}"#)
         mock.on("GET", "api/Series/volumes", body: loadFixture("kavita-volumes-mixed"))
         let detail = try await client.seriesDetail("5")
         XCTAssertEqual(detail.chapters.map(\.id), ["100", "201", "202", "300"])
@@ -95,6 +95,7 @@ final class KavitaClientTests: XCTestCase {
         // Tags join the chips; "Action" is a genre in the app's list, so it comes first.
         XCTAssertEqual(detail.genres, ["Action", "Dark Fantasy", "Mercenaries"])
         XCTAssertEqual(detail.status, "Ongoing")
+        XCTAssertEqual(detail.releaseYear, 1998)
         XCTAssertEqual(detail.synopsis, "Letters by night.")
     }
 

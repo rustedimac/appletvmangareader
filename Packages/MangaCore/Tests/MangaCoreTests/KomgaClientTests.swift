@@ -205,6 +205,7 @@ final class KomgaClientTests: XCTestCase {
         XCTAssertEqual(detail.genres, ["Adventure", "Fantasy"])
         XCTAssertEqual(detail.authors, ["Aiko Example", "Ren Sample"])
         XCTAssertEqual(detail.status, "Ongoing")
+        XCTAssertEqual(detail.releaseYear, 1998)
 
         XCTAssertEqual(detail.chapters.map(\.title), ["The First Delivery", "Lantern Courier v02"])
         XCTAssertEqual(detail.chapters.map(\.id), [bookID, "0SB719FFDC3VM"])

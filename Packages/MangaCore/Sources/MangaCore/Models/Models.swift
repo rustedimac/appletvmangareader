@@ -440,6 +440,8 @@ public struct SeriesDetail: Codable, Hashable, Sendable {
     /// The series' language as the server gives it, usually a code ("en",
     /// "pt-BR"). See `SeriesFacts.languageName(_:)`.
     public var language: String? = nil
+    /// The year the series came out, when the server says (Kavita, Komga).
+    public var releaseYear: Int? = nil
     /// The server's rating on a 0 to 5 scale, when it has one.
     public var rating: Double? = nil
     /// The series' age rating, when the server sets one.

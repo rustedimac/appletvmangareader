@@ -212,6 +212,7 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
         detail.tags = ((series.metadata?.tags ?? []) + (series.booksMetadata?.tags ?? []))
             .filter { seenTags.insert(ContentFilter.normalize($0)).inserted }
         detail.language = series.metadata?.language
+        detail.releaseYear = series.booksMetadata?.releaseDate.flatMap { Int($0.prefix(4)) }
         detail.ageRating = Self.ageRating(years: series.metadata?.ageRating)
         detail.webLinks = (series.metadata?.links ?? []).compactMap { $0.url.flatMap(URL.init(string:)) }
         (detail.writers, detail.artists) = Self.roles(people)

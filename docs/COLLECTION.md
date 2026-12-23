@@ -547,7 +547,9 @@ never saved, so guests leave no history or stats behind.
     language the series' server gives, Kavita and Komga, kept from its
     series page in `AppState.seriesLanguages` on this device, so it fills
     in as series pages open; a series whose language isn't known is in no
-    bar) and by author (five at most; a series counts in full for each of
+    bar), by publication status and by decade of release (each with more
+    than one; kept the same way in `AppState.seriesReleases`; the year
+    comes from Kavita and Komga) and by author (five at most; a series counts in full for each of
     its authors), as bars against the longest.
     Built from the series the profile can be shown by name, so a Hidden or
     locked series is in no bar, and neither is a removed server's reading.
