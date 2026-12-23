@@ -838,7 +838,7 @@ final class ReaderSession {
 
     /// The page timer (and anything else that reads on) steps through a
     /// 4-koma page's pairs before the page turns.
-    private func stepKoma(forward: Bool) -> Bool {
+    func stepKoma(forward: Bool) -> Bool {
         let side: ScreenDirection = forward == (settings.direction == .leftToRight) ? .right : .left
         guard komaStep?(side) == true else { return false }
         restartAutoTurnInterval()

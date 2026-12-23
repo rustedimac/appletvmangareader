@@ -87,7 +87,8 @@ router.
 `-uiTestingShortcut open:<screen>`, `continue`, `unread` or
 `profile[:<name>]` runs a command at launch the way its intent does, or with
 `-uiTestingShortcutWhenReading [<seconds>]` that long (5 s) after the image
-reader shows its chapter or Read Aloud starts to speak
+reader shows its chapter or Read Aloud starts to speak, or with
+`-uiTestingShortcutOnReturn` when the app comes back from the Home Screen
 (`UITestingSeed+Shortcuts.swift`). UI tests:
 `ShortcutsUITests` (tvOS), `ShortcutsIOSUITests` (iPhone/iPad). Testing
 guide rows SIRI-01 and SIRI-02.

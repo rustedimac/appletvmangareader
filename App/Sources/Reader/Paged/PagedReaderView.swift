@@ -107,7 +107,7 @@ struct PagedReaderView: View {
     @State private var slidingBrightness = false
     /// A swiped page is sliding the rest of the way in.
     @State private var settling = false
-    /// Swipe down to close: moves the whole reader, bars included
+    /// Swipe down to close: the whole reader comes along, bars included
     /// (ReaderCloseDrag.swift).
     @Environment(\.readerCloseDrag) private var closeDrag
     @Environment(\.readerClose) private var closeReader
@@ -287,19 +287,24 @@ struct PagedReaderView: View {
         .onDisappear {
             #if os(iOS)
             settler.stop()
+            closeDrag?.pageFrame = { nil }
             #endif
             session.komaStep = nil
         }
         // Called from inside `session.turn`; a slide's own turn goes back
         // in with `stepsKoma: false`, so it never loops.
         .onAppear { session.komaStep = { stepKoma($0) || slideHalf($0) } }
+        #if os(iOS)
+        .onAppear { closeDrag?.pageFrame = { pageFrame } }
+        #endif
         // Pairs found, or the page reshaped (a turn of the device): back on
         // the pair, or onto the first one.
         .onChange(of: komaIndex) { _, index in if index == nil { komaShift = .zero } }
         .onChange(of: currentKomaRegions) { _, regions in
             if let komaIndex, regions.indices.contains(komaIndex) {
                 showKoma(komaIndex, animated: false)
-            } else if !regions.isEmpty, !viewport.isZoomed {
+            } else if !regions.isEmpty, Platform.isTV || !viewport.isZoomed {
+                // Apple TV: also from a zoom Keep Zoom carried over before the pairs were found.
                 arriveOnKoma()
             } else {
                 komaIndex = nil
@@ -487,6 +492,19 @@ struct PagedReaderView: View {
                                     neighbor: drawnSpan(other, viewport: beside))
         return Slot(item: other, viewport: beside, x: x - CGFloat(PageSwipe.target(side, pitch: pitch)))
     }
+
+    #if os(iOS)
+    /// Where the page (or spread) on screen is drawn, for the card a closing
+    /// reader becomes (`ReaderCard`). The reader fills the window. Nil on a
+    /// chapter card.
+    private var pageFrame: CGRect? {
+        guard session.edge == nil, session.currentSpread != nil, container != .zero else { return nil }
+        let content = currentCanvas
+        let drawn = viewport.transform(canvas: content, screen: screen)
+        return CGRect(x: -drawn.x, y: -drawn.y, width: content.width * drawn.zoom, height: content.height * drawn.zoom)
+            .intersection(CGRect(origin: .zero, size: container))
+    }
+    #endif
 
     @ViewBuilder
     private func slotView(_ item: PageNeighbor, viewport: PagedViewport, transform: ZoomTransform?,
@@ -706,11 +724,12 @@ struct PagedReaderView: View {
         // the next or previous page (John, 2026-12-21: Left/Right turning
         // the page while Down/Up stepped was impossible to follow). Down and
         // the reading-forward arrow go on; Up and the other go back.
-        if session.edge == nil, onKomaPage {
+        // The same on the chapter card beside a 4-koma page.
+        if onKomaPage {
             let forward = press == .down || press == .left && settings.direction == .rightToLeft
                 || press == .right && settings.direction != .rightToLeft
             let side: ScreenDirection = forward == (settings.direction == .rightToLeft) ? .left : .right
-            if !stepKoma(side) { turn(side) }
+            session.turn(side)
             return
         }
         // A swipe along an axis the page can be dragged on only drags it
@@ -882,13 +901,17 @@ struct PagedReaderView: View {
     /// One flip of a held arrow. Only where a press would turn the page
     /// (not while zoomed or with more of the page to pan to), and never
     /// past the chapter's first or last page: the chapter card and the next
-    /// chapter take a press of their own.
+    /// chapter take a press of their own. On a 4-koma page, steps pair by pair.
     private func holdFlip(_ direction: ScreenDirection) -> Bool {
         guard arrowHoldFlips, session.edge == nil else { return false }
-        let press: PanDirection = direction == .left ? .left : .right
-        guard case .turn = PagedRemote.action(for: press, viewport: viewport, canvas: currentCanvas,
-                                              screen: screen, direction: settings.direction) else { return false }
         let forward = settings.direction.isForward(direction)
+        if onKomaPage {
+            if session.stepKoma(forward: forward) { return true }
+        } else {
+            let press: PanDirection = direction == .left ? .left : .right
+            guard case .turn = PagedRemote.action(for: press, viewport: viewport, canvas: currentCanvas,
+                                                  screen: screen, direction: settings.direction) else { return false }
+        }
         if forward ? session.navigator.isOnLastSpread : session.navigator.isOnFirstSpread { return false }
         turn(direction)
         return true
@@ -1019,11 +1042,10 @@ struct PagedReaderView: View {
                                      canvas: currentCanvas, screen: screen)
         } else if !viewport.isZoomed {
             let dx = Double(translation.width), dy = Double(translation.height)
-            if closeDragAllowed, ReaderTouch.isCloseDrag(dx: dx, dy: dy) {
+            if closeDrag?.isPulled == true || (closeDragAllowed && ReaderTouch.isCloseDrag(dx: dx, dy: dy)) {
                 swipeOffset = 0
                 closeDrag?.pull(CGSize(width: 0, height: translation.height))
             } else {
-                closeDrag?.pull(.zero)
                 // Annotating: the page stays put under a sideways finger.
                 swipeOffset = abs(dx) > abs(dy) && !session.pageTurnsLocked ? translation.width : 0
             }
@@ -1047,6 +1069,9 @@ struct PagedReaderView: View {
     }
 
     private func dragEnded(_ value: PageSwipeRecognizer.Value) {
+        // However this ends, a reader pulled down and not closing comes back:
+        // it is hidden under its card and gets no more touches.
+        defer { closeDrag?.cancel() }
         dragActive = false
         session.touchDragActive = false
         let start = value.startLocation, end = CGPoint(x: start.x + value.translation.width,
@@ -1081,19 +1106,22 @@ struct PagedReaderView: View {
         // read as a fast swipe (CI, 2026-12-04: a pinch out of 4x
         // turned to page 2).
         if sawPinch || recentPinch {
-            closeDrag?.cancel()
             settleSwipe(to: nil)
             return
         }
-        if !caught, !panned, !viewport.isZoomed, closeDragAllowed,
+        if !value.isCancelled, !caught, !panned, !viewport.isZoomed, closeDragAllowed,
            ReaderTouch.swipeDownCloses(dx: Double(translation.width),
                                        dy: Double(translation.height),
                                        velocity: Double(value.velocity.height),
                                        height: Double(container.height)) {
-            if let closeDrag { closeDrag.finish(close: closeReader) } else { closeReader() }
+            if let closeDrag {
+                closeDrag.finish(velocity: CGVector(dx: 0, dy: value.velocity.height), close: closeReader)
+            } else {
+                closeReader()
+            }
             return
         }
-        closeDrag?.cancel()
+        if closeDrag?.isPulled == true { return }
         if panned, settleKoma(dx: Double(translation.width), dy: Double(translation.height),
                               velocity: Double(value.velocity.width)) {
             return
@@ -1438,6 +1466,10 @@ struct PagedReaderView: View {
     private func showKoma(_ index: Int, animated: Bool = true) {
         let regions = currentKomaRegions
         guard regions.indices.contains(index) else { return }
+        #if os(tvOS)
+        // A half left from the page before would take the view back when the canvas changes.
+        halfIndex = nil
+        #endif
         let r = komaPadded(regions[index])
         let next = HalfPageZoom.viewport(for: r, canvas: currentCanvas, screen: screen, range: komaZoom(r, regions))
         let o = next.offset(canvas: currentCanvas, screen: screen)
