@@ -15,7 +15,8 @@ struct SmartListEditorRoute: Hashable {
 struct SmartListEditor: View {
     @Environment(AppModel.self) private var model
     let id: UUID
-    @State private var editing: SmartRuleRoute?
+    /// The tab's own path (see `ListPage.path`).
+    @Binding var path: NavigationPath
     /// Apple TV asks before deleting a rule (it has no Undo bar).
     @State private var confirmsDelete = false
     @State private var pendingDelete: UUID?
@@ -96,13 +97,12 @@ struct SmartListEditor: View {
                             actionID: "smartList.rule.confirmDelete") { [model, id, pendingDelete] in
             if let pendingDelete { model.deleteSmartListRules([pendingDelete], list: id) }
         }
-        .navigationDestination(item: $editing) { SmartRuleEditor(list: $0.list, ruleID: $0.rule) }
     }
 
     @ViewBuilder private func ruleRow(_ rule: SmartListRule) -> some View {
         let value = "\(rule.comparison.title) \(rule.valueSummary)"
         Button {
-            editing = SmartRuleRoute(list: id, rule: rule.id)
+            path.append(SmartRuleRoute(list: id, rule: rule.id))
         } label: {
             SettingsValueRow(title: rule.field.title, value: value)
                 .contentShape(Rectangle())
@@ -139,7 +139,7 @@ struct SmartListEditor: View {
     private func add(_ field: SmartListField) {
         let rule = SmartListRule(field: field)
         update { $0.rules.append(rule) }
-        editing = SmartRuleRoute(list: id, rule: rule.id)
+        path.append(SmartRuleRoute(list: id, rule: rule.id))
     }
 
     private func update(_ change: (inout SmartListRules) -> Void) {
