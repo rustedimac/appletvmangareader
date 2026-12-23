@@ -67,6 +67,38 @@ final class ICloudSyncUITests: XCTestCase {
         }
     }
 
+    /// Restoring the backup from before the first sync: "Restored" is on
+    /// screen without moving focus, and a failure says why in an alert.
+    func testRestoreSaysHowItWent() {
+        for fails in [false, true] {
+            let app = XCUIApplication.launched(seed: "sync", tab: "settings", extra: fails ? ["-uiTestingLosesFirstBackup"] : [])
+            select(app.element("settings.icloud"), maxPresses: 30)
+            XCTAssertTrue(status(in: app, says: "Up to date").waitForExistence(timeout: 15))
+            select(app.element("icloud.restoreFirst"))
+            let confirm = app.buttons["icloud.confirmRestore"]
+            XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+            select(confirm, .up)
+            let restored = app.element("backup.restored")
+            if fails {
+                let alert = app.alerts["Couldn't Restore"]
+                let appeared = alert.waitForExistence(timeout: 10)
+                shot("sync-restore-failed")
+                XCTAssertTrue(appeared, "No alert says the restore failed")
+                XCTAssertTrue(alert.staticTexts.matching(NSPredicate(format: "label CONTAINS 'BeforeFirstSync'")).firstMatch.exists,
+                              "The alert doesn't say why")
+                select(alert.buttons["OK"])
+                XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+                XCTAssertFalse(restored.exists)
+            } else {
+                XCTAssertTrue(restored.waitForExistence(timeout: 10))
+                Thread.sleep(forTimeInterval: 1)
+                shot("sync-restored")
+                let screen = app.windows.firstMatch.frame
+                XCTAssertTrue(screen.contains(restored.frame), "\(restored.frame) is outside \(screen)")
+            }
+        }
+    }
+
     private func status(in app: XCUIApplication, says text: String) -> XCUIElement {
         app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)).firstMatch

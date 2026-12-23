@@ -47,14 +47,16 @@ final class SyncStoppedUITests: XCTestCase {
         shot("sync-confirm-restore-\(appearance)")
         element("icloud.confirmRestore").tap()
         XCTAssertTrue(element("backup.restored").waitForExistence(slow: 10))
+        shot("sync-restored-first-seen-\(appearance)")
+        assertInView(element("backup.restored"))
         shots("sync-restored-\(appearance)")
         app.backButton().tap()
         open("settings.servers")
         XCTAssertTrue(element("settings.server.Test Kavita").waitForExistence(slow: 5))
     }
 
-    /// A restore that fails says so with a warning, never a check mark.
-    func testARestoreThatFailsShowsAWarning() {
+    /// A restore that fails says why in an alert, never with a check mark.
+    func testARestoreThatFailsShowsAnAlert() {
         app.launchArguments = ["-uiTesting", "-uiTestingSeed", "sync", "-uiTestingLosesFirstBackup", "-uiTestingTab", "settings"]
         app.launch()
         open("settings.icloud")
@@ -62,9 +64,15 @@ final class SyncStoppedUITests: XCTestCase {
         open("icloud.restoreFirst")
         XCTAssertTrue(element("icloud.confirmRestore").waitForExistence(slow: 5))
         element("icloud.confirmRestore").tap()
-        XCTAssertTrue(element("backup.problem").waitForExistence(slow: 10))
-        XCTAssertFalse(element("backup.restored").exists)
+        let alert = app.alerts["Couldn't Restore"]
+        let appeared = alert.waitForExistence(slow: 10)
         shot("sync-restore-failed")
+        XCTAssertTrue(appeared, "No alert says the restore failed")
+        XCTAssertTrue(alert.staticTexts.matching(NSPredicate(format: "label CONTAINS 'BeforeFirstSync'")).firstMatch.exists,
+                      "The alert doesn't say why")
+        alert.buttons["OK"].tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5 * ciSlow))
+        XCTAssertFalse(element("backup.restored").exists)
     }
 
     private var upToDate: XCUIElement {
@@ -73,6 +81,25 @@ final class SyncStoppedUITests: XCTestCase {
 
     private func element(_ id: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+
+    /// The whole row can be read without scrolling: under the navigation bar
+    /// and above the tab bar. A row behind the tab bar still counts as
+    /// hittable, so this compares frames.
+    private func assertInView(_ row: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        let window = app.windows.firstMatch.frame
+        let tabBar = app.tabBars.firstMatch
+        // iPad has its tab bar at the top.
+        let bottom = tabBar.exists && tabBar.frame.midY > window.midY ? tabBar.frame.minY : window.maxY
+        let top = app.navigationBars.firstMatch.frame.maxY
+        let deadline = Date().addingTimeInterval(3 * ciSlow)
+        var frame = row.frame
+        while !(frame.minY >= top && frame.maxY <= bottom), Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.2)
+            frame = row.frame
+        }
+        XCTAssertTrue(frame.minY >= top && frame.maxY <= bottom,
+                      "\(row) is at \(frame), outside \(top)...\(bottom)", file: file, line: line)
     }
 
     /// Scrolls to a row and taps it.
