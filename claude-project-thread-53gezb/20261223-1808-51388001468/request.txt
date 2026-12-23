@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: ListsUITests/testRulesFreezeProbe
+Commit: 2edfb8cbbda8314e8c039610a1ddc1b0caf8a4bd
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51388001468
+Tests passed: yes
