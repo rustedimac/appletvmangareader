@@ -199,7 +199,7 @@ public struct DaySeriesReading: Hashable, Identifiable, Sendable {
 public struct DayReading: Hashable, Sendable {
     public var day: LoggedDay
     /// The series that may be shown by name, in the order they were first
-    /// opened that day. A hidden or blurred series is in `day.reading` and
+    /// opened that day. A Hidden or locked series is in `day.reading` and
     /// not here.
     public var series: [DaySeriesReading]
 }

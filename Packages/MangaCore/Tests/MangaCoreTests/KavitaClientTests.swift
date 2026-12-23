@@ -102,7 +102,10 @@ final class KavitaClientTests: XCTestCase {
         mock.on("GET", "api/Series/volumes", body: loadFixture("kavita-volumes-count"))
         let count = try await client.chapterCount(seriesID: "5")
         // No chapter names a writer: known to have none (not "unknown").
-        XCTAssertEqual(count, SeriesCount(count: 3, unit: .chapter, unread: 3, authors: []))
+        var expected = SeriesCount(count: 3, unit: .chapter, unread: 3, authors: [])
+        expected.pages = 220
+        expected.chapterVolumes = 1
+        XCTAssertEqual(count, expected)
         XCTAssertNil(mock.lastRequest(containing: "api/Series/5"), "no series or metadata request")
         XCTAssertNil(mock.lastRequest(containing: "metadata"))
     }
@@ -113,10 +116,15 @@ final class KavitaClientTests: XCTestCase {
             KavitaVolumeDTO(id: 1, minNumber: 1, name: "1", chapters: [chapterDTO(10, minNumber: -100000)]),
             KavitaVolumeDTO(id: 2, minNumber: 2, name: "2", chapters: [chapterDTO(20, minNumber: -100000)]),
         ]
-        XCTAssertEqual(KavitaClient.count(volumes, seriesRef: ref), SeriesCount(count: 2, unit: .volume, unread: 2, authors: []))
+        func counted(_ list: [KavitaVolumeDTO], _ format: ContentFormat? = nil) -> SeriesCount {
+            let c = KavitaClient.count(list, seriesRef: ref, seriesFormat: format)
+            return SeriesCount(count: c.count, unit: c.unit, unread: c.unread, authors: c.authors)
+        }
+        XCTAssertEqual(counted(volumes), SeriesCount(count: 2, unit: .volume, unread: 2, authors: []))
         let mixed = volumes + [KavitaVolumeDTO(id: 3, minNumber: -100000, name: nil, chapters: [chapterDTO(30, minNumber: 21)])]
-        XCTAssertEqual(KavitaClient.count(mixed, seriesRef: ref), SeriesCount(count: 3, unit: .chapter, unread: 3, authors: []))
-        XCTAssertEqual(KavitaClient.count(volumes, seriesRef: ref, seriesFormat: .epub), SeriesCount(count: 2, unit: .book, unread: 2, authors: []))
+        XCTAssertEqual(counted(mixed), SeriesCount(count: 3, unit: .chapter, unread: 3, authors: []))
+        XCTAssertEqual(counted(volumes, .epub), SeriesCount(count: 2, unit: .book, unread: 2, authors: []))
+        XCTAssertEqual(KavitaClient.count(mixed, seriesRef: ref).volumes, 2, "search's volumes: the loose chapter is in none")
     }
 
     private func chapterDTO(_ id: Int, minNumber: Double) -> KavitaChapterDTO {

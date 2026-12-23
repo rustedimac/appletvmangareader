@@ -526,7 +526,7 @@ a chapter, and on a poster it skips the series page (John, 2026-12-09:
 | A poster or series row (Home shelves, Library grids and lists, Favorites, your Lists, See All, tag, author and search results, Search suggestions and recents, Collection history and stats) | Opens the reader at the chapter the series page's Continue would, or the first chapter of a new series. Menu closes it back to the same screen, not the series page |
 | A chapter row, Continue / Start Reading, a Continue Reading card, a bookmark, a reading list entry | Opens that chapter, the same as Select |
 
-A blurred series asks for the PIN first. The pieces are in
+A Blurred and Locked series asks for the PIN first. The pieces are in
 `App/Sources/Series/PlayToRead.swift`: `playOpensReader(_:)` on a poster,
 `onPlayButton(perform:)` on a chapter control, and `playSeriesHost()` at
 the root, which shows the reader over whatever screen is open.
@@ -598,7 +598,8 @@ bar) shows the same menu, built once in `App/Sources/Series/SeriesMenu.swift`
 
 The series page's "…" menu keeps the same order for what it shares (Add to
 List, Mark Series as Read, Mark Series as Unread); Favorite and Download have
-their own buttons there. Chapter menus never offer whole-series marks.
+their own buttons there. On iPhone and iPad it also has Words from This
+Series when the series has saved words (docs/WORD_LIST.md). Chapter menus never offer whole-series marks.
 `tools/check_series_menu.py` (CI) fails when a series menu is built anywhere
 else. Menu copy items say "Copy Text" (or "Copy Word"), never plain "Copy":
 on iOS 27 a plain Copy makes iOS add an Ask Siri item to the menu.

@@ -3,7 +3,8 @@ import MangaCore
 
 extension View {
     /// Shows the Look Up panel for a reader (docs/LOOKUP.md): a side panel
-    /// when the window is wide (a sideways iPhone or iPad); otherwise a
+    /// when the window is wide (a sideways iPhone or iPad), over one half of an
+    /// open folding iPhone held wide; otherwise a
     /// bottom sheet on iPhone and a bottom panel across an upright iPad.
     /// `backdrop` is the reader's page background: it fills the screen
     /// behind a page raised clear of the panel.
@@ -72,6 +73,12 @@ private struct ReaderLookupPresentation: ViewModifier {
 
     private var presented: Bool { lookup?.isPanelPresented ?? false }
     private var side: Bool { LookupPanelMetrics.usesSidePanel(size: size) }
+    /// An open folding iPhone held wide: the panel covers the half the word
+    /// isn't on, and the pages stay where they are.
+    private var half: HorizontalEdge? {
+        guard side, FoldLine.current?.isVertical == true else { return nil }
+        return (lookup?.selectionFrame?.midX ?? 0) < Layout.windowWidth / 2 ? .trailing : .leading
+    }
     /// An upright regular-width window (iPad): the system would show the
     /// sheet as a small form sheet over the middle of the page, so the
     /// reader draws its own panel along the bottom instead.
@@ -92,7 +99,7 @@ private struct ReaderLookupPresentation: ViewModifier {
             // drag), the room waits for the finger to lift: the panel floats
             // over the page's trailing edge meanwhile, so the page doesn't
             // slide out from under the finger.
-            if side, presented, !floating {
+            if side, presented, !floating, half == nil {
                 Color.clear
                     .frame(width: LookupPanelMetrics.sideWidth)
                     .transition(.move(edge: .trailing))
@@ -121,10 +128,11 @@ private struct ReaderLookupPresentation: ViewModifier {
         .overlay(alignment: .trailing) {
             if side, presented, let lookup {
                 LookupPanel(lookup: lookup, onClose: { lookup.dismiss() })
-                    .frame(width: LookupPanelMetrics.sideWidth)
+                    .frame(maxWidth: half == nil ? LookupPanelMetrics.sideWidth : .infinity)
                     .background(Color(.systemGroupedBackground).ignoresSafeArea())
                     .shadow(color: .black.opacity(floating ? 0.18 : 0), radius: 12, x: -2)
-                    .transition(.move(edge: .trailing))
+                    .onFoldHalf(half)
+                    .transition(.move(edge: half == .leading ? .leading : .trailing))
             }
         }
         .overlay(alignment: .bottom) {

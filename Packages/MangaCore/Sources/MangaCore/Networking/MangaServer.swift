@@ -149,6 +149,10 @@ public protocol MangaServer: Sendable {
     /// where the server can't filter by publisher (`.publishers`).
     func publishers() async throws -> [String]
 
+    /// The language codes of the server's series, as it spells them, for
+    /// Search's Language list (`.languages`).
+    func languages() async throws -> [String]
+
     /// Ids of the library series `filter` hides (genres, tags, age rating).
     /// Empty when the filter is inactive. Throws rather than guessing, so
     /// callers can fail closed. `ContentFilteredServer` uses this to filter
@@ -180,6 +184,8 @@ public extension MangaServer {
     func people() async throws -> [Person] { [] }
 
     func publishers() async throws -> [String] { [] }
+
+    func languages() async throws -> [String] { [] }
 
     /// A backend that can't tell what a filter hides fails closed: with an
     /// active filter it shows nothing rather than everything.

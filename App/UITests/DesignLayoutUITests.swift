@@ -113,6 +113,28 @@ final class DesignLayoutUITests: XCTestCase {
                              first: app.element("readerDefaults.mode"), last: app.element("readerDefaults.webtoonScrollStep"))
     }
 
+    /// Default Reader Settings: the focused row's help sits under the page
+    /// title, beside the rows, and the title stays put whether or not the
+    /// row has any.
+    func testReaderDefaultsHelpSitsUnderTheTitle() {
+        let app = XCUIApplication.launched(tab: "settings", extra: ["-uiTestingAppearance", "light"])
+        select(app.element("settings.readerDefaults"))
+        select(app.element("readerDefaults.manga"))
+        focus(app.element("readerDefaults.mode"))
+        let title = app.element("settingsPage.title")
+        let help = app.element("settingsPage.help")
+        XCTAssertFalse(help.exists, "Reading Mode has no help")
+        audit(app, "settings-reader-defaults-light")
+        let before = title.frame
+
+        focus(app.element("readerDefaults.firstPageAlone"))
+        XCTAssertTrue(help.waitForExistence(timeout: 5), "No help for Cover on Its Own Page")
+        audit(app, "settings-reader-defaults-light-help")
+        XCTAssertEqual(title.frame, before, "The title moved when help appeared")
+        XCTAssertGreaterThan(help.frame.minY, title.frame.maxY, "Help isn't under the title")
+        XCTAssertLessThanOrEqual(help.frame.maxX, app.element("settingsPage.form").frame.minX, "Help runs into the rows")
+    }
+
     /// Settings > Remote and Controller on every tab: the section tabs sit
     /// below the system tab bar, and nothing (legend lines, footnote, the
     /// tutorial button and its caption) ends up past the bottom safe area
