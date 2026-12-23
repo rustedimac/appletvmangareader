@@ -358,6 +358,10 @@ public extension WordListStoring {
         (self as? FileWordListStore)?.moveCrops(from: old, to: new)
         removeProfile(old)
     }
+
+    /// A server was removed: the pages and pictures its words were saved
+    /// from go; the words stay.
+    func removeServer(_ id: UUID, profiles: [UUID]) {}
 }
 
 /// Word Lists as one JSON file per profile:

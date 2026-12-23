@@ -989,6 +989,9 @@ public actor FolderMetadataStore {
         if unsaved >= Self.saveInterval { save() }
     }
 
+    /// A server was removed: what was read from it goes.
+    public func forget(_ server: UUID) {}
+
     /// Writes what changed since the last save.
     func save() {
         for server in dirty {

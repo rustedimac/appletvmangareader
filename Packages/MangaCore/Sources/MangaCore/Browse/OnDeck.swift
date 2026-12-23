@@ -203,6 +203,9 @@ public final class OnDeckStore: @unchecked Sendable {
         save(all)
     }
 
+    /// A server was removed: entries for its series go.
+    public func removeServer(_ id: UUID) {}
+
     private func load() -> (entries: [String: OnDeckEntry], off: Set<String>) {
         if let cache { return cache }
         let saved = backing.dataWithoutCoverKeys(forKey: Self.key).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }

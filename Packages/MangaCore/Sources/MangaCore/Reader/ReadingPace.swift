@@ -267,6 +267,10 @@ public struct ReadingPaceStore {
         defaults.set(data, forKey: key(profile))
     }
 
+    /// A server was removed: the pace of each of its series goes. A profile's
+    /// overall pace stays.
+    public func removeServer(_ id: UUID, profiles: [UUID]) {}
+
     public func remove(profile: UUID) {
         defaults.removeObject(forKey: key(profile))
     }

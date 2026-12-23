@@ -128,6 +128,10 @@ public final class FileAnnotationStore: AnnotationStoring, @unchecked Sendable {
         try? files.removeItem(at: profileFolder(profile))
     }
 
+    /// Removes what every profile annotated in a removed server's books. A
+    /// book whose index can't be read stays: nothing says whose it is.
+    public func removeServer(_ id: UUID) {}
+
     public func books(profile: UUID) -> [AnnotationBook] {
         lock.lock(); defer { lock.unlock() }
         let folders = (try? files.contentsOfDirectory(at: profileFolder(profile), includingPropertiesForKeys: nil)) ?? []

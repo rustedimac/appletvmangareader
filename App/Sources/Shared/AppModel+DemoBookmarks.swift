@@ -87,6 +87,20 @@ extension AppModel {
         }
     }
 
+    /// With `-demoServers -demoHighlights`, a highlight in a book of each
+    /// demo server, "Marked on <server>", for RemoveServerUITests.
+    func installDemoHighlights() {
+        let profile = activeProfile.id
+        for server in servers {
+            let series = SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: "1"),
+                                       title: SampleLibraryServer.title(for: 1), coverURL: nil, libraryID: "all")
+            update {
+                $0.setBookHighlight(BookHighlight(series: series, chapterID: "1-1", chapterTitle: "Chapter 1", section: 0,
+                                                  start: 0, end: 6, text: "Marked on \(server.name)"), profile: profile)
+            }
+        }
+    }
+
     /// The note `-demoBookmarkNote` puts on the first demo bookmark.
     static let demoBookmarkNote = "Test note written on iPhone. It runs on well past two lines so the Apple TV row "
         + "has to grow to show all of it when the row is focused, and stay at two lines when it isn't. "

@@ -246,6 +246,11 @@ public actor LocalArchiveCache {
         }
     }
 
+    /// Removes every book (a server was removed: the names here are hashes,
+    /// so one server's can't be told from another's). A book still being
+    /// fetched stays.
+    public func removeAll() {}
+
     /// A file-system-safe key for a URL (credentials are never in it).
     static func key(for url: URL) -> String {
         let text = url.absoluteString

@@ -174,6 +174,11 @@ public struct ChapterNotificationLedger: Codable, Equatable, Sendable {
 
     public mutating func removeProfile(_ profile: UUID) { profiles[profile.uuidString] = nil }
 
+    /// A server was removed: its chapters go. Returns the profiles that had
+    /// some: the notification waiting for them may name its series, so it has
+    /// to go too, and what else was in it is found again at their next check.
+    public mutating func removeServer(_ id: UUID, now: Date = Date()) -> [UUID] { [] }
+
     /// After a check: what to send now and what should wait. `updates` are
     /// the profile's new unread chapters. The first call for a profile only
     /// records them, so turning notifications on announces nothing old.

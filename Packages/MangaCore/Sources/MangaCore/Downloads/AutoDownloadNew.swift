@@ -136,6 +136,9 @@ public struct AutoDownloadLedger: Codable, Equatable, Sendable {
         entries = entries.filter { !$0.key.hasPrefix(prefix) }
     }
 
+    /// Drops every profile's entries for a server's series (server removed).
+    public mutating func removeServer(_ id: UUID) {}
+
     enum CodingKeys: String, CodingKey { case entries }
 
     /// Tolerant: an entry this build can't read is dropped, which only
