@@ -105,6 +105,8 @@ struct OnDeckBar: View {
             .accessibilityAction { onOpen() }
             .accessibilityAction(named: "Remove from On Deck") { onDismiss() }
             .accessibilityIdentifier("onDeck.open")
+            // No height: iOS draws a box with a shadow behind even a clear preview.
+            .contentShape(.contextMenuPreview, TopRect(height: 0))
             .seriesMenu(model.onDeckSummary(entry), title: [entry.title, entry.detailLine], listPrompt: $listPrompt) {
                 Button(action: onOpenSeries) {
                     Label("Go to Series", panelImage: "book")
