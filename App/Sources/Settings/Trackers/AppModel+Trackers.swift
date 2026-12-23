@@ -131,8 +131,13 @@ extension AppModel {
             return c
         }
         let trackers = self.trackers
+        let known = seriesCounts.count(for: ref)?.count
+        let client = client(for: ref)
         Task { [weak self] in
-            await trackers.recordFinished(series: ref, chapters: finished, profile: profile, isGuest: false)
+            await trackers.recordFinished(series: ref, chapters: finished, profile: profile, isGuest: false) {
+                if let known { return known }
+                return try? await client?.chapterCount(seriesID: ref.seriesID).count
+            }
             self?.trackerRevision += 1
         }
     }

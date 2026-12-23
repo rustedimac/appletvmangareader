@@ -141,7 +141,8 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
         let chapters = group.books.enumerated().map { index, book in
             Chapter(id: CalibreChapterID(library: id.library, book: book.id).rawValue, seriesRef: ref(seriesID),
                     title: Self.chapterTitle(book, in: group), number: Double(index + 1), pageCount: 0,
-                    updatedAt: book.modified ?? book.added, format: Self.preferredFormat(book)?.kind.contentFormat)
+                    updatedAt: book.modified ?? book.added, format: Self.preferredFormat(book)?.kind.contentFormat,
+                    volume: Self.place(of: book, in: group))
         }
         var people = Set<String>()
         let authors = group.books.flatMap(\.authors).filter { people.insert($0).inserted }
@@ -320,6 +321,14 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
               let index = book.seriesIndex else { return book.title }
         let number = index == index.rounded() ? String(Int(index)) : String(index)
         return "\(group.title) \(number)"
+    }
+
+    /// The book's place in its Calibre series. Nil when two books share it:
+    /// Calibre gives every book place 1 until someone sets it.
+    static func place(of book: CalibreBookDTO, in group: CalibreGroup) -> Double? {
+        guard group.isSeries, let place = book.seriesIndex, place > 0,
+              group.books.filter({ $0.seriesIndex == place }).count == 1 else { return nil }
+        return place
     }
 
     /// Calibre comments are HTML; the synopsis is plain text.
