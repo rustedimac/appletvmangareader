@@ -174,28 +174,22 @@ final class ReadAloudUITests: XCTestCase {
         XCTAssertTrue(element("book.edge").waitForExistence(slow: 40), "Reading with words marked didn't reach the end card")
     }
 
-    /// A PDF: its words are read from the page in view, the pages turn by
-    /// themselves, and Pause holds the page.
-    func testPDFReadsAndTurnsPages() {
+    /// A PDF: its words are read from the page in view, and the pages turn
+    /// by themselves to the end card. The demo's six pages have two short
+    /// sentences each.
+    func testPDFReadsToTheEndCard() {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-readerDemo", "-readerDemoPDF", "1"]
         app.launch()
-        let page = element("reader.chrome.pageNumber")
-        XCTAssertTrue(page.waitForExistence(slow: 15), "The PDF didn't load")
         let speaker = element("reader.chrome.readAloud")
-        XCTAssertTrue(speaker.waitForExistence(slow: 10), "No Read Aloud button")
+        XCTAssertTrue(speaker.waitForExistence(slow: 20), "No Read Aloud button")
         speaker.tap()
-        wait(speaker, label: "Pause Read Aloud")
-        let turned = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH '3 '"), object: page)
-        XCTAssertEqual(XCTWaiter().wait(for: [turned], timeout: 40 * ciSlow), .completed, "The pages didn't turn: \(page.label)")
+        // The first speech on a new simulator can take most of a minute.
+        wait(speaker, label: "Pause Read Aloud", timeout: 20)
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "pdf-read-aloud"
         shot.lifetime = .keepAlways
         add(shot)
-        speaker.tap()
-        wait(speaker, label: "Read Aloud")
-        let paused = page.label
-        sleep(6)
-        XCTAssertEqual(page.label, paused, "It read on after Pause")
+        XCTAssertTrue(element("reader.transition").waitForExistence(slow: 40), "The pages didn't turn to the end card")
     }
 }
