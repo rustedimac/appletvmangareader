@@ -141,12 +141,14 @@ struct StatsHourGrid: View {
 }
 
 /// One titled card of bars, each against the longest. Draws nothing
-/// when no bar has time. Shared by Reading Patterns and What You Read.
+/// when no bar has time. Shared by Reading Patterns, What You Read and Words.
 struct StatsBarList: View {
     let title: String
     let bars: [PatternBar]
     let identifier: String
     var rowPrefix = "stats.pattern"
+    /// The bars are numbers of things, not times.
+    var isCount = false
 
     var body: some View {
         let longest = bars.map(\.seconds).max() ?? 0
@@ -160,7 +162,7 @@ struct StatsBarList: View {
                 TVFocusLift {
                     VStack(alignment: .leading, spacing: StatsMetrics.facetRowGap) {
                         ForEach(bars) { bar in
-                            StatsBarRow(name: bar.name, seconds: bar.seconds, share: bar.seconds / longest,
+                            StatsBarRow(name: bar.name, seconds: bar.seconds, isCount: isCount, share: bar.seconds / longest,
                                         identifier: "\(rowPrefix).\(bar.id)")
                         }
                     }
