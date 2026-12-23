@@ -339,9 +339,11 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
     /// `numberSort` counts volumes as well as chapters. The title, or the
     /// file name where the title has no number, says which this is.
     static func chapterNumber(_ book: KomgaBookDTO) -> Double? {
-        let numbered = [chapterTitle(book), book.name].first { FolderChapterName($0, trailingNumber: false).hasNumbers }
+        let numbered = [chapterTitle(book), book.name].first {
+            FolderChapterName($0, seriesTitle: book.seriesTitle, trailingNumber: false).hasNumbers
+        }
         // "Lantern Courier v2 012" is an issue: its last number is the chapter.
-        if let numbered, FolderChapterName(numbered).chapter == nil { return nil }
+        if let numbered, FolderChapterName(numbered, seriesTitle: book.seriesTitle).chapter == nil { return nil }
         return book.metadata?.numberSort
     }
 

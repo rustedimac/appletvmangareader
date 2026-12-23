@@ -44,6 +44,19 @@ final class FinishedContinueReadingTests: XCTestCase {
                        "a new chapter brings it back")
     }
 
+    /// Finished from Home: the listing still has the counts from before.
+    func testUpToDateKeepsTheCountsOfTheFinishedSeries() {
+        var prefs = BrowsePreferences()
+        let listed = series("1", "Willow", unread: 20, pages: 400, read: 380, chapters: 20)
+        let chapters = (0..<20).map { Chapter(id: "\($0)", seriesRef: listed.ref, title: "\($0 + 1)", number: Double($0 + 1),
+                                              pageCount: 20, isRead: true) }
+        let detail = SeriesDetail(summary: listed, synopsis: nil, authors: [], genres: [], status: nil, chapters: chapters)
+        prefs.noteCaughtUp(detail, summary: listed, now: Date(timeIntervalSince1970: 1))
+        XCTAssertEqual(prefs.caughtUp.first?.series.pagesRead, 400)
+        XCTAssertEqual(prefs.caughtUp.first?.series.unreadChapters, 0)
+        XCTAssertEqual(prefs.caughtUp.first.map { PosterBadges(series: $0.series).corner }, .finished)
+    }
+
     func testUpToDateSeriesLeaveContinueReadingUntilReadAgain() {
         var prefs = BrowsePreferences()
         // A summary with no counts, as this profile's own Continue Reading keeps it.

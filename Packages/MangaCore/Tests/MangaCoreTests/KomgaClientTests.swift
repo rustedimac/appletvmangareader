@@ -248,6 +248,13 @@ final class KomgaClientTests: XCTestCase {
         let chapters = KomgaClient.chapters(from: books, seriesRef: SeriesRef(serverID: config.id, seriesID: "s"))
         XCTAssertEqual(chapters.map(\.chapterNumber), [nil, nil, 41, 42, 43])
         XCTAssertEqual(TrackerProgress.target(finished: chapters), .init(volumes: 5))
+
+        // A number in the series title is no chapter.
+        let area = [book("a", "Area 51 v05", "Area 51 v05", 5), book("b", "Area 51 012", "Area 51 012", 12, read: false)]
+            .map { $0.replacingOccurrences(of: #""seriesId":"s""#, with: #""seriesId":"s","seriesTitle":"Area 51""#) }
+        let titled = try HTTPClient.decode([KomgaBookDTO].self, from: Data("[\(area.joined(separator: ","))]".utf8))
+        XCTAssertEqual(KomgaClient.chapters(from: titled, seriesRef: SeriesRef(serverID: config.id, seriesID: "s")).map(\.chapterNumber),
+                       [nil, 12])
     }
 
     func testPagesHaveSizesAndOneBasedURLs() async throws {

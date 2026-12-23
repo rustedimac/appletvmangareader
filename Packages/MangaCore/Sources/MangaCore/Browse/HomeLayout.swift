@@ -562,8 +562,8 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
             if existing != nil { caughtUp.removeAll { $0.series.ref == ref } }
             return
         }
-        var series = summary ?? detail.summary
-        series.unreadCount = 0
+        // The listing's counts are from before the reading.
+        let series = SeriesProgressOverride(detail: detail).applied(to: summary ?? detail.summary)
         if let existing, existing.chapterCount == detail.chapters.count, existing.series == series { return }
         caughtUp.removeAll { $0.series.ref == ref }
         let date = existing?.chapterCount == detail.chapters.count ? existing!.caughtUpAt : now
