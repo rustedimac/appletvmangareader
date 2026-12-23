@@ -115,19 +115,17 @@ struct IOSMainTabs: View {
                 // Opens the chapter at its saved page; a Blurred series asks
                 // for the PIN first, as from its page.
                 Group {
-                    if let source = route.zoomSource, let entry = route.onDeckEntry {
-                        // Grows out of the bar as a card, and shrinks back into
-                        // it on close (`OnDeckZoom`).
-                        OnDeckZoomCover(route: route, entry: entry, source: source)
-                    } else if let source = route.seriesZoomSource {
+                    if let source = route.seriesZoomSource {
                         DeepLinkView(link: route.link)
                             .navigationTransition(.zoom(sourceID: source, in: seriesZoom))
                     } else {
                         DeepLinkView(link: route.link)
+                            .modifier(OpensUnderReaderCard())
                     }
                 }
                 .opened(from: route.id)
             }
+            .onChange(of: bottom.deckFrame(usesMenu: usesMenu), initial: true) { OnDeckZoom.barFrame = $1 }
     }
 
     // MARK: On Deck
@@ -141,24 +139,13 @@ struct IOSMainTabs: View {
     /// Opens the reader at the bar's chapter: it grows out of the bar as
     /// Music's player does (`OnDeckZoom`).
     private func openOnDeck(_ entry: OnDeckEntry) {
-        var route = DeepLinkRoute(link: .read(entry.series, chapterID: entry.chapterID, page: nil, profile: nil))
+        let route = DeepLinkRoute(link: .read(entry.series, chapterID: entry.chapterID, page: nil, profile: nil))
         // A series that asks for the PIN opens as before (the PIN screen
         // isn't the reader), and so does Reduce Motion.
-        if !reduceMotion, !model.asksPIN(toOpen: model.onDeckSummary(entry)) {
-            route.zoomSource = usesMenu ? OnDeckZoom.padSource : OnDeckZoom.source(tab: tab)
-            route.onDeckEntry = entry
-        }
-        guard let source = route.zoomSource else {
+        if reduceMotion || model.asksPIN(toOpen: model.onDeckSummary(entry)) {
             onDeckRoute = route
-            return
-        }
-        // The bar as it is now: the card's first frame. The cover itself
-        // comes up with no animation; the card does the motion.
-        OnDeckZoom.keepBarPicture(source)
-        OnDeckZoom.afterTestPause {
-            var instant = Transaction()
-            instant.disablesAnimations = true
-            withTransaction(instant) { onDeckRoute = route }
+        } else {
+            OnDeckZoom.open(entry, model: model) { onDeckRoute = route }
         }
     }
 
@@ -180,10 +167,6 @@ struct IOSMainTabs: View {
                       listPrompt: $onDeckListPrompt)
                 .frame(width: bottom.padWidth)
                 .matchedTransitionSource(id: OnDeckZoom.padSource, in: seriesZoom)
-                // Where the reader's card grows out of and shrinks back into.
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
-                    OnDeckZoom.barMoved(OnDeckZoom.padSource, to: $0)
-                }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .padding([.leading, .bottom], IPadTabMenuMetrics.edge)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
@@ -321,6 +304,21 @@ final class BottomChrome {
         let beside = menuFrame.minX - window.minX - IPadTabMenuMetrics.edge - IPadTabMenuMetrics.groupGap
         return min(max(beside, 0), OnDeckMetrics.padMaximumWidth)
     }
+
+    /// Where the On Deck bar sits, as `phoneBar` and `padOnDeck` place it,
+    /// also while nothing is on deck (`OnDeckZoom.barFrame`).
+    func deckFrame(usesMenu: Bool) -> CGRect? {
+        if usesMenu {
+            guard padWidth > 0 else { return nil }
+            return CGRect(x: window.minX + IPadTabMenuMetrics.edge, y: menuFrame.maxY - OnDeckMetrics.padHeight,
+                          width: padWidth, height: OnDeckMetrics.padHeight)
+        }
+        guard tabBar.width > 0 else { return nil }
+        let width = min(tabBar.width, window.width - 2 * OnDeckMetrics.phoneSideInset)
+        return CGRect(x: tabBar.midX - width / 2,
+                      y: tabBar.minY - OnDeckMetrics.phoneGapAboveTabBar - OnDeckMetrics.phoneHeight,
+                      width: width, height: OnDeckMetrics.phoneHeight)
+    }
 }
 
 /// One tab's screen: the window's real size class, and the room every page
@@ -418,10 +416,6 @@ private struct TabScreen<Content: View>: View {
             .matchedTransitionSource(id: zoomSource, in: seriesZoom)
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .offset(x: dx)
-            // Where the reader's card grows out of and shrinks back into.
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
-                OnDeckZoom.barMoved(zoomSource, to: $0)
-            }
             // Each tab draws its own bar: hidden for the moment before its
             // inset is measured, so a tab's first visit doesn't show it
             // jump into place.

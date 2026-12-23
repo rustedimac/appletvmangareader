@@ -40,11 +40,20 @@ public enum WordListSort: String, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .newest: "Newest"
-        case .kana: "Kana Order"
-        case .mostLookedUp: "Most Looked Up"
+        case .newest: "Date Saved"
+        case .kana: "Kana"
+        case .mostLookedUp: "Times Looked Up"
         case .fading: "Fading"
         case .common: "Common in Your Manga"
+        }
+    }
+
+    /// The order's name, as listed or `reversed`.
+    public func directionLabel(reversed: Bool) -> String {
+        switch self {
+        case .newest: reversed ? "Oldest First" : "Newest First"
+        case .kana: reversed ? "ん to あ" : "あ to ん"
+        case .mostLookedUp, .fading, .common: reversed ? "Least First" : "Most First"
         }
     }
 }
@@ -60,6 +69,8 @@ extension WordList {
     /// Looked up this many times earns the "Keeps coming up" tag.
     public static let keepsComingUpAt = 3
     public static let keepsComingUp = "Keeps coming up"
+    /// The automatic tag on Korean words and phrases.
+    public static let korean = "Korean"
     /// Words too basic for "Keeps coming up" (they'd fill it).
     static let basicWords: Set<String> = ["の", "は", "を", "が", "に", "で", "と", "も", "へ", "や", "か", "な", "ね", "よ",
                                           "だ", "です", "ます", "する", "いる", "ある", "なる", "この", "その", "あの",
@@ -83,8 +94,11 @@ extension WordList {
     static func automaticTags(_ entry: WordListEntry, lookups: WordLookups) -> [String] {
         var out: [String] = []
         for title in entry.appearances.map(\.series.title) where !out.contains(title) { out.append(title) }
+        // Korean words and phrases are told apart from Japanese ones.
+        if entry.language == "ko" { out.append(korean) }
         if entry.kind == .word {
             if let jlpt = entry.jlpt { out.append("N\(jlpt)") }
+            if let level = entry.koreanLevel.flatMap(KoreanLevel.init(rawValue:)) { out.append(level.title) }
             if let type = wordType(entry.partsOfSpeech) { out.append(type) }
             out.append((entry.status ?? .new).title)
         }

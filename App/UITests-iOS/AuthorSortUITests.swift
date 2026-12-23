@@ -60,12 +60,26 @@ final class AuthorSortUITests: XCTestCase {
 
     // MARK: Helpers
 
+    private func shot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     private func checkAuthorSort(_ when: String, landscapeAfterSort: Bool = false) {
         openServer("Demo Kavita")
         openOptions("Sort")
         let author = app.buttons["libraryOptions.sort.authorAscending"]
-        XCTAssertTrue(author.waitForExistence(slow: 5), "No Author A–Z sort (\(when))")
+        XCTAssertTrue(author.waitForExistence(slow: 5), "No Author sort (\(when))")
         author.tap()
+        let order = app.buttons["libraryOptions.sort.direction"]
+        XCTAssertEqual(order.label, "A to Z", "(\(when))")
+        shot("library-sort-\(when)")
+        // The order button works for every field, not just Title.
+        order.tap()
+        XCTAssertTrue(app.buttons["Z to A"].waitForExistence(slow: 5), "The order didn't switch (\(when))")
+        order.tap()
         closeOptions()
         if landscapeAfterSort {
             XCUIDevice.shared.orientation = .landscapeLeft

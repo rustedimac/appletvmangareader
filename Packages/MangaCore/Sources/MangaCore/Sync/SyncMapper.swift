@@ -251,6 +251,12 @@ public enum SyncMapper {
                    guard let profile = UUID(uuidString: id) else { return }
                    data(&state, profile) { $0.defaultReaderSettings = value ?? .default }
                }),
+        domain(.pdfReaderDefaults, order: 23, ReaderSettings.self,
+               values: { state in state.profileData.compactMapValues { $0.pdfReaderSettings } },
+               apply: { state, id, value, _ in
+                   guard let profile = UUID(uuidString: id) else { return }
+                   data(&state, profile) { $0.pdfReaderSettings = value }
+               }),
         domain(.readerOverride, order: 6, ReaderSettingsOverride.self,
                values: { perProfile($0) { $0.readerOverrides } },
                apply: { state, id, value, _ in

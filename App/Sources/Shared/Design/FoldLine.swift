@@ -43,7 +43,7 @@ struct FoldLine: Equatable, Sendable {
         return controlsHalf == .leading ? .trailing : .leading
     }
 
-    /// Settings > Reader > Left-handed, kept on this device.
+    /// All Readers > Left-handed in Default Reader Settings, kept on this device.
     static var leftHanded: Bool {
         get { FoldState.shared.leftHanded }
         set { FoldState.shared.leftHanded = newValue }

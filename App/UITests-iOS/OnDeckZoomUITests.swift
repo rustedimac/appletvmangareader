@@ -1,6 +1,6 @@
 import XCTest
 
-/// The reader growing out of the On Deck bar as a card and shrinking back
+/// The reader growing out of the On Deck bar as a card and going back
 /// into it, as Music's player does with its mini player (docs/ON_DECK.md,
 /// "Opening from and closing into the bar"; TESTING_GUIDE IOS-72). The
 /// card's motion runs ten times slower and starts a second and a half after
@@ -117,8 +117,8 @@ final class OnDeckZoomUITests: XCTestCase {
         checkClosedIntoTheBar()
     }
 
-    /// A swipe down that closes: the card shrinks from where the finger let
-    /// the reader go, with no spring back or slide off the screen first.
+    /// A swipe down that closes: the card carries on into the bar from where
+    /// the finger let it go, with no pause, spring back or slide off first.
     func testSwipeDownZoomsBackIntoTheBar() {
         launch()
         putASeriesOnDeck()
@@ -132,10 +132,35 @@ final class OnDeckZoomUITests: XCTestCase {
         checkClosedIntoTheBar()
     }
 
-    /// A reader opened from the series page, not the bar, shrinks into the
+    /// Escape while the reader is still opening: the same card turns around
+    /// and goes back into the bar.
+    func testEscapeDuringTheOpeningGoesBackIntoTheBar() {
+        launch()
+        putASeriesOnDeck()
+        bar.tap()
+        // It is built under the slowed card, seconds before the card is full.
+        XCTAssertTrue(reader.waitForExistence(slow: 20), "The reader didn't open from the bar")
+        app.typeKey("\u{241B}", modifierFlags: [])
+        keepFrames("On Deck zoom, \(device) Escape while opening")
+        checkClosedIntoTheBar()
+    }
+
+    /// The screen turns while the reader is still opening: the card, now the
+    /// wrong size, gives way to the reader at once.
+    func testTurningTheScreenDuringTheOpeningShowsTheReader() {
+        launch()
+        putASeriesOnDeck()
+        bar.tap()
+        XCTAssertTrue(reader.waitForExistence(slow: 20), "The reader didn't open from the bar")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        keepFrames("On Deck zoom, \(device) turned while opening", count: 8)
+        tapClose()
+        checkClosedIntoTheBar()
+    }
+
+    /// A reader opened from the series page, not the bar, goes into the
     /// bar as the same card (John, 2026-12-19), also from a swipe and while
-    /// annotating (the page's ground stays under the ink until the card
-    /// takes over). The frames are for a look by eye.
+    /// annotating. The frames are for a look by eye.
     func testReaderOpenedElsewhereClosesIntoTheBar() {
         launch()
         putASeriesOnDeck()
@@ -172,6 +197,30 @@ final class OnDeckZoomUITests: XCTestCase {
             XCTAssertTrue(reader.waitForNonExistence(timeout: 20), "The reader is still open")
             XCTAssertTrue(bar.waitForExistence(slow: 5), "No On Deck bar after the card")
         }
+    }
+
+    /// A swipe down that isn't far enough: the card springs back, and the
+    /// reader is there again, bars and all.
+    func testShortSwipeDownSpringsBack() {
+        launch()
+        putASeriesOnDeck()
+        bar.tap()
+        XCTAssertTrue(reader.waitForExistence(slow: 20), "The reader didn't open from the bar")
+        sleep(6)
+        tapClose(tapping: false)
+        let start = reader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 60)),
+                    withVelocity: .slow, thenHoldForDuration: 0.5)
+        XCTAssertTrue(element("reader.card").waitForNonExistence(timeout: 15), "The card didn't go back")
+        XCTAssertTrue(reader.exists, "A short swipe closed the reader")
+        // The reader shows as the card goes; its bars take a tap a moment
+        // later. Close then has to work, not only be there.
+        let close = element("reader.chrome.close")
+        let back = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: close)
+        XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 5 * ciSlow), .completed,
+                       "The bars didn't come back with the reader; Close at \(close.exists ? close.frame : .null):\n\(app.debugDescription)")
+        close.tap()
+        checkClosedIntoTheBar()
     }
 
     /// A pinch on the page zooms the page, never closes the reader.

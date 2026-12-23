@@ -2,7 +2,7 @@ import AVFoundation
 import SwiftUI
 import MangaCore
 
-/// Settings > Default Reader Settings > Japanese Look Up > Dictionary
+/// Settings > Default Reader Settings > All Readers > Japanese Look Up > Dictionary
 /// (docs/LOOKUP.md): the dictionary on this device and the credits its
 /// licences ask for.
 struct LookupSettingsView: View {
@@ -153,17 +153,20 @@ struct LookupSourcesView: View {
     }
 }
 
-/// Settings > Default Reader Settings > Japanese Look Up > Voice: which
+/// Settings > Default Reader Settings > All Readers > Japanese Look Up > Voice: which
 /// installed Japanese voice Speak uses, and how fast (docs/LOOKUP.md,
 /// "Voices"). One setting for the whole app.
 struct LookupVoiceSettingsView: View {
     @AppStorage(LookupVoices.voiceKey) private var voiceID = ""
     @AppStorage(LookupVoices.rateKey) private var rate = 1.0
+    @AppStorage(LookupVoices.voiceKey(for: LookupVoices.korean)) private var koreanVoiceID = ""
     @State private var voices: [AVSpeechSynthesisVoice] = []
+    @State private var koreanVoices: [AVSpeechSynthesisVoice] = []
     @State private var synthesizer = AVSpeechSynthesizer()
     @Environment(\.openURL) private var openURL
 
     private static let sample = "今日はいい天気ですね。"
+    private static let koreanSample = "오늘은 날씨가 좋네요."
 
     var body: some View {
         Form {
@@ -178,6 +181,14 @@ struct LookupVoiceSettingsView: View {
                     return "\(voice.name) · \(LookupVoices.qualityLabel(voice))"
                 }
                 .accessibilityIdentifier("lookupVoice.voice")
+                // Korean pages (docs/LOOKUP.md, "Korean pages").
+                SettingsPicker("Korean Voice", selection: $koreanVoiceID, options: [""] + koreanVoices.map(\.identifier),
+                               systemImage: "speaker.wave.2") { id in
+                    if id.isEmpty { return koreanVoices.first.map { "Best: \($0.name)" } ?? "Best Installed" }
+                    guard let voice = koreanVoices.first(where: { $0.identifier == id }) else { return id }
+                    return "\(voice.name) · \(LookupVoices.qualityLabel(voice))"
+                }
+                .accessibilityIdentifier("lookupVoice.koreanVoice")
                 SettingsPicker("Speaking Rate", selection: $rate, options: LookupVoices.rates,
                                systemImage: "gauge.with.dots.needle.50percent") { LookupVoices.rateLabel($0) }
                     .accessibilityIdentifier("lookupVoice.rate")
@@ -191,6 +202,16 @@ struct LookupVoiceSettingsView: View {
                     Label("Play Sample", panelImage: "play.circle")
                 }
                 .accessibilityIdentifier("lookupVoice.sample")
+                Button {
+                    synthesizer.stopSpeaking(at: .immediate)
+                    let utterance = AVSpeechUtterance(string: Self.koreanSample)
+                    utterance.voice = LookupVoices.voice(for: LookupVoices.korean)
+                    utterance.rate = LookupVoices.rate
+                    synthesizer.speak(utterance)
+                } label: {
+                    Label("Play Korean Sample", panelImage: "play.circle")
+                }
+                .accessibilityIdentifier("lookupVoice.koreanSample")
             } header: {
                 SettingsHeader("Speak")
             } footer: {
@@ -198,7 +219,7 @@ struct LookupVoiceSettingsView: View {
                     .font(TextStyle.fineDetail)
             }
 
-            if voices.allSatisfy({ $0.quality == .default }) {
+            if voices.allSatisfy({ $0.quality == .default }) || koreanVoices.allSatisfy({ $0.quality == .default }) {
                 Section {
                     if let url = LookupVoices.settingsURL {
                         Button {
@@ -212,7 +233,7 @@ struct LookupVoiceSettingsView: View {
                     SettingsHeader(voices.isEmpty ? "Get a Japanese Voice" : "Get a Better Voice")
                 } footer: {
                     SettingsFooter((voices.isEmpty ? "No Japanese voice is installed, so Speak can't read aloud yet. " : "")
-                                   + "To add one, open the Settings app > Accessibility > Read & Speak (Spoken Content on older iOS) > Voices > Japanese.")
+                                   + "To add one, open the Settings app > Accessibility > Read & Speak > Voices > Japanese (or Korean).")
                         .accessibilityIdentifier("lookupVoice.tip")
                 }
             }
@@ -220,17 +241,20 @@ struct LookupVoiceSettingsView: View {
         .settingsPage("Voice", systemImage: "speaker.wave.2")
         .onAppear {
             voices = LookupVoices.voices(for: LookupVoices.japanese)
+            koreanVoices = LookupVoices.voices(for: LookupVoices.korean)
+            if LookupVoices.isEloquence(identifier: koreanVoiceID) { koreanVoiceID = "" }
             // A voice chosen before Eloquence voices were left out goes back to Best Installed.
             if LookupVoices.isEloquence(identifier: voiceID) { voiceID = "" }
         }
         // Back from the Settings app with a new voice downloaded.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             voices = LookupVoices.voices(for: LookupVoices.japanese)
+            koreanVoices = LookupVoices.voices(for: LookupVoices.korean)
         }
     }
 }
 
-/// Settings > Default Reader Settings > Japanese Look Up > Word Chip Colors
+/// Settings > Default Reader Settings > All Readers > Japanese Look Up > Word Chip Colors
 /// (Look mockup, John 2026-12-07): each colouring with sample chips under
 /// it, so you see what you pick. A tap applies it at once.
 struct LookupChipColorsPage: View {

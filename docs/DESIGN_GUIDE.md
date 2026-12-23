@@ -308,8 +308,8 @@ Apple's "Designing for iPhone Duo" HIG page.
   bent the strip moves to the half without the bars, 20 pt clear of the bend.
 - **The reader's controls keep to one half** held wide, flat or bent: both
   bars, their panels, Reader Options and notices, on the right half, or the
-  left with Left-handed on (Settings > Reader > Touch, shown while the phone
-  is open). Close and Options sit at that half's outer edge under the thumb,
+  left with Left-handed on (Settings > Default Reader Settings > All
+  Readers > Touch, shown while the phone is open). Close and Options sit at that half's outer edge under the thumb,
   so the top bar runs the other way round on the right half and the page bar
   on the left (`MirroredRow`). Closed and held tall, the bars are as on every
   iPhone and iPad.
@@ -880,7 +880,7 @@ Annotations, Picture) shows where it starts and ends (John, 2026-12-15):
   next row (`helpTextSpacing()`), still `TextStyle.detail`.
 
 Only groups that open in place outside a `Form` get the rail: a form's
-cards already hold each group, and Apple TV rows keep their focus platters.
+cards already hold each group, and Apple TV draws section cards (below).
 
 Never use another inset (16, 24) for text between rows, and don't use a
 leading symbol on a caption (a `Label`, or an `Image` first): a symbol's
@@ -890,6 +890,26 @@ fixed-width rows beside full-width ones. Checked by
 `ReaderMenuUITests.testSettingsTabLeadingLines` (Apple TV),
 `ReaderOptionsLayoutUITests.testGroupRowsOnTheTextLine` (iPhone and iPad) and
 `LibraryBrowsingUITests.testHomeRowsSpanTheRowLines`.
+
+### Section cards on Apple TV (`SettingsCard`)
+
+The manga reader's options draw each section as one card (John, 2026-12-21:
+the options were "very hard to decipher", and "all depending on the font
+size is not a good idea"). What belongs together shows by the card, not by
+text size:
+
+- **Card**: `SettingsCard { rows } header: { title row }`. The everyday rows
+  are a card with no header; Page Display, Zoom and Picture are a card each,
+  and a closed group is just its header band.
+- **Header band**: a slightly stronger fill, the group's Panel icon, a
+  semibold title at the rows' own size, and the chevron.
+- **Rows**: titles and hairlines start on the header title's text line,
+  values end on one trailing line. A row has no platter of its own; the
+  focused one gets a white platter 8 pt wider than the card on each side.
+- **Help text** is never between the rows. The focused row's help shows in
+  a strip of fixed height at the bottom of the drawer, so nothing moves.
+- **Ground**: solid (`SettingsCardColor`), not glass. Over a page, glass is
+  light in one place and dark in another, and the rows can't be told apart.
 
 ### Value rows outside a form (`PanelValueRow`, `PanelChoiceList`)
 
@@ -910,19 +930,44 @@ pages built from a `ScrollView` (Customize Home).
   iPhone and iPad "On"/"Off" is drawn like the pop-up rows' values beside
   it (`menuValueStyle`): white in the reader's options, the tint elsewhere,
   never grey, which reads as a disabled setting (John, 2026-12-14).
-- A number you nudge (brightness, contrast, column width, auto-scroll speed,
-  text size) keeps its stepper: title above, then − value +. John likes those.
-- Help text goes under the row with `PanelFootnote`, like a form footer.
+- A number you nudge (contrast, column width, auto-scroll speed) keeps its
+  − value + stepper on iPhone and iPad. In the Apple TV manga reader these and
+  brightness are value rows that open a list; the page shows the highlighted
+  brightness or contrast live. The book drawer keeps its text-size stepper.
+- Help text goes under the row with `PanelFootnote`, like a form footer; in a
+  drawer with section cards it goes in the strip at the bottom.
 - **Never draw a setting's values as side-by-side chips** (radio rings,
   `OptionButton`). Labels of different lengths wrap to different heights, a
   row of chips reads as separate actions, and the list scrolls more.
-  `OptionButton` is left only for the Favorites sort toggle beside the grid;
-  sections use `SectionTabBar`. `tools/check_option_chips.py` enforces this.
+  Sections use `SectionTabBar`. `tools/check_option_chips.py` enforces this.
 
 Identifiers: the row is `<prefix>.<setting>` with the value as its
 accessibility value; its choices are `<prefix>.<setting>.<option>`, and the
 list's title `<prefix>.<setting>.title`. UI tests drive them with
 `MenuRowDriver` (`pick("layout.single")`, `setToggle`, `expectValue`).
+
+### Sort menus
+
+Every sort in the app works the same way (John, 2026-12-21;
+`SortControls.swift`):
+
+- The menu lists each **field once**, named for what it sorts by: Title,
+  Author, Date Added, Last Updated, Last Read, Random. Never an entry per
+  direction (one for A to Z, one for Z to A) or a name with the direction in it ("Newly Added").
+- **One order button** switches the direction of whichever field is picked.
+  It names the order in use ("A to Z", "Newest First") with an arrow
+  (`SortOrderButton`). Random has no order: the button goes away, or
+  Shuffle Again takes its place.
+- Picking a field starts it in its usual order (titles A to Z, dates newest
+  first); picking the current one again changes nothing. Series without the
+  value go last in both orders.
+- iPhone and iPad: a page's sort is one **icon in the bar**
+  (`arrow.up.arrow.down`), never a row of text buttons over the content. The
+  order button is the menu's last item and leaves the menu open. In a sheet
+  or settings page it's at the trailing end of the Sort By header
+  (`SortByHeader`).
+- Apple TV: the order button sits beside the Sort menu (`SortBar`), or is an
+  Order row right under Sort By in a drawer or settings page.
 
 ### Uniform heights and headroom
 
@@ -932,7 +977,7 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
   A control that can't be 44 pt tall without changing the design (a tag
   chip) keeps its look and gets `.contentShape(MinTargetShape())`: a hit
   area at least 44 pt, centred on it, with no change to layout. A plain
-  text button or menu (Collection's Sort menu and direction) takes
+  text button or menu takes
   `.frame(minHeight: Size.minTarget)` inside its label: an outer frame or
   content shape on the button doesn't widen its touch. Exceptions: the reader bar's grouped
   buttons (36 pt wide by design, #202) and a single system bar button
@@ -1277,12 +1322,14 @@ Menu simply goes back.
 ### Reader menu drawer
 
 - Slides in from the trailing edge, 900 pt wide, full height,
-  `.glassChromePanel(fallback: .thickMaterial)` (Liquid Glass on tvOS 26).
+  on a solid ground (`SettingsCardColor.ground`); the book reader's drawer
+  is Liquid Glass (`.glassChromePanel()`).
 - Ignores the safe area for its background only; its content is inset
   `Layout.safeTop` from the top and `Layout.safeSide` from the trailing edge.
-- Settings are value rows (`PanelValueRow`); a row's choices slide in on the
+- Settings are value rows (`PanelValueRow`) in section cards
+  (`SettingsCard`); a row's choices slide in on the
   choices panel over the drawer (`.choicePanel`) and Menu closes the panel
-  before it closes the drawer. No option chips. Steppers keep − value +.
+  before it closes the drawer. No option chips, no steppers.
 - Its section switcher is a `SectionTabBar`, not option chips (see Section tabs).
 
 ### Section tabs (`SectionTabBar`)
@@ -1365,6 +1412,10 @@ then the drawer, and focus goes back to Sort & View.
   default for the profile, on the matching settings screen: reader settings
   in Default Reader Settings, library sort, grid order and filters in Library
   Defaults (linked from Settings, Customize Home and every Sort & View).
+- Manga and PDFs each have a default for how pages open
+  (`AppState.pdfReaderSettings(profile:)`): until a PDF setting is changed,
+  PDFs follow manga's, left to right. Everything else in `ReaderSettings` is
+  shared, on All Readers. Set as Default on a PDF sets the PDF default.
 - The narrower value only overrides, one setting at a time: a series saves
   only the settings changed for it (`ReaderSettingsOverride`, never a full
   copy), so changing the global default changes every series that didn't
@@ -1413,13 +1464,25 @@ then the drawer, and focus goes back to Sort & View.
   Back goes to the tab bar or the page before. Put
   `.backFocusesSectionRow { … }` on the content under the row, setting the
   selected button's `@FocusState` (John, 2026-12-07). The series page has
-  its own rule: Back from anywhere but Continue puts focus on Continue,
+  its own rule: Back from anywhere but Continue scrolls to the top, the
+  tab bar showing (John, 2026-12-22), and puts focus on Continue,
   and Back on Continue leaves the page, scrolled or not (John,
   2026-12-08; `backScrollsToTop(enabled:)` stays off while Continue is
   there). Where tvOS's own focus search lands on the wrong neighbour, set
   it with `.defaultFocus(_:_:priority: .userInitiated)` on the region
   focus enters (the series page's bookmarks and chapters, its header), and
   use `.onMoveCommand` only where tvOS finds nothing in that direction.
+- tvOS clicks only when its own focus engine moves focus; setting a
+  `@FocusState` in code is silent. Leave single presses to the engine (the
+  chapter rows, John, 2026-12-22). A held arrow that code takes over
+  (`RemoteHoldCatcher`, since the engine's own repeat turns into a fast
+  scroll to the end of the list) plays our click (`FocusClick.wav`) with
+  each move.
+- A column of short rows (the series page's header) gives each row its own
+  focus section as wide as the column (`headerRow()`), or Up from an item
+  further right than the row above skips it.
+- A focus plate switches at once; animate only the lift. A fading plate
+  leaves two items lit and its text unreadable on the way.
 - A tab left for 10 seconds or more goes back to its top screen
   (`NavigationReset`). A new tab gets `.navigationResetTab("<tag>")` in
   RootView and `.resetsNavigationWhenLeft(path:)` on its NavigationStack;

@@ -173,7 +173,7 @@ struct StatsSection: View {
         if !featureAccess.isUnlocked(.statsAchievements) {
             hiddenStats(title: "Hidden Stats")
         }
-        note(footnote, id: "footnote")
+        note([footnote, model.unsentProgressLine].compactMap { $0 }.joined(separator: " "), id: "footnote")
     }
 
     /// The range's days: the calendar for a week or a month, the bars for
@@ -554,7 +554,8 @@ struct StatsSection: View {
     private func tile(_ p: HiddenStatProgress) -> Tile {
         let value: String
         switch p.stat {
-        case .bingeDay: value = Int(p.value).formatted()
+        case .bingeDay, .polyglot: value = Int(p.value).formatted()
+        case .comeback: value = "\(Int(p.value).formatted()) days"
         case .webtoonDistance:
             value = Measurement(value: p.value, unit: UnitLength.meters)
                 .formatted(.measurement(width: .abbreviated, usage: .road, numberFormatStyle: .number.precision(.fractionLength(0...1))))
