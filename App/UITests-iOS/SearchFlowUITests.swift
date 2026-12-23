@@ -141,8 +141,17 @@ final class SearchFlowUITests: XCTestCase {
         XCTAssertTrue(sort.waitForExistence(slow: 15), "the genre page has no Sort")
         XCTAssertTrue(element("facet.filter").exists)
         sort.tap()
-        app.buttons["Title Z–A"].firstMatch.tap()
-        XCTAssertTrue(element("facet.reset").waitForExistence(slow: 5), "a changed sort offers no Reset")
+        let order = app.buttons["A to Z"].firstMatch
+        XCTAssertTrue(order.waitForExistence(slow: 5), "no order button in the Sort menu:\n\(app.debugDescription)")
+        order.tap()
+        XCTAssertTrue(app.buttons["Z to A"].firstMatch.waitForExistence(slow: 5), "the order didn't switch in the open menu")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "genre-sort-menu"
+        shot.lifetime = .keepAlways
+        add(shot)
+        app.buttons["Title"].firstMatch.tap()
+        element("facet.filter").tap()
+        XCTAssertTrue(app.buttons["Reset"].firstMatch.waitForExistence(slow: 5), "a changed sort offers no Reset")
     }
 
     /// Discover under the field: genre chips open their series, Surprise Me

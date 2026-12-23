@@ -206,7 +206,8 @@ struct CoverViewer: View {
                 guard pinchZoom == nil else { return }
                 guard zoom > 1.01 else {
                     let dx = Double(value.translation.width), dy = Double(value.translation.height)
-                    pull = ReaderTouch.isCloseDrag(dx: dx, dy: dy) ? value.translation.height : 0
+                    // From where it counts as a pull (12 points), so it doesn't hop.
+                    pull = ReaderTouch.isCloseDrag(dx: dx, dy: dy) ? value.translation.height - 12 : 0
                     return
                 }
                 let start = dragStart ?? offset

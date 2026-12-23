@@ -255,6 +255,21 @@ public extension MangaServer {
         request.setValue(imageAcceptHeader, forHTTPHeaderField: "Accept")
         return authorize(request)
     }
+
+    /// Runs `fetch` with the request for a page or cover, and once more
+    /// with a new login when the server says the one it carried ran out
+    /// (Suwayomi's lasts five minutes).
+    func withImageRequest<T>(_ url: URL, _ fetch: (URLRequest) async throws -> T) async throws -> T {
+        let request = imageRequest(url)
+        do {
+            return try await fetch(request)
+        } catch MangaError.unauthorized {
+            guard try await (unfiltered as? SuwayomiClient)?.renewLogin(refused: request) == true else {
+                throw MangaError.unauthorized
+            }
+            return try await fetch(imageRequest(url))
+        }
+    }
 }
 
 /// The `Accept` header of page and cover requests.
