@@ -2321,10 +2321,12 @@ private struct KomaStage: View {
         }
         .pictureAdjustments(session.shownPicture)
         .dimmedInDarkMode(session)
-        .background {
+        .background(alignment: .topLeading) {
             // The page's own strips are covered from the first frame, so a
-            // strip never shows twice while it moves; the rest of the page
-            // fades. A point smaller, so no edge shows around a strip at rest.
+            // strip never shows twice while it moves. A point smaller, so no
+            // edge shows around a strip at rest. The paper around them goes
+            // before they get far and comes back once they're home, so the
+            // place they leave doesn't stand out on it.
             ZStack(alignment: .topLeading) {
                 ForEach(strips) { strip in
                     background
@@ -2332,6 +2334,9 @@ private struct KomaStage: View {
                         .offset(x: strip.home.minX + 1, y: strip.home.minY + 1)
                 }
                 background.opacity(isSettled ? 1 : 0)
+                    .transaction(value: isSettled) {
+                        if $0.animation != nil { $0.animation = isSettled ? .easeOut(duration: 0.12) : .easeIn(duration: 0.2).delay(0.3) }
+                    }
             }
         }
         .allowsHitTesting(false)
