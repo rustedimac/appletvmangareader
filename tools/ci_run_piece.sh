@@ -53,7 +53,7 @@ fi
 
 warm_up() {
   local sim=$1 app
-  app=$(ls -d "$products"/Debug-iphonesimulator/MangaReaderiOS.app 2>/dev/null | head -1)
+  app=$(ls -d "$products"/Debug-iphonesimulator/MangaReader.app 2>/dev/null | head -1)
   [ -n "$app" ] || return 0
   xcrun simctl install "$sim" "$app" 2>/dev/null || return 0
   xcrun simctl launch "$sim" com.rustedimac.MangaReader > /dev/null 2>&1 || true
