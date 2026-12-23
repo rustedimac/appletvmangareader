@@ -53,8 +53,8 @@ while the reader itself is hidden and saved, torn down or built out of sight.
   strip have no page to shrink, so they dissolve while the cover comes in.
 - **The way back out carries the page and the bars too** (John, 2026-12-22):
   the card keeps the picture it closed with until the bar has another entry.
-  After a launch, a turn of the screen or a switch of Light and Dark there is
-  none that fits, and the card brings only the cover, which gives way to the
+  After a launch, a turn of the screen, a switch of Light and Dark or Read
+  Aloud reading on by itself there is none that fits, and the card brings only the cover, which gives way to the
   reader at full size.
 - **The bar's row** (`OnDeckText`) rides the card's top edge. The bar itself is
   hidden while a card is up and takes over where it lands.

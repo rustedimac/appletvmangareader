@@ -349,6 +349,9 @@ final class ReaderCard: UIView {
         Self.kept = picture.map { (entry, $0) }
     }
 
+    /// The place moved on with no reader open (Read Aloud).
+    static func forgetPicture() { kept = nil }
+
     /// The cover, sharp enough for the full card. Blurred as the bar blurs it.
     func loadCover(of series: SeriesSummary, model: AppModel) {
         guard let url = series.coverURL, let server = model.client(for: series.ref) else { return }
