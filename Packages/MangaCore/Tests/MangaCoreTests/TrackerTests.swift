@@ -283,6 +283,7 @@ final class TrackerClientTests: XCTestCase {
         let asked = t.requests.filter { $0.url?.host == "api.mangaupdates.com" }
         XCTAssertEqual(asked.count, 1)
         XCTAssertNil(asked.first?.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertEqual(asked.first?.timeoutInterval, 8, "the matches found wait for it")
 
         let known = try await c.searchByAnyName("등대", transport: t)
         XCTAssertEqual(known.map(\.id), [3])

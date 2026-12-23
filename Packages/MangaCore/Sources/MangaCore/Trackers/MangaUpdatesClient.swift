@@ -58,7 +58,10 @@ public struct MangaUpdatesClient: TrackerClient {
     /// for searching a tracker that doesn't know the name. The search is
     /// open to anyone, so no account goes with it.
     static func mainTitle(ofKorean title: String, transport: HTTPTransport) async throws -> String? {
-        let (data, response) = try await transport.send(request("POST", "/series/search", body: ["search": title, "perpage": 5]))
+        var ask = try request("POST", "/series/search", body: ["search": title, "perpage": 5])
+        // The matches already found wait for this answer.
+        ask.timeoutInterval = 8
+        let (data, response) = try await transport.send(ask)
         try TrackerHTTP.check(response, data: data)
         let hits = try JSONDecoder().decode(MangaUpdatesSearchDTO.self, from: data).results.map(\.media)
         // "Blue (AUTHOR Name)", "Harbor (Novel)": their own way to tell
