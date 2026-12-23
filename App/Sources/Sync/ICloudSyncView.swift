@@ -27,9 +27,9 @@ extension View {
         }
     }
 
-    /// Says why a restore failed.
-    func restoreFailureAlert(_ problem: Binding<String?>) -> some View {
-        alert("Couldn't Restore", isPresented: Binding(get: { problem.wrappedValue != nil }, set: { if !$0 { problem.wrappedValue = nil } })) {
+    /// Says why something failed, such as a restore.
+    func failureAlert(_ title: String, _ problem: Binding<String?>) -> some View {
+        alert(title, isPresented: Binding(get: { problem.wrappedValue != nil }, set: { if !$0 { problem.wrappedValue = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(problem.wrappedValue ?? "")
@@ -151,7 +151,7 @@ struct ICloudSyncView: View {
             }
         }
         .scrolls(proxy, to: Self.restoredID, whenSet: restored)
-        .restoreFailureAlert($problem)
+        .failureAlert("Couldn't Restore", $problem)
         .settingsPage("iCloud Sync and Backup", systemImage: "icloud")
     }
 
