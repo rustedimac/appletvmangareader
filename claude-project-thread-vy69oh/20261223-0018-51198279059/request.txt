@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: UpdatesUITests/testRowsFitOnTheSideAndWithTheLargestText
+Commit: 6433af9ba7d0b21373ecf14f593a9c8145895a26
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51198279059
+Tests passed: yes
