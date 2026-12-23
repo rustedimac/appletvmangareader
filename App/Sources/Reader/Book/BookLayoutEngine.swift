@@ -319,7 +319,7 @@ extension UIColor {
 enum BookLayoutEngine {
     /// Apple TV lays books out with TextKit 2; `-bookTextKit1 YES` goes
     /// back to TextKit 1 until TextKit 2 has run on a real Apple TV.
-    static var usesTextKit2: Bool { Platform.isTV && !UserDefaults.standard.bool(forKey: "bookTextKit1") }
+    nonisolated static var usesTextKit2: Bool { Platform.isTV && !UserDefaults.standard.bool(forKey: "bookTextKit1") }
 
     static func layout(_ section: BookSection, settings: BookSettings, script: BookScript = .latin, viewport: CGSize,
                        images: [URL: UIImage], textKit2: Bool = usesTextKit2) -> BookSectionLayout {
