@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: BookPageBarUITests/testPrintPagesAndLandmarks
+Commit: 0525239b7ac07acbbed93294e95cd76d97770c14
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51397491123
+Tests passed: yes
