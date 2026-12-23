@@ -136,8 +136,10 @@ public enum SyncMerge {
     /// Gives a progress value from local state (where every read chapter is
     /// stamped with the position time) real per-chapter times, using the
     /// last value this device synced: unchanged chapters keep their old
-    /// mark, newly read ones are stamped `now`, and chapters that were read
-    /// but no longer are become unread marks at `now`.
+    /// mark, and changed ones, with those that were read but no longer are,
+    /// count from the last time the series changed here, not from the sync.
+    /// shortcut: a mark made before that gets too late a time; exact once
+    /// `SeriesProgress` keeps when each mark was made.
     ///
     /// `deletedAt`: the last value this device synced was a deletion. Whatever
     /// is here was added after it, so it's dated after it: a restored backup
@@ -158,10 +160,10 @@ public enum SyncMerge {
         var marks: [String: ReadMark] = [:]
         for (chapter, mark) in local.marks {
             if let old = previous.marks[chapter], old.read == mark.read { marks[chapter] = old }
-            else { marks[chapter] = ReadMark(read: mark.read, at: stamp(now, after: after(previous.marks[chapter]?.at))) }
+            else { marks[chapter] = ReadMark(read: mark.read, at: stamp(min(mark.at, now), after: after(previous.marks[chapter]?.at))) }
         }
         for (chapter, old) in previous.marks where local.marks[chapter] == nil {
-            marks[chapter] = old.read ? ReadMark(read: false, at: stamp(now, after: after(old.at))) : old
+            marks[chapter] = old.read ? ReadMark(read: false, at: stamp(min(local.positionAt, now), after: after(old.at))) : old
         }
         out.marks = marks
         if previous.chapterID == local.chapterID && previous.page == local.page {

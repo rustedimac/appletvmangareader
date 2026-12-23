@@ -1,0 +1,56 @@
+[
+  {
+    "about": "Made two hours before the sync: when it was made",
+    "madeMs": 1797925246000,
+    "deviceMs": 1797932446000,
+    "atMs": 1797925246000
+  },
+  {
+    "about": "Rounded to whole milliseconds",
+    "madeMs": 1797925246000.6,
+    "deviceMs": 1797932446000,
+    "atMs": 1797925246001
+  },
+  {
+    "about": "Dated later than the sync: the time of the sync",
+    "madeMs": 1797936046000,
+    "deviceMs": 1797932446000,
+    "atMs": 1797932446000
+  },
+  {
+    "about": "Replaces a mark dated later, by a clock that is a little ahead: one millisecond after it",
+    "madeMs": 1797932445000,
+    "deviceMs": 1797932446000,
+    "previousMs": 1797932445600,
+    "atMs": 1797932445601
+  },
+  {
+    "about": "Made after a clear, by a clock that is a little behind: one millisecond after the clear",
+    "madeMs": 1797932445000,
+    "deviceMs": 1797932446000,
+    "clearedMs": 1797932445500,
+    "atMs": 1797932445501
+  },
+  {
+    "about": "Replaces a mark, after a later clear: one millisecond after the clear",
+    "madeMs": 1797932445000,
+    "deviceMs": 1797932446000,
+    "previousMs": 1797932445100,
+    "clearedMs": 1797932445500,
+    "atMs": 1797932445501
+  },
+  {
+    "about": "Device more than two minutes behind: its own time, moved by the difference",
+    "madeMs": 1797925246000,
+    "deviceMs": 1797932446000,
+    "serverMs": 1797933046000,
+    "atMs": 1797925846000
+  },
+  {
+    "about": "Device more than two minutes ahead: its own time, moved by the difference",
+    "madeMs": 1797925246000,
+    "deviceMs": 1797932446000,
+    "serverMs": 1797931846000,
+    "atMs": 1797924646000
+  }
+]

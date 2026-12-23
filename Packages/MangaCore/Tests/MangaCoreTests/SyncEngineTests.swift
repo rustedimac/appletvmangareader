@@ -116,6 +116,34 @@ class SyncEngineTests: XCTestCase {
         XCTAssertEqual(a.state.profileData[p.uuidString]?.progress[key]?.readChapterIDs, [])
     }
 
+    /// A was offline from nine to eleven; B changed the same chapter at ten.
+    private func offlineMark(read: Bool) async throws {
+        let (a, b) = try await pair()
+        let ref = SeriesRef(serverID: a.state.servers[0].id, seriesID: "1")
+        func mark(_ read: Bool, on device: SyncTestDevice) {
+            device.change {
+                if read { $0.markRead(ref, chapterIDs: ["c5"], profile: device.profile, now: device.now) }
+                else { $0.markUnread(ref, chapterIDs: ["c5"], profile: device.profile, now: device.now) }
+            }
+        }
+        a.advance(9 * 3600)
+        mark(read, on: a)
+        b.advance(10 * 3600)
+        mark(!read, on: b)
+        try await b.sync()
+        a.advance(2 * 3600)
+        try await syncAll(a, b)
+        for device in [a, b] {
+            let progress = try XCTUnwrap(device.state.progress(ref, profile: device.profile))
+            XCTAssertEqual(progress.readChapterIDs.contains("c5"), !read)
+            XCTAssertEqual(progress.unreadChapterIDs.contains("c5"), read)
+        }
+        try await assertSettled(a, b)
+    }
+
+    func testAReadMadeOfflineLosesToALaterUnread() async throws { try await offlineMark(read: true) }
+    func testAnUnreadMadeOfflineLosesToALaterRead() async throws { try await offlineMark(read: false) }
+
     func testMarkUnreadAndSeriesUnreadSync() async throws {
         let (a, b) = try await pair()
         let p = a.profile

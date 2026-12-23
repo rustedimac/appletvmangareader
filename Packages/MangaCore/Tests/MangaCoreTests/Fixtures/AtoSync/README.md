@@ -5,6 +5,7 @@ What two or more devices saved, and what merging it must give. `SyncSharedFilesT
 ## Files
 
 - `stamps.json`: how a change is dated. `deviceMs` is the device's clock, `serverMs` the sync service's (if it tells), `previousMs` the date of the version being replaced (if any), `stampMs` the result.
+- `mark-stamps.json`: how a read or unread mark is dated. `madeMs` is when the reader made it, by the device's clock; `deviceMs` and `serverMs` are the clocks when it syncs; `previousMs` is the date of the mark it replaces and `clearedMs` the last clear (if any); `atMs` is the result.
 - Every other `.json` is one case: `files` holds one file per device, `expected` the merged records sorted by key. A case with `error` instead must stop without merging.
 
 Check each case with its files in **every** order. Compare values as JSON, not as text.
@@ -40,8 +41,11 @@ Dates **inside** a value (`positionAt`, `at`, `addedAt`) are seconds since 2001-
 ## Writing
 
 - **`clearedAt`** (optional, in a `progress` value, seconds since 2001 like the other dates in it): when the progress was last deleted. A value that replaces a deletion gets the deletion's time, and every later version of the record keeps it. Files without it still work.
+- **A mark's `at` is when the reader made it**, not when the device syncs: a read made offline at 9:00 and synced at 11:00 loses to an unread made elsewhere at 10:00. A time later than the sync counts as the time of the sync. After that, it is moved to one millisecond after the mark it replaces, and after the last clear the device knows, if it isn't later already. A device that no longer knows the time uses the last time it changed that series' progress, never the time of the sync.
 - A device that adds a place or a mark to a series it knows was cleared (the version it last synced is a deletion or has `clearedAt`) dates it at least one millisecond after the clear, also when its clock is behind or the reading comes from a backup. A device that never synced the clear leaves its dates alone.
 - A deletion is dated after everything it deletes: the version's own date, its place, marks and `clearedAt`.
 - A device that changes a record keeps the outermost fields of the old value that it doesn't know.
 
-A change is dated in whole milliseconds, by the service's clock when the device's is more than two minutes off, and always at least one millisecond after the version it replaces.
+A place inside an EPUB isn't in these files. If a field for it is added later, it has to name the chapter it belongs to and is ignored for any other chapter: a device that doesn't know the field keeps it when the reader has moved on.
+
+A change is dated in whole milliseconds, by the service's clock when the device's is more than two minutes off, and always at least one millisecond after the version it replaces. When the clock is off, the time a mark was made moves by the same difference.

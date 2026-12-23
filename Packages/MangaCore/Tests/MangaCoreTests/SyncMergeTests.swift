@@ -39,10 +39,9 @@ final class SyncMergeTests: XCTestCase {
                                       marks: ["c1": ReadMark(read: true, at: t0 - 100), "c9": ReadMark(read: false, at: t0 - 50)])
         let local = SyncedProgress(chapterID: "c3", page: 0, positionAt: t0 + 60,
                                    marks: ["c2": ReadMark(read: true, at: t0 + 60), "c3": ReadMark(read: true, at: t0 + 60)])
-        let now = t0 + 70
-        let s = SyncMerge.stampProgress(local, previous: previous, now: now)
-        XCTAssertEqual(s.marks["c1"], ReadMark(read: false, at: now), "c1 was unread here")
-        XCTAssertEqual(s.marks["c2"], ReadMark(read: true, at: now))
+        let s = SyncMerge.stampProgress(local, previous: previous, now: t0 + 7200)
+        XCTAssertEqual(s.marks["c1"], ReadMark(read: false, at: t0 + 60), "c1 was unread here, not at the sync")
+        XCTAssertEqual(s.marks["c2"], ReadMark(read: true, at: t0 + 60))
         XCTAssertEqual(s.marks["c9"], ReadMark(read: false, at: t0 - 50), "old unread mark kept")
         XCTAssertEqual(s.positionAt, t0 + 60)
     }
