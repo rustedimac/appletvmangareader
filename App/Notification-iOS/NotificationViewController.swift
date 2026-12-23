@@ -69,6 +69,8 @@ private struct ChapterListView: View {
             }
         }
         .padding(.horizontal, 16)
+        // With the last row's own 8, as wide as the sides.
+        .padding(.bottom, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
