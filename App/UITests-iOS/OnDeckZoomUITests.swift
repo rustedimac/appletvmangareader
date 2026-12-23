@@ -48,8 +48,13 @@ final class OnDeckZoomUITests: XCTestCase {
         let read = element("series.continue")
         XCTAssertTrue(read.waitForExistence(slow: 10), "No Continue button:\n\(app.debugDescription)")
         if folded {
-            app.swipeUp()
-            XCTAssertTrue(app.tabBars.buttons["Settings"].waitForNonExistence(timeout: 5 * ciSlow), "The tabs didn't fold")
+            // More than once: a swipe goes nowhere while the page still loads.
+            let settings = app.tabBars.buttons["Settings"]
+            for _ in 1...4 where settings.exists {
+                app.swipeUp()
+                _ = settings.waitForNonExistence(timeout: 2 * ciSlow)
+            }
+            XCTAssertFalse(settings.exists, "The tabs didn't fold")
             sleep(1)
             let chapters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chapter.'"))
             chapters.allElementsBoundByIndex.first { $0.isHittable }?.tap()
@@ -247,13 +252,11 @@ final class OnDeckZoomUITests: XCTestCase {
                     withVelocity: .slow, thenHoldForDuration: 0.5)
         XCTAssertTrue(element("reader.card").waitForNonExistence(timeout: 15), "The card didn't go back")
         XCTAssertTrue(reader.exists, "A short swipe closed the reader")
-        // The reader shows as the card goes; its bars take a tap a moment
-        // later. Close then has to work, not only be there.
+        // A tap where Close is has to close. By place: XCTest can go on
+        // calling Close covered for seconds after the reader shows again.
         let close = element("reader.chrome.close")
-        let back = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: close)
-        XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 5 * ciSlow), .completed,
-                       "The bars didn't come back with the reader; Close at \(close.exists ? close.frame : .null):\n\(app.debugDescription)")
-        close.tap()
+        XCTAssertTrue(close.waitForExistence(slow: 5), "The bars didn't come back with the reader")
+        close.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         checkClosedIntoTheBar()
     }
 
