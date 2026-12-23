@@ -28,7 +28,7 @@ Dates **inside** a value (`positionAt`, `at`, `addedAt`) are seconds since 2001-
 
 ## Settings that stay on one platform
 
-Reader and Home settings differ between the apps, so they aren't shared between iPhone, iPad and Apple TV on one side and Android on the other: `readerDefaults`, `readerOverride`, `browse` and `bookSettings` (the text settings for books). These records belong to the iPhone, iPad and Apple TV app. Android doesn't use, change, write or delete them, and carries them along untouched like a kind it doesn't know. `browse` also holds what was removed from Continue Reading and each library's sort and filters, so those stay on one side too.
+Reader and Home settings differ between the apps, so they aren't shared between iPhone, iPad and Apple TV on one side and Android on the other: `readerDefaults`, `pdfReaderDefaults` (the default for PDFs), `readerOverride`, `browse` and `bookSettings` (the text settings for books). These records belong to the iPhone, iPad and Apple TV app. Android doesn't use, change, write or delete them, and carries them along untouched like a kind it doesn't know. `browse` also holds what was removed from Continue Reading and each library's sort and filters, so those stay on one side too.
 
 ## Rules
 

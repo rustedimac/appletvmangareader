@@ -153,6 +153,22 @@
         "writing": "automatic",
         "seriesWritings": {
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A/12": "vertical"
+        },
+        "darkTheme": "gray",
+        "boldText": true,
+        "publisherStyles": false,
+        "margins": "wide",
+        "firstLineIndent": "off",
+        "hyphenation": false,
+        "seriesStyles": {
+          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A/12": {
+            "theme": "black",
+            "boldText": false,
+            "publisherStyles": true,
+            "margins": "narrow",
+            "firstLineIndent": "on",
+            "hyphenation": true
+          }
         }
       },
       "bookmarks": [
@@ -280,7 +296,7 @@
             },
             "gridOrder": "rightToLeft",
             "readingStyle": "rightToLeft",
-            "sort": "recentlyUpdated"
+            "sort": "oldestUpdated"
           }
         },
         "libraryDefaults": {
@@ -316,6 +332,7 @@
         "brightnessSlide": false,
         "cropBorders": false,
         "direction": "rightToLeft",
+        "dimsInDarkMode": true,
         "doubleTapZoom": "everywhere",
         "firstPageAlone": true,
         "fit": "screen",
@@ -484,11 +501,11 @@
             "102"
           ],
           "updatedAt": 785000100.5,
-          "placeAt": 784990000,
           "markTimes": {
             "101": 784992900,
             "103": 784996500.5
-          }
+          },
+          "placeAt": 784990000
         },
         "5A1D2C3B-CCCC-4E5F-8A9B-00000000000C|k-55": {
           "chapterID": "v3",
@@ -871,7 +888,49 @@
           "path": "//body/p[12]",
           "endPath": "//body/p[12]"
         }
-      ]
+      ],
+      "pdfReaderSettings": {
+        "background": "white",
+        "brightnessSlide": false,
+        "cropBorders": false,
+        "direction": "leftToRight",
+        "doubleTapZoom": "everywhere",
+        "firstPageAlone": true,
+        "fit": "width",
+        "halfPageZoom": true,
+        "holdLookUp": false,
+        "keepZoom": false,
+        "layout": "double",
+        "lookUpLanguage": "",
+        "mode": "paged",
+        "naturalScrolling": false,
+        "orientationLock": "landscape",
+        "pageTimerBorder": "blue",
+        "pencilDraws": "always",
+        "picture": {
+          "brightness": 0,
+          "color": "normal",
+          "contrast": 1,
+          "denoise": "off",
+          "sharpen": "off",
+          "tint": "warm",
+          "tone": "original",
+          "upscaling": "standard"
+        },
+        "shiftPairing": false,
+        "showsDirectionCue": false,
+        "showsProgressStrip": false,
+        "splitWidePages": false,
+        "tapZoneInvert": "vertical",
+        "tapZones": "lShape",
+        "webtoonScrollStep": 0.75,
+        "webtoonWidth": 0.6,
+        "zoomScale": 2,
+        "fourKoma": "automatic",
+        "komaView": "strip",
+        "lookUpPageLanguage": "automatic",
+        "dimsInDarkMode": true
+      }
     },
     "0E5B8C3A-2222-4A7B-9C3D-000000000002": {
       "contentFilter": {
@@ -1061,6 +1120,12 @@
       "id": "5A1D2C3B-DDDD-4E5F-8A9B-00000000000D",
       "kind": "opds",
       "name": "Catalog"
+    },
+    {
+      "baseURL": "http://stump.local:10801",
+      "id": "5A1D2C3B-EEEE-4E5F-8A9B-00000000000E",
+      "kind": "stump",
+      "name": "Stump"
     }
   ],
   "version": 1,

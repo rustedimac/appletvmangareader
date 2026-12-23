@@ -333,6 +333,9 @@ enum SavedFormats {
         // Adds a Stump server, a new `kind`, beside the OPDS one. Built on
         // the pdf-defaults fixture.
         "appstate-v1-2026-12-21-stump",
+        // Adds when read marks were made (`markTimes`, `keepsMarkTimes`) and
+        // when the reader was last at the place (`placeAt`). Built on the
+        // stump fixture.
         "appstate-v1-2026-12-23-mark-times",
     ]
     static var newestAppState: String { appStateFixtures.last! }
