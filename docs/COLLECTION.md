@@ -60,7 +60,7 @@ the newest arrival first. No screen shows it yet.
 
 - **New** means it arrived on the server after the series was favorited,
   in the last 30 days, and isn't read. The arrival date is
-  `Chapter.addedAt` (Suwayomi `fetchedAt`, Kavita and Komga created date);
+  `Chapter.addedAt` (Suwayomi `fetchedAt`; Kavita, Komga and Stump created date);
   OPDS, Calibre and folders use the file's date, so an old file added today
   doesn't count.
 - Two teams' releases of one chapter count once, and a series set to one
@@ -95,6 +95,9 @@ device (UserDefaults), like iOS's own permission.
   PIN gets counts without names.
 - A tap opens the series, or Favorites when there are several. With the app
   open, As They Arrive sends nothing: the chapters show in the app.
+- Removing a server also removes the waiting notifications that may name its
+  series, whichever profile they are for. The next check, or leaving the app,
+  makes them again without it.
 - UI tests never ask for permission or send anything.
 
 ## Where the data lives
@@ -176,9 +179,10 @@ stats are built from. The Stats calendar's day page lists them by series.
   as a new sitting on the next day.
 - **Content levels.** Totals count everything. Anything that *names* a series
   goes through `AppState.nameableSeries`, the same rule as History (the
-  profile's servers and libraries, then `ContentVisibility` up to Visible, so
-  it fails closed until a server's hidden list loads). `readingBreakdown` and
-  `daySessions` return the rest as an unnamed remainder: a hidden or blurred
+  profile's servers and libraries, then `ContentVisibility` up to Blurred,
+  whose covers show blurred; it fails closed until a server's hidden list
+  loads). `readingBreakdown` and
+  `daySessions` return the rest as an unnamed remainder: a Hidden or locked
   series adds to the time and is named nowhere. New stats must use these two
   and never read `sessions` directly.
 - A sitting this build can't read is dropped on load. One that points past
@@ -244,9 +248,11 @@ never saved, so guests leave no history or stats behind.
   - More Stats (`StatsPage`, `StatsPageView`): one row each for Reading
     Patterns (only while its gate is open), What You Read, Goals (only
     while `statsGoals` is open), Achievements
-    (only while `statsAchievements` is open, with the steps earned) and
+    (only while `statsAchievements` is open, with the steps earned),
+    Words (iPhone and iPad, only while `statsWords` is open and a word
+    was looked up or saved, with the number saved) and
     Totals (with the chapters read), on the page's leading line; a row opens its
-    page. Reading Patterns and What You Read have their own range tabs,
+    page. Reading Patterns, What You Read and Words have their own range tabs,
     which start on the range picked last and change it for Stats too;
     Totals and Achievements have no range.
   - Goals (`StatsGoalCharts`, `AppState.yearlyGoalPath`,
@@ -258,6 +264,15 @@ never saved, so guests leave no history or stats behind.
     goal; with none, one line says so. A Set Goals / Change Goals row
     pushes Reading Goals (the same page as in Settings). Plain: the charts
     take no focus on Apple TV; the row does.
+  - Words (`SavedWords.swift`): tiles over a bar per day (per month for
+    Year, and for All past two months), first for the words looked up in
+    the range, then for the words and phrases saved to the Word List, each
+    with its best day. A lookup counts when Recently Looked Up takes the
+    word (WORD_LIST.md), the same word again counts again, and the counts
+    start with the first version that keeps them; none is counted while
+    Pause Stats is on or in a Not Tracked library. A saved entry counts
+    once, on the day it was first saved, and only while it is still in the
+    list.
   - Achievements (`StatsAchievements`, `ReadingActivity.achievements`): a
     card per ladder, worked out from the whole log each time (nothing is
     saved): Time Read (1, 10, 50, 100, 500 h), Chapters Finished (10, 100,
@@ -330,7 +345,7 @@ never saved, so guests leave no history or stats behind.
     most read first, at most 20 a visit and each series once per launch
     (`AppModel.fillReadingFacets`). The tally (`AppState.readingFacets`)
     adds up only series the profile can see by name, so a Hidden or
-    Blurred series adds to no genre or tag. Plain rows: they take no
+    locked series adds to no genre or tag. Plain rows: they take no
     focus on Apple TV.
   - Reading goals (`StatsGoals`, `ReadingGoals`): under the first tiles,
     today's minutes against the daily goal as an orange ring
@@ -475,7 +490,7 @@ never saved, so guests leave no history or stats behind.
     bar) and by author (five at most; a series counts in full for each of
     its authors), as bars against the longest.
     Built from the series the profile can be shown by name, so a Hidden or
-    Blurred series is in no bar, and neither is a removed server's reading.
+    locked series is in no bar, and neither is a removed server's reading.
     Drawn only when the `statsBreakdowns` gate is open, which it is in
     every build. On Apple TV each list takes focus (`TVFocusLift`), so the
     page scrolls to it.

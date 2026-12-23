@@ -149,6 +149,10 @@ public protocol MangaServer: Sendable {
     /// where the server can't filter by publisher (`.publishers`).
     func publishers() async throws -> [String]
 
+    /// The language codes of the server's series, as it spells them, for
+    /// Search's Language list (`.languages`).
+    func languages() async throws -> [String]
+
     /// Ids of the library series `filter` hides (genres, tags, age rating).
     /// Empty when the filter is inactive. Throws rather than guessing, so
     /// callers can fail closed. `ContentFilteredServer` uses this to filter
@@ -180,6 +184,8 @@ public extension MangaServer {
     func people() async throws -> [Person] { [] }
 
     func publishers() async throws -> [String] { [] }
+
+    func languages() async throws -> [String] { [] }
 
     /// A backend that can't tell what a filter hides fails closed: with an
     /// active filter it shows nothing rather than everything.
@@ -258,15 +264,18 @@ public extension MangaServer {
 
     /// Runs `fetch` with the request for a page or cover, and once more
     /// with a new login when the server says the one it carried ran out
-    /// (Suwayomi's lasts five minutes).
+    /// (Suwayomi's lasts five minutes; Stump's runs out too).
     func withImageRequest<T>(_ url: URL, _ fetch: (URLRequest) async throws -> T) async throws -> T {
         let request = imageRequest(url)
         do {
             return try await fetch(request)
         } catch MangaError.unauthorized {
-            guard try await (unfiltered as? SuwayomiClient)?.renewLogin(refused: request) == true else {
-                throw MangaError.unauthorized
+            let renewed = switch unfiltered {
+            case let server as SuwayomiClient: try await server.renewLogin(refused: request)
+            case let server as StumpClient: try await server.renewLogin(refused: request)
+            default: false
             }
+            guard renewed else { throw MangaError.unauthorized }
             return try await fetch(imageRequest(url))
         }
     }
@@ -306,6 +315,9 @@ public enum MangaServerFactory {
                                   loginMode: credential?.suwayomiLogin, categoryScope: categoryScope, transport: transport)
         case .komga:
             return KomgaClient(config: config, apiKey: credential?.apiKey, username: credential?.username,
+                               password: credential?.password, categoryScope: categoryScope, transport: transport)
+        case .stump:
+            return StumpClient(config: config, apiKey: credential?.apiKey, username: credential?.username,
                                password: credential?.password, categoryScope: categoryScope, transport: transport)
         case .opds:
             return OPDSClient(config: config, username: credential?.username, password: credential?.password,

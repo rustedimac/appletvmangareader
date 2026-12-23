@@ -53,7 +53,10 @@ extension AppModel {
         var removed: [UUID] = []
         update { removed = $0.adopt(directory) }
         let profiles = state.profiles.map(\.id)
-        for id in removed { secrets.removeCredentials(server: id, profiles: profiles) }
+        for id in removed {
+            secrets.removeCredentials(server: id, profiles: profiles)
+            forgetDeviceData(server: id)
+        }
         // Servers this user had before sharing was on join the directory,
         // with the active profile's login as the shared one.
         directory.upsert(state.servers)

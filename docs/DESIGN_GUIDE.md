@@ -305,10 +305,25 @@ Apple's "Designing for iPhone Duo" HIG page.
   read left to right, the left half read right to left), any other opens its
   spread. A wide picture spans both halves. Single Page stays centred.
 - **The vertical reader's column** held wide is half the screen, about as
-  wide as the closed phone, until Column Width is changed.
+  wide as the closed phone, until Column Width is changed. While the phone is
+  bent the strip moves to the half without the bars, 20 pt clear of the bend.
+- **The reader's controls keep to one half** held wide, flat or bent: both
+  bars, their panels, Reader Options and notices, on the right half, or the
+  left with Left-handed on (Settings > Default Reader Settings > All
+  Readers > Touch, shown while the phone is open). Close and Options sit at that half's outer edge under the thumb,
+  so the top bar runs the other way round on the right half and the page bar
+  on the left (`MirroredRow`). Closed and held tall, the bars are as on every
+  iPhone and iPad.
+- **Look Up covers the half the word isn't on** held wide, and the pages stay
+  where they are.
+- **Books** held wide show a column on each half, with the gap between them
+  on the fold.
 - **System bars move to the side** on the closed screen and on the open
   screen held wide. Don't override this. Toolbar items need an icon and a
   title, because a vertical bar drops title-only items and custom views.
+  Pages keep the usual 16 or 20 pt margin beside it (`Layout.contentMargin`).
+- **On Deck, Undo and the slow-servers note** sit at the safe area's bottom
+  when the tab bar is at the side, on the left half held wide.
 - **Folding keeps your place.** Closing, opening, bending or turning the
   phone never changes the page, and resets zoom to fit. A spread folded
   closed shows its first page in reading order.
@@ -717,8 +732,8 @@ the server editor and category picker) uses the tvOS Settings layout:
 
 ```swift
 Form { … }
-    .settingsPage("Default Reader Settings", systemImage: "book")
-    // The hero draws the Panel glyph for "book" (PanelSymbol).
+    .settingsPage("Library Defaults", systemImage: "square.grid.3x3")
+    // The hero draws the Panel glyph for that symbol (PanelSymbol).
 ```
 
 - The page title sits under the symbol in the hero column, **not** in
@@ -879,23 +894,32 @@ fixed-width rows beside full-width ones. Checked by
 
 ### Section cards on Apple TV (`SettingsCard`)
 
-The manga reader's options draw each section as one card (John, 2026-12-21:
+The manga reader's options and Default Reader Settings draw each section as
+one card (John, 2026-12-21:
 the options were "very hard to decipher", and "all depending on the font
 size is not a good idea"). What belongs together shows by the card, not by
 text size:
 
-- **Card**: `SettingsCard { rows } header: { title row }`. The everyday rows
-  are a card with no header; Page Display, Zoom and Picture are a card each,
-  and a closed group is just its header band.
-- **Header band**: a slightly stronger fill, the group's Panel icon, a
-  semibold title at the rows' own size, and the chevron.
+- **Card**: in the reader, `SettingsCard { rows } header: { title row }`. The
+  everyday rows are a card with no header; Page Display, Zoom and Picture are
+  a card each, and a closed group is just its header band. On a settings page,
+  `SettingsForm { Section { … } header: { SettingsHeader("Zoom", systemImage:
+  "…") } }.settingsPage(…)`: a card per section on Apple TV, a plain `Form`
+  on iPhone and iPad.
+- **Header band**: a slightly stronger fill, the group's Panel icon and a
+  semibold title at the rows' own size; in the reader also the chevron.
 - **Rows**: titles and hairlines start on the header title's text line,
   values end on one trailing line. A row has no platter of its own; the
   focused one gets a white platter 8 pt wider than the card on each side.
 - **Help text** is never between the rows. The focused row's help shows in
-  a strip of fixed height at the bottom of the drawer, so nothing moves.
-- **Ground**: solid (`SettingsCardColor`), not glass. Over a page, glass is
-  light in one place and dark in another, and the rows can't be told apart.
+  one fixed spot, so nothing moves: a strip at the bottom of the reader's
+  drawer, or under the page title in Settings (`.settingsHelp("Name", "…")`
+  on the row; `SettingsForm` doesn't show section footers on Apple TV).
+- **Links** in a `SettingsForm` end their label with `settingsLinkChevron()`.
+- **Ground**: solid (`SettingsCardColor.ground` in the reader, the page's own
+  in Settings), not glass. Over a page, glass is light in one place and dark
+  in another, and the rows can't be told apart. The card's fills are thin
+  white or black layers, so they take the ground's tint.
 
 ### Value rows outside a form (`PanelValueRow`, `PanelChoiceList`)
 
@@ -1484,7 +1508,8 @@ then the drawer, and focus goes back to Sort & View.
 - A focus plate switches at once; animate only the lift. A fading plate
   leaves two items lit and its text unreadable on the way.
 - A tab left for 10 seconds or more goes back to its top screen
-  (`NavigationReset`). A new tab gets `.navigationResetTab("<tag>")` in
+  (`NavigationReset`), and so does one showing a page from behind a PIN
+  screen when the app is left. A new tab gets `.navigationResetTab("<tag>")` in
   RootView and `.resetsNavigationWhenLeft(path:)` on its NavigationStack;
   keep state that should survive (a search query) outside the stack.
 

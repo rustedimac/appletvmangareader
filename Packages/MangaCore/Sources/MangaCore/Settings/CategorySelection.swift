@@ -64,11 +64,11 @@ public struct CategorySelection: Equatable, Sendable {
 }
 
 public extension ServerKind {
-    /// "Libraries" for Kavita, Komga and Calibre, "Sections" for OPDS catalogs,
+    /// "Libraries" for Kavita, Komga, Stump and Calibre, "Sections" for OPDS catalogs,
     /// "Categories" for Suwayomi, "Collections" for the Free Library.
     var categoryNoun: String {
         switch self {
-        case .kavita, .komga, .calibre: return "Libraries"
+        case .kavita, .komga, .stump, .calibre: return "Libraries"
         case .opds: return "Sections"
         case .folder: return "Folders"
         case .suwayomi: return "Categories"

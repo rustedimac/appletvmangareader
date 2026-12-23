@@ -21,7 +21,8 @@ enum DownloadsDemo {
     }
 
     /// `-downloadsDemoBooks`: every demo chapter is an EPUB handed out as
-    /// one file (`SampleBookFile`), for book download tests.
+    /// one file (`SampleBookFile`), for book download tests; with
+    /// `-downloadsDemoLongBook` its chapters have several pages each.
     static var servesBooks: Bool { ProcessInfo.processInfo.arguments.contains("-downloadsDemoBooks") }
 
     /// `-downloadsBackgroundSession`: downloads go through the real
@@ -42,7 +43,10 @@ enum DownloadsDemo {
     static func prepareServers(model: AppModel) {
         for server in model.servers {
             guard let demo = model.client(for: server).unfiltered as? SampleLibraryServer else { continue }
-            if servesBooks { demo.servesBooks = true }
+            if servesBooks {
+                demo.servesBooks = true
+                SampleBookFile.isLong = ProcessInfo.processInfo.arguments.contains("-downloadsDemoLongBook")
+            }
             if let pageHost { demo.pageBase = pageHost }
         }
         guard let count = queueCount, let downloads = model.downloads,

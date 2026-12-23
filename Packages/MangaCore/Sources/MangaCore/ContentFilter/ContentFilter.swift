@@ -370,6 +370,13 @@ public struct ContentFilter: Codable, Hashable, Sendable {
         return ids.compactMap { mildCategoryLevels[$0] }.max() ?? .visible
     }
 
+    /// Whether `series` may be from a Hidden or a Blurred and Locked
+    /// library or section: this server has one, and the series doesn't say
+    /// where it's from.
+    public func mayHide(_ series: SeriesSummary) -> Bool {
+        !(hiddenCategoryIDs.isEmpty && blurredCategoryIDs.isEmpty) && series.memberCategoryIDs == nil
+    }
+
     /// The same filter with one server's library and category levels.
     public func withCategories(_ levels: [String: ContentLevel]) -> ContentFilter {
         var f = self

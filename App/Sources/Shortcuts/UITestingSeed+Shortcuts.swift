@@ -4,7 +4,8 @@ import UIKit
 extension UITestingSeed {
     /// `-uiTestingShortcut open:<screen>` (a `ShortcutScreen` raw value),
     /// `continue`, `unread`, `profile` or `profile:<name>` runs that Siri / Shortcuts command at launch,
-    /// the way its intent hands it to `ShortcutRouter`.
+    /// the way its intent hands it to `ShortcutRouter`; `readAloud` (iPhone and iPad) presses the Lock
+    /// Screen's play button.
     @MainActor
     static func shortcut(in model: AppModel) -> ShortcutCommand.Action? {
         guard isUITesting, let spec = value(after: "-uiTestingShortcut") else { return nil }
@@ -22,6 +23,12 @@ extension UITestingSeed {
             let id = parts.count > 1 ? model.state.profiles.first(where: { $0.name == parts[1] })?.id : nil
             _ = ShortcutRouter.shared.switchProfile(to: id, in: model)
             return nil
+        #if os(iOS)
+        case "readAloud":
+            // The Lock Screen's and the Live Activity's play button.
+            Task { await BookReadAloud.shared.togglePlayPause() }
+            return nil
+        #endif
         default:
             return nil
         }

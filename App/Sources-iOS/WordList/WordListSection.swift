@@ -95,6 +95,15 @@ struct WordListSection: View {
             }
         }
         .task(id: model.activeProfile.id) { words.bind(model) }
+        // "Words from This Series": that tag alone, whatever was picked before.
+        .onChange(of: ShortcutRouter.shared.collectionRequest, initial: true) { _, request in
+            guard let tag = request?.wordTag else { return }
+            kind = nil
+            showsRecent = false
+            playlist = nil
+            query = ""
+            selectedTags = [tag]
+        }
         .fullScreenCover(item: $reader) { ReaderHost(route: $0) }
         // Open Page in the sheet waits for it to close: a cover can't
         // come up while the sheet is still going down.
@@ -207,29 +216,35 @@ struct WordListSection: View {
     @ViewBuilder private var tagChips: some View {
         let tags = words.list.allTags(lookups: words.lookups)
         if !tags.isEmpty {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Space.s) {
-                    ForEach(tags) { tag in
-                        let on = selectedTags.contains(tag.key)
-                        Button(tag.name) {
-                            if on { selectedTags.remove(tag.key) } else { selectedTags.insert(tag.key) }
-                        }
-                        .chipStyle(selected: on)
-                        .accessibilityAddTraits(on ? .isSelected : [])
-                        .accessibilityHint(tag.isAutomatic ? "Automatic tag" : "Your tag")
-                        .accessibilityIdentifier("wordList.tag.\(tag.key)")
-                        .contextMenu {
-                            Button {
-                                newName = tag.name
-                                renaming = tag
-                            } label: {
-                                Label("Rename Tag", panelImage: "pencil")
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Space.s) {
+                        ForEach(tags) { tag in
+                            let on = selectedTags.contains(tag.key)
+                            Button(tag.name) {
+                                if on { selectedTags.remove(tag.key) } else { selectedTags.insert(tag.key) }
+                            }
+                            .chipStyle(selected: on)
+                            .accessibilityAddTraits(on ? .isSelected : [])
+                            .accessibilityHint(tag.isAutomatic ? "Automatic tag" : "Your tag")
+                            .accessibilityIdentifier("wordList.tag.\(tag.key)")
+                            .contextMenu {
+                                Button {
+                                    newName = tag.name
+                                    renaming = tag
+                                } label: {
+                                    Label("Rename Tag", panelImage: "pencil")
+                                }
                             }
                         }
                     }
                 }
+                .accessibilityIdentifier("wordList.tags")
+                // The series' chip can sit past the edge.
+                .onChange(of: ShortcutRouter.shared.collectionRequest, initial: true) { _, request in
+                    if let tag = request?.wordTag { proxy.scrollTo(tag) }
+                }
             }
-            .accessibilityIdentifier("wordList.tags")
         }
     }
 
@@ -257,7 +272,7 @@ struct WordListSection: View {
             Spacer(minLength: 0)
             Button("Clear", role: .destructive) {
                 let old = words.clearRecent()
-                model.offerUndo("Cleared Recently Looked Up") { words.setRecent(old) }
+                model.offerUndo("Cleared Recently Looked Up and Its Stats") { words.setRecent(old) }
             }
             .buttonStyle(.borderless)
             .accessibilityIdentifier("wordList.recent.clear")

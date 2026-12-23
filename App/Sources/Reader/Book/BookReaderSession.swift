@@ -194,6 +194,8 @@ final class BookReaderSession {
     #if os(iOS)
     /// Holds the web pages (`BookWebSection`); the reader shows it.
     @ObservationIgnored let webStage = BookWebStage()
+    /// The last swipe's page still sliding into place (`BookPageSwipe`).
+    @ObservationIgnored var slideEnd: Task<Void, Never>?
     /// Whether this chapter reads through WebKit: `nil` until the first
     /// section answers, `false` when the server can't hand over pages.
     @ObservationIgnored private var usesWeb: Bool?
@@ -1210,7 +1212,13 @@ final class BookReaderSession {
         return Saved(chapterID: chapter.id, section: cursor.section, page: cursor.page, completed: completed)
     }
 
-    private func scheduleSave() {
+    /// How often the reader was moved by hand (turns, jumps, Word by Word).
+    /// Read Aloud compares it after a pause: the page number also changes when the
+    /// screen turns or the text size does.
+    @ObservationIgnored private(set) var moves = 0
+
+    private func scheduleSave(byHand: Bool = true) {
+        if byHand { moves += 1 }
         saveTask?.cancel()
         let delay = saveDelay
         saveTask = Task { [weak self] in
@@ -1585,6 +1593,14 @@ extension BookReaderSession {
         return (section, .fraction(cursor.fraction(pageCount: pageCount)))
     }
 
+    /// A tap on the text while Read Aloud reads this book: it goes on from
+    /// that sentence. False when there's nothing to jump to.
+    func readAloudJump(to point: CGPoint, in view: UIView) async -> Bool {
+        guard let web = shownWebSections.first(where: { $0.webView.bounds.contains(view.convert(point, to: $0.webView)) }),
+              let found = await web.readAloudWords(at: view.convert(point, to: web.webView)) else { return false }
+        return await BookReadAloud.shared.jump(section: web.section, words: found.words, ordinal: found.ordinal)
+    }
+
     /// Read Aloud started a sentence (or, with `word`, a word in it, in the
     /// sentence's spaceless text): it's marked on its page, and the reader
     /// turns to that page (another section's too).
@@ -1592,6 +1608,8 @@ extension BookReaderSession {
         guard loadState == .loaded else { return }
         readAloudToken += 1
         let token = readAloudToken
+        // Word by Word turns the pages with this too, for its reader.
+        let byHand = wordByWord != nil
         Task { [weak self] in
             guard let self, await self.ensureLayout(section), token == self.readAloudToken,
                   let web = self.layouts[section] as? BookWebSection else { return }
@@ -1610,7 +1628,7 @@ extension BookReaderSession {
             self.edge = nil
             guard target != self.cursor else { return }
             self.cursor = target
-            self.scheduleSave()
+            self.scheduleSave(byHand: byHand)
             self.prefetchNeighbors()
         }
     }
@@ -1628,7 +1646,7 @@ extension BookReaderSession {
     func readAloudReachedEnd() {
         clearReadAloud()
         edge = .end
-        scheduleSave()
+        scheduleSave(byHand: false)
     }
 
     /// Started where no text is left (pictures to the chapter's end).
