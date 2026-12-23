@@ -350,6 +350,7 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(weekdays.waitForExistence(timeout: 8), "No Days of the Week")
         XCTAssertEqual(weekdays.frame.minY, dayParts.frame.minY, accuracy: 1, "Time of Day should sit beside Days of the Week")
         XCTAssertTrue(element("stats.pattern.morning").exists, "No Morning bar")
+        XCTAssertTrue(element("stats.books.wordsPace").exists, "No Words a Minute in Books")
         attachScreenshot("stats-patterns")
         // The tiles, the lists and the grid take focus, so Down scrolls to it.
         for _ in 0..<7 where focused.identifier != "stats.weekdayHours.grid" {

@@ -22,8 +22,10 @@ public enum LibrarySort: String, Codable, CaseIterable, Sendable, Identifiable {
 
     public static let `default` = LibrarySort.titleAscending
 
-    /// What a sort menu lists: each field once, in the direction it starts in.
-    public static let fields: [LibrarySort] = [.titleAscending, .authorAscending, .recentlyAdded, .recentlyUpdated,
+    /// What a sort menu lists: each field once, in the direction it starts
+    /// in, in the order every sort menu has (Title, Author, Last Updated,
+    /// Date Added, Last Read, the page's own, Random).
+    public static let fields: [LibrarySort] = [.titleAscending, .authorAscending, .recentlyUpdated, .recentlyAdded,
                                                .recentlyRead, .random]
 
     public var id: String { rawValue }

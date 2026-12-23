@@ -160,7 +160,7 @@ struct BrowseSettingsView: View {
             } header: {
                 SettingsHeader("Libraries")
             } footer: {
-                SettingsFooter("For libraries that don't set their own in Sort & View.")
+                SettingsFooter("For libraries that don't set their own.")
             }
         }
         .formStyle(.grouped)
@@ -226,7 +226,7 @@ struct BrowseSettingsView: View {
                     .accessibilityIdentifier("homeLayout.serverLabel")
                 SettingsPicker("Poster Size", selection: binding(\.gridDensity),
                                options: GridDensity.posterSizes, systemImage: "square.grid.3x2",
-                               footnote: "A library can show a list instead in Sort & View.") { $0.sizeTitle }
+                               footnote: "A library can show a list instead, from its own page.") { $0.sizeTitle }
                     .accessibilityIdentifier("browse.density")
                 let showsPercent = model.browsePreferences.showsProgressPercent
                 PanelValueRow(title: "Show Percentage Read", isOn: showsPercent) {
@@ -281,7 +281,7 @@ struct BrowseSettingsView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .accessibilityIdentifier("browse.libraryDefaults")
-                PanelFootnote("For libraries that don't set their own in Sort & View.")
+                PanelFootnote("For libraries that don't set their own.")
             }
             .padding(.vertical, 40)
             .frame(maxWidth: .infinity, alignment: .leading)

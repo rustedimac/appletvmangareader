@@ -58,7 +58,7 @@ final class SettingsRowLayoutUITests: XCTestCase {
     func testCustomizeHomeEndsAboveTheFade() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "The iPad menu floats; its page ends higher")
         openSettingsPage("settings.customizeHome", title: nil)
-        let footer = app.staticTexts["For libraries that don't set their own in Sort & View."]
+        let footer = app.staticTexts["For libraries that don't set their own."]
         for _ in 0..<10 { app.swipeUp() }
         sleep(1)
         XCTAssertTrue(footer.exists, "No last footer:\n\(app.debugDescription)")

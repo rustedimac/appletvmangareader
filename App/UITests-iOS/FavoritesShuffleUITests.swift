@@ -2,8 +2,8 @@ import XCTest
 
 /// iPhone and iPad: the Sort icon in Collection's bar (docs/COLLECTION.md),
 /// against the demo favorites (`-demoFavorites`, series 1 to 4): plain
-/// fields, one order button that leaves the menu open, and Random, which
-/// has Shuffle Again in its place. Screenshots in Light and Dark.
+/// fields, one order button in the open panel, and Random, which has
+/// Shuffle in its place. Screenshots in Light and Dark.
 final class FavoritesShuffleUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -28,11 +28,10 @@ final class FavoritesShuffleUITests: XCTestCase {
                        "\(element) never matched \(format):\n\(app.debugDescription)", file: file, line: line)
     }
 
-    private func pick(_ title: String) {
-        app.buttons["favorites.sort.menu"].tap()
-        let item = app.buttons[title].firstMatch
-        XCTAssertTrue(item.waitForExistence(timeout: 5), "No \(title) in the Sort menu:\n\(app.debugDescription)")
-        item.tap()
+    private func pick(_ key: String) {
+        let field = app.buttons["favorites.sort.\(key)"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "No \(key) in the sort panel:\n\(app.debugDescription)")
+        field.tap()
     }
 
     func testSortFieldsOrderAndShuffleInLightAndDark() {
@@ -40,33 +39,31 @@ final class FavoritesShuffleUITests: XCTestCase {
             launch(appearance)
             let menu = app.buttons["favorites.sort.menu"]
             let grid = app.descendants(matching: .any)["favorites.grid"].firstMatch
-            pick("Title")
-            wait(menu, "value == 'title'")
-            wait(grid, "value == '1,2,3,4'")
             menu.tap()
-            let order = app.buttons["A to Z"].firstMatch
-            XCTAssertTrue(order.waitForExistence(timeout: 5), "No order button:\n\(app.debugDescription)")
-            shot("favorites-sort-menu-\(appearance)")
+            pick("title")
+            let order = app.buttons["favorites.sort.direction"]
+            wait(order, "label == 'A to Z'")
+            shot("favorites-sort-panel-\(appearance)")
+            // The panel stays open: the order flips in it.
             order.tap()
+            wait(order, "label == 'Z to A'")
+            app.closePopover(order)
             wait(grid, "value == '4,3,2,1'")
-            let flipped = app.buttons["Z to A"].firstMatch
-            XCTAssertTrue(flipped.waitForExistence(timeout: 5), "The menu closed, or kept the old order's name")
-            // Random has Shuffle Again instead of an order.
-            app.buttons["Random"].firstMatch.tap()
-            wait(menu, "value == 'random'")
-            XCTAssertEqual((grid.value as? String ?? "").split(separator: ",").sorted(), ["1", "2", "3", "4"])
+            // Random has Shuffle instead of an order.
             menu.tap()
-            XCTAssertTrue(app.buttons["Shuffle Again"].firstMatch.waitForExistence(timeout: 5))
-            XCTAssertFalse(app.buttons["Z to A"].exists, "Random has no order")
+            pick("random")
+            let shuffle = app.buttons["favorites.sort.shuffle"]
+            XCTAssertTrue(shuffle.waitForExistence(timeout: 5), "No Shuffle:\n\(app.debugDescription)")
+            XCTAssertFalse(order.exists, "Random has no order")
             shot("favorites-random-\(appearance)")
-            app.buttons["Shuffle Again"].firstMatch.tap()
+            app.closePopover(shuffle)
+            XCTAssertEqual((grid.value as? String ?? "").split(separator: ",").sorted(), ["1", "2", "3", "4"])
             // Undo brings the order before the shuffle back.
             let undo = app.descendants(matching: .any)["undo.text"].firstMatch
             XCTAssertTrue(undo.waitForExistence(timeout: 5))
             XCTAssertEqual(undo.label, "Favorites shuffled")
             app.buttons["undo.button"].tap()
-            pick("Title")
-            wait(menu, "value == 'title'")
+            wait(grid, "value == '4,3,2,1'")
         }
     }
 
