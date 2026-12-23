@@ -482,9 +482,33 @@ final class AppModel {
         let reporting = AnswerReportingTransport(inner: transport) { [weak self] in
             Task { @MainActor in self?.noteServerAnswered(id) }
         }
-        let client = ContentFilteredServer.wrapping(makeClient(server, credential, scope, reporting), filter: filter)
+        let client = ContentFilteredServer.wrapping(knowingSavedIDs(makeClient(server, credential, scope, reporting)), filter: filter)
         clientCache[key] = client
         return client
+    }
+
+    /// What an OPDS server lists keeps the id the active profile saved it under (`OPDSClient.savedIDs`).
+    private func knowingSavedIDs(_ client: MangaServer) -> MangaServer {
+        guard let opds = client as? OPDSClient else { return client }
+        let server = opds.config.id, profile = activeProfile.id
+        opds.savedIDs = { [weak self] in await self?.savedIDs(server: server, profile: profile, chaptersOf: $0) ?? [] }
+        return client
+    }
+
+    private func savedIDs(server: UUID, profile: UUID, chaptersOf series: String?) -> [String] {
+        let ref = series.map { SeriesRef(serverID: server, seriesID: $0) }
+        let saved = ref.map { state.savedChapterIDs($0, profile: profile) } ?? state.savedIDs(server: server, profile: profile)
+        #if os(iOS)
+        // Downloaded but not opened yet, or seen by Auto-Download New Chapters.
+        guard let downloads else { return saved }
+        let kept = downloads.index.entries.values
+            .filter { $0.key.serverID == server && ($0.owners.contains(profile) || $0.cachedFor.contains(profile)) }.map(\.key)
+        guard let ref else { return saved + Set(kept.map(\.seriesID)).sorted() }
+        return saved + kept.filter { $0.seriesRef == ref }.map(\.chapterID).sorted()
+            + (downloads.store.autoDownloadLedger[profile, ref]?.known.sorted() ?? [])
+        #else
+        return saved
+        #endif
     }
 
     /// Who a client reads as and what it can see: profile, server and its
@@ -560,7 +584,7 @@ final class AppModel {
     /// Every library/category on a server, selected or not, for the picker.
     /// Works before the server is saved.
     func availableCategories(_ server: ServerConfig, credential: ServerCredential?) async throws -> [MangaCategory] {
-        try await makeClient(server, credential, nil, transport).categories()
+        try await knowingSavedIDs(makeClient(server, credential, nil, transport)).categories()
     }
 
     /// The library/category ids the active profile imports (nil = all).
@@ -1311,7 +1335,7 @@ final class AppModel {
         var scope = Set(visible.map(\.id))
         if let ticked = selectedCategories(for: server) { scope.formIntersection(ticked) }
         let credential = secrets.credential(profile: loginProfileID, server: server.id)
-        return makeClient(server, credential, scope, transport)
+        return knowingSavedIDs(makeClient(server, credential, scope, transport))
     }
 
     /// Loads which series each server hides and blurs for the active

@@ -85,7 +85,7 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
         default: throw MangaError.http(status: response.statusCode, body: String(decoding: data.prefix(300), as: UTF8.self))
         }
         let base = response.url ?? url
-        let parsed = try OPDSParser.parse(data, contentType: response.value(forHTTPHeaderField: "Content-Type"), baseURL: base)
+        let parsed = atMain(try OPDSParser.parse(data, contentType: response.value(forHTTPHeaderField: "Content-Type"), baseURL: base))
         await state.store(parsed, for: url)
         return parsed
     }
@@ -161,8 +161,11 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
             }
             for try await result in group { sections.append(result) }
         }
+        let saved = await savedByKey()
         var seen = Set<String>()
-        let flat = sections.sorted { $0.order < $1.order }.flatMap(\.items).filter { seen.insert($0.id).inserted }
+        let flat = sections.sorted { $0.order < $1.order }.flatMap(\.items)
+            .map { MangaCategory(id: saved[stableKey($0.id)] ?? $0.id, name: $0.name) }
+            .filter { seen.insert($0.id).inserted }
         let categories = flat.enumerated().map { MangaCategory(id: $1.id, name: $1.name, order: $0) }
         await state.setCategories(categories)
         return categories
@@ -192,7 +195,7 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
         }
         let feed = try await feed(at: url)
         if let next = feed.nextURL { await state.setPage(next, category: category.id, page: max(1, page) + 1) }
-        return Paged(items: feed.entries.compactMap { summary($0, category: category.id) }, hasMore: feed.nextURL != nil)
+        return Paged(items: await summaries(feed.entries, category: category.id), hasMore: feed.nextURL != nil)
     }
 
     /// Page n is found by following `next` links, so asking for several at
@@ -254,7 +257,7 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
         guard let link = rootFeed.searchLink else { return [] }
         guard let url = try await searchURL(link, query: trimmed, base: rootURL) else { return [] }
         let results = try await feed(at: url)
-        return results.entries.compactMap { summary($0, category: nil) }
+        return await summaries(results.entries, category: nil)
     }
 
     func searchURL(_ link: OPDSLink, query: String, base: URL) async throws -> URL? {
@@ -289,12 +292,14 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
         switch OPDSSeriesID(seriesID) {
         case .folder(let url):
             return try await folderDetail(url, seriesID: seriesID)
-        case .book(let book):
+        case .book(let saved):
+            // The id keeps the summary and reading place it was saved with; the listing has today's.
+            let book = await state.book(seriesID) ?? saved
             let chapter = Self.chapter(book, seriesRef: ref(seriesID), number: 1, lastReadFromZero: lastReadCountsFromZero)
             let summary = SeriesSummary(ref: ref(seriesID), title: book.title, coverURL: book.cover.flatMap(URL.init(string:)),
                                         format: book.format)
             return SeriesDetail(summary: summary, synopsis: book.summary, authors: book.authors, genres: [], status: nil,
-                                chapters: [chapter])
+                                chapters: await underSavedIDs([chapter], of: seriesID))
         case nil:
             throw MangaError.notFound
         }
@@ -333,7 +338,7 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
                                     coverURL: books.first?.coverURL)
         let genres = Array(Set(books.flatMap(\.categories))).sorted()
         return SeriesDetail(summary: summary, synopsis: synopsis, authors: authors, genres: genres, status: nil,
-                            chapters: chapters)
+                            chapters: await underSavedIDs(chapters, of: seriesID))
     }
 
     /// A streamed book's first page (OPDS-PSE), built from its template.
@@ -406,11 +411,77 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
         return r
     }
 
+    // MARK: Ids
+
+    /// A link as the main address gives it, whichever address answered.
+    private func atMain(_ link: String) -> String { ServerAddressRouter.rewrite(link, for: config, to: config.baseURL) }
+    private func atMain(_ url: URL) -> URL { ServerAddressRouter.rewrite(url, for: config, to: config.baseURL) }
+
+    /// Ids are made of links, so a feed's are the same from every address.
+    private func atMain(_ feed: OPDSFeed) -> OPDSFeed {
+        guard config.hasAlternateAddresses else { return feed }
+        func links(_ list: [OPDSLink]) -> [OPDSLink] {
+            list.map { var link = $0; link.href = atMain(link.href); link.template = link.template.map(atMain); return link }
+        }
+        func entries(_ list: [OPDSEntry]) -> [OPDSEntry] {
+            list.map { var entry = $0; entry.links = links(entry.links); entry.images = entry.images.map(atMain); return entry }
+        }
+        var feed = feed
+        feed.links = links(feed.links)
+        feed.entries = entries(feed.entries)
+        feed.topLevel = entries(feed.topLevel)
+        feed.groups = feed.groups.map { OPDSGroup(title: $0.title, url: $0.url.map(atMain), entries: entries($0.entries)) }
+        return feed
+    }
+
+    /// What stays the same about an id: its link. A book's entry also holds its summary, cover, dates and reading
+    /// place, which change.
+    func stableKey(_ id: String) -> String {
+        if id.hasPrefix("b:"), let book = OPDSBook.decode(String(id.dropFirst(2))),
+           let link = book.stream ?? book.divina ?? book.file { return "b:" + atMain(link) }
+        guard config.hasAlternateAddresses else { return id }
+        if id.hasPrefix("f:") { return "f:" + atMain(String(id.dropFirst(2))) }
+        guard var book = OPDSBook(chapterID: id) else { return atMain(id) }
+        book.stream = book.stream.map(atMain)
+        book.divina = book.divina.map(atMain)
+        book.file = book.file.map(atMain)
+        return book.chapterID
+    }
+
+    private func savedByKey(chaptersOf series: String? = nil) async -> [String: String] {
+        Dictionary(await savedIDs(series).map { (stableKey($0), $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    private func summaries(_ entries: [OPDSEntry], category: String?) async -> [SeriesSummary] {
+        let saved = await savedByKey()
+        var books: [String: OPDSBook] = [:]
+        let items = entries.compactMap { entry in
+            let item = summary(entry, category: category, saved: saved)
+            if let item, entry.isPublication { books[item.ref.seriesID] = OPDSBook(entry) }
+            return item
+        }
+        await state.setBooks(books)
+        return items
+    }
+
+    /// Only another address changes a chapter's id.
+    private func underSavedIDs(_ chapters: [Chapter], of series: String) async -> [Chapter] {
+        guard config.hasAlternateAddresses else { return chapters }
+        let saved = await savedByKey(chaptersOf: series)
+        return chapters.map { chapter in
+            var chapter = chapter
+            let key = stableKey(chapter.id)
+            chapter.id = saved[key] ?? key
+            return chapter
+        }
+    }
+
     // MARK: Mapping
 
     func ref(_ id: String) -> SeriesRef { SeriesRef(serverID: config.id, seriesID: id) }
 
-    func summary(_ entry: OPDSEntry, category: String?) -> SeriesSummary? {
+    /// `saved`: the ids things were saved under, by `stableKey`.
+    func summary(_ entry: OPDSEntry, category: String?, saved: [String: String] = [:]) -> SeriesSummary? {
         let id: String
         if entry.isCatalogUtility { return nil }
         if entry.isPublication {
@@ -421,7 +492,8 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
             return nil
         }
         let format = entry.isPublication ? OPDSBook(entry).format : nil
-        var s = SeriesSummary(ref: ref(id), title: entry.title, coverURL: entry.coverURL, libraryID: category, format: format)
+        var s = SeriesSummary(ref: ref(saved[stableKey(id)] ?? id), title: entry.title, coverURL: entry.coverURL,
+                              libraryID: category, format: format)
         // A folder entry (a Kavita series) names no author; its books do.
         if entry.isPublication { s.authors = entry.authors }
         return s
@@ -584,6 +656,8 @@ actor OPDSState {
     var searchTemplate: String?
     private var pages: [String: [Int: URL]] = [:]
     private var feeds: [URL: (OPDSFeed, Date)] = [:]
+    /// Books as last listed, by series id.
+    private var books: [String: OPDSBook] = [:]
 
     func setRoot(_ value: (url: URL, feed: OPDSFeed)) { root = value }
     func setCategories(_ value: [MangaCategory]) { categories = value }
@@ -591,6 +665,12 @@ actor OPDSState {
 
     func page(category: String, page: Int) -> URL? { pages[category]?[page] }
     func setPage(_ url: URL, category: String, page: Int) { pages[category, default: [:]][page] = url }
+
+    func book(_ seriesID: String) -> OPDSBook? { books[seriesID] }
+    func setBooks(_ value: [String: OPDSBook]) {
+        if books.count > 2000 { books.removeAll() }
+        books.merge(value) { $1 }
+    }
 
     func feed(_ url: URL) -> OPDSFeed? {
         guard let (feed, date) = feeds[url], Date().timeIntervalSince(date) < 60 else { return nil }

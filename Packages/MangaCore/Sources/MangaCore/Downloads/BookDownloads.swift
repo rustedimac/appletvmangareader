@@ -25,24 +25,32 @@ public protocol BookFileSource: MangaServer {
     func bookFile(for chapter: Chapter) async throws -> BookFileRequest
 }
 
+extension BookFileSource {
+    /// At the address in use: a background download doesn't go through the
+    /// client's own requests, which find it by themselves.
+    func atAddressInUse(_ download: DownloadedBook) -> BookFileRequest {
+        var request = download.request
+        request.url = request.url.map { ServerAddressRouter.shared.rewrite($0, for: config) }
+        return BookFileRequest(request: authorize(request), kind: download.kind)
+    }
+}
+
 extension OPDSClient: BookFileSource {
     public func bookFile(for chapter: Chapter) async throws -> BookFileRequest {
         guard let book = OPDSBook(chapterID: chapter.id), let download = download(book) else { throw MangaError.notFound }
-        return BookFileRequest(request: download.request, kind: download.kind)
+        return atAddressInUse(download)
     }
 }
 
 extension CalibreClient: BookFileSource {
     public func bookFile(for chapter: Chapter) async throws -> BookFileRequest {
-        let download = try await download(chapter)
-        return BookFileRequest(request: download.request, kind: download.kind)
+        atAddressInUse(try await download(chapter))
     }
 }
 
 extension KomgaClient: BookFileSource {
     public func bookFile(for chapter: Chapter) async throws -> BookFileRequest {
-        let download = try await download(chapter)
-        return BookFileRequest(request: download.request, kind: download.kind)
+        atAddressInUse(try download(chapter))
     }
 }
 
