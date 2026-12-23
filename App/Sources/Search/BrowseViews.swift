@@ -432,8 +432,6 @@ struct FacetOptionsBar: View {
         #if os(tvOS)
         HStack(spacing: Space.m) {
             sortMenu
-            SortOrderButton(title: sort.directionLabel ?? "", ascending: sort.ascending,
-                            identifier: "facet.sort.direction") { sort = sort.reversed }
             filterMenu
             if isChanged { resetButton }
             Spacer(minLength: 0)
@@ -448,17 +446,9 @@ struct FacetOptionsBar: View {
     }
 
     private var sortMenu: some View {
-        Menu {
-            SortMenuItems(fields: LibrarySort.browseFields, title: \.title, selected: sort.field,
-                          order: sort.directionLabel, ascending: sort.ascending, identifier: "facet.sort",
-                          pick: { sort = sort.selecting($0) }, flip: { sort = sort.reversed })
-        } label: {
-            Label("Sort: \(sort.title)", panelImage: "arrow.up.arrow.down")
-                .lineLimit(1) // full-text: the same words are in the menu
-        }
-        .help("Sort")
-        .accessibilityIdentifier("facet.sort")
-        .accessibilityValue(sort.rawValue)
+        SortControl(identifier: "facet.sort", fields: LibrarySort.browseFields, title: \.title, selected: sort.field,
+                    order: sort.directionLabel, ascending: sort.ascending,
+                    pick: { sort = sort.selecting($0) }, flip: { sort = sort.reversed })
     }
 
     private var filterMenu: some View {

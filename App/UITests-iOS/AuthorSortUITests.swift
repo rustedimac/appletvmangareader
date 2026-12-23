@@ -30,8 +30,7 @@ final class AuthorSortUITests: XCTestCase {
     }
 
     /// The sort is picked in portrait, then the grid is checked in
-    /// landscape: on some iPhones the landscape sheet fills the window and
-    /// no test gesture closes it reliably (CI, 2026-12-03).
+    /// landscape.
     func testAuthorSortOrdersByAuthorWithNoAuthorLastLandscape() {
         launch()
         checkAuthorSort("landscape", landscapeAfterSort: true)
@@ -69,18 +68,18 @@ final class AuthorSortUITests: XCTestCase {
 
     private func checkAuthorSort(_ when: String, landscapeAfterSort: Bool = false) {
         openServer("Demo Kavita")
-        openOptions("Sort")
-        let author = app.buttons["libraryOptions.sort.authorAscending"]
+        app.buttons["library.sort.menu"].tap()
+        let author = app.buttons["library.sort.authorAscending"]
         XCTAssertTrue(author.waitForExistence(slow: 5), "No Author sort (\(when))")
         author.tap()
-        let order = app.buttons["libraryOptions.sort.direction"]
+        let order = app.buttons["library.sort.direction"]
         XCTAssertEqual(order.label, "A to Z", "(\(when))")
         shot("library-sort-\(when)")
         // The order button works for every field, not just Title.
         order.tap()
         XCTAssertTrue(app.buttons["Z to A"].waitForExistence(slow: 5), "The order didn't switch (\(when))")
         order.tap()
-        closeOptions()
+        app.closePopover(author)
         if landscapeAfterSort {
             XCUIDevice.shared.orientation = .landscapeLeft
             sleep(1)
@@ -143,7 +142,7 @@ final class AuthorSortUITests: XCTestCase {
         XCTAssertTrue(options.waitForExistence(slow: 10))
         options.tap()
         let tabs = app.segmentedControls["libraryOptions.tabs"]
-        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Sort & View didn't open")
+        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Filter & Display didn't open")
         tabs.buttons[tabName].tap()
     }
 
@@ -170,7 +169,7 @@ final class AuthorSortUITests: XCTestCase {
                     .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: sheet.midX, dy: window.frame.maxY - 10)))
             }
         }
-        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Sort & View didn't close")
+        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Filter & Display didn't close")
     }
 
     private func revealInSheet(_ element: XCUIElement) -> Bool {

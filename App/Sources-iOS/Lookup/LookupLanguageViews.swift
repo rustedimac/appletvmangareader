@@ -104,7 +104,7 @@ struct LookupTranslationResult: View {
 /// for (John, 2026-12-04: "shouldn't changing language also bring up that
 /// language's dictionary?"). Before the English meanings: why, and that
 /// language's own meanings (downloading, started by the pick) or, for a
-/// language no dictionary has meanings in (Chinese, Italian, Portuguese…), the
+/// language no dictionary has meanings in (Italian, Portuguese, Hindi…), the
 /// meanings translated on this device as soon as its translation model is
 /// there, marked as machine translation. The English then folds away.
 struct LookupMeaningNote<English: View>: View {

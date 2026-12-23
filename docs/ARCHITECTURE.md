@@ -18,7 +18,7 @@
 | `MangaCore/ContentFilter` | `ContentFilter` (genre/tag levels, Visible / Not on Home / Blurred / Blurred and Locked / Hidden, and age limit), `ContentRules` (the one set every profile shares, with library and category levels per server), `ContentFilteredServer` (wraps a client so every list leaves Hidden series out, marks Blurred ones `isBlurred` and keeps them off Home feeds), `SeriesGate` (a server's Hidden and Blurred ids), `ContentVisibility` (the same rules for local lists). |
 | `MangaCore/Images` | `ImagePipeline` (`ImageLoading`): authorized image fetch, ImageIO downsampling, memory + disk cache, shared downloads, prefetch with original pixel sizes. Views use `RemoteImage` in `App/Sources/Shared/Images`. |
 | `MangaCore/Sync` | iCloud sync and backup: `SyncMapper` (AppState ↔ `SyncRecord`), `SyncMerge`, `SyncEngine`, `SyncStore` (`CloudKitSyncStore`, `LocalOnlySyncStore`, `InMemoryCloudStore`), `MangaBackup`, `BackupWebServer`. See [ICLOUD.md](ICLOUD.md). |
-| `MangaCore/Trackers` | AniList, MyAnimeList and MangaUpdates: `TrackerSignIn` (sign-in URLs, state nonce, callbacks), `AniListClient`, `MyAnimeListClient` + `MyAnimeListAuth`, `MangaUpdatesClient`, `TrackerTokenStore` (Keychain only), `TrackerStore` (accounts, links, queued pushes), `TrackerProgress` (what to write, never lower), `TrackerSync`. See [TRACKERS.md](TRACKERS.md). |
+| `MangaCore/Trackers` | AniList, MyAnimeList, MangaUpdates and Hardcover: `TrackerSignIn` (sign-in URLs, state nonce, callbacks), `AniListClient`, `MyAnimeListClient` + `MyAnimeListAuth`, `MangaUpdatesClient`, `HardcoverClient` + `HardcoverAuth`, `TrackerTokenStore` (Keychain only), `TrackerStore` (accounts, links, queued pushes), `TrackerProgress` (what to write, never lower), `TrackerSync`. See [TRACKERS.md](TRACKERS.md). |
 | `MangaCore/Reader` | `ReaderSettings`, `SpreadLayout` (two-page pairing), `ReaderNavigator` (page turns, chapter edges, re-layout anchoring, preload order) and `SpreadGeometry` (seamless spread frames). |
 | `App/Sources/Shared` | `AppModel`, the `@Observable` app model in the SwiftUI environment, plus shared views. |
 | `App/Sources/Shared/Design` | Design tokens (`Space`, `Radius`, `Size`, `Grid`, `Layout`) and shared layout components (`SettingsPage`, `ActionRow`). Rules in `docs/DESIGN_GUIDE.md`. |
@@ -600,8 +600,8 @@ Per-profile browsing preferences live in `ProfileData.browse`
 fields are encoded). `AppState+Browse.swift` and `AppModel+Browse.swift`
 hold the accessors.
 
-- **Sort & View** (`LibraryOptionsSheet` on iPhone and iPad,
-  `LibraryOptionsDrawer` on Apple TV, one per library or category, keyed by
+- **Sort, filter and display** (`SortControl` and `LibraryOptionsSheet` on
+  iPhone and iPad, `LibraryOptionsDrawer` on Apple TV, one per library or category, keyed by
   `LibraryKey`): `LibrarySort` (a field and its order in one saved value;
   menus list `LibrarySort.fields` and switch the order with `reversed`),
   the library's `LibraryReadingStyle`, `GridOrder`,
@@ -622,7 +622,7 @@ hold the accessors.
   any of them), read progress (`ReadProgressFilter`: any, not started, in
   progress, not finished, finished) and genres (names, any of them). Parts
   combine with And. Each backend says what it can filter with
-  `MangaServer.libraryFilterSupport`; Sort & View offers only those and
+  `MangaServer.libraryFilterSupport`; the filters offer only those and
   `series(in:page:pageSize:sort:filter:)` ignores the rest. Kavita sends
   FilterV2 statements (PublicationStatus 2 Contains, ReadProgress 20 as a
   percentage, Genres 18 Contains genre ids from `api/Metadata/genres`).
@@ -632,7 +632,7 @@ hold the accessors.
   its catalog. OPDS has nothing to filter on. Status mappings are in the
   `PublicationStatus` doc comment.
 - **Library Defaults** (`Settings/LibraryDefaultsView`, from Settings,
-  Customize Home and Sort & View): `BrowsePreferences.libraryDefaults`
+  Customize Home and a library's options): `BrowsePreferences.libraryDefaults`
   (`LibraryDefaults`: sort, grid order, status and read-progress filter).
   `LibraryOptions` fields stay nil until a library sets its own;
   `BrowsePreferences.resolvedOptions(for:)` fills them from the defaults.

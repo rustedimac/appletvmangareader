@@ -21,6 +21,7 @@ final class TrackersUITests: XCTestCase {
         XCTAssertTrue(aniList.waitForExistence(timeout: 10))
         XCTAssertTrue(app.element("trackers.myanimelist").exists)
         XCTAssertTrue(app.element("trackers.mangaupdates").exists)
+        XCTAssertTrue(app.element("trackers.hardcover").exists)
         XCTAssertTrue(app.element("trackers.autoUpdate").exists)
         let signedOut = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "Not Signed In", "Not Signed In")).firstMatch

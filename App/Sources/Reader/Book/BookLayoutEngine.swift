@@ -170,6 +170,15 @@ final class BookSectionLayout: BookPages {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// The text on a screen page without furigana readings, for Stats.
+    func textToRead(onPage page: Int) -> String {
+        var text = ""
+        storage.enumerateAttribute(Self.readingKey, in: characters(onPage: page)) { value, range, _ in
+            if value == nil { text += (storage.string as NSString).substring(with: range) }
+        }
+        return text
+    }
+
     // MARK: Places in the text (book bookmarks)
 
     /// Marks furigana readings, which a place in the text doesn't count.

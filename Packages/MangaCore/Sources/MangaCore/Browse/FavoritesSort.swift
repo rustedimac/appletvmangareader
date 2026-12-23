@@ -1,8 +1,8 @@
 import Foundation
 
-/// What the Favorites tab can be sorted by.
+/// What the Favorites tab can be sorted by, in menu order
+/// (`LibrarySort.fields`).
 public enum FavoritesSortKey: String, Codable, CaseIterable, Identifiable, Sendable {
-    case dateFavorited
     case title
     /// The series' first author (`AuthorOrder.sortName`).
     case author
@@ -12,6 +12,7 @@ public enum FavoritesSortKey: String, Codable, CaseIterable, Identifiable, Senda
     case serverAdded
     /// When this profile last read the series.
     case lastRead
+    case dateFavorited
     /// Unread chapter count.
     case unread
     /// Server name, then title.
