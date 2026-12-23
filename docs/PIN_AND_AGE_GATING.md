@@ -244,6 +244,8 @@ no series page to ask on.
 | Top Shelf | Left out | Left out | Left out (and a stale shelf link asks for the PIN) |
 | Bookmarks tab | Listed | Listed | Left out (they open the reader on a page); its bookmarks show on its series page after the PIN |
 | History | Listed | Listed, blurred | Left out |
+| Stats (Most Read, a day's titles, recaps) | Listed | Listed, blurred | Counted, not named |
+| Read Aloud on the Lock Screen, Control Center and Dynamic Island | Named | Not named, no cover | Not named, no cover |
 | Reading lists | Entries listed | Entries listed | Its entries are left out (each opens the reader) |
 
 **No parental PIN**: choosing Blurred and Locked asks to set one first (Set

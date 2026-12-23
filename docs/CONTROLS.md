@@ -526,7 +526,7 @@ a chapter, and on a poster it skips the series page (John, 2026-12-09:
 | A poster or series row (Home shelves, Library grids and lists, Favorites, your Lists, See All, tag, author and search results, Search suggestions and recents, Collection history and stats) | Opens the reader at the chapter the series page's Continue would, or the first chapter of a new series. Menu closes it back to the same screen, not the series page |
 | A chapter row, Continue / Start Reading, a Continue Reading card, a bookmark, a reading list entry | Opens that chapter, the same as Select |
 
-A blurred series asks for the PIN first. The pieces are in
+A Blurred and Locked series asks for the PIN first. The pieces are in
 `App/Sources/Series/PlayToRead.swift`: `playOpensReader(_:)` on a poster,
 `onPlayButton(perform:)` on a chapter control, and `playSeriesHost()` at
 the root, which shows the reader over whatever screen is open.

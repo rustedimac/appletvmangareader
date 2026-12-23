@@ -171,6 +171,19 @@ final class ContentFilterUITests: XCTestCase {
         XCTAssertTrue(app.element("content.changePIN").waitForExistence(timeout: 10), "the new PIN didn't open settings")
     }
 
+    /// Play opens a Blurred series as Select does: only Blurred and Locked
+    /// asks for the PIN.
+    func testPlayOpensABlurredSeriesWithoutThePIN() {
+        let app = launch(["-demoServers", "-demoHistory", "-uiTestingSeed", "coverBlurred", "-uiTestingTab", "history"])
+        XCTAssertTrue(app.element("history.1").waitForExistence(timeout: 15), "History never showed")
+        let row = app.element("history.5")
+        XCTAssertTrue(scrollTo(row), "series 5 isn't in History")
+        XCTAssertTrue(focus(row, .down))
+        remote.press(.playPause)
+        XCTAssertTrue(app.element("reader.paged").waitForExistence(timeout: 15), "Play didn't open the reader")
+        XCTAssertFalse(app.element("pin.title").exists)
+    }
+
     /// The administrator's login counts until the app is left, as an
     /// entered PIN does.
     func testLeavingTheAppEndsAPINReset() {
