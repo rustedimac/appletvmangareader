@@ -785,6 +785,14 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(hidden.exists, "No Secret group:\n\(app.debugDescription)")
         XCTAssertEqual(hidden.frame.minX, time.frame.minX, accuracy: 1, "Secret off the cards' leading line")
         XCTAssertLessThan(time.frame.maxY, hidden.frame.minY, "Secret should be under the ladders")
+        let cardWidth = time.frame.width
+        // Firsts: manga and comics and three languages in the demo reading.
+        let firsts = any["stats.firsts"]
+        for _ in 0..<4 where !firsts.isHittable { app.swipeUp() }
+        XCTAssertTrue(firsts.label.contains("Manga and Comics") && firsts.label.contains("Korean"),
+                      "Firsts should list the format and the languages: \(firsts.label)")
+        XCTAssertEqual(firsts.frame.width, cardWidth, accuracy: 1, "Firsts isn't as wide as the ladders")
+        keep("stats-firsts-portrait")
         // Up until the tiles are in the upper half (they are drawn lazily).
         for _ in 0..<8 where hidden.frame.minY > app.frame.height / 2 { app.swipeUp() }
         let marathon = any["stats.hidden.marathon"], nightOwl = any["stats.hidden.nightOwl"]
