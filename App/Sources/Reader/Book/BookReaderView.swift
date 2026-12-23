@@ -156,6 +156,13 @@ struct BookReaderView: View {
     }
     #endif
 
+    /// Menu: closes the top layer, or the reader.
+    private func goBack() {
+        if let session, session.back() { return }
+        session?.close()
+        dismiss()
+    }
+
     /// A page or the can't-open screen is up (the On Deck zoom's picture lifts).
     private var showsSomething: Bool {
         unsupported || (session.map { $0.loadState != .loading } ?? false)
@@ -360,20 +367,15 @@ struct BookReaderView: View {
                     session.isMenuPresented || session.wordByWord != nil || session.pictureZoom != nil || session.highlightPick != nil
                         || session.openHighlightID != nil
                 },
-                onMenu: { _ = session.back() })
+                onMenu: goBack)
+            } else {
+                ReaderRemoteCatcher(onPlayPause: {}, onPlayPauseHold: {}, onMenu: goBack)
             }
             #else
             ScreenAwake { true }
             #endif
         }
-        .onRemoteExit {
-            if let session, session.back() {
-                return
-            } else {
-                session?.close()
-                dismiss()
-            }
-        }
+        .onRemoteExit(perform: goBack)
         .task {
             guard session == nil, !unsupported, model.isReading(openedBy) else { return }
             BookOpenTiming.begin()
