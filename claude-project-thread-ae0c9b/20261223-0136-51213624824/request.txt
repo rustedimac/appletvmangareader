@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: FavoritesSortUITests/testDirectionFlipsAndSurvivesTabSwitch
+Commit: 1e2d21b1aeb9177afe4e687f1d969072d6b03316
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51213624824
+Tests passed: yes
