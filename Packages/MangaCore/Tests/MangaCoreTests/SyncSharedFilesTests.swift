@@ -1,0 +1,121 @@
+import XCTest
+@testable import MangaCore
+
+/// `Fixtures/AtoSync`: what several devices saved and what merging it must
+/// give, shared with the other platforms (its README has the rules).
+final class SyncSharedFilesTests: XCTestCase {
+    static let folder = Bundle.module.url(forResource: "Fixtures", withExtension: nil)!.appendingPathComponent("AtoSync")
+
+    static func json(_ name: String) throws -> Any {
+        try JSONSerialization.jsonObject(with: Data(contentsOf: folder.appendingPathComponent(name)))
+    }
+
+    static func cases() throws -> [(name: String, content: [String: Any])] {
+        try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted()
+            .filter { $0.hasSuffix(".json") && $0 != "stamps.json" }
+            .map { ($0, try XCTUnwrap(json($0) as? [String: Any])) }
+    }
+
+    /// Every order of a list.
+    static func orders<T>(_ list: [T]) -> [[T]] {
+        guard let first = list.first else { return [[]] }
+        return orders(Array(list.dropFirst())).flatMap { rest in
+            (0...rest.count).map { Array(rest[..<$0]) + [first] + Array(rest[$0...]) }
+        }
+    }
+
+    static func merged(_ files: [Data]) throws -> [SyncRecord] {
+        Dictionary(grouping: try files.flatMap(SyncDeviceFile.records), by: \.key)
+            .compactMap { SyncMerge.merge($0.value) }.sorted { $0.key < $1.key }
+    }
+
+    static func comparable(_ record: SyncRecord) throws -> NSDictionary {
+        ["key": record.key, "kind": record.kind.rawValue, "ms": record.modifiedAt.milliseconds, "device": record.deviceID,
+         "value": try record.payload.map { try JSONSerialization.jsonObject(with: $0, options: .fragmentsAllowed) } ?? "deleted"]
+    }
+
+    func testEveryOrderGivesTheExpectedRecords() throws {
+        let cases = try Self.cases()
+        XCTAssertEqual(cases.count, 10)
+        for (name, content) in cases {
+            let files = try XCTUnwrap(content["files"] as? [[String: Any]]).map { try JSONSerialization.data(withJSONObject: $0) }
+            for order in Self.orders(files) {
+                if content["error"] != nil {
+                    XCTAssertThrowsError(try Self.merged(order), name) {
+                        XCTAssertEqual($0 as? SyncDeviceFile.ReadError, .newerVersion(2), name)
+                    }
+                    continue
+                }
+                let result = try Self.merged(order)
+                let expected = try SyncDeviceFile.records(in: JSONSerialization.data(
+                    withJSONObject: ["format": "ato-sync", "version": 1, "records": XCTUnwrap(content["expected"])]))
+                XCTAssertEqual(try result.map(Self.comparable), try expected.map(Self.comparable), name)
+                for record in result where SyncMapper.knownKinds.contains(record.kind) {
+                    XCTAssertTrue(SyncMapper.canRead(record), "\(name): \(record.key)")
+                }
+            }
+        }
+    }
+
+    func testStamps() throws {
+        let rows = try XCTUnwrap(Self.json("stamps.json") as? [[String: Any]])
+        XCTAssertEqual(rows.count, 8)
+        for row in rows {
+            func date(_ field: String) -> Date? { (row[field] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) } }
+            let device = try XCTUnwrap(date("deviceMs"))
+            let stamp = SyncMerge.stamp(device + SyncMerge.clockCorrection(device: device, server: date("serverMs")),
+                                        after: date("previousMs"))
+            XCTAssertEqual(stamp.milliseconds, row["stampMs"] as? Double, row["about"] as? String ?? "")
+        }
+    }
+
+    /// Random versions of one record, all orders: ties included, since the
+    /// times and devices come from few values.
+    func testAnyVersionsMergeTheSameInEveryOrder() {
+        var random = SystemRandomNumberGenerator()
+        func pick<T>(_ list: [T]) -> T { list.randomElement(using: &random)! }
+        for _ in 0..<300 {
+            let versions = (0..<4).map { _ -> SyncRecord in
+                let time = Date(timeIntervalSince1970: 1_800_000_000 + pick([0, 0.001, 60]))
+                let place = SyncedProgress(chapterID: pick(["c1", "c2", "c10"]), page: pick([1, 2]),
+                                           positionAt: time - pick([0, 60]),
+                                           marks: [pick(["c1", "c2"]): ReadMark(read: pick([true, false]), at: time - pick([0, 30]))],
+                                           ignoresServerProgress: pick([nil, true]))
+                return SyncRecord(key: "progress/x", kind: .progress, payload: pick([nil, SyncMapper.encode(place), SyncMapper.encode(place)]),
+                                  modifiedAt: time, deviceID: pick(["A", "B"]))
+            }
+            let results = Self.orders(versions).map { SyncMerge.merge($0) }
+            XCTAssertTrue(results.allSatisfy { $0 == results[0] }, "\(versions)")
+        }
+    }
+}
+
+/// Reads one device's file from `Fixtures/AtoSync` (its README has the format).
+enum SyncDeviceFile {
+    static let format = "ato-sync"
+    static let version = 1
+
+    enum ReadError: Error, Equatable {
+        case notASyncFile
+        case newerVersion(Int)
+    }
+
+    /// Records of unknown kinds and fields are kept as they are.
+    static func records(in data: Data) throws -> [SyncRecord] {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              root["format"] as? String == format, let version = root["version"] as? Int else { throw ReadError.notASyncFile }
+        guard version <= Self.version else { throw ReadError.newerVersion(version) }
+        guard let items = root["records"] as? [[String: Any]] else { throw ReadError.notASyncFile }
+        return try items.map { item in
+            guard let key = item["key"] as? String, let kind = item["kind"] as? String, key.hasPrefix(kind + "/"),
+                  let time = item["modifiedAtMs"] as? Double, let device = item["deviceID"] as? String
+            else { throw ReadError.notASyncFile }
+            var payload: Data?
+            if item["deleted"] as? Bool != true {
+                guard let value = item["value"] else { throw ReadError.notASyncFile }
+                payload = try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys, .fragmentsAllowed])
+            }
+            return SyncRecord(key: key, kind: SyncKind(kind), payload: payload, modifiedAt: Date(milliseconds: time), deviceID: device)
+        }
+    }
+}

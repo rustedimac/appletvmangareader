@@ -21,15 +21,17 @@ final class SyncMergeTests: XCTestCase {
         XCTAssertFalse(SyncMerge.merge(record(nil, at: t0), record("b", at: t0 + 5)).isDeleted)
     }
 
-    func testProgressMergesMarksAndKeepsNewestPosition() {
+    func testProgressMergesMarksAndKeepsNewestPosition() throws {
         let a = SyncedProgress(chapterID: "c3", page: 1, positionAt: t0 + 10,
                                marks: ["c1": ReadMark(read: true, at: t0), "c2": ReadMark(read: false, at: t0 + 9)])
         let b = SyncedProgress(chapterID: "c2", page: 8, positionAt: t0 + 5,
                                marks: ["c2": ReadMark(read: true, at: t0 + 5), "c4": ReadMark(read: true, at: t0 + 1)])
-        let m = SyncMerge.mergeProgress(a, b)
+        let records = [a, b].map {
+            SyncRecord(key: "progress/x", kind: .progress, payload: SyncMapper.encode($0), modifiedAt: t0 + 10, deviceID: "A")
+        }
+        let m = try XCTUnwrap(SyncMapper.decode(SyncedProgress.self, XCTUnwrap(SyncMerge.merge(records)?.payload)))
         XCTAssertEqual(m.chapterID, "c3")
         XCTAssertEqual(m.readChapterIDs, ["c1", "c4"], "c2 was marked unread after it was read")
-        XCTAssertEqual(SyncMerge.mergeProgress(b, a), m)
     }
 
     func testStampingFindsNewlyReadAndUnreadChapters() {
