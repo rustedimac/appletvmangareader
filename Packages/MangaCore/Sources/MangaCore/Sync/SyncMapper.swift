@@ -249,7 +249,10 @@ public enum SyncMapper {
                values: { perProfile($0) { d in
                    d.progress.mapValues { p in
                        var marks: [String: ReadMark] = [:]
-                       for c in p.unreadChapterIDs { marks[c] = ReadMark(read: false, at: p.updatedAt) }
+                       for c in p.unreadChapterIDs {
+                           // Past page 0 the reader went on after marking it unread.
+                           marks[c] = ReadMark(read: false, at: c == p.chapterID && p.page > 0 ? p.lastAtPlace : p.updatedAt)
+                       }
                        for c in p.readChapterIDs { marks[c] = ReadMark(read: true, at: p.updatedAt) }
                        return SyncedProgress(chapterID: p.chapterID, page: p.page, positionAt: p.lastAtPlace, marks: marks,
                                              ignoresServerProgress: p.ignoresServerProgress ? true : nil)

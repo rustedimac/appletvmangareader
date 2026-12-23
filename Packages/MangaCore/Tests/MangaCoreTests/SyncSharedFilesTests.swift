@@ -111,6 +111,21 @@ final class SyncSharedFilesTests: XCTestCase {
         }
     }
 
+    /// Chapter 5, at another page than before.
+    func testPlaceStamps() throws {
+        let rows = try XCTUnwrap(Self.json("place-stamps.json") as? [[String: Any]])
+        XCTAssertEqual(rows.count, 5)
+        for row in rows {
+            func date(_ field: String) -> Date? { (row[field] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) } }
+            let previous = SyncedProgress(chapterID: "c5", page: 0, positionAt: try XCTUnwrap(date("previousMs")),
+                                          marks: date("unreadMs").map { ["c5": ReadMark(read: false, at: $0)] } ?? [:],
+                                          clearedAt: date("clearedMs"))
+            let local = SyncedProgress(chapterID: "c5", page: 8, positionAt: try XCTUnwrap(date("madeMs")))
+            let place = SyncMerge.stampProgress(local, previous: previous, now: try XCTUnwrap(date("deviceMs")))
+            XCTAssertEqual(place.positionAt.milliseconds, row["atMs"] as? Double, row["about"] as? String ?? "")
+        }
+    }
+
     /// Random versions of one record, all orders: ties included, since the
     /// times and devices come from few values.
     func testAnyVersionsMergeTheSameInEveryOrder() {

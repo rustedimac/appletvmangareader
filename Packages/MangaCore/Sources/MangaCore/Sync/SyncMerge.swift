@@ -185,8 +185,10 @@ public enum SyncMerge {
             out.positionAt = max(previous.positionAt, local.positionAt)
         } else if !local.hasPlace {
             out.positionAt = previous.clearedAt ?? .distantPast
-        } else if let last = after(previous.positionAt), local.positionAt <= last {
-            // Read after `previous`, on a clock that is a little behind.
+        } else if let last = after(previous.positionAt, local.marks[local.chapterID]?.read == false ? nil : previous.marks[local.chapterID]?.at),
+                  local.positionAt <= last {
+            // Read after `previous`, and after the chapter was marked, on a
+            // clock that is a little behind.
             out.positionAt = stamp(local.positionAt, after: last)
         }
         return out

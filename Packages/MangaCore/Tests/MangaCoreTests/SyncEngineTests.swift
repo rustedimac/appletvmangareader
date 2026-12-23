@@ -323,6 +323,65 @@ class SyncEngineTests: XCTestCase {
         try await assertSettled(a, b)
     }
 
+    /// Chapter 4 was marked unread, then read again to page 8. B only marks
+    /// another chapter, which has a later time.
+    private func readAgainAfterUnread() async throws -> (SyncTestDevice, SyncTestDevice) {
+        let (a, b) = try await pair()
+        a.advance(3600)
+        mark("c4", read: false, on: a)
+        try await a.sync()
+        a.advance(3600)
+        open("c4", page: 8, on: a)
+        try await syncAll(a, b)
+        XCTAssertEqual(try marks(a)["c4"]?.read, false, "the unread mark is still in the file")
+        b.advance(3 * 3600)
+        mark("c2", read: true, on: b)
+        return (a, b)
+    }
+
+    private func assertPage(_ page: Int, of chapter: String, on devices: SyncTestDevice..., line: UInt = #line) {
+        for device in devices {
+            let progress = device.state.progress(SeriesRef(serverID: device.state.servers[0].id, seriesID: "1"), profile: device.profile)
+            XCTAssertEqual(progress?.chapterID, chapter, line: line)
+            XCTAssertEqual(progress?.page, page, line: line)
+        }
+    }
+
+    func testALostLedgerKeepsThePageReadAfterAnUnread() async throws {
+        let (a, b) = try await readAgainAfterUnread()
+        await b.engine.resetLedger()
+        b.change { $0.keepMarkTimes(false) } // as a build from before it kept them
+        try await syncAll(b, a)
+        assertPage(8, of: "c4", on: a, b)
+        try await assertSettled(a, b)
+    }
+
+    func testABackupKeepsThePageReadAfterAnUnread() async throws {
+        let (_, b) = try await readAgainAfterUnread()
+        let backup = try MangaBackup.parse(MangaBackup.export(state: b.state, now: b.now))
+        b.change { SyncMapper.apply(MangaBackup.restorePatch(state: $0, backup: backup), to: &$0) }
+        assertPage(8, of: "c4", on: b)
+    }
+
+    /// B's clock is a minute and a half ahead.
+    func testReadingRightAfterAnUnreadFromAFastClockKeepsThePage() async throws {
+        let (a, b) = try await pair()
+        a.advance(3600)
+        open("c4", page: 3, on: a)
+        try await syncAll(a, b)
+        a.advance(3600)
+        b.clock = a.now + 90
+        mark("c4", read: false, on: b)
+        try await b.sync()
+        try await a.sync()
+        assertPage(0, of: "c4", on: a, b)
+        a.advance(60)
+        open("c4", page: 8, on: a)
+        try await syncAll(a, b, a)
+        assertPage(8, of: "c4", on: a, b)
+        try await assertSettled(a, b)
+    }
+
     /// The fixture's series 2: B is reading it, A never opened it.
     func testAMarkInASeriesNeverOpenedHasNoPlace() async throws {
         let (a, b) = try await pair()
