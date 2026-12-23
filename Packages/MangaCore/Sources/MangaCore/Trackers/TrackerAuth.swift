@@ -11,6 +11,8 @@ import Security
 public struct TrackerConfiguration: Equatable, Sendable {
     public var aniListClientID: String?
     public var myAnimeListClientID: String?
+    /// MangaUpdates needs no client id: every app build has it.
+    public var offersMangaUpdates: Bool
     /// The one redirect both services send the browser to (`web/oauth/`).
     public var redirectURL: URL
 
@@ -18,7 +20,7 @@ public struct TrackerConfiguration: Equatable, Sendable {
     /// The scheme the bridge page hands results to on iPhone and iPad.
     public static let appCallbackScheme = "atoreader-tracker"
 
-    public init(aniListClientID: String?, myAnimeListClientID: String?,
+    public init(aniListClientID: String?, myAnimeListClientID: String?, offersMangaUpdates: Bool = false,
                 redirectURL: URL = TrackerConfiguration.defaultRedirectURL) {
         func clean(_ s: String?) -> String? {
             let t = (s ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -27,24 +29,27 @@ public struct TrackerConfiguration: Equatable, Sendable {
         }
         self.aniListClientID = clean(aniListClientID)
         self.myAnimeListClientID = clean(myAnimeListClientID)
+        self.offersMangaUpdates = offersMangaUpdates
         self.redirectURL = redirectURL
     }
 
     public init(infoDictionary: [String: Any]?) {
         self.init(aniListClientID: infoDictionary?["ANILIST_CLIENT_ID"] as? String,
-                  myAnimeListClientID: infoDictionary?["MAL_CLIENT_ID"] as? String)
+                  myAnimeListClientID: infoDictionary?["MAL_CLIENT_ID"] as? String,
+                  offersMangaUpdates: infoDictionary != nil)
     }
 
     public func clientID(for service: TrackerService) -> String? {
         switch service {
         case .aniList: return aniListClientID
         case .myAnimeList: return myAnimeListClientID
+        case .mangaUpdates: return nil
         }
     }
 
     /// The trackers this build can sign in to.
     public var availableServices: [TrackerService] {
-        TrackerService.allCases.filter { clientID(for: $0) != nil }
+        TrackerService.allCases.filter { $0 == .mangaUpdates ? offersMangaUpdates : clientID(for: $0) != nil }
     }
 }
 
@@ -113,6 +118,7 @@ public struct TrackerSignIn: Equatable, Sendable {
                             .init(name: "code_challenge", value: codeVerifier),
                             .init(name: "code_challenge_method", value: "plain"),
                             .init(name: "state", value: state)]
+        case .mangaUpdates: throw TrackerError.notConfigured
         }
         guard let url = c.url else { throw TrackerError.notConfigured }
         return url
@@ -152,6 +158,7 @@ public struct TrackerSignIn: Equatable, Sendable {
                 throw TrackerError.signInFailed("MyAnimeList didn't send a code.")
             }
             return .code(code)
+        case .mangaUpdates: throw TrackerError.notConfigured
         }
     }
 

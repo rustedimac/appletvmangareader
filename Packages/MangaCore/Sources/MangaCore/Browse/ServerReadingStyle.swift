@@ -16,23 +16,24 @@ import Foundation
 ///
 /// It only changes what the person hasn't: the direction while Default
 /// Reader Settings still has the app's own direction, and Vertical only
-/// while the default mode is still the app's own.
+/// while the default mode is still the app's own. PDFs start left to right
+/// (`factoryDirection`), so there it's the PDF default that counts.
 public enum ServerReadingStyle {
     public static func style(for series: SeriesSummary) -> LibraryReadingStyle? {
         if series.ref.serverID == FreeLibrary.serverID { return .leftToRight }
         return series.serverReadingStyle
     }
 
-    public static func apply(_ style: LibraryReadingStyle, to base: ReaderSettings) -> ReaderSettings {
+    public static func apply(_ style: LibraryReadingStyle, to base: ReaderSettings,
+                             factoryDirection: ReadingDirection = ReaderSettings.default.direction) -> ReaderSettings {
         var s = base
-        let factory = ReaderSettings.default
         switch style {
         case .rightToLeft:
-            if s.direction == factory.direction { s.direction = .rightToLeft }
+            if s.direction == factoryDirection { s.direction = .rightToLeft }
         case .leftToRight:
-            if s.direction == factory.direction { s.direction = .leftToRight }
+            if s.direction == factoryDirection { s.direction = .leftToRight }
         case .vertical:
-            if s.mode == factory.mode { s.mode = .webtoon }
+            if s.mode == ReaderSettings.default.mode { s.mode = .webtoon }
         }
         return s
     }
