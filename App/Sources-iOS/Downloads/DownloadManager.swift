@@ -107,11 +107,13 @@ final class DownloadManager {
                                             queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.endBackgroundTask()
-                self?.cleanUp()
+                self?.clearLookAheadCacheIfAway()
+                self?.removeFinished()
                 self?.syncIfDue(.foreground)
             }
         })
-        cleanUp()
+        clearLookAheadCacheIfAway()
+        removeFinished()
         pump()
     }
 
@@ -382,25 +384,19 @@ final class DownloadManager {
     var lookAheadCacheBytes: Int { index.lookAheadCacheBytes }
 
     private func noteAway(now: Date = Date()) {
-        guard UserDefaults.standard.object(forKey: LookAheadCache.awaySinceKey) == nil else { return }
         UserDefaults.standard.set(now, forKey: LookAheadCache.awaySinceKey)
     }
 
-    /// At launch, when the app comes back and when a reader closes.
-    func cleanUp() {
-        clearLookAheadCacheIfAway()
-        removeFinished()
-    }
-
-    /// Empties the cache when the app has been away long enough that the
-    /// trip is over (`LookAheadCache.afterAway`).
+    /// At launch and when the app comes back: empties the cache when the
+    /// app has been away long enough that the trip is over. An open reader
+    /// may be showing one of its chapters: it stays, and the next top-up
+    /// drops what has been read.
     private func clearLookAheadCacheIfAway(now: Date = Date()) {
-        let next = LookAheadCache.afterAway(since: UserDefaults.standard.object(forKey: LookAheadCache.awaySinceKey) as? Date,
-                                            whileReading: model?.openReaders.allObjects.isEmpty == false, now: now)
-        guard next != .clearWhenTheReaderCloses else { return }
+        let awaySince = UserDefaults.standard.object(forKey: LookAheadCache.awaySinceKey) as? Date
         // Back in the foreground: the away time is used up.
         UserDefaults.standard.removeObject(forKey: LookAheadCache.awaySinceKey)
-        guard next == .clear, store.index.entries.values.contains(where: { !$0.cachedFor.isEmpty }) else { return }
+        guard LookAheadCache.shouldClear(awaySince: awaySince, whileReading: model?.openReaders.allObjects.isEmpty == false, now: now),
+              store.index.entries.values.contains(where: { !$0.cachedFor.isEmpty }) else { return }
         clearLookAheadCache()
     }
 

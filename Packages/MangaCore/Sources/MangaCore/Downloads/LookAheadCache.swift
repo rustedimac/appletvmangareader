@@ -92,19 +92,10 @@ public enum LookAheadCache {
     /// Whether the cache should be emptied now: the app has been out of
     /// the foreground since `awaySince` for `clearAfterAway` or more. No
     /// record means the app was in the foreground when it last stopped
-    /// (a crash mid-ride) or never left it: keep the cache.
-    public static func shouldClear(awaySince: Date?, now: Date = Date()) -> Bool {
-        guard let awaySince else { return false }
+    /// (a crash mid-ride) or never left it: keep the cache. An open reader
+    /// may be showing one of its chapters: keep it then too.
+    public static func shouldClear(awaySince: Date?, whileReading: Bool = false, now: Date = Date()) -> Bool {
+        guard let awaySince, !whileReading else { return false }
         return now.timeIntervalSince(awaySince) >= clearAfterAway
-    }
-
-    /// What happens to the cache when the app is back, or a reader closed.
-    public enum AfterAway { case keep, clear, clearWhenTheReaderCloses }
-
-    /// An open reader may be showing a cached chapter, so the cache waits
-    /// for it. Only the time out of the foreground counts, not the reading.
-    public static func afterAway(since: Date?, whileReading: Bool, now: Date = Date()) -> AfterAway {
-        guard shouldClear(awaySince: since, now: now) else { return .keep }
-        return whileReading ? .clearWhenTheReaderCloses : .clear
     }
 }
