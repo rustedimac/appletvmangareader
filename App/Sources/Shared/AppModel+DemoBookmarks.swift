@@ -54,6 +54,10 @@ extension AppModel {
                           true, profile: profile)
             s.setBookmark(Bookmark(series: summary(2), chapterID: "2-1", chapterTitle: "Chapter 1", chapterNumber: 1,
                                    page: 0, createdAt: base.addingTimeInterval(60)), true, profile: profile)
+            // Every profile has the same bookmarks (ProfileSwitchUITests).
+            for other in s.profiles where other.id != profile {
+                for bookmark in s.bookmarks(profile: profile) { s.setBookmark(bookmark, true, profile: other.id) }
+            }
         }
     }
 

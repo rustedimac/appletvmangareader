@@ -57,6 +57,8 @@ struct OnDeckBar: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .offset(x: offset)
         .opacity(leaving ? 0 : 1 - min(abs(offset) / max(width, 1), 1) * 0.7)
+        // The card between the reader and the bar is the bar meanwhile.
+        .opacity(ReaderCard.status.isUp ? 0 : 1)
         // Sideways only: a vertical drag is left to the page under it.
         .simultaneousGesture(swipe)
         .accessibilityElement(children: .contain)
@@ -83,19 +85,7 @@ struct OnDeckBar: View {
                 .frame(width: coverHeight * OnDeckMetrics.coverAspect, height: coverHeight)
                 .clipShape(RoundedRectangle(cornerRadius: OnDeckMetrics.coverRadius, style: .continuous))
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(entry.title)
-                    .font(AppFont.ui(.subheadline, weight: .semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1) // full-text: long-press menu
-                // Primary, not grey: grey is faint on glass over busy
-                // pages (DESIGN_GUIDE, "Glass and transparency"); the
-                // smaller, lighter type keeps it under the title.
-                Text(detailLine)
-                    .font(AppFont.ui(.footnote))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1) // full-text: long-press menu
-            }
+            OnDeckText(entry: entry)
             Spacer(minLength: 0)
         }
         .frame(maxHeight: .infinity)
@@ -103,13 +93,13 @@ struct OnDeckBar: View {
         .onTapGesture { if offset == 0, !leaving { onOpen() } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("On Deck: \(entry.title)")
-        .accessibilityValue(detailLine)
+        .accessibilityValue(entry.detailLine)
         .accessibilityHint("Opens the reader where you stopped.")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { onOpen() }
         .accessibilityAction(named: "Remove from On Deck") { onDismiss() }
         .accessibilityIdentifier("onDeck.open")
-        .seriesMenu(model.onDeckSummary(entry), title: [entry.title, detailLine], listPrompt: $listPrompt) {
+        .seriesMenu(model.onDeckSummary(entry), title: [entry.title, entry.detailLine], listPrompt: $listPrompt) {
             Button(action: onOpenSeries) {
                 Label("Go to Series", panelImage: "book")
             }
@@ -121,12 +111,6 @@ struct OnDeckBar: View {
             }
             .accessibilityIdentifier("onDeck.menu.markRead")
         }
-    }
-
-    /// "Chapter 12 · Author": where the reader stopped comes first, so a
-    /// narrow bar cuts the author, never the chapter (John, 2026-12-13).
-    private var detailLine: String {
-        [entry.label, entry.author].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     private func run(_ title: String, _ action: @escaping () async throws -> Void) {
@@ -170,6 +154,36 @@ struct OnDeckBar: View {
                     withAnimation(reduceMotion ? nil : .spring(duration: 0.3)) { offset = 0 }
                 }
             }
+    }
+}
+
+/// The bar's title and place, also on the card a reader becomes on its way
+/// into the bar (`ReaderCard`).
+struct OnDeckText: View {
+    let entry: OnDeckEntry
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(entry.title)
+                .font(AppFont.ui(.subheadline, weight: .semibold))
+                .foregroundStyle(.primary)
+                .lineLimit(1) // full-text: long-press menu
+            // Primary, not grey: grey is faint on glass over busy
+            // pages (DESIGN_GUIDE, "Glass and transparency"); the
+            // smaller, lighter type keeps it under the title.
+            Text(entry.detailLine)
+                .font(AppFont.ui(.footnote))
+                .foregroundStyle(.primary)
+                .lineLimit(1) // full-text: long-press menu
+        }
+    }
+}
+
+private extension OnDeckEntry {
+    /// "Chapter 12 · Author": where the reader stopped comes first, so a
+    /// narrow bar cuts the author, never the chapter (John, 2026-12-13).
+    var detailLine: String {
+        [label, author].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }
 

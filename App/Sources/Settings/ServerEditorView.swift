@@ -707,6 +707,7 @@ struct ServerEditorView: View {
         // Without a loaded checklist, keep what was saved (all, for a new server).
         let selected = categories.selection.map(\.storedValue)
             ?? editing.flatMap { model.selectedCategories(for: $0) }
+        let profile = model.activeProfile.id
         saving = true
         saveError = nil
         Task {
@@ -729,6 +730,8 @@ struct ServerEditorView: View {
                     sync = true
                     picksOwner = false
                 }
+                // Someone else is reading now: the login would become theirs.
+                guard model.activeProfile.id == profile else { return }
                 try model.saveServer(config, credential: credential)
                 model.setServerSettings(ProfileServerSettings(syncProgressToServer: draft.kind.canSyncProgress && sync,
                                                               selectedCategoryIDs: selected,

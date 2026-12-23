@@ -528,7 +528,8 @@ only: no series, no covers. A tap opens Stats (`atoreader://stats`).
   part of the bookmark's iCloud record and backup entry.
 - On iPhone and iPad, added or edited from the note button on each row
   (Collection > Bookmarks and the reader's Bookmarks tab) and the long-press
-  menu. The editor is a sheet that applies as you type (`BookmarkNoteEditor`);
+  menu. The editor is a sheet that applies as you type, and is kept for who
+  typed it when the profile changes (`BookmarkNoteEditor`);
   no Save button.
 - Apple TV shows notes read-only (`BookmarkNotes.canEdit` is false): no note
   button, editor or menu item, so Down from the search box lands on the
