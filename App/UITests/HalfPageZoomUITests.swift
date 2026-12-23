@@ -127,4 +127,33 @@ final class HalfPageZoomUITests: XCTestCase {
         holdToZoom()
         expectHalf(1, of: 2)
     }
+
+    /// 4-koma on a drawn page of two strips: Down steps to the next pair, a
+    /// held Left through the rest, and Up comes back from the chapter card.
+    func testHeldLeftStepsKomaPairsAndUpLeavesTheCard() throws {
+        let page = FileManager.default.temporaryDirectory.appendingPathComponent("koma.png")
+        try UIGraphicsImageRenderer(size: CGSize(width: 800, height: 1200)).pngData { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 800, height: 1200))
+            UIColor.darkGray.setFill()
+            for panel in 0..<8 {
+                context.fill(CGRect(x: panel < 4 ? 420 : 60, y: 50 + panel % 4 * 280, width: 320, height: 250))
+            }
+        }.write(to: page)
+        app = XCUIApplication()
+        // The pair shows (and reads) in the corner map only without the page number.
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerHUDOnTap", "-readerLayout", "single",
+                               "-reader4koma", "1", "-readerDemoPageFiles", page.path]
+        app.launch()
+        XCTAssertTrue(badge.waitForExistence(timeout: 15))
+        expectHalf(1, of: 4)
+        remote.press(.down)
+        expectHalf(2, of: 4)
+        remote.press(.left, forDuration: 2)
+        expectHalf(4, of: 4)
+        remote.press(.down)
+        XCTAssertTrue(element("reader.transition").waitForExistence(timeout: 5))
+        remote.press(.up)
+        expectHalf(4, of: 4)
+    }
 }
