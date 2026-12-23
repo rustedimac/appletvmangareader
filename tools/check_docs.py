@@ -23,6 +23,7 @@ STALE = {
     "features.csv": "the feature list lives in rustedimac/ato-reader-marketing (PR #357)",
     "closes the options so the new zones show": "the Tap Zones row opens its own page in the options (TapZonesPage, 2026-12-21)",
     "a goes forward like enter": "a controller's A is the click on iPhone and iPad too, as on Apple TV (CONTROLS.md)",
+    "until the queue is empty": "queued progress is retried on a timer only until the server answers (PROGRESS_SYNC.md)",
 }
 LINK = re.compile(r"\]\(([^)#\s]+\.md)(?:#[^)]*)?\)")
 

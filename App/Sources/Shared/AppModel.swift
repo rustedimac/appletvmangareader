@@ -919,7 +919,7 @@ final class AppModel {
     }
 
     /// After a failed push, tries the queue again in 5 s, then 10 s, 20 s,
-    /// ... up to every 5 minutes, until the server takes it. One retry is
+    /// ... up to every 5 minutes, until the server answers. One retry is
     /// scheduled at a time; nothing runs once the queue is empty.
     func schedulePendingRetry() {
         guard retryTask == nil, hasPendingProgress else { return }
@@ -929,7 +929,7 @@ final class AppModel {
             try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled, let self else { return }
             self.retryTask = nil
-            // Reschedules itself (with a longer wait) if anything is left.
+            // Reschedules itself (with a longer wait) if the server still can't be reached.
             await self.syncPendingProgress()
         }
     }
@@ -1165,17 +1165,12 @@ final class AppModel {
                 }
             }
         }
-        for p in resolution.push {
-            guard let chapter = resolution.detail.chapters.first(where: { $0.id == p.chapterID }) else { continue }
-            do {
-                try await client.saveProgress(chapter: chapter, libraryID: detail.summary.libraryID,
-                                              page: p.page, completed: p.completed)
-                update { $0.clearPending(ref, chapterIDs: [p.chapterID], through: p.at, profile: profile) }
-            } catch {
-                schedulePendingRetry()
-                break // Still offline; retried with backoff.
-            }
-        }
+        let answered = await ProgressSync.push(resolution.push, of: resolution.detail, to: client, isQueued: {
+            state.pending(ref, profile: profile).contains($0)
+        }, sent: { p in
+            update { $0.clearPending(ref, chapterIDs: [p.chapterID], through: p.at, profile: profile) }
+        })
+        if !answered { schedulePendingRetry() } // Still offline; retried with backoff.
         return resolution.detail
     }
 
@@ -1183,17 +1178,25 @@ final class AppModel {
     /// syncs to. Home calls it before loading its rows.
     func syncPendingProgress() async {
         let profile = activeProfile.id
+        var answered = true
         for server in servers where syncsProgress(to: server.id) {
-            for ref in state.seriesWithPending(server: server.id, profile: profile) {
-                guard activeProfile.id == profile else { return }
-                do {
-                    _ = try await seriesDetail(ref)
-                } catch {
-                    if ProgressSync.stopsServer(after: error) { break }
-                }
-            }
+            let finished = await ProgressSync.run(state.seriesWithPending(server: server.id, profile: profile), loginWorks: {
+                (try? await client(for: server).validate()) != nil
+            }, send: { ref in
+                guard activeProfile.id == profile else { return false }
+                _ = try await seriesDetail(ref)
+                #if os(iOS)
+                // The copy saved with its downloads stood in: the server can't be reached.
+                return downloads?.isShowingSavedCopy(ref) != true
+                #else
+                return true
+                #endif
+            })
+            guard activeProfile.id == profile else { return }
+            if !finished { answered = false }
         }
-        if hasPendingProgress { schedulePendingRetry() } else { pushSucceeded() }
+        // What a server refused waits for the next load, not for a timer.
+        if answered { pushSucceeded() } else { schedulePendingRetry() }
     }
 
     /// This profile's own Continue Reading for a server it doesn't sync to.

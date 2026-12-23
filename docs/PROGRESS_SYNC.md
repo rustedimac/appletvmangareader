@@ -103,10 +103,13 @@ signed-in user. Only `UI_LOGIN` maps a login to a user.
   progress first, then the server. A failed push stays queued on the
   series (`SeriesProgress.pending`) and is retried the next time the series
   or Home loads, after a backoff (5 s, 10 s, 20 s, ... up to every 5
-  minutes) while the app runs, and as soon as the app returns to the
-  foreground.
-  A series the server no longer has keeps its progress waiting and
-  doesn't hold back the others (`ProgressSync.stopsServer`).
+  minutes) while a server can't be reached or refuses the login, and as
+  soon as the app returns to the foreground.
+  A change the server refuses, and a series it no longer has or doesn't
+  show this profile, stays queued on the device and doesn't hold back the
+  others (`ProgressSync.push`, `run`); it is tried again when the series or
+  Home loads. A change replaced while the queue goes out (read on, marked
+  unread) isn't sent.
 - Conflicts: latest wins, per chapter. A queued local change is pushed only
   if it is newer than the server's `lastReadAt` for that chapter;
   otherwise the server's state wins and the queued change is dropped.

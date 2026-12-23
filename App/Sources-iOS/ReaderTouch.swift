@@ -376,6 +376,14 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     }
 }
 
+extension ReaderTouchChrome where Options == EmptyView, Bottom == EmptyView {
+    /// Close and the title only: the reader has nothing to act on yet.
+    init(title: String, subtitle: String?, onClose: @escaping () -> Void) {
+        self.init(title: title, subtitle: subtitle, onClose: onClose, optionsPresented: .constant(false),
+                  options: { EmptyView() }, bottom: { _ in EmptyView() }, showsOptions: false)
+    }
+}
+
 extension View {
     /// A reader bar (the page bar, the book bar): a floating Liquid Glass
     /// capsule inset from the edges, as the system's own bars are,

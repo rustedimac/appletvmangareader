@@ -239,6 +239,10 @@ struct BookReaderView: View {
                                   onPanelDismiss: { session.panel = nil },
                                   // Light and Sepia pages wash out glass.
                                   opaqueOptions: session.settings.theme != .dark)
+            } else if session == nil {
+                // While the book opens, and when it can't.
+                ReaderTouchChrome(title: series.title, subtitle: start.title, onClose: closeBook)
+                    .closesOnEscape(closeBook)
             }
             if let player = session?.wordByWord {
                 WordByWordView(player: player)
@@ -376,8 +380,9 @@ struct BookReaderView: View {
                 onPictureBook()
                 return
             }
-            // Again: the profile may have changed while the server answered.
-            guard model.isReading(openedBy) else { return }
+            // Again: the reader may have closed, or the profile changed,
+            // while the server answered.
+            guard !Task.isCancelled, model.isReading(openedBy) else { return }
             let s = BookReaderSession(model: model, server: books, series: series, chapters: chapters, start: start,
                                       appIsDark: appIsDark)
             session = s

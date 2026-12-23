@@ -79,33 +79,45 @@ public enum ProgressSync {
         return OfflineFallback.allowsSavedCopy(after: error)
     }
 
+    /// Sends one series' queued changes in order; `sent` hears of each one
+    /// the server took. One it refuses (Komga: a page of an EPUB it doesn't
+    /// count pages for) stays queued and the rest go on. Returns false when
+    /// the server can't be reached, which ends it.
     @MainActor
     public static func push(_ changes: [PendingProgress], of detail: SeriesDetail, to client: MangaServer,
                             isQueued: (PendingProgress) -> Bool, sent: (PendingProgress) -> Void) async -> Bool {
         for change in changes {
-            guard let chapter = detail.chapters.first(where: { $0.id == change.chapterID }) else { continue }
+            // Read on, or marked, while the last one was sent: a newer change replaced it.
+            guard isQueued(change),
+                  let chapter = detail.chapters.first(where: { $0.id == change.chapterID }) else { continue }
             do {
                 try await client.saveProgress(chapter: chapter, libraryID: detail.summary.libraryID,
                                               page: change.page, completed: change.completed)
                 sent(change)
             } catch {
-                return false
+                if OfflineFallback.allowsSavedCopy(after: error) { return false }
             }
         }
         return true
     }
 
+    /// Sends one series' queue after another. A series the server refuses
+    /// keeps its queue and is passed over. Returns false when the server
+    /// can't be reached (`send` says so too, with false) or refuses the
+    /// login, which ends it.
     @MainActor
     public static func run(_ series: [SeriesRef], loginWorks: () async -> Bool,
                            send: (SeriesRef) async throws -> Bool) async -> Bool {
         for ref in series {
             do {
-                _ = try await send(ref)
+                guard try await send(ref) else { return false }
             } catch {
-                if stopsServer(after: error) { break }
+                // Komga's 403 for one series reads like a refused login.
+                if case MangaError.unauthorized = error, await loginWorks() { continue }
+                if stopsServer(after: error) { return false }
             }
         }
-        return false
+        return true
     }
 }
 
