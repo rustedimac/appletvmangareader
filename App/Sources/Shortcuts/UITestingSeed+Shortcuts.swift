@@ -26,7 +26,7 @@ extension UITestingSeed {
         #if os(iOS)
         case "readAloud":
             // The Lock Screen's and the Live Activity's play button.
-            BookReadAloud.shared.togglePlayPause()
+            Task { await BookReadAloud.shared.togglePlayPause() }
             return nil
         #endif
         default:

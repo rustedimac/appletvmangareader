@@ -49,6 +49,10 @@ downloads) have narration.
   carries on from the word it paused on (the synthesizer is paused, not
   stopped), also after the screen turned or the text size changed; when pages
   were turned meanwhile it starts from the page in view.
+- **Tap a sentence:** while it reads, a tap on the page's text reads on
+  from that sentence, whatever the Tap Zones (`BookReadAloud.jump`). A tap
+  on the sentence being read, or off the text, turns or shows the bars as
+  usual; swipes still turn. Paused, taps are the reader's.
 - **On Deck:** an EPUB on deck shows back / play / forward
   (docs/ON_DECK.md). Play reads from the book's saved place; after a pause it
   picks up at the same sentence, unless the place moved since (the reader
@@ -99,6 +103,8 @@ fills clockwise from the top with the chapter's progress.
   and chapter in Pretendard, and back / play or pause / forward (the same
   rules as On Deck: back re-reads, twice within 2 s goes to the sentence
   before). The buttons are `LiveActivityIntent`s that run in the app.
+  Play/pause is a `Toggle`, which iOS flips at the tap, before the app
+  answers; its icon swaps without a fade.
 - A Blurred book shows as Read Aloud here too, with no title and no cover.
 - Ground: the logo's midnight (#191023), lettering ivory (#FFF1E1), so the
   ring keeps its dark-ground colours in Light and Dark.

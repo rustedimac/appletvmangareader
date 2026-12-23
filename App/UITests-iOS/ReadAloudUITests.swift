@@ -87,6 +87,30 @@ final class ReadAloudUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 3 * ciSlow), .timedOut, "Play went back to the old page")
     }
 
+    /// While it reads, a tap on the text at the page's edge reads on from
+    /// there instead of turning the page; paused, it turns.
+    func testTapOnASentenceReadsFromThere() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook"]
+        app.launch()
+        let page = element("book.page")
+        XCTAssertTrue(page.waitForExistence(slow: 15), "The book didn't load")
+        let first = NSPredicate(format: "value BEGINSWITH '1.1'")
+        let speaker = element("book.bar.readAloud")
+        speaker.tap()
+        wait(speaker, label: "Pause Read Aloud")
+        let edge = page.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.3))
+        edge.tap()
+        sleep(1)
+        XCTAssertTrue(first.evaluate(with: page), "The tap turned the page: \(page.value ?? "")")
+        XCTAssertEqual(speaker.label, "Pause Read Aloud")
+        speaker.tap()
+        wait(speaker, label: "Read Aloud")
+        edge.tap()
+        let turned = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH '1.2'"), object: page)
+        XCTAssertEqual(XCTWaiter().wait(for: [turned], timeout: 8 * ciSlow), .completed, "A tap while paused didn't turn")
+    }
+
     /// Another profile picked while it reads (by Siri): reading stops where
     /// it is, minutes before the end of chapter I.
     func testSwitchingProfileStopsReadAloud() {

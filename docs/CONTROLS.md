@@ -181,7 +181,8 @@ book.
 **Pictures** (iPhone and iPad). Text never zooms. A pinch on a picture
 lifts it out of the page and it follows the fingers; let go near its own
 size and it goes back, let go bigger and it stays full screen. Holding a
-finger on a picture, or a double tap on it, opens it full screen too. In
+finger on a picture, or a double tap on it (where Double Tap to Zoom
+listens: by default not where a tap turns the page), opens it full screen too. In
 full screen: pinch, pan, double tap to zoom in or back; a tap, a swipe
 down or Esc puts it back in the page (BOOKS-AND-PDF.md, "Picture zoom").
 
