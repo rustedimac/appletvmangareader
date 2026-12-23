@@ -414,6 +414,7 @@ final class ReaderSession {
             }
             self.preloader = preloader
         }
+        seriesHasKoma = ReaderHintTracker.app?.knowsKoma(series.ref.storageKey) == true
         model.openReaders.add(self)
     }
 
@@ -936,21 +937,44 @@ final class ReaderSession {
         if blankSides[page] != margins.blank { blankSides[page] = margins.blank }
     }
 
-    /// 4-koma (John, 2026-12-19): read 4-koma pages two panels at a time,
-    /// per the 4-Koma Panels setting. Single Page layout in the paged
-    /// reader, every device. `-reader4koma 1` turns it on everywhere.
-    var detectsKoma: Bool {
-        komaIsOn && settings.mode == .paged && layoutSettings.layout == .single
+    /// Panel by Panel (John, 2026-12-19): 4-koma pages are read two panels
+    /// at a time in the paged reader, on every device and in every page
+    /// layout: such a page shows on its own, as a wide one does.
+    var detectsKoma: Bool { komaIsOn && settings.mode == .paged && !isTutorial }
+    var komaIsOn: Bool { settings.fourKoma != .off }
+    /// 4-koma pages were found in this series, now or before on this
+    /// device, or its server tags it 4-Koma (`FourKoma.isTag`).
+    private(set) var seriesHasKoma = false
+    @ObservationIgnored private var seriesHasKomaTag = false
+    func noteSeriesTags(_ names: [String]) {
+        guard FourKoma.isTag(names) else { return }
+        seriesHasKomaTag = true
+        seriesHasKoma = true
     }
-    var komaIsOn: Bool { komaSwitch || settings.fourKoma.isOn(tagged: seriesHasKomaTag) }
-    /// The series has a 4-Koma genre or tag on its server (`FourKoma.isTag`).
-    private(set) var seriesHasKomaTag = false
-    func noteSeriesTags(_ names: [String]) { seriesHasKomaTag = FourKoma.isTag(names) }
+    /// The options lead with Panel by Panel: also in a series with its own
+    /// choice, so one turned off can be turned on again.
+    var offersKoma: Bool {
+        settings.mode == .paged && !isTutorial
+            && (seriesHasKoma || settings.fourKoma != model.libraryDefaultReaderSettings(for: series).fourKoma)
+    }
+    /// "Panel by panel" shows over the page (`ReaderKomaPill`).
+    private(set) var isKomaPillShown = false
+    /// A 4-koma page just zoomed to its first panels. The first time in a
+    /// series, a pill says so for 4 seconds; a 4-Koma tag means it's no
+    /// surprise, so none then (John, 2026-12-23).
+    func noteKomaZoomed() {
+        guard ReaderHintTracker.app?.takeKomaHint(for: series.ref.storageKey) == true, !seriesHasKomaTag else { return }
+        isKomaPillShown = true
+        Task { [weak self] in
+            // UI tests get longer, as Undo does (`UndoCenter.duration`).
+            try? await Task.sleep(for: .seconds(ProcessInfo.processInfo.arguments.contains("-uiTesting") ? 20 : 4))
+            self?.isKomaPillShown = false
+        }
+    }
     /// The paged reader's step to the next or previous pair on a 4-koma
     /// page, or (iOS) its slide to the other half of a split wide page;
     /// false when there's none that way and the page turns at once.
     @ObservationIgnored var komaStep: ((ScreenDirection) -> Bool)?
-    private let komaSwitch = UserDefaults.standard.bool(forKey: "reader4koma")
 
     func komaPairs(ofPage index: Int) -> [CropInsets]? { komaPairs[index] }
 
@@ -960,6 +984,13 @@ final class ReaderSession {
         let pairs = direction == settings.direction ? pairs : KomaStripDetector.flipped(pairs)
         guard pages.indices.contains(page), komaPairs[page] != pairs else { return }
         komaPairs[page] = pairs
+        guard !pairs.isEmpty else { return }
+        seriesHasKoma = true
+        showKomaPagesAlone()
+    }
+
+    private func showKomaPagesAlone() {
+        navigator.setAlonePages(detectsKoma ? Set(komaPairs.filter { !$0.value.isEmpty }.keys) : [])
     }
 
     // MARK: Settings
@@ -976,6 +1007,7 @@ final class ReaderSession {
         // The vertical reader has no page timer: a paused one would linger.
         if newSettings.mode != .paged { stopAutoTurn() }
         navigator.updateSettings(layoutSettings)
+        showKomaPagesAlone()
         guard !isTutorial else { return }
         model.recordReaderSettingsChange(from: old, to: newSettings, for: series)
     }

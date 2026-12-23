@@ -71,6 +71,8 @@ public extension ReadingDirection {
 public struct ReaderNavigator: Hashable, Sendable {
     public private(set) var sizes: [PageSize?]
     public private(set) var settings: ReaderSettings
+    /// Pages that never share the screen (`ReaderSettings.layout(for:alone:)`).
+    public private(set) var alonePages: Set<Int> = []
     public private(set) var layout: SpreadLayout
     public private(set) var spreadIndex: Int
     /// Non-nil while a chapter transition card is on screen.
@@ -217,8 +219,16 @@ public struct ReaderNavigator: Hashable, Sendable {
         return relayout()
     }
 
+    /// Sets the pages that show on their own whatever the page layout.
+    @discardableResult
+    public mutating func setAlonePages(_ pages: Set<Int>) -> Bool {
+        guard pages != alonePages else { return false }
+        alonePages = pages
+        return relayout()
+    }
+
     private mutating func relayout() -> Bool {
-        let newLayout = settings.layout(for: sizes)
+        let newLayout = settings.layout(for: sizes, alone: alonePages)
         guard newLayout != layout else { return false }
         // The spread from before this run of re-layouts, not the one the
         // last re-layout landed on.

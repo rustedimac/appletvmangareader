@@ -159,7 +159,22 @@ public struct ReaderHintTracker {
         defaults.set(ReaderControls.hintShowCount, forKey: key(mode))
     }
 
+    private static let komaKey = "readerHint.komaSeries"
+
+    /// Whether 4-koma pages were ever read panel by panel in this series.
+    public func knowsKoma(_ series: String) -> Bool {
+        defaults.stringArray(forKey: Self.komaKey)?.contains(series) == true
+    }
+
+    /// Whether to say "Panel by panel" now: once per series.
+    public func takeKomaHint(for series: String) -> Bool {
+        guard !knowsKoma(series) else { return false }
+        defaults.set((defaults.stringArray(forKey: Self.komaKey) ?? []) + [series], forKey: Self.komaKey)
+        return true
+    }
+
     public func reset() {
+        defaults.removeObject(forKey: Self.komaKey)
         for mode in ReadingMode.allCases { defaults.removeObject(forKey: key(mode)) }
     }
 }

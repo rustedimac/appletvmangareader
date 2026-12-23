@@ -205,7 +205,7 @@ struct ReaderMenu: View {
     private static let defaultsHelp =
         "Changes are saved for this series. Series you haven't changed use your default."
 
-    private var initialFocus: String { ReaderMenuItem.mode.rawValue }
+    private var initialFocus: String { (session.offersKoma ? ReaderMenuItem.fourKoma : .mode).rawValue }
 
     /// Focus changes made in the same pass a view appears are dropped on
     /// tvOS, so set it on the next turn of the run loop.
@@ -426,7 +426,7 @@ struct ReaderMenu: View {
     /// On iPhone and iPad, column width, auto-scroll and contrast are
     /// − value + steppers; on Apple TV they open their choices like the rest.
     private var settingsPane: some View {
-        let plan = ReaderMenuOptions.plan(for: settings, touch: !Platform.isTV)
+        let plan = ReaderMenuOptions.plan(for: settings, touch: !Platform.isTV, koma: session.offersKoma)
         return VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
             // The first screen: what people change while reading. The rest
             // sits in groups that open in place (John, 2026-12-04), the
@@ -598,7 +598,7 @@ struct ReaderMenu: View {
     private func control(_ item: ReaderMenuItem) -> some View {
         switch item {
         case .mode, .layout, .direction, .fit, .zoom, .background, .orientationLock,
-             .pencilDraws, .pageTimerBorder, .fourKoma, .doubleTapZoom, .lookUpPageLanguage:
+             .pencilDraws, .pageTimerBorder, .doubleTapZoom, .lookUpPageLanguage:
             pickerRow(.setting(item))
         case .tapZones:
             // Touch screens only: layout and Invert on their own page with
@@ -610,8 +610,10 @@ struct ReaderMenu: View {
             EmptyView()
             #endif
         case .komaView:
-            // iPad and Apple TV, with 4-koma on for this series.
-            if Platform.isPad || Platform.isTV, session.komaIsOn { pickerRow(.setting(item)) }
+            // iPad and Apple TV; an iPhone always shows two panels.
+            if Platform.isPad || Platform.isTV { pickerRow(.setting(item)) }
+        case .fourKoma:
+            toggleRow(item, isOn: session.komaIsOn) { set(\.fourKoma, session.komaIsOn ? .off : .automatic) }
         case .firstPageAlone:
             // The one pairing control. It is saved per series, so it also
             // fixes a book whose spreads come out split (the old "Shift by
@@ -774,10 +776,6 @@ struct ReaderMenu: View {
             case .pencilDraws:
                 return spec(item, ApplePencilDraws.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.pencilDraws) { set(\.pencilDraws, $0) }
-            case .fourKoma:
-                // A series is On or Off; its default shows as what it does.
-                return spec(item, FourKoma.seriesChoices.map { ($0, $0.rawValue, $0.title) },
-                            selected: session.komaIsOn ? FourKoma.on : .off) { set(\.fourKoma, $0) }
             case .komaView:
                 return spec(item, KomaView.choices(tv: Platform.isTV).map { ($0, $0.rawValue, $0.title(tv: Platform.isTV)) },
                             selected: Platform.isTV && settings.komaView == .pair ? .strip : settings.komaView) { set(\.komaView, $0) }
@@ -794,7 +792,7 @@ struct ReaderMenu: View {
             case .autoScroll:
                 return spec(item.rawValue, autoScrollTitle, WebtoonAutoScroll.steps.map { ($0, "\($0)", WebtoonAutoScroll.label($0)) },
                             selected: WebtoonAutoScroll.nearestStep(session.autoScrollLevel)) { session.setAutoScrollLevel($0) }
-            case .firstPageAlone, .cropBorders, .dimInDarkMode, .keepZoom, .naturalScrolling, .splitWidePages, .directionCue,
+            case .fourKoma, .firstPageAlone, .cropBorders, .dimInDarkMode, .keepZoom, .naturalScrolling, .splitWidePages, .directionCue,
                  .progressStrip, .brightnessSlide, .tapZones, .lookUp:
                 // Toggles and Tap Zones' page never open a list.
                 return PickerSpec(key: item.rawValue, title: item.title, choices: [], selected: "", pick: { _ in })
@@ -1653,6 +1651,9 @@ extension ReaderMenuItem {
         switch self {
         case .doubleTapZoom:
             return settings.doubleTapZoom.detail
+        case .fourKoma:
+            return Platform.isTV ? "Zooms in on this series' 4-koma pages, two panels at a time."
+                : "4-koma pages in this series"
         case .firstPageAlone:
             return "If the two halves of a spread land on different screens, switch this."
         case .keepZoom:
