@@ -133,6 +133,9 @@ public enum SyncMapper {
         var chapters: Int
         /// Centimetres scrolled in the vertical reader; absent when none.
         var centimetres: Int?
+        /// Text read in a book; absent when none.
+        var words: Int?
+        var characters: Int?
 
         init(series: String, session: ReadingSession) {
             self.series = series
@@ -143,6 +146,8 @@ public enum SyncMapper {
             chapters = session.chapters
             let scrolled = Int((session.metres * 100).rounded())
             centimetres = scrolled > 0 ? scrolled : nil
+            words = session.text.words > 0 ? session.text.words : nil
+            characters = session.text.characters > 0 ? session.text.characters : nil
         }
 
         /// The sitting for this device's log, adding the series to its list.
@@ -151,7 +156,8 @@ public enum SyncMapper {
             return ReadingSession(series: activity.index(forSeries: series), start: s,
                                   end: min(max(end, s), 1439), seconds: Double(max(seconds, 0)),
                                   pages: max(pages, 0), chapters: max(chapters, 0),
-                                  metres: Double(max(centimetres ?? 0, 0)) / 100)
+                                  metres: Double(max(centimetres ?? 0, 0)) / 100,
+                                  text: BookText(words: max(words ?? 0, 0), characters: max(characters ?? 0, 0)))
         }
     }
 
