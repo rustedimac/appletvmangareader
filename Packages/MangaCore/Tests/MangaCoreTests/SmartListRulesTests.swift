@@ -151,6 +151,13 @@ final class SmartListRulesTests: XCTestCase {
         XCTAssertEqual(SmartListRule(field: .rating, comparison: .atLeast, number: 3.5).summary, "Rating at least 3.5")
     }
 
+    func testANumberTooBigToCountIsShownAsItIs() {
+        let rule = SmartListRule(field: .rating, comparison: .atLeast, number: 1e20)
+        XCTAssertEqual(rule.valueSummary, "1e+20")
+        XCTAssertEqual(rule.summary, "Rating at least 1e+20")
+        XCTAssertEqual(SmartListRule(field: .rating, number: 4).valueSummary, "4")
+    }
+
     func testLanguageNames() {
         XCTAssertEqual(SeriesFacts.languageName("en"), "English")
         XCTAssertEqual(SeriesFacts.languageName("en-US"), "English")

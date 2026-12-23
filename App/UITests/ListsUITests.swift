@@ -29,7 +29,7 @@ final class ListsUITests: XCTestCase {
         XCTAssertEqual(menu.value as? String, "listOrder")
         // The page opens on Start Reading; the sort row is below it.
         focus(menu, .down)
-        select(app.buttons["list.shuffle"], .right)
+        select(app.buttons["list.sort.shuffle"], .right)
         let random = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'random'"), object: menu)
         XCTAssertEqual(XCTWaiter().wait(for: [random], timeout: 8), .completed, "Shuffle didn't switch to Random")
         XCTAssertEqual((grid.value as? String ?? "").split(separator: ",").sorted(), ["1", "2", "5"])

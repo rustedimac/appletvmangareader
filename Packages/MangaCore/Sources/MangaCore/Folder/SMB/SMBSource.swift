@@ -166,7 +166,8 @@ struct SMBSource: FolderSource {
             do {
                 try await made.connect()
             } catch is SMBConnectionLost {
-                throw FolderError("\(address.host) closed the connection while signing in. Check that it allows SMB 2.")
+                throw FolderError("\(address.host) closed the connection while signing in. Check that it allows SMB 2.",
+                                  isUnanswered: true)
             }
             client = made
             return made

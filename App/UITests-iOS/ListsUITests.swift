@@ -220,7 +220,11 @@ final class ListsUITests: XCTestCase {
         XCTAssertEqual(app.buttons["list.sort.menu"].value as? String, "listOrder")
         app.buttons["list.shuffle"].tap()
         wait(app.buttons["list.sort.menu"], "value == 'random'")
+        // The panel: Shuffle in the order button's place, and Use Default.
+        app.buttons["list.sort.menu"].tap()
+        XCTAssertTrue(app.buttons["list.sort.shuffle"].waitForExistence(slow: 5), "No Shuffle in the sort panel")
         XCTAssertFalse(app.buttons["list.sort.direction"].exists, "Random has no direction")
+        app.closePopover(app.buttons["list.sort.random"])
         let shown = (element("list.grid").value as? String ?? "").split(separator: ",").sorted()
         XCTAssertEqual(shown, ["1", "2", "5"])
         // A second press deals again: the seed changes.
