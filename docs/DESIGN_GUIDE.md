@@ -928,16 +928,18 @@ page looks.
   first); picking the current one again changes nothing. Series without the
   value go last in both orders.
 - iPhone and iPad: a page's sort is one **icon in the bar**
-  (`arrow.up.arrow.down`), never a row of text buttons over the content. It
-  gets a soft violet ground while its panel is open. The panel is a system
-  popover under the icon, so a tap outside, Escape and VoiceOver close it
-  like any other; it stays open while you pick, and the page behind it
-  changes live. It is a solid card, 282 pt wide (wider with larger text),
-  `Space.s` inside: "Sort" in DM Serif Display with the filled order button
-  on the same line, then 44 pt rows. The picked row is a soft violet block
-  (`tintSoft`, a capsule, concentric with the popover's corners) with semibold text and a tick at the end;
-  there are no radio marks. A page with a sort of its own says so at the
-  bottom ("Only for this library") with Use Default.
+  (`arrow.up.arrow.down`), never a row of text buttons over the content. Its
+  panel is a system popover, so a tap outside, Escape and VoiceOver close it
+  like any other. From the bar it opens over the icon; from a page (the Word
+  List) it hangs under it, and the icon has a soft violet ground meanwhile.
+  It stays open while you pick, and the page behind it changes live.
+- The panel is a solid card, 282 pt wide (wider with larger text),
+  `Space.s` inside: "Sort" in DM Serif Display with the filled 38 pt order
+  button on the same line, then 44 pt rows. The picked row is a soft violet
+  capsule (`tintSoft`; it fits the popover's own corners, which
+  `Radius.inner` crowded) with semibold text and a tick at the end; there
+  are no radio marks. A page with a sort of its own says so at the bottom
+  ("Only for this library") with Use Default.
 - Apple TV: Sort, the order button and Shuffle are buttons on a row above
   the grid (`sortRow()`). Sort slides the fields in on the side panel
   (`ChoicePanelMetrics`), Use Default last. A library's sort is in its Sort &
