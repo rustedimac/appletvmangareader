@@ -619,7 +619,7 @@ public extension AppState {
     func visibleReadingListEntries(_ id: UUID, profile: UUID) -> [ListedSeries] {
         readingListEntries(id, profile: profile).filter {
             !hidesServer($0.series.ref.serverID, from: profile)
-                && serverSettings(profile: profile, server: $0.series.ref.serverID).includes($0.series)
+                && imports($0.series, profile: profile)
         }
     }
 
@@ -667,7 +667,7 @@ public extension AppState {
         let facts: [SeriesFacts] = data.favorites.compactMap { f in
             let server = f.series.ref.serverID
             guard !hidesServer(server, from: profile),
-                  serverSettings(profile: profile, server: server).includes(f.series) else { return nil }
+                  imports(f.series, profile: profile) else { return nil }
             let facts = f.facts ?? SeriesFacts(authors: f.series.authors ?? [])
             let filter = contentFilter(profile: profile, server: server)
             guard filter.level(genres: facts.genres, tags: facts.tags) < .hidden else { return nil }

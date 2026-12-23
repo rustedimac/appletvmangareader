@@ -584,7 +584,7 @@ public struct AppState: Codable, Hashable, Sendable {
     public func visibleFavorites(profile: UUID) -> [Favorite] {
         favorites(profile: profile).filter {
             !hidesServer($0.series.ref.serverID, from: profile)
-                && serverSettings(profile: profile, server: $0.series.ref.serverID).includes($0.series)
+                && imports($0.series, profile: profile)
         }
     }
 

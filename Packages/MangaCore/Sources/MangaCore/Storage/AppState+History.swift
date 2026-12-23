@@ -85,7 +85,7 @@ public extension AppState {
         let rules = self.rules
         let listed = entries.filter {
             !hidesServer($0.series.ref.serverID, from: profile)
-                && serverSettings(profile: profile, server: $0.series.ref.serverID).includes($0.series)
+                && imports($0.series, profile: profile)
                 // Not Tracked libraries and categories keep no History.
                 && !rules.isUntracked($0.series)
         }
@@ -173,7 +173,7 @@ public extension AppState {
         }
         let listed = known.filter {
             !hidesServer($0.ref.serverID, from: profile)
-                && serverSettings(profile: profile, server: $0.ref.serverID).includes($0)
+                && imports($0, profile: profile)
         }
         // The same series History names: locked ones stay unnamed.
         let allowed = ContentVisibility.visible(listed, filter: { contentFilter(profile: profile, server: $0) },

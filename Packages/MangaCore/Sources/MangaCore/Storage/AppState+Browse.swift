@@ -85,7 +85,7 @@ public extension AppState {
                   !series.isFinished, !caughtUp.contains(series.ref),
                   prefs.dismissedContinueReading[key].map({ p.updatedAt > $0 }) ?? true,
                   server(series.ref.serverID) != nil, !hidesServer(series.ref.serverID, from: profile),
-                  serverSettings(profile: profile, server: series.ref.serverID).includes(series) else { return nil }
+                  imports(series, profile: profile) else { return nil }
             return (series, p.updatedAt)
         }
         return waiting.sorted { ($0.readAt, $0.series.title) > ($1.readAt, $1.series.title) }
@@ -98,7 +98,7 @@ public extension AppState {
     /// newest first.
     func visibleCaughtUp(profile: UUID) -> [CaughtUpEntry] {
         browse(profile: profile).caughtUp.filter {
-            serverSettings(profile: profile, server: $0.series.ref.serverID).includes($0.series)
+            imports($0.series, profile: profile)
                 && server($0.series.ref.serverID) != nil
         }
     }

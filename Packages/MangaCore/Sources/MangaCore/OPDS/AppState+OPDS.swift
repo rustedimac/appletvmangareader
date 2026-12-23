@@ -1,6 +1,18 @@
 import Foundation
 
 extension AppState {
+    /// Whether `profile` imports the library or section `series` is in. An OPDS section may have been picked while
+    /// another address answered than when the series was listed.
+    public func imports(_ series: SeriesSummary, profile: UUID) -> Bool {
+        let settings = serverSettings(profile: profile, server: series.ref.serverID)
+        if settings.includes(series) { return true }
+        guard let ids = series.memberCategoryIDs, let server = server(series.ref.serverID), server.kind == .opds,
+              server.hasAlternateAddresses else { return false }
+        return settings.includes(categories: ids.flatMap { id in
+            server.addresses.map { ServerAddressRouter.rewrite(id, for: server, to: $0) }
+        })
+    }
+
     /// The section and series ids `profile` has something saved under on an OPDS server, the ones a listing takes
     /// first (`OPDSClient.savedIDs`): the series read last, and the section with the strictest level.
     public func savedIDs(server: UUID, profile: UUID) -> [String] {

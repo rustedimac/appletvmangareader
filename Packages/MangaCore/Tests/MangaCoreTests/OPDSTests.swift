@@ -580,6 +580,22 @@ final class OPDSIDTests: XCTestCase {
         XCTAssertTrue(file.hasSuffix("-fixed.cbz"), file)
     }
 
+    /// Share Book… sends the file by its name now.
+    func testAListedBookIsSharedFromItsFileNow() async throws {
+        let first = loadFixture("opds1-stump-books", ext: "xml").replacingOccurrences(of: ".cbz\"", with: ".epub\"")
+            .replacingOccurrences(of: "application/zip", with: "application/epub+zip")
+        mock = FixtureTransport()
+        mock.on("/opds/v1.2/books", data: Data(first.utf8), exact: true)
+        let before = try await client().series(in: books, page: 1, pageSize: 20).items[0]
+        mock = FixtureTransport()
+        mock.on("/opds/v1.2/books", data: Data(first.replacingOccurrences(of: ".epub\"", with: "-fixed.epub\"").utf8), exact: true)
+        let c = client(saved: [before.ref.seriesID])
+        _ = try await c.series(in: books, page: 1, pageSize: 20)
+        let chapter = try await c.seriesDetail(before.ref.seriesID).chapters[0]
+        let file = try await c.originalBookFile(for: chapter).request.url?.absoluteString ?? ""
+        XCTAssertTrue(file.hasSuffix("-fixed.epub"), file)
+    }
+
     /// Its level was set while one address answered and its tick while the other did.
     func testASectionPickedAtTheOtherAddressStaysPicked() async throws {
         let level = "http://stump.local:10801/opds/v1.2/series", tick = "https://stump.example.com/opds/v1.2/series"
@@ -590,6 +606,17 @@ final class OPDSIDTests: XCTestCase {
         let sections = try await scoped.categories()
         XCTAssertEqual(sections.map(\.id), [level])
         XCTAssertEqual(scoped.asListed([tick, "https://elsewhere.example.com/x"], in: sections), [level, "https://elsewhere.example.com/x"])
+
+        // What is saved from it shows too, whichever id its section had.
+        var s = AppState.initial()
+        let me = s.profiles[0].id
+        s.addServer(config)
+        s.setSelectedCategories([tick], profile: me, server: config.id)
+        for (id, section) in [("1", level), ("2", tick), ("3", "http://stump.local:10801/opds/v1.2/books")] {
+            s.setFavorite(SeriesSummary(ref: SeriesRef(serverID: config.id, seriesID: id), title: id, coverURL: nil, libraryID: section),
+                          true, profile: me, now: Date(timeIntervalSince1970: Double(id)!))
+        }
+        XCTAssertEqual(s.visibleFavorites(profile: me).map(\.series.title), ["2", "1"])
     }
 
     /// Nothing is matched by title, and an id that can't be read matches nothing.
