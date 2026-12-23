@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: LookupUITests/testWordsFromThisSeries
+Commit: db0b5dc8c67a5627e4bfdbe53693b13dbddeb19e
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51267914001
+Tests passed: yes
