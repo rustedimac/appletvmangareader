@@ -79,6 +79,8 @@ struct RootView: View {
                 // What the last person opened from a link closes, as their
                 // tabs do.
                 if let link, link.profile != id { self.link = nil }
+                // Their Word List isn't narrowed to the last person's series.
+                if shortcuts.collectionRequest?.wordTag != nil { shortcuts.collectionRequest = nil }
             }
             .onChange(of: showsMainTabs) { _, shown in
                 if shown { armSplash() }

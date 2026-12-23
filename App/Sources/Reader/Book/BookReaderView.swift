@@ -213,8 +213,7 @@ struct BookReaderView: View {
                                                                 if $0 { session.panel = nil }
                                                                 session.isMenuPresented = $0
                                                             }),
-                                  options: { BookReaderMenu(session: session).environment(model)
-                                      .opensSeriesWords(model: model, closeReader: closeBook) },
+                                  options: { BookReaderMenu(session: session).environment(model) },
                                   bottom: { options in
                                       // Options goes back to the top bar
                                       // while the bar is clear (loading,
@@ -389,7 +388,6 @@ struct BookReaderView: View {
             session?.close()
             #if os(iOS)
             session?.releaseWebPages()
-            ShortcutRouter.shared.readerClosed()
             #endif
             if let session { GameControllerHub.shared.remove(owner: session) }
         }

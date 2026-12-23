@@ -3,8 +3,9 @@ import MangaCore
 
 // "Words from This Series" (docs/WORD_LIST.md, "Organize"): Collection >
 // Word List narrowed to a series' saved words by its automatic tag. In the
-// series page's "…" menu and both readers' options, only for a series with
-// saved words and while the gate studyOrganize is open.
+// series page's "…" menu and the page and vertical readers' options, only for
+// a series with saved words and while the gate studyOrganize is open. Not in
+// the book reader: words saved there keep no series.
 
 /// The series page's menu item.
 struct SeriesWordsMenuItem: View {
