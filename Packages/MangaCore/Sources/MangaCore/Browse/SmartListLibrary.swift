@@ -160,16 +160,21 @@ public enum SmartListLibrary {
 
         mutating func match(_ rules: SmartListRules) async throws {
             guard server.countsServerTotal else { throw LeftOut(reason: "can't list its whole library") }
-            let complete = rules.rules.filter(\.isComplete)
+            var complete = rules.rules.filter(\.isComplete)
+            if rules.match == .all {
+                // A server another rule rules out isn't asked, or named.
+                guard complete.allSatisfy({ $0.field != .server || passes(anySeries, $0) == true }) else { return }
+            }
             for rule in complete where !canAnswer(rule.field) {
                 throw LeftOut(reason: "can't filter by \(rule.field.title)")
             }
             var pool: [SeriesSummary]?
             switch rules.match {
             case .all:
-                // Unread last: it may ask about each series still in.
-                for rule in complete where rule.field != .unread { pool = try await narrowed(pool, by: rule) }
-                for rule in complete where rule.field == .unread { pool = try await narrowed(pool, by: rule) }
+                // What the server can say first, then what its listing
+                // says, and last what may need asking about each series.
+                complete.sort { cost($0.field) < cost($1.field) }
+                for rule in complete { pool = try await narrowed(pool, by: rule) }
             case .any:
                 var seen = Set<SeriesRef>()
                 pool = []
@@ -178,8 +183,28 @@ public enum SmartListLibrary {
                 }
             }
             found = pool ?? []
-            if sort.key == .unread { found = await counted(found) { _ in true } }
+            if sort.key == .unread { found = await counted(found) { $0.unreadChapterCount == nil } }
             found = found.map { $0.withCount(local.counts[$0.ref]) }
+        }
+
+        private var anySeries: SeriesSummary {
+            SeriesSummary(ref: SeriesRef(serverID: server.config.id, seriesID: ""), title: "", coverURL: nil, libraryID: nil)
+        }
+
+        private func cost(_ field: SmartListField) -> Int {
+            [.unread, .progress, .chapters].contains(field) ? 2 : asksServer(field) ? 0 : 1
+        }
+
+        /// Whether the server lists the series for the field itself
+        /// (`filters(for:)`), rather than the app reading its listing.
+        private func asksServer(_ field: SmartListField) -> Bool {
+            let support = server.libraryFilterSupport
+            switch field {
+            case .genre, .tag, .status, .language: return true
+            case .author: return support.contains(.authors)
+            case .format: return support.contains(.formats)
+            default: return false
+            }
         }
 
         private func canAnswer(_ field: SmartListField) -> Bool {
@@ -188,25 +213,18 @@ public enum SmartListLibrary {
             case .genre, .tag: return support.contains(.genres)
             case .status: return support.contains(.status)
             case .language: return support.contains(.languages)
-            case .author, .unread: return true
-            default: return false
+            default: return SmartListField.library.contains(field)
             }
         }
 
         /// The series of `pool` (nil: the whole library) that pass a rule.
         private mutating func narrowed(_ pool: [SeriesSummary]?, by rule: SmartListRule) async throws -> [SeriesSummary] {
-            if rule.field == .unread { return try await unread(pool, rule) }
-            let filters = try await filters(for: rule)
-            guard let filters else {
-                let all = try await listed()
-                guard all.isEmpty || all.contains(where: { $0.authors != nil }) else {
-                    throw LeftOut(reason: "can't filter by \(rule.field.title)")
-                }
-                return (pool ?? all).filter { rule.matches(SeriesFacts(authors: $0.authors ?? []), unread: nil) }
-            }
+            guard asksServer(rule.field) else { return try await checked(pool, by: rule) }
             var having: [SeriesSummary] = []
             var refs = Set<SeriesRef>()
-            for filter in filters { having += try await listed(filter).filter { refs.insert($0.ref).inserted } }
+            for filter in try await filters(for: rule) {
+                having += try await listed(filter).filter { refs.insert($0.ref).inserted }
+            }
             if rule.comparison == .isNone {
                 let base: [SeriesSummary]
                 if let pool { base = pool } else { base = try await listed() }
@@ -215,10 +233,49 @@ public enum SmartListLibrary {
             return pool?.filter { refs.contains($0.ref) } ?? having
         }
 
+        /// A rule the app checks itself on what the listing says about each
+        /// series, with the chapter counts it leaves out fetched.
+        private mutating func checked(_ pool: [SeriesSummary]?, by rule: SmartListRule) async throws -> [SeriesSummary] {
+            var filter = LibraryFilter()
+            if rule.field == .unread, rule.comparison == .atLeast { filter.readProgress = .unfinished }
+            var series: [SeriesSummary]
+            if let pool { series = pool } else { series = try await listed(filter.limited(to: server.libraryFilterSupport)) }
+            if cost(rule.field) == 2 {
+                let unknown = Set(series.filter { passes($0, rule) == nil }.map(\.ref))
+                series = await counted(series) { unknown.contains($0.ref) }
+                if series.contains(where: { passes($0, rule) == nil }) { isEstimate = true }
+            } else if !series.isEmpty, series.allSatisfy({ passes($0, rule) == nil }) {
+                // Not one of these says: neither may the rest.
+                guard try await listed().contains(where: { passes($0, rule) != nil }) else {
+                    throw LeftOut(reason: "can't filter by \(rule.field.title)")
+                }
+            }
+            return series.filter { passes($0, rule) ?? (rule.comparison == .isNone || rule.comparison == .notInLast) }
+        }
+
+        /// Whether a series passes a rule, or nil when the app can't tell.
+        private func passes(_ s: SeriesSummary, _ rule: SmartListRule) -> Bool? {
+            let context = SmartListContext(s, count: local.counts[s.ref], server: server.config.name, lastRead: local.lastRead[s.ref])
+            var unread = s.unreadChapterCount
+            switch rule.field {
+            case .author: if s.authors == nil { return nil }
+            case .format: if context.format == nil { return nil }
+            case .dateAdded, .lastUpdated: if SmartListRule.date(of: rule.field, in: context) == nil { return nil }
+            case .progress: if context.progress == nil { return nil }
+            case .chapters: if context.chapters == nil { return nil }
+            case .unread:
+                // Pages say whether anything is left, not how many chapters.
+                if unread == nil, s.isFinished { unread = 0 }
+                if unread == nil, s.needsUnreadChapters, rule.comparison == .atLeast, (rule.number ?? 0) <= 1 { unread = 1 }
+                if unread == nil { return nil }
+            default: break
+            }
+            return rule.matches(SeriesFacts(authors: s.authors ?? []), unread: unread, context: context)
+        }
+
         /// What to ask the server for to list every series with one of the
-        /// rule's names; none when it knows none of them. Nil for authors
-        /// the listings themselves name.
-        private func filters(for rule: SmartListRule) async throws -> [LibraryFilter]? {
+        /// rule's names; none when it knows none of them.
+        private func filters(for rule: SmartListRule) async throws -> [LibraryFilter] {
             var filter = LibraryFilter()
             switch rule.field {
             case .genre, .tag:
@@ -232,41 +289,21 @@ public enum SmartListLibrary {
                 filter.languages = Set(try await server.languages().filter { code in
                     [code, SeriesFacts.languageName(code) ?? code].contains { wanted.contains(SmartListText.folded($0)) }
                 })
+            case .format:
+                filter.formats = Set(ContentFormat.allCases.filter { rule.values.contains($0.browseTitle) })
             default:
-                guard server.libraryFilterSupport.contains(.authors) else { return nil }
                 filter.authors = Set(rule.values)
             }
             return filter.isEmpty ? [] : [filter]
         }
 
-        private mutating func unread(_ pool: [SeriesSummary]?, _ rule: SmartListRule) async throws -> [SeriesSummary] {
-            let wantsAny = rule.comparison == .atLeast && (rule.number ?? 0) <= 1
-            let candidates: [SeriesSummary]
-            if let pool {
-                candidates = pool
-            } else {
-                var filter = LibraryFilter()
-                if rule.comparison == .atLeast { filter.readProgress = .unfinished }
-                candidates = try await listed(filter.limited(to: server.libraryFilterSupport))
-            }
-            func passes(_ s: SeriesSummary) -> Bool? {
-                if let n = s.unreadChapterCount { return rule.matches(SeriesFacts(), unread: n) }
-                // Pages say whether anything is left, not how many chapters.
-                if s.isFinished { return rule.matches(SeriesFacts(), unread: 0) }
-                return wantsAny && s.needsUnreadChapters ? true : nil
-            }
-            let counted = await counted(candidates) { passes($0) == nil }
-            if counted.contains(where: { passes($0) == nil }) { isEstimate = true }
-            return counted.filter { passes($0) == true }
-        }
-
-        /// `series` with the unread counts the app knows, and up to
+        /// `series` with the chapter counts the app knows, and up to
         /// `OperatorSearch.countLimit` more fetched, the first in the list's
         /// sort first.
         private mutating func counted(_ series: [SeriesSummary],
                                       needed: (SeriesSummary) -> Bool) async -> [SeriesSummary] {
             let known = series.map { $0.withCount(local.counts[$0.ref]) }
-            let unknown = known.filter { $0.unreadChapterCount == nil && local.counts[$0.ref] == nil && needed($0) }
+            let unknown = known.filter { local.counts[$0.ref] == nil && needed($0) }
             guard !unknown.isEmpty else { return known }
             let lastRead = local.lastRead
             let first = sort.sorted(unknown.map(ListedSeries.init(library:)), lastRead: { lastRead[$0] })
