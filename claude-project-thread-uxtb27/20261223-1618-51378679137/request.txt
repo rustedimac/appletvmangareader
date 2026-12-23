@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: BookPageBarUITests/testPrintPagesAndLandmarks BookPageBarUITests/testChaptersPanelOpensAChapter BookPageBarUITests/testChaptersPanelPreviousAndNext
+Commit: 0b891bbc9cce90b8f353194763b79e6830f12250
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51378679137
+Tests passed: yes
