@@ -1,11 +1,12 @@
 # Collection: the reader's own things in one place
 
 The Collection tab holds everything that belongs to the reader rather than to
-a server: **Favorites**, **Lists**, **Bookmarks**, **Word List** (iPhone and iPad), **History**, then **Downloads** on
+a server: **Favorites**, **Updates** (not for guests), **Lists**, **Bookmarks**, **Word List** (iPhone and iPad), **History**, then **Downloads** on
 iPhone and iPad (not for guests, docs/DOWNLOADS.md) or **Stats** on Apple TV, as sections
-across the top of one screen (`SectionTabBar`, the reader menu's tabs). On
-iPhone and iPad Stats is a page of its own, from the Stats button in the
-bar (John, 2026-12-20). It
+of one screen: tabs across the top on Apple TV (`SectionTabBar`, the reader
+menu's tabs), segments in the bar on iPad, the bar's section button on
+iPhone. On iPhone and iPad Stats is a page of its own (John, 2026-12-20),
+from the section menu on iPhone and the Stats button in the bar on iPad. It
 replaces the separate Favorites and Bookmarks tabs on Apple TV, and the
 Favorites tab (with its Bookmarks button) on iPhone and iPad.
 
@@ -17,27 +18,36 @@ Settings > History and Stats > Clear History & Stats.
 
 - One tab named Collection: Apple TV Home, Library, Collection, Search,
   Settings; iPhone and iPad Home, Library, Collection, Settings, Search.
-- Section tabs (`SectionTabBar`) at the top of the content (on an iPhone too
-  narrow for all the pills they scroll sideways from edge
-  to edge with the open one kept in view; the segmented control that used
-  to stand in cut "Bookmarks" short at five), their track on
-  the screen margin line that the posters and row cards below start on.
-  Favorites sorts from an icon in the bar on iPhone and iPad (left of Stats, only on Favorites) and from a row under the pills on Apple TV (Sort, the order button, Shuffle; `FavoritesSortControl`, docs/DESIGN_GUIDE.md "Sort menus"); Random keeps its order until the next shuffle, as on a list's page (the seed syncs with the sort, so the profile's other devices show the same new order); Bookmarks its grouped row cards
+- Apple TV: section tabs (`SectionTabBar`) at the top of the content, their
+  track on the screen margin line that the posters and row cards below start on.
+- iPhone and compact iPad windows (John, 2026-12-21: the row of pills ran off
+  the screen): a section button at the trailing end of the bar
+  (`CollectionSectionMenu`), the open section's icon and name with an arrow
+  down. It opens the system menu: every section with its icon and a check on
+  the open one, then Stats after a line (not with Show Stats off). On
+  Favorites, where Sort is left of it, the button shows its icon and name
+  from 430 pt, its name from 390 pt and its icon on narrower iPhones (SE,
+  mini); without the room the bar would fold the button into a "…" menu.
+  The title and the button stay at the default text size at most. Under the bar a row of dots
+  (`CollectionPageDots`), one per section, marks the open one.
+- Favorites sorts from an icon in the bar on iPhone and iPad (left of the section button or Stats, only on Favorites) and from a row under the pills on Apple TV (Sort, the order button, Shuffle; `FavoritesSortControl`, docs/DESIGN_GUIDE.md "Sort menus"); Random keeps its order until the next shuffle, as on a list's page (the seed syncs with the sort, so the profile's other devices show the same new order); Bookmarks its grouped row cards
   (iPhone/iPad: grouped background while Bookmarks is open).
 - iPhone and iPad: the sections are pages side by side. A swipe left or
   right on the content follows the finger to the next or previous section,
-  and the open tab switches as the page passes halfway; a tapped tab turns
-  the pages too. On iPhone the tabs stay put above the pages (they used to
-  scroll away with the content); each page scrolls on its own, on its own
+  and the open section switches as the page passes halfway; picking a section
+  turns the pages too. On iPhone the names in the section button and the dots
+  slide with the finger (`CollectionPagerPosition`, the pager's offset; with
+  Reduce Motion the name just changes at halfway); each page scrolls on its own, on its own
   background. No row or poster in a section reacts to a sideways drag, so
   the swipe takes nothing away, except on Downloads: its rows swipe to
-  delete, so that page doesn't swipe and the tabs leave it. A rotation (or
+  delete, so that page doesn't swipe and the section button (iPad: the
+  segments) leaves it. A rotation (or
   a launch in landscape) keeps the open section's page in view. Apple TV
   keeps one page and the tabs.
 - Tapping Collection's tab again (iPhone tab bar, iPad menu) goes back to
   Favorites from any section.
-- iPhone and iPad: the bar's one button is Stats (Panel stats glyph),
-  which pushes the Stats page (`StatsPageView` with no `StatsPage`;
+- iPad: the bar's button is Stats (Panel stats glyph); it and the iPhone
+  menu's Stats push the Stats page (`StatsPageView` with no `StatsPage`;
   hidden with Show Stats off). On Word List, Look Up a Photo is a floating
   56 pt violet button at the bottom trailing corner (`CameraButtonMetrics`):
   16 pt from the screen edge and 16 pt above the tab bar (or the On Deck
@@ -56,7 +66,7 @@ Settings > History and Stats > Clear History & Stats.
 chapters, worked out from its chapter list every time that loads
 (`AppState.updateFavorite(from:)`), so it needs no extra requests.
 `AppState.favoriteUpdates(profile:)` lists the favorites that have some,
-the newest arrival first. No screen shows it yet.
+the newest arrival first; `AppModel.newChapters` applies the content levels.
 
 - **New** means it arrived on the server after the series was favorited,
   in the last 30 days, and isn't read. The arrival date is
@@ -70,6 +80,26 @@ the newest arrival first. No screen shows it yet.
 - Reading or marking a chapter read takes it out at once.
 - UI tests: `-demoServers -demoFavorites -demoUpdates` gives the four demo
   favorites 2, 3, 1 and 2 new chapters.
+
+**Collection > Updates** (`UpdatesSection`, all platforms) shows them, one
+row per series, under Today, Yesterday, Last 7 Days and Earlier:
+
+- A row has the cover, the title, "2 new · Ch. 74–75", then one line: what
+  its downloads need or do, "Next for you: Ch. 12" for someone further
+  behind, or when the newest chapter arrived. It leaves when its new chapters
+  are read.
+- Picking a row opens the chapter Continue opens. Holding it is the shared
+  series menu, whose Mark New Chapters as Read leaves older chapters unread.
+- iPhone and iPad: one download mark at the end of the row stands for all its
+  new chapters (`DownloadRowState.combined`): download, stop, retry, or a
+  check once all are on the device. Pulling down checks the servers again.
+- The line on top counts chapters and series and says when favorites were
+  last checked and which server can't be reached. Its "…" (iPhone and iPad)
+  has Download All New, Mark All as Read (Undo) and Check Now. Apple TV has
+  the text only.
+- Home's At a Glance line starts with a chip, "9 new chapters in 6 series",
+  that opens Updates. It is there only while something is new, and never
+  counts a series Home hides.
 
 ## Notifications
 
@@ -93,7 +123,7 @@ device (UserDefaults), like iOS's own permission.
   which series it hides or blurs holds back only its own chapters, until it
   answers. A profile that opens with the
   PIN gets counts without names.
-- A tap opens the series, or Favorites when there are several. With the app
+- A tap opens the series, or Updates when there are several. With the app
   open, As They Arrive sends nothing: the chapters show in the app.
 - Removing a server also removes the waiting notifications that may name its
   series, whichever profile they are for. The next check, or leaving the app,
@@ -371,7 +401,7 @@ never saved, so guests leave no history or stats behind.
   - Show Stats and Pause Stats (`StatsPreferences`, Settings > History
     and Stats, saved per profile in `ProfileData.stats`, on the device they
     were set on): with Show Stats off, Collection has no Stats section
-    (iPhone and iPad: no Stats button) and a profile that was on it lands on Favorites; nothing is deleted and
+    (iPhone: no Stats in the section menu; iPad: no Stats button) and a profile that was on it lands on Favorites; nothing is deleted and
     reading is still logged. While Pause Stats is on,
     `AppState.recordReading` adds nothing to the reading log (no time,
     pages, sittings or chapters per day), so those days count as not read
