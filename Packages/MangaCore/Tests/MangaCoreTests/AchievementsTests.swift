@@ -13,6 +13,35 @@ final class AchievementsTests: XCTestCase {
         calendar.date(from: DateComponents(year: 2026, month: 11, day: day))!
     }
 
+    /// Firsts: each format and language once, on its first day in the log,
+    /// and none from a series the profile can't see by name.
+    func testFirstsAreTheFirstDayOfEachFormatAndLanguage() {
+        var state = AppState.initial()
+        let server = ServerConfig(kind: .kavita, name: "Shelf", baseURL: URL(string: "http://shelf.example")!)
+        state.servers.append(server)
+        let me = state.activeProfile!.id
+        func read(_ id: String, _ format: ContentFormat?, language: String? = nil, on day: Int, seconds: Double = 600) {
+            var s = SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: id), title: "Series \(id)", coverURL: nil)
+            s.format = format
+            state.recordProgress(s.ref, chapterID: "c1", page: 2, completed: false, profile: me, now: date(day), series: s)
+            state.recordReading(ReadingDay(seconds: seconds, pages: 5), series: s.ref, profile: me, at: date(day),
+                                calendar: calendar)
+            if let language { state.noteLanguage(language, for: s.ref) }
+        }
+        XCTAssertEqual(state.firsts(profile: me, gates: [:], calendar: calendar), [])
+        read("1", nil, language: "ja", on: 2)
+        read("2", .epub, on: 4)
+        read("1", nil, language: "ja", on: 5)
+        read("3", .pdf, on: 6)
+        let all = state.firsts(profile: me, gates: [:], calendar: calendar)
+        XCTAssertEqual(all.map(\.name), ["Japanese", "Manga and Comics", "EPUB", "PDF"])
+        XCTAssertEqual(all.map(\.date), [date(2), date(2), date(4), date(6)])
+
+        state.setContentRules(ContentRules(filter: ContentFilter(hiddenGenres: ["Horror"])))
+        let seen = state.firsts(profile: me, gates: [server.id: SeriesGate(hidden: ["2"])], calendar: calendar)
+        XCTAssertEqual(seen.map(\.name), ["Japanese", "Manga and Comics", "PDF"], "a hidden book shows as a first")
+    }
+
     /// Steps carry the day the running total first reached them; the
     /// streak is the longest run, broken by a day without reading.
     func testStepsAreDatedByTheDayTheTotalReachedThem() {

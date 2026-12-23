@@ -56,6 +56,14 @@ public struct AchievementProgress: Hashable, Identifiable, Sendable {
     public var next: Double? { achievement.steps.first { value < $0 } }
 }
 
+/// The first day with one kind of reading: a format or a language.
+public struct ReadingFirst: Hashable, Identifiable, Sendable {
+    public var name: String
+    public var date: Date
+
+    public var id: String { name }
+}
+
 public extension ReadingActivity {
     /// Every ladder, in `Achievement.allCases` order. Time, chapters and
     /// pages are the day totals, so they count all reading, like Stats'
@@ -100,5 +108,30 @@ public extension AppState {
     func achievements(profile: UUID, seriesFinished: Int, calendar: Calendar = .current) -> [AchievementProgress] {
         (profileData[profile.uuidString]?.activity ?? ReadingActivity(deviceID: ""))
             .achievements(seriesFinished: seriesFinished, calendar: calendar)
+    }
+
+    /// The first day the reading log has each format and each language
+    /// (`seriesLanguages`), oldest first; only from series the profile can
+    /// be shown by name.
+    func firsts(profile: UUID, gates: [UUID: SeriesGate], calendar: Calendar = .current) -> [ReadingFirst] {
+        guard let activity = profileData[profile.uuidString]?.activity else { return [] }
+        let named = nameableSeries(profile: profile, gates: gates)
+        var seen: Set<String> = []
+        var firsts: [ReadingFirst] = []
+        // "yyyy-MM-dd" sorts in date order.
+        for key in activity.sessions.keys.sorted() {
+            guard let date = ReadingActivity.date(fromDayKey: key, calendar: calendar) else { continue }
+            let today = (activity.sessions[key] ?? [:]).values.joined().filter { $0.seconds > 0 }
+                .compactMap { activity.seriesKey(of: $0) }
+            let names = Set(today).flatMap { series -> [String] in
+                guard let summary = named[series] else { return [] }
+                let language = seriesLanguages?[series].flatMap(SeriesFacts.languageName)
+                return [(summary.format ?? .images).statsTitle] + (language.map { [$0] } ?? [])
+            }
+            for name in Set(names).sorted() where seen.insert(name).inserted {
+                firsts.append(ReadingFirst(name: name, date: date))
+            }
+        }
+        return firsts
     }
 }

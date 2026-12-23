@@ -285,7 +285,8 @@ struct StatsSection: View {
             }
             .tvFocusSection()
         case .achievements:
-            StatsAchievements(ladders: achievements)
+            StatsAchievements(ladders: achievements,
+                              firsts: model.state.firsts(profile: model.activeProfile.id, gates: model.contentGates))
             hiddenStats(title: "Secret", focusable: true)
         case .words:
             #if os(iOS)
