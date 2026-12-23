@@ -295,7 +295,8 @@ final class TrackerClientTests: XCTestCase {
 
         let token = try await MangaUpdatesClient.signIn(userName: "mu-reader", password: "pw", transport: t)
         XCTAssertEqual(token, TrackerToken(accessToken: "tok"))
-        let c = MangaUpdatesClient(token: token.accessToken, transport: t)
+        let pauses = Pauses()
+        let c = MangaUpdatesClient(token: token.accessToken, transport: t, pause: { pauses.add() })
         let user = try await c.currentUser()
         XCTAssertEqual(user.userName, "mu-reader")
         let found = try await c.search("Harbor")
@@ -312,11 +313,25 @@ final class TrackerClientTests: XCTestCase {
         XCTAssertEqual(try sent()["status"] as? [String: Int], ["chapter": 8, "volume": 1])
         try await c.push(.init(chapters: 2), mediaID: 6, totalChapters: nil, totalVolumes: nil)
         XCTAssertEqual(try sent()["list_id"] as? Int, 0)
-        // Not on a list: added, and queued again when the chapter didn't stick.
+        XCTAssertEqual(pauses.count, 0)
+        // Not on a list: added, then the volume sent on its own after the
+        // five seconds they ask for.
+        try await c.push(.init(volumes: 2), mediaID: 9, totalChapters: nil, totalVolumes: nil)
+        XCTAssertEqual(t.requests.suffix(2).map { $0.url?.path }, ["/v1/lists/series", "/v1/lists/series/update"])
+        XCTAssertEqual(try sent()["status"] as? [String: Int], ["chapter": 0, "volume": 2])
+        XCTAssertEqual(pauses.count, 1)
+
+        // Refused as too soon (412): once more after a pause, then the push fails and stays queued.
+        let busy = MockTransport()
+        busy.on("GET", "/v1/lists/series/5", body: #"{"list_id":0,"list_type":"read","status":{"chapter":3}}"#)
+        busy.on("POST", "/v1/lists/series/update", status: 412, body: "{}")
         do {
-            try await c.push(.init(chapters: 2), mediaID: 9, totalChapters: nil, totalVolumes: nil)
-            XCTFail("the chapter isn't on MangaUpdates yet")
-        } catch { XCTAssertEqual(error as? TrackerError, .rateLimited(retryAfter: 5)) }
+            try await MangaUpdatesClient(token: "tok", transport: busy, pause: { pauses.add() })
+                .push(.init(chapters: 8), mediaID: 5, totalChapters: nil, totalVolumes: nil)
+            XCTFail("412 twice should fail")
+        } catch MangaError.http(let status, _) { XCTAssertEqual(status, 412) }
+        XCTAssertEqual(busy.requests.filter { $0.httpMethod == "POST" }.count, 2)
+        XCTAssertEqual(pauses.count, 2)
         XCTAssertTrue(t.requests.allSatisfy { $0.value(forHTTPHeaderField: "User-Agent")?.hasPrefix("AtoReader") == true })
     }
 
@@ -403,6 +418,13 @@ final class TrackerClientTests: XCTestCase {
         XCTAssertEqual(data.pending.map(\.target.books), [[1, 2]])
         data.queue(TrackerPush(service: .hardcover, seriesKey: "s", mediaID: 12, target: .init(books: [3]), at: Date()))
         XCTAssertEqual(data.pending.map(\.target.books), [[3]])
+    }
+
+    private final class Pauses: @unchecked Sendable {
+        private let lock = NSLock()
+        private var total = 0
+        var count: Int { lock.withLock { total } }
+        func add() { lock.withLock { total += 1 } }
     }
 
     func testMyAnimeListTokenExchangeAndRefresh() async throws {

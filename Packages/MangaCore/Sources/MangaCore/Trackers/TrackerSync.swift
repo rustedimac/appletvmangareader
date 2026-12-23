@@ -200,6 +200,7 @@ public final class TrackerSync: @unchecked Sendable {
     /// saving the last page again doesn't ask the tracker again.
     private let sentLock = NSLock()
     private var sent: [String: TrackerProgress.Target] = [:]
+    private var lastRun: Task<PushReport, Never>?
 
     private func sentKey(_ profile: UUID, _ service: TrackerService, _ seriesKey: String) -> String {
         "\(profile.uuidString)|\(service.rawValue)|\(seriesKey)"
@@ -250,8 +251,23 @@ public final class TrackerSync: @unchecked Sendable {
     /// Sends queued pushes, oldest first. A push that fails stays queued
     /// (for the app's backoff); a refused token marks that account and keeps
     /// its pushes for after signing in again.
+    /// One run at a time: MangaUpdates makes a run wait, and an older
+    /// chapter must not land after a newer one.
     @discardableResult
     public func pushPending(profile: UUID, isGuest: Bool, now: Date = Date()) async -> PushReport {
+        let run = sentLock.withLock {
+            let before = lastRun
+            let run = Task {
+                _ = await before?.value
+                return await self.sendPending(profile: profile, isGuest: isGuest, now: now)
+            }
+            lastRun = run
+            return run
+        }
+        return await run.value
+    }
+
+    private func sendPending(profile: UUID, isGuest: Bool, now: Date) async -> PushReport {
         var report = PushReport()
         guard !isGuest else { return report }
         let data = store.data(profile: profile)

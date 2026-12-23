@@ -58,4 +58,28 @@ final class WordListOrganizeTests: XCTestCase {
         XCTAssertEqual(WordList.wordType(["する verb", "noun"]), "Verb")
         XCTAssertNil(WordList.wordType(["particle"]))
     }
+
+    /// A Korean word: its own tag, its KRDict level as a tag, its part of
+    /// speech as for Japanese, and a dictionary key apart from Japanese
+    /// entries with the same number.
+    func testKoreanWordsHaveTheirLevelAndLanguage() throws {
+        var list = WordList()
+        let meokda = WordListEntry.word(language: "ko", entryID: 1_589_480, text: "먹다", reading: nil,
+                                        meanings: ["to eat"], meaningLanguage: "eng", partsOfSpeech: ["verb"],
+                                        koreanLevel: KoreanLevel.beginner.rawValue, now: Date(timeIntervalSince1970: 10))
+        list.save(meokda, at: seen("1"))
+        list.save(nayamu(), at: seen("1"))
+        XCTAssertNotEqual(meokda.id, nayamu().id)
+        XCTAssertEqual(list.tags(of: list.entry(meokda.id)!).map(\.name),
+                       ["Sample Series 1", WordList.korean, "Beginner", "Verb", "New"])
+        XCTAssertNotEqual(WordListEntry.dictionaryKey(language: "ko", entryID: 1_589_480),
+                          WordListEntry.dictionaryKey(language: "ja", entryID: 1_589_480))
+        // Lists saved before Korean words decode without a level.
+        let old = try JSONEncoder().encode(nayamu())
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: old) as? [String: Any])
+        json["koreanLevel"] = nil
+        let decoded = try JSONDecoder().decode(WordListEntry.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertNil(decoded.koreanLevel)
+        XCTAssertEqual(decoded.jlpt, 3)
+    }
 }
