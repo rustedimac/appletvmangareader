@@ -220,7 +220,6 @@ struct ListPage: View {
     @Binding var path: NavigationPath
 
     var body: some View {
-        let _ = Self._printChanges()
         ScrollView(.vertical) {
             if let list = model.readingList(id) {
                 VStack(alignment: .leading, spacing: 0) {
