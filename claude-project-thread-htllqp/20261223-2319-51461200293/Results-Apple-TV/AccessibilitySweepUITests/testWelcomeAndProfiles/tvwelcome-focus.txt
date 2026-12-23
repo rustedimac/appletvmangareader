@@ -1,0 +1,8 @@
+## tvwelcome-std
+start: [75] id= label=Start Reading value= frame=(800.0, 255.0, 1000.0, 66.0)
+1 1: [75] id= label=Classic Comics, Newspaper strips from 1904 to 1930: Winsor McCay's dreamlike Rarebit Fiend, Buster Brown, Foxy Grandpa and Bringing Up Father., 4 series value= frame=(800.0, 431.0, 1000.0, 210.0)
+2 1: [75] id= label=Illustrated Books, Alice, Oz, Peter Pan and other classics in early illustrated printings, with their original plates., 7 series value= frame=(800.0, 655.0, 1000.0, 176.0)
+## tvwelcome-ax5
+start: 
+1 1: 
+2 1: 

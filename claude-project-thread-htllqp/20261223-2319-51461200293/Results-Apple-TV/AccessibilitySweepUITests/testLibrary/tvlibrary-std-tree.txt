@@ -1,0 +1,64 @@
+Optional(Attributes: Application, 0x10413ee00, pid: 16756, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10413ee00, pid: 16756, label: 'Ato Reader'
+    Window (Main), 0x10413e7c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x104126c80, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x10412a320, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x104142180, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x104142560, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x104142980, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x104129f00, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x1041294c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x1041290a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x104141f40, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x10411dc70, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x10411dda0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x10413f220, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x10413f350, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x10413f480, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x10413f5b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    ScrollView, 0x10413f6e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                      Other, 0x10413f810, {{0.0, 157.0}, {1840.0, 374.0}}
+                                        StaticText, 0x10413f940, {{430.0, 197.0}, {134.0, 46.0}}, label: 'Servers'
+                                        Button, 0x10413fa70, {{430.0, 263.0}, {1060.0, 104.0}}, identifier: 'library.server.Demo Kavita', label: 'Demo Kavita, Kavita · 90 series · 2 libraries', value: Kavita · 90 series...
+                                          StaticText, 0x10413fba0, {{534.0, 278.0}, {167.0, 35.0}}, label: 'Demo Kavita'
+                                          Image, 0x10413fcd0, {{469.0, 299.0}, {36.0, 32.0}}, label: 'Library'
+                                          Image, 0x10413fe00, {{1444.0, 303.0}, {14.0, 25.0}}, identifier: 'chevron.right', label: 'Forward'
+                                          StaticText, 0x10413ff30, {{534.0, 317.0}, {378.0, 35.0}}, label: 'Kavita · 90 series · 2 libraries'
+                                        Button, 0x104140060, {{430.0, 387.0}, {1060.0, 104.0}}, identifier: 'library.server.Demo Suwayomi', label: 'Demo Suwayomi, Suwayomi · 90 series · 2 categories', value: Suwayomi · 90 seri...
+                                          StaticText, 0x104140190, {{534.0, 402.0}, {221.0, 35.0}}, label: 'Demo Suwayomi'
+                                          Image, 0x1041402c0, {{469.0, 424.0}, {32.0, 30.0}}, label: 'Stack'
+                                          Image, 0x1041403f0, {{1444.0, 427.0}, {14.0, 25.0}}, identifier: 'chevron.right', label: 'Forward'
+                                          StaticText, 0x104140520, {{534.0, 441.0}, {466.0, 35.0}}, label: 'Suwayomi · 90 series · 2 categories'
+                                        Other, 0x104140650, {{80.0, 157.0}, {1760.0, 374.0}}
+                                      Other, 0x104140780, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x1041408b0, {{1834.0, 649.0}, {3.0, 368.0}}
+                                      Other, 0x1041409e0, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x104140b10, {{1834.0, 649.0}, {3.0, 368.0}}
+                Other, 0x104140c40, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x104140d70, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x104140ea0, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x104140fd0, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x104141100, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x104141230, {{698.5, 50.5}, {155.0, 59.0}}
+                    Other, 0x104141360, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x104141490, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x1041415c0, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x1041416f0, {{730.1, 64.2}, {91.7, 31.6}}, label: 'Library', Focused
+                        Button, 0x104141820, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x104141950, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x104141a80, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x104141bb0, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x104141ce0, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x1041431a0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x1041432d0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x104143400, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x104143530, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x10413ee00, pid: 16756, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x103b23c20, pid: 16756, label: 'Ato Reader'
+  }
+)

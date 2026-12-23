@@ -1,0 +1,10 @@
+## tvpaged-std
+start: [48] id=reader.pageIndicator label=1 / 6 value=zoom 1.00 x 1.00 y 0.00 frame=(934.0, 984.0, 53.0, 30.0)
+1 2: 
+2 2: 
+3 3: 
+## tvpaged-ax5
+start: [48] id=reader.pageIndicator label=1 / 6 value=zoom 1.00 x 1.00 y 0.00 frame=(877.0, 919.0, 166.0, 95.0)
+1 2: 
+2 2: 
+3 3: 

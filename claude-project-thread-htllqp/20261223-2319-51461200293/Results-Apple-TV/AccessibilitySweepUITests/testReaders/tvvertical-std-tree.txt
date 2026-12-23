@@ -1,0 +1,27 @@
+Optional(Attributes: Application, 0x10434cf00, pid: 22860, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10434cf00, pid: 22860, label: 'Ato Reader'
+    Window (Main), 0x104358fa0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x1043595c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x1043596f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x1043570a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x1043574c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x104359820, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'reader.webtoon'
+                Other, 0x104359950, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  ScrollView, 0x104359a80, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'reader.webtoon.strip', value: focused; offset=0;..., Focused
+                    Other, 0x104359bb0, {{384.0, 0.0}, {1152.0, 1728.0}}, identifier: 'reader.webtoon.page.demo-1.0', label: 'Page 1', value: loaded
+                    Other, 0x104359ce0, {{384.0, 1728.0}, {1152.0, 1728.0}}, identifier: 'reader.webtoon.page.demo-1.1', label: 'Page 2', value: loaded
+                StaticText, 0x104359e10, {{868.0, 984.0}, {185.0, 30.0}}, identifier: 'reader.webtoon.indicator', label: 'Chapter 1 · 1 / 6'
+              Other, 0x104359f40, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10435a070, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10435a1a0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10435a2d0, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x10435a400, {{960.0, 540.0}, {0.0, 0.0}}
+Path to element:
+ →Application, 0x10434cf00, pid: 22860, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x1041452a0, pid: 22860, label: 'Ato Reader'
+  }
+)

@@ -1,0 +1,10 @@
+## tvcollection-lists-std
+start: [9] id= label=Collection value= frame=(881.811475409836, 64.34426229508196, 128.37704918032784, 31.311475409836063)
+1 1: [9] id=collection.section.lists label=Lists value= frame=(450.0, 185.0, 116.0, 66.0)
+2 1: [9] id=lists.newSmart label=New Smart List value= frame=(347.0, 291.0, 330.0, 75.0)
+3 1: [9] id=lists.list.Weekend Reads label=Weekend Reads value=3 series frame=(76.0, 402.0, 1768.0, 128.0)
+## tvcollection-lists-ax5
+start: [9] id= label=Collection value= frame=(823.3695652173913, 52.21739130434783, 222.26086956521726, 55.565217391304344)
+1 1: [9] id=collection.section.lists label=Lists value= frame=(690.0, 185.0, 243.0, 107.0)
+2 1: [9] id=lists.newSmart label=New Smart List value= frame=(415.0, 332.0, 799.0, 145.0)
+3 1: [9] id=lists.list.Weekend Reads label=Weekend Reads value=3 series frame=(-150.0, 513.0, 2220.0, 145.0)

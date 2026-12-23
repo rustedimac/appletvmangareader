@@ -1,0 +1,10 @@
+## tvcollection-favorites-std
+start: [9] id= label=Collection value= frame=(881.811475409836, 64.34426229508196, 128.37704918032784, 31.311475409836063)
+1 1: [9] id=collection.section.favorites label=Favorites value= frame=(88.0, 185.0, 181.0, 66.0)
+2 1: [9] id=favorites.sort.menu label=Sort: Last Updated value=latestChapter frame=(76.0, 275.0, 383.0, 80.0)
+3 1: [9] id=poster.4 label=Meadow Chronicles 4, Demo Kavita value=7 unread frame=(66.66666666666666, 381.0, 256.66666666666674, 385.0)
+## tvcollection-favorites-ax5
+start: [9] id= label=Collection value= frame=(823.3695652173913, 52.21739130434783, 222.26086956521726, 55.565217391304344)
+1 1: [9] id=collection.section.favorites label=Favorites value= frame=(-139.0, 185.0, 429.0, 107.0)
+2 1: [9] id=favorites.sort.menu label=Sort: Last Updated value=latestChapter frame=(-151.0, 316.0, 948.0, 157.0)
+3 1: [9] id=poster.3 label=Lantern Chronicles 3, Demo Kavita value=6 unread frame=(123.66666666666663, 499.0, 256.66666666666674, 385.0)
