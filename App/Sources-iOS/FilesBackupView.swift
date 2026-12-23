@@ -27,6 +27,7 @@ struct FilesBackupView: View {
                 }
                 .accessibilityIdentifier("backup.export")
                 Button {
+                    result = nil
                     importing = true
                 } label: {
                     Label("Restore from a Backup File", panelImage: "square.and.arrow.down")
@@ -60,22 +61,21 @@ struct FilesBackupView: View {
             if case .failure(let error) = outcome { problem = error.localizedDescription }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .data]) { outcome in
-            restore(outcome, proxy)
+            restore(outcome)
         }
+        .scrolls(proxy, to: Self.restoredID, whenSet: result)
         .restoreFailureAlert($restoreProblem)
     }
 
     private static let restoredID = "restored"
 
-    private func restore(_ outcome: Result<URL, Error>, _ proxy: ScrollViewProxy) {
+    private func restore(_ outcome: Result<URL, Error>) {
         problem = nil
-        result = nil
         do {
             let url = try outcome.get()
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             result = "Restored: " + (try model.restoreBackup(Data(contentsOf: url)))
-            DispatchQueue.main.async { withAnimation { proxy.scrollTo(Self.restoredID, anchor: .center) } }
         } catch {
             restoreProblem = error.localizedDescription
         }

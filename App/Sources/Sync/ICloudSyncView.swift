@@ -18,6 +18,15 @@ struct ICloudSyncLabel: View {
 }
 
 extension View {
+    /// Brings the row that says a restore worked into view: it comes last,
+    /// behind the tab bar. A turn after the change, when the form has the row.
+    func scrolls(_ proxy: ScrollViewProxy, to id: String, whenSet message: String?) -> some View {
+        onChange(of: message) { _, new in
+            guard new != nil else { return }
+            DispatchQueue.main.async { withAnimation { proxy.scrollTo(id, anchor: .center) } }
+        }
+    }
+
     /// Says why a restore failed.
     func restoreFailureAlert(_ problem: Binding<String?>) -> some View {
         alert("Couldn't Restore", isPresented: Binding(get: { problem.wrappedValue != nil }, set: { if !$0 { problem.wrappedValue = nil } })) {
@@ -111,12 +120,15 @@ struct ICloudSyncView: View {
                 }
                 .accessibilityIdentifier("icloud.backup")
                 if let date = sync.backupDate {
-                    Button { confirmsRestore = true } label: {
+                    Button {
+                        restored = nil
+                        confirmsRestore = true
+                    } label: {
                         RowActionLabel("Restore from Before the First Sync", systemImage: "clock.arrow.circlepath")
                     }
                     .accessibilityIdentifier("icloud.restoreFirst")
                     .alert("Restore from Before the First Sync?", isPresented: $confirmsRestore) {
-                        Button("Restore") { restore(proxy) }
+                        Button("Restore") { restore() }
                             .accessibilityIdentifier("icloud.confirmRestore")
                         Button("Cancel", role: .cancel) {}
                     } message: {
@@ -138,18 +150,16 @@ struct ICloudSyncView: View {
                 #endif
             }
         }
+        .scrolls(proxy, to: Self.restoredID, whenSet: restored)
         .restoreFailureAlert($problem)
         .settingsPage("iCloud Sync and Backup", systemImage: "icloud")
     }
 
     private static let restoredID = "restored"
 
-    private func restore(_ proxy: ScrollViewProxy) {
-        restored = nil
+    private func restore() {
         do {
             restored = "Restored: " + (try model.restoreBackup(Data(contentsOf: CloudSyncController.backupURL)))
-            // Once the row is there: it's the last one, behind the tab bar.
-            DispatchQueue.main.async { withAnimation { proxy.scrollTo(Self.restoredID, anchor: .center) } }
         } catch {
             problem = error.localizedDescription
         }
