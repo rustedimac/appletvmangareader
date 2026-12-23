@@ -132,7 +132,7 @@ struct StatsSection: View {
             range = Self.savedRange
             anchor = Self.periodAnchor
             #if os(iOS)
-            if featureAccess.isUnlocked(.statsWords) { words.bind(model) }
+            words.bind(model)
             #endif
         }
         .onChange(of: anchor) { _, picked in Self.periodAnchor = picked }
