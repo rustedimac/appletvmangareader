@@ -140,6 +140,12 @@ profile first reads after the update.
 - The book reader (EPUB and text) is timed the same way, a
   screen of the book counting as a page (`BookReaderSession.noteScreenShown`):
   every change of screen, a jump or Read Aloud moving the page included.
+  The screen's text is counted too (`BookText`): words, or characters in
+  Japanese and Chinese, without furigana. It counts once the screen is left,
+  unless it went by faster than 1,200 words or 2,400 characters a minute
+  (leafing through). A screen with a lot of text may count for longer than
+  `idleLimit`: as long as 60 words or 100 characters a minute take, so a slow
+  reader's speed comes out right. It's kept on the sitting only (`ReadingSession.text`).
 
 ### Sittings: what was read, and when
 
@@ -444,7 +450,10 @@ never saved, so guests leave no history or stats behind.
     per hour, shaded in the calendar's steps against the busiest hour, a
     sitting's time spread over the hours it spanned. Above them are tiles for the
     sittings: how many, the average, the longest with its date, and pages
-    a minute. It names no series, so it counts all of the range's reading.
+    a minute, and under those Books, when a book was read in the range:
+    words read and words a minute (characters in Japanese and Chinese), the
+    speed over the sittings that have any. It names no series, so it counts
+    all of the range's reading.
     Drawn only when the `statsPatterns` gate (`GatedFeature`) is open,
     which it is in every build. On Apple TV the tiles, the lists and the grid
     take focus (`TVFocusLift`), so Down from the range tabs scrolls them

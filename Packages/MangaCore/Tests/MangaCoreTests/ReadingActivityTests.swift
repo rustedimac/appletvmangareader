@@ -54,6 +54,24 @@ final class ReadingActivityTests: XCTestCase {
                        ReadingClock.idleLimit)
     }
 
+    /// A slow reader's time on a full book page counts, so the speed is
+    /// right; the page after it is back to the usual limit.
+    func testAFullBookPageCountsForLonger() {
+        var clock = ReadingClock()
+        let start = date(30, 20)
+        _ = clock.pageShown(chapterID: "ja", page: 0, at: start)
+        clock.showing(BookText(characters: 500))
+        XCTAssertEqual(clock.pageShown(chapterID: "ja", page: 1, at: start.addingTimeInterval(240)).seconds, 240)
+        XCTAssertEqual(clock.pageShown(chapterID: "ja", page: 2, at: start.addingTimeInterval(3840)).seconds,
+                       ReadingClock.idleLimit)
+        clock.showing(BookText(words: 300))
+        XCTAssertEqual(clock.stop(at: start.addingTimeInterval(7440)).seconds, 300, "left open")
+        // A short page keeps the usual limit.
+        _ = clock.pageShown(chapterID: "ja", page: 2, at: start)
+        clock.showing(BookText(words: 5))
+        XCTAssertEqual(clock.stop(at: start.addingTimeInterval(3600)).seconds, ReadingClock.idleLimit)
+    }
+
     func testStoppingCountsTheLastPageOnlyIfItWasRead() {
         var clock = ReadingClock()
         let start = date(30, 20)

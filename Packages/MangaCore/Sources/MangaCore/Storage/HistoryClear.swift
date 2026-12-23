@@ -160,6 +160,8 @@ extension ReadingActivity {
                         before.pages = Int(Double(session.pages) * share)
                         before.chapters = Int(Double(session.chapters) * share)
                         before.metres = session.metres * share
+                        before.text = BookText(words: Int(Double(session.text.words) * share),
+                                               characters: Int(Double(session.text.characters) * share))
                         gone.seconds += session.seconds - before.seconds
                         gone.pages += session.pages - before.pages
                         gone.chapters += session.chapters - before.chapters
