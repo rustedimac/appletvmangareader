@@ -321,7 +321,10 @@ never saved, so guests leave no history or stats behind.
     `seriesStates`, so only series the profile can see by name, and with
     no dates, as read state keeps none). A card shows the number, a bar
     toward the next step and each step reached with the day the running
-    total first reached it. Under the cards, the hidden stats reached, as
+    total first reached it. After the ladders, Firsts (`AppState.firsts`)
+    lists the first day the log has each format and each language (the
+    languages What You Read knows), newest first, only from series the
+    profile can see by name; no card without any. Under the cards, the hidden stats reached, as
     Secret. On Apple TV each card and Secret tile takes focus and lifts
     a little (`TVFocusLift`), because the page scrolls only by focus.
   - Tiles for now: Today, Streak (from the log, with this week as dots
@@ -512,7 +515,10 @@ never saved, so guests leave no history or stats behind.
     changed most between this calendar week so far and the same days of
     last week (a change
     under a minute isn't listed), as Most Read rows with both weeks' time
-    and the change; under Genres and Tags
+    and the change; over Genres and Tags, Series Read, Time on Top 1
+    (the part of the range's time that went to the series read longest,
+    with more than one read) and Time on Top 3 (with more than three;
+    `ReadingBreakdown.share(ofTop:)`); under Genres and Tags
     the range's time by format (with more than one read), paged or
     vertical (manga and comics, when both were read: a sitting that
     scrolled the vertical reader, `ReadingSession.metres`, counts as

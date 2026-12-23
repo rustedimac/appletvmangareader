@@ -143,7 +143,14 @@ public enum ReadAloudText {
     private static func find(_ needle: String, in text: String, from: Int) -> Int? {
         let haystack = text as NSString
         guard !needle.isEmpty, from < haystack.length else { return nil }
-        let found = haystack.range(of: needle, options: .literal, range: NSRange(location: from, length: haystack.length - from))
+        #if os(tvOS)
+        // Apple TV's page draws small capitals as real capitals.
+        let options: NSString.CompareOptions = [.literal, .caseInsensitive]
+        #else
+        // As the web page's script searches.
+        let options: NSString.CompareOptions = .literal
+        #endif
+        let found = haystack.range(of: needle, options: options, range: NSRange(location: from, length: haystack.length - from))
         return found.location == NSNotFound ? nil : found.location
     }
 }
