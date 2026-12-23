@@ -54,7 +54,8 @@ private struct ScrollDistance: ViewModifier {
 
     func body(content: Content) -> some View {
         content.onScrollGeometryChange(for: CGFloat.self,
-                                       of: { ($0.contentOffset.y + $0.contentInsets.top).rounded() },
+                                       // Two panes at a fold scroll by themselves: the art stays.
+                                       of: { FoldLine.current?.isVertical == true ? 0 : ($0.contentOffset.y + $0.contentInsets.top).rounded() },
                                        action: { _, new in distance = new })
     }
 }

@@ -10,9 +10,14 @@ struct FilesBackupView: View {
     @State private var exporting: BackupDocument?
     @State private var importing = false
     @State private var result: String?
-    @State private var problem: String?
+    @State private var exportProblem: String?
+    @State private var restoreProblem: String?
 
     var body: some View {
+        ScrollViewReader { proxy in form(proxy) }
+    }
+
+    private func form(_ proxy: ScrollViewProxy) -> some View {
         Form {
             Section {
                 Button {
@@ -22,6 +27,7 @@ struct FilesBackupView: View {
                 }
                 .accessibilityIdentifier("backup.export")
                 Button {
+                    result = nil
                     importing = true
                 } label: {
                     Label("Restore from a Backup File", panelImage: "square.and.arrow.down")
@@ -35,13 +41,7 @@ struct FilesBackupView: View {
                 Section {
                     Label(result, panelImage: "checkmark.circle")
                         .accessibilityIdentifier("backup.restored")
-                }
-            }
-            if let problem {
-                Section {
-                    Label(problem, panelImage: "exclamationmark.triangle")
-                        .foregroundStyle(.secondary)
-                        .accessibilityIdentifier("backup.problem")
+                        .id(Self.restoredID)
                 }
             }
         }
@@ -51,23 +51,26 @@ struct FilesBackupView: View {
         .fileExporter(isPresented: Binding(get: { exporting != nil }, set: { if !$0 { exporting = nil } }),
                       document: exporting, contentType: .json,
                       defaultFilename: "\(AppName.written) Backup \(Date().formatted(.iso8601.year().month().day()))") { outcome in
-            if case .failure(let error) = outcome { problem = error.localizedDescription }
+            if case .failure(let error) = outcome { exportProblem = error.localizedDescription }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .data]) { outcome in
             restore(outcome)
         }
+        .scrolls(proxy, to: Self.restoredID, whenSet: result)
+        .failureAlert("Couldn't Export", $exportProblem)
+        .failureAlert("Couldn't Restore", $restoreProblem)
     }
 
+    private static let restoredID = "restored"
+
     private func restore(_ outcome: Result<URL, Error>) {
-        problem = nil
-        result = nil
         do {
             let url = try outcome.get()
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             result = "Restored: " + (try model.restoreBackup(Data(contentsOf: url)))
         } catch {
-            problem = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            restoreProblem = error.localizedDescription
         }
     }
 }

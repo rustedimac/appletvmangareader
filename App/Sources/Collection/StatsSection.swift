@@ -24,9 +24,13 @@ extension AppModel {
     /// The series the profile read longest over the summary's days, at most
     /// `StatsMetrics.mostReadCount`; ones it can't see by name are left out.
     func mostRead(_ summary: ReadingRangeSummary) -> [SeriesReading] {
-        guard let first = summary.days.first?.day, let last = summary.days.last?.day else { return [] }
-        let breakdown = state.readingBreakdown(profile: activeProfile.id, gates: contentGates, from: first, through: last)
-        return Array(breakdown.series.prefix(StatsMetrics.mostReadCount))
+        Array((readingBreakdown(summary)?.series ?? []).prefix(StatsMetrics.mostReadCount))
+    }
+
+    /// The summary's reading by series; nil for a summary without days.
+    func readingBreakdown(_ summary: ReadingRangeSummary) -> ReadingBreakdown? {
+        guard let first = summary.days.first?.day, let last = summary.days.last?.day else { return nil }
+        return state.readingBreakdown(profile: activeProfile.id, gates: contentGates, from: first, through: last)
     }
 
     /// The series read more or less this week than last
@@ -128,7 +132,7 @@ struct StatsSection: View {
             range = Self.savedRange
             anchor = Self.periodAnchor
             #if os(iOS)
-            if featureAccess.isUnlocked(.statsWords) { words.bind(model) }
+            words.bind(model)
             #endif
         }
         .onChange(of: anchor) { _, picked in Self.periodAnchor = picked }
@@ -248,6 +252,10 @@ struct StatsSection: View {
             if summary.activeDays == 0 {
                 emptyPage
             } else {
+                if featureAccess.isUnlocked(.statsBreakdowns), let read = model.readingBreakdown(summary),
+                   !read.timedSeries.isEmpty {
+                    tileGrid(tiles(read), prefix: "stats.variety", focusable: true)
+                }
                 if StatsPart.genres.isOpen, !tally.isEmpty {
                     StatsFacets(tally: tally)
                 }
@@ -285,7 +293,8 @@ struct StatsSection: View {
             }
             .tvFocusSection()
         case .achievements:
-            StatsAchievements(ladders: achievements)
+            StatsAchievements(ladders: achievements,
+                              firsts: model.state.firsts(profile: model.activeProfile.id, gates: model.contentGates))
             hiddenStats(title: "Secret", focusable: true)
         case .words:
             #if os(iOS)
@@ -463,9 +472,14 @@ struct StatsSection: View {
     /// On the Achievements page they are the Secret group.
     @ViewBuilder
     private func hiddenStats(title: String, focusable: Bool = false) -> some View {
+        #if os(iOS)
+        let kanji = words.list.kanjiSaved
+        #else
+        let kanji = 0
+        #endif
         let reached = featureAccess.isUnlocked(.statsHidden)
             ? model.state.hiddenStats(profile: model.activeProfile.id, gates: model.contentGates,
-                                    onTV: Self.isTV).filter(\.isUnlocked) : []
+                                    onTV: Self.isTV, kanji: kanji).filter(\.isUnlocked) : []
         if !reached.isEmpty {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(title)
@@ -574,7 +588,7 @@ struct StatsSection: View {
     private func tile(_ p: HiddenStatProgress) -> Tile {
         let value: String
         switch p.stat {
-        case .bingeDay, .polyglot: value = Int(p.value).formatted()
+        case .bingeDay, .polyglot, .kanjiHunter: value = Int(p.value).formatted()
         case .comeback: value = "\(Int(p.value).formatted()) days"
         case .webtoonDistance:
             value = Measurement(value: p.value, unit: UnitLength.meters)
@@ -676,6 +690,17 @@ struct StatsSection: View {
             Tile(id: "days", value: daysRead, label: "Days Read"),
             Tile(id: "best", value: Self.duration(s.bestDay?.reading.seconds ?? 0), label: best),
         ]
+    }
+
+    /// How spread out the open range's reading is: the series read, and the
+    /// share of their time the longest read took.
+    private func tiles(_ b: ReadingBreakdown) -> [Tile] {
+        var tiles = [Tile(id: "series", value: b.timedSeries.count.formatted(), label: "Series Read")]
+        for (count, label) in [(1, "Time on Top 1"), (3, "Time on Top 3")] {
+            guard let share = b.share(ofTop: count) else { continue }
+            tiles.append(Tile(id: "top\(count)", value: share.formatted(.percent.precision(.fractionLength(0))), label: label))
+        }
+        return tiles
     }
 
     #if os(iOS)

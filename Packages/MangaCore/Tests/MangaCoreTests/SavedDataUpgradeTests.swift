@@ -343,6 +343,9 @@ enum SavedFormats {
         // when the reader was last at the place (`placeAt`). Built on the
         // smart-list-library fixture.
         "appstate-v1-2026-12-23-mark-times",
+        // Adds `chapterCount` to a favorite's facts. Built on the
+        // mark-times fixture.
+        "appstate-v1-2026-12-23-smart-list-rules",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 

@@ -235,6 +235,10 @@ public extension AppState {
             f.series.serverAddedAt = detail.serverAddedDate ?? f.series.serverAddedAt
             f.unreadChapters = detail.chapters.isEmpty ? f.unreadChapters : detail.chapters.filter { !$0.isRead }.count
             if let unread = detail.summary.unreadCount { f.series.unreadCount = unread }
+            // A listing that said neither keeps saying neither.
+            if !detail.chapters.isEmpty, (f.series.pageCount ?? f.series.chapterCount) != nil {
+                f.series = SeriesProgressOverride(detail: detail).applied(to: f.series)
+            }
             f.series.authors = detail.authors
             f.facts = detail.facts
             f.updates = updates(f)

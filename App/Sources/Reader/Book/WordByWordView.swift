@@ -37,9 +37,6 @@ struct WordByWordView: View {
         .environment(\.colorScheme, settings.theme.isDark ? .dark : .light)
         #if os(tvOS)
         .ignoresSafeArea()
-        // No screen saver over the words.
-        .onChange(of: player.playing, initial: true) { _, playing in UIApplication.shared.isIdleTimerDisabled = playing }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         #endif
         .onDisappear { player.close() }
         .accessibilityElement(children: .contain)

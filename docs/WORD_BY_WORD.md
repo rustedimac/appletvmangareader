@@ -7,7 +7,7 @@ set speed. It works in EPUB and text books on iPhone, iPad and Apple TV.
 ## Using it
 
 - **Start:** the Word by Word button on the book bar (`book.bar.wordByWord`,
-  beside Read Aloud); on Apple TV the first row of the book options. It
+  beside Read Aloud); on Apple TV the row under Read Aloud in the book options. It
   starts from the sentence holding the first words
   on the page in view, the same start point Read Aloud uses. A playing Read
   Aloud pauses.
