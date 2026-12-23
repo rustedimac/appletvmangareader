@@ -20,12 +20,15 @@ public enum LookupLanguage {
     /// The languages with dictionary meanings (each its own download,
     /// `learner-gloss-<code>`), by their ISO 639-2/B codes: JMdict's own, and
     /// Korean from the Basic Korean Dictionary (KRDict), whose Korean words
-    /// list their Japanese equivalents (tools/learner-dict/build.py --krdict).
+    /// list their Japanese equivalents (tools/learner-dict/build.py --krdict);
+    /// Chinese, both scripts, from Chinese Wiktionary (`LookupChineseScript`).
     public static let jmdictCodes: [String: String] = [
         "en": "eng", "nl": "dut", "fr": "fre", "de": "ger", "hu": "hun",
         "ru": "rus", "sl": "slv", "es": "spa", "sv": "swe", "ko": "kor",
         // Through Korean (KRDict): each meaning names the Korean word it came through.
         "vi": "vie", "th": "tha", "id": "ind", "mn": "mon", "ar": "ara",
+        // Chinese Wiktionary (build.py --zhwikt): one file, shown in the reader's script.
+        "zh-Hans": "zho", "zh-Hant": "zho",
     ]
 
     /// "de-AT" → "de", "zh-TW" → "zh-Hant", "zh-Hans-CN" → "zh-Hans": the
@@ -85,6 +88,27 @@ public enum LookupLanguage {
         var seen: Set<String> = ["ja"]
         let all = (available + knownTargets).map(normalized).filter { seen.insert($0).inserted }
         return all.sorted { name($0, in: locale).localizedCompare(name($1, in: locale)) == .orderedAscending }
+    }
+}
+
+/// Chinese meanings come from Chinese Wiktionary, whose pages mix
+/// simplified and traditional characters: the card shows them in the
+/// reader's script, converted on the device (ICU's transforms, no data of
+/// our own). Character by character, so a rare traditional form can come
+/// out as its most common one.
+public enum LookupChineseScript: String, Sendable {
+    case simplified = "zh-Hans", traditional = "zh-Hant"
+
+    /// The script a target language reads, nil for any other language.
+    public init?(target: String) { self.init(rawValue: LookupLanguage.normalized(target)) }
+
+    public func convert(_ text: String) -> String {
+        #if canImport(Darwin)
+        let transform = StringTransform(self == .simplified ? "Traditional-Simplified" : "Simplified-Traditional")
+        return text.applyingTransform(transform, reverse: false) ?? text
+        #else
+        return text
+        #endif
     }
 }
 

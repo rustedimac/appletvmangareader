@@ -105,11 +105,12 @@ public extension LookupCard {
     ///   - meaningLanguage: the target's JMdict code ("ger"); "eng" for
     ///     English; empty when JMdict has no meanings in the target language.
     ///   - glosses: that language's meanings, when downloaded.
+    ///   - script: for Chinese, the reader's script (`LookupChineseScript`).
     ///   - usage: how the word is used in its sentence (LookupToken.usage).
     ///   - translation: the bubble translated into English on the device, when there is one.
     ///   - modelSense: the sense Apple's on-device model picked for this entry (ModelPick).
     init(match: WordMatch, dictionary: LookupDictionary, meaningLanguage: String = "eng", glosses: LookupGlossDictionary? = nil,
-         usage: WordUsage? = nil, translation: String? = nil, modelSense: Int? = nil) {
+         script: LookupChineseScript? = nil, usage: WordUsage? = nil, translation: String? = nil, modelSense: Int? = nil) {
         let entry = match.entry
         let word: String
         if entry.kanji.contains(where: { $0.text == match.lemma }) { word = match.lemma }
@@ -145,7 +146,8 @@ public extension LookupCard {
             meaningSource = .englishNoLanguage
         default:
             if let glosses {
-                if let own = glosses.senses(entry.id), !own.isEmpty {
+                if var own = glosses.senses(entry.id), !own.isEmpty {
+                    if let script { own = Self.converted(own, to: script) }
                     senses = Self.senses(own)
                     shownSenses = own
                     meaningSource = .target
@@ -172,6 +174,19 @@ public extension LookupCard {
             return SensePick(senses: matched, source: .translation)
         }
         return SenseFit.fittingSenses(senses, usage: usage).map { SensePick(senses: $0, source: .grammar) }
+    }
+
+    /// Chinese meanings in one script; "貓" and "猫" were two ways of
+    /// writing one meaning, so the second is left out once they match.
+    static func converted(_ senses: [LookupSense], to script: LookupChineseScript) -> [LookupSense] {
+        var seen = Set<[String]>()
+        return senses.compactMap { sense in
+            var sense = sense
+            var glosses: [String] = []
+            for gloss in sense.glosses.map(script.convert) where !glosses.contains(gloss) { glosses.append(gloss) }
+            sense.glosses = glosses
+            return seen.insert(glosses).inserted ? sense : nil
+        }
     }
 
     private static func senses(_ senses: [LookupSense]) -> [Sense] {

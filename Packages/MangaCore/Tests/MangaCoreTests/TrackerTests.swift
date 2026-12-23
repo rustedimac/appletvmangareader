@@ -261,6 +261,35 @@ final class TrackerClientTests: XCTestCase {
         XCTAssertTrue(form.contains("num_chapters_read=8") && form.contains("status=reading"), form)
     }
 
+    /// A Korean title AniList has no entry for is searched again by the
+    /// main title MangaUpdates gives the series of exactly that name.
+    func testKoreanTitleGoesThroughMangaUpdates() async throws {
+        let t = MockTransport()
+        let page = { (id: Int, title: String, other: String) in
+            #"{"data":{"Page":{"media":[{"id":\#(id),"title":{"romaji":"\#(title)"},"synonyms":["\#(other)"]}]}}}"#
+        }
+        t.onBody("POST", "graphql.anilist.co", bodyContains: "항구의 별", body: page(1, "Hoshi", "별"))
+        t.onBody("POST", "graphql.anilist.co", bodyContains: "등대", body: page(3, "Toudai", "등대"))
+        t.onBody("POST", "graphql.anilist.co", bodyContains: "\"Minato no Hoshi\"", body: """
+        {"data":{"Page":{"media":[{"id":4,"title":{"romaji":"Minato no Hoshizora"}},{"id":2,"title":{"romaji":"Minato no Hoshi"}}]}}}
+        """)
+        t.on("POST", "/v1/series/search", body: """
+        {"results":[{"hit_title":"별","record":{"series_id":8,"title":"Hoshi"}},
+         {"hit_title":"항구의 별","record":{"series_id":9,"title":"Minato no Hoshi (AUTHOR Name)"}}]}
+        """)
+        let c = AniListClient(token: "tok", userID: 1, transport: t)
+        let found = try await c.searchByAnyName("항구의 별", transport: t)
+        XCTAssertEqual(found.map(\.id), [2, 4, 1])
+        let asked = t.requests.filter { $0.url?.host == "api.mangaupdates.com" }
+        XCTAssertEqual(asked.count, 1)
+        XCTAssertNil(asked.first?.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertEqual(asked.first?.timeoutInterval, 8, "the matches found wait for it")
+
+        let known = try await c.searchByAnyName("등대", transport: t)
+        XCTAssertEqual(known.map(\.id), [3])
+        XCTAssertEqual(t.requests.filter { $0.url?.host == "api.mangaupdates.com" }.count, 1, "AniList knows that name")
+    }
+
     func testMangaUpdates() async throws {
         let t = MockTransport()
         t.on("PUT", "/v1/account/login", body: #"{"status":"success","context":{"session_token":"tok","uid":7}}"#)
@@ -315,6 +344,95 @@ final class TrackerClientTests: XCTestCase {
         XCTAssertEqual(busy.requests.filter { $0.httpMethod == "POST" }.count, 2)
         XCTAssertEqual(pauses.count, 2)
         XCTAssertTrue(t.requests.allSatisfy { $0.value(forHTTPHeaderField: "User-Agent")?.hasPrefix("AtoReader") == true })
+    }
+
+    /// Whole volumes and book files finish a book; chapters don't.
+    func testFinishedBooks() {
+        func finished(_ title: String, _ format: ContentFormat? = nil, number: Double? = nil, volume: Double? = nil) -> [Double] {
+            TrackerProgress.books(finished: [
+                Chapter(id: "1", seriesRef: SeriesRef(serverID: UUID(), seriesID: "1"), title: title, number: 1,
+                        pageCount: 9, isRead: true, format: format, chapterNumber: number, volume: volume)])
+        }
+        XCTAssertEqual(finished("Volume 3", volume: 3), [3])
+        XCTAssertEqual(finished("Vol. 3 Ch. 20"), [])
+        XCTAssertEqual(finished("Chapter 20", number: 20, volume: 3), [])
+        XCTAssertEqual(finished("Chapter 20", .pdf), [])
+        XCTAssertEqual(finished("The Harbor", .epub), [0])
+        XCTAssertEqual(finished("The Harbor", .epub, volume: 1.5), [1.5])
+        XCTAssertEqual(finished("The Harbor", .epub, number: 2), [2])
+        XCTAssertEqual(finished("The Harbor"), [])
+        XCTAssertEqual(finished("Harbor #4", .epub, volume: 4), [4])
+        // Komga gives a whole volume a number of its own.
+        XCTAssertEqual(finished("Vol. 3", number: 1), [3])
+    }
+
+
+    func testHardcoverMarksFinishedVolumesRead() async throws {
+        let t = MockTransport()
+        t.onBody("POST", "v1/graphql", bodyContains: "search(query", body: """
+        {"data":{"search":{"results":{"hits":[{"document":{"id":"11","title":"Harbor, Vol. 1","author_names":["A. Writer"],
+         "release_year":2003,"image":{"url":"https://assets.hardcover.app/1.jpg"},
+         "featured_series":{"position":1,"series":{"name":"Harbor"}}}}]}}}}
+        """)
+        t.onBody("POST", "v1/graphql", bodyContains: "books(where: {id", body: #"{"data":{"books":[{"book_series":[{"series_id":5,"position":1}]}]}}"#)
+        t.onBody("POST", "v1/graphql", bodyContains: #""place":2"#, body: #"{"data":{"book_series":[{"book_id":12}]}}"#)
+        t.onBody("POST", "v1/graphql", bodyContains: #""place":3"#, body: #"{"data":{"book_series":[{"book_id":13}]}}"#)
+        t.onBody("POST", "v1/graphql", bodyContains: #""place":9"#, body: #"{"data":{"book_series":[]}}"#)
+        t.onBody("POST", "v1/graphql", bodyContains: "insert_user_book(", body: #"{"data":{"insert_user_book":{"error":null}}}"#)
+        t.onBody("POST", "v1/graphql", bodyContains: #""book":12"#, body: #"{"data":{"user_books":[{"id":70,"status_id":2}]}}"#)
+        t.onBody("POST", "v1/graphql", bodyContains: #""book":13"#, body: #"{"data":{"user_books":[{"id":71,"status_id":5}]}}"#)
+        t.onBody("POST", "v1/graphql", bodyContains: #""book":11"#, body: #"{"data":{"user_books":[]}}"#)
+        t.onBody("POST", "v1/graphql", bodyContains: "update_user_book(", body: #"{"data":{"update_user_book":{"error":null}}}"#)
+        let c = HardcoverClient(token: "tok", userID: 7, transport: t)
+
+        let found = try await c.search("Harbor")
+        XCTAssertEqual(found.first?.id, 11)
+        XCTAssertEqual(found.first?.alternativeTitles, ["Harbor #1"])
+
+        func writes() -> [String] {
+            t.requests.compactMap { $0.httpBody.map { String(decoding: $0, as: UTF8.self) } }.filter { $0.contains("mutation") }
+        }
+        // Volume 1 is the linked book and joins the library, volume 2 moves
+        // from Currently Reading to Read, 3 was dropped, 9 doesn't exist.
+        try await c.push(.init(books: [1, 2, 3, 9]), mediaID: 11, totalChapters: nil, totalVolumes: nil)
+        XCTAssertEqual(writes().count, 2)
+        XCTAssertTrue(writes()[0].contains("insert_user_book(") && writes()[0].contains(#""status":3"#), writes()[0])
+        XCTAssertTrue(writes()[1].contains("update_user_book(") && writes()[1].contains(#""id":70"#), writes()[1])
+    }
+
+    func testHardcoverSignInWaitsForTheCode() async throws {
+        let answers = Answers([
+            (200, """
+            {"device_code":"d1","user_code":"AB-12","verification_uri":"https://hardcover.app/link",
+             "verification_uri_complete":"https://hardcover.app/link?c=AB12","expires_in":900,"interval":5}
+            """),
+            (400, #"{"error":"authorization_pending"}"#),
+            (400, #"{"error":"slow_down"}"#),
+            (200, #"{"access_token":"a1","refresh_token":"r1","expires_in":604800}"#),
+            (400, #"{"error":"invalid_grant"}"#),
+        ])
+        let auth = HardcoverAuth(clientID: "c1", transport: answers)
+        let code = try await auth.begin()
+        XCTAssertEqual(code.page.absoluteString, "https://hardcover.app/link?c=AB12")
+        let token = try await auth.token(for: code) { answers.waited($0) }
+        XCTAssertEqual(token.accessToken, "a1")
+        XCTAssertEqual(token.refreshToken, "r1")
+        XCTAssertEqual(answers.waits, [5, 5, 10])
+        do {
+            _ = try await auth.refresh(token)
+            XCTFail("the refresh token was refused")
+        } catch { XCTAssertEqual(error as? TrackerError, .signInRequired) }
+    }
+
+    /// Books waiting to be sent add up; a chapter count is replaced.
+    func testQueuedBooksAddUp() {
+        var data = TrackerProfileData()
+        for books in [[1.0], [2.0]] {
+            data.queue(TrackerPush(service: .hardcover, seriesKey: "s", mediaID: 11, target: .init(books: books), at: Date()))
+        }
+        XCTAssertEqual(data.pending.map(\.target.books), [[1, 2]])
+        data.queue(TrackerPush(service: .hardcover, seriesKey: "s", mediaID: 12, target: .init(books: [3]), at: Date()))
+        XCTAssertEqual(data.pending.map(\.target.books), [[3]])
     }
 
     private final class Pauses: @unchecked Sendable {
@@ -402,6 +520,21 @@ final class TrackerSyncTests: XCTestCase {
         XCTAssertFalse(store.data(profile: profile).isActive(.aniList))
     }
 
+    /// A book without a number is the linked one only when it's alone.
+    func testABookWithoutANumber() async throws {
+        let hardcover = FakeTracker(.hardcover)
+        let (sync, _, store) = makeSync([.hardcover: hardcover])
+        try await signIn(sync, .hardcover)
+        hardcover.failWith = MangaError.http(status: 503, body: "")
+        sync.link(TrackerMedia(service: .hardcover, id: 11, title: "Harbor"), to: ref, profile: profile, isGuest: false)
+        let book = [Chapter(id: "b", seriesRef: ref, title: "The Harbor", number: 4, pageCount: 9, isRead: true, format: .epub)]
+        for count in [nil, 4] {
+            await sync.recordFinished(series: ref, chapters: book, profile: profile, isGuest: false) { count }
+            XCTAssertTrue(store.data(profile: profile).pending.isEmpty)
+        }
+        await sync.recordFinished(series: ref, chapters: book, profile: profile, isGuest: false) { 1 }
+        XCTAssertEqual(store.data(profile: profile).pending.map(\.target.books), [[0]])
+    }
     func testTokenNeverReachesTheSavedStore() async throws {
         let backing = InMemoryKeyValueStore()
         let store = TrackerStore(backing: backing)
@@ -669,5 +802,22 @@ final class TrackerLinkingTests: XCTestCase {
         XCTAssertEqual(KavitaClient.webLinks("https://anilist.co/manga/1, ftp://x, https://myanimelist.net/manga/2,"),
                        [URL(string: "https://anilist.co/manga/1")!, URL(string: "https://myanimelist.net/manga/2")!])
         XCTAssertEqual(KavitaClient.webLinks(nil), [])
+    }
+}
+
+/// Answers in order, whatever is asked.
+private final class Answers: HTTPTransport, @unchecked Sendable {
+    private let lock = NSLock()
+    private var answers: [(Int, String)]
+    private var seconds: [Double] = []
+    var waits: [Double] { lock.withLock { seconds } }
+
+    init(_ answers: [(Int, String)]) { self.answers = answers }
+
+    func waited(_ time: Double) { lock.withLock { seconds.append(time) } }
+
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let (status, body) = lock.withLock { answers.removeFirst() }
+        return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
     }
 }

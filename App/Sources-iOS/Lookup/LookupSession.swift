@@ -1010,7 +1010,7 @@ final class LookupSession {
         let picked = modelPicks[Self.modelKey(selection)]
         card = LookupCard(match: match, dictionary: finder.dictionary,
                           meaningLanguage: code ?? "", glosses: code.flatMap { model.glosses(for: $0) },
-                          usage: selection.token?.usage,
+                          script: LookupChineseScript(target: target), usage: selection.token?.usage,
                           translation: contextTranslations[selection.bubble.text],
                           modelSense: picked?.candidate == selection.candidate ? picked?.sense : nil)
     }
@@ -1075,7 +1075,7 @@ final class LookupSession {
         return LookupCandidates.undecided(candidates, usage: selection.token?.usage, translation: english).map { i in
             let m = candidates[i]
             let card = LookupCard(match: m, dictionary: finder.dictionary, meaningLanguage: LookupLanguage.jmdictCode(for: target) ?? "",
-                                  glosses: glosses)
+                                  glosses: glosses, script: LookupChineseScript(target: target))
             return SameReading(candidate: i, word: card.word, meaning: card.senses.first?.glosses.prefix(3).joined(separator: "; ") ?? "")
         }
     }
