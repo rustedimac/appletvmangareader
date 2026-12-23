@@ -52,6 +52,7 @@ final class SmartListEditorUITests: XCTestCase {
             shot("rule-fields-\(appearance)")
             select(lastRead)
             XCTAssertTrue(app.buttons["smartRule.number"].waitForExistence(timeout: 8), "The new rule's page didn't open")
+            wait(for: [expectation(for: NSPredicate(format: "hasFocus == true"), evaluatedWith: app.buttons["smartRule.field"])], timeout: 8)
             shot("rule-lastRead-\(appearance)")
             select(app.buttons["smartRule.number"])
             XCTAssertTrue(app.element("settingsPicker.option.30 days").waitForExistence(timeout: 8), "No focus on the new rule's page")

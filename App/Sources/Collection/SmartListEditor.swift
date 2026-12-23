@@ -58,8 +58,13 @@ struct SmartListEditor: View {
                 #endif
                 #if os(tvOS)
                 // The app's side panel, like the rows above: a system menu
-                // draws a button inside the row.
-                SettingsPicker("Add Rule", selection: Binding<SmartListField?>(get: { nil }, set: { if let field = $0 { add(field) } }),
+                // draws a button inside the row. The rule waits for the
+                // panel to slide out and close: a page opened under it
+                // loses the focus to the tab bar.
+                SettingsPicker("Add Rule", selection: Binding<SmartListField?>(get: { nil }, set: { field in
+                    guard let field else { return }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { add(field) }
+                }),
                                options: rules.fields, systemImage: "line.3.horizontal.decrease") { $0?.title ?? "" }
                     .accessibilityIdentifier("smartList.add")
                 #else
