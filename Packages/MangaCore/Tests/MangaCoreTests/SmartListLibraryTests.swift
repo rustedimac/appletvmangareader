@@ -131,6 +131,21 @@ final class SmartListLibraryTests: XCTestCase {
         XCTAssertEqual(longAgo.total, 89)
     }
 
+    /// Kavita has no plain text: asking for it finds nothing, not everything.
+    func testAFormatKavitaLacksMatchesNothing() async {
+        let mock = MockTransport()
+        mock.on("POST", "api/Plugin/authenticate", body: #"{"username":"u","token":"jwt"}"#)
+        mock.on("GET", "api/Library/libraries", body: #"[{"id":1,"name":"L"}]"#)
+        mock.on("POST", "api/Series/v2", body: #"[{"id":5,"name":"Harbor Lights","libraryId":1}]"#)
+        let kavita = KavitaClient(config: ServerConfig(kind: .kavita, name: "K", baseURL: URL(string: "http://k.local")!),
+                                  apiKey: "KEY", transport: mock)
+        let text = await run(library([SmartListRule(field: .format, values: ["Text"])]), on: [kavita])
+        XCTAssertEqual(text.total, 0)
+        let notText = await run(library([SmartListRule(field: .format, comparison: .isNone, values: ["Text"])]), on: [kavita])
+        XCTAssertEqual(ids(notText), [5])
+        XCTAssertEqual(notText.leftOut, [:])
+    }
+
     func testProgressAndChaptersOverTheLibrary() async {
         let server = PagesOnlyServer(base: demo(), count: 20)
         let half = await run(library([SmartListRule(field: .progress, comparison: .atMost, number: 50)]), on: [server])
