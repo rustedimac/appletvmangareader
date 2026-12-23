@@ -68,8 +68,8 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     #if os(iOS)
     /// Closes the reader: a swipe right (iPhone/iPad, `ReaderTouch.swipeRightCloses`).
     var onClose: () -> Void = {}
-    /// Moves the whole reader, bars included, with a swipe right
-    /// (ReaderCloseDrag.swift). Nil: the strip moves on its own.
+    /// Takes the whole reader, bars included, along with a swipe right
+    /// (ReaderCloseDrag.swift).
     var closeDrag: ReaderCloseDrag?
     /// What the current one-finger drag turned out to be.
     private enum PanKind { case undecided, scroll, close }
@@ -801,6 +801,13 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     @objc private func handlePan(_ pan: UIPanGestureRecognizer) {
         let sv = scrollView
         if driver.autoLevel != nil {
+            #if os(iOS)
+            // It came on in the middle of a swipe to close.
+            if panKind == .close {
+                panKind = .scroll
+                closeDrag?.cancel()
+            }
+            #endif
             // While auto-scrolling, a swipe up speeds it up and down slows it.
             if pan.state == .ended {
                 changeAutoScrollSpeed(by: WebtoonAutoScroll.levelChange(forSwipe: Double(pan.translation(in: sv).y)))
@@ -931,14 +938,12 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
 
     // MARK: Swipe right to close (docs/CONTROLS.md)
 
-    /// A drag that leans right (`ReaderTouch.isSideCloseDrag`) moves the
-    /// strip sideways with the finger, fading; let go far or fast enough and
-    /// the reader closes, otherwise the strip slides back. Returns true while
+    /// A drag that leans right (`ReaderTouch.isSideCloseDrag`) takes the
+    /// reader along as a card (`ReaderCloseDrag`); let go far or fast enough
+    /// and it closes, otherwise the card springs back. Returns true while
     /// it owns the drag. Not while Look Up or the options are open.
     private func handleClosePan(_ pan: UIPanGestureRecognizer) -> Bool {
         let sv = scrollView
-        // In the window: the container moves with a close swipe
-        // (ReaderCloseDrag), so its own space would shrink the pull.
         let t = pan.translation(in: nil)
         switch pan.state {
         case .began:
@@ -954,12 +959,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
                 if panKind == .close { sv.contentOffset.y = (panStartOffset * scale).rounded() / scale }
             }
             guard panKind == .close else { return false }
-            let dx = max(0, t.x)
-            if let closeDrag {
-                closeDrag.pull(CGSize(width: dx, height: 0))
-            } else {
-                applyCloseDrag(dx)
-            }
+            closeDrag?.pull(CGSize(width: max(0, t.x), height: 0))
             return true
         case .ended, .cancelled, .failed:
             guard panKind == .close else { panKind = .undecided; return false }
@@ -968,29 +968,14 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
                ReaderTouch.swipeRightCloses(dx: Double(t.x), dy: Double(t.y),
                                             velocity: Double(pan.velocity(in: nil).x),
                                             width: Double(container.bounds.width)) {
-                if let closeDrag { closeDrag.finish(close: onClose) } else { onClose() }
-            } else if let closeDrag {
-                closeDrag.cancel()
+                closeDrag?.finish(velocity: CGVector(dx: pan.velocity(in: nil).x, dy: 0), close: onClose)
             } else {
-                // The paged reader's spring back (`PagedReaderView.slide`).
-                UIView.animate(springDuration: 0.3, bounce: 0) {
-                    self.applyCloseDrag(0)
-                }
+                closeDrag?.cancel()
             }
             return true
         default:
             return false
         }
-    }
-
-    /// The strip `dx` points into a close drag: it follows the finger
-    /// sideways, shrinks and fades by the paged reader's close drag rule
-    /// (`CloseDragEffect`: up to 15 % smaller, half faded).
-    private func applyCloseDrag(_ dx: CGFloat) {
-        let fraction = dx / max(1, container.bounds.width)
-        let shrink = 1 - min(0.15, fraction * 0.4)
-        scrollView.transform = CGAffineTransform(translationX: dx, y: 0).scaledBy(x: shrink, y: shrink)
-        scrollView.alpha = 1 - min(0.5, fraction)
     }
     #endif
 
@@ -1070,8 +1055,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             // A swipe to close the pinch interrupted slides back.
             if panKind == .close {
                 panKind = .scroll
-                scrollView.transform = .identity
-                scrollView.alpha = 1
+                closeDrag?.cancel()
             }
             // Scale from the fingers' first spread, so a quick pinch isn't cut short.
             let p = PinchZoom(start: currentTransform(), anchorX: Double(location.x), anchorY: Double(location.y))

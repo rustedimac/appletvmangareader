@@ -21,9 +21,9 @@ public enum ReadingListSortKey: String, Codable, CaseIterable, Identifiable, Sen
     case title
     /// When the series was added to this list.
     case dateAdded
-    /// When the newest chapter was added to the server ("Newly Updated").
+    /// When the newest chapter was added to the server ("Last Updated").
     case latestChapter
-    /// When the series was added to the server ("Newly Added").
+    /// When the series was added to the server ("Date Added").
     case serverAdded
     /// When this profile last read the series.
     case lastRead
@@ -39,8 +39,8 @@ public enum ReadingListSortKey: String, Codable, CaseIterable, Identifiable, Sen
         case .listOrder: return "List Order"
         case .title: return "Title"
         case .dateAdded: return "Added to List"
-        case .latestChapter: return "Newly Updated"
-        case .serverAdded: return "Newly Added"
+        case .latestChapter: return "Last Updated"
+        case .serverAdded: return "Date Added"
         case .lastRead: return "Last Read"
         case .unread: return "Unread"
         case .random: return "Random"
@@ -67,7 +67,7 @@ public enum ReadingListSortKey: String, Codable, CaseIterable, Identifiable, Sen
     /// The name on a smart list's menu, where the date added is when the
     /// series was favorited.
     public func title(smart: Bool) -> String {
-        smart && self == .dateAdded ? "Favorited" : title
+        smart && self == .dateAdded ? "Date Favorited" : title
     }
 }
 
@@ -180,11 +180,11 @@ public struct ReadingListSort: Codable, Hashable, Sendable {
         seed = c.tolerant(.seed)
     }
 
-    /// Picking the current key flips the direction (Random reshuffles);
-    /// picking another key switches to it in its natural direction.
+    /// Picking a key switches to it in its natural direction (Random
+    /// reshuffles); the current key keeps its direction.
     public func selecting(_ newKey: ReadingListSortKey, newSeed: () -> UInt64 = RandomOrder.newSeed) -> ReadingListSort {
         if newKey == .random { return .shuffled(seed: newSeed()) }
-        return newKey == key ? reversed() : ReadingListSort(key: newKey, ascending: newKey.defaultAscending)
+        return newKey == key ? self : ReadingListSort(key: newKey, ascending: newKey.defaultAscending)
     }
 
     public func reversed() -> ReadingListSort {
@@ -841,7 +841,7 @@ public extension AppState {
     }
 
     /// Keeps the server dates of a listed series fresh from its series
-    /// detail (with `updateFavorite(from:)`), for Newly Added and Newly
+    /// detail (with `updateFavorite(from:)`), for Date Added and Last
     /// Updated.
     mutating func refreshListedSeriesDates(from detail: SeriesDetail, profile: UUID) {
         let key = detail.summary.ref.storageKey

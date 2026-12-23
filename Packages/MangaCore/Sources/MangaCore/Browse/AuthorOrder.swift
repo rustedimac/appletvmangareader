@@ -1,6 +1,6 @@
 import Foundation
 
-/// The Author library sort (`LibrarySort.authorAscending`). No server
+/// The Author library sort (`LibrarySort.authorAscending` and its reverse). No server
 /// sorts by author (Kavita's FilterV2 has no such field, Suwayomi and
 /// Komga neither), so the app loads the category in title order (with
 /// the library's filter, like `RandomOrder`), fills in authors the
@@ -16,8 +16,8 @@ public enum AuthorOrder {
         series.authors?.lazy.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty }
     }
 
-    /// `series` by first author, then title; no author last.
-    public static func sorted(_ series: [SeriesSummary]) -> [SeriesSummary] {
+    /// `series` by first author, then title; no author last, either way.
+    public static func sorted(_ series: [SeriesSummary], ascending: Bool = true) -> [SeriesSummary] {
         let byTitle = AlphabetIndex.sortedByTitle(series, title: \.title)
         let titleRank = Dictionary(byTitle.enumerated().map { ($1.ref, $0) }, uniquingKeysWith: { a, _ in a })
         let named = byTitle.compactMap { s in sortName(s).map { (name: $0, series: s) } }
@@ -26,7 +26,7 @@ public enum AuthorOrder {
             if a.name.compare(b.name, options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]) == .orderedSame {
                 return (titleRank[a.series.ref] ?? 0) < (titleRank[b.series.ref] ?? 0)
             }
-            return AlphabetIndex.areInIncreasingOrder(a.name, b.name)
+            return AlphabetIndex.areInIncreasingOrder(a.name, b.name) == ascending
         }
         return ordered.map(\.series) + unnamed
     }
@@ -47,11 +47,9 @@ public enum WholeCategory {
     /// Requests in flight until the category has shown it's big (more than
     /// `rampPages` pages), so a small one asks for few pages past its end.
     static let rampPages = 3
-    /// Pages in a row with nothing new before loading stops. A content
-    /// filter answers for a hidden page with the next shown one
-    /// (`ContentFilteredServer.maxSkippedPages`), so a run of hidden pages
-    /// repeats one page; a feed whose next link loops repeats forever.
-    static let maxRepeatedPages = ContentFilteredServer.maxSkippedPages + 1
+    /// Pages in a row with nothing new before loading stops: a feed whose
+    /// next link loops repeats forever.
+    static let maxRepeatedPages = 11
     /// How long a loaded list is used again: a browsing session, going back
     /// and switching sorts, but new series show within the hour on an
     /// Apple TV left running for days.
@@ -85,7 +83,8 @@ public enum WholeCategory {
             while hasMore, all.count < maxItems, let (page, result) = try await group.next() {
                 arrived[page] = result
                 while hasMore, all.count < maxItems, let result = arrived.removeValue(forKey: taken) {
-                    taken += 1
+                    // Past the hidden pages it skipped.
+                    taken = (result.lastPage ?? taken) + 1
                     let before = all.count
                     for item in result.items where seen.insert(item.ref.storageKey).inserted {
                         all.append(item)
@@ -94,6 +93,7 @@ public enum WholeCategory {
                     hasMore = result.hasMore && repeats <= maxRepeatedPages
                 }
                 await progress(min(all.count, maxItems))
+                next = max(next, taken)
                 // Ask ahead while the pages in flight could still fit.
                 let window = taken > rampPages ? max(1, parallel) : min(max(1, parallel), 2)
                 while hasMore, next - taken < window, all.count + (next - taken) * pageSize < maxItems {

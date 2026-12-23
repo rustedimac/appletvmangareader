@@ -248,7 +248,7 @@ final class TapZonesUITests: XCTestCase {
         XCTAssertEqual(element("tapZones.series").label, "This series follows Default Reader Settings.")
     }
 
-    /// Settings > Default Reader Settings > Tap Zones: the page sets the
+    /// Settings > Default Reader Settings > All Readers > Tap Zones: the page sets the
     /// default, with its diagram beside the choices on iPad. Screenshots in
     /// Light and Dark, upright and sideways, for a look.
     func testEditorInSettings() {
@@ -262,6 +262,7 @@ final class TapZonesUITests: XCTestCase {
             let readerDefaults = element("settings.readerDefaults")
             XCTAssertTrue(readerDefaults.waitForExistence(slow: 10), "No Default Reader Settings row")
             readerDefaults.tap()
+            element("readerDefaults.allReaders").tap()
             let row = element("readerDefaults.tapZones")
             for _ in 0..<10 where !(row.exists && row.isHittable) { app.swipeUp() }
             XCTAssertTrue(row.exists, "No Tap Zones row:\n\(app.debugDescription)")

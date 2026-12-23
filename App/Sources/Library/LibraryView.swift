@@ -893,7 +893,7 @@ private struct CategoryGridView: View {
         do {
             let client = model.client(for: server)
             let page: Paged<SeriesSummary>
-            if sort == .random || sort == .authorAscending {
+            if sort.isLocalOrder {
                 // No server shuffles with a seed or sorts by author: load
                 // the category in title order once, shuffle or sort it,
                 // page through it here.
@@ -904,10 +904,10 @@ private struct CategoryGridView: View {
                     }
                     defer { reveal.cancel() }
                     let whole = try await model.wholeCategory(server, category, filter: filter,
-                                                              authors: sort == .authorAscending) { wholeLoaded = $0 }
+                                                              authors: sort.field == .authorAscending) { wholeLoaded = $0 }
                     truncated = whole.truncated
                     shuffled = sort == .random ? RandomOrder.shuffled(whole.series, seed: seed)
-                        : AuthorOrder.sorted(whole.series)
+                        : AuthorOrder.sorted(whole.series, ascending: sort.ascending)
                 }
                 page = RandomOrder.page(ticket.page, of: shuffled ?? [], pageSize: pager.pageSize)
             } else {
@@ -926,7 +926,7 @@ private struct CategoryGridView: View {
     /// library's count counts everything; nil before the first page and
     /// in the first second.
     private var wholeProgress: String? {
-        guard showsWholeProgress, shuffled == nil, sort == .random || sort == .authorAscending else { return nil }
+        guard showsWholeProgress, shuffled == nil, sort.isLocalOrder else { return nil }
         guard let loaded = wholeLoaded else { return "Finding authors…" }
         guard loaded > 0 else { return nil }
         if filter.isEmpty, let total = model.libraryStats(for: server)?.seriesCount(in: category.id), total >= loaded {
@@ -953,9 +953,8 @@ private struct CategoryGridView: View {
         }
         var groups = AlphabetIndex.groups(in: titles)
         if sort.isTitleOrder, pager.hasMore {
-            let opposite: LibrarySort = sort == .titleAscending ? .titleDescending : .titleAscending
             if let page = try? await client.series(in: category, page: 1, pageSize: pager.pageSize,
-                                                   sort: opposite, filter: filter) {
+                                                   sort: sort.reversed, filter: filter) {
                 groups.formUnion(AlphabetIndex.groups(in: page.items.map(\.title)))
             }
         }
