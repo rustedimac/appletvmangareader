@@ -68,6 +68,56 @@ final class SettingsTitleUITests: XCTestCase {
                           "The profile card starts \(cardFrame.minY - titleFrame.maxY) pt under the title")
     }
 
+    // MARK: A folding iPhone held open wide
+
+    /// The rows are on the left of the fold and a page on the right, as wide
+    /// as each other: Default Reader Settings until a row is picked, then
+    /// that page, whose own links stay on the right.
+    func testTwoHalvesAtTheFold() {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        app.launchArguments += ["-uiTestingFold", "flat", "-uiTestingTab", "settings"]
+        app.launch()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        func row(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+        let card = row("settings.profileCard"), first = row("readerDefaults.allReaders")
+        XCTAssertTrue(first.waitForExistence(slow: 10), "No page on the right:\n\(app.debugDescription)")
+        sleep(1)
+        let fold = app.windows.firstMatch.frame.midX
+        XCTAssertLessThan(card.frame.maxX, fold)
+        XCTAssertGreaterThan(first.frame.minX, fold)
+        XCTAssertEqual(card.frame.width, first.frame.width, accuracy: 1)
+        XCTAssertEqual(card.frame.minY, first.frame.minY, accuracy: 1, "The halves don't start on one line")
+
+        func opens(_ title: String, from id: String) {
+            row(id).tap()
+            let bar = app.navigationBars[title]
+            XCTAssertTrue(bar.waitForExistence(slow: 5), "\(title) didn't open")
+            XCTAssertGreaterThanOrEqual(bar.frame.minX, fold - 1, title)
+            XCTAssertTrue(card.isHittable, "\(title) opened over the rows")
+        }
+        opens("All Readers", from: "readerDefaults.allReaders")
+        opens("Customize Home", from: "settings.customizeHome")
+    }
+
+    /// Turning the phone keeps the open page: on top of the rows upright, on
+    /// the right of the fold sideways. Back then shows the rows.
+    func testTurningKeepsTheOpenPage() {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        app.launchArguments += ["-uiTestingFold", "flat", "-uiTestingTab", "settings"]
+        app.launch()
+        let bar = app.navigationBars["Customize Home"], card = app.descendants(matching: .any)["settings.profileCard"].firstMatch
+        app.descendants(matching: .any)["settings.customizeHome"].firstMatch.tap()
+        XCTAssertTrue(bar.waitForExistence(slow: 10), "Customize Home didn't open")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(card.waitForExistence(slow: 5), "No rows beside the page")
+        XCTAssertGreaterThanOrEqual(bar.frame.minX, app.windows.firstMatch.frame.midX - 1)
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5 * ciSlow), "The page isn't on top of the rows")
+        XCTAssertTrue(bar.exists, "Turning upright closed the page")
+        goBack()
+        XCTAssertTrue(card.waitForExistence(slow: 5), "Back didn't show the rows")
+    }
+
     // MARK: Server Type picker
 
     /// Add Server's Server Type picker sits on the page: the pixel just left

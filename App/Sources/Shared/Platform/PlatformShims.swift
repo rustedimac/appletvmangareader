@@ -471,6 +471,7 @@ private struct BarTitleLabel: View {
     var showsMark = false
     @State private var shift: CGFloat = 0
     @Environment(\.titleOnReadingColumn) private var onReadingColumn
+    @Environment(\.isFoldHalf) private var isFoldHalf
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.colorScheme) private var colorScheme
 
@@ -521,7 +522,7 @@ private struct BarTitleLabel: View {
         // ran off the screen).
         label
             .offset(x: shift)
-            .background(BarSlotProbe(onReadingColumn: onReadingColumn) { needed in
+            .background(BarSlotProbe(onReadingColumn: onReadingColumn, isFoldHalf: isFoldHalf) { needed in
                 let target = Self.shift(needed: needed, isLarge: isLarge)
                 // Half a point of dead band: a re-measure that lands on the
                 // same line changes nothing.
@@ -572,6 +573,7 @@ private struct BarTitleLabel: View {
 /// window), each time after the bar's own layout pass.
 private struct BarSlotProbe: UIViewRepresentable {
     var onReadingColumn = false
+    var isFoldHalf = false
     let report: (CGFloat) -> Void
 
     func makeUIView(context: Context) -> ProbeView { ProbeView() }
@@ -579,12 +581,14 @@ private struct BarSlotProbe: UIViewRepresentable {
     func updateUIView(_ view: ProbeView, context: Context) {
         view.report = report
         view.onReadingColumn = onReadingColumn
+        view.isFoldHalf = isFoldHalf
         view.scheduleMeasure()
     }
 
     final class ProbeView: UIView {
         var report: ((CGFloat) -> Void)?
         var onReadingColumn = false
+        var isFoldHalf = false
         private var measurePending = false
         private weak var tracker: BarSizeTracker?
         /// The navigation bar this title is in: as wide as its page.
@@ -623,7 +627,9 @@ private struct BarSlotProbe: UIViewRepresentable {
         }
 
         private func measure() {
-            guard let window, let line = Layout.contentLine(in: bar ?? window, onReadingColumn: onReadingColumn) else { return }
+            guard let window, let line = isFoldHalf
+                ? bar.map({ $0.convert(CGPoint.zero, to: nil).x + FoldLine.paneGap / 2 })
+                : Layout.contentLine(in: bar ?? window, onReadingColumn: onReadingColumn) else { return }
             let slot = convert(bounds.origin, to: nil).x
             report?(line - slot)
         }

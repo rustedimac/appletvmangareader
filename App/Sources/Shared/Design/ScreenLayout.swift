@@ -166,6 +166,9 @@ extension EnvironmentValues {
     /// Set by `tabRootTitle()` on a tab's root page: `SettingsPage` gives
     /// it the large title, and every other page a small one.
     @Entry var isTabRoot = false
+    /// The page is one of two side by side on an open folding iPhone
+    /// (`SettingsPanes`).
+    @Entry var isFoldHalf = false
 }
 
 #if os(iOS)
@@ -205,6 +208,7 @@ private struct MarginRule: ViewModifier {
     let kind: Kind
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.ipadTabMenuClearance) private var menuClearance
+    @Environment(\.isFoldHalf) private var isFoldHalf
     @State private var room = Room()
 
     func body(content: Content) -> some View {
@@ -311,9 +315,15 @@ private struct MarginRule: ViewModifier {
         // The closed Duo held sideways has its side bar on the leading side,
         // where a form's own cards start right at the bar, not under the title.
         let placesLeading = mirrored > 0 || (sizeClass == .compact && room.leadingSafeArea > room.trailingSafeArea)
+        // Two halves side by side: the inner margins make the gap at the fold,
+        // and the same above starts both on one line.
+        let half = isFoldHalf ? FoldLine.paneGap / 2 : nil
         return content
-            .contentMargins(.leading, placesLeading ? margin + mirrored + room.leadingSafeArea : nil, for: .scrollContent)
-            .contentMargins(.trailing, trailing > margin || mirrored > 0 ? trailing + room.trailingSafeArea : nil,
+            // No edge elsewhere: nil would undo a page's own top margin.
+            .contentMargins(isFoldHalf ? .top : [], half, for: .scrollContent)
+            .contentMargins(.leading, half.map { $0 + room.leadingSafeArea } ?? (placesLeading ? margin + mirrored + room.leadingSafeArea : nil), for: .scrollContent)
+            .contentMargins(.trailing, half.map { $0 + room.trailingSafeArea }
+                                ?? (trailing > margin || mirrored > 0 ? trailing + room.trailingSafeArea : nil),
                             for: .scrollContent)
     }
 

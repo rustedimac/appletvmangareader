@@ -327,6 +327,11 @@ Apple's "Designing for iPhone Duo" HIG page.
 - **A series page held wide is two panes** that meet at the fold, 40 pt apart
   (`FoldLine.paneGap`): the cover, title, buttons and description on the left,
   bookmarks and chapters on the right, each scrolling by itself.
+- **Settings held wide is two halves** (`SettingsPanes`): the rows on the left,
+  the picked page on the right (Default Reader Settings until one is picked),
+  as wide as each other, starting on one line, 40 pt apart at the fold. A
+  page's own links open on the right. In one column the picked page is on top
+  of the rows, so it stays open as the phone folds and turns.
 - **System bars move to the side** on the closed screen and on the open
   screen held wide. Don't override this. Toolbar items need an icon and a
   title, because a vertical bar drops title-only items and custom views.
