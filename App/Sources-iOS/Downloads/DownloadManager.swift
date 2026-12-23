@@ -516,7 +516,8 @@ final class DownloadManager {
                 if !allowed || ServerAddressRouter.isConnectivityError(error) && !network.isOnline {
                     store.mutate { $0.setState(.waitingForNetwork, for: key) }
                 } else {
-                    let message = (error as? DownloadError)?.errorDescription ?? PageLoadFailure.message(for: error)
+                    let message = (error as? DownloadError)?.errorDescription ?? (error as? BookImportError)?.errorDescription
+                        ?? PageLoadFailure.message(for: error)
                     store.mutate { $0.setState(.failed, for: key, error: message) }
                 }
             }

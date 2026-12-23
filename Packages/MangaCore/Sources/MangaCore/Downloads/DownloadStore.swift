@@ -304,6 +304,8 @@ public final class DownloadStore: @unchecked Sendable {
                 _ = try EPUBPackage(folder: unpacked)
             } catch {
                 try? fm.removeItem(at: unpacked)
+                // It says why itself (a copy-protected book).
+                if error is BookImportError { throw error }
                 throw DownloadError.bookDidNotParse
             }
             try data.write(to: folder.appendingPathComponent("book.epub"), options: .atomic)
