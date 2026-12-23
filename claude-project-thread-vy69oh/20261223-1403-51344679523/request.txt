@@ -1,0 +1,5 @@
+Device: iPhone SE,iPhone 16e,iPhone 17 Pro Max
+Tests: CollectionSwipeUITests/testSectionMenuInLightAndDark CollectionSwipeUITests/testSectionButtonStaysInTheBarWithTheLargestText
+Commit: f1822733ea562dc3c91cc1e275b4ae747fa1e280
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51344679523
+Tests passed: yes
