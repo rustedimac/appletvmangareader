@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: ReadAloudUITests/testPDFReadsAndTurnsPages
+Commit: a57e5353f78268d0bea14d16e60f607f0b5d012c
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51318189388
+Tests passed: no (exit 65)

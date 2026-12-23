@@ -1,0 +1,37 @@
+Application, 0x106feb840, pid: 16633, label: 'Ato Reader' <App element pid: 16633>
+  Window (Main), 0x106febac0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 16633, elementOrHash.elementID: 4327030784.5>
+    Other, 0x106febc00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 16633, elementOrHash.elementID: 4389331072.7>
+      Other, 0x106febd40, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 16633, elementOrHash.elementID: 4389332352.9>
+        Other, 0x106febe80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 16633, elementOrHash.elementID: 4327819776.11>
+          Other, 0x106ff4b40, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 16633, elementOrHash.elementID: 5365195840.12>
+            Other, 0x106ff7d40, {{-1000.0, -938.0}, {2402.0, 2778.0}} <AX element pid: 16633, elementOrHash.elementID: 5365191360.13>
+            Other, 0x106ff7e80, {{0.0, 0.0}, {402.0, 871.0}}, identifier: 'reader.paged' <AX element pid: 16633, elementOrHash.elementID: 5365193280.14>
+              Other, 0x106ff4c80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 16633, elementOrHash.elementID: 4389275136.31>
+              Other, 0x106ff4dc0, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'reader.slot.current' <AX element pid: 16633, elementOrHash.elementID: 5368242144.56>
+              Other, 0x106ff4f00, {{14.0, 661.7}, {374.0, 172.3}}, identifier: 'reader.transition' <AX element pid: 16633, elementOrHash.elementID: 5368243424.57>
+                Other, 0x106ff5040, {{165.0, 663.7}, {72.0, 72.0}} <AX element pid: 16633, elementOrHash.elementID: 5368242304.58>
+                StaticText, 0x106ff5180, {{129.5, 729.7}, {143.0, 20.3}}, identifier: 'reader.finished.title', label: 'Chapter 1 finished' <AX element pid: 16633, elementOrHash.elementID: 5368242464.59>
+                StaticText, 0x106ff7c00, {{159.8, 754.0}, {82.3, 15.7}}, identifier: 'reader.finished.position', label: 'Chapter 1 of 3' <AX element pid: 16633, elementOrHash.elementID: 5368242624.60>
+                Other, 0x106ff7ac0, {{30.0, 799.0}, {340.0, 18.0}}, identifier: 'reader.transition.target', label: 'Next: Chapter 2' <AX element pid: 16633, elementOrHash.elementID: 5368243264.61>
+                  StaticText, 0x106ff7980, {{30.0, 800.2}, {27.7, 15.7}}, label: 'Next' <AX element pid: 16633, elementOrHash.elementID: 5368242784.62>
+                  StaticText, 0x106ff7840, {{65.7, 799.0}, {69.0, 18.0}}, label: 'Chapter 2' <AX element pid: 16633, elementOrHash.elementID: 5368242944.63>
+                  Image, 0x106ff7700, {{355.7, 802.3}, {14.3, 11.7}}, identifier: 'arrow.right', label: 'Right' <AX element pid: 16633, elementOrHash.elementID: 5368243104.64>
+            Other, 0x106ff75c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 16633, elementOrHash.elementID: 4397998208.15>
+            Other, 0x106ff7480, {{0.0, 62.0}, {402.0, 778.0}} <AX element pid: 16633, elementOrHash.elementID: 4387675648.16>
+            Other, 0x106ff7340, {{0.0, 62.0}, {402.0, 778.0}} <AX element pid: 16633, elementOrHash.elementID: 4389273600.17>
+            Other, 0x106ff7200, {{0.0, 62.0}, {402.0, 778.0}} <AX element pid: 16633, elementOrHash.elementID: 4389274112.3>
+            Other, 0x106ff70c0, {{0.0, 62.0}, {402.0, 778.0}}, identifier: 'reader.chrome' <AX element pid: 16633, elementOrHash.elementID: 5365194560.18>
+              Button, 0x106ff6f80, {{18.0, 68.0}, {44.0, 44.0}}, identifier: 'reader.chrome.close', label: 'Close' <AX element pid: 16633, elementOrHash.elementID: 5365193440.37>
+              Other, 0x106ff6e40, {{90.0, 74.3}, {280.0, 31.3}}, identifier: 'reader.chrome.title' <AX element pid: 16633, elementOrHash.elementID: 5365194080.38>
+                Button, 0x106ff6440, {{90.0, 61.3}, {88.0, 44.0}}, identifier: 'reader.chrome.titleButton', label: 'Demo Series' <AX element pid: 16633, elementOrHash.elementID: 5365193760.42>
+                StaticText, 0x106ff6d00, {{90.0, 74.3}, {88.0, 18.0}}, label: 'Demo Series' <AX element pid: 16633, elementOrHash.elementID: 5365193600.43>
+                StaticText, 0x106ff6bc0, {{90.0, 92.3}, {47.3, 13.3}}, identifier: 'reader.chrome.subtitle', label: 'Chapter 1' <AX element pid: 16633, elementOrHash.elementID: 5365193920.44>
+            Other, 0x106ff66c0, {{200.7, 450.7}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 0, active n... <AX element pid: 16633, elementOrHash.elementID: 5365195680.19>
+            Other, 0x106ff6a80, {{201.0, 451.0}, {0.0, 0.0}} <AX element pid: 16633, elementOrHash.elementID: 4387681280.20>
+            Other, 0x106ff6940, {{201.0, 451.0}, {0.0, 0.0}} <AX element pid: 16633, elementOrHash.elementID: 4387682304.21>
+            Other, 0x106ff6800, {{201.0, 451.0}, {0.0, 0.0}} <AX element pid: 16633, elementOrHash.elementID: 5365191680.22>
+            Other, 0x106ff6580, {{201.0, 451.0}, {0.0, 0.0}} <AX element pid: 16633, elementOrHash.elementID: 5365191840.23>
+            Other, 0x106ff6300, {{201.0, 451.0}, {0.0, 0.0}} <AX element pid: 16633, elementOrHash.elementID: 5365192000.24>
+  Window, 0x106ff61c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 16633, elementOrHash.elementID: 4327821056.6>
+    Other, 0x106ff6080, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 16633, elementOrHash.elementID: 4389280256.8>
+      Other, 0x106ff5f40, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 16633, elementOrHash.elementID: 4389281280.10>
