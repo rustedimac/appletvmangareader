@@ -162,20 +162,20 @@ final class SeriesMenuUITests: XCTestCase {
         sleep(1)
     }
 
-    /// Display → List in Sort & View (as BrowseBarUITests does).
+    /// Display → List in Filter & Display (as BrowseBarUITests does).
     private func showList() {
         let options = app.buttons["library.options"]
         XCTAssertTrue(options.waitForExistence(slow: 10))
         options.tap()
         let tabs = app.segmentedControls["libraryOptions.tabs"]
-        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Sort & View didn't open")
+        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Filter & Display didn't open")
         tabs.buttons["Display"].tap()
         let layout = app.segmentedControls["libraryOptions.layout"]
         XCTAssertTrue(layout.waitForExistence(slow: 5), "No Layout picker")
         layout.buttons["List"].tap()
         // Closes the sheet with a tap above it.
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
-        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Sort & View didn't close")
+        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Filter & Display didn't close")
         XCTAssertTrue(app.descendants(matching: .any)["series.list"].waitForExistence(slow: 5), "No list")
         sleep(1)
     }

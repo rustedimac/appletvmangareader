@@ -23,6 +23,7 @@ extension AppModel {
             // Time counted but not yet logged goes with the log.
             readingClock = ReadingClock()
             pendingReading = .zero
+            pendingText = .zero
         }
         update { $0.clearHistoryAndStats(profile: profile, choices: choices) }
     }

@@ -124,7 +124,7 @@ final class ScreenMarginsUITests: XCTestCase {
         let firstLetter = app.buttons["library.jump.#"]
         XCTAssertTrue(firstLetter.waitForExistence(slow: 10), "No A–Z index:\n\(app.debugDescription)")
         // The category chips are the only thing in the strip on iPhone and
-        // iPad (Sort & View is in the bar).
+        // iPad (Filter & Display is in the bar).
         let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'category.'")).firstMatch
         XCTAssertTrue(chip.waitForExistence(slow: 5), "No category chip")
         sleep(1)

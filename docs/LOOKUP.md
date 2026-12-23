@@ -528,6 +528,30 @@ it came through (`LookupSense.via`, key `v`), and the card shows it under
 the meaning ("via Korean 먹다"). Same files, schema and licence as the Korean
 meanings; the manifest's `via` is `kor`.
 
+**Chinese** (`zho`, for both Chinese targets) comes from the Japanese
+entries of Chinese Wiktionary (維基詞典), CC BY-SA 4.0, as Kaikki.org's
+wiktextract JSONL (`build.py --zhwikt`, code in `tools/learner-dict/chinese.py`).
+Only Wiktionary's dictionary entries are used, the ones with a part of
+speech and senses; entries wiktextract can't place (`pos` "unknown"),
+redirects, romanizations and kana tables are left out whole. A meaning that
+only points to another word ("X的另一種寫法", "Y的連用形", a short form, a
+surname's spelling) is left out, a pointer before a colon is cut off, and a
+meaning that still holds kana (a grammar note in Japanese) is left out. Each
+entry is matched to JMdict like a KRDict equivalent: its written form and
+the reading its ruby gives, or a kana word alone when it names one entry;
+without a reading a kanji spelling counts only when it fits one entry (辛い
+alone could be からい or つらい). Grammar-form pointers are told by their names
+(連用形, 未然形…), so meanings like 三角形 or 地形 stay. Once converted to one
+script, a meaning written both ways (貓, 猫) shows once.
+About 8,950 of JMdict's 22,700 common entries get Chinese meanings (0.7 MB
+download). Wiktionary mixes simplified and traditional characters, so the
+card converts the meanings to the reader's script on the device
+(`LookupChineseScript`, ICU's Traditional-Simplified transforms).
+`fetch_sources.sh` downloads both files (pages filed under 日语 and under
+日語); if that fails the build goes on without Chinese and the published
+file stays. A word without a Chinese meaning keeps the English ones and
+the on-device translation offer, as before.
+
 ### Korean dictionary (reading Korean)
 
 The same `--krdict` run also builds a Korean-to-other-languages dictionary

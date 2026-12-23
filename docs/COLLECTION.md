@@ -22,7 +22,7 @@ Settings > History and Stats > Clear History & Stats.
   to edge with the open one kept in view; the segmented control that used
   to stand in cut "Bookmarks" short at five), their track on
   the screen margin line that the posters and row cards below start on.
-  Favorites sorts from an icon in the bar on iPhone and iPad (left of Stats, only on Favorites) and from a row under the pills on Apple TV (Sort menu, order button, Shuffle; `FavoritesSortControl`, docs/DESIGN_GUIDE.md "Sort menus"); Random keeps its order until the next shuffle, as on a list's page (the seed syncs with the sort, so the profile's other devices show the same new order); Bookmarks its grouped row cards
+  Favorites sorts from an icon in the bar on iPhone and iPad (left of Stats, only on Favorites) and from a row under the pills on Apple TV (Sort, the order button, Shuffle; `FavoritesSortControl`, docs/DESIGN_GUIDE.md "Sort menus"); Random keeps its order until the next shuffle, as on a list's page (the seed syncs with the sort, so the profile's other devices show the same new order); Bookmarks its grouped row cards
   (iPhone/iPad: grouped background while Bookmarks is open).
 - iPhone and iPad: the sections are pages side by side. A swipe left or
   right on the content follows the finger to the next or previous section,
@@ -140,6 +140,12 @@ profile first reads after the update.
 - The book reader (EPUB and text) is timed the same way, a
   screen of the book counting as a page (`BookReaderSession.noteScreenShown`):
   every change of screen, a jump or Read Aloud moving the page included.
+  The screen's text is counted too (`BookText`): words, or characters in
+  Japanese and Chinese, without furigana. It counts once the screen is left,
+  unless it went by faster than 1,200 words or 2,400 characters a minute
+  (leafing through). A screen with a lot of text may count for longer than
+  `idleLimit`: as long as 60 words or 100 characters a minute take, so a slow
+  reader's speed comes out right. It's kept on the sitting only (`ReadingSession.text`).
 
 ### Sittings: what was read, and when
 
@@ -444,7 +450,10 @@ never saved, so guests leave no history or stats behind.
     per hour, shaded in the calendar's steps against the busiest hour, a
     sitting's time spread over the hours it spanned. Above them are tiles for the
     sittings: how many, the average, the longest with its date, and pages
-    a minute. It names no series, so it counts all of the range's reading.
+    a minute, and under those Books, when a book was read in the range:
+    words read and words a minute (characters in Japanese and Chinese), the
+    speed over the sittings that have any. It names no series, so it counts
+    all of the range's reading.
     Drawn only when the `statsPatterns` gate (`GatedFeature`) is open,
     which it is in every build. On Apple TV the tiles, the lists and the grid
     take focus (`TVFocusLift`), so Down from the range tabs scrolls them
@@ -575,7 +584,7 @@ Library.
   rest) as icons (`ListBarActions`); under the bar the count (and a smart
   list's rules) with Read, the Home Continue card's play capsule
   (`ActionCapsule`), which is Start Reading. Apple TV: name, count and More,
-  Start Reading, then the sort row (`ListSortControl`: Sort menu, order,
+  Start Reading, then the sort row (`ListSortControl`: Sort, order,
   Shuffle). Then the series as posters or rows. Shuffle switches the list to Random with a new seed; the order
   stays until the next Shuffle. A list uses the profile's default sort until
   it is given its own (Use Default goes back). Start Reading, above the sort

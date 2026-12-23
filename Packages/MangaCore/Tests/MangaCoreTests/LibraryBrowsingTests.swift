@@ -178,7 +178,7 @@ final class LibrarySortTests: XCTestCase {
     /// field but Random.
     func testFieldsAndOrder() {
         XCTAssertEqual(LibrarySort.fields.map(\.title),
-                       ["Title", "Author", "Date Added", "Last Updated", "Last Read", "Random"])
+                       ["Title", "Author", "Last Updated", "Date Added", "Last Read", "Random"])
         XCTAssertEqual(Set(LibrarySort.fields.flatMap { [$0, $0.reversed] }), Set(LibrarySort.allCases))
         for sort in LibrarySort.allCases {
             XCTAssertEqual(sort.reversed.reversed, sort)
