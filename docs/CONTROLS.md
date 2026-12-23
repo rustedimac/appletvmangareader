@@ -341,25 +341,19 @@ starts at once, so pages turn as fast as you can swipe, like Photos (John,
 `App/Sources-iOS/PageSwipeRecognizer.swift`.
 
 **Swipe down to close** (page, PDF and book readers). A swipe straight down in the
-middle half of the page pulls the page down with the finger, shrinking a
-little; the bars (when they're up) fade where they are as the pull starts, and
-the page background stays where it is and fades by a third of the screen down,
-the same for a flick or a slow drag (John, 2026-12-20), so the screen the
-reader was opened from shows through, like
-closing a photo in Photos (John, 2026-12-04 and 2026-12-06). In the book
-reader the paper is the page, so it moves and fades with the text. Let go far
-enough down (or quickly) and the page carries on down until it's off the
-screen, then the reader closes; otherwise it springs back (`ReaderCloseDrag`).
-When the close leaves the series On Deck, the reader instead closes into the
-On Deck bar from where the finger left it: the page dissolves into the cover
-on a frosted card that shrinks onto the bar
-(docs/ON_DECK.md, "Opening from and closing into the bar"). It only counts when the swipe leans clearly vertical (a slanted swipe
+middle half of the page pulls the whole reader down with the finger, bars
+and all, as one card with the screen's own rounded corners, over the screen it
+was opened from (John, 2026-12-21). Let go far enough down (or quickly) and the
+card carries on at the finger's speed into the On Deck bar, or off the screen
+when the series doesn't stay On Deck; otherwise it springs back
+(`ReaderCloseDrag`; docs/ON_DECK.md, "Opening from and closing into the bar").
+It only counts when the swipe leans clearly vertical (a slanted swipe
 turns the page), never while the page is zoomed in or bigger than the screen
 (on the left and right quarters an up-or-down slide sets the screen
 brightness instead, when Slide for Brightness is on; John, 2026-12-01)
 (there a drag pans), and not while Look Up is open. In the vertical reader, where a swipe
-down scrolls, **swipe right** to close instead: the whole reader slides with the
-finger and fades, bars included, and closes if you let go far enough (a third of the
+down scrolls, **swipe right** to close instead: the card goes sideways with the
+finger and closes if you let go far enough (a third of the
 screen) or quickly. A swipe that leans vertical scrolls as before. A tap while
 the strip coasts after a swipe stops it where it is, like any iOS list,
 and does nothing else (John, 2026-12-05).
