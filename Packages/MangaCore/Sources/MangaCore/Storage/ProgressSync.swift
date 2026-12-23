@@ -78,6 +78,35 @@ public enum ProgressSync {
         if let error = error as? MangaError, error.isAuthFailure || error == .missingCredential { return true }
         return OfflineFallback.allowsSavedCopy(after: error)
     }
+
+    @MainActor
+    public static func push(_ changes: [PendingProgress], of detail: SeriesDetail, to client: MangaServer,
+                            isQueued: (PendingProgress) -> Bool, sent: (PendingProgress) -> Void) async -> Bool {
+        for change in changes {
+            guard let chapter = detail.chapters.first(where: { $0.id == change.chapterID }) else { continue }
+            do {
+                try await client.saveProgress(chapter: chapter, libraryID: detail.summary.libraryID,
+                                              page: change.page, completed: change.completed)
+                sent(change)
+            } catch {
+                return false
+            }
+        }
+        return true
+    }
+
+    @MainActor
+    public static func run(_ series: [SeriesRef], loginWorks: () async -> Bool,
+                           send: (SeriesRef) async throws -> Bool) async -> Bool {
+        for ref in series {
+            do {
+                _ = try await send(ref)
+            } catch {
+                if stopsServer(after: error) { break }
+            }
+        }
+        return false
+    }
 }
 
 public extension AppState {

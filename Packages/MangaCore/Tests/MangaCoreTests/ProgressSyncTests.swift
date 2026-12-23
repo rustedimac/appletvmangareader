@@ -50,6 +50,102 @@ final class ProgressSyncTests: XCTestCase {
         }
     }
 
+    // MARK: Sending the queue
+
+    /// Pushes page 4 of chapters 1, 2 and 3 to a server that fails for
+    /// `failures`. `queue` is what still waits, as the app keeps it.
+    @MainActor
+    private func push(_ failures: [String: Error] = [:],
+                      whenSent: (PendingProgress, inout [PendingProgress]) -> Void = { _, _ in })
+        async -> (saved: [String], waiting: [String], serverAnswered: Bool) {
+        let target = RecordingServer(config: ServerConfig(id: server, kind: .kavita, name: "K",
+                                                          baseURL: URL(string: "http://k.test")!))
+        target.failures = failures
+        let changes = [1, 2, 3].map { PendingProgress(chapterID: "\($0)", page: 4, completed: false, at: t0) }
+        var queue = changes
+        let answered = await ProgressSync.push(changes, of: detail([chapter(1), chapter(2), chapter(3)]), to: target,
+                                               isQueued: { queue.contains($0) }) { change in
+            queue.removeAll { $0 == change }
+            whenSent(change, &queue)
+        }
+        return (target.saved, queue.map { "\($0.chapterID):\($0.page)" }, answered)
+    }
+
+    /// A change the server turns down waits by itself; the others go out.
+    @MainActor
+    func testARefusedChangeDoesNotHoldUpTheRest() async {
+        for refusal: Error in [MangaError.http(status: 400, body: ""), MangaError.notFound, MangaError.unauthorized] {
+            let result = await push(["1": refusal])
+            XCTAssertEqual(result.saved, ["2:4", "3:4"], "\(refusal)")
+            XCTAssertEqual(result.waiting, ["1:4"], "\(refusal)")
+            XCTAssertTrue(result.serverAnswered, "\(refusal)")
+        }
+    }
+
+    @MainActor
+    func testAServerThatStopsAnsweringEndsThePush() async {
+        let result = await push(["2": URLError(.cannotConnectToHost)])
+        XCTAssertEqual(result.saved, ["1:4"])
+        XCTAssertEqual(result.waiting, ["2:4", "3:4"])
+        XCTAssertFalse(result.serverAnswered)
+    }
+
+    /// Read on in chapter 2 and marked chapter 3 unread while chapter 1 was
+    /// being sent: neither older page goes out after it.
+    @MainActor
+    func testAChangeReplacedMeanwhileIsNotSent() async {
+        let result = await push { change, queue in
+            guard change.chapterID == "1" else { return }
+            queue = [PendingProgress(chapterID: "2", page: 12, completed: false, at: self.t0.addingTimeInterval(60))]
+        }
+        XCTAssertEqual(result.saved, ["1:4"])
+        XCTAssertEqual(result.waiting, ["2:12"])
+        XCTAssertTrue(result.serverAnswered)
+    }
+
+    /// Runs series 1, 2 and 3, where `second` is what series 2 does.
+    @MainActor
+    private func run(loginWorks: Bool = true, second: () throws -> Bool) async -> (sent: [String], finished: Bool) {
+        var sent: [String] = []
+        let finished = await ProgressSync.run(["1", "2", "3"].map { SeriesRef(serverID: server, seriesID: $0) },
+                                              loginWorks: { loginWorks }) { ref in
+            if ref.seriesID == "2", try !second() { return false }
+            sent.append(ref.seriesID)
+            return true
+        }
+        return (sent, finished)
+    }
+
+    /// A series that is gone, or that this login may not open, is passed
+    /// over, and nothing is tried again until the next time the queue goes out.
+    @MainActor
+    func testASeriesTheServerRefusesIsPassedOver() async {
+        for refusal: Error in [MangaError.notFound, MangaError.unauthorized, CancellationError()] {
+            let result = await run { throw refusal }
+            XCTAssertEqual(result.sent, ["1", "3"], "\(refusal)")
+            XCTAssertTrue(result.finished, "\(refusal)")
+        }
+    }
+
+    @MainActor
+    func testAServerThatCantBeReachedOrRefusesTheLoginEndsTheRun() async {
+        for failure: Error in [MangaError.unreachable(server: "K", addresses: 1), MangaError.unauthorized,
+                               MangaError.missingCredential] {
+            let result = await run(loginWorks: false) { throw failure }
+            XCTAssertEqual(result.sent, ["1"], "\(failure)")
+            XCTAssertFalse(result.finished, "\(failure)")
+        }
+    }
+
+    /// The copy saved with a series' downloads stood in for the server: the
+    /// others aren't asked for one after another.
+    @MainActor
+    func testASavedCopyEndsTheRun() async {
+        let result = await run { false }
+        XCTAssertEqual(result.sent, ["1"])
+        XCTAssertFalse(result.finished)
+    }
+
     // MARK: Reconcile
 
     func testLocalChangeNewerThanServerWinsAndIsPushed() {

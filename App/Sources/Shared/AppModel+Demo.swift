@@ -101,6 +101,11 @@ extension AppModel {
         // `-demoManyTags`: every series has a dozen genres, so the series
         // page's tags wrap to more than one row.
         if args.contains("-demoManyTags") { SampleLibraryServer.manyTags = true }
+        // `-demoReadingStyleWait <ms>`: the demo servers take this long to
+        // say how a series reads, which the reader asks as it opens.
+        if let wait = UITestingSeed.value(after: "-demoReadingStyleWait").flatMap({ Int($0) }) {
+            SampleLibraryServer.readingStyleWait = .milliseconds(wait)
+        }
         // `-demoChapterGrid`: series pages start with their chapters as a
         // grid of covers (Chapter Layout: Grid).
         if args.contains("-demoChapterGrid") { updateBrowse { $0.chapterLayout = .grid } }

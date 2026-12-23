@@ -299,6 +299,8 @@ final class RecordingServer: MangaServer, @unchecked Sendable {
     private let lock = NSLock()
     private(set) var pageCalls = 0
     private(set) var saved: [String] = []
+    /// Thrown instead of recording a save, by chapter id.
+    var failures: [String: Error] = [:]
 
     init(config: ServerConfig) { self.config = config }
 
@@ -313,6 +315,7 @@ final class RecordingServer: MangaServer, @unchecked Sendable {
         return [PageDescriptor(index: 0, url: URL(string: "http://stub/\(chapter.id)/0")!)]
     }
     func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws {
+        if let failure = failures[chapter.id] { throw failure }
         lock.withLock { saved.append("\(chapter.id):\(page)") }
     }
     func markUnread(chapters: [Chapter]) async throws {}
