@@ -59,14 +59,15 @@ final class ReaderFoldUITests: XCTestCase {
     /// The bars sit on one half, the right unless Left-handed is on, with
     /// Close and Options at the outer edge.
     func testBarsKeepToOneHalf() {
-        for left in [false, true] {
-            _ = open("flat", pages: [1], extra: ["-reader.leftHanded", left ? "YES" : "NO"])
+        // 20 pt clear of the fold while it's bent.
+        for (left, fold, clear) in [(false, "flat", 16.0), (true, "bent", 20.0)] {
+            _ = open(fold, pages: [1], extra: ["-reader.leftHanded", left ? "YES" : "NO"])
             let window = app.windows.firstMatch.frame
             let close = frame("reader.chrome.close"), bookmark = frame("reader.chrome.bookmark")
             let play = frame("reader.chrome.play"), options = frame("reader.chrome.options")
             for (name, bar) in [("Close", close), ("bookmark", bookmark), ("Play", play), ("Options", options)] {
-                if left { XCTAssertLessThanOrEqual(bar.maxX, window.midX - 16, name) }
-                else { XCTAssertGreaterThanOrEqual(bar.minX, window.midX + 16, name) }
+                if left { XCTAssertLessThanOrEqual(bar.maxX, window.midX - clear, name) }
+                else { XCTAssertGreaterThanOrEqual(bar.minX, window.midX + clear, name) }
             }
             XCTAssertEqual(close.midX < bookmark.midX, left, "Close isn't at the outer edge")
             XCTAssertEqual(options.midX < play.midX, left, "Options isn't at the outer edge")

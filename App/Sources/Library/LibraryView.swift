@@ -488,7 +488,7 @@ struct ServerLibraryView: View {
                             #if os(iOS)
                             // List rows reach the margin, where the A–Z
                             // letters sit: the trailing counts keep clear.
-                            .padding(.trailing, showsList && showsJumpBar && FoldLine.tabsHalf == nil ? Space.l : 0) // margin-ok: room for the A–Z index over the margin
+                            .padding(.trailing, showsList && showsJumpBar && FoldLine.current?.isVertical != true ? Space.l : 0) // margin-ok: room for the A–Z index over the margin
                             #endif
                             // A new login, selection, sort, filter or shuffle
                             // reloads the grid from page 1.

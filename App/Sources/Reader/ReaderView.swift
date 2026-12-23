@@ -610,6 +610,8 @@ private struct ReaderContent: View {
             // Nothing behind the card (a placeholder "1 / 1" page).
             .opacity(isDownloading ? 0 : 1)
             ReaderLoadStateView(session: session, onCancel: onCancel)
+                // Its button would sit in the bend.
+                .onFoldHalf(FoldLine.current?.isBent == true ? FoldLine.controlsHalf : nil)
             ReaderBookmarkOverlay(session: session)
             ReaderHUD(session: session)
             ReaderPageTimerBadge(session: session)

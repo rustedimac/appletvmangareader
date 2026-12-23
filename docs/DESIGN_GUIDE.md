@@ -317,7 +317,8 @@ Apple's "Designing for iPhone Duo" HIG page.
   Readers > Touch, shown while the phone is open). Close and Options sit at that half's outer edge under the thumb,
   so the top bar runs the other way round on the right half and the page bar
   on the left (`MirroredRow`). Closed and held tall, the bars are as on every
-  iPhone and iPad.
+  iPhone and iPad. `onFoldHalf` keeps a layer 20 pt clear of the fold while
+  it's bent; the card of a chapter that didn't load moves to that half too.
 - **Look Up covers the half the word isn't on** held wide, and the pages stay
   where they are.
 - **Books** held wide show a column on each half, with the gap between them
