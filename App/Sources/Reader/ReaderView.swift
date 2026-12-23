@@ -348,7 +348,7 @@ struct ReaderView: View {
             dismiss()
         }
         .task {
-            guard session == nil else { return }
+            guard session == nil, model.isReading(openedBy) else { return }
             let taskAt = CACurrentMediaTime()
             guard let base = server ?? model.client(for: series.ref) else { return }
             #if os(iOS)
@@ -367,6 +367,7 @@ struct ReaderView: View {
                 series.serverReadingStyle = await base.readingStyle(for: series)
             }
             let clientAt = CACurrentMediaTime()
+            // Again: the profile may have changed while the server answered.
             guard model.isReading(openedBy) else { return }
             let s = ReaderSession(model: model, server: client, series: series, chapters: chapters,
                                   start: start, startPage: startPage, tutorial: tutorial,

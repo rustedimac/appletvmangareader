@@ -133,9 +133,10 @@ layer is removed before each layout measures the page strip. A reader
 opened again while Read Aloud reads (or is paused) picks the sentence up
 again (`readerOpened`). Readings in `rt` are skipped, as in search.
 While it reads, a page turned by hand is turned back to the sentence at the
-next sentence. Pages are always cut left to right along the strip (the
-writing mode is forced horizontal), right-to-left books included, so finding
-the first character on a page works for both directions.
+next sentence. Pages are always cut left to right along the strip (the page
+style sets the direction of the box that carries the columns), right-to-left
+books included, so finding the first character on a page works for both
+directions.
 The reader's start point works the same way backwards: the first 16
 characters on the page and which time they appear.
 

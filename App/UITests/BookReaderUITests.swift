@@ -119,6 +119,23 @@ final class BookReaderUITests: XCTestCase {
         XCTAssertTrue(page.label.contains("White Rabbit, trotting"), page.label)
     }
 
+    /// A section that doesn't load is asked for again: the press that needs
+    /// it says so, and a later press turns into it.
+    func testSectionThatDidNotLoadIsAskedForAgain() {
+        // The second section fails 12 times: ahead of time as the book opens
+        // and at each turn inside section 1, then for the presses past
+        // section 1's last page.
+        launch(["-readerPageFaults", "book.1=fail12"])
+        var told = false
+        for _ in 0..<20 where !pageValue.hasPrefix("2.") {
+            remote.press(.right)
+            Thread.sleep(forTimeInterval: 0.4)
+            if element("reader.notice").exists { told = true }
+        }
+        expectPage("2.1")
+        XCTAssertTrue(told, "Nothing said the section didn't load")
+    }
+
     func testSettingsApplyLive() {
         launch()
         openMenu()

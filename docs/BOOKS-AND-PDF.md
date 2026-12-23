@@ -161,7 +161,11 @@ Suwayomi goes through the image readers; format labels don't apply.
     Automatic by default (one upright, two on a wide screen, like the
     manga reader's Page Layout), or One or Two. Left/right turns the page and
     crosses into the next or previous section seamlessly; the next section
-    is fetched ahead of time.
+    is fetched ahead of time. One that didn't load is asked for again on the
+    next turn, and a turn that needs it says "Couldn't load this part of the
+    book" and stays on the page; a fixed-layout spread needs both its pages.
+    When a chapter doesn't open, Try Again opens it where it was asked
+    to: at its end when turning back, at a bookmark's place.
   - Settings apply live and are saved per profile, like a Kindle, not per
     book, in three groups: Text (size, Language, Font), Color (theme
     Automatic / Dark / Sepia / Light, Text Color, Dim Pictures on Dark: pictures at 80%
@@ -346,6 +350,18 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   a share of the section's pages, as before. Apple TV draws books across
   (TextKit); the Writing rows are iPhone/iPad only. Not built: two
   vertical pages side by side on a wide screen.
+- **Right-to-left text.** Pages are counted from the left, and CSS columns
+  follow the direction of the box that carries them. A section whose `body`
+  is right to left (`dir`, or `direction` in its style, read before the
+  reader's style goes on) has its columns on `html`, set left to right, and
+  `body` keeps its direction, so the text, lists and tables stay right to
+  left. It shows one column a screen, also with Columns set to Two. A
+  picture alone (a cover) is laid out as in a left-to-right book. A
+  fixed-layout page's `html` is set left to right too, so the page stays in
+  its place. The text VoiceOver reads (and a bookmark is named after) runs
+  from the page's first letter to its last, found as Read Aloud finds them
+  (`readAloudIndex`). Which way pages turn is up to Book Direction, not the
+  page.
 - **Fonts.** The page's font is the one picked for the book's script
   (`BookFontLibrary`), with the other CJK picks as fallbacks; Korean
   block quotes use the quote face. WebKit can't see fonts the app
@@ -363,7 +379,8 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   `dns-prefetch` and `preconnect` links are removed and DNS prefetching is
   off, links don't navigate, and the book's scripts are off. If iOS ends
   WebKit's page process in the background, the page loads again at the
-  same place. The page takes no touches:
+  same place; if it doesn't load, the next turn asks for it and stays
+  there. The page takes no touches:
   taps, swipes and holds go to the reader's own controls.
 - **Links** (`BookWebLink`). The page script lists the links on the screen
   page with their line boxes; a tap within 10 pt of one follows it,
