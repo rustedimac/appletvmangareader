@@ -289,7 +289,7 @@ struct StatsSection: View {
         case .words:
             #if os(iOS)
             rangeTabs
-            wordsSaved
+            wordsPage
             #else
             EmptyView()
             #endif
@@ -357,8 +357,8 @@ struct StatsSection: View {
                     moreRow(.achievements, detail: reached == 0 ? nil : "\(reached.formatted()) earned")
                 }
                 #if os(iOS)
-                if featureAccess.isUnlocked(.statsWords), !words.list.isEmpty {
-                    moreRow(.words, detail: words.list.entries.count.formatted())
+                if featureAccess.isUnlocked(.statsWords), !words.list.isEmpty || words.recent.lookupDays != nil {
+                    moreRow(.words, detail: words.list.isEmpty ? nil : "\(words.list.entries.count.formatted()) saved")
                 }
                 #endif
                 moreRow(.allTime, detail: chapters == 1 ? "1 chapter" : "\(chapters.formatted()) chapters")
@@ -730,27 +730,39 @@ struct StatsSection: View {
     }
 
     #if os(iOS)
-    /// What the Word List gained over the range: the words and phrases
-    /// saved in it that are still in the list.
+    /// The words looked up over the range, and the words and phrases saved
+    /// in it that are still in the Word List: tiles over bars for each.
     @ViewBuilder
-    private var wordsSaved: some View {
+    private var wordsPage: some View {
         let period = range.period(containing: anchor ?? Date())
-        let saved = words.list.saved(from: period?.start ?? words.list.firstSaved ?? Date(),
-                                     through: period?.end.addingTimeInterval(-1) ?? Date())
-        if saved.isEmpty {
-            note("No words saved \(range == .all ? "yet" : "in this \(range.title.lowercased())").", id: "empty")
-        } else {
-            let monthly = range == .year || (range == .all && saved.days.count > 62)
-            let points = (monthly ? saved.months() : saved.days).map { ChartPoint(day: $0.day, value: Double($0.count)) }
-            tileGrid([
-                Tile(id: "words", value: saved.words.formatted(), label: "Words"),
-                Tile(id: "phrases", value: saved.phrases.formatted(), label: "Phrases"),
-            ] + (saved.bestDay.map { best in
-                [Tile(id: "best", value: best.count.formatted(),
-                      label: "Best Day, \(best.day.formatted(.dateTime.month(.abbreviated).day()))")]
-            } ?? []), prefix: "stats.words")
-            bars(monthly ? "Saved per Month" : "Saved per Day", points, monthly: monthly, unit: "Saved")
+        let first = period?.start ?? [words.list.firstSaved, words.recent.firstLookup].compactMap { $0 }.min() ?? Date()
+        let last = period?.end.addingTimeInterval(-1) ?? Date()
+        let lookedUp = words.recent.lookedUp(from: first, through: last)
+        let saved = words.list.saved(from: first, through: last)
+        if lookedUp.isEmpty && saved.isEmpty {
+            note("No words looked up or saved \(range == .all ? "yet" : "in this \(range.title.lowercased())").", id: "empty")
         }
+        if !lookedUp.isEmpty {
+            wordCounts(lookedUp, tiles: [Tile(id: "lookedUp", value: lookedUp.words.formatted(), label: "Looked Up")],
+                       title: "Looked Up", id: "lookups")
+        }
+        if !saved.isEmpty {
+            wordCounts(saved, tiles: [
+                Tile(id: "words", value: saved.words.formatted(), label: "Words Saved"),
+                Tile(id: "phrases", value: saved.phrases.formatted(), label: "Phrases Saved"),
+            ], title: "Saved", id: "words")
+        }
+    }
+
+    @ViewBuilder
+    private func wordCounts(_ counts: SavedWords, tiles: [Tile], title: String, id: String) -> some View {
+        let monthly = range == .year || (range == .all && counts.days.count > 62)
+        let points = (monthly ? counts.months() : counts.days).map { ChartPoint(day: $0.day, value: Double($0.count)) }
+        tileGrid(tiles + (counts.bestDay.map { best in
+            [Tile(id: "best", value: best.count.formatted(),
+                  label: "Best Day, \(best.day.formatted(.dateTime.month(.abbreviated).day()))")]
+        } ?? []), prefix: "stats.\(id)")
+        bars("\(title) per \(monthly ? "Month" : "Day")", points, monthly: monthly, unit: title)
     }
     #endif
 
@@ -963,7 +975,7 @@ enum StatsPage: String, Hashable {
     case goals
     /// The ladders and the hidden stats reached (`statsAchievements`).
     case achievements
-    /// What the Word List gained (`statsWords`; iPhone and iPad).
+    /// Words looked up and saved (`statsWords`; iPhone and iPad).
     case words
     /// Chapters and series read, up to date, favorites and bookmarks.
     case allTime
@@ -974,7 +986,7 @@ enum StatsPage: String, Hashable {
         case .whatYouRead: "What You Read"
         case .goals: "Goals"
         case .achievements: "Achievements"
-        case .words: "Words Saved"
+        case .words: "Words"
         case .allTime: "Totals"
         }
     }

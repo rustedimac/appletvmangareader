@@ -50,8 +50,8 @@ public enum GatedFeature: String, CaseIterable, Sendable {
     /// Collection > Stats > More Stats > Achievements: all-time ladders
     /// with the day each step was reached, and the hidden stats reached.
     case statsAchievements
-    /// Collection > Stats > More Stats > Words Saved: what the Word List
-    /// gained over the range (iPhone and iPad).
+    /// Collection > Stats > More Stats > Words: how many words were looked up
+    /// and saved over the range (iPhone and iPad).
     case statsWords
     /// Picture Presets: applying, saving and deleting them (Default Reader
     /// Settings and the reader's Picture group). Built-in starters included.
