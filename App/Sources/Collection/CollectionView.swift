@@ -102,6 +102,12 @@ struct CollectionView: View {
     /// The window's side safe areas (an iPhone in landscape), measured
     /// outside the pager.
     @State private var sideInsets = EdgeInsets()
+    /// Held open wide on an iPhone Duo: the rows picked in Lists and
+    /// Bookmarks, shown on the right half. Nil shows the first one.
+    @State private var pickedList: UUID?
+    @State private var pickedBookmark: String?
+    /// A list's page is open over Lists, with nothing on top of it.
+    @State private var listIsOpen = false
     #endif
 
     var body: some View {
@@ -145,7 +151,13 @@ struct CollectionView: View {
             .browseBar("Collection")
             #endif
             .seriesNavigation(path: $path)
-            .navigationDestination(for: ReadingListRoute.self) { ListPage(id: $0.id, path: $path) }
+            .navigationDestination(for: ReadingListRoute.self) { route in
+                ListPage(id: route.id, path: $path)
+                    #if os(iOS)
+                    .onAppear { listIsOpen = true; pickedList = route.id }
+                    .onDisappear { listIsOpen = false }
+                    #endif
+            }
             .navigationDestination(for: SmartListEditorRoute.self) { SmartListEditor(id: $0.id, path: $path) }
             .navigationDestination(for: SmartRuleRoute.self) { SmartRuleEditor(list: $0.list, ruleID: $0.rule) }
             #if os(iOS)
@@ -168,6 +180,17 @@ struct CollectionView: View {
             leaveHiddenSection()
         }
         .onChange(of: sections) { _, _ in leaveHiddenSection() }
+        #if os(iOS)
+        // Folding keeps the list you're in: beside the lists held wide, over
+        // them otherwise.
+        .onChange(of: splitsAtFold) { _, splits in
+            if splits, path.count == 1, listIsOpen {
+                path = NavigationPath()
+            } else if !splits, path.isEmpty, section == .lists, let list = pickedList.flatMap({ model.readingList($0) }) {
+                path.append(ReadingListRoute(id: list.id))
+            }
+        }
+        #endif
         .onChange(of: section) { _, new in
             model.setCollectionSection(new)
             #if os(iOS)
@@ -298,6 +321,16 @@ struct CollectionView: View {
                     // Pulling down checks for new chapters.
                     ScrollView(.vertical) { content(s).frame(maxWidth: .infinity) }
                         .refreshable { await model.refreshStaleFavorites(maxAge: 0) }
+                } else if s == .lists || s == .bookmarks {
+                    // One view in both layouts, so the rows keep their place
+                    // as the phone folds.
+                    HStack(spacing: FoldLine.paneGap) {
+                        ScrollView(.vertical) { content(s).frame(maxWidth: .infinity) }
+                            // The picked row's ground passes the text on both sides (`pickedRow`).
+                            .safeAreaPadding(.trailing, splitsAtFold ? Space.s : 0) // margin-ok: room for the picked row's ground, not a side margin
+                            .padding(.trailing, splitsAtFold ? -Space.s : 0)
+                        if splitsAtFold { pane(s) }
+                    }
                 } else {
                     ScrollView(.vertical) { content(s).frame(maxWidth: .infinity) }
                 }
@@ -308,6 +341,31 @@ struct CollectionView: View {
             // The Word List's last row stops 16 pt above the camera
             // button, never under it.
             .contentMargins(.bottom, s == .wordList && offersCameraLookUp ? cameraEndRoom : 0, for: .scrollContent) // margin-ok: bottom room for the camera button, not a side margin
+        }
+    }
+
+    /// An iPhone held open wide: Lists and Bookmarks keep their rows on the
+    /// left of the fold and show the picked one on the right.
+    private var splitsAtFold: Bool { FoldLine.current?.isVertical == true }
+
+    private var shownList: UUID? {
+        guard splitsAtFold else { return nil }
+        return pickedList.flatMap { model.readingList($0) }?.id ?? model.readingLists.first?.id
+    }
+
+    private var shownBookmark: BookmarkTarget? {
+        guard splitsAtFold else { return nil }
+        let targets = BookmarkGroup.make(model.visibleBookmarks, highlights: model.visibleBookHighlights)
+            .flatMap { $0.bookmarks.map { BookmarkTarget($0) } + $0.highlights.map { BookmarkTarget($0) } }
+        return targets.first { $0.id == pickedBookmark } ?? targets.first
+    }
+
+    /// The right half; nothing while the section is empty.
+    @ViewBuilder private func pane(_ s: CollectionSection) -> some View {
+        if s == .lists, let shownList {
+            ListPage(id: shownList, path: $path, isPane: true).id(shownList)
+        } else if s == .bookmarks, let shownBookmark {
+            BookmarkPane(target: shownBookmark).id(shownBookmark.id)
         }
     }
 
@@ -460,8 +518,19 @@ struct CollectionView: View {
         switch section {
         case .favorites: FavoritesSection()
         case .updates: UpdatesSection(path: $path)
-        case .lists: ListsSection(path: $path)
-        case .bookmarks: BookmarksSection(path: $path)
+        case .lists:
+            #if os(iOS)
+            ListsSection(path: $path, pickedID: shownList, pick: splitsAtFold ? { pickedList = $0 } : nil)
+            #else
+            ListsSection(path: $path)
+            #endif
+        case .bookmarks:
+            #if os(iOS)
+            BookmarksSection(path: $path, pickedID: shownBookmark?.id,
+                             pick: splitsAtFold ? { pickedBookmark = $0 } : nil)
+            #else
+            BookmarksSection(path: $path)
+            #endif
         case .wordList:
             #if os(iOS)
             WordListSection(path: $path)

@@ -345,6 +345,31 @@ final class ListsUITests: XCTestCase {
         wait(element("list.grid"), "value == '1,2,5'")
     }
 
+    /// A folding iPhone held open wide: the lists left of the fold, the
+    /// picked one right of it (the first until one is picked). Upright its
+    /// page is over the lists, and turned back it is beside them again.
+    func testAListOpensBesideTheListsAtTheFold() {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        app.launchArguments += ["-uiTestingFold", "flat"]
+        app.launch()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let row = app.buttons["lists.list.Weekend Reads"], grid = element("list.grid")
+        XCTAssertTrue(grid.waitForExistence(slow: 15), "No list on the right:\n\(app.debugDescription)")
+        row.tap()
+        wait(grid, "value == '2,5,1'", timeout: 8 * ciSlow)
+        let fold = app.windows.firstMatch.frame.midX
+        XCTAssertLessThan(row.frame.maxX, fold)
+        XCTAssertGreaterThan(grid.frame.minX, fold)
+        XCTAssertGreaterThan(element("list.title").frame.minX, fold, "The name isn't over the list")
+
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5 * ciSlow), "The list isn't over the lists upright")
+        XCTAssertEqual(grid.value as? String, "2,5,1")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(row.waitForExistence(slow: 5), "The lists didn't come back beside the list")
+        XCTAssertEqual(grid.value as? String, "2,5,1")
+    }
+
     func testReorderPageListsTheSeriesInListOrder() {
         openWeekendReads()
         app.buttons["list.more"].tap()
