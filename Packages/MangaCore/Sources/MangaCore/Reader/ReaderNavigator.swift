@@ -219,9 +219,12 @@ public struct ReaderNavigator: Hashable, Sendable {
         return relayout()
     }
 
-    /// Sets the pages that show on their own whatever the page layout.
+    /// Sets the pages that show on their own whatever the page layout. One
+    /// found behind the pages on screen waits until you read back to it:
+    /// pairing again from there would change the pages you're on.
     @discardableResult
     public mutating func setAlonePages(_ pages: Set<Int>) -> Bool {
+        let pages = pages.filter { $0 >= currentPage || alonePages.contains($0) }
         guard pages != alonePages else { return false }
         alonePages = pages
         return relayout()

@@ -333,9 +333,15 @@ struct PagedReaderView: View {
             // Moved off the pair by hand: the page eases back, no jump.
             if index == nil, komaShift != .zero { withAnimation(komaMotion) { komaShift = .zero } }
         }
-        .onChange(of: currentKomaRegions) { _, regions in
-            if let komaIndex, regions.indices.contains(komaIndex) {
-                showKoma(komaIndex, animated: false)
+        .onChange(of: currentKomaRegions) { old, regions in
+            if let komaIndex, !regions.isEmpty {
+                // Panel View changed how many stops the page has: the one nearest the screen's middle.
+                let z = viewport.zoom, o = viewport.offset(canvas: currentCanvas, screen: screen)
+                let x = (o.x + screen.width / 2 - komaShift.width) / z, y = (o.y + screen.height / 2 - komaShift.height) / z
+                let nearest = regions.indices.min {
+                    hypot(regions[$0].midX - x, regions[$0].midY - y) < hypot(regions[$1].midX - x, regions[$1].midY - y)
+                }
+                showKoma(old.count == regions.count ? komaIndex : nearest ?? 0, animated: false)
             } else if !regions.isEmpty, Platform.isTV || !viewport.isZoomed {
                 // Apple TV: also from a zoom Keep Zoom carried over before the pairs were found.
                 arriveOnKoma()
@@ -1514,13 +1520,7 @@ struct PagedReaderView: View {
         let shift = CGSize(width: screen.width / 2 - (r.midX * next.zoom - o.x),
                            height: screen.height / 2 - (r.midY * next.zoom - o.y))
         session.noteKomaZoomed()
-        if animated, !reduceMotion {
-            withAnimation(komaMotion) {
-                komaIndex = index
-                viewport = next
-                komaShift = shift
-            }
-        } else {
+        withAnimation(animated ? komaMotion : nil) {
             komaIndex = index
             viewport = next
             komaShift = shift
@@ -1555,7 +1555,8 @@ struct PagedReaderView: View {
     /// Every 4-koma move: long enough to follow where the panels go, with
     /// no bounce, and a press mid-move carries on from there (John,
     /// 2026-12-23: "substantial enough to make it look seamless and natural").
-    private var komaMotion: Animation { .smooth(duration: 0.5) }
+    /// None with Reduce Motion.
+    private var komaMotion: Animation? { reduceMotion ? nil : .smooth(duration: 0.5) }
 
     /// A new page opens on its first pair, or reading back its last: whole
     /// for a frame, then its panels come forward, so it's clear where on
@@ -1625,7 +1626,8 @@ struct PagedReaderView: View {
                       images: images(for: size), scale: displayScale, background: color)
                 .id(stage.order)
                 .zIndex(stage.order)
-                .transition(.asymmetric(insertion: .identity, removal: .opacity))
+                // Fades in only when a pair was zoomed to before its strips were decoded.
+                .transition(.asymmetric(insertion: komaIndex == nil ? .identity : .opacity, removal: .opacity))
         }
     }
 

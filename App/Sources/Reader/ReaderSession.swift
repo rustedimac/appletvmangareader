@@ -1432,6 +1432,8 @@ final class ReaderSession {
 
     /// Saves the position locally right away and schedules the server push.
     private func progressChanged() {
+        // Read back to a 4-koma page that waited (`ReaderNavigator.setAlonePages`).
+        if detectsKoma { showKomaPagesAlone() }
         preloader?.moved(to: navigator.currentPage)
         notePaceAfterMove()
         if stripIsMoving {

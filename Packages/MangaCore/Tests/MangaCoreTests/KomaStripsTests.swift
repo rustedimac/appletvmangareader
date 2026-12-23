@@ -177,6 +177,12 @@ final class KomaStripsTests: XCTestCase {
         XCTAssertEqual(nav.currentSpread, .single(2))
         nav.setAlonePages([])
         XCTAssertEqual(nav.currentSpread, .double(2, 3))
+        // Found behind you: nothing on screen changes until you read back to it.
+        nav.setAlonePages([0])
+        XCTAssertEqual(nav.currentSpread, .double(2, 3))
+        nav.go(toPage: 0)
+        nav.setAlonePages([0])
+        XCTAssertEqual(nav.currentSpread, .single(0))
     }
 
     func testChapterOpenerStripBesideASplashIsPartial() throws {

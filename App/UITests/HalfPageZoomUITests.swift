@@ -160,7 +160,11 @@ final class HalfPageZoomUITests: XCTestCase {
         remote.press(.left, forDuration: 2)
         expectHalf(4, of: 4)
         remote.press(.left)
-        XCTAssertTrue(element("reader.transition").waitForExistence(timeout: 5))
+        let card = element("reader.transition")
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        // Not slid off with the pair before it.
+        XCTAssertEqual(card.frame.midX, app.frame.midX, accuracy: 30)
+        XCTAssertEqual(card.frame.midY, app.frame.midY, accuracy: 30)
         remote.press(.right)
         expectHalf(4, of: 4)
     }
