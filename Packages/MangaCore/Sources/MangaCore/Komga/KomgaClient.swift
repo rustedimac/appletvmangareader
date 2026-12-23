@@ -360,11 +360,13 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
     /// `numberSort` counts volumes as well as chapters. The title, or the
     /// file name where the title has no number, says which this is.
     static func isWholeVolume(_ book: KomgaBookDTO) -> Bool {
-        let numbered = [chapterTitle(book), book.name].first {
-            FolderChapterName($0, seriesTitle: book.seriesTitle, trailingNumber: false).hasNumbers
+        let names = [chapterTitle(book), book.name].lazy.map {
+            FolderChapterName($0, seriesTitle: book.seriesTitle, trailingNumber: false)
         }
-        // "Lantern Courier v2 012" is an issue: its last number is the chapter.
-        return numbered.map { FolderChapterName($0, seriesTitle: book.seriesTitle) }.map { $0.chapter == nil && !$0.hasOtherNumber } ?? false
+        guard let name = names.first(where: \.hasNumbers), let volume = name.volume, name.chapter == nil else { return false }
+        // "Lantern Courier v2 012" is an issue: its other number is the
+        // chapter's, unless Komga's is the volume's ("Vol. 3: 100 Keys").
+        return name.otherNumbers.isEmpty || book.metadata?.numberSort == volume && !name.otherNumbers.contains(volume)
     }
 
     static func uniqueAuthors(_ authors: [KomgaAuthorDTO]) -> [String] {

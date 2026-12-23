@@ -262,18 +262,24 @@ final class KomgaClientTests: XCTestCase {
         let odd = try HTTPClient.decode([KomgaBookDTO].self, from: Data(("[" + [
             book("a", "Lantern Courier v2 012 - The Pier", "Lantern Courier v2 012 - The Pier", 12),
             book("b", "Lantern Courier 013 (v2)", "Lantern Courier 013 (v2)", 13),
-            book("c", "Lantern Courier v03 (2019) (Digital)", "Lantern Courier v03 (2019) (Digital)", 3)].joined(separator: ",") + "]").utf8))
+            book("c", "Lantern Courier v03 (2019) (Digital)", "Lantern Courier v03 (2019) (Digital)", 3),
+            book("d", "Lantern Courier v1 001 - The Quay", "Lantern Courier v1 001 - The Quay", 1),
+            book("e", "Lantern Courier Vol. 4: 100 Keys", "Lantern Courier Vol. 4: 100 Keys", 4)].joined(separator: ",") + "]").utf8))
         let oddChapters = KomgaClient.chapters(from: odd, seriesRef: SeriesRef(serverID: config.id, seriesID: "s"))
-        XCTAssertEqual(oddChapters.map { "\(Int($0.chapterNumber ?? 0)) \($0.isWholeVolume ?? false)" }.sorted(), ["12 false", "13 false", "3 true"])
-        XCTAssertEqual(TrackerProgress.target(finished: oddChapters), .init(chapters: 13, volumes: 3))
-        XCTAssertEqual(TrackerProgress.books(finished: oddChapters), [3], "an issue finishes no volume")
+        XCTAssertEqual(oddChapters.map { "\(Int($0.chapterNumber ?? 0)) \($0.isWholeVolume ?? false)" }.sorted(), ["1 false", "12 false", "13 false", "3 true", "4 true"],
+                       "a number beside the volume's is the chapter's, unless Komga's is the volume's")
+        XCTAssertEqual(TrackerProgress.target(finished: oddChapters), .init(chapters: 13, volumes: 4))
+        XCTAssertEqual(TrackerProgress.books(finished: oddChapters), [3, 4], "an issue finishes no volume")
 
         // A number in the series title is no chapter.
         let area = [book("a", "Area 51 v05", "Area 51 v05", 5), book("b", "Area 51 012", "Area 51 012", 12, read: false)]
             .map { $0.replacingOccurrences(of: #""seriesId":"s""#, with: #""seriesId":"s","seriesTitle":"Area 51""#) }
-        let titled = try HTTPClient.decode([KomgaBookDTO].self, from: Data("[\(area.joined(separator: ","))]".utf8))
-        XCTAssertEqual(KomgaClient.chapters(from: titled, seriesRef: SeriesRef(serverID: config.id, seriesID: "s")).map(\.isWholeVolume),
-                       [true, false])
+        let edition = area.map { $0.replacingOccurrences(of: #""seriesTitle":"Area 51""#, with: #""seriesTitle":"Area 51: Complete Edition""#) }
+        for books in [area, edition] {
+            let titled = try HTTPClient.decode([KomgaBookDTO].self, from: Data("[\(books.joined(separator: ","))]".utf8))
+            XCTAssertEqual(KomgaClient.chapters(from: titled, seriesRef: SeriesRef(serverID: config.id, seriesID: "s")).map(\.isWholeVolume),
+                           [true, false])
+        }
     }
 
     func testPagesHaveSizesAndOneBasedURLs() async throws {
