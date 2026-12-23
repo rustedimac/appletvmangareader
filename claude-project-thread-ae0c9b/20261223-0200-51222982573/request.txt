@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: FavoritesShuffleUITests HomeLibraryLookUITests LargeScreenLayoutUITests/testSortPanelShowsEveryField
+Commit: 1e2d21b1aeb9177afe4e687f1d969072d6b03316
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51222982573
+Tests passed: yes
