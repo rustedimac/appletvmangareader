@@ -258,7 +258,7 @@ struct IOSMainTabs: View {
         .padding(.bottom, usesMenu ? IPadTabMenuMetrics.searchSize + IPadTabMenuMetrics.edge + IPadTabMenuMetrics.groupGap : Space.s)
         .padding(.horizontal, usesMenu ? IPadTabMenuMetrics.edge : Space.l) // margin-ok: floating note lines up with the menu or the tab bar
         .animation(.easeOut(duration: 0.3), value: note.names)
-        .onFoldHalf(FoldLine.tabsHalf)
+        .onTabsHalf()
     }
 
     /// A tab's screen: the window's real size class, and with the iPad menu
@@ -384,7 +384,7 @@ private struct TabScreen<Content: View>: View {
             // safe-area inset here, outside the stack, didn't reach Forms,
             // Lists and pushed pages, whose last rows ended under the bar
             // (Settings by its whole height; John, 2026-12-13).
-            .overlay(alignment: .bottom) { if !usesMenu, let entry { phoneBar(entry).onFoldHalf(FoldLine.tabsHalf) } }
+            .overlay(alignment: .bottom) { if !usesMenu, let entry { phoneBar(entry).onTabsHalf() } }
             // Over the On Deck bar and stacked above it (John, 2026-12-07:
             // Undo on top for its 6 s): drawn after it, so it takes the
             // taps, never the bar under it. On iPad the menu row (and On

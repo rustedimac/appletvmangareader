@@ -148,6 +148,20 @@ public extension AppState {
                                                gates: gates, upTo: .visible).prefix(PickUpAgain.limit))
     }
 
+    /// Puts this profile's own counts on the listing saved with a series'
+    /// progress: that one is from before the reading. False when nothing
+    /// changed.
+    @discardableResult
+    mutating func noteOwnCounts(of detail: SeriesDetail, profile: UUID) -> Bool {
+        let key = detail.summary.ref.storageKey
+        guard !detail.chapters.isEmpty, let saved = progress(detail.summary.ref, profile: profile)?.series else { return false }
+        var series = SeriesProgressOverride(detail: detail).applied(to: saved)
+        series.chaptersRead = nil // Never saved.
+        guard series != saved else { return false }
+        mutateData(profile) { $0.progress[key]?.series = series }
+        return true
+    }
+
     // MARK: Up to Date
 
     /// Up to Date series from libraries/categories the profile imports,

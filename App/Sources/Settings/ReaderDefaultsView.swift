@@ -347,9 +347,9 @@ private struct PageDefaultsPage: View {
                 // 4-koma strips are a manga thing.
                 if !isPDF {
                     SettingsPicker(ReaderMenuItem.fourKoma.title, selection: settings.fourKoma,
-                                   options: FourKoma.defaultChoices, systemImage: "rectangle.split.1x2") { $0.title }
+                                   options: FourKoma.allCases, systemImage: "rectangle.split.1x2") { $0.title }
                         .accessibilityIdentifier("readerDefaults.fourKoma")
-                        .settingsHelp(ReaderMenuItem.fourKoma.title, "Zooms in on two panels of a strip at a time.")
+                        .settingsHelp(ReaderMenuItem.fourKoma.title, FourKoma.help)
                     if settings.wrappedValue.fourKoma != .off {
                         SettingsPicker(ReaderMenuItem.komaView.title, selection: settings.komaView,
                                        options: KomaView.choices(tv: true), systemImage: "rectangle.split.2x1") { $0.title(tv: true) }
@@ -393,7 +393,7 @@ private struct PageDefaultsPage: View {
                 // 4-koma strips are a manga thing.
                 if !isPDF {
                     SettingsPicker(ReaderMenuItem.fourKoma.title, selection: settings.fourKoma,
-                                   options: FourKoma.defaultChoices, systemImage: "rectangle.split.1x2") { $0.title }
+                                   options: FourKoma.allCases, systemImage: "rectangle.split.1x2") { $0.title }
                         .accessibilityIdentifier("readerDefaults.fourKoma")
                     if Platform.isPad, settings.wrappedValue.fourKoma != .off {
                         SettingsPicker(ReaderMenuItem.komaView.title, selection: settings.komaView,
@@ -405,7 +405,7 @@ private struct PageDefaultsPage: View {
                 SettingsHeader(ReaderMenuSection.pages.title)
             } footer: {
                 SettingsFooter("Automatic shows two pages side by side in landscape. Showing the first page alone keeps later spreads paired correctly."
-                               + (isPDF ? "" : " 4-Koma Panels zooms in on two panels of a strip at a time."))
+                               + (isPDF ? "" : "\n\nPanel by Panel: \(FourKoma.help)"))
             }
 
             Section {
@@ -517,7 +517,6 @@ private struct BookDefaultsPage: View {
         SettingsForm {
             Section {
                 bookDirectionRow
-                #if os(iOS)
                 SettingsPicker("Word by Word Speed",
                                selection: Binding(get: { model.bookSettings.wordsPerMinute },
                                                   set: { var s = model.bookSettings; s.wordsPerMinute = $0; model.setBookSettings(s) }),
@@ -527,6 +526,7 @@ private struct BookDefaultsPage: View {
                        isOn: Binding(get: { model.bookSettings.timesWordLength },
                                      set: { var s = model.bookSettings; s.timesWordLength = $0; model.setBookSettings(s) }))
                     .accessibilityIdentifier("readerDefaults.timesWordLength")
+                #if os(iOS)
                 SettingsPicker("Book Writing",
                                selection: Binding(get: { model.bookSettings.writing },
                                                   set: { var s = model.bookSettings; s.writing = $0; model.setBookSettings(s) }),

@@ -41,13 +41,7 @@ final class BookReadAloud: ReadAloudPlaying {
         }
     }
 
-    /// Where reading starts in a section.
-    enum Start {
-        /// The first words on the reader's page, and which time they appear.
-        case words(String, ordinal: Int)
-        /// A share of the section's text (a saved `BookPosition`).
-        case fraction(Double)
-    }
+    typealias Start = BookReadingStart
 
     private(set) var book: Book?
     private(set) var speaking = false
@@ -260,6 +254,12 @@ final class BookReadAloud: ReadAloudPlaying {
             let found = ReadAloudText.sentences(in: blocks, split: Self.splitter(self.book?.language))
             let narrated = parsed.narration.map { ReadAloudText.narration($0, in: parsed) } ?? []
             guard !found.sentences.isEmpty || !narrated.isEmpty else { return false }
+            // Before the first word: after a restart the speech service can
+            // take a minute, and the screen would freeze for it.
+            if narrated.isEmpty || narrated.contains(where: { $0.clip.audioURL == nil }) {
+                await LookupVoices.ready()
+                guard mine == run else { throw CancellationError() }
+            }
             section = n
             sentences = narrated.isEmpty ? found.sentences : narrated.map(\.sentence)
             clips = narrated.map(\.clip)
@@ -665,10 +665,10 @@ final class BookReadAloud: ReadAloudPlaying {
     private func save(completed: Bool = false) {
         guard let book, let model, sentences.indices.contains(index),
               reader?.chapter.id != book.chapter.id else { return }
-        let fraction = completed ? 1 : ReadAloudText.fraction(of: sentences[index], in: text)
         if book.pdf == nil {
-            model.bookPositionStore.setPosition(BookPosition(section: section, fraction: fraction),
-                                                profile: model.activeProfile.id, chapter: book.chapter)
+            let place = completed ? BookPositionStore.end(sectionCount: book.sectionCount)
+                : BookPosition(section: section, fraction: ReadAloudText.fraction(of: sentences[index], in: text))
+            model.bookPositionStore.setPosition(place, profile: model.activeProfile.id, chapter: book.chapter)
         }
         guard lastRecordedSection != section || completed else { return }
         lastRecordedSection = section
@@ -788,14 +788,13 @@ final class BookReadAloud: ReadAloudPlaying {
     private func updateActivity(_ book: Book, _ card: ReadAloudCard) {
         guard AppFeatureAccess.current.isUnlocked(.readAloudLiveActivity) else { return }
         let cover = card.showsCover && artwork?.url == book.series.coverURL ? artwork?.thumbnail : nil
-        let state = ReadAloudActivityAttributes.ContentState(title: card.title, progress: (progress * 100).rounded() / 100,
+        let state = ReadAloudActivityAttributes.ContentState(series: card.series, title: card.title,
+                                                             progress: (progress * 100).rounded() / 100,
                                                              isPlaying: speaking, cover: cover)
-        // The series' name stays for an activity's life.
-        let series = card.series ?? ""
-        if activity?.attributes.chapterID != book.chapter.id || activity?.attributes.seriesTitle != series { endActivity() }
+        if activity?.attributes.chapterID != book.chapter.id { endActivity() }
         if activity == nil {
             guard speaking, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-            let attributes = ReadAloudActivityAttributes(seriesTitle: series, chapterID: book.chapter.id)
+            let attributes = ReadAloudActivityAttributes(chapterID: book.chapter.id)
             do {
                 activity = try Activity.request(attributes: attributes, content: .init(state: state, staleDate: nil))
             } catch {

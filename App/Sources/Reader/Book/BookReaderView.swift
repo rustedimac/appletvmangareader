@@ -321,12 +321,8 @@ struct BookReaderView: View {
         .animation(.easeInOut(duration: 0.2), value: session?.isPictureZoomed)
         .bookReaderKeyboardShortcuts(session: session, chromeVisible: $chromeVisible,
                                      onClose: { closeBook() })
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear {
-            UIApplication.shared.isIdleTimerDisabled = false
-            // The brightness set by sliding belongs to the reader.
-            ReaderScreenBrightness.shared.readerClosed()
-        }
+        // The brightness set by sliding belongs to the reader.
+        .onDisappear { ReaderScreenBrightness.shared.readerClosed() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { ReaderScreenBrightness.shared.appLeft() }
             if phase == .active { ReaderScreenBrightness.shared.appReturned() }
@@ -339,11 +335,17 @@ struct BookReaderView: View {
             #if os(tvOS)
             if let session {
                 ReaderRemoteCatcher(onPlayPause: {
-                    // Nothing plays in a book; a press only closes the drawer.
-                    if session.isMenuPresented { session.isMenuPresented = false }
+                    // Plays and pauses Word by Word; else a press only
+                    // closes the drawer.
+                    if let player = session.wordByWord {
+                        player.togglePlay()
+                    } else if session.isMenuPresented {
+                        session.isMenuPresented = false
+                    }
                 }, onPlayPauseHold: {
-                    // Not over a zoomed picture or a highlight: Back returns to the book first.
-                    guard session.pictureZoom == nil, session.highlightPick == nil,
+                    // Not over Word by Word, a zoomed picture or a highlight:
+                    // Back returns to the book first.
+                    guard session.wordByWord == nil, session.pictureZoom == nil, session.highlightPick == nil,
                           session.openHighlightID == nil else { return }
                     session.isMenuPresented.toggle()
                 },
@@ -351,11 +353,13 @@ struct BookReaderView: View {
                 // and over a zoomed picture returns to the book, never
                 // closing the reader, whatever has focus.
                 takesMenu: {
-                    session.isMenuPresented || session.pictureZoom != nil || session.highlightPick != nil
+                    session.isMenuPresented || session.wordByWord != nil || session.pictureZoom != nil || session.highlightPick != nil
                         || session.openHighlightID != nil
                 },
                 onMenu: { _ = session.back() })
             }
+            #else
+            ScreenAwake { true }
             #endif
         }
         .onRemoteExit {
@@ -414,6 +418,9 @@ struct BookReaderView: View {
         // Home button or screen saver: save before tvOS may suspend the app.
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { session?.flushProgress(); session?.savePace() }
+            #if os(tvOS)
+            if phase == .background { session?.wordByWord?.pause() }
+            #endif
         }
     }
 }
@@ -467,12 +474,16 @@ private struct BookReaderContent: View {
             // on the page marks a sentence to highlight, and highlights it
             // (`BookTVHighlights`).
             SelectHoldCatcher(isEnabled: {
-                session.pictureZoom != nil
+                session.wordByWord != nil || session.pictureZoom != nil
                     || (!session.isMenuPresented && session.openHighlightID == nil && session.currentTextPage != nil)
             }, onHold: {
-                if session.pictureZoom == nil, session.highlightPick == nil { session.openPictureZoom() }
+                if session.wordByWord == nil, session.pictureZoom == nil, session.highlightPick == nil {
+                    session.openPictureZoom()
+                }
             }, onClick: {
-                if session.pictureZoom != nil {
+                if let player = session.wordByWord {
+                    player.togglePlay()
+                } else if session.pictureZoom != nil {
                     session.stepPictureZoom()
                 } else if session.highlightPick != nil {
                     session.confirmHighlightPick()
@@ -482,8 +493,14 @@ private struct BookReaderContent: View {
             })
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
+            if let player = session.wordByWord {
+                WordByWordView(player: player)
+                    .transition(.opacity)
+            }
             // The bookmark ribbon and "Bookmarked" notice, as in the page reader.
-            ReaderBookmarkOverlay(isBookmarked: { session.isShowingBookmarkedPage && !session.isMenuPresented },
+            ReaderBookmarkOverlay(isBookmarked: {
+                session.isShowingBookmarkedPage && !session.isMenuPresented && session.wordByWord == nil
+            },
                                   notice: { session.notice })
             if session.highlightPick != nil {
                 BookTVHighlightHint(marked: session.highlightPickText)
@@ -501,6 +518,7 @@ private struct BookReaderContent: View {
         }
         .animation(.easeInOut(duration: 0.2), value: session.isMenuPresented)
         #if os(tvOS)
+        .animation(.easeInOut(duration: 0.2), value: session.wordByWord == nil)
         .animation(.easeInOut(duration: 0.2), value: session.pictureZoom == nil)
         .animation(.easeInOut(duration: 0.2), value: session.notice)
         .animation(.easeInOut(duration: 0.2), value: session.highlightPick == nil)
@@ -517,6 +535,19 @@ private struct BookReaderContent: View {
 
     private func handleMove(_ direction: RemoteMoveDirection) {
         #if os(tvOS)
+        // Word by Word: a sentence back or on, the speed up or down.
+        if let player = session.wordByWord {
+            switch direction {
+            case .left: player.back()
+            case .right: player.forward()
+            // Presses, as Up and Down on the page: a brushed swipe never
+            // changes the speed.
+            case .up, .down:
+                if !touchActivity.moveIsSwipe() { player.step(direction == .up ? 1 : -1) }
+            default: break
+            }
+            return
+        }
         if let zoom = session.pictureZoom {
             // Left and right pick the page's other pictures; a swipe pans
             // a picture bigger than the screen instead.

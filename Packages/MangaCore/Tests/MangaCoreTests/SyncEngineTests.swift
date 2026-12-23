@@ -682,6 +682,102 @@ class SyncEngineTests: XCTestCase {
         XCTAssertTrue(progress.readChapterIDs.contains("c5"), "and the other device's chapter 5 arrives")
     }
 
+    /// Uploads go in batches. A change merged in one must be on this device
+    /// before the next one can fail.
+    func testAFailedBatchDoesNotUndoAnotherDevicesReading() async throws {
+        let cloud = InMemoryCloudStore()
+        cloud.batchSize = 1
+        self.cloud = cloud
+        let (a, b) = try await pair()
+        let p = a.profile
+        let ref = SeriesRef(serverID: a.state.servers[0].id, seriesID: "1")
+        let key = "progress/\(p.uuidString)/\(ref.storageKey)"
+        a.advance(60)
+        a.change {
+            $0.recordProgress(ref, chapterID: "c3", page: 5, completed: false, profile: p, now: a.now)
+            // Goes up after the progress: a later key.
+            $0.setReaderSettings(ReaderSettings(halfPageZoom: true), for: ref, profile: p)
+        }
+        let start = a.now
+        cloud.beforeSave = {
+            var other = try! XCTUnwrap(cloud.record(key))
+            var value = try! XCTUnwrap(SyncMapper.decode(SyncedProgress.self, other.payload!))
+            value.marks["c5"] = ReadMark(read: true, at: start.addingTimeInterval(10))
+            other.payload = SyncMapper.encode(value)
+            other.modifiedAt = start.addingTimeInterval(10)
+            other.deviceID = "C"
+            cloud.put(other)
+            cloud.saveFailure = .network // from the next batch on
+        }
+        do { try await a.sync(); XCTFail("the second batch fails") } catch {}
+        cloud.saveFailure = nil
+        a.advance()
+        try await a.sync()
+        try await b.sync()
+        for device in [a, b] {
+            XCTAssertEqual(device.state.progress(ref, profile: p)?.readChapterIDs.contains("c5"), true)
+        }
+    }
+
+    /// A guest session that starts during a sync: what couldn't be changed
+    /// here arrives with the next one, and nothing here goes up as older.
+    func testWhatAGuestSessionHeldBackArrivesAfterIt() async throws {
+        let (a, b) = try await pair()
+        let p = a.profile
+        let ref = SeriesRef(serverID: a.state.servers[0].id, seriesID: "1")
+        let new = SyncFixtures.series(ref.serverID, "8")
+        b.advance(60)
+        b.change {
+            $0.recordProgress(ref, chapterID: "c7", page: 3, completed: true, profile: p, now: b.now)
+            $0.setFavorite(new, true, profile: p, now: b.now)
+        }
+        try await b.sync()
+        let before = a.state
+        a.advance(120)
+        a.isGuest = true
+        do { try await a.sync(); XCTFail("a guest is reading") } catch { XCTAssertTrue(error is GuestIsReading) }
+        XCTAssertEqual(a.state, before)
+        a.isGuest = false
+        a.relaunch()
+        a.advance()
+        try await a.sync()
+        try await b.sync()
+        for device in [a, b] {
+            XCTAssertEqual(device.state.progress(ref, profile: p)?.chapterID, "c7")
+            XCTAssertTrue(device.state.isFavorite(new.ref, profile: p))
+        }
+    }
+
+    /// The same in the middle of an upload.
+    func testAGuestSessionDuringAnUploadLosesNothing() async throws {
+        let (a, b) = try await pair()
+        let p = a.profile
+        let ref = SeriesRef(serverID: a.state.servers[0].id, seriesID: "1")
+        a.advance(120)
+        a.change { $0.recordProgress(ref, chapterID: "c3", page: 5, completed: true, profile: p, now: a.now) }
+        let key = "progress/\(p.uuidString)/\(ref.storageKey)"
+        cloud.beforeSave = { [cloud] in
+            cloud!.beforeSave = nil
+            var other = try! XCTUnwrap(cloud!.record(key))
+            var value = try! XCTUnwrap(SyncMapper.decode(SyncedProgress.self, other.payload!))
+            value.marks["c5"] = ReadMark(read: true, at: b.now)
+            other.payload = SyncMapper.encode(value)
+            other.modifiedAt = b.now
+            other.deviceID = "C"
+            cloud!.put(other)
+            a.isGuest = true
+        }
+        do { try await a.sync() } catch { XCTAssertTrue(error is GuestIsReading) }
+        a.isGuest = false
+        a.advance()
+        try await a.sync()
+        try await b.sync()
+        try await a.sync()
+        for device in [a, b] {
+            XCTAssertEqual(device.state.progress(ref, profile: p)?.readChapterIDs.isSuperset(of: ["c3", "c5"]), true)
+        }
+    }
+
     func testUnknownKindsAreKeptNotDeleted() async throws {
         let (a, _) = try await pair()
         let future = SyncRecord(key: "bookmark/x/1", kind: SyncKind("bookmark"), payload: Data("{\"page\":3}".utf8),
