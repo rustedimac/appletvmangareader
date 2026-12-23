@@ -219,6 +219,13 @@ enum LookupVoices {
         }
     }
 
+    /// Waits until the installed voices are read, off the main thread, so
+    /// `voice(for:)` after it doesn't wait for the speech service.
+    static func ready() async {
+        guard installedIfLoaded == nil else { return }
+        await Task.detached(priority: .userInitiated) { _ = LookupVoices.installed }.value
+    }
+
     private static var installed: [AVSpeechSynthesisVoice] {
         if let cached = installedIfLoaded { return cached }
         let all = AVSpeechSynthesisVoice.speechVoices()
