@@ -511,7 +511,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
         guard !libraryTypes.isLoaded else { return }
         if let libraries: [KavitaLibraryDTO] = try? await withAuth({ try await $0.get("api/Library/libraries") }) {
             libraryTypes.store(libraries)
-        } else {
+        } else if !Task.isCancelled {
             libraryTypes.store([])
         }
     }

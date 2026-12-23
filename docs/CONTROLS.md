@@ -428,9 +428,9 @@ panels) and, on Apple TV, `onRemoteExit` / `ReaderSession.back()`.
 | The enlarged cover | Tap outside the cover, or swipe the cover down (it follows the finger, the page behind brightens) | Escape, click outside | Menu or Select |
 | Look Up panel (side or bottom on iPad) | Its ✕, or tap the page anywhere that isn't a bubble | Escape (before the reader's own Escape) | – |
 | Menus, context menus, alerts, confirmation dialogs | Tap outside, or Cancel (the system's) | Escape | Menu |
-| Page reader | Close (✕) in the top bar; swipe straight down | Escape (closes the options or Pages, the zoom and the page timer first) | Menu, one layer at a time: options or thumbnails, page number, zoom, timer, then the reader |
+| Page reader | Close (✕) in the top bar, also while the chapter opens; swipe straight down | Escape (closes the options or Pages, the zoom and the page timer first) | Menu, one layer at a time: options or thumbnails, page number, zoom, timer, then the reader |
 | Vertical reader | Close (✕); swipe right (down scrolls) | Escape (closes the options and auto-scroll first) | Menu: options, page number, auto-scroll, then the reader |
-| Book reader (EPUB, text) | Close (✕); swipe straight down | Escape | Menu: the drawer, then the book |
+| Book reader (EPUB, text) | Close (✕), also while the book opens and when it can't; swipe straight down | Escape | Menu: the drawer, then the book |
 | On Deck's Go to Series page (it zooms out of the bar) | ✕, or swipe down (the system's zoom: it shrinks back into the bar) | ✕, Escape | – |
 | A Top Shelf / `atoreader://` link's series page, PIN screen, loading or error screen | ✕ at the top leading corner | ✕, Escape | Menu |
 | Settings choice panel | – (system pop-up menu) | – | Menu |
