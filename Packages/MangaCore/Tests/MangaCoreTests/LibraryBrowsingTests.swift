@@ -168,8 +168,28 @@ final class LibrarySortTests: XCTestCase {
         let dates: [SeriesRef: Date] = [items[0].ref: Date(timeIntervalSince1970: 100), items[2].ref: Date(timeIntervalSince1970: 200)]
         XCTAssertEqual(items.sorted(by: .recentlyAdded, dates: dates).map(\.ref.seriesID), ["3", "1", "2"],
                        "newest first, undated last")
+        XCTAssertEqual(items.sorted(by: .oldestAdded, dates: dates).map(\.ref.seriesID), ["1", "3", "2"],
+                       "oldest first, undated still last")
         XCTAssertTrue(LibrarySort.titleAscending.isTitleOrder)
         XCTAssertFalse(LibrarySort.recentlyRead.isTitleOrder)
+    }
+
+    /// A sort menu lists each field once; the order button flips every
+    /// field but Random.
+    func testFieldsAndOrder() {
+        XCTAssertEqual(LibrarySort.fields.map(\.title),
+                       ["Title", "Author", "Date Added", "Last Updated", "Last Read", "Random"])
+        XCTAssertEqual(Set(LibrarySort.fields.flatMap { [$0, $0.reversed] }), Set(LibrarySort.allCases))
+        for sort in LibrarySort.allCases {
+            XCTAssertEqual(sort.reversed.reversed, sort)
+            XCTAssertEqual(sort.reversed.field, sort.field)
+            XCTAssertEqual(sort.selecting(sort.field), sort, "the picked field keeps its order")
+            if sort != .random { XCTAssertNotEqual(sort.ascending, sort.reversed.ascending) }
+        }
+        XCTAssertNil(LibrarySort.random.directionLabel)
+        XCTAssertEqual(LibrarySort.titleDescending.summary, "Title, Z to A")
+        XCTAssertEqual(LibrarySort.oldestRead.summary, "Last Read, Oldest First")
+        XCTAssertEqual(LibrarySort.titleDescending.selecting(.recentlyAdded), .recentlyAdded)
     }
 
     func testGridDensityGrows() {
@@ -555,6 +575,43 @@ final class BrowsePreferencesTests: XCTestCase {
                        "Reset to Default goes back to left to right")
     }
 
+    func testPDFDefaultsGoTheirOwnWayOnceChanged() {
+        var state = AppState.initial()
+        let p = state.activeProfile!.id
+        var pdf = series("4", "Atlas", library: "docs")
+        pdf.format = .pdf
+        let manga = series("6", "Ember", library: "docs")
+
+        state.setDefaultReaderSettings(ReaderSettings(background: .gray), profile: p)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).background, .gray, "follows until changed")
+
+        state.setPDFReaderSettings(state.pdfReaderSettings(profile: p).with(\.background, .white), profile: p)
+        state.setDefaultReaderSettings(ReaderSettings(mode: .webtoon, background: .black), profile: p)
+        XCTAssertEqual(state.readerSettings(for: manga, profile: p).background, .black)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).background, .white)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).mode, .paged)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).direction, .leftToRight)
+
+        // What every page reader shares follows the profile default.
+        state.setDefaultReaderSettings(ReaderSettings(background: .black, lookUpLanguage: "de", fourKoma: .off), profile: p)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).lookUpLanguage, "de")
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).fourKoma, .off, "the PDF page has no 4-Koma row")
+        // Set as Default on a PDF leaves manga's pages alone.
+        state.setDefaultReaderSettings(state.readerSettings(for: pdf, profile: p).with(\.fit, .width).with(\.lookUpLanguage, "fr"),
+                                       from: pdf, profile: p)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).fit, .width)
+        XCTAssertEqual(state.readerSettings(for: manga, profile: p).fit, .screen)
+        XCTAssertEqual(state.readerSettings(for: manga, profile: p).background, .black)
+        XCTAssertEqual(state.readerSettings(for: manga, profile: p).lookUpLanguage, "fr")
+
+        var tankobon = pdf
+        tankobon.serverReadingStyle = .rightToLeft
+        XCTAssertEqual(state.readerSettings(for: tankobon, profile: p).direction, .rightToLeft,
+                       "the server's direction still counts while the PDF default has the app's own")
+        state.setPDFReaderSettings(state.pdfReaderSettings(profile: p).with(\.direction, .rightToLeft), profile: p)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).direction, .rightToLeft)
+    }
+
     func testDismissedContinueReadingReturnsWhenReadAgain() {
         var state = AppState.initial()
         let p = state.activeProfile!.id
@@ -638,6 +695,28 @@ final class LibrarySortClientTests: XCTestCase {
         XCTAssertEqual(KavitaClient.sortOptions(.recentlyUpdated).sortField, 4)
         XCTAssertEqual(KavitaClient.sortOptions(.recentlyAdded).sortField, 2)
         XCTAssertEqual(KavitaClient.sortOptions(.titleDescending).isAscending, false)
+        XCTAssertEqual(KavitaClient.sortOptions(.oldestAdded).sortField, 2)
+        XCTAssertEqual(KavitaClient.sortOptions(.oldestAdded).isAscending, true)
+    }
+
+    /// Last Read, oldest first: the started series, then the never read
+    /// ones by title, which Kavita alone would put first.
+    func testKavitaOldestReadPutsNeverReadLast() async throws {
+        let mock = MockTransport()
+        mock.on("POST", "api/Plugin/authenticate", body: #"{"username":"u","token":"jwt"}"#)
+        mock.onBody("POST", "api/Series/v2", bodyContains: #""sortField":7"#,
+                    body: #"[{"id":5,"name":"Five"},{"id":6,"name":"Six"},{"id":7,"name":"Seven"}]"#)
+        mock.onBody("POST", "api/Series/v2", bodyContains: #""sortField":1"#, body: #"[{"id":8,"name":"Eight"}]"#)
+        let client = KavitaClient(config: ServerConfig(kind: .kavita, name: "K", baseURL: URL(string: "http://k.local")!),
+                                  apiKey: "KEY", transport: mock)
+        var ids: [[String]] = []
+        for page in 1...3 {
+            let found = try await client.series(in: MangaCategory(id: "1", name: "L"), page: page, pageSize: 2, sort: .oldestRead)
+            ids.append(found.items.map(\.ref.seriesID))
+        }
+        XCTAssertEqual(ids, [["5", "6"], ["7"], ["8"]])
+        let unread = try XCTUnwrap(mock.lastRequest(containing: "api/Series/v2"))
+        XCTAssertTrue(unread.url?.query?.contains("pageNumber=1") == true, "the never read ones start at their own first page")
     }
 
     func testSuwayomiSortsByDatesAndCachesLaterPages() async throws {
@@ -656,7 +735,9 @@ final class LibrarySortClientTests: XCTestCase {
 
         let read = try await client.series(in: cat, page: 1, pageSize: 3, sort: .recentlyRead)
         XCTAssertEqual(read.items.map(\.title), ["Amber Road", "Birch Hollow", "Cedar Gate"], "never read goes last, by title")
-        XCTAssertEqual(mock.requests.count, 2, "page 1 always refreshes")
+        let oldest = try await client.series(in: cat, page: 1, pageSize: 3, sort: .oldestAdded)
+        XCTAssertEqual(oldest.items.map(\.title), ["Amber Road", "Cedar Gate", "Birch Hollow"])
+        XCTAssertEqual(mock.requests.count, 3, "page 1 always refreshes")
         let body = String(decoding: mock.requests.last?.httpBody ?? Data(), as: UTF8.self)
         XCTAssertTrue(body.contains("inLibraryAt"), body)
     }
@@ -684,6 +765,8 @@ final class LibrarySortClientTests: XCTestCase {
         XCTAssertEqual(desc, asc.reversed())
         let added = try await server.series(in: all, page: 1, pageSize: 3, sort: .recentlyAdded).items.map(\.ref.seriesID)
         XCTAssertEqual(added, ["20", "19", "18"])
+        let oldest = try await server.series(in: all, page: 1, pageSize: 3, sort: .oldestAdded).items.map(\.ref.seriesID)
+        XCTAssertEqual(oldest, ["1", "2", "3"])
         XCTAssertEqual(AlphabetIndex.jump(to: "M", in: asc, hasMore: false), .index(asc.firstIndex(of: "Meadow Chronicles 4")!))
     }
 }

@@ -200,7 +200,7 @@ extension AppModel {
         state.sorted(favorites, profile: activeProfile.id)
     }
 
-    /// Reloads series detail for favorites whose Newly Updated, Newly Added and Unread
+    /// Reloads series detail for favorites whose Last Updated, Date Added and Unread
     /// values are missing or more than an hour old, four at a time.
     func refreshStaleFavorites(maxAge: TimeInterval = 3600) async {
         let profile = activeProfile.id
@@ -225,8 +225,8 @@ extension AppModel {
 
     /// Reloads series detail for a list's series that aren't favorites
     /// (favorites refresh with `refreshStaleFavorites`) and weren't
-    /// reloaded in the last hour, while the list is sorted by Newly
-    /// Updated or Newly Added: their saved dates come from when they were
+    /// reloaded in the last hour, while the list is sorted by Last
+    /// Updated or Date Added: their saved dates come from when they were
     /// added or last opened, and a new chapter since would sort wrong.
     func refreshListDates(_ id: UUID, maxAge: TimeInterval = 3600, now: Date = Date()) async {
         guard [.latestChapter, .serverAdded].contains(listSort(id).key) else { return }

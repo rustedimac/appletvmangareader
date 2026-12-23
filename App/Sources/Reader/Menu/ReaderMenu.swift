@@ -30,7 +30,7 @@ struct ReaderMenu: View {
     @FocusState private var focus: String?
     /// iPhone and iPad: the default that Set as Default replaced, while its
     /// Undo shows in place of the buttons.
-    @State private var replacedDefault: ReaderSettings?
+    @State private var replacedDefault: ReaderDefaults?
     /// Apple TV: Set as Default waits for OK.
     @State private var confirmsMakeDefault = false
     /// The groups that are open under the everyday rows (`ReaderMenuGroup`
@@ -469,8 +469,8 @@ struct ReaderMenu: View {
                 #endif
                 defaultsSection
                     // Apple TV only (iPhone and iPad offer Undo instead).
-                    .alert("Use these settings for every series?", isPresented: $confirmsMakeDefault) {
-                        Button("Set as Default") { model.setMenuDefaultReaderSettings(settings) }
+                    .alert("Use these settings for every \(defaultScope)?", isPresented: $confirmsMakeDefault) {
+                        Button("Set as Default") { model.setDefaultReaderSettings(settings, from: session.series) }
                             .accessibilityIdentifier("reader.menu.makeDefault.confirm")
                         Button("Cancel", role: .cancel) {}
                     } message: {
@@ -603,6 +603,8 @@ struct ReaderMenu: View {
             return "Shows which way the book reads for a moment when it opens."
         case .progressStrip:
             return "A thin line at the bottom shows how far you are in the chapter while the controls are hidden."
+        case .dimInDarkMode:
+            return "Pages are a little darker while the app is dark."
         case .lookUp:
             return "Hold Japanese or Korean text on a page to look up its words."
         case .autoScroll:
@@ -660,6 +662,8 @@ struct ReaderMenu: View {
             }
         case .cropBorders:
             toggleRow(item, isOn: settings.cropBorders) { set(\.cropBorders, !settings.cropBorders) }
+        case .dimInDarkMode:
+            toggleRow(item, isOn: settings.dimsInDarkMode) { set(\.dimsInDarkMode, !settings.dimsInDarkMode) }
         case .keepZoom:
             toggleRow(item, isOn: settings.keepZoom) { set(\.keepZoom, !settings.keepZoom) }
         case .naturalScrolling:
@@ -831,7 +835,7 @@ struct ReaderMenu: View {
             case .autoScroll:
                 return spec(item.rawValue, autoScrollTitle, WebtoonAutoScroll.steps.map { ($0, "\($0)", WebtoonAutoScroll.label($0)) },
                             selected: WebtoonAutoScroll.nearestStep(session.autoScrollLevel)) { session.setAutoScrollLevel($0) }
-            case .firstPageAlone, .cropBorders, .keepZoom, .naturalScrolling, .splitWidePages, .directionCue,
+            case .firstPageAlone, .cropBorders, .dimInDarkMode, .keepZoom, .naturalScrolling, .splitWidePages, .directionCue,
                  .progressStrip, .brightnessSlide, .tapZones, .lookUp:
                 // Toggles and Tap Zones' page never open a list.
                 return PickerSpec(key: item.rawValue, title: item.title, choices: [], selected: "", pick: { _ in })
@@ -1054,6 +1058,9 @@ struct ReaderMenu: View {
     }
     #endif
 
+    /// What Set as Default reaches: PDFs have a default of their own.
+    private var defaultScope: String { session.series.format == .pdf ? "PDF" : "series" }
+
     /// Set as Default: iPhone and iPad save it and offer Undo in place;
     /// Apple TV asks first.
     private func makeDefault() {
@@ -1061,8 +1068,8 @@ struct ReaderMenu: View {
             confirmsMakeDefault = true
             return
         }
-        let previous = model.menuDefaultReaderSettings
-        model.setMenuDefaultReaderSettings(settings)
+        let previous = model.readerDefaults
+        model.setDefaultReaderSettings(settings, from: session.series)
         replacedDefault = previous
         Task { @MainActor in
             try? await Task.sleep(for: UndoCenter.duration)
@@ -1097,12 +1104,12 @@ struct ReaderMenu: View {
                 // of its own, so it can be taken back right here, where the
                 // finger already is (audit 2026-12-04).
                 HStack(spacing: Space.s) {
-                    Text("Now the default for every series")
+                    Text("Now the default for every \(defaultScope)")
                         .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Button("Undo") {
-                        model.setMenuDefaultReaderSettings(replaced)
+                        model.readerDefaults = replaced
                         replacedDefault = nil
                     }
                         .font(AppFont.ui(.callout))
@@ -1320,32 +1327,6 @@ struct ReaderMenu: View {
     }
 }
 
-/// A selectable option: a ring that fills with a check when chosen. Only
-/// for a short sort toggle beside a grid (Favorites); a setting in a menu
-/// or settings page is a `PanelValueRow`, and sections use `SectionTabBar`.
-/// One line, with `RowMetrics.textInset` above and below, so chips side by
-/// side always share one height.
-struct OptionButton: View {
-    let title: String
-    let isSelected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                Image(panelName: isSelected ? "checkmark.circle.fill" : "circle")
-                Text(title)
-                    .lineLimit(1) // full-text: fixedSize, never cut
-                    .fixedSize()
-            }
-            .font(AppFont.ui(.callout))
-            .padding(.vertical, RowMetrics.textInset)
-        }
-        .accessibilityLabel(title)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-}
-
 /// The series' chapters, with the open one marked and in view. Picking one
 /// opens it and closes the menu. Lives inside the menu's ScrollView, below
 /// the header and tabs; `proxy` is that scroll view's reader.
@@ -1560,11 +1541,6 @@ extension AppModel {
     /// their own.
     var menuDefaultReaderSettings: ReaderSettings {
         (state.profileData[activeProfile.id.uuidString]?.defaultReaderSettings ?? .default).normalizedPairing
-    }
-
-    func setMenuDefaultReaderSettings(_ settings: ReaderSettings) {
-        let profile = activeProfile.id
-        update { $0.setDefaultReaderSettings(settings, profile: profile) }
     }
 }
 

@@ -1,6 +1,6 @@
-# Reading trackers (AniList and MyAnimeList)
+# Reading trackers (AniList, MyAnimeList and MangaUpdates)
 
-Opt-in: nothing talks to AniList or MyAnimeList until a profile signs in.
+Opt-in: nothing talks to a tracker until a profile signs in to it.
 Each profile signs in to its own tracker accounts, and the app pushes that
 profile's chapter progress to the entries it has linked.
 
@@ -18,9 +18,32 @@ profile's chapter progress to the entries it has linked.
 
 Neither has a device-code flow, so the Apple TV can't sign in on its own.
 
+**MangaUpdates** (`MangaUpdatesClient`, checked 2026-12-22 against
+`https://api.mangaupdates.com/openapi.yaml`; not yet tried with a real
+account) works differently:
+
+- REST, `https://api.mangaupdates.com/v1`. No OAuth and no client id: the
+  person types a user name and password on the device (Apple TV too), `PUT
+  /account/login` answers with a session token, and the password isn't kept.
+  The token's life isn't documented; a 401 asks to sign in again.
+- Progress is a row on one of the person's lists (`GET /lists/series/{id}`,
+  `POST /lists/series` to add, `POST /lists/series/update`). The list's type
+  is the status. A series on a list the person made stays on it while its
+  status stays the same.
+- It gives no chapter total (`latest_chapter` is the newest release), so a
+  series is never marked Completed there.
+- Two list changes need five seconds between them (a 412 otherwise). The
+  app waits that long and tries once more; still refused, the push stays
+  queued. After adding a series it waits, then sends the chapter and volume
+  as an update, as adding may leave them at the start.
+- Their acceptable use policy: every request carries a `User-Agent` with the
+  app's name and address; search stays under about 2 requests a second (the
+  search field waits half a second after typing); data shown from it is
+  credited (docs/CREDITS.md).
+
 ## Sign-in
 
-One redirect for both platforms and both services: a static page,
+One redirect for both platforms, for AniList and MyAnimeList: a static page,
 `web/oauth/index.html`, copied every hour to the public repo
 `rustedimac/ato-reader-downloads` and served by its GitHub Pages
 (`https://rustedimac.github.io/ato-reader-downloads/oauth/`). It only forwards
@@ -85,8 +108,9 @@ that tracker. There is no client secret anywhere.
 A link is per profile: `SeriesRef` → (service, media id, title, totals).
 
 1. **Automatic when the server knows it.** Kavita and Komga series metadata
-   carry web links; an `anilist.co/manga/<id>` or
-   `myanimelist.net/manga/<id>` link is used as is.
+   carry web links; an `anilist.co/manga/<id>`,
+   `myanimelist.net/manga/<id>` or `mangaupdates.com/series/<id in base 36>`
+   link is used as is.
 2. **Otherwise, a search the person confirms.** "Track" on the series page
    searches the service by title and lists matches (cover, title, year,
    format); the first one is never linked silently.

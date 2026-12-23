@@ -140,7 +140,7 @@ final class ServersUITests: XCTestCase {
     func testReaderDefaultsOpens() {
         let app = XCUIApplication.launched(tab: "settings")
         select(app.element("settings.readerDefaults"))
-        XCTAssertTrue(app.element("readerDefaults.mode").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.element("readerDefaults.manga").waitForExistence(timeout: 5))
         XCTAssertTrue(app.element("readerDefaults.reset").exists)
     }
 }

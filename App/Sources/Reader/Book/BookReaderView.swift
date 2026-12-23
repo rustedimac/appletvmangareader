@@ -150,7 +150,7 @@ struct BookReaderView: View {
 
     var body: some View {
         ZStack {
-            Color(uiColor: (session?.settings.theme ?? model.bookSettings.theme(appIsDark: appIsDark)).backgroundColor)
+            Color(uiColor: (session?.settings.theme ?? model.bookSettings.resolved(for: series.ref, appIsDark: appIsDark).theme).backgroundColor)
                 .ignoresSafeArea()
             if let session {
                 BookReaderContent(session: session)
@@ -233,7 +233,7 @@ struct BookReaderView: View {
                                   panel: session.panel.map { AnyView(BookBarPanel(session: session, panel: $0)) },
                                   onPanelDismiss: { session.panel = nil },
                                   // Light and Sepia pages wash out glass.
-                                  opaqueOptions: session.settings.theme != .dark)
+                                  opaqueOptions: !session.settings.theme.isDark)
             }
             if let player = session?.wordByWord {
                 WordByWordView(player: player)
@@ -595,7 +595,7 @@ private struct BookReaderSurface: View {
                     let page = min(session.cursor.page, max(0, layout.pageCount - 1))
                     BookPageCanvas(layout: layout, page: page, background: session.settings.theme.backgroundColor,
                                    highlights: session.shownHighlights(section: layout.section),
-                                   dark: session.settings.theme == .dark,
+                                   dark: session.settings.theme.isDark,
                                    pick: pick(on: layout, page: page),
                                    pickColor: session.nextHighlightColor)
                         .accessibilityElement()

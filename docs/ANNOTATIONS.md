@@ -273,7 +273,7 @@ first, then changes the session and bumps `revision` so the overlays
 reload. Guests work on their memory store as before.
 
 **Apple Pencil Draws** is a reader setting, so it is saved per series from
-the options, has its default in Default Reader Settings > Annotations
+the options, has its default in Default Reader Settings > All Readers > Annotations
 (iPad only) and syncs with the other reader settings; iPhones and Apple
 TVs keep the value without using it. `ReaderAnnotations.pencilDraws` is
 `isPad && (setting == .always || isAnnotating)`. With While Annotating the

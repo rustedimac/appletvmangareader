@@ -303,7 +303,8 @@ struct PagedReaderView: View {
         .onChange(of: currentKomaRegions) { _, regions in
             if let komaIndex, regions.indices.contains(komaIndex) {
                 showKoma(komaIndex, animated: false)
-            } else if !regions.isEmpty, !viewport.isZoomed {
+            } else if !regions.isEmpty, Platform.isTV || !viewport.isZoomed {
+                // Apple TV: also from a zoom Keep Zoom carried over before the pairs were found.
                 arriveOnKoma()
             } else {
                 komaIndex = nil
@@ -723,11 +724,12 @@ struct PagedReaderView: View {
         // the next or previous page (John, 2026-12-21: Left/Right turning
         // the page while Down/Up stepped was impossible to follow). Down and
         // the reading-forward arrow go on; Up and the other go back.
-        if session.edge == nil, onKomaPage {
+        // The same on the chapter card beside a 4-koma page.
+        if onKomaPage {
             let forward = press == .down || press == .left && settings.direction == .rightToLeft
                 || press == .right && settings.direction != .rightToLeft
             let side: ScreenDirection = forward == (settings.direction == .rightToLeft) ? .left : .right
-            if !stepKoma(side) { turn(side) }
+            session.turn(side)
             return
         }
         // A swipe along an axis the page can be dragged on only drags it
@@ -899,13 +901,17 @@ struct PagedReaderView: View {
     /// One flip of a held arrow. Only where a press would turn the page
     /// (not while zoomed or with more of the page to pan to), and never
     /// past the chapter's first or last page: the chapter card and the next
-    /// chapter take a press of their own.
+    /// chapter take a press of their own. On a 4-koma page, steps pair by pair.
     private func holdFlip(_ direction: ScreenDirection) -> Bool {
         guard arrowHoldFlips, session.edge == nil else { return false }
-        let press: PanDirection = direction == .left ? .left : .right
-        guard case .turn = PagedRemote.action(for: press, viewport: viewport, canvas: currentCanvas,
-                                              screen: screen, direction: settings.direction) else { return false }
         let forward = settings.direction.isForward(direction)
+        if onKomaPage {
+            if session.stepKoma(forward: forward) { return true }
+        } else {
+            let press: PanDirection = direction == .left ? .left : .right
+            guard case .turn = PagedRemote.action(for: press, viewport: viewport, canvas: currentCanvas,
+                                                  screen: screen, direction: settings.direction) else { return false }
+        }
         if forward ? session.navigator.isOnLastSpread : session.navigator.isOnFirstSpread { return false }
         turn(direction)
         return true
@@ -1460,6 +1466,10 @@ struct PagedReaderView: View {
     private func showKoma(_ index: Int, animated: Bool = true) {
         let regions = currentKomaRegions
         guard regions.indices.contains(index) else { return }
+        #if os(tvOS)
+        // A half left from the page before would take the view back when the canvas changes.
+        halfIndex = nil
+        #endif
         let r = komaPadded(regions[index])
         let next = HalfPageZoom.viewport(for: r, canvas: currentCanvas, screen: screen, range: komaZoom(r, regions))
         let o = next.offset(canvas: currentCanvas, screen: screen)
@@ -1739,6 +1749,7 @@ private struct SpreadView: View {
         .offset(x: -drawn.x, y: -drawn.y)
         .frame(width: container.width, height: container.height, alignment: .topLeading)
         .pictureAdjustments(session.shownPicture)
+        .dimmedInDarkMode(session)
         #if os(iOS)
         // After the picture controls, so only Night (Invert) touches the ink.
         .overlay {
@@ -2108,6 +2119,7 @@ private struct KomaSideBySide: View {
             }
         }
         .pictureAdjustments(session.settings.picture)
+        .dimmedInDarkMode(session)
         .position(x: bounds.midX, y: bounds.midY)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(background)
