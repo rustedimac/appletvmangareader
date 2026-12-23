@@ -9,6 +9,10 @@ struct MangaReaderApp: App {
     @State private var launch: AppLaunch
 
     init() {
+        if ProcessInfo.processInfo.arguments.contains("-freezeProbe") {
+            let file = open("/tmp/ato-freeze.log", O_WRONLY | O_CREAT | O_APPEND, 0o644)
+            if file >= 0 { dup2(file, 1) }
+        }
         FrameTimingLog.startIfAsked()
         AudioSessionSetup.configure()
         AppFont.assertRegistered()

@@ -223,6 +223,45 @@ final class ListsUITests: XCTestCase {
         }
     }
 
+    /// Temporary: what redraws the Rules page when it freezes on iPad.
+    func testRulesFreezeProbe() {
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        let path = "/tmp/ato-freeze.log"
+        var report = ""
+        let runs: [(turn: Bool, look: String)] = [(false, "dark"), (true, "dark"), (true, "dark"), (true, "light"), (false, "dark"), (true, "dark"), (true, "light"), (true, "dark")]
+        for (n, run) in runs.enumerated() {
+            if run.turn {
+                XCUIDevice.shared.orientation = .landscapeLeft
+                Thread.sleep(forTimeInterval: 0.6)
+                XCUIDevice.shared.orientation = .portrait
+            }
+            app.terminate()
+            app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites", "-demoLists", "-uiTestingTab", "lists",
+                                   "-uiTestingAppearance", run.look, "-freezeProbe"]
+            app.launch()
+            guard app.buttons["lists.list.Long Unread"].waitForExistence(timeout: 60) else { continue }
+            app.buttons["lists.list.Long Unread"].tap()
+            app.buttons["list.more"].tap()
+            let offset = (try? Data(contentsOf: URL(fileURLWithPath: path)).count) ?? 0
+            let start = Date()
+            app.buttons["list.more.rules"].tap()
+            _ = app.buttons["smartList.rule.unread"].waitForExistence(timeout: 60)
+            let took = Date().timeIntervalSince(start)
+            let data = ((try? Data(contentsOf: URL(fileURLWithPath: path))) ?? Data()).dropFirst(offset)
+            let lines = String(decoding: data, as: UTF8.self).split(separator: "\n").map(String.init)
+            var counts: [String: Int] = [:]
+            for line in lines { counts[line, default: 0] += 1 }
+            report += "\n== \(n) turn=\(run.turn) \(run.look) took=\(took) lines=\(lines.count)\n"
+            report += lines.prefix(took > 20 ? 150 : 40).joined(separator: "\n") + "\n-- counts\n"
+            report += counts.sorted { $0.value > $1.value }.prefix(25).map { "\($0.value) \($0.key)" }.joined(separator: "\n") + "\n"
+            if took > 20 { break }
+        }
+        let attachment = XCTAttachment(string: report)
+        attachment.name = "freeze-report"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     private func shot(_ name: String) {
         Thread.sleep(forTimeInterval: 0.6)
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())

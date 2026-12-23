@@ -24,6 +24,7 @@ struct SmartListEditor: View {
     private var rules: SmartListRules { model.readingList(id)?.rules ?? SmartListRules() }
 
     var body: some View {
+        let _ = Self._printChanges()
         let rules = self.rules
         Form {
             Section {

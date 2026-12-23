@@ -198,6 +198,8 @@ private struct MarginRule: ViewModifier {
     @State private var room = Room()
 
     func body(content: Content) -> some View {
+        let _ = print("MarginRule \(kind) room=\(room.available)/\(room.leadingSafeArea)/\(room.trailingSafeArea)/\(room.width) window=\(Layout.windowWidth) size=\(String(describing: sizeClass)) menu=\(menuClearance)")
+        let _ = fflush(nil)
         let margin = Layout.contentMargin(width: room.width, sizeClass: sizeClass,
                                           sideSafeArea: room.sideSafeArea)
         ruled(content, margin: margin)
