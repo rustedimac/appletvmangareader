@@ -11,6 +11,9 @@ final class SyncTestDevice: @unchecked Sendable {
     let client: InMemoryCloudStore.Client
     var engine: SyncEngine
     var clock: Date
+    /// The state at each backup the engine asked for.
+    var backups: [AppState] = []
+    var backupError: Error?
 
     init(cloud: InMemoryCloudStore, state: AppState = .initial(), deviceID: String,
          start: Date = Date(timeIntervalSince1970: 1_800_000_000)) {
@@ -52,12 +55,16 @@ final class SyncTestDevice: @unchecked Sendable {
                      self.state = s
                      effects.applyCredentials(to: self.secrets, servers: s.servers.map(\.id), profiles: s.profiles.map(\.id))
                      return effects
+                 },
+                 saveBackup: { [unowned self] in
+                     if let error = self.backupError { throw error }
+                     self.backups.append(self.state)
                  })
     }
 
     @discardableResult
-    func sync() async throws -> SyncReport {
-        try await engine.sync(host: host)
+    func sync(missing: MissingRecords = .ask) async throws -> SyncReport {
+        try await engine.sync(host: host, missing: missing)
     }
 
     /// Simulates relaunching the app (engine reloads persisted sync state).

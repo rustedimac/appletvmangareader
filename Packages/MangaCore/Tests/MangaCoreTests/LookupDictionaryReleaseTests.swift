@@ -83,7 +83,8 @@ final class LookupDictionaryReleaseTests: XCTestCase {
         XCTAssertEqual(index.packs.count, 28)
         XCTAssertTrue(index.packs.allSatisfy { !$0.name.isEmpty && !$0.licence.isEmpty && !$0.credit.isEmpty && !$0.languages.isEmpty })
         // Every meaning language the app knows has a pack; the Korean dictionary's files aren't among them.
-        XCTAssertEqual(Set(index.packs.compactMap(\.glossCode)), Set(LookupLanguage.jmdictCodes.values).subtracting(["eng"]))
+        // Chinese (zho) was first published after this index.
+        XCTAssertEqual(Set(index.packs.compactMap(\.glossCode)), Set(LookupLanguage.jmdictCodes.values).subtracting(["eng", "zho"]))
 
         let files = LookupDictionaryFiles(directory: directory)
         let manifest = try index.manifest(for: files)

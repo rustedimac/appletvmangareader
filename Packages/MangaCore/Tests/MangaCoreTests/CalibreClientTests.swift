@@ -189,6 +189,17 @@ final class CalibreClientTests: XCTestCase {
         XCTAssertNil(CalibreChapterID("c:lib:notanumber"))
     }
 
+    func testASeriesIndexTooBigForANumberIsShownAsItIs() {
+        var book = CalibreBookDTO(id: 1, title: "Lantern Courier", series: "Lantern Courier", seriesIndex: 1e20)
+        let group = CalibreGroup(id: CalibreSeriesID(library: "Lib", kind: .series("Lantern Courier")),
+                                 title: "Lantern Courier", books: [book])
+        XCTAssertEqual(CalibreClient.chapterTitle(book, in: group), "Lantern Courier 1e+20")
+        book.seriesIndex = 3
+        XCTAssertEqual(CalibreClient.chapterTitle(book, in: group), "Lantern Courier 3")
+        book.seriesIndex = 2.5
+        XCTAssertEqual(CalibreClient.chapterTitle(book, in: group), "Lantern Courier 2.5")
+    }
+
     func testDraftAndKind() {
         var d = ServerDraft(kind: .calibre, address: "calibre.local:8080/ajax")
         XCTAssertTrue(d.isValid, "the login is optional")

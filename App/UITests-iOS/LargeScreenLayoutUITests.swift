@@ -8,7 +8,7 @@ import XCTest
 /// - The series page's "…" button is as tall as Favorite beside it.
 /// - A chapter row's "…" target is the trailing end of the row: full row
 ///   height, at least 64 pt wide, out to the card's edge.
-/// - The Sort & View sheet's tabs sit below the grabber, not over it.
+/// - The Filter & Display sheet's tabs sit below the grabber, not over it.
 /// - The reader's Pages strip (2026-11-30) fits between the bars in both
 ///   orientations, lines up with them, and a tap outside closes it.
 /// - Poster grids keep the spacing token between posters (2026-11-30).
@@ -238,7 +238,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(item.waitForExistence(slow: 5), "No long-press menu on a chapter row:\n\(app.debugDescription)")
     }
 
-    func testSortAndViewTabsClearTheGrabber() {
+    func testFilterAndDisplayTabsClearTheGrabber() {
         launch(["-demoServers"])
         let library = tab("Library")
         XCTAssertTrue(library.waitForExistence(slow: 15), "No Library tab:\n\(app.debugDescription)")
@@ -247,12 +247,12 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(server.waitForExistence(slow: 10), "No Demo Kavita:\n\(app.debugDescription)")
         server.tap()
         let open = app.buttons["library.options"]
-        XCTAssertTrue(open.waitForExistence(slow: 10), "No Sort & View button:\n\(app.debugDescription)")
+        XCTAssertTrue(open.waitForExistence(slow: 10), "No Filter & Display button:\n\(app.debugDescription)")
         open.tap()
         let tabs = app.segmentedControls["libraryOptions.tabs"]
-        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Sort & View didn't open:\n\(app.debugDescription)")
+        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Filter & Display didn't open:\n\(app.debugDescription)")
         sleep(1)
-        XCTAssertFalse(app.buttons["libraryOptions.done"].exists, "Sort & View has no Done (John, 2026-12-01)")
+        XCTAssertFalse(app.buttons["libraryOptions.done"].exists, "Filter & Display has no Done (John, 2026-12-01)")
         // The segments show where the track is (iOS 18 reports odd frames
         // for the control itself).
         let first: CGRect = tabs.buttons.element(boundBy: 0).frame
@@ -261,7 +261,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         // with no background, so its frame is only the tabs.
         let sheet: CGRect = app.drawnFrame("libraryOptions.sheet")
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shot.name = "Sort & View sheet"
+        shot.name = "Filter & Display sheet"
         shot.lifetime = .keepAlways
         add(shot)
         // The grabber is 5 pt tall, 5 pt under the sheet's top edge, and the
@@ -273,17 +273,17 @@ final class LargeScreenLayoutUITests: XCTestCase {
             let g: CGRect = grabber.frame
             XCTAssertGreaterThanOrEqual(first.minY - g.maxY, 12, "No headroom under the grabber: \(g) \(first)")
         }
-        // The Sort tab's options start right under the tabs, with no
+        // The first tab's options start right under the tabs, with no
         // scope card in between (it sat on an island, John 2026-11-30).
-        let firstSort: CGRect = app.buttons["libraryOptions.sort.titleAscending"].frame
-        XCTAssertLessThanOrEqual(firstSort.minY - first.maxY, 90, "Space between the tabs and Sort By: \(first) \(firstSort)")
+        let firstOption: CGRect = app.buttons["libraryFilter.status.any"].frame
+        XCTAssertLessThanOrEqual(firstOption.minY - first.maxY, 90, "Space between the tabs and Status: \(first) \(firstOption)")
         // Centered in the sheet.
         let mid: CGFloat = (first.minX + last.maxX) / 2
         XCTAssertEqual(mid, sheet.midX, accuracy: 2, "The tabs aren't centered: \(first) … \(last) in \(sheet)")
         closeOptionsSheet(tabs)
     }
 
-    /// Closes Sort & View like a person, now that it has no Done (John,
+    /// Closes Filter & Display like a person, now that it has no Done (John,
     /// 2026-12-01): on iPhone drags the sheet down by its top edge, the
     /// grabber strip (a drag on the tabs or rows doesn't move the sheet);
     /// on iPad taps outside the sheet.
@@ -297,7 +297,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
             origin.withOffset(CGVector(dx: sheet.midX, dy: sheet.minY + 6))
                 .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: sheet.midX, dy: window.frame.maxY - 10)))
         }
-        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Sort & View didn't close")
+        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Filter & Display didn't close")
     }
     func testPagesStripFitsBetweenTheBarsInBothOrientations() {
         XCUIDevice.shared.orientation = .portrait
@@ -486,31 +486,35 @@ final class LargeScreenLayoutUITests: XCTestCase {
         }
     }
 
-    /// iPad: Sort & View opens tall enough for the tabs and all six sort
-    /// options without scrolling, and the tabs are at least 36 pt tall.
-    func testSortAndViewShowsEverySortOptionOnIPad() throws {
-        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("iPad only: iPhone keeps half height") }
+    /// The library's sort panel shows every field without scrolling, each a
+    /// 44 pt target inside the window; on iPad the Filter & Display tabs are
+    /// at least 36 pt tall.
+    func testSortPanelShowsEveryField() {
         XCUIDevice.shared.orientation = .portrait
         launch(["-demoServers"])
         tab("Library").tap()
         let server = app.buttons["library.server.Demo Kavita"]
         XCTAssertTrue(server.waitForExistence(slow: 10), "No Demo Kavita:\n\(app.debugDescription)")
         server.tap()
-        let open = app.buttons["library.options"]
-        XCTAssertTrue(open.waitForExistence(slow: 10))
-        open.tap()
+        let sort = app.buttons["library.sort.menu"]
+        XCTAssertTrue(sort.waitForExistence(slow: 10))
+        sort.tap()
+        let window: CGRect = app.windows.firstMatch.frame
+        for key in ["titleAscending", "authorAscending", "recentlyUpdated", "recentlyAdded", "recentlyRead", "random"] {
+            let field = app.buttons["library.sort.\(key)"]
+            XCTAssertTrue(field.waitForExistence(slow: 5), "No \(key):\n\(app.debugDescription)")
+            XCTAssertTrue(field.isHittable, "\(key) needs a scroll to reach")
+            XCTAssertGreaterThanOrEqual(field.frame.height, 44 - 0.01, "\(key) is a short target: \(field.frame)")
+            XCTAssertTrue(window.contains(field.frame), "\(key) leaves the window: \(field.frame)")
+        }
+        app.closePopover(app.buttons["library.sort.random"])
+        guard UIDevice.current.userInterfaceIdiom == .pad else { return }
+        app.buttons["library.options"].tap()
         let tabs = app.segmentedControls["libraryOptions.tabs"]
-        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Sort & View didn't open")
+        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Filter & Display didn't open")
         sleep(1)
-        let sheet: CGRect = app.drawnFrame("libraryOptions.sheet")
         let segment: CGRect = tabs.buttons.element(boundBy: 0).frame
         XCTAssertGreaterThanOrEqual(segment.height, 36, "The tabs are short on iPad: \(segment)")
-        for key in ["titleAscending", "authorAscending", "recentlyAdded", "recentlyUpdated", "recentlyRead", "random"] {
-            let option = app.buttons["libraryOptions.sort.\(key)"]
-            XCTAssertTrue(option.exists, "No \(key) option")
-            XCTAssertLessThanOrEqual(option.frame.maxY, sheet.maxY, "\(key) is below the sheet: \(option.frame) in \(sheet)")
-            XCTAssertTrue(option.isHittable, "\(key) needs a scroll to reach")
-        }
     }
 
     /// Small controls take a 44 pt tall touch: the Sort icon in

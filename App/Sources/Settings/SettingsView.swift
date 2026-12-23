@@ -182,7 +182,7 @@ struct SettingsView: View {
                     ICloudSyncView()
                 }
             } label: {
-                Label("iCloud Sync and Backup", panelImage: "icloud")
+                ICloudSyncLabel()
             }
             .accessibilityIdentifier("settings.icloud")
             // AniList, MyAnimeList, MangaUpdates and Hardcover, per profile

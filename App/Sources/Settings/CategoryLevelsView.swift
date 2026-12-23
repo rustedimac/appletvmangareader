@@ -148,7 +148,11 @@ struct CategoryLevelsView: View {
     private func load() async {
         error = nil
         do {
-            categories = try await model.availableCategories(server, credential: model.credential(for: server))
+            let listed = try await model.availableCategories(server, credential: model.credential(for: server))
+            var renamed = rules
+            renamed.renameCategories(server: server.id) { model.asListed([$0], on: server, in: listed)?.first ?? $0 }
+            if renamed != rules { model.setContentRules(renamed) }
+            categories = listed
         } catch {
             self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }

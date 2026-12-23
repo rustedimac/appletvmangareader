@@ -1,9 +1,30 @@
 import SwiftUI
 import MangaCore
 
+/// The Settings row that opens `ICloudSyncView`. It says when sync waits for
+/// an answer there.
+struct ICloudSyncLabel: View {
+    @Environment(CloudSyncController.self) private var sync
+
+    var body: some View {
+        HStack {
+            Label("iCloud Sync and Backup", panelImage: "icloud")
+            if sync.stopped != nil {
+                Spacer(minLength: Space.m)
+                Text("Stopped").font(TextStyle.value).foregroundStyle(AppColor.errorText)
+            }
+        }
+    }
+}
+
 /// Settings → iCloud Sync and Backup.
 struct ICloudSyncView: View {
+    @Environment(AppModel.self) private var model
     @Environment(CloudSyncController.self) private var sync
+    @State private var confirmsDelete = false
+    @State private var confirmsRestore = false
+    @State private var restored: String?
+    @State private var problem: String?
 
     private var isOn: Binding<Bool> {
         Binding(get: { sync.isAvailableInBuild && sync.isEnabled },
@@ -24,6 +45,21 @@ struct ICloudSyncView: View {
                     LabeledContent("Last synced", value: last.formatted(date: .abbreviated, time: .shortened))
                         .accessibilityIdentifier("icloud.lastSync")
                 }
+                if let stopped = sync.stopped {
+                    Button { sync.syncNow(missing: .putBack) } label: {
+                        RowActionLabel("Put Back on This \(Platform.deviceName)", systemImage: "arrow.uturn.backward")
+                    }
+                    .accessibilityIdentifier("icloud.putBack")
+                    Button(role: .destructive) { confirmsDelete = true } label: {
+                        RowActionLabel("Delete on All Devices", systemImage: "trash")
+                    }
+                    .accessibilityIdentifier("icloud.deleteMissing")
+                    .confirmDestructive("Delete \(stopped.missing) Items on All Devices?", isPresented: $confirmsDelete,
+                                        action: "Delete", actionID: "icloud.confirmDelete",
+                                        message: "They are already missing on this \(Platform.deviceName). This removes them from iCloud and your other devices too, and can't be undone.") {
+                        sync.syncNow(missing: .delete)
+                    }
+                }
                 if sync.isAvailableInBuild && sync.isEnabled {
                     Button("Sync Now") { sync.syncNow() }
                         .disabled(sync.phase == .syncing)
@@ -38,8 +74,7 @@ struct ICloudSyncView: View {
 
             Section {
                 Text("Profiles, server addresses, favorites, reading progress, library choices and reader settings.")
-                Text(Platform.isTV ? "Logins and API keys stay on this Apple TV. Enter them once on each device."
-                                   : "Logins and API keys stay on this device. Enter them once on each device.")
+                Text("Logins and API keys stay on this \(Platform.isTV ? "Apple TV" : "device"), and so does a server with a login or key in its address. Enter them once on each device.")
                     .foregroundStyle(.secondary)
             } header: {
                 SettingsHeader("What Syncs")
@@ -60,6 +95,28 @@ struct ICloudSyncView: View {
                     #endif
                 }
                 .accessibilityIdentifier("icloud.backup")
+                if let date = sync.backupDate {
+                    Button { confirmsRestore = true } label: {
+                        RowActionLabel("Restore from Before the First Sync", systemImage: "clock.arrow.circlepath")
+                    }
+                    .accessibilityIdentifier("icloud.restoreFirst")
+                    .alert("Restore from Before the First Sync?", isPresented: $confirmsRestore) {
+                        Button("Restore") { restore() }
+                            .accessibilityIdentifier("icloud.confirmRestore")
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("Saved on this \(Platform.deviceName) on \(date.formatted(date: .long, time: .shortened)). What's missing comes back, nothing is deleted, and settings come from the backup.")
+                    }
+                }
+                if let restored {
+                    Label(restored, panelImage: "checkmark.circle")
+                        .accessibilityIdentifier("backup.restored")
+                }
+                if let problem {
+                    Label(problem, panelImage: "exclamationmark.triangle")
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("backup.problem")
+                }
             } header: {
                 SettingsHeader("Backup")
             } footer: {
@@ -73,11 +130,21 @@ struct ICloudSyncView: View {
         .settingsPage("iCloud Sync and Backup", systemImage: "icloud")
     }
 
+    private func restore() {
+        restored = nil
+        problem = nil
+        do {
+            restored = "Restored: " + (try model.restoreBackup(Data(contentsOf: CloudSyncController.backupURL)))
+        } catch {
+            problem = "Couldn't restore: \(error.localizedDescription)"
+        }
+    }
+
     /// Up to date green, Couldn't sync red, the rest grey (John, 2026-12-06).
     private var statusColor: Color {
         switch sync.phase {
         case .upToDate: return AppColor.successText
-        case .failed: return AppColor.errorText
+        case .failed, .stopped: return AppColor.errorText
         default: return .secondary
         }
     }
@@ -93,6 +160,7 @@ struct ICloudSyncView: View {
         case .upToDate: return "Up to date"
         case .waiting: return "Waiting"
         case .failed: return "Couldn't sync"
+        case .stopped: return "Stopped"
         }
     }
 
@@ -106,6 +174,8 @@ struct ICloudSyncView: View {
             return "iCloud is restricted on this \(Platform.deviceName), for example by Screen Time."
         case .waiting(let message), .failed(let message):
             return message
+        case .stopped(let stopped):
+            return "\(stopped.missing) of \(stopped.total) synced items are missing on this \(Platform.deviceName), so nothing was changed. Put them back, or delete them everywhere if you removed them."
         default:
             return "Keeps everything below the same on every device signed in to your iCloud account.\(Platform.isTV ? " Each Apple TV user syncs with their own iCloud account." : "")"
         }
