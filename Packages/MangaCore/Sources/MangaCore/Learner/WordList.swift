@@ -149,6 +149,9 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
     public var meaningLanguage: String
     public var partsOfSpeech: [String]
     public var jlpt: Int?
+    /// A Korean word's KRDict level (`KoreanLevel`: 0 beginner, 1
+    /// intermediate, 2 advanced); nil for Japanese words.
+    public var koreanLevel: Int?
     public var isCommon: Bool
     /// A word's pitch accent, as the Look Up card showed it.
     public var pitch: LookupCard.Pitch?
@@ -177,8 +180,8 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
 
     public init(id: String, kind: Kind, language: String, text: String, reading: String? = nil, entryID: Int? = nil,
                 meanings: [String] = [], meaningLanguage: String = "eng", partsOfSpeech: [String] = [],
-                jlpt: Int? = nil, isCommon: Bool = false, pitch: LookupCard.Pitch? = nil, note: String? = nil,
-                translation: String? = nil, appearances: [WordAppearance] = [], timesSeen: Int = 0,
+                jlpt: Int? = nil, koreanLevel: Int? = nil, isCommon: Bool = false, pitch: LookupCard.Pitch? = nil,
+                note: String? = nil, translation: String? = nil, appearances: [WordAppearance] = [], timesSeen: Int = 0,
                 createdAt: Date = Date(), updatedAt: Date? = nil) {
         self.id = id
         self.kind = kind
@@ -190,6 +193,7 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
         self.meaningLanguage = meaningLanguage
         self.partsOfSpeech = partsOfSpeech
         self.jlpt = jlpt
+        self.koreanLevel = koreanLevel
         self.isCommon = isCommon
         self.pitch = pitch
         self.note = note
@@ -207,6 +211,12 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
         return "w|\(language)|\(entry)|\(text)|\(reading ?? "")"
     }
 
+    /// One dictionary entry across languages ("ja|1234", "ko|5678"): the
+    /// Japanese and Korean dictionaries number their entries apart.
+    public static func dictionaryKey(language: String, entryID: Int) -> String {
+        "\(language)|\(entryID)"
+    }
+
     /// A phrase's id: its text with spacing and the usual punctuation
     /// differences folded, so the same line saved twice is one entry.
     public static func phraseID(language: String, text: String) -> String {
@@ -215,12 +225,12 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
 
     public static func word(language: String = "ja", entryID: Int?, text: String, reading: String?,
                             meanings: [String], meaningLanguage: String, partsOfSpeech: [String] = [],
-                            jlpt: Int? = nil, isCommon: Bool = false, pitch: LookupCard.Pitch? = nil,
-                            now: Date = Date()) -> WordListEntry {
+                            jlpt: Int? = nil, koreanLevel: Int? = nil, isCommon: Bool = false,
+                            pitch: LookupCard.Pitch? = nil, now: Date = Date()) -> WordListEntry {
         WordListEntry(id: wordID(language: language, entryID: entryID, text: text, reading: reading), kind: .word,
                       language: language, text: text, reading: reading, entryID: entryID, meanings: meanings,
                       meaningLanguage: meaningLanguage, partsOfSpeech: partsOfSpeech, jlpt: jlpt,
-                      isCommon: isCommon, pitch: pitch, createdAt: now)
+                      koreanLevel: koreanLevel, isCommon: isCommon, pitch: pitch, createdAt: now)
     }
 
     public static func phrase(language: String = "ja", text: String, translation: String? = nil,
@@ -252,6 +262,7 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
         }
         if !newer.partsOfSpeech.isEmpty { partsOfSpeech = newer.partsOfSpeech }
         jlpt = newer.jlpt ?? jlpt
+        koreanLevel = newer.koreanLevel ?? koreanLevel
         isCommon = newer.isCommon || isCommon
         pitch = newer.pitch ?? pitch
         // A new crop only comes when this device had no picture for it.

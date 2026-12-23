@@ -32,8 +32,10 @@ account) works differently:
   status stays the same.
 - It gives no chapter total (`latest_chapter` is the newest release), so a
   series is never marked Completed there.
-- After adding a series the app reads the row back; when the chapter didn't
-  stick, the push stays queued and its retry updates the row.
+- Two list changes need five seconds between them (a 412 otherwise). The
+  app waits that long and tries once more; still refused, the push stays
+  queued. After adding a series it waits, then sends the chapter and volume
+  as an update, as adding may leave them at the start.
 - Their acceptable use policy: every request carries a `User-Agent` with the
   app's name and address; search stays under about 2 requests a second (the
   search field waits half a second after typing); data shown from it is

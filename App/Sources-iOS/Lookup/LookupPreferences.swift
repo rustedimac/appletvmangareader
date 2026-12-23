@@ -56,7 +56,7 @@ enum LookupChipColors: String, CaseIterable, Identifiable {
     var subtitle: String {
         switch self {
         case .partOfSpeech: "Default: nouns, verbs, adjectives and adverbs; the rest stay grey"
-        case .jlpt: "Each word takes its level's color"
+        case .jlpt: "Each word takes its level's color (Korean: KRDict level)"
         case .none: "All words look the same"
         }
     }
@@ -75,6 +75,17 @@ enum LookupWordKind: CaseIterable {
         if tags.contains(where: { $0.hasPrefix("adv") }) { return .adverb }
         if tags.contains(where: { $0 == "n" || $0.hasPrefix("n-") || $0 == "pn" || $0 == "num" || $0 == "ctr" }) { return .noun }
         return nil
+    }
+
+    /// KRDict's part of speech (동사, 형용사 …).
+    static func of(korean partOfSpeech: String?) -> LookupWordKind? {
+        switch partOfSpeech {
+        case "동사", "보조 동사": .verb
+        case "형용사", "보조 형용사": .adjective
+        case "부사": .adverb
+        case "명사", "대명사", "수사", "의존 명사": .noun
+        default: nil
+        }
     }
 
     var label: LookupText.Key {
@@ -122,6 +133,10 @@ enum LookupRecents {
 /// apps, and a Personal Voice needs its own permission, so neither is used.
 enum LookupVoices {
     static let japanese = "ja-JP"
+    static let korean = "ko-KR"
+
+    /// The voice language for a Word List entry.
+    static func language(of entry: WordListEntry) -> String { entry.language == "ko" ? korean : japanese }
     /// The chosen Japanese voice's identifier; empty or missing picks the best installed one.
     static let voiceKey = "lookup.voice.ja"
 

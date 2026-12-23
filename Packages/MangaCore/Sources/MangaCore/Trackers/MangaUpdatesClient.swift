@@ -17,9 +17,13 @@ public struct MangaUpdatesClient: TrackerClient {
     static let userAgent = "AtoReader (+https://github.com/rustedimac/ato-reader-downloads)"
     public let service = TrackerService.mangaUpdates
     let http: TrackerHTTP
+    /// Waits out the five seconds they ask for between two list changes.
+    let pause: @Sendable () async throws -> Void
 
-    public init(token: String, transport: HTTPTransport = URLSessionTransport()) {
+    public init(token: String, transport: HTTPTransport = URLSessionTransport(),
+                pause: @escaping @Sendable () async throws -> Void = { try await Task.sleep(for: .seconds(5)) }) {
         http = TrackerHTTP(transport: transport, token: token)
+        self.pause = pause
     }
 
     public static func signIn(userName: String, password: String,
@@ -67,11 +71,22 @@ public struct MangaUpdatesClient: TrackerClient {
         let list = current.flatMap { $0.status == entry.status ? $0.list_id : nil } ?? Self.listID(entry.status)
         let item: [String: Any] = ["series": ["id": entry.mediaID], "list_id": list,
                                    "status": ["chapter": entry.progress, "volume": entry.progressVolumes]]
-        _ = try await http.send(Self.request("POST", current == nil ? "/lists/series" : "/lists/series/update", body: [item]))
-        // Adding may leave the chapter at the start: the caller then keeps
-        // the push queued, and its retry updates the added row.
-        if current == nil, try await listItem(entry.mediaID)?.progress?.chapter ?? 0 < entry.progress {
-            throw TrackerError.rateLimited(retryAfter: 5)
+        if current == nil {
+            try await change("/lists/series", item)
+            // Adding may leave the chapter and volume at the start.
+            guard entry.progress > 0 || entry.progressVolumes > 0 else { return }
+            try await pause()
+        }
+        try await change("/lists/series/update", item)
+    }
+
+    /// One change to a list. Another within five seconds is refused (412):
+    /// sent once more after a pause.
+    private func change(_ path: String, _ item: [String: Any]) async throws {
+        let request = try Self.request("POST", path, body: [item])
+        do { _ = try await http.send(request) } catch MangaError.http(status: 412, _) {
+            try await pause()
+            _ = try await http.send(request)
         }
     }
 

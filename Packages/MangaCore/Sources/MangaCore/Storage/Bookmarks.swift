@@ -104,10 +104,16 @@ public struct Bookmark: Codable, Hashable, Identifiable, Sendable {
     /// in its note, chapter name, series title or page label, ignoring case
     /// and accents. An empty query matches everything.
     public func matches(_ query: String) -> Bool {
-        let words = query.split(whereSeparator: \.isWhitespace)
-        guard !words.isEmpty else { return true }
-        let fields = [note, chapterTitle, series.title, pageLabel]
-        return words.allSatisfy { word in
+        ListSearch.matches(query, in: [note, chapterTitle, series.title, pageLabel])
+    }
+}
+
+/// The search box over a Collection list: every word of the query is found
+/// in one of a row's fields, ignoring case and accents. An empty query
+/// matches everything.
+enum ListSearch {
+    static func matches(_ query: String, in fields: [String]) -> Bool {
+        query.split(whereSeparator: \.isWhitespace).allSatisfy { word in
             fields.contains { $0.range(of: word, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
         }
     }

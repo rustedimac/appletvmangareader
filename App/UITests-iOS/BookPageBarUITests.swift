@@ -64,6 +64,47 @@ final class BookPageBarUITests: XCTestCase {
         wait(page, "value BEGINSWITH '1.1'")
     }
 
+    /// A section that doesn't load is quiet while it's only fetched ahead;
+    /// the turn that needs it says so, and a later turn opens it.
+    func testTurnIntoASectionThatDidNotLoad() {
+        // Part One's second section fails 8 times: when its third section
+        // (one page) opens, turned back into from Part Two, then at turns.
+        launch(["-readerStartChapter", "2", "-readerPageFaults", "book.1.page=fail8"])
+        wait(page, "value BEGINSWITH '1.1'")
+        let left = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+        left.tap()
+        XCTAssertTrue(element("book.edge").waitForExistence(slow: 5), "No start card")
+        left.tap()
+        wait(page, "value BEGINSWITH '3.1'")
+        let notice = element("reader.notice")
+        XCTAssertFalse(notice.waitForExistence(timeout: 2 * ciSlow), "It says so before a turn needs it")
+        // Looks right after each tap: waitForExistence first looks after a
+        // second, and the notice goes after 1.6.
+        var told = false
+        for _ in 0..<20 where (page.value as? String)?.hasPrefix("3.") == true {
+            left.tap()
+            if notice.exists { told = true }
+        }
+        wait(page, "NOT (value BEGINSWITH '3.')")
+        XCTAssertTrue(told, "Nothing said the section didn't load")
+    }
+
+    /// Turning back into the part before opens it at its end, also when
+    /// its section loads only after Try Again.
+    func testTryAgainOpensThePartBeforeAtItsEnd() {
+        // Part One's third section, its last, fails once.
+        launch(["-readerStartChapter", "2", "-readerPageFaults", "book.2.page=fail1"])
+        wait(page, "value BEGINSWITH '1.1'")
+        let left = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+        left.tap()
+        XCTAssertTrue(element("book.edge").waitForExistence(slow: 5), "No start card")
+        left.tap()
+        let button = app.buttons["Try Again"].firstMatch
+        XCTAssertTrue(button.waitForExistence(slow: 15), "No error card:\n\(app.debugDescription)")
+        button.tap()
+        wait(page, "value BEGINSWITH '3.'")
+    }
+
     /// BOK-32: Slide for Brightness, the page reader's setting, in the
     /// book: off by default (a slide up the edge does nothing); turned on
     /// in the options, up and down on a side edge sets the level and never
