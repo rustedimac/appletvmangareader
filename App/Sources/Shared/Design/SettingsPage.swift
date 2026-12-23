@@ -31,6 +31,7 @@ struct SettingsPage<Hero: View, Content: View>: View {
     }
 
     var body: some View {
+        let _ = Self._printChanges()
         #if os(tvOS)
         tvBody
         #else
