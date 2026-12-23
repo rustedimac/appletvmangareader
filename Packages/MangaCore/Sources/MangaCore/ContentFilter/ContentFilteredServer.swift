@@ -277,6 +277,9 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
         try await gate().hidden.isEmpty ? base.publishers() : []
     }
 
+    /// Every language: a language names no series, so nothing is given away.
+    public func languages() async throws -> [String] { try await base.languages() }
+
     /// The base list, less anyone whose every series is Hidden: the
     /// writers of hidden series are looked up and kept only if a search
     /// for them finds a series this profile sees. The dropped names are
