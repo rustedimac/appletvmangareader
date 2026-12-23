@@ -562,7 +562,9 @@ public enum SyncMapper {
             effects.credentialMoves = patch.remap.credentialMoves(in: state)
             patch.remap.apply(to: &state)
         }
-        let kept = state.serversKeptOnThisDevice
+        // Only records can overwrite what stays here, and looking for it takes
+        // a while in a big library.
+        let kept = patch.records.isEmpty ? [] : state.serversKeptOnThisDevice
         let before = kept.isEmpty ? nil : state
         let sorted = patch.records.compactMap { r in byKind[r.kind].map { (r, $0) } }
             .sorted { $0.1.order < $1.1.order }
