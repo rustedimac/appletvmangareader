@@ -63,7 +63,9 @@ Other behavior:
   the right PIN, or setting a new one, clears them.
 - **Locking**: everything locks again when the app goes to the background or
   the profile changes, and the profile that starts a guest session locks as
-  the session starts.
+  the session starts. Going to the background also closes the pages opened
+  from behind a PIN screen: that tab goes back to its first screen
+  (`PINGate`, `CoveredPINGate`).
 - **Storage**: only a salted PBKDF2 hash (of the digits or of the button
   sequence), in this Apple TV's Keychain, together with which kind it is and,
   for a button PIN, how many presses it has. Never synced to iCloud or
@@ -97,7 +99,8 @@ Other behavior:
   set). Sign in with an **administrator** login for one of the Kavita or
   Komga servers (Kavita's Admin role, from the login token; Komga's ADMIN
   role), then choose a new PIN of either type. Every profile keeps its limits
-  and "Ask for PIN to Open". The login is only checked, never saved. A child's
+  and "Ask for PIN to Open". The login is only checked, never saved, and
+  leaving the app ends it: sign in again. A child's
   own reader login is refused, which is why it has to be an administrator.
   Suwayomi, Calibre and OPDS have no administrator role, so they can't reset
   it; without a Kavita or Komga server the only way is deleting the app's data.
@@ -268,7 +271,10 @@ other screen composes a cover from several series: Home, Top Shelf and
 Search show each series' own cover, blurred or left out as above.
 
 **Not covered**: a series whose library the app can't tell (a server that
-doesn't report it) follows only its genres, tags and age rating.
+doesn't report it) follows only its genres, tags and age rating. Search is
+the exception: with a Hidden or a Blurred and Locked library or section on
+that server, results that don't say where they're from are left out. OPDS
+results never say, so Search then lists nothing from that server.
 
 ## One set for every profile
 
@@ -310,7 +316,9 @@ which used to vanish entirely for a filtered profile.
 
 **Fails closed**: if the app can't work out what to hide on a server (it's
 offline, or the server type doesn't support filters), it shows nothing from
-that server rather than everything. If the saved levels themselves can't be
+that server rather than everything. Once a server has said what to leave out,
+series already listed or open go by that answer while it can't be reached.
+If the saved levels themselves can't be
 read, the lowest age limit applies and unrated series are hidden, until
 someone changes the age limit. That goes for every server, also one added
 for a single profile; Suwayomi, Calibre and the Free Library, which have no

@@ -601,7 +601,7 @@ final class AppModel {
                 credential.suwayomiLogin = await SuwayomiClient.detectLoginMode(
                     config: server, username: user, password: credential.password ?? "", transport: transport)
             }
-        case .komga, .opds, .calibre, .freeLibrary, .folder:
+        case .komga, .stump, .opds, .calibre, .freeLibrary, .folder:
             break
         }
         return credential
@@ -1356,7 +1356,7 @@ final class AppModel {
 
     /// Loads which series each server hides and blurs for the active
     /// profile, for lists built from local data and Top Shelf. Servers that
-    /// fail stay missing, so their series stay hidden.
+    /// haven't answered yet stay missing, so their series stay hidden.
     func refreshHiddenSeries() async {
         let profile = activeProfile.id
         let key = contentFilterKey
@@ -1467,6 +1467,10 @@ final class AppModel {
     /// this session.
     func isLocked(_ profile: UUID) -> Bool { !locks.isUnlocked(profile, store: pins) }
 
+    /// The open PIN screens with a page on top, held weakly: one that was
+    /// left for good is gone from here.
+    @ObservationIgnored let coveredGates = NSHashTable<CoveredPINGate>.weakObjects()
+
     /// Changes whenever profiles lock again; `PINVisit` compares against it.
     var lockGeneration: Int { locks.generation }
 
@@ -1557,6 +1561,10 @@ final class AppModel {
     /// the picker if the active profile needs its PIN to open.
     func lockAll() {
         locks.lockAll()
+        if hasParentalPIN {
+            for gate in coveredGates.allObjects { gate.close() }
+            coveredGates.removeAllObjects()
+        }
         if needsPINToOpen(activeProfile.id) {
             isPickingProfile = true
             canCancelProfilePicker = false

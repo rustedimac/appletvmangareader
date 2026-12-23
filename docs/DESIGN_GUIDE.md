@@ -1469,7 +1469,8 @@ then the drawer, and focus goes back to Sort & View.
 - A focus plate switches at once; animate only the lift. A fading plate
   leaves two items lit and its text unreadable on the way.
 - A tab left for 10 seconds or more goes back to its top screen
-  (`NavigationReset`). A new tab gets `.navigationResetTab("<tag>")` in
+  (`NavigationReset`), and so does one showing a page from behind a PIN
+  screen when the app is left. A new tab gets `.navigationResetTab("<tag>")` in
   RootView and `.resetsNavigationWhenLeft(path:)` on its NavigationStack;
   keep state that should survive (a search query) outside the stack.
 
