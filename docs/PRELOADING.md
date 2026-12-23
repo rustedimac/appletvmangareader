@@ -32,7 +32,7 @@ The webtoon strip also takes the preloaded page list when it scrolls into the ne
 
 **Size limit** (Settings > Default Reader Settings > All Readers > Preloading > Preload Cache: 250 MB, 500 MB (default), 1 GB, 2 GB). Only the open chapter may push older chapters out to make room (oldest first, then the upcoming one). The upcoming chapter only fills free room. When the open chapter alone doesn't fit, the rest of its pages go to the general image cache as before.
 
-Pages of chapters the cache doesn't know (covers, other readers) still use `DiskImageCache` (512 MB, oldest first). A page of a preloaded chapter is stored once, in the chapter cache.
+Pages of chapters the cache doesn't know (covers, other readers) still use `DiskImageCache` (512 MB, oldest first; [ARCHITECTURE.md](ARCHITECTURE.md), Images, says how it stays current). A page of a preloaded chapter is stored once, in the chapter cache.
 
 ## Server load
 

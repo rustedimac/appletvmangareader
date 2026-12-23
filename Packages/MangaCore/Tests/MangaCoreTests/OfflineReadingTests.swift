@@ -178,6 +178,8 @@ final class OfflineReadingTests: XCTestCase {
         XCTAssertEqual(image.pixelSize, PageSize(width: 20, height: 30))
         let size = try await pipeline.preloadPage(page.url, server: ImageStubServer(), thumbnailSize: CGSize(width: 10, height: 10))
         XCTAssertEqual(size, PageSize(width: 20, height: 30))
+        let bytes = try await pipeline.downloadPage(page.url, server: ImageStubServer())
+        XCTAssertEqual(ImageDecoder.pixelSize(of: bytes), PageSize(width: 20, height: 30))
         XCTAssertTrue(transport.requests.isEmpty)
         XCTAssertEqual(pipeline.diskUsage, 0, "downloaded pages aren't copied into the image cache")
     }
@@ -212,7 +214,9 @@ final class OfflineReadingTests: XCTestCase {
         XCTAssertTrue(OfflineFallback.allowsSavedCopy(after: MangaError.unreachable(server: "K", addresses: 2)))
         XCTAssertTrue(OfflineFallback.allowsSavedCopy(after: MangaError.http(status: 503, body: "")))
         XCTAssertTrue(OfflineFallback.allowsSavedCopy(after: NSError(domain: NSURLErrorDomain, code: URLError.Code.notConnectedToInternet.rawValue)))
+        XCTAssertTrue(OfflineFallback.allowsSavedCopy(after: FolderError("Lost", isUnanswered: true)))
         // The server answered: a deleted or filtered series, a sign-out.
+        XCTAssertFalse(OfflineFallback.allowsSavedCopy(after: FolderError("No", isRefusal: true)))
         XCTAssertFalse(OfflineFallback.allowsSavedCopy(after: MangaError.notFound))
         XCTAssertFalse(OfflineFallback.allowsSavedCopy(after: MangaError.unauthorized))
         XCTAssertFalse(OfflineFallback.allowsSavedCopy(after: MangaError.missingCredential))

@@ -42,6 +42,19 @@ final class DiskImageCache: @unchecked Sendable {
         }
     }
 
+    /// How long a kept cover is trusted: one replaced on its server keeps
+    /// its address.
+    static let trustedFor: TimeInterval = 86_400
+
+    /// Whether `file` was saved over `trustedFor` ago. Reading a file
+    /// changes only its other date (`read`).
+    static func isOld(_ file: URL) -> Bool {
+        guard let saved = try? file.resourceValues(forKeys: [.creationDateKey]).creationDate else { return false }
+        return -saved.timeIntervalSinceNow > trustedFor
+    }
+
+    func isOld(_ key: String) -> Bool { Self.isOld(fileURL(key)) }
+
     /// Whether a file is cached for `key` (for `ImageStats`; reads nothing).
     func contains(_ key: String) -> Bool { fm.fileExists(atPath: fileURL(key).path) }
 

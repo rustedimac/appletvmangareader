@@ -24,6 +24,7 @@ STALE = {
     "title z–a": "sort menus list each field once, with one order button (DESIGN_GUIDE \"Sort menus\")",
     "shuffle again takes its place": "Shuffle takes the order button's place, on ato's own sort panel (DESIGN_GUIDE \"Sort menus\")",
     "closes the options so the new zones show": "the Tap Zones row opens its own page in the options (TapZonesPage, 2026-12-21)",
+    "background stays put and fades": "the whole reader follows the finger as one card (ReaderCard, 2026-12-21)",
     "a goes forward like enter": "a controller's A is the click on iPhone and iPad too, as on Apple TV (CONTROLS.md)",
 }
 LINK = re.compile(r"\]\(([^)#\s]+\.md)(?:#[^)]*)?\)")
