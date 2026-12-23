@@ -221,6 +221,27 @@ class SyncEngineTests: XCTestCase {
         XCTAssertEqual(try marks(a)["c5"], ReadMark(read: false, at: undone))
     }
 
+    /// Series 3 was never opened; its first chapter was marked read by hand.
+    func testUndoOfASeriesMarkedUnreadWithoutAPlace() async throws {
+        let (a, b) = try await pair()
+        let ref = SeriesRef(serverID: a.state.servers[0].id, seriesID: "3")
+        a.change { $0.markRead(ref, chapterIDs: ["c1"], profile: a.profile, now: a.now) }
+        try await syncAll(a, b)
+        let before = a.state.progress(ref, profile: a.profile)
+        a.advance(60)
+        a.change { $0.markSeriesUnread(ref, profile: a.profile, now: a.now) }
+        try await syncAll(a, b)
+        XCTAssertEqual(b.state.progress(ref, profile: b.profile)?.ignoresServerProgress, true)
+        a.advance(6)
+        a.change { $0.restoreProgress(ref, before, profile: a.profile, now: a.now) }
+        try await syncAll(a, b)
+        for device in [a, b] {
+            XCTAssertEqual(device.state.progress(ref, profile: device.profile)?.ignoresServerProgress, false)
+            XCTAssertEqual(device.state.progress(ref, profile: device.profile)?.readChapterIDs, ["c1"])
+        }
+        try await assertSettled(a, b)
+    }
+
     func testAMarkMadeDuringTheUploadKeepsItsTime() async throws {
         let (a, _) = try await pair()
         a.advance(3600)

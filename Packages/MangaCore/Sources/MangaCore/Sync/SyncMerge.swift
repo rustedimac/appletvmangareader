@@ -156,7 +156,7 @@ public enum SyncMerge {
                                      made: [String: Date] = [:], now: Date) -> SyncedProgress {
         var local = local
         for (chapter, at) in made { local.marks[chapter]?.at = at }
-        guard let previous else {
+        guard var previous else {
             guard let deletedAt else { return local }
             var out = local
             out.clearedAt = deletedAt
@@ -165,6 +165,8 @@ public enum SyncMerge {
             out.marks = local.marks.mapValues { ReadMark(read: $0.read, at: moved($0.at)) }
             return out
         }
+        // The place was taken back (Undo): the version that has it must not count.
+        if previous.hasPlace, !local.hasPlace { previous.clearedAt = previous.positionAt }
         var out = local
         out.clearedAt = previous.clearedAt
         func after(_ dates: Date?...) -> Date? { (dates + [previous.clearedAt]).compactMap { $0 }.max() }

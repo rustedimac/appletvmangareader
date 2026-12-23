@@ -1,5 +1,5 @@
 {
-  "about": "A mark made by hand doesn't move the place. Nine to eleven are the hours. Series 1: device A was in chapter 4 at nine and marked chapter 1 read at ten; device B's place in chapter 6 at half past nine wins. Series 2: A never opened it, so it has no place. Series 3: an empty chapter loses to a real one even when it is dated later. Series 4: the open chapter was marked unread, so its page is 0, also against another file with the old page. Series 5: the same, but the newer place in chapter 6 wins. Series 6: chapter 4 was opened again after the unread mark, so its page counts. Series 7: marks but no place anywhere. Series 8: the whole series was marked unread, which is a place of its own. Series 9: chapter 1 was read, marked unread at nine and read again at eleven; B's unread mark at ten loses.",
+  "about": "A mark made by hand doesn't move the place. Nine to eleven are the hours. Series 1: device A was in chapter 4 at nine and marked chapter 1 read at ten; device B's place in chapter 6 at half past nine wins. Series 2: A never opened it, so it has no place. Series 3: an empty chapter loses to a real one even when it is dated later. Series 4: the open chapter was marked unread, so its page is 0, also against another file with the old page. Series 5: the same, but the newer place in chapter 6 wins. Series 6: chapter 4 was opened again after the unread mark, so its page counts. Series 7: marks but no place anywhere. Series 8: the whole series was marked unread, which is a place of its own. Series 9: chapter 1 was read, marked unread at nine and read again at eleven; B's unread mark at ten loses. Series 10: never opened, chapter 1 marked read by hand, then the whole series marked unread at ten and that undone at eleven; device B's file still has the version from ten.",
   "files": [
     {
       "format": "ato-sync",
@@ -164,6 +164,24 @@
               }
             }
           }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|10",
+          "kind": "progress",
+          "modifiedAtMs": 1797932446000,
+          "deviceID": "device-a",
+          "value": {
+            "chapterID": "",
+            "page": 0,
+            "positionAt": 819621646,
+            "marks": {
+              "c1": {
+                "read": true,
+                "at": 819625246
+              }
+            },
+            "clearedAt": 819621646
+          }
         }
       ]
     },
@@ -299,6 +317,24 @@
               }
             }
           }
+        },
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|10",
+          "kind": "progress",
+          "modifiedAtMs": 1797928846000,
+          "deviceID": "device-a",
+          "value": {
+            "chapterID": "",
+            "page": 0,
+            "positionAt": 819621646,
+            "marks": {
+              "c1": {
+                "read": false,
+                "at": 819621646
+              }
+            },
+            "ignoresServerProgress": true
+          }
         }
       ]
     }
@@ -319,6 +355,24 @@
             "at": 819621646
           }
         }
+      }
+    },
+    {
+      "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|10",
+      "kind": "progress",
+      "modifiedAtMs": 1797932446000,
+      "deviceID": "device-a",
+      "value": {
+        "chapterID": "",
+        "page": 0,
+        "positionAt": 819621646,
+        "marks": {
+          "c1": {
+            "read": true,
+            "at": 819625246
+          }
+        },
+        "clearedAt": 819621646
       }
     },
     {
