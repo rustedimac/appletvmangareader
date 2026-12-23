@@ -99,7 +99,8 @@ struct LookupPanel: View {
             guard recentKey != nil else { return }
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled, let entry = lookup.wordEntry, let appearance = lookup.appearance else { return }
-            savedWords.recordLookup(entry, at: appearance)
+            savedWords.recordLookup(entry, at: appearance,
+                                    inStats: !model.statsPreferences.pausesRecording && !model.isUntracked(appearance.series))
         }
     }
 

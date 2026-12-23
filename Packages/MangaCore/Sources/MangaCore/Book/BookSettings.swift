@@ -475,6 +475,16 @@ public struct BookSettings: Codable, Hashable, Sendable {
 
     public static func seriesKey(_ ref: SeriesRef) -> String { "\(ref.serverID.uuidString)/\(ref.seriesID)" }
 
+    /// Removes the choices for a server's series.
+    public mutating func removeServer(_ id: UUID) {
+        let prefix = id.uuidString + "/"
+        seriesLanguages = seriesLanguages.filter { !$0.key.hasPrefix(prefix) }
+        seriesDirections = seriesDirections.filter { !$0.key.hasPrefix(prefix) }
+        seriesWritings = seriesWritings.filter { !$0.key.hasPrefix(prefix) }
+        seriesWordsPerMinute = seriesWordsPerMinute.filter { !$0.key.hasPrefix(prefix) }
+        seriesStyles = seriesStyles.filter { !$0.key.hasPrefix(prefix) }
+    }
+
     /// The language set by hand for a series, nil for Automatic.
     public func language(for series: SeriesRef) -> BookScript? {
         seriesLanguages[Self.seriesKey(series)].flatMap(BookScript.init(rawValue:))

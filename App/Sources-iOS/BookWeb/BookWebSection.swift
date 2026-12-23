@@ -852,6 +852,17 @@ extension BookWebSection {
         return (words, ordinal)
     }
 
+    /// The words from the letter under a point in the web view (as
+    /// `readAloudFirstWords`); nil off the text.
+    func readAloudWords(at point: CGPoint) async -> (words: String, ordinal: Int)? {
+        let result = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.wordsAtScript, arguments: [
+            "x": Double(point.x), "y": Double(point.y),
+        ], in: nil, contentWorld: .defaultClient)
+        guard let found = result as? [String: Any], let words = found["words"] as? String,
+              let ordinal = (found["ordinal"] as? NSNumber)?.intValue else { return nil }
+        return (words, ordinal)
+    }
+
     /// Marks the sentence Read Aloud is reading (the `ordinal`-th time its
     /// spaceless text appears) when `sentence`, and `word` in it, and
     /// returns the screen page the word (or the sentence) starts on.
@@ -945,6 +956,13 @@ extension BookWebSection {
         r.setEnd(R.nodes[end - 1], R.offsets[end - 1] + 1);
         return r;
     };
+    // The words from character `at`, and which time they appear.
+    const atoWords = (R, at) => {
+        const words = R.text.substr(at, 16);
+        let ordinal = 0;
+        for (let k = R.text.indexOf(words); k >= 0 && k < at; k = R.text.indexOf(words, k + words.length)) ordinal++;
+        return { words: words, ordinal: ordinal };
+    };
     // The first character at or past `edge` along the page strip
     // (characters run along it in order).
     const atoFirst = (R, edge) => {
@@ -970,10 +988,25 @@ extension BookWebSection {
     if (!n) return null;
     const first = atoFirst(R, x);
     if (first >= n) return null;
-    const words = R.text.substr(first, 16);
-    let ordinal = 0;
-    for (let at = R.text.indexOf(words); at >= 0 && at < first; at = R.text.indexOf(words, at + words.length)) ordinal++;
-    return { words: words, ordinal: ordinal };
+    return atoWords(R, first);
+    """
+
+    /// The letter before or after the caret nearest the point, if the
+    /// point is on it (or within half a line's gap).
+    private static let wordsAtScript = """
+    const R = atoIndex();
+    const caret = document.caretRangeFromPoint(x, y);
+    const first = caret ? R.nodes.indexOf(caret.startContainer) : -1;
+    if (first < 0) return null;
+    let i = first;
+    while (R.nodes[i + 1] === caret.startContainer && R.offsets[i] < caret.startOffset) i++;
+    for (const k of [i, i - 1]) {
+        if (k < first) continue;
+        for (const r of atoRange(R, k, k + 1).getClientRects()) {
+            if (x > r.left - 10 && x < r.right + 10 && y > r.top - 10 && y < r.bottom + 10) return atoWords(R, k);
+        }
+    }
+    return null;
     """
 
     /// The first character at or past each edge of the page.

@@ -330,6 +330,9 @@ enum SavedFormats {
         // profile default it started as, and Dim in Dark Mode
         // (`dimsInDarkMode`). Built on the book-style fixture.
         "appstate-v1-2026-12-21-pdf-defaults",
+        // Adds a Stump server, a new `kind`, beside the OPDS one. Built on
+        // the pdf-defaults fixture.
+        "appstate-v1-2026-12-21-stump",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -493,7 +496,7 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(s.activeProfileID, kid)
         XCTAssertEqual(s.rememberedProfileID, kid)
         XCTAssertEqual(s.freeLibraryRemoved, true)
-        XCTAssertEqual(s.servers.map(\.kind), [.kavita, .suwayomi, .komga, .opds])
+        XCTAssertEqual(s.servers.map(\.kind), [.kavita, .suwayomi, .komga, .opds, .stump])
         XCTAssertEqual(s.selectedCategories(profile: me, server: komga), ["k1"])
 
         let favorite = try XCTUnwrap(s.favorites(profile: me).first { $0.series.ref == tide })
@@ -981,6 +984,15 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertFalse(update.nextIsNew)
     }
 
+    /// A Stump server on its own API loads beside a catalog added as OPDS,
+    /// which stays OPDS.
+    func testStumpServerLoadsBesideOPDS() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-stump"))
+        XCTAssertEqual(state.servers.suffix(2).map(\.kind), [.opds, .stump])
+        XCTAssertEqual(state.servers.suffix(2).map(\.baseURL.absoluteString),
+                       ["http://opds.local/opds", "http://stump.local:10801"])
+    }
+
     /// Fails when the code saves a field the newest fixture doesn't have:
     /// add a new fixture with it (see the top of this file).
     func testNewestFixtureCoversEveryField() throws {
@@ -991,13 +1003,15 @@ final class SavedDataUpgradeTests: XCTestCase {
         // `SeriesSummary.chaptersRead` is fresh progress for posters, kept
         // only in memory (not in its `CodingKeys`); the check below shows
         // nothing new is written. So are `.writers` and `.artists`, roles
-        // for Search. `LibraryFilter.publishers` and `.formats` belong to
+        // for Search. `LibraryFilter.publishers`, `.formats`, `.missing`,
+        // `.years` and `.languages` belong to
         // Browse pages and are never encoded.
         let unset = FieldPresence.unsetFields(in: state)
             .subtracting(["ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs",
                           "ContentFilter.mildCategoryLevels", "SeriesSummary.chaptersRead",
                           "SeriesSummary.writers", "SeriesSummary.artists",
-                          "LibraryFilter.publishers", "LibraryFilter.formats"])
+                          "LibraryFilter.publishers", "LibraryFilter.formats", "LibraryFilter.missing",
+                          "LibraryFilter.years", "LibraryFilter.languages"])
         XCTAssertEqual(unset, [], "Fields \(unset.sorted()) aren't set anywhere in \(SavedFormats.newestAppState). "
                        + "Add a fixture of today's saved state that sets them (see SavedDataUpgradeTests).")
         let written = SavedJSON.fieldPaths(try reencoded(state))
@@ -1184,7 +1198,8 @@ final class SavedDataUpgradeTests: XCTestCase {
     /// (`backup-v1`, from before Home's Continue Reading style, with
     /// Continue Reading as posters; `backup-v2`, from before sparse series
     /// reader settings) everything they hold. All three predate See All's
-    /// list and the removal of "On Cover", which the newest state has.
+    /// list, the removal of "On Cover" and the Stump server, which the
+    /// newest state has.
     func testBackupRestoresIntoAFreshInstall() throws {
         // v1 and v2 predate sparse series reader settings and lack the
         // newest fixture's second series override; v3 was exported from it.
@@ -1198,7 +1213,7 @@ final class SavedDataUpgradeTests: XCTestCase {
             let patch = MangaBackup.restorePatch(state: fresh, backup: records)
             SyncMapper.apply(patch, to: &fresh)
 
-            XCTAssertEqual(Set(fresh.servers.map(\.id)), Set(saved.servers.map(\.id)), name)
+            XCTAssertEqual(Set(fresh.servers.map(\.id)), Set(saved.servers.filter { $0.kind != .stump }.map(\.id)), name)
             XCTAssertTrue(Set(saved.profiles.map(\.name)).isSubset(of: Set(fresh.profiles.map(\.name))), name)
             for profile in saved.profiles {
                 guard let restored = fresh.profiles.first(where: { $0.name == profile.name }) else { continue }
