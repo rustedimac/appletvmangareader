@@ -30,15 +30,10 @@ struct LibraryView: View {
             }
             // The pushed value is a snapshot; show the server as it is now,
             // so an edit in Settings (address, login) applies right away.
-            .navigationDestination(for: ServerConfig.self) { ServerLibraryView(server: model.state.server($0.id) ?? $0) }
+            .navigationDestination(for: ServerConfig.self) { ServerLibraryRoutePage(route: ServerLibraryRoute(serverID: $0.id)) }
             .seriesNavigation(path: $path)
         }
         .resetsNavigationWhenLeft(path: $path)
-        // Removed from its own library's Server Settings: back to the
-        // server list, not to a library that's gone.
-        .onChange(of: model.state.servers.map(\.id)) { old, new in
-            if !Set(old).isSubset(of: new) { path = NavigationPath() }
-        }
     }
 }
 

@@ -86,6 +86,31 @@ final class RemoveServerUITests: XCTestCase {
         refresh.tap()
         XCTAssertTrue(poster.waitForExistence(slow: 10), "Refresh lost the series:\n\(app.debugDescription)")
 
+        removeFromLibraryMenu()
+        let title = app.staticTexts["browseBar.title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(slow: 5), "No Library page:\n\(app.debugDescription)")
+        XCTAssertNotEqual(title.label, "Demo Kavita", "Still in the removed server's library")
+    }
+
+    /// The same from a library that a series page's library line opened:
+    /// back to the series page, never an empty page.
+    func testRemovingTheServerOfALibraryOpenedFromASeries() {
+        tab("Home").tap()
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home:\n\(app.debugDescription)")
+        poster.tap()
+        let location = app.buttons["series.location"]
+        XCTAssertTrue(location.waitForExistence(slow: 10), "No library line:\n\(app.debugDescription)")
+        // The first tap shows the library, the second opens it.
+        location.tap()
+        location.tap()
+        XCTAssertTrue(app.buttons["library.more"].waitForExistence(slow: 10), "The library didn't open:\n\(app.debugDescription)")
+        removeFromLibraryMenu()
+        XCTAssertTrue(element("series.title").waitForExistence(slow: 10), "Not back on the series page:\n\(app.debugDescription)")
+        XCTAssertTrue(app.buttons["library.more"].waitForNonExistence(timeout: 5 * ciSlow), "The library stayed")
+    }
+
+    private func removeFromLibraryMenu() {
         app.buttons["library.more"].tap()
         let settings = app.buttons["library.serverSettings"]
         XCTAssertTrue(settings.waitForExistence(slow: 5), "No Server Settings in the menu")
@@ -96,9 +121,6 @@ final class RemoveServerUITests: XCTestCase {
         remove.tap()
         app.alerts.buttons["Remove"].firstMatch.tap()
         XCTAssertTrue(remove.waitForNonExistence(timeout: 5 * ciSlow), "The removed server's settings stayed")
-        let title = app.staticTexts["browseBar.title"].firstMatch
-        XCTAssertTrue(title.waitForExistence(slow: 5), "No Library page:\n\(app.debugDescription)")
-        XCTAssertNotEqual(title.label, "Demo Kavita", "Still in the removed server's library")
     }
 
     /// Downloads stop while the unpacked books are emptied, then go on by
