@@ -168,6 +168,7 @@ struct RootView: View {
                     model.stopReadingClock()
                     #if os(iOS)
                     model.publishStatsWidget(includesGoal: featureAccess.isUnlocked(.statsGoals))
+                    GoalNotifier.shared.update(from: model, isUnlocked: featureAccess.isUnlocked(.statsGoals))
                     #endif
                     model.lockAll()
                     // The Top Shelf cover sits above "Who's reading?": when

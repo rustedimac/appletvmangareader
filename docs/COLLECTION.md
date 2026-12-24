@@ -136,6 +136,17 @@ device (UserDefaults), like iOS's own permission.
 - UI tests never ask for permission or send anything, except with
   `-uiTestingNotify`: what is new then comes after 8 seconds.
 
+### Daily goal reminder
+
+iPhone and iPad, Settings > Reading Goals, under a daily goal
+(`GoalReminderSection`), off at first: one notification at the time picked,
+only on days the goal isn't reached. `AppState.goalReminders` makes the next
+three and `GoalNotifier` hands them to iOS each time the app leaves the
+screen, so it stops after three days without the app. None while Show Stats is
+off, Pause Stats is on or the `statsGoals` gate is closed. The time is kept per
+profile on the device; the active profile's reminders replace the last one's.
+It names no series. A tap opens Home, and with the app open it doesn't show.
+
 ## Where the data lives
 
 The Collection tab didn't move or reformat anything: favorites

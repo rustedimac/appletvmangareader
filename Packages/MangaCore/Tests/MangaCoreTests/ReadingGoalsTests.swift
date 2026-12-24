@@ -47,6 +47,27 @@ final class ReadingGoalsTests: XCTestCase {
         XCTAssertEqual(met.dailyGoalProgress(profile: p, now: date(7, 2), calendar: calendar)?.fraction, 1)
     }
 
+    /// The daily goal's reminder: today's says what is left, a reached goal
+    /// or a time gone by waits for tomorrow, and it stops after three days.
+    func testRemindersComeOnlyWhileTheGoalIsOpen() {
+        var (state, profile) = state(ReadingGoals(dailyMinutes: 30))
+        let noon = date(7, 2)
+        let all = state.goalReminders(profile: profile, at: 20 * 60 + 30, now: noon, calendar: calendar)
+        XCTAssertEqual(all.map(\.date), [2, 3, 4].map { date(7, $0, hour: 20).addingTimeInterval(1800) })
+        XCTAssertEqual(all.map(\.body), ["5 minutes left. You've read 25 of 30 today.",
+                                         "30 minutes of reading today.", "30 minutes of reading today."])
+        XCTAssertEqual(state.goalReminders(profile: profile, at: 9 * 60, now: noon, calendar: calendar).map(\.date),
+                       [date(7, 3, hour: 9), date(7, 4, hour: 9)])
+        state.setGoals(ReadingGoals(dailyMinutes: 25), profile: profile)
+        XCTAssertEqual(state.goalReminders(profile: profile, at: 20 * 60, now: noon, calendar: calendar).count, 2)
+
+        state.setStatsPreferences(StatsPreferences(pausesRecording: true), profile: profile)
+        XCTAssertEqual(state.goalReminders(profile: profile, at: 20 * 60, now: noon, calendar: calendar), [])
+        state.setStatsPreferences(StatsPreferences(), profile: profile)
+        state.setGoals(ReadingGoals(yearlyChapters: 100), profile: profile)
+        XCTAssertEqual(state.goalReminders(profile: profile, at: 20 * 60, now: noon, calendar: calendar), [])
+    }
+
     /// Home's At a Glance row (HOM-16): the goal while unlocked, else
     /// today's minutes, the streak from two days; nothing to show means no row.
     func testHomeGlanceShowsTheGoalOrMinutesAndTheStreak() {
