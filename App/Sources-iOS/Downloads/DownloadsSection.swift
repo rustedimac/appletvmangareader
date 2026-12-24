@@ -124,6 +124,8 @@ struct DownloadsSection: View {
                 Section {
                     ForEach(series) { item in
                         DownloadedSeriesRow(item: item) { delete([item.id]) }
+                            // Said: iPad turns a picked row's text white, for a tinted ground it doesn't have.
+                            .foregroundStyle(Color(uiColor: .label))
                             .pageListRow(first: item.id == series.first?.id, last: item.id == series.last?.id)
                             .tag(item.id)
                     }
