@@ -1145,16 +1145,15 @@ Every description, footer, note, dialog and error is as short as it can be
 (John, 2026-12-24). It applies to all text the app shows, on every platform,
 and to everything added from now on.
 
-- **One sentence of 80 characters or fewer (errors: two short ones at most).** The model is Hide Activity's
-  popup: "Turns off History, Stats, Continue Reading, read marks and sync for
+- **80 characters or fewer in total, as one sentence, or two very short
+  ones.** The model is Hide Activity's popup: "Turns off History, Stats, Continue Reading, read marks and sync for
   this series."
 - **No text at all when the label already says it.** A footer explains only
   the row whose name isn't clear, not every row in its section.
 - **Dialogs:** the title asks the question, the message says only what is
   lost or changes, and the button names the action. Don't list what stays the
   same. Say "This can't be undone." only when it's true.
-- **Errors:** what went wrong and the one thing to try, in two short
-  sentences at most.
+- **Errors:** what went wrong and the one thing to try.
 - **Menu items have no small text under them.** If one needs explaining, a
   dialog does it when it's picked.
 - Say what happens, not how or why it works. Say it in one place: the row,
@@ -1811,7 +1810,7 @@ fixed translucent fill for chrome; those ignore every one of those settings.
 - [ ] Nothing focusable shorter than 66 pt; text buttons 240–760 pt wide.
 - [ ] Every setting is a row (name left, value right); no side-by-side chips.
 - [ ] Labels on one line; items side by side share one height.
-- [ ] Every description, footer, dialog and error is one sentence of 80 characters or fewer (errors: two short ones at most), or gone (§7 "Short text").
+- [ ] Every description, footer, dialog and error is 80 characters or fewer in total, or gone (§7 "Short text").
 - [ ] Nothing focusable that does nothing (legends and help are plain text).
 - [ ] Nothing that isn't a button looks like one: badges, counts and credits are flat text or plain tags.
 - [ ] Slide-in panels use `.panelSlide(from:reduceMotion:)`; nothing moves with Reduce Motion on.
