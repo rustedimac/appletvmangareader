@@ -22,14 +22,6 @@ final class ChapterSwipeUITests: XCTestCase {
                        "Expected \"\(value)\", got \"\(String(describing: row.value ?? ""))\"", file: file, line: line)
     }
 
-    /// Swipes the row right, from near its leading edge to past its
-    /// trailing edge: a full swipe.
-    private func fullSwipe(_ row: XCUIElement) {
-        let from = row.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
-        let to = row.coordinate(withNormalizedOffset: CGVector(dx: 1.2, dy: 0.5))
-        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0)
-    }
-
     func testFullSwipeMarksReadThenUnread() {
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chapter.' AND value == 'unread'"))
         let first = rows.firstMatch
@@ -38,16 +30,26 @@ final class ChapterSwipeUITests: XCTestCase {
         let download = app.descendants(matching: .any).matching(identifier: "chapterDownload.\(row.identifier.dropFirst("chapter.".count))").firstMatch
         let downloadBefore = download.exists ? download.value as? String : nil
 
-        fullSwipe(row)
+        row.fullSwipeRight()
         expectValue(row, "read")
         XCTAssertFalse(app.buttons["chapter.swipe.unread"].exists, "The swipe left its button showing")
         XCTAssertTrue(app.buttons["series.title"].exists, "The swipe opened the chapter")
 
-        fullSwipe(row)
+        row.fullSwipeRight()
         expectValue(row, "unread")
         XCTAssertFalse(app.buttons["chapter.swipe.read"].exists, "The swipe left its button showing")
         if let downloadBefore {
             XCTAssertEqual(download.value as? String, downloadBefore, "The swipe changed the download")
         }
+    }
+}
+
+extension XCUIElement {
+    /// Swipes a row right, from near its leading edge to past its trailing
+    /// edge: a full swipe.
+    func fullSwipeRight() {
+        let from = coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+        let to = coordinate(withNormalizedOffset: CGVector(dx: 1.2, dy: 0.5))
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0)
     }
 }

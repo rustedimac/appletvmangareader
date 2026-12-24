@@ -52,7 +52,7 @@ extension AppModel {
     /// The series page saved with its downloads, when `error` says the
     /// server couldn't be reached (docs/DOWNLOADS.md §5). The profile's
     /// own progress goes on top: queued pushes for a server it syncs to
-    /// (`ProgressSync.reconcile`, latest wins), or its local progress.
+    /// (`ProgressSync.reconcile`, furthest wins), or its local progress.
     /// Nil when there is no saved copy, the server answered (a deleted or
     /// hidden series keeps its error), or the content filter hides the
     /// series; with a filter on and no gate loaded for the server yet,
