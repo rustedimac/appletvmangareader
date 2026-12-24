@@ -27,6 +27,7 @@ STALE = {
     "closes the options so the new zones show": "the Tap Zones row opens its own page in the options (TapZonesPage, 2026-12-21)",
     "the last page of the last chapter": "On Deck follows the finished mark; the vertical reader's end is its last image's bottom (PROGRESS_SYNC.md)",
     "as of the server's last count": "Stats' Up to Date counts finished series (AppState.seriesStates, COLLECTION.md)",
+    "a radio mark for one-of choices": "filters are chips (DESIGN_GUIDE \"Filter chips\")",
     "background stays put and fades": "the whole reader follows the finger as one card (ReaderCard, 2026-12-21)",
     "latest wins": "between queued progress and the server the furthest read wins (PROGRESS_SYNC.md)",
     "a goes forward like enter": "a controller's A is the click on iPhone and iPad too, as on Apple TV (CONTROLS.md)",
