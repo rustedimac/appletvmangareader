@@ -866,6 +866,14 @@ class SyncSafetyTests: XCTestCase {
         }
     }
 
+    func testEveryAddressInABookIsLookedAt() throws {
+        let fields = ["title", "stream", "divina", "file", "fileType", "cover", "summary"].map { "\"\($0)\":\"http://shelf.example/\($0)\"" }
+        let book = try JSONDecoder().decode(OPDSBook.self, from: Data("{\(fields.joined(separator: ",")),\"authors\":[]}".utf8))
+        let texts = Mirror(reflecting: book).children.filter { "\(type(of: $0.value))".contains("String") && $0.label != "authors" }
+        XCTAssertEqual(texts.count, fields.count, "A new text field: add it to OPDSSeriesID.texts and here")
+        XCTAssertEqual(OPDSSeriesID.texts(OPDSSeriesID.book(book).rawValue).count, fields.count)
+    }
+
     /// Builds before servers were kept here put them in backups.
     func testAnOldBackupOfAKeptServerDoesNotUndoReading() {
         var state = SyncFixtures.populated()
