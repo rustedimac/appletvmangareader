@@ -716,7 +716,7 @@ private extension View {
     /// (`readableFormColumn()`) use content margins instead, so their
     /// indicator stays at the window edge, clear of the cards, and is kept.
     func pageScrollIndicatorHidden() -> some View {
-        scrollIndicators(.hidden, axes: .vertical)
+        scrollIndicators(.never, axes: .vertical)
     }
 }
 
@@ -727,7 +727,7 @@ private struct EdgeToEdgeStrip: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
             .contentMargins(.horizontal, margin, for: .scrollContent)
             .padding(.horizontal, -margin)
     }

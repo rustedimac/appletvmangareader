@@ -289,7 +289,7 @@ struct CollectionView: View {
                 // Downloads' rows swipe left to delete, which the pager would
                 // take; the section button still leaves it.
                 .scrollDisabled(page == .downloads)
-                .scrollIndicators(.hidden)
+                .scrollIndicators(.never)
                 .accessibilityIdentifier("collection.pages")
                 .onScrollPhaseChange { _, phase in
                     pagerPhase = phase

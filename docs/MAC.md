@@ -30,6 +30,13 @@ code; this page lists only what differs.
   Finder doesn't show it. Any other folder can be picked.
 - Read Aloud's Live Activity: Mac Catalyst has them only from macOS 27.3.
 
+## Buttons and scroll bars
+
+- The Mac gives a `Button` with no style a grey box, so the app's root sets
+  `.borderless`, which is what iPad does by itself.
+- With a mouse connected, `scrollIndicators(.hidden)` still shows them. Use
+  `.never`.
+
 ## Full-screen covers
 
 Mac Catalyst runs a cover's content once before it has the environment, so a

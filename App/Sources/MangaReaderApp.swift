@@ -71,6 +71,10 @@ private struct LaunchRoot: View {
             // or Dark setting), Light or Dark, on every platform.
             .followsAppAppearance()
             .tracksFoldLine()
+            #if targetEnvironment(macCatalyst)
+            // As on iPad: the Mac puts a grey box behind a plain `Button`.
+            .buttonStyle(.borderless)
+            #endif
         } else {
             // The launch screen's picture, which RootView's splash then takes over.
             #if os(iOS)
