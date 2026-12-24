@@ -1802,7 +1802,7 @@ fixed translucent fill for chrome; those ignore every one of those settings.
 - [ ] A switch or picker that shows or hides rows changes only what's below it: nothing above it moves (§7 "Switches add rows below themselves").
 - [ ] Scrolling to the first item shows the title again.
 - [ ] Any text that can be cut short has a way to all of it: long press on iPhone and iPad, focus on Apple TV (§7 "Cut-off text"); `tools/check_full_text.py` passes.
-- [ ] Looks right with the largest Dynamic Type size and with Bold Text on.
+- [ ] Looks right with the largest Dynamic Type size and with Bold Text on (`AppFont` picks the heavier face; a font made any other way has to do it itself).
 - [ ] Looks right in both Light and Dark, on every platform ("Light and dark").
 - [ ] Floating chrome uses the Glass.swift helpers; reads with Reduce Transparency on and off.
 
