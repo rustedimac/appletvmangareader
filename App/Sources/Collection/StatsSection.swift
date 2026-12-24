@@ -955,7 +955,7 @@ struct StatTile: View {
                 .rowLines()
             Text(value)
                 .font(AppFont.numbers(.title2, weight: .semibold))
-                .lineLimit(1) // full-text: fixed label
+                .rowLines()
                 .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
             if let week {
                 WeekDots(days: week).padding(.top, Space.xs)

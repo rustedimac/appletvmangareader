@@ -194,6 +194,7 @@ private struct SeriesDetailContent: View {
     /// navigation (`ChapterHold`) moves it.
     @FocusState private var chapterFocus: String?
     #if os(tvOS)
+    @Environment(\.colorSchemeContrast) private var contrast
     @State private var chapterHold = ChapterHoldState()
     @State private var scrollTop = ScrollTopTracker()
     #endif
@@ -235,6 +236,9 @@ private struct SeriesDetailContent: View {
         #endif
         #if os(tvOS)
         .overlay(alignment: .bottom) { ChapterJumpBadge(state: chapterHold) }
+        // Increase Contrast turns an untinted button into a light grey
+        // plate under white text.
+        .tint(contrast == .increased ? Color.primary : nil)
         #endif
         .defaultFocus($focus, .primary)
         #if os(tvOS)
