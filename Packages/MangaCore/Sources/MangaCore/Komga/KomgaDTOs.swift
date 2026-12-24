@@ -47,6 +47,8 @@ struct KomgaSeriesDTO: Decodable {
         var authors: [KomgaAuthorDTO]?
         var tags: [String]?
         var summary: String?
+        /// The first book's, "1998-07-22".
+        var releaseDate: String?
     }
     var id: String
     var libraryId: String?

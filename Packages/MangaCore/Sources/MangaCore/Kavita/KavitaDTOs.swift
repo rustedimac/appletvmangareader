@@ -119,6 +119,8 @@ struct KavitaSeriesMetadataDTO: Decodable {
     /// The artists, as Kavita's search counts them.
     var pencillers: [KavitaPersonDTO]?
     var publicationStatus: Int?
+    /// 0 when not set.
+    var releaseYear: Int?
     /// A language code ("en"), empty when not set.
     var language: String?
     /// `AgeRating`'s raw value.

@@ -26,11 +26,26 @@ final class HiddenStatsTests: XCTestCase {
 
         let all = log.hiddenStats { $0 != "hidden" }
         XCTAssertEqual(all.map(\.stat), HiddenStat.allCases)
-        XCTAssertEqual(all.map(\.value), [5 * 3600, 3600, 3 * 3600, 21, 0, 0, 1, 0] as [Double])
-        XCTAssertEqual(all.map(\.isUnlocked), [true, false, true, true, false, false, false, false])
+        XCTAssertEqual(all.map(\.value), [5 * 3600, 3600, 3 * 3600, 21, 0, 0, 1, 0, 0] as [Double])
+        XCTAssertEqual(all.map(\.isUnlocked), [true, false, true, true, false, false, false, false, false])
 
         XCTAssertEqual(ReadingActivity(deviceID: "tv").hiddenStats { _ in true }.map(\.isUnlocked),
                        HiddenStat.allCases.map { _ in false })
+    }
+
+    /// Kanji Hunter: 100 different kanji in the Word List's words; one
+    /// seen twice, kana and phrases add nothing.
+    func testKanjiHunterCountsDifferentKanjiInSavedWords() {
+        func word(_ text: String) -> WordListEntry {
+            .word(entryID: nil, text: text, reading: nil, meanings: [], meaningLanguage: "eng")
+        }
+        XCTAssertEqual(WordList(entries: [word("食べる"), word("食事"), word("ねこ"), .phrase(text: "犬がいる")]).kanjiSaved, 2)
+        let hunter = { (kanji: Int) in
+            ReadingActivity(deviceID: "phone").hiddenStats(kanji: kanji) { _ in true }.first { $0.stat == .kanjiHunter }!
+        }
+        XCTAssertFalse(hunter(99).isUnlocked)
+        XCTAssertTrue(hunter(100).isUnlocked)
+        XCTAssertEqual(hunter(124).value, 124)
     }
 
     /// Comeback: the longest break between two reading days, 60 at least. A

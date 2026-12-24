@@ -98,6 +98,13 @@ public struct DownloadEntry: Codable, Hashable, Sendable, Identifiable {
     /// Only a Look-Ahead Cache holds it: no profile downloaded it.
     public var isLookAheadCacheOnly: Bool { owners.isEmpty && !cachedFor.isEmpty }
 
+    /// Whose login fetches it: the profile reading now when it asked for
+    /// this chapter, else one that did.
+    public func requester(active: UUID) -> UUID {
+        let asked = owners.union(cachedFor)
+        return asked.contains(active) ? active : asked.min { $0.uuidString < $1.uuidString } ?? active
+    }
+
     /// When `profile` finished reading this chapter, if it has.
     public func finishedAt(_ profile: UUID) -> Date? { finishedBy[profile.uuidString] }
 
@@ -241,6 +248,8 @@ public struct DownloadIndex: Codable, Hashable, Sendable {
         for key in keys {
             guard var entry = entries[key] else { continue }
             entry.owners.remove(owner)
+            // Downloaded again, it hasn't been read yet.
+            entry.finishedBy[owner.uuidString] = nil
             if !keepingLookAheadCache { entry.cachedFor.remove(owner) }
             if entry.owners.isEmpty && entry.cachedFor.isEmpty {
                 drop(key)
@@ -436,6 +445,41 @@ public struct DownloadIndex: Codable, Hashable, Sendable {
     public mutating func requeueWaiting() {
         for (key, entry) in entries where entry.state == .waitingForSpace || entry.state == .waitingForNetwork {
             entries[key]?.state = .queued
+        }
+    }
+
+    /// Pending downloads follow the network: what it doesn't allow waits
+    /// for it, and what waited for it and may run now is queued again.
+    /// Returns the ones that were running, to stop.
+    @discardableResult
+    public mutating func follow(_ network: DownloadNetwork, settings: DownloadSettings) -> [DownloadKey] {
+        var stopped: [DownloadKey] = []
+        for entry in pending {
+            let allowed = network.allows(entry, settings: settings)
+            if allowed, entry.state == .waitingForNetwork {
+                setState(.queued, for: entry.key)
+            } else if !allowed, entry.state == .queued || entry.state == .downloading {
+                if entry.state == .downloading { stopped.append(entry.key) }
+                setState(.waitingForNetwork, for: entry.key)
+            }
+        }
+        return stopped
+    }
+
+    /// A chapter's run ended with `error`: the chapter waits for the network
+    /// or failed. One that was stopped (paused, held, no network for it)
+    /// stays as the stop left it, whatever its last page ended with.
+    public mutating func runEnded(_ key: DownloadKey, error: Error, stopped: Bool,
+                                  network: DownloadNetwork, settings: DownloadSettings) {
+        guard let entry = entries[key] else { return }
+        if stopped || error is CancellationError || error as? DownloadError == .removed {
+            if entry.state == .downloading { setState(.queued, for: key) }
+        } else if !network.allows(entry, settings: settings)
+                    || ServerAddressRouter.isConnectivityError(error) && !network.isOnline {
+            setState(.waitingForNetwork, for: key)
+        } else {
+            setState(.failed, for: key, error: (error as? DownloadError)?.errorDescription
+                ?? (error as? BookImportError)?.errorDescription ?? PageLoadFailure.message(for: error))
         }
     }
 

@@ -230,6 +230,8 @@ struct SmartRuleEditor: View {
                     } label: {
                         Label("Delete Rule", panelImage: "trash")
                     }
+                    // The icon too: iPhone and iPad gave it the app's violet.
+                    .tint(.red)
                     .accessibilityIdentifier("smartRule.delete")
                 }
             }

@@ -877,11 +877,25 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertLessThan(ranges.frame.maxY, compare.frame.minY, "This Week vs Last Week should sit under the range tabs")
         keep("stats-week-compare")
         app.buttons["stats.range.all"].tap()
+        // Status and Release Years over Authors.
+        let statuses = any["stats.statuses"], decades = any["stats.decades"]
+        XCTAssertTrue(statuses.exists && decades.exists, "No Status or Release Years")
+        XCTAssertLessThan(statuses.frame.maxY, decades.frame.minY, "Release Years should be under Status")
+        XCTAssertLessThan(decades.frame.maxY, authors.frame.minY, "Authors should be under Release Years")
+        for _ in 0..<8 where statuses.frame.minY > app.frame.height / 2 { app.swipeUp() }
+        keep("stats-release")
         // The Reading tile, under the lists, lists its series last read first.
         let reading = app.buttons["stats.reading"]
         for _ in 0..<12 where !reading.isHittable { app.swipeUp() }
         XCTAssertLessThan(authors.frame.maxY, reading.frame.minY, "The Reading tile should be under the lists")
+        // Finished by Library under the tiles: series 6 of the 90.
+        let library = any["stats.finishedByLibrary"], all = any.matching(NSPredicate(format: "identifier BEGINSWITH 'stats.split.finished.' AND identifier ENDSWITH '.all'")).firstMatch
+        XCTAssertTrue(library.waitForExistence(slow: 8), "No Finished by Library")
+        XCTAssertEqual(all.value as? String, "1 of 90", "All should count one finished series of 90")
+        XCTAssertLessThan(reading.frame.maxY, library.frame.minY, "Finished by Library should be under the tiles")
+        for _ in 0..<6 where library.frame.maxY > app.frame.height * 0.85 { app.swipeUp() }
         keep("stats-all-your-series")
+        for _ in 0..<6 where !reading.isHittable { app.swipeDown() }
         reading.tap()
         XCTAssertTrue(any["stats.state.reading"].waitForExistence(slow: 8), "Reading didn't open its list")
         let rows = any.matching(NSPredicate(format: "identifier BEGINSWITH 'stats.state.series.'"))

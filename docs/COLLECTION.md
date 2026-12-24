@@ -317,7 +317,13 @@ never saved, so guests leave no history or stats behind.
     list. Under the lookups, bars by JLPT level (`WordList.jlptLevels`),
     counted with each lookup of a Japanese word that has one: "Estimated",
     because the levels come from word lists the JLPT didn't publish. Hidden
-    when no word in the range has a level.
+    when no word in the range has a level. Then Most Looked Up and Most
+    Looked Up Kanji (`WordList.mostLookedUp`): the five words and the five
+    kanji that came up most in the range, more than once, counted by the
+    word as it is written; each hidden when nothing came up twice. Last,
+    the same tiles and bars for the pages read in series whose server says
+    they are in Japanese (`AppState.japanesePages`), only series the profile
+    can see by name; hidden when the range has none.
   - Achievements (`StatsAchievements`, `ReadingActivity.achievements`): a
     card per ladder, worked out from the whole log each time (nothing is
     saved): Time Read (1, 10, 50, 100, 500 h), Chapters Finished (10, 100,
@@ -456,18 +462,20 @@ never saved, so guests leave no history or stats behind.
     `=`, `+`, `-` or `@` gets an apostrophe first, so a spreadsheet reads
     it as text.
   - Hidden Stats (`HiddenStat`, `AppState.hiddenStats`): Secret on the
-    Achievements page (under More Stats on Stats while that gate is closed), up to eight tiles, each absent (no tile,
+    Achievements page (under More Stats on Stats while that gate is closed), up to nine tiles, each absent (no tile,
     lock or hint) until the whole reading log reaches its milestone,
     whatever range is open, and no section at all until the first one:
     Night Owl (5 hours in sittings begun from 10 PM to 5 AM), Early Bird (3 hours in sittings begun from
     5 to 7 AM), Marathon (one sitting of 2 hours), Binge Day (20
     chapters in one day), Webtoon Distance (1 km scrolled in the vertical
     reader), Comeback (reading again after a break of 60 days), Polyglot
-    (an hour or more in each of 3 languages, as the servers give them)
+    (an hour or more in each of 3 languages, as the servers give them),
+    on iPhone and iPad Kanji Hunter (100 different kanji in the words on
+    the Word List, `WordList.kanjiSaved`; it follows the list, not the log)
     and, on Apple TV only, Couch Time (10 hours read
     on this Apple TV, from the sittings it logged itself). Reached, a tile shows its number: the time, the
     longest sitting, the most chapters in a day, the distance, the longest
-    break in days, the languages. The
+    break in days, the languages, the kanji. The
     distance is the strip's movement on screen (a point counts as about
     0.17 mm on iPhone and iPad, 0.6 mm on Apple TV; jumps and relayouts
     don't count), kept on each sitting (`ReadingSession.metres`, saved as
@@ -506,7 +514,11 @@ never saved, so guests leave no history or stats behind.
     series that still publishes counts until a new chapter arrives) tiles
     at the end under All Your Series, as they don't follow the range, each only when it counts a series and each opening its
     series last read first (`StatsStateView`, `AppState.seriesByState`;
-    they take focus on Apple TV); Reading and Paused show how much of each
+    they take focus on Apple TV), and under them Finished by Library
+    (`AppState.finishedByLibrary`): "3 of 84" for each library or category
+    with a finished series, the largest part first, out of the series counts
+    the Library keeps (`AppModel.libraryStats`, loaded again when the page
+    opens; not for OPDS); Reading and Paused show how much of each
     series is read as a bar and a percentage (`HistoryEntry.readFraction`,
     the poster's share, or the profile's own read chapters when the saved
     listing is behind; none when the length isn't known) and have Last Read
@@ -541,7 +553,9 @@ never saved, so guests leave no history or stats behind.
     language the series' server gives, Kavita and Komga, kept from its
     series page in `AppState.seriesLanguages` on this device, so it fills
     in as series pages open; a series whose language isn't known is in no
-    bar) and by author (five at most; a series counts in full for each of
+    bar), by publication status and by decade of release (each with more
+    than one; kept the same way in `AppState.seriesReleases`; the year
+    comes from Kavita and Komga) and by author (five at most; a series counts in full for each of
     its authors), as bars against the longest.
     Built from the series the profile can be shown by name, so a Hidden or
     locked series is in no bar, and neither is a removed server's reading.
@@ -702,7 +716,8 @@ Library.
   Date Added (to the server), Format (Browse's names) and Server (by name).
   Dates are In the Last or Not in the Last a number of days; a series with
   no known date is not in the last. A series with no known number passes
-  neither At Least nor At Most.
+  neither At Least nor At Most. Genre and Tag rules look at a series' genres
+  and tags alike, since some servers have only genres.
 - **Smart lists from the whole library** (Only Favorites off,
   `SmartListRules.onlyFavorites`): the list holds every matching series in
   the libraries the profile uses, up to its limit after the sort.
@@ -737,9 +752,18 @@ Library.
   its servers list, A to Z, 200 at a time), narrowed by a search field
   (status, age rating, format and server are short lists without one); picked names stay
   at the top. Favorites with a Hidden genre or tag give the picker nothing
-  (`AppState.smartListSuggestions`). Code can also make one with
-  `AppModel.createSmartList` (`SmartListRules.genres(including:excluding:)`
-  for a genre filter).
+  (`AppState.smartListSuggestions`).
+- **Save as Smart List** (`SaveSmartListPrompt`): on a genre or tag page's
+  Filter menu (`SmartListRules.browsePage`), and over the results of a
+  search with filters on iPhone and iPad (`SearchQuery.smartListRules`).
+  Both start with Only Favorites off, except a search with `is:favorite`.
+  Typed filters become rules: filters side by side are All Rules, `OR`
+  between them is Any Rule, and `-` turns a rule round. Part of an author's
+  or server's name becomes the whole names it matches; nobody, or
+  more than 50 authors, can't be a rule. When that leaves no rule, or the
+  authors don't load, a line under the button says so. Words, `title:`,
+  `artist:`, `pages:`, `volumes:`, `list:`, `collection:`, `has:`, `no:` and
+  `is:downloaded` can't be rules; the alert says when they are left out.
 - Gated: `GatedFeature.smartLists`, unlocked in every build. With
   `-featureGate locked`, New Smart List and Edit Rules aren't shown; smart
   lists already made still open with their rules line and series. Plain

@@ -29,7 +29,7 @@ struct DownloadSettingsRow: View {
 
     var body: some View {
         if let downloads = model.downloads {
-            NavigationLink {
+            SettingsRootLink {
                 DownloadSettingsPage()
             } label: {
                 HStack {

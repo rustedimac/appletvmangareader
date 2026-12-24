@@ -28,6 +28,28 @@ final class BookDownloadTests: XCTestCase {
         try await downloader.runBook(c, fetch: { (data, kind) })
     }
 
+    /// A copy-protected EPUB doesn't count as downloaded, and the error says
+    /// why instead of "didn't download properly".
+    func testACopyProtectedBookSaysSo() async throws {
+        let c = chapter(11)
+        let zip = try ZipArchive(data: SampleBookFile.epub(title: "Alice"))
+        var files = try zip.entries.map { (path: $0.path, data: try zip.extract($0)) }
+        files.append((path: "META-INF/encryption.xml", data: Data("""
+        <encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#">
+        <enc:EncryptedData><enc:EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#aes256-cbc"/>
+        <enc:CipherData><enc:CipherReference URI="OEBPS/s1.xhtml"/></enc:CipherData></enc:EncryptedData>
+        </encryption>
+        """.utf8)))
+        do {
+            try await run(c, StoredZip.make(files), .epub)
+            XCTFail("should fail")
+        } catch {
+            XCTAssertEqual(error as? BookImportError, .copyProtected)
+        }
+        XCTAssertNotEqual(store.index[DownloadKey(c)]?.state, .complete)
+        XCTAssertNil(store.offlineBook(DownloadKey(c)))
+    }
+
     func testEPUBDownloadCompletesAndReadsOffline() async throws {
         let c = chapter(1)
         try await run(c, SampleBookFile.epub(title: "Alice's Adventures in Wonderland"), .epub)
@@ -82,6 +104,19 @@ final class BookDownloadTests: XCTestCase {
         XCTAssertFalse(pages.isEmpty)
         XCTAssertTrue(pages.allSatisfy(\.url.isFileURL))
         XCTAssertEqual(pages.map(\.index), Array(0..<pages.count))
+    }
+
+    /// A damaged list of downloads finds a book again too; one whose files
+    /// don't open is fetched again.
+    func testBooksOutliveADamagedIndex() async throws {
+        let c = chapter(9), broken = chapter(10)
+        for each in [c, broken] { try await run(each, SampleBookFile.epub(title: "Alice"), .epub) }
+        try FileManager.default.removeItem(at: store.chapterDirectory(DownloadKey(broken)).appendingPathComponent("book"))
+        try Data("not json".utf8).write(to: dir.appendingPathComponent("index.json"))
+        let next = DownloadStore(directory: dir, recoveringFor: alice)
+        XCTAssertNotNil(next.offlineBook(DownloadKey(c)))
+        XCTAssertEqual(next.index[DownloadKey(c)]?.fraction, 1)
+        XCTAssertEqual(next.index[DownloadKey(broken)]?.state, .queued)
     }
 
     func testMissingUnpackedFolderIsNotReadable() async throws {

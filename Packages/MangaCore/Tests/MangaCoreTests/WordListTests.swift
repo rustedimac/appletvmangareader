@@ -79,7 +79,7 @@ final class WordListTests: XCTestCase {
         }
         var recent = WordList(entries: [.word(entryID: nil, text: "a", reading: nil, meanings: [], meaningLanguage: "eng", now: day(1))])
         XCTAssertNil(recent.firstLookup)
-        for date in [day(1, hour: 23), day(3), day(3, hour: 9), day(4)] { recent.countLookup(at: date, calendar: calendar) }
+        for date in [day(1, hour: 23), day(3), day(3, hour: 9), day(4)] { recent.countLookup(of: "a", at: date, calendar: calendar) }
         recent.keepNewest(0)
         let loaded = try JSONDecoder().decode(WordList.self, from: JSONEncoder().encode(recent))
         let counts = loaded.lookedUp(from: day(1), through: day(3, hour: 23), calendar: calendar)
@@ -91,13 +91,33 @@ final class WordListTests: XCTestCase {
         // By JLPT level, each lookup of a word that has one.
         XCTAssertTrue(loaded.jlptLevels(from: day(1), through: day(3), calendar: calendar).isEmpty)
         for (jlpt, date) in [(5, day(1)), (5, day(1, hour: 9)), (nil, day(2)), (2, day(3, hour: 23)), (1, day(4))] {
-            recent.countLookup(jlpt: jlpt, at: date, calendar: calendar)
+            recent.countLookup(of: "a", jlpt: jlpt, at: date, calendar: calendar)
         }
         let leveled = try JSONDecoder().decode(WordList.self, from: JSONEncoder().encode(recent))
         let bars = leveled.jlptLevels(from: day(1), through: day(3), calendar: calendar)
         XCTAssertEqual(bars.map(\.name), ["N5", "N4", "N3", "N2", "N1"])
         XCTAssertEqual(bars.map(\.seconds), [2, 0, 0, 1, 0])
         XCTAssertNil(try JSONDecoder().decode(WordList.self, from: Data(#"{"entries":[]}"#.utf8)).lookupDays, "a list saved before the count")
+    }
+
+    /// Stats > Words: what came up more than once in the range, most first,
+    /// and the kanji of all looked-up words, once per word.
+    func testMostLookedUp() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let days = (1...3).map { calendar.date(from: DateComponents(year: 2026, month: 12, day: $0))! }
+        var recent = WordList()
+        for (word, day) in [("ねこ", 0), ("食べる", 0), ("食べる", 1), ("ねこ", 1), ("ねこ", 1), ("食事", 1), ("人人", 1), ("犬", 2), ("犬", 2)] {
+            recent.countLookup(of: word, at: days[day], calendar: calendar)
+        }
+        let loaded = try JSONDecoder().decode(WordList.self, from: JSONEncoder().encode(recent))
+        let most = loaded.mostLookedUp(from: days[0], through: days[1], limit: 5, calendar: calendar)
+        XCTAssertEqual(most.words.map(\.name), ["ねこ", "食べる"])
+        XCTAssertEqual(most.words.map(\.seconds), [3, 2])
+        XCTAssertEqual(most.kanji.map(\.name), ["食"])
+        XCTAssertEqual(most.kanji.map(\.seconds), [3])
+        XCTAssertEqual(loaded.mostLookedUp(from: days[0], through: days[2], limit: 1, calendar: calendar).words.map(\.name), ["ねこ"])
+        XCTAssertTrue(WordList().mostLookedUp(from: days[0], through: days[2], limit: 5, calendar: calendar).words.isEmpty)
     }
 
     func testSavingFromTheSamePageTwiceCountsOncePerPage() {

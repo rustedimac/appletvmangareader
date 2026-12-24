@@ -26,15 +26,15 @@ final class RemoveServerUITests: XCTestCase {
                                          "Marked on \(server)")).firstMatch
     }
 
-    /// Settings > Servers > Demo Kavita > Remove Server; returns its alert.
-    private func askToRemoveDemoKavita() -> XCUIElement {
+    /// Settings > Servers > the server > Remove Server; returns its alert.
+    private func askToRemove(_ name: String = "Demo Kavita") -> XCUIElement {
         tab("Settings").tap()
         let servers = element("settings.servers")
         XCTAssertTrue(servers.scrolledIntoView(in: app), "No Servers row:\n\(app.debugDescription)")
         servers.tap()
-        let kavita = element("settings.server.Demo Kavita")
-        XCTAssertTrue(kavita.waitForExistence(slow: 5), "Demo Kavita isn't in Servers:\n\(app.debugDescription)")
-        kavita.tap()
+        let server = element("settings.server.\(name)")
+        XCTAssertTrue(server.waitForExistence(slow: 5), "\(name) isn't in Servers:\n\(app.debugDescription)")
+        server.tap()
         XCTAssertTrue(element("serverEditor.name").waitForExistence(slow: 5), "The server didn't open")
         let remove = element("serverEditor.remove")
         XCTAssertTrue(remove.scrolledIntoView(in: app, swipes: 12), "No Remove Server:\n\(app.debugDescription)")
@@ -46,7 +46,7 @@ final class RemoveServerUITests: XCTestCase {
 
     func testRemoveServerSaysWhatGoes() {
         XCTAssertTrue(tab("Settings").waitForExistence(slow: 15), "The app didn't start:\n\(app.debugDescription)")
-        let alert = askToRemoveDemoKavita()
+        let alert = askToRemove()
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "Remove Server asks"
         shot.lifetime = .keepAlways
@@ -62,12 +62,32 @@ final class RemoveServerUITests: XCTestCase {
         XCTAssertTrue(gone.waitForExistence(slow: 15), "No highlight to start with:\n\(app.debugDescription)")
         XCTAssertTrue(stays.exists)
 
-        _ = askToRemoveDemoKavita()
+        _ = askToRemove()
         app.alerts.buttons["Remove"].firstMatch.tap()
         XCTAssertTrue(element("settings.server.Demo Kavita").waitForNonExistence(timeout: 5 * ciSlow), "Demo Kavita is still in Servers")
 
         tab("Collection").tap()
         XCTAssertTrue(stays.waitForExistence(slow: 10), "The other server's highlight went too:\n\(app.debugDescription)")
         XCTAssertFalse(gone.exists, "The removed server's highlight is still listed")
+    }
+
+    /// Downloads stop while the unpacked books are emptied, then go on by
+    /// themselves.
+    func testAnotherServersDownloadsGoOn() {
+        app.terminate()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-uiTestingTab", "bookmarks",
+                               "-downloadsDemo", "-downloadsDemoPageDelay", "4000", "-downloadsDemoQueue", "10"]
+        app.launch()
+        app.openCollectionSection("downloads")
+        let running = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'downloads.queue.' AND value BEGINSWITH 'downloading'")).firstMatch
+        XCTAssertTrue(running.waitForExistence(slow: 10), "Nothing downloads:\n\(app.debugDescription)")
+
+        _ = askToRemove("Demo Suwayomi")
+        app.alerts.buttons["Remove"].firstMatch.tap()
+        XCTAssertTrue(element("settings.server.Demo Suwayomi").waitForNonExistence(timeout: 5 * ciSlow), "Demo Suwayomi is still in Servers")
+
+        tab("Collection").tap()
+        XCTAssertTrue(running.waitForExistence(slow: 10), "The downloads didn't go on:\n\(app.debugDescription)")
     }
 }

@@ -142,6 +142,23 @@ final class OfflineReadingTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: store.chapterDirectory(key).path))
     }
 
+    /// Cancelled as a page is saved, which makes the chapter's folder again: nothing may stay for the next launch to find.
+    func testDeletedAsAPageIsSavedLeavesNoFiles() async {
+        let c = chapter(6, pages: 3)
+        let key = DownloadKey(c)
+        store.mutate { $0.enqueue([c], seriesTitle: "Harbor", owner: alice) }
+        let store = self.store!, owner = alice, d = downloader(PageSource())
+        let run = Task {
+            try await d.run(c, onProgress: {
+                guard store.index[key]?.pagesDone == 1 else { return }
+                store.mutate { _ = $0.remove([key], owner: owner) }
+                withUnsafeCurrentTask { $0?.cancel() }
+            })
+        }
+        do { _ = try await run.value; XCTFail("should stop") } catch {}
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.chapterDirectory(key).path))
+    }
+
     // MARK: OfflineServer
 
     func testOfflineServerServesDownloadedPagesAndForwardsTheRest() async throws {
@@ -275,6 +292,17 @@ final class OfflineReadingTests: XCTestCase {
         }
         XCTAssertEqual(index.summaryLine(of: ref, for: alice), "2 chapters downloaded · 840 MB")
         XCTAssertNil(index.summaryLine(of: ref, for: UUID()))
+        // One that waits for the network says what for, also before any is
+        // there; offline the page already says so.
+        let cellular = DownloadNetwork(isOnline: true, isCellular: true)
+        XCTAssertEqual(index.summaryLine(of: ref, for: alice, network: cellular), "2 chapters downloaded · 840 MB")
+        index.setState(.waitingForNetwork, for: DownloadKey(chapter(3)))
+        XCTAssertEqual(index.summaryLine(of: ref, for: alice, network: cellular), "2 chapters downloaded · 840 MB · 1 waiting for Wi-Fi")
+        XCTAssertEqual(index.summaryLine(of: ref, for: alice, network: DownloadNetwork(isOnline: false)), "2 chapters downloaded · 840 MB")
+        var waiting = DownloadIndex()
+        waiting.enqueue([chapter(1), chapter(2)], seriesTitle: "Harbor", owner: alice)
+        waiting.follow(cellular, settings: DownloadSettings())
+        XCTAssertEqual(waiting.summaryLine(of: ref, for: alice, network: cellular), "2 waiting for Wi-Fi")
         XCTAssertEqual(index.entries(of: ref, for: alice).map(\.key.chapterID), ["c1", "c2", "c3"])
     }
 

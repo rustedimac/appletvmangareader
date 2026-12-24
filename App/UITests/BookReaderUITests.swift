@@ -13,13 +13,13 @@ final class BookReaderUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launch(_ extra: [String] = []) {
+    private func launch(_ extra: [String] = [], opensAt first: String = "1.1") {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook"] + extra
         app.launch()
         XCTAssertTrue(element("book.reader").waitForExistence(timeout: 15))
         XCTAssertTrue(page.waitForExistence(timeout: 15))
-        expectPage("1.1")
+        expectPage(first)
     }
 
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
@@ -257,6 +257,23 @@ final class BookReaderUITests: XCTestCase {
         wait(element("book.menu"), "exists == false")
         expectPage("3.1")
         XCTAssertTrue(page.label.contains("queer-looking party"), page.label)
+    }
+
+    /// A book with landmarks and a page list opens at the start of its
+    /// text, shows the printed page, and lists Cover in Contents.
+    func testPrintPagesAndLandmarks() {
+        launch(["-readerBookPrintPages"], opensAt: "2.1")
+        wait(element("book.position"), "label BEGINSWITH 'p. 7 · '")
+        shot("book-print-page")
+        remote.press(.down)
+        XCTAssertTrue(element("book.toc.Start of Text").waitForExistence(timeout: 5), "No Start of Text in Contents")
+        Thread.sleep(forTimeInterval: 1)
+        shot("book-landmarks")
+        moveFocus(to: "book.toc.Cover")
+        remote.press(.select)
+        wait(element("book.menu"), "exists == false")
+        expectPage("1.1")
+        wait(element("book.position"), "label BEGINSWITH 'p. iii · '")
     }
 
     func testDownOpensContentsOnTheCurrentChapter() {
