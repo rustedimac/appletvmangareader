@@ -629,8 +629,8 @@ struct ReaderMenu: View {
             EmptyView()
             #endif
         case .komaView:
-            // iPad and Apple TV; an iPhone always shows two panels.
-            if Platform.isPad || Platform.isTV { pickerRow(.setting(item)) }
+            // iPad, Mac and Apple TV; an iPhone always shows two panels.
+            if Platform.isPadOrMac || Platform.isTV { pickerRow(.setting(item)) }
         case .fourKoma:
             toggleRow(item, isOn: session.komaIsOn) { set(\.fourKoma, session.komaIsOn ? .off : .automatic) }
         case .firstPageAlone:

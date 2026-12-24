@@ -124,7 +124,7 @@ struct SearchView: View {
     private func fieldSelectionChanged(_ selected: Bool) {
         if selected {
             recentsStay = false
-        } else if Platform.isPad, fieldSelected, step == .recents {
+        } else if Platform.isPadOrMac, fieldSelected, step == .recents {
             recentsStay = true
         }
         fieldSelected = selected
@@ -136,7 +136,7 @@ struct SearchView: View {
     /// when the search ends and move the page under the finger that ended
     /// it. iPhone keeps the system's behaviour.
     private static var toolbarBehavior: SearchPresentationToolbarBehavior {
-        Platform.isPad ? .avoidHidingContent : .automatic
+        Platform.isPadOrMac ? .avoidHidingContent : .automatic
     }
     #endif
 

@@ -28,6 +28,7 @@ section to it instead. A new page gets a row here in the same PR
 |---|---|
 | [DESIGN_GUIDE.md](DESIGN_GUIDE.md) | How every screen looks and behaves; the rules the UI lints enforce |
 | [IOS.md](IOS.md) | iPhone and iPad layout rules on top of the design guide |
+| [MAC.md](MAC.md) | The Mac app: how it's built from the iPhone and iPad target, and what differs |
 | [CONSISTENCY_AUDIT.md](CONSISTENCY_AUDIT.md) | Findings the design-token lint is built on (audit of 2026-11-25) |
 | [HIG_AUDIT.md](HIG_AUDIT.md) | Apple HIG and App Review findings the app follows |
 

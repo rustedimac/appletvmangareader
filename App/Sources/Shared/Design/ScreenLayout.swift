@@ -78,7 +78,7 @@ extension Layout {
     /// applies. So it does on an iPhone's folding screen, open and held tall.
     /// Other iPhones and compact iPad windows keep the iPhone rules.
     static func usesIPadShell(sizeClass: UserInterfaceSizeClass?) -> Bool {
-        sizeClass == .regular && (Platform.isPad || FoldLine.current?.isVertical == false)
+        sizeClass == .regular && (Platform.isPadOrMac || FoldLine.current?.isVertical == false)
     }
 
     /// The width of the app's key window (0 before it has one).

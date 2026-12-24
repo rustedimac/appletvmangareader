@@ -1,0 +1,42 @@
+# Mac
+
+The Mac app is the iPhone and iPad target (`MangaReaderiOS`, [IOS.md](IOS.md))
+built with Mac Catalyst. Screens, readers, settings and saved data are the same
+code; this page lists only what differs.
+
+## How it's built
+
+| | What | Why |
+| --- | --- | --- |
+| Approach | Mac Catalyst (`SUPPORTS_MACCATALYST`), not a native AppKit target. | The touch readers, the web-based book reader and the page views are UIKit. Catalyst runs them as they are. |
+| Interface | `TARGETED_DEVICE_FAMILY 1,2,6`: the Mac idiom (`.mac`), at its own text and control sizes. | The iPad idiom scales the whole app to 77 %, which blurs text and shrinks every control. |
+| Bundle id | `com.rustedimac.MangaReader`, the same as the other apps. | One App Store listing and purchase. |
+| Sandbox | `App/MangaReaderMac.entitlements`, set for the Mac only: network client, folders the user picks (kept with bookmarks) and the microphone (voice search). | Data lives in `~/Library/Containers/com.rustedimac.MangaReader`. The App Store requires it. |
+| Signing | "Sign to Run Locally", no team. | Runs on the Mac that built it. Logins then go to the file fallback in the sandbox (`KeychainSecretStore`), because the Keychain needs a team. |
+| Extensions | The widget and notification extensions are embedded on iOS only (`platformFilter: iOS`). | |
+
+## Telling the Mac apart
+
+- `Platform.isMac` is the Mac. `Platform.isPadOrMac` is iPad-size layout:
+  covers, columns and menus.
+- Never test the idiom for `.pad` to pick a layout: on the Mac it is `.mac`.
+  `Platform.isPad` is for Apple Pencil only.
+- `Platform.deviceName` says "Mac" in text such as "kept on this Mac".
+
+## What the Mac leaves out
+
+- The reader's Orientation setting: a window has no orientation.
+- The app's own folder as a Folder server: it sits inside the sandbox, where
+  Finder doesn't show it. Any other folder can be picked.
+
+## Run it
+
+```
+xcodegen generate
+python3 ~/Developer/Agentic/_ci/mac_slot.py build -- xcodebuild build \
+  -project MangaReader.xcodeproj -scheme MangaReaderiOS \
+  -destination 'platform=macOS,variant=Mac Catalyst' -derivedDataPath <folder>
+open <folder>/Build/Products/Debug-maccatalyst/MangaReader.app
+```
+
+It needs no simulator. CI builds it in the iOS job ([CI.md](CI.md)).

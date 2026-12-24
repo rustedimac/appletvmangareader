@@ -10,6 +10,7 @@ enum OrientationGate {
     private(set) static var mask: UIInterfaceOrientationMask = .all
 
     static func apply(_ lock: OrientationLock) {
+        #if !targetEnvironment(macCatalyst)
         // Also while an iPhone Duo is open, whose screen ignores it: the
         // closed screen follows it as soon as the phone is shut.
         guard !Platform.isPad else { return }
@@ -25,6 +26,7 @@ enum OrientationGate {
             scene.windows.first?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
             scene.requestGeometryUpdate(.iOS(interfaceOrientations: next)) { _ in }
         }
+        #endif
     }
 }
 
