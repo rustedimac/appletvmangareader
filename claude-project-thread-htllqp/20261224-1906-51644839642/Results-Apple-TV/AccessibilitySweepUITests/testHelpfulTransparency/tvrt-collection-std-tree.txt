@@ -1,0 +1,91 @@
+Optional(Attributes: Application, 0x105ae78a0, pid: 11737, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x105ae78a0, pid: 11737, label: 'Ato Reader'
+    Window (Main), 0x105af5af0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10df0a490, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x10df0a8b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x10df08b80, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x10df15390, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x10df0a070, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x10df09830, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x10df0f370, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x10df09c50, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x10df09410, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x105af6bd0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x105ad5490, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x10df159d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x10df15b00, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x10df15c30, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x10df15d60, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    ScrollView, 0x10df15e90, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                      Other, 0x10df15fc0, {{0.0, 157.0}, {1840.0, 755.0}}
+                                        Other, 0x10df160f0, {{80.0, 177.0}, {999.0, 82.0}}, identifier: 'collection.sections'
+                                          Button, 0x10df16220, {{88.0, 185.0}, {181.0, 66.0}}, identifier: 'collection.section.favorites', label: 'Favorites', Selected
+                                          Button, 0x106432940, {{277.0, 185.0}, {168.0, 66.0}}, identifier: 'collection.section.updates', label: 'Updates', Disabled
+                                          Button, 0x1064550a0, {{453.0, 185.0}, {114.0, 66.0}}, identifier: 'collection.section.lists', label: 'Lists', Disabled
+                                          Button, 0x1064591f0, {{575.0, 185.0}, {207.0, 66.0}}, identifier: 'collection.section.bookmarks', label: 'Bookmarks', Disabled
+                                          Button, 0x106432d20, {{790.0, 185.0}, {151.0, 66.0}}, identifier: 'collection.section.history', label: 'History', Disabled
+                                          Button, 0x10642b9b0, {{949.0, 185.0}, {122.0, 66.0}}, identifier: 'collection.section.stats', label: 'Stats', Disabled
+                                        Button, 0x10670da90, {{80.0, 279.0}, {403.0, 74.0}}, identifier: 'favorites.sort.menu', label: 'Sort: Last Updated', value: latestChapter
+                                          StaticText, 0x106710ab0, {{80.0, 279.0}, {403.0, 74.0}}, label: 'Sort: Last Updated'
+                                          Image, 0x1067133c0, {{122.0, 298.0}, {33.0, 36.0}}, label: 'Sort'
+                                        Button, 0x10671a170, {{523.0, 282.0}, {309.0, 69.0}}, identifier: 'favorites.sort.direction', label: 'Newest First', value: descending
+                                          StaticText, 0x106712b80, {{523.0, 282.0}, {309.0, 69.0}}, label: 'Newest First'
+                                          Image, 0x10670d670, {{567.0, 302.0}, {23.0, 29.0}}, identifier: 'arrow.down', label: 'Down'
+                                        Button, 0x106719330, {{872.0, 282.0}, {237.0, 69.0}}, identifier: 'favorites.sort.shuffle', label: 'Shuffle'
+                                          StaticText, 0x1067161c0, {{872.0, 282.0}, {237.0, 69.0}}, label: 'Shuffle'
+                                          Image, 0x10671a590, {{914.0, 302.0}, {32.0, 29.0}}, label: 'Shuffle'
+                                        Other, 0x106717af0, {{80.0, 157.0}, {1760.0, 755.0}}
+                                        Other, 0x106717f10, {{80.0, 259.0}, {1760.0, 653.0}}
+                                        Other, 0x106712760, {{80.0, 403.0}, {1148.0, 345.0}}, identifier: 'favorites.grid', value: 4,2,3,1
+                                          Button, 0x10670e510, {{80.0, 403.0}, {230.0, 345.0}}, identifier: 'poster.4', label: 'Meadow Chronicles 4, Demo Kavita'
+                                          Button, 0x106712340, {{386.0, 403.0}, {230.0, 345.0}}, identifier: 'poster.2', label: 'Harbor Chronicles 2, Demo Kavita'
+                                          Button, 0x10671ded0, {{692.0, 403.0}, {230.0, 345.0}}, identifier: 'poster.3', label: 'Lantern Chronicles 3, Demo Kavita'
+                                          Button, 0x106458dd0, {{998.0, 403.0}, {230.0, 345.0}}, identifier: 'poster.1', label: 'Ember Chronicles 1, Demo Kavita'
+                                          StaticText, 0x106450fd0, {{80.0, 762.0}, {144.0, 60.0}}, identifier: 'poster.title.4', label: 'Meadow Chronicles 4'
+                                          Other, 0x106460810, {{80.0, 762.0}, {144.0, 120.0}}
+                                          StaticText, 0x10645b990, {{386.0, 762.0}, {227.0, 30.0}}, identifier: 'poster.title.2', label: 'Harbor Chronicles 2'
+                                          Other, 0x10645b570, {{386.0, 762.0}, {227.0, 120.0}}
+                                          StaticText, 0x106458890, {{692.0, 762.0}, {143.0, 60.0}}, identifier: 'poster.title.3', label: 'Lantern Chronicles 3'
+                                          Other, 0x1064429c0, {{692.0, 762.0}, {143.0, 120.0}}
+                                          StaticText, 0x106408330, {{998.0, 762.0}, {219.0, 30.0}}, identifier: 'poster.title.1', label: 'Ember Chronicles 1'
+                                          Other, 0x10645b150, {{998.0, 762.0}, {219.0, 120.0}}
+                                          StaticText, 0x106459a30, {{386.0, 794.0}, {139.0, 28.0}}, identifier: 'poster.author.2', label: 'Demo Author'
+                                          StaticText, 0x10645ad30, {{998.0, 794.0}, {139.0, 28.0}}, identifier: 'poster.author.1', label: 'Demo Author'
+                                          StaticText, 0x10646d5d0, {{80.0, 824.0}, {139.0, 28.0}}, identifier: 'poster.author.4', label: 'Demo Author'
+                                          StaticText, 0x10646d700, {{386.0, 824.0}, {133.0, 28.0}}, identifier: 'poster.server.2', label: 'Demo Kavita'
+                                          StaticText, 0x10646d830, {{692.0, 824.0}, {139.0, 28.0}}, identifier: 'poster.author.3', label: 'Demo Author'
+                                          StaticText, 0x10646d960, {{998.0, 824.0}, {133.0, 28.0}}, identifier: 'poster.server.1', label: 'Demo Kavita'
+                                          StaticText, 0x10646da90, {{80.0, 854.0}, {133.0, 28.0}}, identifier: 'poster.server.4', label: 'Demo Kavita'
+                                          StaticText, 0x10671e000, {{692.0, 854.0}, {133.0, 28.0}}, identifier: 'poster.server.3', label: 'Demo Kavita'
+                                      Other, 0x10671e130, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x10671e260, {{1834.0, 268.0}, {3.0, 749.0}}
+                                      Other, 0x10671ebf0, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x10671ed20, {{1834.0, 268.0}, {3.0, 749.0}}
+                Other, 0x10671ee50, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x10671ef80, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x10671f0b0, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x10671f1e0, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x10671f310, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x10671f440, {{850.5, 50.5}, {191.0, 59.0}}
+                    Other, 0x10671f570, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x10671f6a0, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x10671f7d0, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x10671f900, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x10671fa30, {{881.8, 64.3}, {128.4, 31.3}}, label: 'Collection', Focused
+                        Button, 0x10671fb60, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x10671fc90, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x10671fdc0, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x10671fef0, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x106720020, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106720150, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106720280, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x1067203b0, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x105ae78a0, pid: 11737, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x1064713e0, pid: 11737, label: 'Ato Reader'
+  }
+)

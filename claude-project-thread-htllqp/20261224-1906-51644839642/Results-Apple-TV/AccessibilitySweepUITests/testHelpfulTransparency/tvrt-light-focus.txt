@@ -1,0 +1,4 @@
+## tvrt-light-std
+start: [9] id=series.continue label=Start Reading value= frame=(520.0, 655.0, 313.0, 67.0)
+1 1: [9] id=series.chapterLayout label=Show Chapters as Grid value=List frame=(1569.0, 775.0, 113.0, 67.0)
+2 1: [9] id=chapter.7-1 label=Chapter 1, Nov 15, 2023, 20 pages value=unread frame=(100.0, 831.0, 1582.0, 69.0)

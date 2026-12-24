@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: AccessibilitySweepUITests/testHelpfulTransparency
+Commit: 253452591067c357d0d79677d254a44bb934b7bd
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51644839642
+Tests passed: yes
