@@ -349,6 +349,9 @@ enum SavedFormats {
         // Adds `seriesReleases`: the status and year of series that were
         // read, for Stats. Built on the smart-list-rules fixture.
         "appstate-v1-2026-12-23-series-releases",
+        // Adds the paragraph of a queued book place (`PendingProgress.path`).
+        // Built on the series-releases fixture.
+        "appstate-v1-2026-12-23-place-path",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -1115,8 +1118,12 @@ final class SavedDataUpgradeTests: XCTestCase {
 
     /// Where each book was left inside a section.
     func testBookPositions() throws {
-        try checkFormat("book-positions-v1", as: [String: BookPosition].self,
-                        required: ["*.section"], unknownLosses: [], via: BookPositionStore.decode)
+        // v2 adds the paragraph sent to the server (`sentPath`).
+        for name in ["book-positions-v1", "book-positions-v2"] {
+            try checkFormat(name, as: [String: BookPosition].self,
+                            required: ["*.section"], unknownLosses: [], coversEveryField: name == "book-positions-v2",
+                            via: BookPositionStore.decode)
+        }
         let backing = InMemoryKeyValueStore()
         backing.set(try SavedJSON.load("book-positions-v1"), forKey: BookPositionStore.key)
         let store = BookPositionStore(backing: backing)

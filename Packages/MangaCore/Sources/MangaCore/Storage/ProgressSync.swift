@@ -10,15 +10,18 @@ public struct PendingProgress: Codable, Hashable, Sendable {
     public var completed: Bool
     /// When it was read on this Apple TV.
     public var at: Date
+    /// A book's paragraph in that section (`BookScrollSaving`).
+    public var path: String?
 
-    public init(chapterID: String, page: Int, completed: Bool, at: Date) {
+    public init(chapterID: String, page: Int, completed: Bool, at: Date, path: String? = nil) {
         self.chapterID = chapterID
         self.page = page
         self.completed = completed
         self.at = at
+        self.path = path
     }
 
-    private enum CodingKeys: String, CodingKey { case chapterID, page, completed, at }
+    private enum CodingKeys: String, CodingKey { case chapterID, page, completed, at, path }
 
     /// An undated change loses to the server's, but isn't thrown away.
     public init(from decoder: Decoder) throws {
@@ -27,6 +30,7 @@ public struct PendingProgress: Codable, Hashable, Sendable {
         page = try c.decode(Int.self, forKey: .page)
         completed = c.tolerant(.completed, default: false)
         at = c.tolerant(.at, default: .distantPast)
+        path = c.tolerant(.path)
     }
 }
 
@@ -93,8 +97,13 @@ public enum ProgressSync {
             guard isQueued(change),
                   let chapter = detail.chapters.first(where: { $0.id == change.chapterID }) else { continue }
             do {
-                try await client.saveProgress(chapter: chapter, libraryID: detail.summary.libraryID,
-                                              page: change.page, completed: change.completed)
+                if let path = change.path, let client = client.unfiltered as? BookScrollSaving {
+                    try await client.saveBookPlace(chapter: chapter, libraryID: detail.summary.libraryID,
+                                                   section: change.page, path: path)
+                } else {
+                    try await client.saveProgress(chapter: chapter, libraryID: detail.summary.libraryID,
+                                                  page: change.page, completed: change.completed)
+                }
                 sent(change)
             } catch {
                 if OfflineFallback.allowsSavedCopy(after: error) { return false }
@@ -209,13 +218,13 @@ public extension AppState {
             }
     }
 
-    /// When `profile` last read each series on `server`, by series id.
+    /// When `profile` last read each series on `server`, by series id. A
+    /// mark made by hand isn't reading.
     func localReadDates(server: UUID, profile: UUID) -> [String: Date] {
         let prefix = server.uuidString + "|"
         var out: [String: Date] = [:]
-        for (key, p) in profileData[profile.uuidString]?.progress ?? [:] where key.hasPrefix(prefix) {
-            let id = String(key.dropFirst(prefix.count))
-            out[id] = max(out[id] ?? p.updatedAt, p.updatedAt)
+        for (key, p) in profileData[profile.uuidString]?.progress ?? [:] where key.hasPrefix(prefix) && p.hasPlace {
+            out[String(key.dropFirst(prefix.count))] = p.lastAtPlace
         }
         return out
     }

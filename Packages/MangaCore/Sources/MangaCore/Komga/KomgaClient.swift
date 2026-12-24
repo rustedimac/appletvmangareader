@@ -199,13 +199,18 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
         var names: [String] = series.metadata?.genres ?? []
         names += series.metadata?.tags ?? []
         names += series.booksMetadata?.tags ?? []
+        var chapters = Self.chapters(from: books, seriesRef: ref)
+        let started = Set(books.filter { $0.readProgress?.completed == false }.map(\.id))
+        for i in chapters.indices where chapters[i].format == .epub && started.contains(chapters[i].id) {
+            chapters[i] = await withSection(chapters[i])
+        }
         var detail = SeriesDetail(
             summary: summary(series),
             synopsis: synopsis,
             authors: authors,
             genres: GenreVocabulary.chipOrder(names.map(Self.displayGenre)),
             status: Self.statusName(series.metadata?.status),
-            chapters: Self.chapters(from: books, seriesRef: ref)
+            chapters: chapters
         )
         if let name = library?.name, !name.isEmpty { detail.placement = SeriesPlacement(categories: [name]) }
         var seenTags = Set<String>()
@@ -243,6 +248,7 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
     }
 
     public func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws {
+        if chapter.format == .epub, !completed { return try await saveSection(page, of: chapter) }
         // Komga marks a book read when it's sent the last page: left there
         // unfinished, it's saved a page back, and with one page not at all.
         if !completed, chapter.pageCount == 1 { return }
@@ -254,6 +260,59 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
         let request = try http.request("PATCH", "api/v1/books/\(Self.pathSegment(chapter.id))/read-progress",
                                        body: HTTPClient.encoder.encode(body))
         try await http.send(request)
+    }
+
+    /// Komga refuses page numbers for a text EPUB; it keeps the section's
+    /// file instead.
+    private func saveSection(_ section: Int, of chapter: Chapter) async throws {
+        let positions = try await positions(chapter.id)
+        let starts = Self.sectionStarts(positions)
+        // A last section too short to have a second position finishes the
+        // book: left there unfinished, it's saved a section back, and with
+        // one section not at all (as with pages above).
+        let last = positions.last?.locations?.progression == 0 ? starts.count - 2 : starts.count - 1
+        guard last >= 0 else { return }
+        let start = starts[min(max(0, section), last)]
+        let body = KomgaProgression(
+            modified: Date().formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)),
+            device: .init(id: "ato-reader", name: "ato。Reader"),
+            locator: KomgaLocator(href: start.href, type: start.type, locations: .init(progression: 0)))
+        try await http.send(try http.request("PUT", "api/v1/books/\(Self.pathSegment(chapter.id))/progression",
+                                             body: HTTPClient.encoder.encode(body)))
+    }
+
+    private func positions(_ bookID: String) async throws -> [KomgaLocator] {
+        let list: KomgaPositionsDTO = try await place("positions", of: bookID)
+        return list.positions
+    }
+
+    /// Komga answers these only in Readium's own media types, not to
+    /// `Accept: application/json`.
+    private func place<T: Decodable>(_ part: String, of bookID: String) async throws -> T {
+        var request = try http.request("GET", "api/v1/books/\(Self.pathSegment(bookID))/\(part)")
+        request.setValue(nil, forHTTPHeaderField: "Accept")
+        return try HTTPClient.decode(T.self, from: try await http.send(request))
+    }
+
+    /// Komga lists several positions in a long section: the first of each.
+    static func sectionStarts(_ positions: [KomgaLocator]) -> [KomgaLocator] {
+        positions.enumerated().filter { $0.offset == 0 || positions[$0.offset - 1].href != $0.element.href }.map(\.element)
+    }
+
+    /// A half-read text EPUB with its place counted in sections, as the
+    /// reader counts: the book list has a share of its length instead.
+    /// Unchanged when Komga doesn't say.
+    private func withSection(_ chapter: Chapter) async -> Chapter {
+        guard let place: KomgaProgression = try? await place("progression", of: chapter.id),
+              let positions = try? await positions(chapter.id) else { return chapter }
+        let starts = Self.sectionStarts(positions)
+        let href = place.locator.href?.removingPercentEncoding
+        guard let section = starts.firstIndex(where: { $0.href == place.locator.href || $0.href?.removingPercentEncoding == href })
+        else { return chapter }
+        var chapter = chapter
+        chapter.lastPageRead = section
+        chapter.pageCount = starts.count
+        return chapter
     }
 
     /// Komga clears a book's progress with DELETE on its read-progress.

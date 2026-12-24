@@ -121,6 +121,33 @@ struct KomgaReadProgressUpdate: Encodable {
     var completed: Bool?
 }
 
+/// A place in a text EPUB (`api/v1/books/{id}/positions` and `progression`):
+/// the section's file inside the book and how far into it.
+struct KomgaLocator: Codable {
+    struct Locations: Codable {
+        var progression: Double?
+    }
+    var href: String?
+    var type: String?
+    var locations: Locations?
+}
+
+struct KomgaPositionsDTO: Decodable {
+    var positions: [KomgaLocator]
+}
+
+/// `api/v1/books/{id}/progression`. Komga refuses one that isn't newer
+/// than the one it has.
+struct KomgaProgression: Codable {
+    struct Device: Codable {
+        var id: String
+        var name: String
+    }
+    var modified: String?
+    var device: Device?
+    var locator: KomgaLocator
+}
+
 /// Body of `POST api/v1/series/list` and `api/v1/books/list` (Komga 1.19+).
 struct KomgaSearch: Encodable {
     var condition: KomgaCondition?

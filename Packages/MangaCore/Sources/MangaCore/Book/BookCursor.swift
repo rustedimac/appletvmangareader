@@ -84,6 +84,9 @@ public struct BookPosition: Codable, Hashable, Sendable {
     public var section: Int
     public var fraction: Double
     public var updatedAt: Date
+    /// The paragraph sent to the server for this section
+    /// (`BookScrollMark.kavitaPath`): this place, less exactly.
+    public var sentPath: String?
 
     public init(section: Int, fraction: Double, updatedAt: Date = Date()) {
         self.section = section
@@ -91,13 +94,14 @@ public struct BookPosition: Codable, Hashable, Sendable {
         self.updatedAt = updatedAt
     }
 
-    private enum CodingKeys: String, CodingKey { case section, fraction, updatedAt }
+    private enum CodingKeys: String, CodingKey { case section, fraction, updatedAt, sentPath }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         section = try c.decode(Int.self, forKey: .section)
         fraction = c.tolerant(.fraction, default: 0)
         updatedAt = c.tolerant(.updatedAt, default: .distantPast)
+        sentPath = c.tolerant(.sentPath)
     }
 }
 
@@ -129,13 +133,23 @@ public final class BookPositionStore: @unchecked Sendable {
     public func setPosition(_ position: BookPosition?, profile: UUID, chapter: Chapter) {
         lock.lock(); defer { lock.unlock() }
         var all = load()
-        all[Self.storageKey(profile: profile, chapter: chapter)] = position
+        let key = Self.storageKey(profile: profile, chapter: chapter)
+        var position = position
+        if let old = all[key], old.section == position?.section, position?.sentPath == nil { position?.sentPath = old.sentPath }
+        all[key] = position
         if all.count > Self.limit {
             let keep = all.sorted { $0.value.updatedAt > $1.value.updatedAt }.prefix(Self.limit)
             all = Dictionary(uniqueKeysWithValues: keep.map { ($0.key, $0.value) })
         }
         cache = all
         backing.set(try? JSONEncoder().encode(all), forKey: Self.key)
+    }
+
+    /// The paragraph this device sent for the place in `section`.
+    public func noteSent(_ path: String, section: Int, profile: UUID, chapter: Chapter) {
+        guard var place = position(profile: profile, chapter: chapter), place.section == section else { return }
+        place.sentPath = path
+        setPosition(place, profile: profile, chapter: chapter)
     }
 
     /// Places follow the ids that a sync or a restore changed; where both

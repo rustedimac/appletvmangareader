@@ -29,9 +29,9 @@ public struct BookScrollMark: Hashable, Sendable {
     /// A path in the form Kavita's web reader writes and reads back:
     /// `id("wrap")/p[1]`, the nearest element with an id, then each child
     /// step down as a lower-case tag and its place among same-tag
-    /// siblings (from 1). With no id on the way up it starts from the page
-    /// (`//body/div[2]/p[1]`), the form Kavita saves for those and scopes
-    /// to its own container on load. Nil when the id can't be quoted.
+    /// siblings (from 1). With no id on the way up it starts from the book
+    /// file's own `body` (`//body/div[2]/p[1]`), which Kavita reads as the
+    /// `div` it wraps each page in. Nil when the id can't be quoted.
     public static func kavitaPath(id: String?, steps: [(tag: String, index: Int)]) -> String? {
         guard id.map({ !$0.isEmpty && !$0.contains("\"") }) ?? !steps.isEmpty,
               steps.allSatisfy({ !$0.tag.isEmpty && $0.index >= 1 }) else { return nil }
@@ -41,11 +41,12 @@ public struct BookScrollMark: Hashable, Sendable {
 
     /// Whether to open at this mark rather than the app's own place:
     /// only in the section the book resumes in, and only when the app has
-    /// no place there or this one was saved later.
+    /// no place there or this one was saved later. The paragraph this
+    /// device sent itself never wins: it may start a page earlier.
     public func wins(resumeSection: Int, saved: BookPosition?) -> Bool {
         guard section == resumeSection else { return false }
         guard let saved, saved.section == section else { return true }
-        guard let savedAt else { return false }
+        guard let savedAt, path != saved.sentPath else { return false }
         return savedAt > saved.updatedAt
     }
 
