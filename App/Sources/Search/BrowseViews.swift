@@ -137,7 +137,7 @@ struct BrowseTiles: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.vertical, platformValue(tv: Space.s, touch: Space.xs))
                     }
-                    .buttonStyle(.bordered)
+                    .borderedButtonStyle()
                     .accessibilityIdentifier("browse.tile.\(page.rawValue)")
                 }
             }
@@ -285,6 +285,7 @@ struct BrowseListView: View {
             }
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
             .backScrollsToTop()
+            .readableButtons()
         }
         .screenMargins()
     }
@@ -305,7 +306,7 @@ struct BrowseListView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, platformValue(tv: Space.s, touch: Space.xs))
         }
-        .buttonStyle(.bordered)
+        .borderedButtonStyle()
         .accessibilityIdentifier(id)
     }
 

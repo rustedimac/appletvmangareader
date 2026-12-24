@@ -65,6 +65,7 @@ struct HomeView: View {
                 .padding(.bottom, menuClearance > 0 ? 0 : 60)
                 // Apple TV: Back scrolls up before it goes to the tab bar.
                 .backScrollsToTop()
+                .readableButtons()
             }
             .screenMargins()
             .browseBar("Home", actionCount: showsProfileButton ? 2 : 1, showsMark: true) {

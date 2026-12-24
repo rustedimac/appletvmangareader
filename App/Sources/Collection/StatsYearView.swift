@@ -103,6 +103,7 @@ struct StatsYearView: View {
             .padding(.top, platformValue(tv: Space.l, touch: Space.s))
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
             .backScrollsToTop()
+            .readableButtons()
         }
         .screenMargins()
         .browseBar(title, titled: true)

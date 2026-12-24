@@ -1673,6 +1673,11 @@ Transparency, Increase Contrast and Reduce Motion.
     (#6F459C Light, #8B5DBD Dark) with a white label. A white label on the
     tint itself fails in Dark, so never fill with the tint; a selected chip
     uses the same pair.
+  - **A bordered button** on a shared or Apple TV page uses
+    `borderedButtonStyle()`, and an Apple TV page's content carries
+    `readableButtons()` (`ReadableButton.swift`): with Increase
+    Contrast or Reduce Transparency the Apple TV system plate turns light grey under white text.
+    Form rows need neither.
   - **Orange** is `AppColor.progress` on covers, the reader slider and the
     current page, `AppColor.progressOnPage` on a plain page (deeper in
     Light), and `AppColor.badge` / `AppColor.onBadge` for unread counts.
@@ -1723,6 +1728,8 @@ mixed the theme with system platters. Section labels use
   its own is "ato。" (`AppName.mark`). Never "Ato。", "ATO", "ato Reader" or
   "Manga Reader". Code uses the constants, not the literal. Where the
   mark alone is enough, use it: the Welcome title is "Welcome to ato。".
+  The Info.plist has it twice: `CFBundleDisplayName` for the Home Screen and
+  `CFBundleName` for the system's sign-in prompt.
 - **Heard:** "Ato Reader" (`AppName.spoken`). Wherever the name or the
   mark shows, the accessibility label says "Ato Reader"
   (`AppName.spoken(text)` swaps it into a whole string), so VoiceOver never

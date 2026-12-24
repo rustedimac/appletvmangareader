@@ -95,6 +95,7 @@ private struct ServerListView: View {
             #endif
             .frame(maxWidth: .infinity)
             .backScrollsToTop()
+            .readableButtons()
         }
         .readableScrollColumn()
     }
@@ -549,6 +550,7 @@ struct ServerLibraryView: View {
             // Apple TV: Back scrolls up before it goes to the tab bar or
             // back to the server list, onto the open library's chip.
             .backScrollsToTop(focusTop: focusSelectedCategory)
+            .readableButtons()
             // Apple TV's own quick-scroll index (dots and a marker) would
             // draw over the A–Z bar; the bar is the index here (John
             // 2026-12-09: "it's all jumbled").

@@ -130,9 +130,10 @@ struct DeepLinkSwitchConfirm: View {
                 Button(role: .cancel, action: onCancel) {
                     Text("Cancel").frame(minWidth: Size.minTarget * 4)
                 }
-                .buttonStyle(.bordered)
+                .borderedButtonStyle()
                 .accessibilityIdentifier("deepLink.switch.cancel")
             }
+            .readableButtons()
             .padding(.top, Space.s)
             .touchTargetHeight()
         }

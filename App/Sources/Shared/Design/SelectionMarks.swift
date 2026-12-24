@@ -1,10 +1,16 @@
 import SwiftUI
 
+extension EnvironmentValues {
+    /// `controlSelected`, for a button style that draws its own plate.
+    @Entry var isControlSelected = false
+}
+
 extension View {
     /// Marks a button as the open item of its group (the category on
     /// screen): the system button tints it with the accent color.
     func controlSelected(_ isSelected: Bool) -> some View {
         tint(isSelected ? Color.accentColor : nil)
+            .environment(\.isControlSelected, isSelected)
     }
 
     /// The title of a form row that picks an option (a check mark shows the

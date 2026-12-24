@@ -215,6 +215,7 @@ struct SeriesQueryView: View {
             }
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
             .backScrollsToTop()
+            .readableButtons()
         }
         .screenMargins()
         .browseBar(query.title, titled: true, actionCount: query.isFacet ? 2 : 0, showsActions: query.isFacet) {
