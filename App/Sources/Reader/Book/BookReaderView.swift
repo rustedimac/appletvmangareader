@@ -544,7 +544,7 @@ private struct BookReaderContent: View {
         .animation(.easeInOut(duration: 0.2), value: session.highlightPick == nil)
         .choicePanel(isPresented: session.openHighlight != nil) {
             if let highlight = session.openHighlight {
-                BookTVHighlightPanel(session: session, highlight: highlight).id(highlight.id).readableButtons()
+                BookTVHighlightPanel(session: session, highlight: highlight).id(highlight.id)
             }
         }
         .onGeometryChange(for: CGSize.self, of: { $0.size }) { screen = $0 }

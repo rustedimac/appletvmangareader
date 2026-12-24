@@ -85,6 +85,7 @@ struct SettingsPage<Hero: View, Content: View>: View {
             .frame(maxHeight: .infinity)
 
             content
+                .readableRows()
                 .labelStyle(.settingsRow)
                 // A focused row grows about 10 %; the list would clip it at
                 // its own edges. The mask below does the clipping instead.
