@@ -78,6 +78,8 @@ the newest arrival first; `AppModel.newChapters` applies the content levels.
 - When every chapter is newer than the last start date, the server rebuilt
   its library: nothing is new, and counting starts again from there.
 - Reading or marking a chapter read takes it out at once.
+- `FavoriteUpdates.arrivals` keeps when each chapter arrived over the last
+  8 weeks, read or not, for New Chapters in Favorites on Stats.
 - UI tests: `-demoServers -demoFavorites -demoUpdates` gives the four demo
   favorites 2, 3, 1 and 2 new chapters.
 
@@ -545,7 +547,12 @@ never saved, so guests leave no history or stats behind.
     (`AppState.finishedByLibrary`): "3 of 84" for each library or category
     with a finished series, the largest part first, out of the series counts
     the Library keeps (`AppModel.libraryStats`, loaded again when the page
-    opens; not for OPDS); Reading and Paused show how much of each
+    opens; not for OPDS), then New Chapters in Favorites
+    (`AppState.newChaptersByWeek`): how many chapters arrived in each of the
+    last 8 calendar weeks, this one first, back to the first week with any,
+    counted from the day each series was favorited, read or not, without
+    series the profile can't see, Not Tracked ones and those with Hide
+    Activity on; Reading and Paused show how much of each
     series is read as a bar and a percentage (`HistoryEntry.readFraction`,
     the poster's share, or the profile's own read chapters when the saved
     listing is behind; none when the length isn't known) and have Last Read

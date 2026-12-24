@@ -104,6 +104,23 @@ final class UpdatesUITests: XCTestCase {
         XCTAssertTrue(element("reader.paged").waitForExistence(slow: 20), app.debugDescription)
     }
 
+    /// Stats > What You Read counts the 8 new chapters by week. They came in
+    /// the last hours, so on a week's first day some are last week's.
+    func testStatsCountsNewChaptersByWeek() {
+        launch()
+        expect("label == %@", "8 new chapters in 4 series", element("updates.count"))
+        app.openCollectionStats()
+        let page = app.buttons["stats.more.whatYouRead"], bars = element("stats.newChapters")
+        XCTAssertTrue(page.waitForExistence(slow: 15), "Stats didn't open:\n\(app.debugDescription)")
+        for _ in 0..<10 where !page.isHittable { app.swipeUp() }
+        page.tap()
+        XCTAssertTrue(bars.waitForExistence(slow: 10), "No New Chapters in Favorites:\n\(app.debugDescription)")
+        let weeks = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'stats.split.newChapters.'")).allElementsBoundByIndex
+        XCTAssertEqual(weeks.compactMap { Int($0.value as? String ?? "") }.reduce(0, +), 8, app.debugDescription)
+        shot("stats-new-chapters")
+    }
+
     private func openTab(_ name: String) {
         let menuTab = app.buttons["ipadMenu.tab.\(name.lowercased())"]
         (menuTab.exists ? menuTab : app.tabBars.buttons[name]).tap()

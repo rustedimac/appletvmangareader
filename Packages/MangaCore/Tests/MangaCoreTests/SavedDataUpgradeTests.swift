@@ -358,6 +358,9 @@ enum SavedFormats {
         // Adds `stats.activityHiddenSeries`: series with Hide Activity on.
         // Built on the place-path fixture.
         "appstate-v1-2026-12-24-hide-activity",
+        // Adds `updates.arrivals` to favorites: when recent chapters arrived.
+        // Built on the hide-activity fixture.
+        "appstate-v1-2026-12-24-favorite-arrivals",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -1010,6 +1013,9 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(update.series.title, "Tidewater Notes")
         XCTAssertEqual(update.summaryLine, "2 new · Vol. 8–9")
         XCTAssertFalse(update.nextIsNew)
+        let (arrivals, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-24-favorite-arrivals"))
+        XCTAssertEqual(arrivals.newChaptersByWeek(arrivals.favorites(profile: me), now: Date(timeIntervalSinceReferenceDate: 785_000_600))
+            .map(\.seconds), [3])
     }
 
     /// A Stump server on its own API loads beside a catalog added as OPDS,
