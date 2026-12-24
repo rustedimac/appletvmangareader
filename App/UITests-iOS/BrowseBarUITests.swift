@@ -496,19 +496,44 @@ final class BrowseBarUITests: XCTestCase {
         XCTAssertTrue(waitForNonExistence(app.descendants(matching: .any)["series.list"], timeout: 5),
                       "Reset didn't bring the grid back")
 
-        // Filter: options read as options, the scope line says whose they are.
+        // Filter: choices are chips, the scope line says whose they are.
         tabs.buttons["Filter"].tap()
         let ongoing = app.buttons["libraryFilter.status.ongoing"]
         // The sheet may still be scrolled down from the Display tab.
         XCTAssertTrue(revealInSheet(ongoing, up: true), "No status filter:\n\(app.debugDescription)")
+        let completed = app.buttons["libraryFilter.status.completed"]
+        let before: CGRect = completed.frame
+        XCTAssertEqual(app.buttons["libraryFilter.status.any"].frame.midY, ongoing.frame.midY, accuracy: 1,
+                       "Any and Ongoing aren't chips on one line")
         ongoing.tap()
         XCTAssertEqual(ongoing.value as? String, "selected")
+        XCTAssertEqual(completed.frame, before, "Picking a chip moved the next one")
+        let comedy = app.buttons["libraryFilter.genre.Comedy"]
+        XCTAssertTrue(revealInSheet(comedy), "No genre chips:\n\(app.debugDescription)")
+        comedy.tap()
+        XCTAssertEqual(comedy.value as? String, "selected")
         let scope = app.descendants(matching: .any)["libraryOptions.scope.filter"]
         XCTAssertTrue(revealInSheet(scope), "No scope line under the filters:\n\(app.debugDescription)")
         XCTAssertTrue(waitForValue(scope, "own"), "Scope reads \(String(describing: scope.value)), not own")
         app.buttons["libraryOptions.reset.filter"].tap()
         // The header redraws a moment after the tap.
         XCTAssertTrue(waitForValue(scope, "defaults"), "Scope reads \(String(describing: scope.value)) after Reset")
+    }
+
+    /// A new sort keeps the old grid until the new one is ready: no spinner
+    /// in between (John, 2026-12-24).
+    func testANewSortDoesNotBlink() {
+        // Slow enough that the test looks while the new grid still loads.
+        launch(["-demoLatency", "3000"])
+        openServer("Demo Kavita")
+        let first = app.buttons["poster.1"]
+        XCTAssertTrue(first.waitForExistence(slow: 20), "No posters")
+        app.buttons["library.sort.menu"].tap()
+        let order = app.buttons["library.sort.direction"]
+        XCTAssertTrue(order.waitForExistence(slow: 5), "No Sort panel")
+        order.tap()
+        XCTAssertFalse(app.activityIndicators.firstMatch.waitForExistence(timeout: 0.5), "The library blinked to a spinner")
+        XCTAssertTrue(app.buttons["poster.88"].waitForExistence(slow: 10), "The grid didn't re-sort")
     }
 
     /// A tap on the grid above the half-height sheet closes the sheet and

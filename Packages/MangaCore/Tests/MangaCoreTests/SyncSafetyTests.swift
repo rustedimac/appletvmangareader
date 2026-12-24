@@ -440,6 +440,21 @@ class SyncSafetyTests: XCTestCase {
         XCTAssertEqual(again.uploaded + again.downloaded, 0)
     }
 
+    /// Hide Activity on this device doesn't take time from the others.
+    func testHideActivitySendsTheSameDays() {
+        var state = AppState.initial()
+        let p = state.activeProfile!.id
+        let shelf = ServerConfig(kind: .opds, name: "Shelf", baseURL: URL(string: "http://shelf.example/api/opds/some-key")!)
+        let ref = SeriesRef(serverID: shelf.id, seriesID: "1")
+        state.addServer(shelf)
+        state.recordReading(ReadingDay(seconds: 600, pages: 20, chapters: 1), series: ref, profile: p)
+        XCTAssertEqual(state.serversKeptOnThisDevice, [shelf.id])
+        let days = state.toSync(alreadyIn: [:]).profileData[p.uuidString]?.activity?.days
+        XCTAssertEqual(days?.count, 1)
+        state.setHidesActivity(true, of: ref, profile: p)
+        XCTAssertEqual(state.toSync(alreadyIn: [:]).profileData[p.uuidString]?.activity?.days, days)
+    }
+
     /// A build from before servers were kept here uploaded this one.
     func testOldCopiesOfAKeptServerNeverReplaceWhatIsHere() async throws {
         let a = try await device(favorites: 0)

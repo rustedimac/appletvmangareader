@@ -111,8 +111,23 @@ extension AppModel {
         trackerRevision += 1
     }
 
+    /// Hide Activity (the series page's "…" menu): the series reads
+    /// as Not Tracked (`isUntracked`), and nothing about it goes to a
+    /// tracker, also not what was still waiting. Its tracker links stay for when it's off.
+    func hidesActivity(of ref: SeriesRef) -> Bool {
+        state.hidesActivity(of: ref, profile: activeProfile.id)
+    }
+
+    func setHidesActivity(_ hides: Bool, of ref: SeriesRef) {
+        let profile = activeProfile.id
+        update { $0.setHidesActivity(hides, of: ref, profile: profile) }
+        guard hides else { return }
+        trackers.forgetPending(for: ref, profile: profile)
+        trackerRevision += 1
+    }
+
     func autoLinkTrackers(_ detail: SeriesDetail) async {
-        guard !isGuest, hasActiveTracker, !detail.webLinks.isEmpty else { return }
+        guard !isGuest, !hidesActivity(of: detail.summary.ref), hasActiveTracker, !detail.webLinks.isEmpty else { return }
         let linked = await trackers.autoLink(detail.summary.ref, webLinks: detail.webLinks,
                                              profile: activeProfile.id, isGuest: false)
         if !linked.isEmpty { trackerRevision += 1 }
@@ -123,7 +138,7 @@ extension AppModel {
     /// goes with the next retry (back in the foreground, or the next
     /// finished chapter).
     func trackFinished(_ chapters: [Chapter], in ref: SeriesRef) {
-        guard !isGuest, hasActiveTracker, !trackerLinks(ref).isEmpty else { return }
+        guard !isGuest, hasActiveTracker, !hidesActivity(of: ref), !trackerLinks(ref).isEmpty else { return }
         let profile = activeProfile.id
         let finished = chapters.map { c -> Chapter in
             var c = c

@@ -1,8 +1,9 @@
 import SwiftUI
 import MangaCore
 
-/// The filter rows of Library Defaults: publication status and read
-/// progress (genres are picked per library).
+/// A library's publication status and read progress filters: chips on
+/// iPhone and iPad, rows on Apple TV's Library Defaults. (Genres are picked
+/// per library.)
 struct LibraryFilterSections: View {
     let filter: LibraryFilter
     let support: LibraryFilterSupport
@@ -11,42 +12,72 @@ struct LibraryFilterSections: View {
     var body: some View {
         if support.contains(.status) {
             Section {
-                // "Any Status" is checked while no status is picked, so "showing
-                // everything" reads as a choice instead of four unchecked rows.
-                ChoiceRow(title: "Any Status", isSelected: filter.statuses.isEmpty,
-                          identifier: "libraryFilter.status.any") {
+                // "Any" is picked while no status is, so "showing everything"
+                // reads as a choice instead of four unpicked ones.
+                choices([FilterChoice(title: Platform.isTV ? "Any Status" : "Any", isOn: filter.statuses.isEmpty,
+                                      identifier: "libraryFilter.status.any") {
                     change { $0.statuses.removeAll() }
-                }
-                ForEach(PublicationStatus.allCases) { status in
-                    ChoiceRow(title: status.title, isSelected: filter.statuses.contains(status),
-                              identifier: "libraryFilter.status.\(status.rawValue)") {
-                        change { f in
-                            if f.statuses.contains(status) { f.statuses.remove(status) } else { f.statuses.insert(status) }
-                        }
+                }] + PublicationStatus.allCases.map { status in
+                    FilterChoice(title: status.title, isOn: filter.statuses.contains(status),
+                                 identifier: "libraryFilter.status.\(status.rawValue)") {
+                        change { $0.statuses.formSymmetricDifference([status]) }
                     }
-                }
+                })
             } header: {
                 SettingsHeader("Status")
             } footer: {
-                SettingsFooter(filter.statuses.isEmpty
-                     ? "Pick one or more to show only those."
-                     : "Showing series that are \(PublicationStatus.allCases.filter(filter.statuses.contains).map(\.title).joined(separator: " or ")). Series without a status are hidden.")
+                if !filter.statuses.isEmpty { SettingsFooter("Series without a status are hidden.") }
             }
         }
 
         if support.contains(.readProgress) {
             Section {
-                ForEach(ReadProgressFilter.allCases) { read in
-                    ChoiceRow(title: read.title, isSelected: filter.readProgress == read,
-                              identifier: "libraryFilter.read.\(read.rawValue)") {
+                choices(ReadProgressFilter.allCases.map { read in
+                    FilterChoice(title: read.title, isOn: filter.readProgress == read,
+                                 identifier: "libraryFilter.read.\(read.rawValue)") {
                         change { $0.readProgress = read }
                     }
-                }
+                })
             } header: {
                 SettingsHeader("Read Progress")
             } footer: {
-                SettingsFooter("Not Finished shows series with chapters left to read, started or not.")
+                SettingsFooter("Not Finished includes series you haven't started.")
             }
+        }
+    }
+
+    @ViewBuilder
+    private func choices(_ choices: [FilterChoice]) -> some View {
+        #if os(tvOS)
+        ForEach(choices) { choice in
+            ChoiceRow(title: choice.title, isSelected: choice.isOn, identifier: choice.identifier, action: choice.pick)
+        }
+        #else
+        FilterChips(choices: choices)
+        #endif
+    }
+}
+
+/// One choice of a filter.
+struct FilterChoice: Identifiable {
+    let title: String
+    let isOn: Bool
+    let identifier: String
+    let pick: () -> Void
+
+    var id: String { identifier }
+}
+
+extension LibraryFilter {
+    func includes(genre: String) -> Bool {
+        genres.contains { Self.fold($0) == Self.fold(genre) }
+    }
+
+    mutating func toggle(genre: String) {
+        if includes(genre: genre) {
+            genres = genres.filter { Self.fold($0) != Self.fold(genre) }
+        } else {
+            genres.insert(genre)
         }
     }
 }
@@ -78,16 +109,8 @@ struct GenreFilterView: View {
                     let picked = Set(genres.map(LibraryFilter.fold))
                     let stale = LibraryFilter.genreList(filter.genres.filter { !picked.contains(LibraryFilter.fold($0)) })
                     ForEach(stale + genres, id: \.self) { genre in
-                        let folded = LibraryFilter.fold(genre)
-                        let isSelected = filter.genres.contains { LibraryFilter.fold($0) == folded }
-                        ChoiceRow(title: genre, isSelected: isSelected, identifier: "genreFilter.\(genre)") {
-                            update { f in
-                                if isSelected {
-                                    f.genres = f.genres.filter { LibraryFilter.fold($0) != folded }
-                                } else {
-                                    f.genres.insert(genre)
-                                }
-                            }
+                        ChoiceRow(title: genre, isSelected: filter.includes(genre: genre), identifier: "genreFilter.\(genre)") {
+                            update { $0.toggle(genre: genre) }
                         }
                     }
                 } footer: {

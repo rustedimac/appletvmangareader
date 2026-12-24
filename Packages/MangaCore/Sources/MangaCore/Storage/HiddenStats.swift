@@ -137,7 +137,7 @@ public extension AppState {
     /// profile can't see.
     func hiddenStats(profile: UUID, gates: [UUID: SeriesGate], onTV: Bool = false, kanji: Int = 0) -> [HiddenStatProgress] {
         let names = nameableSeries(profile: profile, gates: gates)
-        return (profileData[profile.uuidString]?.activity ?? ReadingActivity(deviceID: ""))
+        return (statsActivity(profile: profile) ?? ReadingActivity(deviceID: ""))
             .hiddenStats(onTV: onTV, kanji: kanji, language: { seriesLanguages?[$0].flatMap(SeriesFacts.languageName) },
                          released: { seriesReleases?[$0]?.year }, counts: { names[$0] != nil })
     }

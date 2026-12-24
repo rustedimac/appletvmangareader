@@ -112,11 +112,12 @@ public extension AppState {
     // MARK: Continue Reading
 
     /// Continue Reading without finished series and those the profile
-    /// removed from it (until it reads them again). A server's own counts
-    /// say a series is finished only where the profile syncs its progress.
+    /// removed from it (until it reads them again), and without those with
+    /// Hide Activity on. A server's own counts say a series is finished
+    /// only where the profile syncs its progress.
     func filterContinueReading(_ series: [SeriesSummary], profile: UUID) -> [SeriesSummary] {
         browse(profile: profile).filterContinueReading(
-            series,
+            series.filter { !hidesActivity(of: $0.ref, profile: profile) },
             lastRead: { progress($0, profile: profile)?.updatedAt },
             listingIsOwn: { serverSettings(profile: profile, server: $0.serverID).syncProgressToServer })
     }
@@ -128,8 +129,8 @@ public extension AppState {
     /// `PickUpAgain.limit`. Left out: finished ones (the saved listing
     /// says so, or it's in Up to Date), ones removed from Continue Reading
     /// and not read since, anything from a server or library the profile
-    /// doesn't show, and series that aren't Visible (`gates`: each
-    /// server's `MangaServer.seriesGate(for:)`).
+    /// doesn't show, series with Hide Activity on, and series that aren't
+    /// Visible (`gates`: each server's `MangaServer.seriesGate(for:)`).
     func pickUpAgain(profile: UUID, gates: [UUID: SeriesGate], now: Date = Date(), calendar: Calendar = .current) -> [SeriesSummary] {
         guard let before = calendar.date(byAdding: .day, value: -PickUpAgain.days, to: now) else { return [] }
         let prefs = browse(profile: profile)
@@ -138,6 +139,7 @@ public extension AppState {
             guard let series = p.series, series.ref.storageKey == key, p.updatedAt != .distantPast, p.updatedAt <= before,
                   !p.chapterID.isEmpty || !p.readChapterIDs.isEmpty,
                   !series.isFinished, !caughtUp.contains(series.ref),
+                  !hidesActivity(of: series.ref, profile: profile),
                   prefs.dismissedContinueReading[key].map({ p.updatedAt > $0 }) ?? true,
                   server(series.ref.serverID) != nil, !hidesServer(series.ref.serverID, from: profile),
                   imports(series, profile: profile) else { return nil }
@@ -165,11 +167,12 @@ public extension AppState {
     // MARK: Up to Date
 
     /// Up to Date series from libraries/categories the profile imports,
-    /// newest first.
+    /// newest first, without those with Hide Activity on.
     func visibleCaughtUp(profile: UUID) -> [CaughtUpEntry] {
         browse(profile: profile).caughtUp.filter {
             imports($0.series, profile: profile)
                 && server($0.series.ref.serverID) != nil
+                && !hidesActivity(of: $0.series.ref, profile: profile)
         }
     }
 }

@@ -63,6 +63,20 @@ final class ReadingHistoryTests: XCTestCase {
         XCTAssertEqual(history, ["1", "2"], "reading again brings it back")
     }
 
+    /// Hide Activity keeps a series out of History, also when it's read
+    /// again, and out of the read-state numbers, until it's turned off.
+    func testHideActivityStaysOutOfHistoryUntilTurnedOff() {
+        read("1", completed: true, at: 100)
+        read("2", completed: true, at: 200)
+        state.setHidesActivity(true, of: series("1").ref, profile: me)
+        read("1", chapter: "c2", completed: true, at: 300)
+        XCTAssertEqual(history, ["2"])
+        XCTAssertEqual(state.readSeries(profile: me, gates: [:]).map(\.series.ref.seriesID), ["2"])
+        XCTAssertEqual(state.progress(series("1").ref, profile: me)?.chapterID, "c2", "its place is still saved")
+        state.setHidesActivity(false, of: series("1").ref, profile: me)
+        XCTAssertEqual(history, ["1", "2"])
+    }
+
     func testClearEmptiesHistoryAndLogButKeepsProgress() {
         read("1", completed: true, at: 100)
         state.recordReading(ReadingDay(seconds: 60, pages: 5, chapters: 1), profile: me)

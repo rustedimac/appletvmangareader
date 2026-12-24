@@ -296,6 +296,11 @@ public extension TrackerProfileData {
         if link == nil { pending.removeAll { $0.service == service && $0.seriesKey == ref.storageKey } }
     }
 
+    /// Hide Activity: what waits for `ref` isn't sent any more. Its links stay.
+    mutating func forgetPending(for ref: SeriesRef) {
+        pending.removeAll { $0.seriesKey == ref.storageKey }
+    }
+
     /// Queues a push, replacing any older one for the same series and
     /// service (the newer target is at least as far along, or the person
     /// relinked). Books are one by one, so the older push's stay on it.

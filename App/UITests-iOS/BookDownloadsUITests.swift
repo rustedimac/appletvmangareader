@@ -76,7 +76,8 @@ final class BookDownloadsUITests: XCTestCase {
     private func playFromTheLockScreenAfterClosing(turnedTo chapter: String, _ turn: (XCUIElement) -> Void) {
         app.terminate()
         app.launchArguments = ["-uiTesting", "-demoServers", "-downloadsDemoBooks", "-downloadsDemoLongBook",
-                               "-uiTestingShortcut", "readAloud", "-uiTestingShortcutWhenReading", "\(30 * ciSlow)"]
+                               "-uiTestingShortcut", "readAloud", "-uiTestingShortcutWhenReading", "\(30 * ciSlow)",
+                               "-uiTestingDefaultVoice"]
         app.launch()
         XCTAssertTrue(posters.firstMatch.waitForExistence(slow: 15), "No posters on Home")
         posters.firstMatch.tap()

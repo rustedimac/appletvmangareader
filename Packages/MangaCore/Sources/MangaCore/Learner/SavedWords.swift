@@ -122,7 +122,7 @@ public extension AppState {
     /// series the profile can be shown by name.
     func japanesePages(profile: UUID, gates: [UUID: SeriesGate], from first: Date?, through last: Date,
                        calendar: Calendar = .current) -> SavedWords {
-        let activity = profileData[profile.uuidString]?.activity ?? ReadingActivity(deviceID: "")
+        let activity = statsActivity(profile: profile) ?? ReadingActivity(deviceID: "")
         let japanese = nameableSeries(profile: profile, gates: gates).keys.filter {
             seriesLanguages?[$0].flatMap(SeriesFacts.languageName) == "Japanese"
         }

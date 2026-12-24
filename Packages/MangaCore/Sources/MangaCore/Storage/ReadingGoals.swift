@@ -68,7 +68,7 @@ public extension AppState {
     /// Today's minutes against the daily goal; nil without one.
     func dailyGoalProgress(profile: UUID, now: Date = Date(), calendar: Calendar = .current) -> DailyGoalProgress? {
         guard let goal = goals(profile: profile).dailyMinutes else { return nil }
-        let today = profileData[profile.uuidString]?.activity?
+        let today = statsActivity(profile: profile)?
             .days(from: now, through: now, calendar: calendar).first?.reading.seconds ?? 0
         return DailyGoalProgress(minutes: Int(today / 60), goal: goal)
     }
@@ -78,7 +78,7 @@ public extension AppState {
         guard let goal = goals(profile: profile).yearlyChapters,
               let year = calendar.dateInterval(of: .year, for: now) else { return nil }
         let today = calendar.startOfDay(for: now)
-        let chapters = profileData[profile.uuidString]?.activity?
+        let chapters = statsActivity(profile: profile)?
             .days(from: year.start, through: today, calendar: calendar).reduce(0) { $0 + $1.reading.chapters } ?? 0
         let length = max(1, calendar.dateComponents([.day], from: year.start, to: year.end).day ?? 365)
         let passed = (calendar.dateComponents([.day], from: year.start, to: today).day ?? 0) + 1
@@ -119,7 +119,7 @@ public extension AppState {
     func yearlyGoalPath(profile: UUID, now: Date = Date(), calendar: Calendar = .current) -> YearlyGoalPath? {
         guard let goal = goals(profile: profile).yearlyChapters,
               let year = calendar.dateInterval(of: .year, for: now) else { return nil }
-        let days = profileData[profile.uuidString]?.activity?
+        let days = statsActivity(profile: profile)?
             .days(from: year.start, through: now, calendar: calendar) ?? []
         var total = 0
         let points = days.map { day -> YearlyGoalPath.Point in
@@ -136,7 +136,7 @@ public extension AppState {
         guard let goal = goals(profile: profile).dailyMinutes,
               let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)?.start,
               let first = calendar.date(byAdding: .weekOfYear, value: -(weeks - 1), to: thisWeek) else { return nil }
-        let days = profileData[profile.uuidString]?.activity?.days(from: first, through: now, calendar: calendar) ?? []
+        let days = statsActivity(profile: profile)?.days(from: first, through: now, calendar: calendar) ?? []
         return (0..<weeks).compactMap { index in
             guard let week = calendar.date(byAdding: .weekOfYear, value: index, to: first),
                   let next = calendar.date(byAdding: .day, value: 7, to: week) else { return nil }

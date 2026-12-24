@@ -600,6 +600,20 @@ final class TrackerSyncTests: XCTestCase {
         XCTAssertEqual(ani.saves, [])
     }
 
+    /// Hide Activity: what waits for the series is dropped, its link stays.
+    func testForgettingWhatWaitsKeepsTheLink() async throws {
+        let ani = FakeTracker(.aniList)
+        let (sync, _, store) = makeSync([.aniList: ani])
+        try await signIn(sync, .aniList)
+        store.update(profile: profile) { $0.setLink(TrackerLink(service: .aniList, mediaID: 5, title: "S"), service: .aniList, for: ref) }
+        ani.failWith = URLError(.notConnectedToInternet)
+        await sync.recordFinished(series: ref, chapters: chapters(["Chapter 1"]), profile: profile, isGuest: false)
+        XCTAssertEqual(store.data(profile: profile).pending.count, 1)
+        sync.forgetPending(for: ref, profile: profile)
+        XCTAssertEqual(store.data(profile: profile).pending, [])
+        XCTAssertEqual(store.data(profile: profile).links(for: ref).count, 1)
+    }
+
     func testFailedPushStaysQueuedAndRefusedTokenSignsOut() async throws {
         let ani = FakeTracker(.aniList)
         let (sync, _, store) = makeSync([.aniList: ani])

@@ -117,6 +117,6 @@ public extension ReadingActivity {
 public extension AppState {
     /// The profile's reading patterns over a summary's days.
     func readingPatterns(profile: UUID, days: [LoggedDay], calendar: Calendar = .current) -> ReadingPatterns {
-        (profileData[profile.uuidString]?.activity ?? ReadingActivity(deviceID: "")).patterns(days, calendar: calendar)
+        (statsActivity(profile: profile) ?? ReadingActivity(deviceID: "")).patterns(days, calendar: calendar)
     }
 }

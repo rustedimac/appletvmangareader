@@ -238,10 +238,21 @@ tab's options start right under the tabs; under them, as a plain footnote
 line above the Library Defaults row, one scope line says "Using Library
 Defaults: …" or "<library> has its own …" with Reset to Default. It is
 never a card of its own (at the top it sat on an island and pushed the
-options down, John 2026-11-30) and never mixed in as a fake option row. Options read as settings, not links: a checkbox for options
-that combine (statuses), a radio mark for one-of choices (read
-progress), labels in the primary color (`OptionRow`). tvOS keeps its Sort &
-View page.
+options down, John 2026-11-30) and never mixed in as a fake option row. The
+filters are chips ("Filter chips"). tvOS keeps its Sort & View page.
+
+**Filter chips.** A filter's choices (status, read progress, genres) on
+iPhone and iPad are chips as wide as their words (`FilterChips`), so a whole
+filter shows at once (John, 2026-12-24): in Filter & Display and in Library
+Defaults. "Any" comes first and is picked while nothing else is. 38 pt tall,
+44 pt to touch, 8 pt apart, on the page's ground and not in a card. A picked
+chip looks like the Sort panel's picked row (`tintSoft`, `onTintSoft` text),
+with a 1.5 pt ring in place of the tick and the bolder text, which would make
+it wider and move the chips after it. Never the accent fill of the chips
+below: those switch what a screen shows. A library with more than 12 genres
+has 12 as chips (known genres before a server's tags), any others that are
+picked, and an All Genres row. Only filters are chips: a setting is a value
+row, and a sort is the Sort panel's rows.
 
 **List layout.** The Display tab's Layout is List, Grid or Large Grid
 (`GridDensity`; the old Small poster size is the List). The list is rows in
@@ -990,6 +1001,7 @@ pages built from a `ScrollView` (Customize Home).
   `OptionButton`). Labels of different lengths wrap to different heights, a
   row of chips reads as separate actions, and the list scrolls more.
   Sections use `SectionTabBar`. `tools/check_option_chips.py` enforces this.
+  A library's filters are the one exception ("Filter chips").
 
 Identifiers: the row is `<prefix>.<setting>` with the value as its
 accessibility value; its choices are `<prefix>.<setting>.<option>`, and the
@@ -1291,6 +1303,15 @@ options drawer, page scrubber, notices, setting choices) use
 `.transition(.panelSlide(from:reduceMotion:))`, which fades in place when
 Reduce Motion is on. Repeating animations (page timer ring) drop to a slow
 step. Focus and press effects are the system's and need nothing.
+
+Something moves only when it comes from an edge or follows the finger, and
+fades only when it would otherwise pop or blink (John, 2026-12-21: "do we
+need motion effect on everything? No."). On iPhone and iPad two things fade,
+in 0.2 s: a cover that had to be downloaded (`RemoteImage`'s `fades`; one
+that is on the device just appears), and a library's grid after a new sort,
+filter or shuffle. The old grid stays until the new one has its first page
+and fades in from the top; after a second it dims under the spinner
+(`ServerLibraryView.grids(for:)`).
 
 #### Chapter cards
 

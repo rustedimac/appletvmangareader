@@ -531,11 +531,18 @@ public struct AppState: Codable, Hashable, Sendable {
                 lists.removeServer(id)
                 data.readingLists = lists.isEmpty ? nil : lists
             }
-            // Time already read stays in the stats; only its History choices go.
+            // Time already read stays in the stats, except of series with
+            // Hide Activity on; its History choices go.
+            let excluded: Set<String> = data.stats?.activityHiddenSeries.filter { $0.hasPrefix(prefix) } ?? []
             if var activity = data.activity {
+                if !excluded.isEmpty { activity = activity.leavingOut(excluded) }
                 activity.hiddenFromHistory = activity.hiddenFromHistory.filter { !$0.key.hasPrefix(prefix) }
                 activity.forgetSeries(withPrefix: prefix)
                 data.activity = activity
+            }
+            if var stats = data.stats {
+                stats.activityHiddenSeries.subtract(excluded)
+                data.stats = stats.isDefault ? nil : stats
             }
             profileData[key] = data
         }

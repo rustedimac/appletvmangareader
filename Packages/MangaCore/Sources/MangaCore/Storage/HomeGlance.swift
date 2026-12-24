@@ -88,7 +88,7 @@ public extension AppState {
     /// `includesNudge` are false while Goals or Achievements are locked.
     func homeGlance(profile: UUID, includesGoal: Bool, includesNudge: Bool = false, now: Date = Date(),
                     calendar: Calendar = .current) -> HomeGlance {
-        let activity = profileData[profile.uuidString]?.activity
+        let activity = statsActivity(profile: profile)
         let seconds = activity?.days(from: now, through: now, calendar: calendar).first?.reading.seconds ?? 0
         return HomeGlance(daily: includesGoal ? dailyGoalProgress(profile: profile, now: now, calendar: calendar) : nil,
                           todayMinutes: Int(seconds / 60),
