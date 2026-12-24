@@ -1,0 +1,22 @@
+## settings-root-std
+Dynamic Type font sizes are partially unsupported | browseBar.title | Settings | (40.0, 30.5, 122.0, 47.0)
+Dynamic Type font sizes are partially unsupported |  | iCloud Sync and Backup | (59.5, 880.25, 225.0, 20.5)
+Text clipped |  | Collection | (500.0, 1092.25, 60.0, 14.5)
+Text clipped |  | Home | (344.5, 1092.25, 35.0, 14.5)
+Text clipped |  | Settings | (589.25, 1092.25, 49.5, 14.5)
+Text clipped |  | Library | (425.0, 1092.25, 42.0, 14.5)
+Contrast nearly passed | - | - | -
+Contrast nearly passed |  | Clearing history asks first, on its own page. | (40.0, 1022.0, 676.0, 30.0)
+Contrast failed |  | Display | (40.0, 1052.0, 676.0, 36.0)
+Contrast nearly passed |  | 2 servers | (116.0, 147.25, 62.5, 18.0)
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast failed | - | - | -
+## settings-root-ax5
+Text clipped |  | Home | (320.0, 1073.75, 84.0, 51.5)
+Text clipped |  | Settings | (574.5, 1073.75, 79.0, 51.5)
+Text clipped |  | Library | (415.0, 1073.75, 62.0, 51.5)
+Text clipped |  | Collection | (488.25, 1073.75, 83.5, 51.5)

@@ -1,0 +1,61 @@
+## paged-page-std
+Contrast failed | reader.chrome.pageNumber | 1 / 6 | (650.0, 1105.0, 24.0, 16.0)
+Contrast failed |  | Demo Series | (114.0, 51.0, 88.0, 18.0)
+Contrast failed | reader.chrome.subtitle | Chapter 1 | (210.0, 55.0, 47.5, 13.5)
+Dynamic Type font sizes are partially unsupported | reader.chrome.pageNumber | 1 / 6 | (650.0, 1105.0, 24.0, 16.0)
+Dynamic Type font sizes are partially unsupported |  | Demo Series | (114.0, 51.0, 88.0, 18.0)
+Dynamic Type font sizes are partially unsupported | reader.chrome.subtitle | Chapter 1 | (210.0, 55.0, 47.5, 13.5)
+Element has no description |  |  | (0.0, 12.0, 756.0, 1134.0)
+Element has no description | reader.slot.current |  | (0.0, 0.0, 756.0, 1158.0)
+## paged-bars-std
+Contrast failed | reader.chrome.pageNumber | 1 / 6 | (650.0, 1105.0, 24.0, 16.0)
+Contrast failed |  | Demo Series | (114.0, 51.0, 88.0, 18.0)
+Contrast failed | reader.chrome.subtitle | Chapter 1 | (210.0, 55.0, 47.5, 13.5)
+Dynamic Type font sizes are partially unsupported | reader.chrome.pageNumber | 1 / 6 | (650.0, 1105.0, 24.0, 16.0)
+Dynamic Type font sizes are partially unsupported |  | Demo Series | (114.0, 51.0, 88.0, 18.0)
+Dynamic Type font sizes are partially unsupported | reader.chrome.subtitle | Chapter 1 | (210.0, 55.0, 47.5, 13.5)
+Element has no description |  |  | (0.0, 12.0, 756.0, 1134.0)
+Element has no description | reader.slot.current |  | (0.0, 0.0, 756.0, 1158.0)
+## paged-pages-std
+Contrast failed | reader.chrome.pageNumber | 1 / 6 | (650.0, 1105.0, 24.0, 16.0)
+Contrast failed |  | Demo Series | (114.0, 51.0, 88.0, 18.0)
+Contrast failed | reader.chrome.subtitle | Chapter 1 | (210.0, 55.0, 47.5, 13.5)
+Contrast failed | reader.scrubber.label | Page 1 of 6 | (56.0, 832.5, 62.0, 14.5)
+Contrast failed |  | 4 | (164.75, 1049.75, 7.5, 14.5)
+Contrast failed |  | 3 | (362.75, 1049.75, 7.5, 14.5)
+Contrast failed |  | 2 | (497.75, 1049.75, 7.5, 14.5)
+Contrast failed |  | 1 · Now | (616.0, 1049.75, 41.0, 14.5)
+Dynamic Type font sizes are partially unsupported |  | Demo Series | (114.0, 51.0, 88.0, 18.0)
+Dynamic Type font sizes are partially unsupported | reader.chrome.pageNumber | 1 / 6 | (650.0, 1105.0, 24.0, 16.0)
+Dynamic Type font sizes are partially unsupported | reader.chrome.subtitle | Chapter 1 | (210.0, 55.0, 47.5, 13.5)
+Element has no description |  |  | (0.0, 12.0, 756.0, 1134.0)
+Element has no description | reader.slot.current |  | (0.0, 0.0, 756.0, 1158.0)
+## paged-options-std
+Contrast failed | - | - | -
+Contrast failed | - | - | -
+Contrast failed | - | - | -
+Contrast failed | reader.menu.splitWidePages.hint | Shows a scanned two-page spread one half at a time, in reading order. | (376.0, 955.0, 327.0, 36.0)
+Contrast failed | - | - | -
+Contrast failed | - | - | -
+Contrast failed | - | - | -
+Contrast failed | - | - | -
+Contrast failed | - | - | -
+## paged-page-ax5
+Contrast failed | reader.chrome.pageNumber | 1 / 6 | (644.5, 1102.75, 29.5, 20.5)
+Contrast failed | reader.chrome.subtitle | Chapter 1 | (227.5, 50.25, 73.5, 20.5)
+## paged-bars-ax5
+Contrast failed | reader.chrome.pageNumber | 1 / 6 | (644.5, 1102.75, 29.5, 20.5)
+Contrast failed | reader.chrome.subtitle | Chapter 1 | (227.5, 50.25, 73.5, 20.5)
+## paged-pages-ax5
+Contrast failed | reader.chrome.pageNumber | 1 / 6 | (644.5, 1102.75, 29.5, 20.5)
+Contrast failed | reader.chrome.subtitle | Chapter 1 | (227.5, 50.25, 73.5, 20.5)
+Contrast failed | reader.scrubber.label | Page 1 of 6 | (56.0, 766.5, 196.0, 45.5)
+Contrast failed |  | 4 | (156.75, 1016.75, 23.5, 45.5)
+Contrast failed |  | 3 | (354.75, 1016.75, 23.5, 45.5)
+Contrast failed |  | 2 | (489.75, 1016.75, 23.5, 45.5)
+Contrast failed |  | 1 | (624.75, 1016.75, 23.5, 45.5)
+## paged-options-ax5
+Contrast failed | - | - | -
+Contrast failed | - | - | -
+Contrast failed | - | - | -
+Contrast failed | - | - | -

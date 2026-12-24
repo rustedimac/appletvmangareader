@@ -1,0 +1,259 @@
+Optional(Attributes: Application, 0x106ff7c00, pid: 10564, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x106ff7c00, pid: 10564, label: 'Ato Reader'
+    Window (Main), 0x106ff6d00, {{0.0, 0.0}, {756.0, 1158.0}}
+      Other, 0x106ff7980, {{0.0, 0.0}, {756.0, 1158.0}}
+      Other, 0x106ff70c0, {{0.0, 0.0}, {756.0, 1158.0}}
+        Other, 0x106ff7ac0, {{0.0, 0.0}, {756.0, 1158.0}}
+          Other, 0x106ff75c0, {{0.0, 0.0}, {756.0, 1158.0}}
+            Other, 0x106ff5f40, {{0.0, 0.0}, {756.0, 1158.0}}
+              Other, 0x106ff4500, {{0.0, 0.0}, {756.0, 1158.0}}
+                Other, 0x106ff6300, {{0.0, 0.0}, {756.0, 1158.0}}, identifier: 'book.reader', Disabled
+                  Other, 0x106ff57c0, {{0.0, 0.0}, {756.0, 1158.0}}, Disabled
+                    WebView, 0x106ff52c0, {{0.0, 0.0}, {756.0, 1158.0}}
+                      WebView, 0x106ff7340, {{0.0, 0.0}, {756.0, 1158.0}}
+                        Other, 0x106ff7700, {{0.0, 0.0}, {0.0, 0.0}}
+                        Other, 0x106ff6580, {{0.0, 0.0}, {756.0, 1158.0}}
+                          Other, 0x106ff5b80, {{0.0, 0.0}, {756.0, 72.0}}
+                        WebView, 0x106ff4dc0, {{0.0, 0.0}, {756.0, 1158.0}}
+                          Other, 0x106ff4640, {{0.0, 0.0}, {756.0, 1158.0}}
+                            Other, 0x106ff6940, {{0.0, 0.0}, {756.0, 1158.0}}
+                              Other, 0x106ff61c0, {{0.0, 0.0}, {756.0, 1158.0}}
+                                Other, 0x106ff6440, {{0.0, 0.0}, {756.0, 1158.0}}, label: 'Alice', Focused
+                                  Other, 0x106ff5900, {{78.0, 118.0}, {600.0, 47.0}}, label: 'Chapter II. The Pool of Tears', value: 1, Focused
+                                    StaticText, 0x106ff6080, {{78.0, 120.0}, {474.0, 43.0}}, label: 'Chapter II. The Pool of Tears', value: Chapter II. The Po..., Focused
+                                  Other, 0x106ff6800, {{78.0, 187.0}, {600.0, 115.0}}, Focused
+                                    StaticText, 0x106ff6f80, {{78.0, 187.0}, {600.0, 115.0}}, label: '“Curiouser and curiouser!” cried Alice (she was so much surprised, that for the moment she quite forgot how to speak good English); “now I’m opening out like the largest telescope that ever was! Good-bye, feet!” (for when she looked down at her feet, they seemed to be almost out of sight, they were getting so far off).', value: “Curiouser and cur..., Focused
+                                  Other, 0x106ff5040, {{78.0, 319.0}, {600.0, 70.0}}, Focused
+                                    StaticText, 0x106ff5e00, {{78.0, 319.0}, {600.0, 69.0}}, label: 'Just then her head struck against the roof of the hall: in fact she was now more than nine feet high, and she at once took up the little golden key and hurried off to the garden door.', value: Just then her head..., Focused
+                        Other, 0x106ff6bc0, {{0.0, 0.0}, {756.0, 1158.0}}
+                          Other, 0x106ff5a40, {{0.0, 0.0}, {756.0, 72.0}}
+                    WebView, 0x106ff6a80, {{0.0, 0.0}, {756.0, 1158.0}}
+                      WebView, 0x106ff5540, {{0.0, 0.0}, {756.0, 1158.0}}
+                        Other, 0x106ff7480, {{0.0, 0.0}, {756.0, 1158.0}}
+                          Other, 0x106ff7e80, {{0.0, 0.0}, {756.0, 72.0}}
+                        WebView, 0x106ff5400, {{0.0, 0.0}, {756.0, 1158.0}}
+                          Other, 0x106ff6e40, {{0.0, 0.0}, {756.0, 1158.0}}
+                            Other, 0x106ff7d40, {{0.0, 0.0}, {756.0, 1158.0}}
+                              Other, 0x106ff7200, {{0.0, 0.0}, {756.0, 1158.0}}
+                                Other, 0x106ff66c0, {{0.0, 0.0}, {1512.0, 1158.0}}, label: 'Alice', Focused
+                                  Other, 0x106ff5180, {{78.0, 113.0}, {600.0, 23.0}}, Focused
+                                    Link, 0x106ff7840, {{78.0, 113.0}, {7.0, 23.0}}, label: '*', Focused
+                                      StaticText, 0x106ff4780, {{78.0, 113.0}, {7.0, 23.0}}, label: '*', value: *, Focused
+                                    StaticText, 0x10add4640, {{88.0, 113.0}, {156.0, 23.0}}, label: 'To the Caucus-Race', value: To the Caucus-Race, Focused
+                                  Other, 0x10add4a00, {{78.0, 158.0}, {600.0, 47.0}}, label: 'Chapter I. Down the Rabbit-Hole', value: 1, Focused
+                                    StaticText, 0x10add48c0, {{78.0, 160.0}, {542.0, 43.0}}, label: 'Chapter I. Down the Rabbit-Hole', value: Chapter I. Down th..., Focused
+                                  Other, 0x10add4500, {{78.0, 227.0}, {600.0, 93.0}}, Focused
+                                    StaticText, 0x10add43c0, {{78.0, 227.0}, {600.0, 92.0}}, label: 'Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”', value: Alice was beginnin..., Focused
+                                  Other, 0x10add4280, {{78.0, 336.0}, {600.0, 93.0}}, Focused
+                                    StaticText, 0x10add4140, {{78.0, 336.0}, {600.0, 92.0}}, label: 'So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her.', value: So she was conside..., Focused
+                                  Other, 0x10add4780, {{78.0, 444.0}, {600.0, 231.0}}, Focused
+                                    StaticText, 0x10add4000, {{78.0, 445.0}, {600.0, 229.0}}, label: 'There was nothing so very remarkable in that; nor did Alice think it so very much out of the way to hear the Rabbit say to itself, “Oh dear! Oh dear! I shall be late!” (when she thought it over afterwards, it occurred to her that she ought to have wondered at this, but at the time it all seemed quite natural); but when the Rabbit actually took a watch out of its waistcoat-pocket, and looked at it, and then hurried on, Alice started to her feet, for it flashed across her mind that she had never before seen a rabbit with either a waistcoat-pocket, or a watch to take out of it, and burning with curiosity, she ran across the field after it, and fortunately was just in time to see it pop down a large rabbit-hole under the hedge.', value: There was nothing ..., Focused
+                                  Other, 0x106d93700, {{78.0, 691.0}, {600.0, 47.0}}, Focused
+                                    StaticText, 0x106d90f00, {{78.0, 691.0}, {600.0, 46.0}}, label: 'In another moment down went Alice after it, never once considering how in the world she was to get out again.', value: In another moment ..., Focused
+                                  Other, 0x106d93840, {{78.0, 754.0}, {600.0, 70.0}}, Focused
+                                    StaticText, 0x106d91040, {{78.0, 754.0}, {600.0, 69.0}}, label: 'The rabbit-hole went straight on like a tunnel for some way, and then dipped suddenly down, so suddenly that Alice had not a moment to think about stopping herself before she found herself falling down a very deep well.', value: The rabbit-hole we..., Focused
+                                  Other, 0x106d93980, {{78.0, 96.0}, {1095.0, 985.0}}, Focused
+                                    StaticText, 0x114e83200, {{78.0, 96.0}, {1095.0, 950.0}}, label: 'Either the well was very deep, or she fell very slowly, for she had plenty of time as she went down to look about her and to wonder what was going to happen next. First, she tried to look down and make out what she was coming to, but it was too dark to see anything; then she looked at the sides of the well, and noticed that they were filled with cupboards and book-shelves; here and there she saw maps and pictures hung upon pegs. She took down a jar from one of the shelves as she passed; it was labelled “ORANGE MARMALADE”, but to her great disappointment it was empty: she did not like to drop the jar for fear of killing somebody underneath, so managed to put it into one of the cupboards as she fell past it.', value: Either the well wa..., Focused
+                                  Other, 0x114e83ac0, {{834.0, 135.0}, {600.0, 93.0}}, Focused
+                                    StaticText, 0x114e82e40, {{834.0, 136.0}, {600.0, 92.0}}, label: '“Well!” thought Alice to herself, “after such a fall as this, I shall think nothing of tumbling down stairs! How brave they’ll all think me at home! Why, I wouldn’t say anything about it, even if I fell off the top of the house!” (Which was very likely true.)', value: “Well!” thought Al..., Focused
+                                  Other, 0x114e82bc0, {{834.0, 244.0}, {600.0, 231.0}}, Focused
+                                    StaticText, 0x114e835c0, {{834.0, 245.0}, {600.0, 229.0}}, label: 'Down, down, down. Would the fall never come to an end? “I wonder how many miles I’ve fallen by this time?” she said aloud. “I must be getting somewhere near the centre of the earth. Let me see: that would be four thousand miles down, I think—” (for, you see, Alice had learnt several things of this sort in her lessons in the schoolroom, and though this was not a very good opportunity for showing off her knowledge, as there was no one to listen to her, still it was good practice to say it over) “—yes, that’s about the right distance—but then I wonder what Latitude or Longitude I’ve got to?” (Alice had no idea what Latitude was, or Longitude either, but thought they were nice grand words to say.)', value: Down, down, down. ..., Focused
+                                  Other, 0x114e830c0, {{834.0, 491.0}, {600.0, 2.0}}, label: 'separator', Focused, Disabled
+                                  Other, 0x114e83700, {{834.0, 509.0}, {600.0, 207.0}}, Focused
+                                    StaticText, 0x114e83d40, {{834.0, 509.0}, {600.0, 207.0}}, label: 'Presently she began again. “I wonder if I shall fall right through the earth! How funny it’ll seem to come out among the people that walk with their heads downward! The Antipathies, I think—” (she was rather glad there was no one listening, this time, as it didn’t sound at all the right word) “—but I shall have to ask them what the name of the country is, you know. Please, Ma’am, is this New Zealand or Australia?” (and she tried to curtsey as she spoke—fancy curtseying as you’re falling through the air! Do you think you could manage it?) “And what an ignorant little girl she’ll think me for asking! No, it’ll never do to ask: perhaps I shall see it written up somewhere.”', value: Presently she bega..., Focused
+                                  Other, 0x114e82d00, {{834.0, 732.0}, {600.0, 24.0}}, label: 'complementary', Focused
+                                    Other, 0x114e83340, {{834.0, 732.0}, {600.0, 24.0}}, Focused
+                                      StaticText, 0x114e83480, {{834.0, 732.0}, {181.0, 23.0}}, label: 'First published in 1865.', value: First published in..., Focused
+                        Other, 0x114e82f80, {{0.0, 0.0}, {756.0, 1158.0}}
+                          Other, 0x114e83980, {{0.0, 0.0}, {756.0, 72.0}}
+                  Other, 0x114e83e80, {{0.0, 0.0}, {756.0, 1158.0}}, identifier: 'book.page', value: 1.1, Disabled
+                    StaticText, 0x114e83c00, {{78.0, 113.5}, {165.6, 22.0}}, identifier: 'book.block.0', label: '* To the Caucus-Race'
+                    Link, 0x114e83840, {{78.0, 113.5}, {6.3, 22.0}}, identifier: 'book.link.0', label: '*'
+                    Link, 0x10add0000, {{88.3, 113.5}, {155.3, 22.0}}, identifier: 'book.link.1', label: 'To the Caucus-Race'
+                    Other, 0x10add0140, {{78.0, 160.6}, {541.2, 42.0}}, identifier: 'book.block.1', label: 'Chapter I. Down the Rabbit-Hole'
+                    StaticText, 0x10add0280, {{78.0, 227.8}, {600.0, 90.8}}, identifier: 'book.block.2', label: 'Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”'
+                    StaticText, 0x10add03c0, {{78.0, 336.6}, {600.0, 90.8}}, identifier: 'book.block.3', label: 'So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her.'
+                    StaticText, 0x10add0500, {{78.0, 445.3}, {600.0, 228.4}}, identifier: 'book.block.4', label: 'There was nothing so very remarkable in that; nor did Alice think it so very much out of the way to hear the Rabbit say to itself, “Oh dear! Oh dear! I shall be late!” (when she thought it over afterwards, it occurred to her that she ought to have wondered at this, but at the time it all seemed quite natural); but when the Rabbit actually took a watch out of its waistcoat-pocket, and looked at it, and then hurried on, Alice started to her feet, for it flashed across her mind that she had never before seen a rabbit with either a waistcoat-pocket, or a watch to take out of it, and burning with curiosity, she ran across the field after it, and fortunately was just in time to see it pop down a large rabbit-hole under the hedge.'
+                    StaticText, 0x10add0640, {{78.0, 691.7}, {600.0, 44.9}}, identifier: 'book.block.5', label: 'In another moment down went Alice after it, never once considering how in the world she was to get out again.'
+                    StaticText, 0x10add0780, {{78.0, 754.6}, {600.0, 67.9}}, identifier: 'book.block.6', label: 'The rabbit-hole went straight on like a tunnel for some way, and then dipped suddenly down, so suddenly that Alice had not a moment to think about stopping herself before she found herself falling down a very deep well.'
+                    StaticText, 0x10add08c0, {{78.0, 840.4}, {600.0, 205.5}}, identifier: 'book.block.7', label: 'Either the well was very deep, or she fell very slowly, for she had plenty of time as she went down to look about her and to wonder what was going to happen next. First, she tried to look down and make out what she was coming to, but it was too dark to see anything; then she looked at the sides of the well, and noticed that they were filled with cupboards and book-shelves; here and there she saw maps and pictures hung upon pegs. She took down a jar from one of the shelves as she passed; it was labelled “ORANGE MARMALADE”, but to her great disappointment it was empty: she did not like to drop the jar for fear of killing somebody underneath, so managed to put it'
+                Other, 0x10add0a00, {{0.0, 0.0}, {756.0, 1158.0}}
+                Other, 0x10add0b40, {{0.0, 0.0}, {756.0, 1158.0}}, identifier: 'book.pictureViewer'
+                Other, 0x10add0c80, {{40.0, 36.0}, {676.0, 48.0}}, identifier: 'reader.chrome'
+                  Button, 0x10add0dc0, {{42.0, 38.0}, {44.0, 44.0}}, identifier: 'reader.chrome.close', label: 'Close'
+                  Button, 0x10add0f00, {{674.0, 38.0}, {36.0, 44.0}}, identifier: 'reader.chrome.bookmark', label: 'Bookmark This Page'
+                  Other, 0x10add1040, {{114.0, 51.0}, {528.0, 18.0}}, identifier: 'reader.chrome.title'
+                    Button, 0x10add1180, {{114.0, 38.0}, {233.5, 44.0}}, identifier: 'reader.chrome.titleButton', label: 'Alice's Adventures in Wonderland'
+                    StaticText, 0x10add12c0, {{114.0, 51.0}, {233.5, 18.0}}, label: 'Alice's Adventures in Wonderland'
+                    StaticText, 0x10add1400, {{355.5, 55.0}, {109.0, 13.5}}, identifier: 'reader.chrome.subtitle', label: 'Down the Rabbit-Hole'
+                    StaticText, 0x10add1540, {{464.5, 55.0}, {63.0, 13.5}}, identifier: 'reader.chrome.timeLeft', label: ' · Page 1 of 2'
+                Other, 0x10add1680, {{46.0, 1091.0}, {664.0, 44.0}}, identifier: 'book.bar'
+                  Button, 0x10add17c0, {{46.0, 1091.0}, {36.0, 44.0}}, identifier: 'book.bar.chapters', label: 'Chapters'
+                  Button, 0x10add1900, {{82.0, 1091.0}, {36.0, 44.0}}, identifier: 'book.bar.readAloud', label: 'Read Aloud'
+                  Button, 0x10add1a40, {{118.0, 1091.0}, {36.0, 44.0}}, identifier: 'book.bar.wordByWord', label: 'Word by Word'
+                  Slider, 0x10add1b80, {{154.0, 1091.0}, {479.5, 44.0}}, identifier: 'book.bar.slider', value: 0 percent
+                  Button, 0x10add1cc0, {{674.0, 1091.0}, {36.0, 44.0}}, identifier: 'reader.chrome.options', label: 'Reader Options'
+                  StaticText, 0x10add1e00, {{653.5, 1105.0}, {20.5, 16.0}}, identifier: 'book.bar.percent', label: '0%'
+              Other, 0x10add1f40, {{0.0, 32.0}, {756.0, 1106.0}}
+              Other, 0x10add2080, {{0.0, 32.0}, {756.0, 1106.0}}
+              Other, 0x10add21c0, {{0.0, 32.0}, {756.0, 1106.0}}
+              Other, 0x10add2300, {{378.0, 585.0}, {0.0, 0.0}}
+              Other, 0x10add2440, {{378.0, 585.0}, {0.0, 0.0}}
+              Other, 0x10add2580, {{378.0, 585.0}, {0.0, 0.0}}
+      Other, 0x10add26c0, {{0.0, 0.0}, {756.0, 1158.0}}
+        Other, 0x10add2800, {{0.0, 0.0}, {756.0, 1158.0}}, identifier: 'PopoverDismissRegion', label: 'dismiss popup'
+        Popover, 0x10add2940, {{326.0, 438.0}, {420.0, 653.0}}
+          Other, 0x10add2a80, {{326.0, 438.0}, {420.0, 653.0}}
+            Other, 0x10add2bc0, {{326.0, 438.0}, {420.0, 653.0}}
+              Other, 0x10add2d00, {{326.0, 438.0}, {420.0, 653.0}}
+                Other, 0x10add2e40, {{326.0, 438.0}, {420.0, 640.0}}
+                  Other, 0x10add2f80, {{326.0, 438.0}, {420.0, 640.0}}
+                    Other, 0x10add30c0, {{326.0, 438.0}, {0.0, 0.0}}
+                      Other, 0x10add3200, {{326.0, 438.0}, {420.0, 640.0}}
+                        Other, 0x10add3340, {{326.0, 438.0}, {420.0, 640.0}}
+                          Other, 0x10add3480, {{326.0, 438.0}, {420.0, 640.0}}
+                            Other, 0x10add35c0, {{326.0, 438.0}, {420.0, 640.0}}
+                              Other, 0x10add3700, {{326.0, 438.0}, {420.0, 640.0}}
+                                Other, 0x10add3840, {{326.0, 438.0}, {420.0, 640.0}}
+                                  Other, 0x10add3980, {{326.0, 446.0}, {420.0, 632.0}}, identifier: 'reader.options.panel', label: 'Reader Options'
+                                  Other, 0x10add3ac0, {{346.0, 458.0}, {380.0, 620.0}}, identifier: 'book.menu'
+                                    StaticText, 0x10add3c00, {{346.0, 458.0}, {264.5, 20.5}}, label: 'Alice's Adventures in Wonderland'
+                                    StaticText, 0x10add3d40, {{346.0, 486.5}, {238.5, 19.5}}, label: 'Alice's Adventures in Wonderland'
+                                    ScrollView, 0x10add3e80, {{346.0, 522.0}, {380.0, 556.0}}
+                                      Other, 0x116450000, {{346.0, 522.0}, {380.0, 1487.0}}
+                                        StaticText, 0x116450140, {{346.0, 542.0}, {67.5, 19.5}}, label: 'Text Size'
+                                        Button, 0x116450280, {{346.0, 565.5}, {44.0, 44.0}}, identifier: 'book.menu.size.smaller', label: 'Smaller text'
+                                          Image, 0x1164503c0, {{346.0, 565.5}, {44.0, 44.0}}, label: 'Text Smaller'
+                                          Other, 0x116450500, {{0.0, 0.0}, {0.0, 0.0}}
+                                        StaticText, 0x116450640, {{410.5, 577.8}, {39.0, 19.5}}, identifier: 'book.menu.size.value', label: '17 pt'
+                                        Button, 0x116450780, {{470.0, 565.5}, {44.0, 44.0}}, identifier: 'book.menu.size.larger', label: 'Larger text'
+                                          Image, 0x1164508c0, {{470.0, 565.5}, {44.0, 44.0}}, label: 'Text Larger'
+                                          Other, 0x116450a00, {{0.0, 0.0}, {0.0, 0.0}}
+                                        StaticText, 0x116450b40, {{346.0, 633.2}, {75.5, 20.5}}, label: 'Language'
+                                        Button, 0x116450c80, {{631.0, 621.5}, {95.0, 44.0}}, identifier: 'book.menu.language', label: 'Language', value: Automatic
+                                          Button, 0x116450dc0, {{631.0, 621.5}, {95.0, 44.0}}
+                                            StaticText, 0x116450f00, {{631.0, 621.5}, {95.0, 44.0}}, label: 'Automatic'
+                                            Image, 0x116451040, {{714.0, 637.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                        StaticText, 0x116451180, {{346.0, 685.2}, {34.0, 20.5}}, label: 'Font'
+                                        Button, 0x1164512c0, {{673.0, 673.5}, {53.0, 44.0}}, identifier: 'book.menu.font', label: 'Font', value: Serif
+                                          Button, 0x116451400, {{673.0, 673.5}, {53.0, 44.0}}
+                                            StaticText, 0x116451540, {{673.0, 673.5}, {53.0, 44.0}}, label: 'Serif'
+                                            Image, 0x116451680, {{714.0, 689.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                        StaticText, 0x1164517c0, {{346.0, 721.5}, {303.5, 18.0}}, identifier: 'book.menu.font.hint', label: 'Found: Western. Fonts are kept per language.'
+                                        StaticText, 0x116451900, {{346.0, 765.2}, {71.0, 20.5}}, label: 'Bold Text'
+                                        Button, 0x116451a40, {{621.5, 753.5}, {104.5, 44.0}}, identifier: 'book.menu.boldText', label: 'Bold Text', value: Default: Off
+                                          Button, 0x116451b80, {{621.5, 753.5}, {104.5, 44.0}}
+                                            StaticText, 0x116451cc0, {{621.5, 753.5}, {104.5, 44.0}}, label: 'Default: Off'
+                                            Image, 0x116451e00, {{714.0, 769.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                        StaticText, 0x116451f40, {{346.0, 817.2}, {121.5, 20.5}}, label: 'Publisher Styles'
+                                        Button, 0x116452080, {{623.5, 805.5}, {102.5, 44.0}}, identifier: 'book.menu.publisherStyles', label: 'Publisher Styles', value: Default: On
+                                          Button, 0x1164521c0, {{623.5, 805.5}, {102.5, 44.0}}
+                                            StaticText, 0x116452300, {{623.5, 805.5}, {102.5, 44.0}}, label: 'Default: On'
+                                            Image, 0x116452440, {{714.0, 821.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                        StaticText, 0x116452580, {{346.0, 885.8}, {53.0, 20.5}}, label: 'Theme'
+                                        Button, 0x1164526c0, {{567.5, 874.0}, {158.5, 44.0}}, identifier: 'book.menu.theme', label: 'Theme', value: Default: Automatic
+                                          Button, 0x116452800, {{567.5, 874.0}, {158.5, 44.0}}
+                                            StaticText, 0x116452940, {{567.5, 874.0}, {158.5, 44.0}}, label: 'Default: Automatic'
+                                            Image, 0x116452a80, {{714.0, 889.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                        StaticText, 0x116452bc0, {{346.0, 937.8}, {95.5, 20.5}}, label: 'Light Theme'
+                                        Button, 0x116452d00, {{670.5, 926.0}, {55.5, 44.0}}, identifier: 'book.menu.lightTheme', label: 'Light Theme', value: Light
+                                          Button, 0x116452e40, {{670.5, 926.0}, {55.5, 44.0}}
+                                            StaticText, 0x116452f80, {{670.5, 926.0}, {55.5, 44.0}}, label: 'Light'
+                                            Image, 0x1164530c0, {{714.0, 941.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                        StaticText, 0x116453200, {{346.0, 989.8}, {93.0, 20.5}}, label: 'Dark Theme'
+                                        Button, 0x116453340, {{673.0, 978.0}, {53.0, 44.0}}, identifier: 'book.menu.darkTheme', label: 'Dark Theme', value: Dark
+                                          Button, 0x116453480, {{673.0, 978.0}, {53.0, 44.0}}
+                                            StaticText, 0x1164535c0, {{673.0, 978.0}, {53.0, 44.0}}, label: 'Dark'
+                                            Image, 0x116453700, {{714.0, 993.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                        StaticText, 0x116453840, {{346.0, 1041.8}, {78.0, 20.5}}, label: 'Text Color'
+                                        Button, 0x116453980, {{655.5, 1030.0}, {70.5, 44.0}}, identifier: 'book.menu.color', label: 'Text Color', value: Theme
+                                          Button, 0x116453ac0, {{655.5, 1030.0}, {70.5, 44.0}}
+                                            StaticText, 0x116453c00, {{655.5, 1030.0}, {70.5, 44.0}}, label: 'Theme'
+                                            Image, 0x116453d40, {{714.0, 1045.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                        Button, 0x116453e80, {{346.0, 1082.0}, {380.0, 44.0}}, identifier: 'book.menu.dimPictures', label: 'Dim Pictures on Dark', value: Off
+                                          StaticText, 0x1164cc000, {{346.0, 1093.8}, {159.0, 20.5}}, label: 'Dim Pictures on Dark'
+                                          StaticText, 0x1164cc140, {{702.0, 1093.8}, {24.0, 20.5}}, label: 'Off'
+                                        Button, 0x1164cc280, {{346.0, 1134.0}, {380.0, 44.0}}, identifier: 'book.menu.brightnessSlide', label: 'Slide for Brightness', value: Off
+                                          StaticText, 0x1164cc3c0, {{346.0, 1145.8}, {148.0, 20.5}}, label: 'Slide for Brightness'
+                                          StaticText, 0x1164cc500, {{702.0, 1145.8}, {24.0, 20.5}}, label: 'Off'
+                                        StaticText, 0x1164cc640, {{346.0, 1214.2}, {68.0, 20.5}}, label: 'Direction'
+                                        Button, 0x1164cc780, {{552.0, 1202.5}, {174.0, 44.0}}, identifier: 'book.menu.direction', label: 'Direction', value: Default: Left to R...
+                                          Button, 0x1164cc8c0, {{552.0, 1202.5}, {174.0, 44.0}}
+                                            StaticText, 0x1164cca00, {{552.0, 1202.5}, {174.0, 44.0}}, label: 'Default: Left to Right'
+                                            Image, 0x1164ccb40, {{714.0, 1218.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                        StaticText, 0x1164ccc80, {{346.0, 1266.2}, {53.5, 20.5}}, label: 'Writing'
+                                        Button, 0x1164ccdc0, {{567.5, 1254.5}, {158.5, 44.0}}, identifier: 'book.menu.writing', label: 'Writing', value: Default: Automatic
+                                          Button, 0x1164ccf00, {{567.5, 1254.5}, {158.5, 44.0}}
+                                            StaticText, 0x1164cd040, {{567.5, 1254.5}, {158.5, 44.0}}, label: 'Default: Automatic'
+                                            Image, 0x1164cd180, {{714.0, 1270.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                        StaticText, 0x1164cd2c0, {{346.0, 1318.2}, {61.0, 20.5}}, label: 'Margins'
+                                        Button, 0x1164cd400, {{590.5, 1306.5}, {135.5, 44.0}}, identifier: 'book.menu.margins', label: 'Margins', value: Default: Normal
+                                          Button, 0x1164cd540, {{590.5, 1306.5}, {135.5, 44.0}}
+                                            StaticText, 0x1164cd680, {{590.5, 1306.5}, {135.5, 44.0}}, label: 'Default: Normal'
+                                            Image, 0x1164cd7c0, {{714.0, 1322.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                        StaticText, 0x1164cd900, {{346.0, 1370.2}, {119.5, 20.5}}, label: 'First-line Indent'
+                                        Button, 0x1164cda40, {{567.5, 1358.5}, {158.5, 44.0}}, identifier: 'book.menu.firstLineIndent', label: 'First-line Indent', value: Default: Automatic
+                                          Button, 0x1164cdb80, {{567.5, 1358.5}, {158.5, 44.0}}
+                                            StaticText, 0x1164cdcc0, {{567.5, 1358.5}, {158.5, 44.0}}, label: 'Default: Automatic'
+                                            Image, 0x1164cde00, {{714.0, 1374.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                        StaticText, 0x1164cdf40, {{346.0, 1422.2}, {97.5, 20.5}}, label: 'Line Spacing'
+                                        Button, 0x1164ce080, {{653.5, 1410.5}, {72.5, 44.0}}, identifier: 'book.menu.spacing', label: 'Line Spacing', value: Normal
+                                          Button, 0x1164ce1c0, {{653.5, 1410.5}, {72.5, 44.0}}
+                                            StaticText, 0x1164ce300, {{653.5, 1410.5}, {72.5, 44.0}}, label: 'Normal'
+                                            Image, 0x1164ce440, {{714.0, 1426.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                        StaticText, 0x1164ce580, {{346.0, 1474.2}, {141.5, 20.5}}, label: 'Character Spacing'
+                                        Button, 0x1164ce6c0, {{653.5, 1462.5}, {72.5, 44.0}}, identifier: 'book.menu.characterSpacing', label: 'Character Spacing', value: Normal
+                                          Button, 0x1164ce800, {{653.5, 1462.5}, {72.5, 44.0}}
+                                            StaticText, 0x1164ce940, {{653.5, 1462.5}, {72.5, 44.0}}, label: 'Normal'
+                                            Image, 0x1164cea80, {{714.0, 1478.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                        StaticText, 0x1164cebc0, {{346.0, 1526.2}, {106.0, 20.5}}, label: 'Word Spacing'
+                                        Button, 0x1164ced00, {{653.5, 1514.5}, {72.5, 44.0}}, identifier: 'book.menu.wordSpacing', label: 'Word Spacing', value: Normal
+                                          Button, 0x1164cee40, {{653.5, 1514.5}, {72.5, 44.0}}
+                                            StaticText, 0x1164cef80, {{653.5, 1514.5}, {72.5, 44.0}}, label: 'Normal'
+                                            Image, 0x1164cf0c0, {{714.0, 1530.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                        StaticText, 0x1164cf200, {{346.0, 1578.2}, {67.0, 20.5}}, label: 'Columns'
+                                        Button, 0x1164cf340, {{631.0, 1566.5}, {95.0, 44.0}}, identifier: 'book.menu.columns', label: 'Columns', value: Automatic
+                                          Button, 0x1164cf480, {{631.0, 1566.5}, {95.0, 44.0}}
+                                            StaticText, 0x1164cf5c0, {{631.0, 1566.5}, {95.0, 44.0}}, label: 'Automatic'
+                                            Image, 0x1164cf700, {{714.0, 1582.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                        Button, 0x1164cf840, {{346.0, 1618.5}, {380.0, 44.0}}, identifier: 'book.menu.justify', label: 'Justify', value: On
+                                          StaticText, 0x1164cf980, {{346.0, 1630.2}, {51.0, 20.5}}, label: 'Justify'
+                                          StaticText, 0x1164cfac0, {{704.0, 1630.2}, {22.0, 20.5}}, label: 'On'
+                                        StaticText, 0x1164cfc00, {{346.0, 1682.2}, {97.0, 20.5}}, label: 'Hyphenation'
+                                        Button, 0x1164cfd40, {{623.5, 1670.5}, {102.5, 44.0}}, identifier: 'book.menu.hyphenation', label: 'Hyphenation', value: Default: On
+                                          Button, 0x1164cfe80, {{623.5, 1670.5}, {102.5, 44.0}}
+                                            StaticText, 0x1164d0000, {{623.5, 1670.5}, {102.5, 44.0}}, label: 'Default: On'
+                                            Image, 0x1164d0140, {{714.0, 1686.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                        StaticText, 0x1164d0280, {{346.0, 1750.8}, {42.0, 20.5}}, label: 'Voice'
+                                        Button, 0x1164d03c0, {{606.0, 1739.0}, {120.0, 44.0}}, identifier: 'book.menu.voice', label: 'Voice', value: Best Installed
+                                          Button, 0x1164d0500, {{606.0, 1739.0}, {120.0, 44.0}}
+                                            StaticText, 0x1164d0640, {{606.0, 1739.0}, {120.0, 44.0}}, label: 'Best Installed'
+                                            Image, 0x1164d0780, {{714.0, 1754.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                        StaticText, 0x1164d08c0, {{346.0, 1791.0}, {366.5, 54.0}}, identifier: 'book.menu.voice.hint', label: 'Read Aloud in English. Each language keeps its own voice; more in Settings > Accessibility > Read & Speak > Voices.'
+                                        StaticText, 0x1164d0a00, {{346.0, 1864.8}, {109.5, 20.5}}, label: 'Speaking Rate'
+                                        Button, 0x1164d0b40, {{653.5, 1853.0}, {72.5, 44.0}}, identifier: 'book.menu.speechRate', label: 'Speaking Rate', value: Normal
+                                          Button, 0x1164d0c80, {{653.5, 1853.0}, {72.5, 44.0}}
+                                            StaticText, 0x1164d0dc0, {{653.5, 1853.0}, {72.5, 44.0}}, label: 'Normal'
+                                            Image, 0x1164d0f00, {{714.0, 1868.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                        StaticText, 0x1164d1040, {{346.0, 1916.8}, {68.0, 20.5}}, label: 'Highlight'
+                                        Button, 0x1164d1180, {{627.5, 1905.0}, {98.5, 44.0}}, identifier: 'book.menu.highlight', label: 'Highlight', value: Sentences
+                                          Button, 0x1164d12c0, {{627.5, 1905.0}, {98.5, 44.0}}
+                                            StaticText, 0x1164d1400, {{627.5, 1905.0}, {98.5, 44.0}}, label: 'Sentences'
+                                            Image, 0x1164d1540, {{714.0, 1920.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x1164d1680, {{693.0, 522.0}, {30.0, 542.0}}, label: 'Vertical scroll bar, 3 pages', value: 0%
+                                        Other, 0x1164d17c0, {{720.0, 1054.0}, {3.0, 7.0}}
+                                      Other, 0x1164d1900, {{693.0, 522.0}, {30.0, 542.0}}, label: 'Vertical scroll bar, 3 pages', value: 0%
+                                        Other, 0x1164d1a40, {{720.0, 1054.0}, {3.0, 7.0}}
+                                  Button, 0x1164d1b80, {{536.0, 758.0}, {0.0, 0.0}}, label: 'Close'
+    Window, 0x1164d1cc0, {{0.0, 0.0}, {756.0, 1158.0}}
+      Other, 0x1164d1e00, {{0.0, 0.0}, {756.0, 1158.0}}
+        Other, 0x1164d1f40, {{0.0, 0.0}, {756.0, 1158.0}}
+Path to element:
+ →Application, 0x106ff7c00, pid: 10564, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x1164d2080, pid: 10564, label: 'Ato Reader'
+  }
+)

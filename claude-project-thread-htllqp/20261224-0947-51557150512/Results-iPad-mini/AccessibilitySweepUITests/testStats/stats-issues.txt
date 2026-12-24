@@ -1,0 +1,93 @@
+## stats-top-std
+Dynamic Type font sizes are partially unsupported |  | 27 | (33.0, 773.75, 20.0, 19.5)
+Dynamic Type font sizes are partially unsupported |  | W | (186.0, 538.5, 14.0, 18.0)
+Dynamic Type font sizes are partially unsupported |  | T | (138.25, 538.5, 9.5, 18.0)
+Dynamic Type font sizes are partially unsupported |  | M | (86.5, 538.5, 13.0, 18.0)
+Dynamic Type font sizes are partially unsupported |  | 25 | (283.0, 723.75, 20.0, 19.5)
+Dynamic Type font sizes are partially unsupported |  | W | (282.25, 175.0, 10.5, 13.5)
+Dynamic Type font sizes are partially unsupported |  | 29 | (133.0, 773.75, 20.0, 19.5)
+Dynamic Type font sizes are partially unsupported |  | 31 | (233.0, 773.75, 20.0, 19.5)
+Dynamic Type font sizes are partially unsupported | browseBar.title | Stats | (66.0, 42.0, 49.5, 24.0)
+Dynamic Type font sizes are partially unsupported |  | T | (238.25, 538.5, 9.5, 18.0)
+Dynamic Type font sizes are partially unsupported |  | F | (288.75, 538.5, 8.5, 18.0)
+Dynamic Type font sizes are partially unsupported |  | 30 | (183.0, 773.75, 20.0, 19.5)
+Dynamic Type font sizes are partially unsupported |  | 28 | (83.0, 773.75, 20.0, 19.5)
+Dynamic Type font sizes are partially unsupported |  | M | (237.89285714285714, 175.0, 9.5, 13.5)
+Dynamic Type font sizes are partially unsupported |  | F | (329.1071428571429, 175.0, 6.5, 13.5)
+Dynamic Type font sizes are partially unsupported |  | T | (306.42857142857144, 175.0, 7.0, 13.5)
+Dynamic Type font sizes are partially unsupported |  | 26 | (333.0, 723.75, 20.0, 19.5)
+Dynamic Type font sizes are partially unsupported |  | S | (38.25, 538.5, 9.5, 18.0)
+Dynamic Type font sizes are partially unsupported |  | T | (261.57142857142856, 175.0, 7.0, 13.5)
+Dynamic Type font sizes are partially unsupported |  | S | (338.25, 538.5, 9.5, 18.0)
+Dynamic Type font sizes are partially unsupported |  | S | (216.71428571428572, 175.0, 7.0, 13.5)
+Dynamic Type font sizes are partially unsupported |  | S | (351.28571428571433, 175.0, 7.0, 13.5)
+Text clipped |  | Best Day, Dec 13 | (571.0, 435.0, 121.0, 19.5)
+Text clipped |  | Harbor Chronicles 2 | (20.0, 850.0, 40.0, 60.0)
+Text clipped |  | Ember Chronicles 1 | (20.0, 918.5, 40.0, 60.0)
+Text clipped |  | Home | (344.5, 1092.25, 35.0, 14.5)
+Text clipped |  | Settings | (589.25, 1092.25, 49.5, 14.5)
+Text clipped |  | Meadow Chronicles 4 | (20.0, 987.0, 40.0, 60.0)
+Text clipped |  | Library | (425.0, 1092.25, 42.0, 14.5)
+Text clipped |  | Collection | (500.0, 1092.25, 60.0, 14.5)
+Contrast nearly passed |  | Dec 1 – 24, so far | (330.0, 392.25, 96.0, 16.0)
+Contrast nearly passed |  | Minutes Read per Day | (390.0, 507.0, 162.0, 19.5)
+Contrast nearly passed |  | Time Read by Day | (20.0, 507.0, 132.5, 19.5)
+Contrast nearly passed |  | S | (38.25, 538.5, 9.5, 18.0)
+Contrast nearly passed |  | M | (86.5, 538.5, 13.0, 18.0)
+Contrast nearly passed |  | T | (138.25, 538.5, 9.5, 18.0)
+Contrast nearly passed |  | W | (186.0, 538.5, 14.0, 18.0)
+Contrast nearly passed |  | T | (238.25, 538.5, 9.5, 18.0)
+Contrast nearly passed |  | F | (288.75, 538.5, 8.5, 18.0)
+Contrast nearly passed |  | S | (338.25, 538.5, 9.5, 18.0)
+Contrast failed |  | 25 | (283.0, 723.75, 20.0, 19.5)
+Contrast failed |  | 26 | (333.0, 723.75, 20.0, 19.5)
+Contrast failed |  | 27 | (33.0, 773.75, 20.0, 19.5)
+Contrast failed |  | 28 | (83.0, 773.75, 20.0, 19.5)
+Contrast failed |  | 29 | (133.0, 773.75, 20.0, 19.5)
+Contrast failed |  | 30 | (183.0, 773.75, 20.0, 19.5)
+Contrast failed |  | 31 | (233.0, 773.75, 20.0, 19.5)
+Contrast nearly passed |  | Most Read | (20.0, 822.5, 79.0, 19.5)
+Contrast nearly passed |  | Today | (28.0, 102.0, 44.0, 19.5)
+Contrast nearly passed |  | Streak | (209.0, 102.0, 46.5, 19.5)
+Contrast nearly passed |  | Time Read | (28.0, 435.0, 76.0, 19.5)
+Contrast nearly passed |  | Pages Read | (209.0, 435.0, 85.0, 19.5)
+Contrast nearly passed |  | Days Read | (390.0, 435.0, 76.5, 19.5)
+Contrast nearly passed |  | Best Day, Dec 13 | (571.0, 435.0, 121.0, 19.5)
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast failed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed |  | S | (216.71428571428572, 175.0, 7.0, 13.5)
+Contrast nearly passed |  | M | (237.89285714285714, 175.0, 9.5, 13.5)
+Contrast failed |  | T | (261.57142857142856, 175.0, 7.0, 13.5)
+Contrast nearly passed |  | W | (282.25, 175.0, 10.5, 13.5)
+Contrast failed |  | T | (306.42857142857144, 175.0, 7.0, 13.5)
+Contrast nearly passed |  | F | (329.1071428571429, 175.0, 6.5, 13.5)
+Contrast nearly passed |  | S | (351.28571428571433, 175.0, 7.0, 13.5)
+Contrast nearly passed |  | Today's Goal | (80.0, 249.5, 91.5, 19.5)
+Contrast nearly passed |  | Chapters This Year, 476 Behind Pace | (390.0, 249.5, 264.5, 19.5)
+Potentially inaccessible text | - | - | -
+Potentially inaccessible text | - | - | -
+Potentially inaccessible text | - | - | -
+Potentially inaccessible text | - | - | -
+Potentially inaccessible text | - | - | -
+Potentially inaccessible text | - | - | -
+Potentially inaccessible text | - | - | -
+Potentially inaccessible text | - | - | -
+Potentially inaccessible text | - | - | -
+## stats-top-ax5
+Contrast failed |  | Collection | (488.25, 1073.75, 83.5, 51.5)
+Contrast failed |  | Minutes Read per Day | (390.0, 1025.5, 301.0, 110.0)
+Contrast failed |  | T | (136.75, 1147.5, 12.5, 24.0)
+Contrast failed |  | T | (236.75, 1147.5, 12.5, 24.0)
+Contrast failed |  | F | (287.25, 1147.5, 11.5, 24.0)
+Text clipped |  | Collection | (488.25, 1073.75, 83.5, 51.5)
+Text clipped |  | Home | (320.0, 1073.75, 84.0, 51.5)
+Text clipped |  | Settings | (574.5, 1073.75, 79.0, 51.5)
+Text clipped |  | Library | (415.0, 1073.75, 62.0, 51.5)
+Text clipped |  | Best Day, Dec 13 | (571.0, 769.5, 141.5, 165.0)

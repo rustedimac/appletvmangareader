@@ -1,0 +1,12 @@
+## chaptercard-end-std
+Contrast failed | reader.chrome.pageNumber | 1 / 5 | (650.0, 1105.0, 24.0, 16.0)
+Contrast failed |  | Demo Series | (114.0, 51.0, 88.0, 18.0)
+Contrast failed | reader.chrome.subtitle | Chapter 2 | (210.0, 55.0, 49.0, 13.5)
+Dynamic Type font sizes are partially unsupported | reader.chrome.pageNumber | 1 / 5 | (650.0, 1105.0, 24.0, 16.0)
+Dynamic Type font sizes are partially unsupported |  | Demo Series | (114.0, 51.0, 88.0, 18.0)
+Dynamic Type font sizes are partially unsupported | reader.chrome.subtitle | Chapter 2 | (210.0, 55.0, 49.0, 13.5)
+Element has no description |  |  | (0.0, 12.0, 756.0, 1134.0)
+Element has no description | reader.slot.current |  | (0.0, 0.0, 756.0, 1158.0)
+## chaptercard-end-ax5
+Contrast failed | reader.chrome.pageNumber | 1 / 5 | (644.5, 1102.75, 29.5, 20.5)
+Contrast failed | reader.chrome.subtitle | Chapter 2 | (227.5, 50.25, 76.0, 20.5)

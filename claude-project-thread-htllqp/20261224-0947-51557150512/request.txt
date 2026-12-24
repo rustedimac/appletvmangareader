@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: LargestTextUITests AccessibilitySweepUITests/testHome AccessibilitySweepUITests/testSeries AccessibilitySweepUITests/testStats AccessibilitySweepUITests/testSettingsRoot AccessibilitySweepUITests/testPagedReader AccessibilitySweepUITests/testBook AccessibilitySweepUITests/testLibrary
+Commit: b8c9ac7e744390bbfd9360231aa4ef007c6a053f
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51557150512
+Tests passed: yes

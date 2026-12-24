@@ -1,0 +1,58 @@
+## book-page-std
+Hit area is too small | book.link.0 | * | (78.0, 113.46875, 6.2595672607421875, 22.0)
+Dynamic Type font sizes are partially unsupported |  | Alice's Adventures in Wonderland | (114.0, 51.0, 233.5, 18.0)
+Dynamic Type font sizes are partially unsupported | reader.chrome.subtitle | Down the Rabbit-Hole | (355.5, 55.0, 109.0, 13.5)
+Dynamic Type font sizes are partially unsupported | book.bar.percent | 0% | (653.5, 1105.0, 20.5, 16.0)
+Dynamic Type font sizes are partially unsupported | reader.chrome.timeLeft |  · Page 1 of 2 | (464.5, 55.0, 63.0, 13.5)
+Text clipped |  | Alice's Adventures in Wonderland | (114.0, 51.0, 233.5, 18.0)
+Contrast failed | book.bar.percent | 0% | (653.5, 1105.0, 20.5, 16.0)
+Contrast failed |  | Alice's Adventures in Wonderland | (114.0, 51.0, 233.5, 18.0)
+Contrast failed | reader.chrome.subtitle | Down the Rabbit-Hole | (355.5, 55.0, 109.0, 13.5)
+Contrast failed | reader.chrome.timeLeft |  · Page 1 of 2 | (464.5, 55.0, 63.0, 13.5)
+## book-chapters-std
+Hit area is too small | book.link.0 | * | (78.0, 113.46875, 6.2595672607421875, 22.0)
+Contrast failed | book.bar.percent | 0% | (653.5, 1105.0, 20.5, 16.0)
+Contrast failed |  | Alice's Adventures in Wonderland | (114.0, 51.0, 233.5, 18.0)
+Contrast failed | reader.chrome.subtitle | Down the Rabbit-Hole | (355.5, 55.0, 109.0, 13.5)
+Contrast failed | reader.chrome.timeLeft |  · Page 1 of 2 | (464.5, 55.0, 63.0, 13.5)
+Contrast nearly passed | - | - | -
+Contrast failed | - | - | -
+Contrast failed |  | Down the Rabbit-Hole | (56.0, 897.0, 644.0, 44.0)
+Contrast failed |  | Now | (675.0, 911.75, 25.0, 14.5)
+Dynamic Type font sizes are partially unsupported |  | Alice's Adventures in Wonderland | (114.0, 51.0, 233.5, 18.0)
+Dynamic Type font sizes are partially unsupported | reader.chrome.subtitle | Down the Rabbit-Hole | (355.5, 55.0, 109.0, 13.5)
+Dynamic Type font sizes are partially unsupported | book.bar.percent | 0% | (653.5, 1105.0, 20.5, 16.0)
+Dynamic Type font sizes are partially unsupported | reader.chrome.timeLeft |  · Page 1 of 2 | (464.5, 55.0, 63.0, 13.5)
+Text clipped |  | Alice's Adventures in Wonderland | (114.0, 51.0, 233.5, 18.0)
+## book-options-std
+Contrast nearly passed | - | - | -
+Contrast nearly passed |  | Text Size | (346.0, 542.0, 67.5, 19.5)
+Contrast nearly passed | book.menu.font.hint | Found: Western. Fonts are kept per language. | (346.0, 721.5, 303.5, 18.0)
+Contrast failed | - | - | -
+Contrast failed | - | - | -
+Contrast failed | - | - | -
+Contrast nearly passed | - | - | -
+Potentially inaccessible text | - | - | -
+Potentially inaccessible text | - | - | -
+Potentially inaccessible text | - | - | -
+Potentially inaccessible text | - | - | -
+## book-page-ax5
+Hit area is too small | book.link.0 | * | (78.0, 113.46875, 6.2595672607421875, 22.0)
+Contrast failed | book.bar.percent | 0% | (648.0, 1102.75, 26.0, 20.5)
+Contrast failed | - | - | -
+Contrast failed | - | - | -
+Contrast failed | - | - | -
+Text clipped | - | - | -
+Text clipped | - | - | -
+Text clipped | - | - | -
+## book-chapters-ax5
+Hit area is too small | book.link.0 | * | (78.0, 113.46875, 6.2595672607421875, 22.0)
+Contrast failed | book.bar.percent | 0% | (648.0, 1102.75, 26.0, 20.5)
+Contrast failed | - | - | -
+Contrast failed | - | - | -
+Contrast failed | - | - | -
+Contrast failed | - | - | -
+Contrast failed |  | Down the Rabbit-Hole | (56.0, 843.0, 644.0, 57.5)
+Contrast failed |  | Now | (622.0, 849.0, 78.0, 45.5)
+## book-options-ax5
+Contrast failed | - | - | -

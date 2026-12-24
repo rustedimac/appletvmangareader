@@ -1,0 +1,17 @@
+## wordbyword-open-std
+Hit area is too small | wordByWord.progress | 1 percent of the chapter | (56.0, 1073.0, 644.0, 16.0)
+Contrast failed | book.bar.percent | 0% | (653.5, 1105.0, 20.5, 16.0)
+Dynamic Type font sizes are partially unsupported |  | d | (394.0, 546.75, 104.0, 76.5)
+Dynamic Type font sizes are partially unsupported | reader.chrome.subtitle | Down the Rabbit-Hole | (355.5, 55.0, 109.0, 13.5)
+Dynamic Type font sizes are unsupported |  | o | (360.0, 546.75, 36.0, 76.5)
+Dynamic Type font sizes are partially unsupported |  | 300 wpm | (598.25, 1112.0, 67.5, 18.0)
+Dynamic Type font sizes are partially unsupported | reader.chrome.timeLeft |  · Page 1 of 2 | (464.5, 55.0, 63.0, 13.5)
+Dynamic Type font sizes are partially unsupported | book.bar.percent | 0% | (653.5, 1105.0, 20.5, 16.0)
+Dynamic Type font sizes are unsupported |  | b | (351.25, 546.75, 16.5, 76.5)
+Dynamic Type font sizes are partially unsupported |  | Alice's Adventures in Wonderland | (114.0, 51.0, 233.5, 18.0)
+Text clipped |  | Alice's Adventures in Wonderland | (114.0, 51.0, 233.5, 18.0)
+## wordbyword-open-ax5
+Contrast failed | book.bar.percent | 0% | (648.0, 1102.75, 26.0, 20.5)
+Text clipped | - | - | -
+Text clipped | - | - | -
+Text clipped | - | - | -
