@@ -1,0 +1,22 @@
+## search-browse-std
+Dynamic Type font sizes are partially unsupported | browseBar.title | Search | (16.0, 60.666666666666664, 102.66666666666667, 46.666666666666664)
+Text clipped |  | Year | (16.0, 304.66666666666663, 179.0, 42.33333333333337)
+Text clipped |  | Title, author or genre | (16.0, 116.0, 370.0, 44.0)
+Text clipped |  | Tags | (207.0, 193.66666666666666, 179.0, 43.0)
+Text clipped |  | Status | (207.0, 249.33333333333334, 179.0, 42.333333333333286)
+Text clipped |  | Language | (207.0, 304.66666666666663, 179.0, 42.33333333333337)
+Text clipped |  | People | (16.0, 248.66666666666666, 179.0, 43.99999999999997)
+Text clipped |  | Genres | (16.0, 194.0, 179.0, 42.33333333333334)
+Contrast nearly passed | search.hint | Type a title, author or genre, or tap the microphone at the top and say it. | (52.666666666666686, 689.3333333333334, 296.66666666666663, 40.666666666666515)
+Contrast nearly passed |  | Browse | (16.0, 170.0, 54.33333333333333, 15.666666666666657)
+Contrast nearly passed |  | In Your Libraries | (16.0, 371.6666666666667, 118.66666666666666, 15.666666666666629)
+## search-results-std
+## search-browse-ax5
+Text clipped |  | Genres | (16.0, 223.66666666666666, 179.0, 79.33333333333334)
+Text clipped |  | Title, author or genre | (16.0, 116.0, 370.0, 44.0)
+Text clipped |  | Status | (207.0, 315.0, 179.0, 79.33333333333331)
+Text clipped |  | Language | (207.0, 406.3333333333333, 179.0, 79.33333333333337)
+Text clipped |  | Tags | (207.0, 223.66666666666666, 179.0, 79.33333333333334)
+Text clipped |  | People | (16.0, 315.0, 179.0, 79.33333333333331)
+Text clipped |  | Year | (16.0, 406.3333333333333, 179.0, 79.33333333333337)
+## search-results-ax5

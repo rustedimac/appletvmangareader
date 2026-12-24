@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: AccessibilitySweepUITests/testCollection AccessibilitySweepUITests/testLibrary AccessibilitySweepUITests/testHomeCards AccessibilitySweepUITests/testSearch AccessibilitySweepUITests/testReaderDefaultsManga AccessibilitySweepUITests/testServerEditor AccessibilitySweepUITests/testWordList AccessibilitySweepUITests/testWelcomeAndProfiles
+Commit: 5ccac72d554cab449ed9ffaedc31eaed230d55ce
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51531429728
+Tests passed: yes

@@ -1,0 +1,16 @@
+## words-list-std
+Contrast failed |  | Downloads | (377.0, 74.33333333333333, 82.66666666666669, 19.333333333333343)
+Contrast nearly passed |  | While reading, hold a finger on Japanese text to look it up, then tap Save Word  | (44.83333333333326, 281.66666666666663, 312.33333333333326, 61.00000000000006)
+Dynamic Type font sizes are unsupported |  | Favorites | (89.3333333333333, 74.33333333333333, 68.33333333333333, 19.333333333333343)
+Dynamic Type font sizes are unsupported |  | Bookmarks | (233.0, 74.33333333333333, 83.33333333333331, 19.333333333333343)
+Dynamic Type font sizes are unsupported |  | Updates | (138.33333333333331, 74.33333333333333, 62.66666666666666, 19.333333333333343)
+Dynamic Type font sizes are unsupported | browseBar.title | Collection | (16.0, 60.666666666666664, 152.33333333333331, 46.666666666666664)
+Dynamic Type font sizes are unsupported |  | Word List | (281.3333333333333, 74.33333333333333, 70.0, 19.333333333333343)
+Dynamic Type font sizes are unsupported |  | History | (329.3333333333333, 74.33333333333333, 53.99999999999994, 19.333333333333343)
+Dynamic Type font sizes are unsupported |  | Lists | (185.33333333333334, 74.33333333333333, 35.0, 19.333333333333343)
+## words-camera-std
+Text clipped |  | Take a photo of a page with Japanese text, then tap a speech bubble to look up i | (24.0, 436.8284505208333, 354.0, 81.33333333333331)
+## words-list-ax5
+Contrast failed |  | Downloads | (377.0, 74.33333333333333, 82.66666666666669, 19.333333333333343)
+## words-camera-ax5
+Text clipped |  | Take a photo of a page with Japanese text, then tap a speech bubble to look up i | (28.666666666666686, 308.5, 344.66666666666663, 344.0)

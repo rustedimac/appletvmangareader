@@ -1,0 +1,4 @@
+## profiles-picker-std
+Text clipped |  | Guest | (97.5, 578.0, 47.0, 20.33333333333337)
+## profiles-picker-ax5
+Text clipped |  | Guest | (70.0, 588.3333333333333, 102.0, 57.33333333333337)

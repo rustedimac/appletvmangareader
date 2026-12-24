@@ -1,0 +1,10 @@
+## readerdefaults-manga-std
+Dynamic Type font sizes are partially unsupported |  | Automatic shows two pages side by side in landscape. Showing the first page alon | (16.0, 517.0, 370.0, 122.66666666666663)
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed |  | Automatic shows two pages side by side in landscape. Showing the first page alon | (16.0, 517.0, 370.0, 122.66666666666663)
+Contrast nearly passed | - | - | -
+Contrast failed | - | - | -
+Contrast failed | - | - | -
+## readerdefaults-manga-ax5
+Contrast failed | - | - | -

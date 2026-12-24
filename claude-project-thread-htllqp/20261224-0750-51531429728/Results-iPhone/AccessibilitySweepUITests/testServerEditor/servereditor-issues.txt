@@ -1,0 +1,16 @@
+## servereditor-add-std
+Dynamic Type font sizes are partially unsupported |  | Add Another Address | (39.0, 741.1666870117188, 200.6666717529297, 20.33331298828125)
+Text clipped | serverEditor.address |  | (36.0, 324.0, 330.0, 22.0)
+Text clipped | - | - | -
+Text clipped | serverEditor.name |  | (36.0, 271.66666666666663, 330.0, 22.0)
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast failed | - | - | -
+Contrast failed |  | Sync Reading Progress | (36.0, 855.8333333333334, 175.66666666666666, 20.333333333333258)
+## servereditor-add-ax5
+Text clipped | serverEditor.name |  | (36.0, 432.6666666666667, 330.0, 64.0)
+Text clipped | serverEditor.address |  | (36.0, 526.6666666666667, 330.0, 64.0)
