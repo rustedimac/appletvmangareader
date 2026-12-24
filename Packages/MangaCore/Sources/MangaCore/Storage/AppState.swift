@@ -340,10 +340,14 @@ public struct AppState: Codable, Hashable, Sendable {
     /// Stats' Languages split (`noteLanguage`), on this device only. Nil
     /// while empty.
     public var seriesLanguages: [String: String]?
+    /// The publication status and year of series someone here has read,
+    /// the same kind of cache, for Stats' Status and Release Years splits
+    /// (`noteRelease`). Nil while empty.
+    public var seriesReleases: [String: SeriesRelease]?
 
     private enum CodingKeys: String, CodingKey {
         case version, profiles, activeProfileID, servers, profileData, rememberedProfileID, freeLibraryRemoved,
-             contentRules, seriesFacets, seriesLanguages, keepsMarkTimes
+             contentRules, seriesFacets, seriesLanguages, seriesReleases, keepsMarkTimes
     }
 
     /// Missing fields get defaults. Only the profile list is required:
@@ -372,6 +376,8 @@ public struct AppState: Codable, Hashable, Sendable {
         seriesFacets = facets.isEmpty ? nil : facets
         let languages: [String: String] = c.tolerantDictionary(.seriesLanguages)
         seriesLanguages = languages.isEmpty ? nil : languages
+        let releases: [String: SeriesRelease] = c.tolerantDictionary(.seriesReleases)
+        seriesReleases = releases.isEmpty ? nil : releases
         if c.isUnreadable(.contentRules, as: ContentRules.self) {
             // Damaged levels: the profiles' own filters plus the lowest age
             // limit, never "everything shown".
@@ -494,6 +500,9 @@ public struct AppState: Codable, Hashable, Sendable {
         }
         if let languages = seriesLanguages?.filter({ !$0.key.hasPrefix(prefix) }) {
             seriesLanguages = languages.isEmpty ? nil : languages
+        }
+        if let releases = seriesReleases?.filter({ !$0.key.hasPrefix(prefix) }) {
+            seriesReleases = releases.isEmpty ? nil : releases
         }
         for key in Array(profileData.keys) {
             guard var data = profileData[key] else { continue }

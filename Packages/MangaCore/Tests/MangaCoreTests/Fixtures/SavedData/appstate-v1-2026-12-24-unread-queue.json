@@ -1108,6 +1108,12 @@
   "seriesLanguages": {
     "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": "ja"
   },
+  "seriesReleases": {
+    "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": {
+      "status": "ongoing",
+      "year": 1998
+    }
+  },
   "servers": [
     {
       "alternateURLs": [

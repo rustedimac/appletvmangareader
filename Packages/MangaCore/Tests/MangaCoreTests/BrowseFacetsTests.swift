@@ -62,6 +62,8 @@ final class BrowseFacetsTests: XCTestCase {
         XCTAssertEqual(rules.match, .all)
         XCTAssertEqual(rules.rules.map(\.field), [.genre, .tag, .genre])
         XCTAssertEqual(rules.rules.map(\.comparison), [.isAny, .isAny, .isNone])
+        XCTAssertFalse(rules.onlyFavorites)
+        XCTAssertEqual(SmartListRules.browsePage(including: ["Mystery"], excluding: [], server: "Attic").rules.last?.values, ["Attic"])
     }
 
     func testPeopleWhoseEverySeriesIsHiddenAreLeftOut() async throws {

@@ -514,7 +514,11 @@ never saved, so guests leave no history or stats behind.
     series that still publishes counts until a new chapter arrives) tiles
     at the end under All Your Series, as they don't follow the range, each only when it counts a series and each opening its
     series last read first (`StatsStateView`, `AppState.seriesByState`;
-    they take focus on Apple TV); Reading and Paused show how much of each
+    they take focus on Apple TV), and under them Finished by Library
+    (`AppState.finishedByLibrary`): "3 of 84" for each library or category
+    with a finished series, the largest part first, out of the series counts
+    the Library keeps (`AppModel.libraryStats`, loaded again when the page
+    opens; not for OPDS); Reading and Paused show how much of each
     series is read as a bar and a percentage (`HistoryEntry.readFraction`,
     the poster's share, or the profile's own read chapters when the saved
     listing is behind; none when the length isn't known) and have Last Read
@@ -549,7 +553,9 @@ never saved, so guests leave no history or stats behind.
     language the series' server gives, Kavita and Komga, kept from its
     series page in `AppState.seriesLanguages` on this device, so it fills
     in as series pages open; a series whose language isn't known is in no
-    bar) and by author (five at most; a series counts in full for each of
+    bar), by publication status and by decade of release (each with more
+    than one; kept the same way in `AppState.seriesReleases`; the year
+    comes from Kavita and Komga) and by author (five at most; a series counts in full for each of
     its authors), as bars against the longest.
     Built from the series the profile can be shown by name, so a Hidden or
     locked series is in no bar, and neither is a removed server's reading.
@@ -710,7 +716,8 @@ Library.
   Date Added (to the server), Format (Browse's names) and Server (by name).
   Dates are In the Last or Not in the Last a number of days; a series with
   no known date is not in the last. A series with no known number passes
-  neither At Least nor At Most.
+  neither At Least nor At Most. Genre and Tag rules look at a series' genres
+  and tags alike, since some servers have only genres.
 - **Smart lists from the whole library** (Only Favorites off,
   `SmartListRules.onlyFavorites`): the list holds every matching series in
   the libraries the profile uses, up to its limit after the sort.
@@ -745,9 +752,18 @@ Library.
   its servers list, A to Z, 200 at a time), narrowed by a search field
   (status, age rating, format and server are short lists without one); picked names stay
   at the top. Favorites with a Hidden genre or tag give the picker nothing
-  (`AppState.smartListSuggestions`). Code can also make one with
-  `AppModel.createSmartList` (`SmartListRules.genres(including:excluding:)`
-  for a genre filter).
+  (`AppState.smartListSuggestions`).
+- **Save as Smart List** (`SaveSmartListPrompt`): on a genre or tag page's
+  Filter menu (`SmartListRules.browsePage`), and over the results of a
+  search with filters on iPhone and iPad (`SearchQuery.smartListRules`).
+  Both start with Only Favorites off, except a search with `is:favorite`.
+  Typed filters become rules: filters side by side are All Rules, `OR`
+  between them is Any Rule, and `-` turns a rule round. Part of an author's
+  or server's name becomes the whole names it matches; nobody, or
+  more than 50 authors, can't be a rule. When that leaves no rule, or the
+  authors don't load, a line under the button says so. Words, `title:`,
+  `artist:`, `pages:`, `volumes:`, `list:`, `collection:`, `has:`, `no:` and
+  `is:downloaded` can't be rules; the alert says when they are left out.
 - Gated: `GatedFeature.smartLists`, unlocked in every build. With
   `-featureGate locked`, New Smart List and Edit Rules aren't shown; smart
   lists already made still open with their rules line and series. Plain

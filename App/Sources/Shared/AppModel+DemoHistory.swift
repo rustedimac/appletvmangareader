@@ -71,10 +71,11 @@ extension AppModel {
             // The five series' genres and tags, as their series pages
             // would have left them, for the Genres and Tags tally.
             // And their languages, for the Languages split: Japanese,
-            // Korean and English.
+            // Korean and English. And their status and year, 1988 to 2020.
             for n in 1...5 {
                 s.noteFacets(SampleLibraryServer.genres(for: n) + SampleLibraryServer.tags(for: n), for: summary(n).ref)
                 s.noteLanguage(["ja", "ko", "en"][n % 3], for: summary(n).ref)
+                s.noteRelease(status: SampleLibraryServer.status(for: n).title, year: 1980 + n * 8, for: summary(n).ref)
             }
         }
     }
@@ -83,7 +84,7 @@ extension AppModel {
     /// 2 hours 10 minutes and 1.2 km scrolled on "Demo Kavita" series 1,
     /// 45 days ago (outside the Week and Month ranges): Marathon and
     /// Webtoon Distance are unlocked on Stats, the other hidden stats stay
-    /// locked.
+    /// locked. Series 6 is finished, for Finished by Library.
     func installDemoHiddenStats() {
         guard let server = servers.first(where: { $0.name == "Demo Kavita" }) else { return }
         let profile = activeProfile.id
@@ -92,6 +93,14 @@ extension AppModel {
             s.recordReading(ReadingDay(seconds: 130 * 60, pages: 300, chapters: 4),
                             series: SeriesRef(serverID: server.id, seriesID: "1"), profile: profile, at: when,
                             metres: 1200)
+            var done = SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: "6"),
+                                     title: SampleLibraryServer.title(for: 6), coverURL: nil, unreadCount: 0,
+                                     libraryID: "all", categoryIDs: ["all", "short"])
+            done.chapterCount = SampleLibraryServer.chapterCount(for: 6)
+            for c in 1...SampleLibraryServer.chapterCount(for: 6) {
+                s.recordProgress(done.ref, chapterID: "6-\(c)", page: 19, completed: true, profile: profile,
+                                 now: when, series: done)
+            }
         }
     }
 

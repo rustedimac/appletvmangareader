@@ -85,6 +85,8 @@ final class SyncCoverageTests: XCTestCase {
         "seriesFacets",
         // Languages of series that were read: the same kind of cache.
         "seriesLanguages",
+        // Publication status and year: the same.
+        "seriesReleases",
         // Whether this device syncs, and so keeps when marks are made.
         "keepsMarkTimes",
     ]
@@ -106,6 +108,7 @@ final class SyncCoverageTests: XCTestCase {
         state.contentRules = ContentRules(filter: ContentFilter(blurredGenres: ["Romance"]))
         state.seriesFacets = ["server|1": ["Fantasy"]]
         state.seriesLanguages = ["server|1": "ja"]
+        state.seriesReleases = ["server|1": SeriesRelease(status: "ongoing", year: 1998)]
         state.keepsMarkTimes = true
         let keys = try jsonKeys(of: state)
         let classified = Self.syncedStateFields.union(Self.localStateFields).union(Self.stateSyncGaps)
