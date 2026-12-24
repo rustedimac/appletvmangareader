@@ -40,7 +40,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
 
     /// The Library tab in the bottom bar, the iPad top bar or the sidebar.
     private func tab(_ title: String) -> XCUIElement {
-        let inBar = app.tabBars.buttons[title]
+        let inBar = app.tabInBar(title)
         if inBar.waitForExistence(slow: 15) { return inBar }
         return app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
     }
