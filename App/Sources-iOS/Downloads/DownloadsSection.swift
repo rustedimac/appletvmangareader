@@ -82,6 +82,7 @@ struct DownloadsSection: View {
                 .iPadReadingScrollColumn()
             } else {
                 list(queue: queue, series: series)
+                    .modifier(DownloadsListMargin())
                     .iPadReadingFormColumn()
             }
         }
@@ -105,6 +106,7 @@ struct DownloadsSection: View {
                         .pageListRow(first: true, last: true)
                 }
                 .pageListSection()
+                .listRowInsets(.horizontal, Space.s)
                 if !queue.isEmpty {
                     Section {
                         ForEach(queue) { entry in
@@ -115,6 +117,7 @@ struct DownloadsSection: View {
                         queueHeader(queue)
                     }
                     .pageListSection()
+                    .listRowInsets(.horizontal, Space.s)
                 }
             }
             if !series.isEmpty {
@@ -128,6 +131,7 @@ struct DownloadsSection: View {
                     downloadedHeader
                 }
                 .pageListSection()
+                .listRowInsets(.horizontal, Space.s)
             }
         }
         .listStyle(.insetGrouped)
@@ -189,6 +193,17 @@ struct DownloadsSection: View {
     /// Every chapter of these series the active profile downloaded.
     private func keys(of refs: Set<SeriesRef>) -> [DownloadKey] {
         refs.flatMap { model.downloads?.entries(of: $0).map(\.key) ?? [] }
+    }
+}
+
+/// The rows on the page's margin (iPad: its reading column), `Space.s` of it
+/// theirs: the gap after Edit's check circles. Between two of the pager's
+/// pages the list's own margin was 8 pt, and it takes no content margins.
+private struct DownloadsListMargin: ViewModifier {
+    @Environment(\.contentMargin) private var margin
+
+    func body(content: Content) -> some View {
+        content.safeAreaPadding(.horizontal, margin - Space.s)
     }
 }
 
