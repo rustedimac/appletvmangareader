@@ -1037,7 +1037,7 @@ private struct CategoryGridView: View {
         // Posters from a page that just arrived aren't laid out yet; give
         // the grid a moment, then scroll again once they are.
         try? await Task.sleep(for: .milliseconds(150))
-        withAnimation { proxy.scrollTo(ref, anchor: .top) }
+        withMotion { proxy.scrollTo(ref, anchor: .top) }
         try? await Task.sleep(for: .milliseconds(350))
         proxy.scrollTo(ref, anchor: .top)
         try? await Task.sleep(for: .milliseconds(150))

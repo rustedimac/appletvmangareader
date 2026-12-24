@@ -34,6 +34,7 @@ struct BookReaderView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.appIsDark) private var appIsDark
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var session: BookReaderSession?
     @State private var unsupported = false
     #if os(iOS)
@@ -265,7 +266,7 @@ struct BookReaderView: View {
             }
             if let session, let notice = session.notice {
                 ReaderNoticeBanner(notice: notice, belowTopBar: barsVisible(session) && session.wordByWord == nil)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .transition(.panelSlide(from: .top, reduceMotion: reduceMotion))
             }
             if let session, session.note != nil {
                 // A tap anywhere else closes the note.
@@ -300,6 +301,9 @@ struct BookReaderView: View {
         }
         #if os(iOS)
         .readerCloseDragEffect(closeDrag)
+        // VoiceOver's two-finger Z. What's open over the page has its own.
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(.escape, closeBook)
         // The On Deck zoom's picture over the loading screen lifts once a
         // page shows (or the book can't open).
         .onChange(of: showsSomething, initial: true) { _, shown in

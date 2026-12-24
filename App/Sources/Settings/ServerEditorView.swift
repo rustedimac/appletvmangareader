@@ -305,6 +305,13 @@ struct ServerEditorView: View {
         }
         .settingsPage(editing?.name ?? "Add Server", systemImage: "server.rack")
         .onAppear(perform: load)
+        // The result is a line under the buttons: say it too.
+        .onChange(of: test) { _, now in
+            switch now {
+            case .success(let message), .failure(let message): AccessibilityNotification.Announcement(message).post()
+            default: break
+            }
+        }
         .onChange(of: draft.address) { _, _ in
             // Never rewrite the field here: this runs on every keystroke, and
             // splitting an OPDS URL mid-typing ate "/api/opds/" (2026-11-25).
