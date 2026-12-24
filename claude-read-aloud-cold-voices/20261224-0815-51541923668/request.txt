@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: BookDownloadsUITests
+Commit: dc9f33cbfd6a3c5fd851188b8765e44b2604a8a7
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51541923668
+Tests passed: yes
