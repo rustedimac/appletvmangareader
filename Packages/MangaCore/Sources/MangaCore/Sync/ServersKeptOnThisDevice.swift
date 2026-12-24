@@ -45,15 +45,6 @@ extension AppState {
         }
     }
 
-    /// The state without those servers.
-    var withoutServersKeptHere: AppState {
-        var state = self
-        // The day totals of other devices keep what is left out of Stats here.
-        for profile in state.profileData.keys { state.profileData[profile]?.stats?.leftOutSeries = [] }
-        for id in serversKeptOnThisDevice { state.removeServer(id) }
-        return state
-    }
-
     /// A cover keeps the server's address from when it was saved, also after
     /// the login in it moved out. Sent without that login.
     var withoutLoginsInCovers: AppState {
@@ -69,7 +60,7 @@ extension AppState {
         return state
     }
 
-    /// `withoutServersKeptHere`, with what `synced` already holds of lists,
+    /// The state without those servers, with what `synced` already holds of lists,
     /// settings and sittings. Those sync whole: without it, a server that synced
     /// before would vanish from the lists of other devices. Only entries that
     /// are still here, as they were synced, and none that names a key.
@@ -77,7 +68,10 @@ extension AppState {
         let kept = serversKeptOnThisDevice
         let whole: Set<SyncKind> = [.readingList, .browse, .bookSettings, .readingSessions]
         let before = kept.isEmpty ? [] : synced.values.filter { whole.contains($0.kind) && !$0.isDeleted }
-        var out = withoutServersKeptHere
+        var out = self
+        // The day totals of other devices keep what is left out of Stats here.
+        for profile in out.profileData.keys { out.profileData[profile]?.stats?.leftOutSeries = [] }
+        for id in kept { out.removeServer(id) }
         // Nothing but what stays here: not a change for the others.
         for profile in kept.isEmpty ? [] : Array(out.profileData.keys) {
             if out.profileData[profile]?.browse?.isDefault == true, synced[SyncRecord.key(.browse, profile)]?.isDeleted != false {
@@ -221,8 +215,9 @@ extension OPDSSeriesID {
             guard let one = OPDSBook(chapterID: id) else { return [id] }
             book = one
         }
-        let fields = (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(book))) as? [String: Any]
-        return fields?.values.compactMap { $0 as? String }.filter { $0.contains("://") } ?? []
+        // Every text field: `testEveryAddressInABookIsLookedAt` fails when one is missing.
+        return [book.title, book.stream, book.divina, book.file, book.fileType, book.cover, book.summary]
+            .compactMap { $0 }.filter { $0.contains("://") }
     }
 }
 

@@ -669,6 +669,19 @@ extension View {
         #endif
     }
 
+    /// A row whose content is beside the list (an iPhone Duo held open wide):
+    /// the selected-row ground, a little past the text on both sides.
+    func pickedRow(_ isPicked: Bool) -> some View {
+        background {
+            if isPicked {
+                RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
+                    .fill(AppColor.selection)
+                    .padding(.horizontal, -Space.s)
+            }
+        }
+        .accessibilityAddTraits(isPicked ? .isSelected : [])
+    }
+
     /// A row that navigates: a trailing chevron on iPhone and iPad (lists
     /// in a `Form` get one from the system).
     @ViewBuilder func rowChevron() -> some View {

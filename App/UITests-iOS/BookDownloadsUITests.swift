@@ -93,6 +93,10 @@ final class BookDownloadsUITests: XCTestCase {
         XCTAssertTrue(speaker.waitForExistence(slow: 5), "No Read Aloud button")
         speaker.tap()
         expectLabel(speaker, "Pause Read Aloud", timeout: 8)
+        // Pause shows while the book loads too, and pausing then leaves the
+        // Lock Screen nothing to play.
+        let speaks = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != 'Loading'"), object: speaker)
+        XCTAssertEqual(XCTWaiter().wait(for: [speaks], timeout: 20 * ciSlow), .completed, "Read Aloud never spoke")
         speaker.tap()
         expectLabel(speaker, "Read Aloud", timeout: 8)
         turn(page)

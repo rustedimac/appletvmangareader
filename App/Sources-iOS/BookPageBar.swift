@@ -142,6 +142,7 @@ struct BookPageBar: View {
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(playing ? "Pause Read Aloud" : "Read Aloud")
+        .accessibilityValue(playing && readAloud.isLoading ? "Loading" : "")
         .accessibilityIdentifier("book.bar.readAloud")
     }
 

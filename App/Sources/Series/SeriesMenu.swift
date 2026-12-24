@@ -187,7 +187,14 @@ extension AppModel {
     /// iPhone and iPad, which puts the read marks and place back exactly.
     func markWholeSeries(_ series: SeriesSummary, read: Bool) async throws {
         let ref = series.ref
-        let detail = try await seriesDetail(ref)
+        let profile = activeProfile.id
+        let detail: SeriesDetail
+        do {
+            detail = try await seriesDetail(ref)
+        } catch where !read && activeProfile.id == profile && ProgressSync.waits(after: error) {
+            // Queued without the chapters, which Undo would need.
+            return try await markSeriesUnread(ref)
+        }
         let changed = read ? detail.chapters.filter { !$0.isRead }
             : detail.chapters.filter { $0.isRead || $0.lastPageRead > 0 }
         guard !changed.isEmpty else { return }
