@@ -787,7 +787,7 @@ struct StatsSection: View {
             .frame(minHeight: StatsMetrics.chartHeight, idealHeight: StatsMetrics.chartHeight,
                    maxHeight: fills ? .infinity : StatsMetrics.chartHeight)
             // The marks' names run into each other above this.
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .dynamicTypeSize(...DynamicTypeSize.tightFit)
             .accessibilityIdentifier("stats.chart")
         }
     }
@@ -1013,7 +1013,7 @@ struct WeekDots: View {
         }
         .frame(maxWidth: Self.size * 2.4 * 7)
         // Seven letters over a tile's width have no room to grow further.
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .dynamicTypeSize(...DynamicTypeSize.tightFit)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(days.filter { !($0?.isEmpty ?? true) }.count) of 7 days read this week")
     }

@@ -1107,7 +1107,8 @@ private struct SeriesDetailContent: View {
                 #else
                 Image(panelName: "arrow.up.arrow.down")
                     .font(AppFont.ui(.callout, weight: .semibold))
-                    .frame(minWidth: Size.icon, minHeight: Size.minTarget)
+                    .iconColumn()
+                    .frame(minHeight: Size.minTarget)
                     .contentShape(Rectangle())
                 #endif
             }
@@ -1442,7 +1443,8 @@ private struct SeriesDetailContent: View {
             #else
             Image(panelName: next.symbolName)
                 .font(AppFont.ui(.callout, weight: .semibold))
-                .frame(minWidth: Size.icon, minHeight: Size.minTarget)
+                .iconColumn()
+                .frame(minHeight: Size.minTarget)
                 .contentShape(Rectangle())
             #endif
         }

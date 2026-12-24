@@ -50,7 +50,7 @@ struct StatsCalendar: View {
                 }
             }
             // Seven days across have no room to grow further.
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .dynamicTypeSize(...DynamicTypeSize.tightFit)
         }
         .frame(maxWidth: StatsMetrics.blockMaxWidth, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)

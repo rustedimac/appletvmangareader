@@ -121,7 +121,7 @@ private struct ServerListView: View {
         HStack(spacing: Space.m) {
             Image(panelName: server.kind.symbolName)
                 .foregroundStyle(Color.accentColor)
-                .frame(minWidth: Size.icon)
+                .iconColumn()
             VStack(alignment: .leading, spacing: Space.xxs) {
                 HStack(spacing: Space.s) {
                     Text(server.name).font(AppFont.ui(.body)).rowLines()

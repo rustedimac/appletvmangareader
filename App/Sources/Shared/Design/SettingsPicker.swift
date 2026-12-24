@@ -123,6 +123,10 @@ extension DynamicTypeSize {
     /// Rows put the value under the name. Apple TV's rows have the room at
     /// its largest size.
     var stacksRows: Bool { !Platform.isTV && isAccessibilitySize }
+
+    /// The largest text where many things share one line (seven days, a
+    /// chart's marks). Apple TV has the room for every size.
+    static let tightFit: DynamicTypeSize = Platform.isTV ? .accessibility5 : .xxxLarge
 }
 
 private struct RowLines: ViewModifier {
@@ -134,7 +138,19 @@ private struct RowLines: ViewModifier {
     }
 }
 
+private struct IconColumn: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    func body(content: Content) -> some View {
+        content.frame(width: textSize.stacksRows ? nil : Size.icon)
+    }
+}
+
 extension View {
+    /// The icon column's width, or the icon's own where rows stack: there it
+    /// is wider than the column and would lie over the text.
+    func iconColumn() -> some View { modifier(IconColumn()) }
+
     /// At most `lines` lines, or as many as it takes where rows stack
     /// (`ValueRowStack`).
     func rowLines(_ lines: Int = 1) -> some View { modifier(RowLines(lines: lines)) }

@@ -160,7 +160,7 @@ struct StatsGoalCharts: View {
             }
             .frame(height: StatsMetrics.chartHeight)
             // The marks' names run into each other above this.
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .dynamicTypeSize(...DynamicTypeSize.tightFit)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Chapters this year: \(path.points.last?.chapters ?? 0) of \(path.goal)")
             .accessibilityIdentifier("stats.goals.path")
@@ -184,7 +184,7 @@ struct StatsGoalCharts: View {
             }
             .frame(height: StatsMetrics.chartHeight * 0.7)
             // The marks' names run into each other above this.
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .dynamicTypeSize(...DynamicTypeSize.tightFit)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Days at your daily goal this week: \(weeks.last?.daysMet ?? 0) of 7")
             .accessibilityIdentifier("stats.goals.weeks")
