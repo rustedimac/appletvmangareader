@@ -32,6 +32,9 @@ STALE = {
     "latest wins": "between queued progress and the server the furthest read wins (PROGRESS_SYNC.md)",
     "a goes forward like enter": "a controller's A is the click on iPhone and iPad too, as on Apple TV (CONTROLS.md)",
     "4-koma tag only": "Panel by Panel is Automatic or Off; a tag only skips the first-time pill (TESTING_GUIDE PGR-28)",
+    "pushedpageendfade": "pages run under the glass bars with no fade of their own (DESIGN_GUIDE, 2026-12-24)",
+    "stats button in collection's bar": "Stats is Collection's last section on iPhone and iPad too (COLLECTION.md)",
+    "downloads itself doesn't swipe": "Downloads turns with a swipe; Delete is in its rows' hold menu (COLLECTION.md)",
     "until the queue is empty": "queued progress is retried on a timer only until the server answers (PROGRESS_SYNC.md)",
 }
 LINK = re.compile(r"\]\(([^)#\s]+\.md)(?:#[^)]*)?\)")

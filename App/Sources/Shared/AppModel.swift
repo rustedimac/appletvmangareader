@@ -296,6 +296,14 @@ final class AppModel {
         credentialRevision += 1
     }
 
+    /// Forgets the lists kept from one server, so the next load asks it
+    /// again (Refresh in a library's "…" menu).
+    func forgetLists(from server: ServerConfig) {
+        let key = clientKey(for: server)
+        clientCache[key] = nil
+        wholeCategories = wholeCategories.filter { !$0.key.hasPrefix(key + "|") }
+    }
+
     /// Starts or ends a guest session. Only `AppModel+Guest.swift` calls it.
     func setGuestSession(_ session: GuestSession?) {
         guestSession = session

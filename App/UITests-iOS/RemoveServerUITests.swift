@@ -71,6 +71,36 @@ final class RemoveServerUITests: XCTestCase {
         XCTAssertFalse(gone.exists, "The removed server's highlight is still listed")
     }
 
+    /// A library's "…" menu: Refresh keeps its series, Server Settings opens
+    /// the server's page, and removing it there leaves its library.
+    func testServerSettingsFromTheLibraryMenu() {
+        tab("Library").tap()
+        let server = element("library.server.Demo Kavita")
+        XCTAssertTrue(server.waitForExistence(slow: 10), "No Demo Kavita:\n\(app.debugDescription)")
+        server.tap()
+        let poster = app.buttons["poster.1"]
+        XCTAssertTrue(poster.waitForExistence(slow: 10), "No series:\n\(app.debugDescription)")
+        app.buttons["library.more"].tap()
+        let refresh = app.buttons["library.refresh"]
+        XCTAssertTrue(refresh.waitForExistence(slow: 5), "No Refresh in the menu:\n\(app.debugDescription)")
+        refresh.tap()
+        XCTAssertTrue(poster.waitForExistence(slow: 10), "Refresh lost the series:\n\(app.debugDescription)")
+
+        app.buttons["library.more"].tap()
+        let settings = app.buttons["library.serverSettings"]
+        XCTAssertTrue(settings.waitForExistence(slow: 5), "No Server Settings in the menu")
+        settings.tap()
+        XCTAssertTrue(element("serverEditor.name").waitForExistence(slow: 5), "Server Settings didn't open")
+        let remove = element("serverEditor.remove")
+        XCTAssertTrue(remove.scrolledIntoView(in: app, swipes: 12), "No Remove Server:\n\(app.debugDescription)")
+        remove.tap()
+        app.alerts.buttons["Remove"].firstMatch.tap()
+        XCTAssertTrue(remove.waitForNonExistence(timeout: 5 * ciSlow), "The removed server's settings stayed")
+        let title = app.staticTexts["browseBar.title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(slow: 5), "No Library page:\n\(app.debugDescription)")
+        XCTAssertNotEqual(title.label, "Demo Kavita", "Still in the removed server's library")
+    }
+
     /// Downloads stop while the unpacked books are emptied, then go on by
     /// themselves.
     func testAnotherServersDownloadsGoOn() {

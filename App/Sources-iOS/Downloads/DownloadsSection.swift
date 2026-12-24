@@ -55,15 +55,17 @@ extension AppModel {
 
 /// Collection > Downloads (docs/DOWNLOADS.md §1): how much room downloads
 /// take, the queue (pause, resume, cancel, retry) and the downloaded
-/// series, newest first. Swipe a series to delete it; Edit, on the
-/// Downloaded header, deletes several. iPhone and iPad only; series open on
+/// series, newest first. A series' hold menu deletes it; Edit, on the
+/// Downloaded header, deletes several. Nothing here reacts to a sideways
+/// drag: that turns Collection's pages. iPhone and iPad only; series open on
 /// Collection's own stack.
 struct DownloadsSection: View {
     @Environment(AppModel.self) private var model
     @State private var editMode: EditMode = .inactive
     @State private var selection: Set<SeriesRef> = []
-    /// Delete (n) asks first: downloads can't be put back without
-    /// downloading them again.
+    /// The series Delete (n) or a hold menu asks about: downloads can't be
+    /// put back without downloading them again.
+    @State private var deleting: Set<SeriesRef> = []
     @State private var confirmsDelete = false
 
     var body: some View {
@@ -83,12 +85,12 @@ struct DownloadsSection: View {
                     .iPadReadingFormColumn()
             }
         }
-        .confirmDestructive(selection.count == 1 ? "Delete this series' downloads?"
-                                                 : "Delete the downloads of \(selection.count) series?",
+        .confirmDestructive(deleting.count == 1 ? "Delete this series' downloads?"
+                                                : "Delete the downloads of \(deleting.count) series?",
                             isPresented: $confirmsDelete, action: "Delete",
                             actionID: "downloads.deleteSelected.confirm",
                             message: "They can be downloaded again.") {
-            model.downloads?.delete(keys: keys(of: selection))
+            model.downloads?.delete(keys: keys(of: deleting))
             selection = []
             editMode = .inactive
         }
@@ -118,15 +120,9 @@ struct DownloadsSection: View {
             if !series.isEmpty {
                 Section {
                     ForEach(series) { item in
-                        DownloadedSeriesRow(item: item)
+                        DownloadedSeriesRow(item: item) { delete([item.id]) }
                             .pageListRow(first: item.id == series.first?.id, last: item.id == series.last?.id)
                             .tag(item.id)
-                            // Edit picks rows with check circles; Delete
-                            // is at the bottom (no red minus as well).
-                            .deleteDisabled(editMode.isEditing)
-                    }
-                    .onDelete { offsets in
-                        model.downloads?.delete(keys: keys(of: Set(offsets.map { series[$0].id })))
                     }
                 } header: {
                     downloadedHeader
@@ -149,7 +145,7 @@ struct DownloadsSection: View {
             Spacer(minLength: Space.m)
             if editMode.isEditing {
                 Button(selection.isEmpty ? "Delete" : "Delete (\(selection.count))", role: .destructive) {
-                    confirmsDelete = true
+                    delete(selection)
                 }
                 .disabled(selection.isEmpty)
                 .accessibilityIdentifier("downloads.deleteSelected")
@@ -185,6 +181,11 @@ struct DownloadsSection: View {
         .textCase(nil)
     }
 
+    private func delete(_ refs: Set<SeriesRef>) {
+        deleting = refs
+        confirmsDelete = true
+    }
+
     /// Every chapter of these series the active profile downloaded.
     private func keys(of refs: Set<SeriesRef>) -> [DownloadKey] {
         refs.flatMap { model.downloads?.entries(of: $0).map(\.key) ?? [] }
@@ -196,6 +197,7 @@ struct DownloadsSection: View {
 private struct DownloadedSeriesRow: View {
     @Environment(AppModel.self) private var model
     let item: DownloadsSeriesItem
+    let onDelete: () -> Void
 
     static let coverWidth: CGFloat = 40
 
@@ -219,7 +221,11 @@ private struct DownloadedSeriesRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityValue(item.blurNote)
         .accessibilityIdentifier("downloads.series.\(item.series.ref.seriesID)")
-        .fullTextMenu(item.series.title, detail)
+        .contextMenu {
+            FullTextSection(item.series.title, detail)
+            Button(role: .destructive, action: onDelete) { Label("Delete Downloads", panelImage: "trash") }
+                .accessibilityIdentifier("downloads.series.delete")
+        }
     }
 
     private var detail: String {
@@ -230,8 +236,8 @@ private struct DownloadedSeriesRow: View {
 }
 
 /// A chapter in the queue: its title, the series and where it is, and the
-/// ring, which pauses, resumes or retries it. Swipe for Cancel and
-/// Pause / Resume; the long-press menu has all of them.
+/// ring, which pauses, resumes or retries it. The long-press menu has
+/// those and Cancel.
 private struct DownloadQueueRow: View {
     @Environment(AppModel.self) private var model
     let entry: DownloadEntry
@@ -259,18 +265,6 @@ private struct DownloadQueueRow: View {
         .accessibilityElement(children: .contain)
         .accessibilityValue(DownloadRowState(entry).accessibilityValue)
         .accessibilityIdentifier("downloads.queue.\(entry.key.chapterID)")
-        .swipeActions(edge: .trailing) {
-            Button(role: .destructive) { cancel() } label: { Label("Cancel", panelImage: "xmark") }
-        }
-        .swipeActions(edge: .leading) {
-            if entry.state == .paused || entry.state == .failed {
-                Button { resume() } label: { Label(entry.state == .failed ? "Retry" : "Resume", panelImage: "arrow.clockwise") }
-                    .tint(.accentColor)
-            } else {
-                Button { pause() } label: { Label("Pause", panelImage: "pause") }
-                    .tint(.gray)
-            }
-        }
         .contextMenu {
             FullTextSection(entry.chapterTitle.isEmpty ? "Chapter" : entry.chapterTitle, entry.seriesTitle, status,
                             copy: "\(entry.seriesTitle) \(entry.chapterTitle)")

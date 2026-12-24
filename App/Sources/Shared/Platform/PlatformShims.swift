@@ -470,6 +470,7 @@ private struct BarTitleLabel: View {
     let room: CGFloat
     var showsMark = false
     @State private var shift: CGFloat = 0
+    @State private var showsWhole = false
     @Environment(\.titleOnReadingColumn) private var onReadingColumn
     @Environment(\.isFoldHalf) private var isFoldHalf
     @Environment(\.dynamicTypeSize) private var textSize
@@ -504,15 +505,28 @@ private struct BarTitleLabel: View {
 
     private var text: some View {
         let cap = room > 0 ? room : BrowseBarMetrics.minBesideTabBar
+        let width = Self.textWidth(title, style: isLarge ? .largeTitle : .title3, at: textSize)
         return Text(title)
             .font(Self.font(title, isLarge: isLarge))
-            .lineLimit(1) // full-text: long-press menu
-            .truncationMode(.tail) // full-text: long-press menu
+            .lineLimit(1) // full-text: a tap shows it whole
+            .truncationMode(.tail) // full-text: a tap shows it whole
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("browseBar.title")
-            .fullTextMenu(title)
-            .frame(width: min(Self.textWidth(title, style: isLarge ? .largeTitle : .title3, at: textSize), cap),
-                   alignment: .leading)
+            .frame(width: min(width, cap), alignment: .leading)
+            .frame(minHeight: Size.minTarget)
+            .contentShape(Rectangle())
+            // Cut short: a tap shows the whole title, and only that (John,
+            // 2026-12-24).
+            .onTapGesture { if width > cap { showsWhole = true } }
+            .popover(isPresented: $showsWhole, arrowEdge: .top) {
+                Text(title)
+                    .font(AppFont.ui(.headline))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 320, alignment: .leading)
+                    .padding(Space.l)
+                    .accessibilityIdentifier("browseBar.fullTitle")
+                    .presentationCompactAdaptation(.popover)
+            }
     }
 
     private func placed(_ label: some View) -> some View {

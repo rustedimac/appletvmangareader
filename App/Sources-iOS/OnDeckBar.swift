@@ -57,8 +57,8 @@ struct OnDeckBar: View {
         .contentShape(Capsule())
         .modifier(OnDeckGlass(isOn: hasGlass))
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .offset(x: offset)
-        .opacity(leaving ? 0 : 1 - min(abs(offset) / max(width, 1), 1) * 0.7)
+        .modifier(OnDeckSlide(offset: offset, opacity: leaving ? 0 : 1 - min(abs(offset) / max(width, 1), 1) * 0.7,
+                              movesSystemGlass: !hasGlass))
         // The card between the reader and the bar is the bar meanwhile.
         .opacity(ReaderCard.status.isUp ? 0 : 1)
         // Sideways only: a vertical drag is left to the page under it.
@@ -135,7 +135,8 @@ struct OnDeckBar: View {
     }
 
     private var swipe: some Gesture {
-        DragGesture(minimumDistance: 12)
+        // Global: on iPhone the bar's own space moves with the finger.
+        DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .onChanged { value in
                 guard !leaving, abs(value.translation.width) > abs(value.translation.height) else { return }
                 offset = value.translation.width
@@ -200,6 +201,65 @@ private struct OnDeckGlass: ViewModifier {
 
     func body(content: Content) -> some View {
         if isOn { content.glassChrome(in: Capsule()) } else { content }
+    }
+}
+
+/// Moves and fades the bar with a sideways swipe, its glass included.
+private struct OnDeckSlide: ViewModifier {
+    let offset: CGFloat
+    let opacity: Double
+    /// iPhone: the glass is the tab bar's accessory, around this view.
+    let movesSystemGlass: Bool
+
+    func body(content: Content) -> some View {
+        if movesSystemGlass {
+            content.background { SystemGlassSlide(offset: offset, opacity: opacity) }
+        } else {
+            content.offset(x: offset).opacity(opacity)
+        }
+    }
+}
+
+/// Slides the tab bar's accessory itself: SwiftUI moves only what is in it,
+/// which left an empty glass capsule behind the text (John, 2026-12-24).
+private struct SystemGlassSlide: UIViewRepresentable {
+    let offset: CGFloat
+    let opacity: Double
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {
+        guard let pill = context.coordinator.pill ?? Self.pill(around: view) else { return }
+        context.coordinator.pill = pill
+        context.animate {
+            pill.transform = CGAffineTransform(translationX: offset, y: 0)
+            pill.alpha = opacity
+        }
+    }
+
+    /// iOS keeps the capsule for the next bar.
+    static func dismantleUIView(_ view: UIView, coordinator: Coordinator) {
+        coordinator.pill?.transform = .identity
+        coordinator.pill?.alpha = 1
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    final class Coordinator {
+        weak var pill: UIView?
+    }
+
+    /// The outermost view the size of the bar: the glass and all in it.
+    private static func pill(around view: UIView) -> UIView? {
+        let size = view.bounds.size
+        guard size.width > 0 else { return nil }
+        return sequence(first: view, next: \.superview).last {
+            abs($0.bounds.width - size.width) < 8 && abs($0.bounds.height - size.height) < 8
+        }
     }
 }
 

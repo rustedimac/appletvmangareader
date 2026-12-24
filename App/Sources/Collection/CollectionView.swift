@@ -17,8 +17,7 @@ enum CollectionSection: String, CaseIterable, Identifiable {
     /// Offline downloads (docs/DOWNLOADS.md). iPhone and iPad only, not
     /// for guests.
     case downloads
-    /// Apple TV only: iPhone and iPad open Stats as a page from the bar
-    /// (John, 2026-12-20).
+    /// Last everywhere, also as a page to swipe to (John, 2026-12-24).
     case stats
 
     /// The tab's value in `RootView` / `IOSMainTabs`.
@@ -27,12 +26,12 @@ enum CollectionSection: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     /// The sections this device shows: Apple TV has no Look Up or
-    /// downloads; iPhone and iPad have Stats as a page instead.
+    /// downloads.
     static var available: [CollectionSection] {
         #if os(tvOS)
         allCases.filter { $0 != .wordList && $0 != .downloads }
         #else
-        allCases.filter { $0 != .stats }
+        allCases
         #endif
     }
 
@@ -64,9 +63,9 @@ enum CollectionSection: String, CaseIterable, Identifiable {
     }
 }
 
-/// The Collection tab: Favorites, Updates, Lists, Bookmarks, Word List, History and
-/// Downloads (Stats instead of the last two on Apple TV) as sections under
-/// one title, switched with the section tabs (`SectionTabBar`, as in the
+/// The Collection tab: Favorites, Updates, Lists, Bookmarks, Word List,
+/// History, Downloads and Stats (no Word List or Downloads on Apple TV) as
+/// sections under one title, switched with the section tabs (`SectionTabBar`, as in the
 /// reader menu) on Apple TV, the segments in the bar on iPad and the bar's
 /// section button on iPhone (`CollectionSectionMenu`).
 ///
@@ -127,25 +126,14 @@ struct CollectionView: View {
                         CollectionSectionMenu(sections: sections, section: $section, position: pagerPosition,
                                               showsIcon: !sortsFavorites || windowWidth < 390 || windowWidth >= 430,
                                               showsName: !sortsFavorites || windowWidth >= 390,
-                                              newChapters: model.newChapters.chapterCount,
-                                              openStats: showsStats ? { path.append(StatsPageRoute(page: nil)) } : nil)
+                                              newChapters: model.newChapters.chapterCount)
                     }
                 }
             }
             .browseBar("Collection", center: sectionsInBar ? barSections : nil,
-                       actionCount: (sortsFavorites ? 1 : 0) + (showsStats && sectionsInBar ? 1 : 0)) {
-                // Primary like the bar's other icons, also when it's alone.
+                       actionCount: sortsFavorites ? 1 : 0) {
+                // Primary like the bar's other icons.
                 if sortsFavorites { FavoritesSortControl().tint(.primary) }
-                // Stats, on a page of its own (John, 2026-12-20). Show
-                // Stats off hides it. iPhone has it in the section menu.
-                if showsStats, sectionsInBar {
-                    Button { path.append(StatsPageRoute(page: nil)) } label: {
-                        Label("Stats", panelImage: "chart.line.uptrend.xyaxis")
-                    }
-                    // The same color alone as beside the Sort icon.
-                    .tint(.primary)
-                    .accessibilityIdentifier("collection.stats")
-                }
             }
             .overlay(alignment: .bottomTrailing) { if offersCameraLookUp { cameraButton } }
             .fullScreenCover(isPresented: $showsCameraLookUp) {
@@ -259,8 +247,8 @@ struct CollectionView: View {
     /// (John, 2026-12-15). The bar's section button (iPad: its segments)
     /// switches to the page under the finger as it passes halfway. Each page scrolls on its
     /// own, in the reading column, on its own background. Nothing in a
-    /// section but Downloads (whose page doesn't swipe) reacts to a
-    /// sideways drag, so the swipe takes nothing away.
+    /// section reacts to a sideways drag, so the swipe takes nothing away:
+    /// a row's actions are in its hold menu.
     private var pages: some View {
         VStack(spacing: 0) {
             if !sectionsInBar {
@@ -285,9 +273,6 @@ struct CollectionView: View {
                 .ignoresSafeArea(.container, edges: .horizontal)
                 .scrollTargetBehavior(.paging)
                 .scrollPosition(id: $page)
-                // Downloads' rows swipe left to delete, which the pager would
-                // take; the section button still leaves it.
-                .scrollDisabled(page == .downloads)
                 .scrollIndicators(.hidden)
                 .accessibilityIdentifier("collection.pages")
                 .onScrollPhaseChange { _, phase in
@@ -324,14 +309,12 @@ struct CollectionView: View {
         .onAppear { if page == nil { page = section } }
     }
 
-    /// One section's page. Downloads is a `List` (swipe to delete), which
-    /// scrolls itself.
+    /// One section's page. Downloads is a `List` (Edit picks its rows),
+    /// which scrolls itself.
     @ViewBuilder
     private func page(_ s: CollectionSection) -> some View {
         if s == .downloads {
             DownloadsSection()
-                // The pager's scrollDisabled would reach the list too.
-                .environment(\.isScrollEnabled, true)
         } else {
             Group {
                 if s == .updates {
@@ -348,6 +331,8 @@ struct CollectionView: View {
                             .padding(.trailing, splitsAtFold ? -Space.s : 0)
                         if splitsAtFold { pane(s) }
                     }
+                } else if s == .stats {
+                    StatsScroll(path: $path)
                 } else {
                     ScrollView(.vertical) { content(s).frame(maxWidth: .infinity) }
                 }
@@ -386,7 +371,6 @@ struct CollectionView: View {
         }
     }
 
-    private var showsStats: Bool { !model.statsPreferences.hidesSection }
     /// The bar's Sort icon sorts Favorites, so only that section has it.
     private var sortsFavorites: Bool { section == .favorites && !model.favorites.isEmpty }
 
@@ -448,14 +432,10 @@ struct CollectionView: View {
         }
     }
 
-    /// Shows a section; on iPhone and iPad Stats is a page over the one open.
     private func open(_ s: CollectionSection) {
-        if CollectionSection.available.contains(s) {
-            section = s
-            leaveHiddenSection()
-        } else if s == .stats, !model.statsPreferences.hidesSection {
-            path.append(StatsPageRoute(page: nil))
-        }
+        guard CollectionSection.available.contains(s) else { return }
+        section = s
+        leaveHiddenSection()
     }
 
     @Environment(NavigationReset.self) private var navigationReset: NavigationReset?

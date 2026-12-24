@@ -100,8 +100,8 @@ slide.
   bar's own accessory (`tabViewBottomAccessory`), on iOS's glass, which is
   48 pt tall whatever is inside it (44 pt folded, in landscape). iOS places it
   8 pt above the tab bar, as wide, and keeps it out of each page's safe area,
-  so the last row scrolls clear of it. A sideways swipe slides its contents off
-  the glass, then the glass goes.
+  so the last row scrolls clear of it. A sideways swipe moves that glass itself
+  (`SystemGlassSlide`), so it goes with what is on it.
 - **The tab bar folds** (`tabBarMinimizeBehavior(.onScrollDown)`; John,
   2026-12-21) while a page scrolls down: the tabs become the selected one,
   Search its own circle, and the bar drops between them, as tall as they are.

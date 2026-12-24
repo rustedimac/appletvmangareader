@@ -95,17 +95,13 @@ final class BrowseBarUITests: XCTestCase {
     // MARK: Server library
 
     /// The bar's action icons: Sort and Filter & Display, then the server's
-    /// lists and Choose Libraries as icons on iPad, in "…" on iPhone.
+    /// lists and Choose Libraries as icons on iPad (in "…" on iPhone), and
+    /// "…" last.
     private func barActionIDs() -> [String] {
-        var ids = ["library.sort.menu", "library.options"]
-        if app.buttons["library.more"].waitForExistence(slow: 5) {
-            ids.append("library.more")
-        } else {
-            ids += app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library.collections.'"))
-                .allElementsBoundByIndex.map(\.identifier)
-            ids.append("library.chooseCategories")
-        }
-        return ids
+        _ = app.buttons["library.more"].waitForExistence(slow: 5)
+        let lists = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH 'library.collections.' OR identifier == 'library.chooseCategories'"))
+        return ["library.sort.menu", "library.options"] + lists.allElementsBoundByIndex.map(\.identifier) + ["library.more"]
     }
 
     func testServerBarHoldsTheNameAndActionsChipsAloneBelow() {
@@ -138,8 +134,9 @@ final class BrowseBarUITests: XCTestCase {
         for appearance in ["light", "dark"] {
             launch(["-uiTestingAppearance", appearance])
             openServer("Demo Kavita")
-            if app.buttons["library.more"].waitForExistence(slow: 5) { app.buttons["library.more"].tap() }
-            app.buttons["library.chooseCategories"].tap()
+            let choose = app.buttons["library.chooseCategories"]
+            if !choose.waitForExistence(slow: 5) { app.buttons["library.more"].tap() }
+            choose.tap()
             let link = app.buttons["categories.contentFilters"]
             XCTAssertTrue(app.buttons["categories.item.all"].waitForExistence(slow: 10), "The picker didn't open")
             XCTAssertTrue(link.isHittable, "No Content Filters row:\n\(app.debugDescription)")
@@ -286,6 +283,28 @@ final class BrowseBarUITests: XCTestCase {
 
     /// How much of the free width the bar's estimate may leave unused.
     private static let titleSlack: CGFloat = 12
+
+    /// List layout: a full swipe left favorites a series, another takes it
+    /// out again, and the row's page doesn't open.
+    func testSwipeLeftFavoritesAListRow() {
+        launch()
+        openServer("Demo Kavita")
+        showList()
+        let row = app.buttons["poster.1"]
+        XCTAssertTrue(row.waitForExistence(slow: 10), "No rows:\n\(app.debugDescription)")
+        for favorite in [true, false] {
+            row.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5))
+                .press(forDuration: 0.05, thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)),
+                       withVelocity: .fast, thenHoldForDuration: 0)
+            let value = NSPredicate(format: favorite ? "value CONTAINS 'Favorite'" : "NOT value CONTAINS 'Favorite'")
+            wait(for: [expectation(for: value, evaluatedWith: row)], timeout: 5 * ciSlow)
+            XCTAssertFalse(app.buttons["poster.swipe.favorite"].exists, "The swipe left its button showing")
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "library-list-swipe-\(favorite ? "favorite" : "unfavorite")"
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+    }
 
     /// Touch the A–Z index in the List layout: a tap beside a letter (in
     /// the touch area, not on the letter), a letter with no titles, and a
@@ -456,6 +475,16 @@ final class BrowseBarUITests: XCTestCase {
         let title = barTitle(long)
         XCTAssertTrue(title.exists, "No title:\n\(app.debugDescription)")
         checkBarRow(title: title, actions: ids)
+        // Cut short, a tap shows all of it.
+        guard title.frame.width < Self.titleWidth(long) - 8 else { return }
+        title.tap()
+        let whole = app.staticTexts["browseBar.fullTitle"]
+        XCTAssertTrue(whole.waitForExistence(slow: 5), "A tap didn't show the whole name:\n\(app.debugDescription)")
+        XCTAssertEqual(whole.label, long)
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "library-whole-name"
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 
     func testFilterAndDisplayIsAHalfSheetOverALiveGrid() {

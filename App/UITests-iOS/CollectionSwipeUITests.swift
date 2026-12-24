@@ -54,7 +54,7 @@ final class CollectionSwipeUITests: XCTestCase {
     }
 
     /// iPhone: the section button is in the bar beside the title, says that
-    /// it opens a menu, and the menu has every section, then Stats.
+    /// it opens a menu, and the menu has every section, Stats last.
     func testSectionMenuInLightAndDark() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "iPad has the sections in the bar")
         for appearance in ["light", "dark"] {
@@ -65,7 +65,7 @@ final class CollectionSwipeUITests: XCTestCase {
             XCTAssertGreaterThan(button.frame.minX, app.staticTexts["browseBar.title"].firstMatch.frame.maxX, "Over the title")
             XCTAssertLessThanOrEqual(button.frame.maxX, bar.maxX, "Past the edge")
             shot("collection-menu-closed-\(appearance)")
-            let stats = app.collectionItem("collection.stats", "Stats")
+            let stats = app.collectionItem("collection.section.stats", "Stats")
             XCTAssertTrue(stats.waitForExistence(slow: 5), "No Stats in the menu:\n\(app.debugDescription)")
             var above: CGFloat = 0
             for section in ["Favorites", "Updates", "Lists", "Bookmarks", "Word List", "History", "Downloads", "Stats"] {
@@ -76,7 +76,26 @@ final class CollectionSwipeUITests: XCTestCase {
             }
             shot("collection-menu-open-\(appearance)")
             stats.tap()
-            XCTAssertTrue(app.descendants(matching: .any)["stats.page.stats"].waitForExistence(slow: 10), "Stats didn't open")
+            app.expectCollectionSection("stats")
+        }
+    }
+
+    /// Downloads' rows don't take the swipe: from Downloads it goes on to
+    /// Stats, the last page, and back past Downloads.
+    func testSwipeGoesOnFromDownloadsToStatsAndBack() {
+        for appearance in ["light", "dark"] {
+            launch(appearance, ["-downloadsDemoStates", "-demoHistory"])
+            app.openCollectionSection("downloads")
+            let row = app.descendants(matching: .any)["downloads.series.3"].firstMatch
+            XCTAssertTrue(row.waitForExistence(slow: 10), "No downloads:\n\(app.debugDescription)")
+            shot("collection-swipe-downloads-\(appearance)")
+            row.swipeLeft()
+            app.expectCollectionSection("stats")
+            shot("collection-swipe-stats-\(appearance)")
+            pages.swipeRight()
+            app.expectCollectionSection("downloads")
+            row.swipeRight()
+            app.expectCollectionSection("history")
         }
     }
 

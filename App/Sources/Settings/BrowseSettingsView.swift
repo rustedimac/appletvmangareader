@@ -167,10 +167,9 @@ struct BrowseSettingsView: View {
         .formRowTrailingLine()
         .iPadReadingFormColumn()
         // The small bar title, like every page pushed from Settings
-        // (`SettingsTitleMode`, John 2026-12-08), and the same end fade.
+        // (`SettingsTitleMode`, John 2026-12-08).
         .navigationTitle("Customize Home") // pinned-header-ok: iOS title lives in the bar
         .navigationBarTitleDisplayMode(.inline)
-        .pushedPageEndFade()
         .toolbar { EditButton() }
         .accessibilityIdentifier("settingsPage.form")
     }

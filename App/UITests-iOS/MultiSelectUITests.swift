@@ -157,6 +157,21 @@ final class MultiSelectUITests: XCTestCase {
         }
     }
 
+    /// The library's "…" menu starts selecting with nothing picked.
+    func testSelectFromTheLibraryMenu() {
+        launchLibrary()
+        app.buttons["library.more"].tap()
+        let select = app.buttons["library.select"]
+        XCTAssertTrue(select.waitForExistence(slow: 5), "No Select in the menu:\n\(app.debugDescription)")
+        snapshot("library-menu")
+        select.tap()
+        XCTAssertTrue(app.buttons["select.done"].waitForExistence(slow: 5), "Select didn't start selecting")
+        XCTAssertEqual(app.staticTexts["select.title"].label, "Select Items")
+        app.buttons["poster.1"].tap()
+        expectValue(app.buttons["poster.1"], "Selected")
+        snapshot("library-menu-selecting")
+    }
+
     /// The library's bar while selecting, both ways up.
     func testSelectBarStandsApartInLibrary() {
         launchLibrary(["-uiTestingAppearance", "dark"])
