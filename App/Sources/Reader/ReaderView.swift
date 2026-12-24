@@ -1027,8 +1027,11 @@ enum ReaderScreenSleep: Int, CaseIterable, Identifiable {
     }
 
     static var current: ReaderScreenSleep {
-        let saved = UserDefaults.standard.object(forKey: storageKey) as? Int
-        return saved.flatMap(ReaderScreenSleep.init(rawValue:)) ?? standard
+        // `integer(forKey:)` also reads a value given at launch, which
+        // arrives as text (`-mangareader.readerKeepScreenOn 0` in UI tests).
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: storageKey) != nil else { return standard }
+        return ReaderScreenSleep(rawValue: defaults.integer(forKey: storageKey)) ?? standard
     }
 
     /// Whether the screen is kept on `elapsed` seconds after the last input.
