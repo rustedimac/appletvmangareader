@@ -28,6 +28,27 @@ private struct ReadableButtonStyle<Normal: PrimitiveButtonStyle>: PrimitiveButto
     }
 }
 
+/// A `Menu` draws the system's button whatever the page's button style is,
+/// until its own style asks for a button.
+private struct ReadableMenuStyle: MenuStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Chooser(configuration: configuration)
+    }
+
+    private struct Chooser: View {
+        let configuration: MenuStyleConfiguration
+        @Environment(\.colorSchemeContrast) private var contrast
+
+        var body: some View {
+            if contrast == .increased {
+                Menu(configuration).menuStyle(.button).buttonStyle(ContrastButtonStyle())
+            } else {
+                Menu(configuration).menuStyle(.automatic)
+            }
+        }
+    }
+}
+
 struct ContrastButtonStyle: ButtonStyle {
     static let plate = Color.primary.opacity(0.18)
 
@@ -56,8 +77,9 @@ struct ContrastButtonStyle: ButtonStyle {
                 .padding(.vertical, Space.s)
                 .frame(minHeight: Size.minTarget)
                 .background(Capsule().fill(plate))
-                .opacity(isEnabled ? 1 : 0.5)
-                .animation(.easeOut(duration: 0.15)) { $0.scaleEffect(configuration.isPressed ? 0.97 : (isFocused ? 1.03 : 1)) }
+                // Light: the white focus on a near-white page needs an edge.
+                .overlay(Capsule().strokeBorder(Color.primary, lineWidth: isFocused ? 4 : 0))
+                .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.5)
         }
     }
 }
@@ -80,6 +102,7 @@ extension View {
     func readableButtons() -> some View {
         #if os(tvOS)
         buttonStyle(ReadableButtonStyle(normal: .automatic))
+            .menuStyle(ReadableMenuStyle())
         #else
         self
         #endif
