@@ -127,12 +127,14 @@ final class SyncStoppedUITests: XCTestCase {
                       "\(row) is at \(frame), outside \(top)...\(bottom)", file: file, line: line)
     }
 
-    /// Scrolls to a row and taps it.
+    /// Scrolls to a row and taps it. A row behind the page title still counts
+    /// as hittable, but the tap goes to the title.
     private func open(_ id: String) {
         let row = element(id)
         _ = row.waitForExistence(slow: 5)
-        for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp() }
-        for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeDown() }
+        func isInTheOpen() -> Bool { row.exists && row.isHittable && row.frame.midY > 120 }
+        for _ in 0..<8 where !isInTheOpen() { app.swipeUp() }
+        for _ in 0..<8 where !isInTheOpen() { app.swipeDown() }
         XCTAssertTrue(row.exists, "No \(id):\n\(app.debugDescription)")
         row.tap()
     }
