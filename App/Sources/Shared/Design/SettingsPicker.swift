@@ -110,6 +110,8 @@ struct ValueRowStack<Content: View>: View {
             VStack(alignment: .leading, spacing: 0) { content }
                 // A row's Spacer would stretch it down outside a scroll view.
                 .fixedSize(horizontal: false, vertical: true)
+                // In a button, wrapped lines are centred otherwise.
+                .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             HStack(spacing: spacing) { content }

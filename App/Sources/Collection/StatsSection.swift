@@ -786,6 +786,8 @@ struct StatsSection: View {
             .chartYAxis { AxisMarks(values: .automatic(minimumStride: 1)) }
             .frame(minHeight: StatsMetrics.chartHeight, idealHeight: StatsMetrics.chartHeight,
                    maxHeight: fills ? .infinity : StatsMetrics.chartHeight)
+            // The marks' names run into each other above this.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .accessibilityIdentifier("stats.chart")
         }
     }
