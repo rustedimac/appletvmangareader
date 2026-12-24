@@ -368,6 +368,9 @@ private struct BarActionGroup<Actions: View>: View {
         if isSingle {
             actions
                 .labelStyle(.iconOnly)
+                #if targetEnvironment(macCatalyst)
+                .tint(.primary) // iOS does this to a bar's buttons itself.
+                #endif
         } else {
             HStack(spacing: 0) { actions }
                 .labelStyle(.iconOnly)
@@ -552,8 +555,10 @@ private struct BarTitleLabel: View {
     /// (one server) the bar put it 10 pt from the edge, left of the posters
     /// below (John, 2026-12-01). After a back button it is already past the
     /// line and stays beside the button.
+    /// The Mac's bar puts a first item 4 pt past the line instead; a back
+    /// button puts it much farther.
     static func shift(needed: CGFloat, isLarge: Bool) -> CGFloat {
-        isLarge ? needed : max(0, needed)
+        isLarge || (Platform.isMac && needed > -Space.s) ? needed : max(0, needed)
     }
 
     /// A tab root's large title in the title face (DM Serif Display, or the

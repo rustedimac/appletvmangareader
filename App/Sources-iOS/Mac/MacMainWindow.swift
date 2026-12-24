@@ -21,6 +21,14 @@ enum MacPlace: Hashable {
     }
 }
 
+private extension ServerConfig {
+    var macPlace: MacPlace { .server(id) }
+}
+
+private extension CollectionSection {
+    var macPlace: MacPlace { .collection(self) }
+}
+
 /// The main window: every server and Collection section one click away in
 /// the sidebar, the page beside it. `page` is how `IOSMainTabs` dresses a
 /// tab's page (On Deck, Undo, the room at its end).
@@ -66,14 +74,15 @@ struct MacMainView<Page: View>: View {
     private var sections: [CollectionSection] { CollectionView.sections(model) }
 
     private var rows: [MacPlace] {
-        [.home] + model.servers.map { .server($0.id) } + sections.map { .collection($0) }
+        [.home] + model.servers.map(\.macPlace) + sections.map(\.macPlace)
     }
 
     private var sidebar: some View {
         List(selection: $place) {
             row(.home, "Home", "house")
             Section {
-                ForEach(model.servers) { server in
+                // By place: a row with a badge is picked by its id, not its tag.
+                ForEach(model.servers, id: \.macPlace) { server in
                     row(.server(server.id), server.name, server.kind.symbolName)
                         .badge(badge(server))
                         .task(id: model.libraryStatsTaskID(for: server)) { model.refreshLibraryStats(for: server) }
@@ -82,7 +91,7 @@ struct MacMainView<Page: View>: View {
                 Text("Library") // design-ok: the system sidebar header
             }
             Section {
-                ForEach(sections) { section in
+                ForEach(sections, id: \.macPlace) { section in
                     row(.collection(section), section.title, section.symbolName)
                         .badge(section == .updates ? model.newChapters.chapterCount : 0)
                 }
@@ -149,6 +158,7 @@ struct MacSearchItem: ToolbarContent {
                 Button(action: open) {
                     Label("Search", panelImage: "magnifyingglass").labelStyle(.titleAndIcon)
                 }
+                .tint(.primary)
                 .help("Search all servers")
                 .accessibilityIdentifier("mac.search")
             }

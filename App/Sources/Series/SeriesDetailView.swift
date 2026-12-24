@@ -381,6 +381,10 @@ private struct SeriesDetailContent: View {
         // in the UI font (docs/DESIGN_GUIDE.md "Typefaces").
         .font(AppFont.ui(.body))
         .contentMargins(.bottom, Space.xl, for: .scrollContent)
+        #if targetEnvironment(macCatalyst)
+        // The cover starts clear of the bar.
+        .contentMargins(.top, Space.m, for: .scrollContent)
+        #endif
         // Text scrolled up fades out under the bar's buttons, as the List's
         // edge effect did.
         .scrollEdgeEffectStyle(.soft, for: .top)
@@ -1271,6 +1275,9 @@ private struct SeriesDetailContent: View {
             #if os(tvOS)
             .focused($focus, equals: .release)
             .onMoveCommand { chapterLineMove($0, from: .release) }
+            #elseif targetEnvironment(macCatalyst)
+            .buttonStyle(.plain) // As in `MenuValueRow`.
+            .foregroundStyle(.tint)
             #endif
             .accessibilityLabel("Release")
             .accessibilityValue(picked ?? "All Releases")

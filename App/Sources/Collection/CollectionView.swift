@@ -149,6 +149,8 @@ struct CollectionView: View {
                     .accessibilityIdentifier("collection.stats")
                 }
             }
+            // Alone on its page, the title starts on the column's line.
+            .environment(\.titleOnReadingColumn, only != nil)
             .overlay(alignment: .bottomTrailing) { if offersCameraLookUp { cameraButton } }
             .fullScreenCover(isPresented: $showsCameraLookUp) {
                 CameraLookupView { showsCameraLookUp = false }

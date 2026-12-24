@@ -69,6 +69,7 @@ struct MacSettingsWindow: View {
         }
         .id("\(model.activeProfile.id)|\(model.isGuest)")
         .frame(minWidth: MacWindowMetrics.settings.width, minHeight: 480)
+        .closesOnEscape { dismissWindow(id: MacWindow.settings) }
         // "Who's reading?" picks whose settings these are.
         .onChange(of: model.isPickingProfile, initial: true) { _, picking in
             if picking { dismissWindow(id: MacWindow.settings) }

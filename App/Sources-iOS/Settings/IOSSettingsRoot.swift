@@ -62,7 +62,7 @@ struct IOSSettingsRoot: View {
     }
 
     private func form<Rows: View>(@ViewBuilder _ rows: () -> Rows) -> some View {
-        Form(content: rows).labelStyle(.settingsRow).settingsPage(macPage.title, systemImage: macPage.symbolName)
+        Form(content: rows).settingsPage(macPage.title, systemImage: macPage.symbolName)
     }
     #else
 

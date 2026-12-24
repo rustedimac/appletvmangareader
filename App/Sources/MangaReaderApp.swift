@@ -86,6 +86,8 @@ struct LaunchRoot<Content: View>: View {
             #if targetEnvironment(macCatalyst)
             // As on iPad: the Mac puts a grey box behind a plain `Button`.
             .buttonStyle(.borderless)
+            // And a `Menu` an arrow beside its label.
+            .menuIndicator(.hidden)
             #endif
         } else {
             // The launch screen's picture, which `RootView`'s splash then takes over.

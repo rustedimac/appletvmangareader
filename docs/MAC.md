@@ -35,6 +35,13 @@ code; this page lists only what differs.
 - **Settings** (⌘, `MacSettingsWindow`) is its own window with a sidebar. Each
   part shows the iPad's own pages and rows (`IOSSettingsRoot.macPage`), so a new
   setting goes in the iPad's row and shows here too.
+- Each page draws its **own bar**, as on iPad (`preferredBehavioralStyle = .pad`,
+  `PageTitleAppearance`), under a title bar with no text. In the window's
+  toolbar, titles can't find their content line, a linked page keeps the main
+  window's buttons, and a corner drag to a small window drops the bar into the
+  page for good.
+- A sidebar row with a badge is picked by its `ForEach` id, not its `tag`: use
+  the `MacPlace` as the id.
 - `pageWidth` tells the margin rules how wide a page is beside the sidebar.
 - `UIApplicationSupportsMultipleScenes` is on for the Mac only: a build script
   sets it (`project.yml`), so the iPad keeps one window.
@@ -49,7 +56,9 @@ code; this page lists only what differs.
 ## Buttons and scroll bars
 
 - The Mac gives a `Button` with no style a grey box, so the app's root sets
-  `.borderless`, which is what iPad does by itself.
+  `.borderless`, which is what iPad does by itself. A `Menu` then draws only
+  the first text or icon of its label: give one with more `.buttonStyle(.plain)`
+  (`MenuValueRow`).
 - With a mouse connected, `scrollIndicators(.hidden)` still shows them. Use
   `.never`.
 

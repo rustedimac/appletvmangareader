@@ -43,6 +43,10 @@ struct SettingsPage<Hero: View, Content: View>: View {
             .environment(\.isTabRoot, false)
             .formStyle(.grouped)
             .formRowTrailingLine()
+            #if targetEnvironment(macCatalyst)
+            // The Mac's own style sets icons 4 pt from their names.
+            .labelStyle(.settingsRow)
+            #endif
             .iPadReadingFormColumn()
             // Before the title mode: an identifier set after it also
             // renamed the tab root's VoiceOver heading overlay.
@@ -259,6 +263,9 @@ struct SettingsRowLabelStyle: LabelStyle {
         HStack(spacing: Space.m) {
             configuration.icon
                 .tvLargestText(.accessibility1)
+                #if targetEnvironment(macCatalyst)
+                .foregroundStyle(.tint)
+                #endif
                 .frame(width: Size.avatarRow)
             configuration.title
         }
