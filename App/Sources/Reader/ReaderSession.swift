@@ -273,9 +273,8 @@ final class ReaderSession {
                                        tapY: location.y * Double(drag.size.height), dragPoints: drag.points,
                                        secondsSinceDrag: Date().timeIntervalSince(drag.endedAt))
     }
-    /// The tap-zone overlay is showing (iOS). The reader lays a catcher
-    /// over the page, under the bars, while it is: a tap on the page only
-    /// puts the zones away, and the bars' buttons still work.
+    /// The tap-zone overlay is showing (iOS). A tap on the page then only
+    /// puts the zones away; swipes and the bars' buttons still work.
     var tapZonesShowing = false
     /// Japanese Look Up for this reader (docs/LOOKUP.md). iPhone and iPad only.
     /// A language picked in its panel is saved here, as soon as the panel
