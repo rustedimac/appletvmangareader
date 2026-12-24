@@ -49,6 +49,10 @@ final class StatsSettingsUITests: XCTestCase {
         let inBar = app.tabBars.buttons[title]
         let button = app.buttons.matching(label).firstMatch
         let cell = app.cells.matching(label).firstMatch
+        // Scrolling folds the iPhone's tabs into the open one: a tap on it
+        // brings the others back.
+        let folded = app.tabBars.buttons.matching(NSPredicate(format: "label != 'Search'")).firstMatch
+        if !inBar.exists, folded.exists { folded.tap() }
         _ = inBar.waitForExistence(slow: 5) || button.exists || cell.waitForExistence(slow: 2)
         if inBar.exists { inBar.tap() } else if button.exists { button.tap() } else { cell.tap() }
     }
