@@ -267,12 +267,11 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
     private func saveSection(_ section: Int, of chapter: Chapter) async throws {
         let positions = try await positions(chapter.id)
         let starts = Self.sectionStarts(positions)
-        // A last section too short to have a second position finishes the
-        // book: left there unfinished, it's saved a section back, and with
-        // one section not at all (as with pages above).
-        let last = positions.last?.locations?.progression == 0 ? starts.count - 2 : starts.count - 1
-        guard last >= 0 else { return }
-        let start = starts[min(max(0, section), last)]
+        // Komga finishes the book from 99% on: left in a section that starts
+        // there, it's saved at the last one before that, and with none not
+        // at all (as with pages above).
+        guard let start = starts.prefix(max(0, section) + 1)
+            .last(where: { ($0.locations?.totalProgression ?? 0) < 0.99 }) else { return }
         let body = KomgaProgression(
             modified: Date().formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)),
             device: .init(id: "ato-reader", name: "ato。Reader"),

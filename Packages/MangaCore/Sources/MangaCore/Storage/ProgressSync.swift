@@ -207,7 +207,7 @@ public extension AppState {
         let untracked = untrackedCategoryIDs(server: server)
         return (profileData[profile.uuidString]?.progress ?? [:])
             .filter { $0.key.hasPrefix(prefix) && !$0.value.chapterID.isEmpty }
-            .compactMap { _, p in p.series.map { (p.updatedAt, $0) } }
+            .compactMap { _, p in p.series.map { (p.lastAtPlace, $0) } }
             .filter { !ContentRules.isUntracked(memberOf: $0.1.memberCategoryIDs, in: untracked) }
             .sorted { $0.0 > $1.0 }
             .prefix(limit)

@@ -152,9 +152,9 @@ username and password. `docs/SERVERS.md`, "Stump notes", has the details.
 - Komga refuses page numbers for a text EPUB. Its place goes to
   `PUT books/{id}/progression` as the section's file in the book, from
   `GET books/{id}/positions`, and is read back the same way when a series
-  opens, also when Komga's own reader saved it. Komga marks the book read at
-  its very last position: a last section with only one is saved a section
-  back.
+  opens, also when Komga's own reader saved it. Komga marks the book read
+  from 99% on: a section that starts there is saved as the last one before
+  it.
 - A finished chapter stays read. Re-reading a chapter that was already
   read (here, on another device or in the server's web reader) and
   leaving on the first page or halfway saves it as finished, locally and

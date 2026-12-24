@@ -978,10 +978,13 @@ final class AppModel {
         let previous = progressSaves[ref]
         let profile = activeProfile.id
         let places = bookPositionStore
+        let now = Date()
         progressSaves[ref] = Task { [weak self] in
-            guard let path = await path.value else { await previous?.value; return }
+            // Read on or marked while the path was looked up: that's newer.
+            guard let path = await path.value,
+                  self?.state.progress(ref, profile: profile).map({ $0.updatedAt <= now }) ?? true
+            else { await previous?.value; return }
             places.noteSent(path, section: section, profile: profile, chapter: chapter)
-            let now = Date()
             self?.update(quietly: true) {
                 $0.queuePending(PendingProgress(chapterID: chapter.id, page: section, completed: false, at: now, path: path),
                                 for: ref, profile: profile)

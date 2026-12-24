@@ -297,6 +297,9 @@ final class ProgressSyncTests: XCTestCase {
         s.recordProgress(SeriesRef(serverID: UUID(), seriesID: "1"), chapterID: "1", page: 1, completed: false, profile: p,
                          series: SeriesSummary(ref: SeriesRef(serverID: UUID(), seriesID: "1"), title: "Elsewhere", coverURL: nil))
 
+        // A mark made by hand isn't reading.
+        s.markRead(ref, chapterIDs: ["0"], profile: p, now: t0.addingTimeInterval(20))
+
         let row = s.localContinueReading(server: server, profile: p)
         XCTAssertEqual(row.map(\.title), ["Eight", "Seven"])
         XCTAssertEqual(row[1].coverURL?.absoluteString, "http://kavita.local/api/Image/series-cover?seriesId=7")

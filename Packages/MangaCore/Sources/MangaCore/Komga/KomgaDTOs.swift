@@ -126,6 +126,8 @@ struct KomgaReadProgressUpdate: Encodable {
 struct KomgaLocator: Codable {
     struct Locations: Codable {
         var progression: Double?
+        /// How far into the book, 0...1.
+        var totalProgression: Double?
     }
     var href: String?
     var type: String?
