@@ -71,8 +71,8 @@ struct MacMainView<Page: View>: View {
             if let request { open(request.section) }
         }
         // A server removed, or a section turned off, while it's open.
-        .onChange(of: rows) {
-            if let place, !shows(place) { self.place = .home }
+        .onChange(of: place.map(shows) ?? true) { _, shown in
+            if !shown { place = .home }
         }
     }
 

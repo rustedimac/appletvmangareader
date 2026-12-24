@@ -68,6 +68,8 @@ struct SearchView: View {
                 .seriesNavigation(path: $path)
         }
         #if os(iOS)
+        // Once, not on Back from a page opened here.
+        .onAppear { if Platform.isMac { fieldFocused = true } }
         .onDisappear {
             voice.stop()
             recentsStay = false
@@ -100,7 +102,6 @@ struct SearchView: View {
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Self.prompt)
             .searchPresentationToolbarBehavior(Self.toolbarBehavior)
             .searchFocused($fieldFocused)
-            .onAppear { if Platform.isMac { fieldFocused = true } }
             .onSubmit(of: .search) { submit(query) }
         #endif
     }
