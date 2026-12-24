@@ -185,6 +185,7 @@ struct CollectionView: View {
             if !restored {
                 restored = true
                 open(only ?? UITestingSeed.initialCollectionSection ?? model.collectionSection)
+                if let only { model.setCollectionSection(only) }
             }
             showRequestedSection()
             leaveHiddenSection()

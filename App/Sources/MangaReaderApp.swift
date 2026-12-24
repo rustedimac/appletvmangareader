@@ -19,19 +19,26 @@ struct MangaReaderApp: App {
         _launch = State(initialValue: AppLaunch())
     }
 
-    var body: some Scene {
-        WindowGroup {
-            LaunchRoot(launch: launch) { RootView() }
-                #if targetEnvironment(macCatalyst)
-                .frame(minWidth: MacWindowMetrics.mainMinimum.width, minHeight: MacWindowMetrics.mainMinimum.height)
-                #endif
-        }
+    private var mainWindow: some Scene {
         #if targetEnvironment(macCatalyst)
+        // Always the same value, so "Main Window" brings the open one
+        // forward, or a closed one back.
+        WindowGroup(id: MacWindow.main, for: String.self) { _ in
+            LaunchRoot(launch: launch) { RootView() }
+                .frame(minWidth: MacWindowMetrics.mainMinimum.width, minHeight: MacWindowMetrics.mainMinimum.height)
+        } defaultValue: {
+            MacWindow.main
+        }
         .defaultSize(MacWindowMetrics.main)
         .windowResizability(.contentMinSize)
         .commands { MacCommands(launch: launch) }
+        #else
+        WindowGroup { LaunchRoot(launch: launch) { RootView() } }
         #endif
-        .onChange(of: scenePhase) { _, phase in
+    }
+
+    var body: some Scene {
+        mainWindow.onChange(of: scenePhase) { _, phase in
             guard let model = launch.model, let cloudSync = launch.cloudSync else { return }
             if phase == .active { cloudSync.syncNow() }
             if phase == .background { cloudSync.appWasLeft() }

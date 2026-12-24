@@ -298,7 +298,8 @@ struct IOSMainTabs: View {
         }
         // iPad: stacked on the menu, its trailing edge on the menu's, the
         // menu's own gap between them. iPhone: centred over the tab bar.
-        .padding(.bottom, usesMenu ? IPadTabMenuMetrics.searchSize + IPadTabMenuMetrics.edge + IPadTabMenuMetrics.groupGap : Space.s)
+        // Mac: over On Deck.
+        .padding(.bottom, usesMenu || (Platform.isMac && onDeckShown != nil) ? IPadTabMenuMetrics.searchSize + IPadTabMenuMetrics.edge + IPadTabMenuMetrics.groupGap : Space.s)
         .padding(.horizontal, usesMenu ? IPadTabMenuMetrics.edge : Space.l) // margin-ok: floating note lines up with the menu or the tab bar
         .animation(.easeOut(duration: 0.3), value: note.names)
         .onTabsHalf()

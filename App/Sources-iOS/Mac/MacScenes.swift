@@ -4,6 +4,7 @@ import MangaCore
 
 /// The ids of the app's windows.
 enum MacWindow {
+    static let main = "main"
     static let settings = "settings"
 }
 
@@ -27,8 +28,10 @@ struct MacCommands: Commands {
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
-        // One main window.
-        CommandGroup(replacing: .newItem) {}
+        // One main window, back after it was closed.
+        CommandGroup(replacing: .newItem) {
+            Button("Main Window") { openWindow(id: MacWindow.main, value: MacWindow.main) }
+        }
         CommandGroup(replacing: .appSettings) {
             Button("Settings…") { openWindow(id: MacWindow.settings, value: MacWindow.settings) }
                 .keyboardShortcut(",")

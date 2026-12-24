@@ -29,7 +29,8 @@ code; this page lists only what differs.
   Collection section, and the page beside it, instead of the iPad's floating
   menu. Pages use the iPad's regular-width layout at every size (1280 × 820 to
   start, 800 × 600 at the smallest). On Deck floats at the page's bottom
-  leading corner, and Search ends every page's bar.
+  leading corner, and Search ends every page's bar. There is one: File > Main
+  Window brings it back after it was closed.
 - The **series page** shows the chapters beside the details once the page is
   900 pt wide.
 - **Settings** (⌘, `MacSettingsWindow`) is its own window with a sidebar. Each
