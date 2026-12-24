@@ -14,7 +14,7 @@
 | `MangaCore/Komga` | `KomgaClient` (REST `api/v1`/`api/v2`, API key or basic auth). |
 | `MangaCore/OPDS` | `OPDSClient` (OPDS 1.2 Atom and 2.0 JSON), `OPDSParser`, `ZipArchive` and `LocalArchiveCache` for CBZ files. See `docs/SERVERS.md`. |
 | `MangaCore/FreeLibrary` | `FreeLibraryClient`, the built-in source of public-domain Internet Archive items (IIIF) and Pepper&Carrot, read from the curated `catalog.json`. See [FREE_LIBRARY.md](FREE_LIBRARY.md). |
-| `MangaCore/Storage` | `AppState` (profiles, servers, per-profile favorites / progress / reader settings / bookmarks), `StateStore` (UserDefaults JSON), `SecretStore` (Keychain), `ProgressSync` (queued pushes, latest-wins merge). `Bookmarks.swift`: `Bookmark`, the `BookmarkSyncing` server capability and `BookmarkSync` merge rules. |
+| `MangaCore/Storage` | `AppState` (profiles, servers, per-profile favorites / progress / reader settings / bookmarks), `StateStore` (UserDefaults JSON), `SecretStore` (Keychain), `ProgressSync` (queued pushes, furthest-read merge). `Bookmarks.swift`: `Bookmark`, the `BookmarkSyncing` server capability and `BookmarkSync` merge rules. |
 | `MangaCore/ContentFilter` | `ContentFilter` (genre/tag levels, Visible / Not on Home / Blurred / Blurred and Locked / Hidden, and age limit), `ContentRules` (the one set every profile shares, with library and category levels per server), `ContentFilteredServer` (wraps a client so every list leaves Hidden series out, marks Blurred ones `isBlurred` and keeps them off Home feeds), `SeriesGate` (a server's Hidden and Blurred ids), `ContentVisibility` (the same rules for local lists). |
 | `MangaCore/Images` | `ImagePipeline` (`ImageLoading`): authorized image fetch, ImageIO downsampling, memory + disk cache, shared downloads, prefetch with original pixel sizes. Views use `RemoteImage` in `App/Sources/Shared/Images`. |
 | `MangaCore/Sync` | iCloud sync and backup: `SyncMapper` (AppState ↔ `SyncRecord`), `SyncMerge`, `SyncEngine`, `SyncStore` (`CloudKitSyncStore`, `LocalOnlySyncStore`, `InMemoryCloudStore`), `MangaBackup`, `BackupWebServer`. See [ICLOUD.md](ICLOUD.md). |
@@ -579,7 +579,7 @@ Research and rules: [PROGRESS_SYNC.md](PROGRESS_SYNC.md). In code:
   `PendingProgress` when the profile syncs, pushes, and clears the queue
   entry once the server accepts it.
 - `AppModel.seriesDetail` merges the server's chapters with queued changes
-  through `ProgressSync.reconcile` (latest `lastReadAt` wins per chapter)
+  through `ProgressSync.reconcile` (the furthest read wins per chapter)
   and pushes the local winners (`ProgressSync.push`).
   `AppModel.syncPendingProgress` runs it for every series with a queue
   before Home loads (`ProgressSync.run`). Both pass over what the server

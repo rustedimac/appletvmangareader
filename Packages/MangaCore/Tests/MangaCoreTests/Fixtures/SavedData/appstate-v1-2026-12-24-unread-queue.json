@@ -1019,11 +1019,18 @@
           "page": 4,
           "pending": [
             {
+              "at": 785000100,
+              "chapterID": "",
+              "completed": false,
+              "markedUnread": true,
+              "page": 0
+            },
+            {
               "at": 785000200,
               "chapterID": "70",
               "completed": false,
               "page": 4,
-              "path": "//body/div[2]/p[5]"
+              "markedUnread": false
             }
           ],
           "readChapterIDs": [],

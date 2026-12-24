@@ -1139,10 +1139,31 @@ final class AppModel {
             // A queued push would mark them read again.
             $0.clearPending(ref, chapterIDs: ids, through: .distantFuture, profile: profile)
         }
-        if syncsProgress(to: ref.serverID), let client = client(for: ref) {
-            try await client.markUnread(chapters: chapters)
-        }
+        try await sendUnread(ids, in: ref) { try await $0.markUnread(chapters: chapters) }
         await refreshUnreadCount(ref)
+    }
+
+    /// Queues Mark as Unread (an empty id: the whole series) and sends it.
+    /// When the server doesn't answer it stays queued for the next sync;
+    /// the error is for a server that refused, which isn't asked again.
+    private func sendUnread(_ chapterIDs: Set<String>, in ref: SeriesRef, send: (MangaServer) async throws -> Void) async throws {
+        guard syncsProgress(to: ref.serverID), let client = client(for: ref) else { return }
+        let profile = activeProfile.id
+        let now = Date()
+        update {
+            for id in chapterIDs { $0.queuePending(.unread(id, at: now), for: ref, profile: profile) }
+        }
+        do {
+            try await send(client)
+        } catch where ProgressSync.waits(after: error) {
+            schedulePendingRetry()
+            return
+        } catch {
+            update { $0.clearPending(ref, chapterIDs: chapterIDs, through: now, profile: profile) }
+            throw error
+        }
+        update { $0.clearPending(ref, chapterIDs: chapterIDs, through: now, profile: profile) }
+        pushSucceeded()
     }
 
     /// Marks chapters of one series read for this profile, and on the
@@ -1183,8 +1204,10 @@ final class AppModel {
                     }
                 }
                 schedulePendingRetry()
-                await refreshUnreadCount(ref)
-                throw error
+                if !ProgressSync.waits(after: error) {
+                    await refreshUnreadCount(ref)
+                    throw error
+                }
             }
         }
         await refreshUnreadCount(ref)
@@ -1196,9 +1219,7 @@ final class AppModel {
         let profile = activeProfile.id
         // Also drops any queued pushes for the series.
         update { $0.markSeriesUnread(ref, profile: profile) }
-        if syncsProgress(to: ref.serverID), let client = client(for: ref) {
-            try await client.markSeriesUnread(ref.seriesID)
-        }
+        try await sendUnread([""], in: ref) { try await $0.markSeriesUnread(ref.seriesID) }
         await refreshUnreadCount(ref)
     }
 
@@ -1233,7 +1254,7 @@ final class AppModel {
 
     /// Series detail with progress resolved for this profile: local
     /// progress on top when it doesn't sync to the server; otherwise the
-    /// server's, merged with any queued local changes (latest wins), which
+    /// server's, merged with any queued local changes (furthest wins), which
     /// are pushed.
     func seriesDetail(_ ref: SeriesRef) async throws -> SeriesDetail {
         let profile = activeProfile.id
@@ -1298,13 +1319,9 @@ final class AppModel {
         guard !pending.isEmpty else { return detail }
         let resolution = ProgressSync.reconcile(detail, pending: pending)
         if !resolution.dropped.isEmpty {
-            update { state in
-                for p in resolution.dropped {
-                    state.clearPending(ref, chapterIDs: [p.chapterID], through: p.at, profile: profile)
-                }
-            }
+            update { $0.acceptServerProgress(resolution, for: ref, profile: profile) }
         }
-        let answered = await ProgressSync.push(resolution.push, of: resolution.detail, to: client, isQueued: {
+        let answered = await ProgressSync.push(resolution.push, unread: resolution.unread, of: resolution.detail, to: client, isQueued: {
             state.pending(ref, profile: profile).contains($0)
         }, sent: { p in
             update { $0.clearPending(ref, chapterIDs: [p.chapterID], through: p.at, profile: profile) }

@@ -80,7 +80,8 @@ final class OfflineDownloadsUITests: XCTestCase {
     /// Download a chapter with its row button: the ring runs, the check
     /// shows with "1 chapter downloaded", and with the server unreachable
     /// the series page opens from its saved copy and the chapter reads
-    /// from the device; chapters that aren't downloaded can't open.
+    /// from the device; chapters that aren't downloaded can't open. Marked
+    /// read and unread there, it stays so with no error.
     func testDownloadedChapterOpensWithTheServerUnreachable() {
         launch(["-downloadsDemoOfflineAfter", "1"])
         let first = downloadControls.firstMatch
@@ -107,8 +108,18 @@ final class OfflineDownloadsUITests: XCTestCase {
             XCTAssertFalse(app.buttons["chapter.\(other)"].isEnabled, "An undownloaded chapter opens offline")
         }
 
+        // Marks wait for the server.
+        let row = app.buttons["chapter.\(id)"]
+        XCTAssertTrue(row.scrolledIntoView(in: app), "No row for the downloaded chapter")
+        for mark in ["read", "unread"] {
+            row.fullSwipeRight()
+            expectValue(row, mark)
+            XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 3 * ciSlow), "An error for a mark that is queued")
+            expectValue(row, mark)
+        }
+
         // The downloaded chapter reads from the device.
-        app.buttons["chapter.\(id)"].tap()
+        row.tap()
         let page = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'reader.page.'")).firstMatch
         XCTAssertTrue(page.waitForExistence(slow: 15), "The reader didn't open")
         expectValue(page, "loaded")
