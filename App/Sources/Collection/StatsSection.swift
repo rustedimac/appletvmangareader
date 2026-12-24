@@ -73,6 +73,12 @@ extension AppModel {
                                 })
     }
 
+    /// Chapters that arrived each week in the favorites the profile can see,
+    /// without Not Tracked and Hide Activity series.
+    var newChaptersByWeek: [PatternBar] {
+        isGuest ? [] : state.newChaptersByWeek(favorites.filter { !isUntracked($0.series) })
+    }
+
     /// Asks the servers with a finished series for their library names and
     /// series counts; the saved counts show until the answer.
     func loadFinishedByLibrary() {
@@ -288,6 +294,8 @@ struct StatsSection: View {
             if featureAccess.isUnlocked(.statsBreakdowns) {
                 stateTiles(model.seriesStates)
                 StatsBarList(title: "Finished by Library", bars: model.finishedByLibrary, identifier: "stats.finishedByLibrary",
+                             rowPrefix: "stats.split", isCount: true)
+                StatsBarList(title: "New Chapters in Favorites", bars: model.newChaptersByWeek, identifier: "stats.newChapters",
                              rowPrefix: "stats.split", isCount: true)
             }
         case .goals:
