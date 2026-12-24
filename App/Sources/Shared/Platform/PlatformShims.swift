@@ -285,6 +285,17 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     /// The screen's width, which the bar spans.
     @State private var barWidth: CGFloat = 0
 
+    /// Less room for the title beside the Mac's Search button, which drops
+    /// its name in a small window but not its icon.
+    private var titleBarWidth: CGFloat {
+        #if targetEnvironment(macCatalyst)
+        if openMacSearch != nil {
+            return max(0, barWidth - BrowseBarMetrics.actionWidth - 2 * BrowseBarMetrics.groupInset - Space.s)
+        }
+        #endif
+        return barWidth
+    }
+
     func body(content: Content) -> some View {
         if tabBarNamesScreen && !alwaysTitled {
             // The title stays the page's name (back buttons, VoiceOver)
@@ -309,7 +320,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
             // (content: 70 pt beside the Dynamic Island on iOS 27, 20 pt on an iPhone
             // SE) and 10 pt on an iPad mini in portrait (content: 20 pt).
             let room: CGFloat = alwaysTitled
-                ? BrowseBarMetrics.titleRoom(barWidth: barWidth, sizeClass: sizeClass,
+                ? BrowseBarMetrics.titleRoom(barWidth: titleBarWidth, sizeClass: sizeClass,
                                              actionCount: actionCount, besideTabBar: tabBarNamesScreen)
                 : .infinity
             content

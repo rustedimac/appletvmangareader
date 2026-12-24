@@ -455,9 +455,10 @@ struct CollectionView: View {
         }
     }
 
-    /// Shows a section; on iPhone and iPad Stats is a page over the one open.
+    /// Shows a section; on iPhone and iPad Stats is a page over the one
+    /// open, on the Mac a page of its own.
     private func open(_ s: CollectionSection) {
-        if CollectionSection.available.contains(s) {
+        if CollectionSection.available.contains(s) || s == only {
             section = s
             leaveHiddenSection()
         } else if s == .stats, !model.statsPreferences.hidesSection {
