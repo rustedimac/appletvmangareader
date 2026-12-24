@@ -155,7 +155,7 @@ struct UpdatesSection: View {
             }
         }
         .padding(.top, platformValue(tv: 30, touch: Space.s))
-        .padding(.bottom, platformValue(tv: 30, touch: Space.l))
+        .padding(.bottom, platformValue(tv: 40, touch: Space.l))
     }
 
     // MARK: Likely Next

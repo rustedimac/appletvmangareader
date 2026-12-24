@@ -39,13 +39,19 @@ final class ReleaseRhythmTests: XCTestCase {
     }
 
     /// The source's upload date, not the day the server fetched it, and one
-    /// release per chapter when two teams have it.
+    /// release per chapter when two teams have it, only one with a volume.
     func testTheEarlierDateOfEachChapterCounts() {
         var list = chapters([0, 7, 14, 21, 28])
-        for i in list.indices { list[i].addedAt = day(30) }
+        for i in list.indices {
+            list[i].addedAt = day(30)
+            list[i].group = "A"
+            list[i].volume = 2
+        }
         list += list.map { chapter in
             var other = chapter
             other.id += "-b"
+            other.group = "B"
+            other.volume = nil
             other.updatedAt = chapter.updatedAt?.addingTimeInterval(3 * 86_400)
             return other
         }

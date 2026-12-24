@@ -16,18 +16,18 @@ public struct ReleaseRhythm: Codable, Hashable, Sendable {
     /// 45 days, from the last nine release days.
     init?(_ chapters: [Chapter], status: String?) {
         if let status = status.flatMap(PublicationStatus.init(named:)), status != .ongoing { return nil }
-        // The first release of each chapter, on the earlier of its two dates:
-        // a source's upload date, not the day the server fetched it, and the
-        // day a file was added, not its last rescan.
-        var first: [String: Date] = [:]
-        for chapter in chapters {
-            guard let date = [chapter.updatedAt, chapter.addedAt].compactMap({ $0 }).min() else { continue }
-            let key = ReleaseGroups.key(of: chapter).map { "\($0)|\(chapter.volume ?? -1)" } ?? chapter.id
-            first[key] = min(first[key] ?? date, date)
+        // The earlier of a chapter's two dates: a source's upload date, not
+        // the day the server fetched it, and the day a file was added, not
+        // its last rescan.
+        let dated = chapters.compactMap { chapter in
+            [chapter.updatedAt, chapter.addedAt].compactMap { $0 }.min().map { (chapter: chapter, date: $0) }
         }
-        // Chapters that came together count once.
+        // Chapters that came together count once, and another team's later
+        // release of a chapter doesn't count.
         var releases: [Date] = []
-        for date in first.values.sorted(by: >) where releases.last.map({ $0.timeIntervalSince(date) >= Self.day }) ?? true {
+        for (chapter, date) in dated.sorted(by: { $0.date > $1.date })
+        where releases.last.map({ $0.timeIntervalSince(date) >= Self.day }) ?? true {
+            if dated.contains(where: { $0.date < date && $0.chapter.isOtherRelease(of: chapter) }) { continue }
             releases.append(date)
             if releases.count == 9 { break }
         }
