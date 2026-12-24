@@ -1,0 +1,33 @@
+Optional(Attributes: Application, 0x12725ca90, pid: 22838, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x12725ca90, pid: 22838, label: 'Ato Reader'
+    Window (Main), 0x127253f30, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x12725af20, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x12725ab00, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x12725b340, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x12725b760, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x12725a6e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x1272589d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x12725bda0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x12725bed0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x12725c000, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        StaticText, 0x12725c130, {{684.0, 206.0}, {553.0, 91.0}}, label: 'Who's reading?'
+                        Button, 0x12725c260, {{679.0, 392.5}, {242.0, 319.0}}, identifier: 'profilePicker.Me', label: 'Me', Focused
+                          Image, 0x12725c390, {{754.9, 465.1}, {91.3, 97.9}}, identifier: 'person.fill', label: 'Person Silhouette, Filled'
+                          Image, 0x12725c4c0, {{841.8, 548.7}, {48.4, 57.2}}, label: 'Lock'
+                          StaticText, 0x12725c5f0, {{769.2, 660.9}, {61.6, 50.6}}, label: 'Me'
+                        Button, 0x12725cc00, {{1010.0, 407.0}, {220.0, 290.0}}, identifier: 'profilePicker.Kid', label: 'Kid'
+                          Image, 0x12725cd30, {{1062.0, 462.0}, {116.0, 110.0}}, identifier: 'star.fill', label: 'Favorite'
+                          StaticText, 0x12725ce60, {{1090.0, 651.0}, {60.0, 46.0}}, label: 'Kid'
+                        Button, 0x12725cf90, {{783.0, 807.0}, {354.0, 67.0}}, identifier: 'profilePicker.manage', label: 'Manage Profiles'
+                          StaticText, 0x12725d0c0, {{783.0, 807.0}, {354.0, 67.0}}, label: 'Manage Profiles'
+                          Image, 0x12725d1f0, {{827.0, 827.0}, {26.0, 26.0}}, label: 'Pencil'
+              Other, 0x12725d320, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x12725ca90, pid: 22838, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x121debd30, pid: 22838, label: 'Ato Reader'
+  }
+)

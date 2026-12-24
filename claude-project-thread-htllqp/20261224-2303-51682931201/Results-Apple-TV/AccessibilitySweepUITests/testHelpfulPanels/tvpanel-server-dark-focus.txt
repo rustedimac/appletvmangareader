@@ -1,0 +1,11 @@
+## tvpanel-server-dark-std
+start: [75] id= label=Start Reading value= frame=(800.0, 255.0, 1000.0, 66.0)
+1 1: [75] id= label=Classic Comics, Newspaper strips from 1904 to 1930: Winsor McCay's dreamlike Rarebit Fiend, Buster Brown, Foxy Grandpa and Bringing Up Father., 4 series value= frame=(800.0, 431.0, 1000.0, 210.0)
+2 1: [75] id= label=Illustrated Books, Alice, Oz, Peter Pan and other classics in early illustrated printings, with their original plates., 7 series value= frame=(800.0, 655.0, 1000.0, 176.0)
+3 1: [75] id= label=Pulp Magazines, Every issue of Weird Tales and Amazing Stories through 1930. Mostly prose, with period cover art., 2 series · 144 issues value= frame=(800.0, 724.0, 1000.0, 176.0)
+4 1: [75] id= label=Webcomics, Pepper&Carrot, a free fantasy comic about a young witch and her cat, by David Revoy (CC BY 4.0)., 1 series · new episodes as they come out value= frame=(800.0, 724.0, 1000.0, 176.0)
+5 1: [75] id= label=Add a Kavita, Komga, Suwayomi or OPDS Server value= frame=(800.0, 834.0, 1000.0, 66.0)
+6 4: [9] id= label=Kavita value= frame=(805.00000166893, 155.68421149253845, 121.99999666213989, 70.6315770149231)
+7 1: [49] id=serverEditor.name label= value=Name (optional) frame=(795.9999918937683, 341.7119994163513, 1008.0000162124634, 72.57600116729736)
+8 1: [49] id=serverEditor.address label= value=Address, e.g. kavita.local:5000 frame=(795.9999918937683, 427.7119994163513, 1008.0000162124634, 72.57600116729736)
+9 1: [75] id= label=Sign In With value= frame=(800.0, 733.0, 1000.0, 66.0)

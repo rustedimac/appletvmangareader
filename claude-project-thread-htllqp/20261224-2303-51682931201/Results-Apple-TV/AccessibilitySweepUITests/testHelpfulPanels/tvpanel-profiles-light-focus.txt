@@ -1,0 +1,3 @@
+## tvpanel-profiles-light-std
+start: [9] id=profilePicker.Me label=Me value= frame=(519.0, 392.5, 242.0, 319.0)
+1 3: [9] id=profilePicker.Kid label=Kid value= frame=(839.0, 392.5, 242.0, 319.0)

@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: AccessibilitySweepUITests/testHelpfulPanels
+Commit: bacbb668388b2d346271aea3fac1cf484876830e
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51682931201
+Tests passed: yes
