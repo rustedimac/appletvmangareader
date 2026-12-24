@@ -121,6 +121,22 @@ final class ReadingActivityTests: XCTestCase {
         XCTAssertEqual(a.streak(today: date(2, 11, month: 12), calendar: calendar), 0, "a whole day missed")
     }
 
+    /// FAV-35: rest days a calendar week don't end a streak, don't count, and
+    /// one too many starts the run after the week's first.
+    func testRestDaysKeepAStreak() {
+        // Sunday to Saturday weeks: 29 November 2026 is a Sunday.
+        var a = ReadingActivity(deviceID: "tv")
+        for day in [22, 23, 25, 26, 29] { a.add(ReadingDay(pages: 1), at: date(day, 12), calendar: calendar) }
+        func streak(_ rest: Int, _ day: Int = 29) -> Int { a.streak(today: date(day, 13), restDays: rest, calendar: calendar) }
+        func longest(_ rest: Int) -> Int? {
+            a.summary(.all, today: date(29, 13), restDays: rest, calendar: calendar).longestStreak?.days
+        }
+        XCTAssertEqual([0, 1, 2, 3].map { streak($0) }, [1, 1, 3, 5], "Friday and Saturday, then Tuesday as well")
+        XCTAssertEqual([0, 1, 2, 3].map(longest), [2, 4, 4, 5])
+        XCTAssertEqual(streak(1, 28), 2, "Friday is the rest day, Saturday isn't over, Tuesday is one too many")
+        XCTAssertEqual(ReadingActivity(deviceID: "tv").streak(today: date(29, 13), restDays: 2, calendar: calendar), 0)
+    }
+
     func testRecentDaysAreOldestFirstWithGaps() {
         var a = ReadingActivity(deviceID: "tv")
         a.add(ReadingDay(seconds: 10, pages: 1), at: date(28, 12), calendar: calendar)

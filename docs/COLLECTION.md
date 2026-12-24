@@ -439,6 +439,11 @@ never saved, so guests leave no history or stats behind.
     stay on the device they were set on. Drawn only when the `statsGoals`
     gate is open, which it is in every build. Plain: nothing takes focus
     on Apple TV.
+  - Rest Days, on the same page (Off, 1 or 2 a week, `ReadingGoals.restDays`):
+    that many days without reading in a calendar week don't end a streak.
+    They don't count either: a streak is always days read. Streak and Longest
+    Streak follow it everywhere; the Achievements ladder Days in a Row
+    doesn't, so a change here never takes a step away.
   - Show Stats and Pause Stats (`StatsPreferences`, Settings > History
     and Stats, saved per profile in `ProfileData.stats`, on the device they
     were set on): with Show Stats off, Collection has no Stats section
@@ -643,7 +648,7 @@ only: no series, no covers. A tap opens Stats (`atoreader://stats`).
 - The app writes the numbers (`StatsWidgetSnapshot`) to the App Group when it
   leaves the screen, after the reading clock stops, and reloads the widget
   only when they changed (`AppModel.publishStatsWidget`). The snapshot also
-  holds tomorrow and the day after, so the widget turns over at midnight and
+  holds tomorrow and the days after until the streak is gone, so the widget turns over at midnight and
   drops a broken streak without the app.
 - It shows the profile that was active last. During a guest session, or while
   Show Stats is off, it says "No reading to show". The ring needs
