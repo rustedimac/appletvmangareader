@@ -80,20 +80,20 @@ extension View {
         modifier(FullTextMenu(text: FullText.join(parts)))
     }
 
-    /// `.lineLimit(lines)`, except on Apple TV while the nearest focusable
+    /// `rowLines(lines)`, except on Apple TV while the nearest focusable
     /// view (the row's button) has focus: then the whole text shows.
     func fullTextOnFocus(_ lines: Int) -> some View {
         modifier(FocusLineLimit(lines: lines))
     }
 
-    /// `.lineLimit(lines)` on iPhone and iPad (pair it with a long-press
+    /// `rowLines(lines)` on iPhone and iPad (pair it with a long-press
     /// menu), never cut on Apple TV: information text there can't take
     /// focus, so it wraps instead.
     func fullTextWraps(_ lines: Int) -> some View {
         #if os(tvOS)
         fixedSize(horizontal: false, vertical: true)
         #else
-        lineLimit(lines) // full-text: the caller's long-press menu
+        rowLines(lines)
         #endif
     }
 }
@@ -122,7 +122,7 @@ private struct FocusLineLimit: ViewModifier {
         #if os(tvOS)
         content.lineLimit(isFocused ? nil : lines) // full-text: focus
         #else
-        content.lineLimit(lines) // full-text: the caller's long-press menu
+        content.rowLines(lines)
         #endif
     }
 }

@@ -49,6 +49,10 @@ final class StatsSettingsUITests: XCTestCase {
         let inBar = app.tabBars.buttons[title]
         let button = app.buttons.matching(label).firstMatch
         let cell = app.cells.matching(label).firstMatch
+        // Scrolling folds the iPhone's tabs into the open one: a tap on it
+        // brings the others back.
+        let folded = app.tabBars.buttons.matching(NSPredicate(format: "label != 'Search'")).firstMatch
+        if !inBar.exists, folded.exists { folded.tap() }
         _ = inBar.waitForExistence(slow: 5) || button.exists || cell.waitForExistence(slow: 2)
         if inBar.exists { inBar.tap() } else if button.exists { button.tap() } else { cell.tap() }
     }
@@ -66,6 +70,19 @@ final class StatsSettingsUITests: XCTestCase {
         attachment.name = "stats-tiles"
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    /// FAV-32: Words counts what Send to Anki sent (悩む in the demo).
+    func testWordsCountsWhatWasSentToAnki() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoWords", "-uiTestingTab", "stats"]
+        app.launch()
+        XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+        show("stats.more.words").tap()
+        let sent = element("stats.words.anki")
+        XCTAssertTrue(sent.waitForExistence(slow: 8), "No Sent to Anki tile:\n\(app.debugDescription)")
+        XCTAssertTrue(sent.label.hasSuffix("1"), "Not one word sent: \(sent.label)")
+        keep("stats-words-anki")
     }
 
     /// The visual elements sheet's marks (John 2026-12-20), in Light and
@@ -95,6 +112,67 @@ final class StatsSettingsUITests: XCTestCase {
             keep("home-cards-\(appearance)-landscape")
             turn(.portrait)
         }
+    }
+
+    /// FAV-15: with a daily goal, Reading Goals offers its reminder, and
+    /// the time shows once it's on.
+    func testTheDailyGoalOffersAReminder() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-demoGoals", "-uiTestingTab", "stats"]
+        app.launch()
+        XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+        show("stats.more.goals").tap()
+        show("stats.goals.change").tap()
+        let reminder = app.switches["goals.reminder"].firstMatch
+        XCTAssertTrue(reminder.waitForExistence(slow: 8), "No Daily Goal Reminder:\n\(app.debugDescription)")
+        XCTAssertFalse(element("goals.reminder.time").exists, "The time shows while the reminder is off")
+        (reminder.switches.firstMatch.exists ? reminder.switches.firstMatch : reminder).tap()
+        XCTAssertTrue(element("goals.reminder.time").waitForExistence(slow: 5), "No time to pick:\n\(app.debugDescription)")
+        keep("goal-reminder")
+    }
+
+    /// FAV-36: Daily Japanese adds a ring of today's pages in Japanese, and
+    /// Reading Goals has its row.
+    func testTheJapaneseGoalShowsItsRing() {
+        for appearance in ["light", "dark"] {
+            app = XCUIApplication()
+            app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-demoGoals", "-demoJapaneseGoal",
+                                   "-uiTestingAppearance", appearance, "-uiTestingTab", "stats"]
+            app.launch()
+            let card = element("stats.goals.japanese")
+            XCTAssertTrue(card.waitForExistence(slow: 15), "No Japanese goal:\n\(app.debugDescription)")
+            XCTAssertTrue(card.label.contains("of 50"), card.label)
+            XCTAssertFalse(card.label.hasPrefix("0 of"), "Today's pages aren't counted: \(card.label)")
+            keep("japanese-goal-\(appearance)")
+        }
+        show("stats.more.goals").tap()
+        show("stats.goals.change").tap()
+        XCTAssertTrue(element("goals.japanese").waitForExistence(slow: 8), "No Daily Japanese:\n\(app.debugDescription)")
+        keep("japanese-goal-setting")
+    }
+
+    /// FAV-35: the demo's day without reading ends its streak at 3 days,
+    /// until Rest Days allows for it.
+    func testRestDaysKeepTheStreak() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-demoGoals", "-uiTestingTab", "stats"]
+        app.launch()
+        XCTAssertTrue(element("stats.streak").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+        let before = element("stats.streak").label
+        XCTAssertTrue(before.contains("3 days"), before)
+        show("stats.more.goals").tap()
+        show("stats.goals.change").tap()
+        XCTAssertTrue(element("goals.restDays").waitForExistence(slow: 8), "No Rest Days:\n\(app.debugDescription)")
+        show("goals.restDays").tap()
+        let choice = app.buttons["2 a Week"].firstMatch
+        XCTAssertTrue(choice.waitForExistence(slow: 5), "No choices:\n\(app.debugDescription)")
+        choice.tap()
+        keep("rest-days")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(element("stats.goals.change").waitForExistence(slow: 5), app.debugDescription)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertFalse(show("stats.streak").label.contains("3 days"), "The streak still ends at the day without reading")
+        keep("rest-days-streak")
     }
 
     /// Turns the device and waits until the window has turned, so the
@@ -200,6 +278,22 @@ final class StatsSettingsUITests: XCTestCase {
                           "The month grid opened out of sight in landscape")
     }
 
+    /// Stats blurs the covers History blurs (series 5).
+    func testABlurredSeriesHasItsCoverBlurred() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingSeed", "coverBlurred",
+                               "-uiTestingTab", "stats"]
+        app.launch()
+        XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+        show("stats.range.all").tap() // The month may have begun after series 5 was read.
+        XCTAssertEqual(show("stats.mostRead.5").value as? String, "blurred")
+        XCTAssertEqual(show("stats.mostRead.1").value as? String ?? "", "")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "stats-blurred-cover"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     /// Hide Titles (FAV-22): Most Read keeps its rows and numbers but no
     /// title; Show Titles brings them back.
     func testHideTitlesKeepsTheNumbers() {
@@ -221,6 +315,37 @@ final class StatsSettingsUITests: XCTestCase {
         show("stats.menu").tap()
         menuItem("stats.hideTitles", "Show Titles").tap()
         XCTAssertFalse(show("stats.mostRead.1").label.contains("Title hidden"), "Show Titles didn't bring them back")
+    }
+
+    /// FAV-17: Hide Activity in a series page's "…" menu takes the series
+    /// out of Most Read.
+    func testHideActivityTakesASeriesOutOfStats() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "stats"]
+        app.launch()
+        XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+        show("stats.range.all").tap()
+        show("stats.mostRead.1").tap()
+        let more = app.buttons["series.more"]
+        XCTAssertTrue(more.waitForExistence(slow: 8), "The series page didn't open:\n\(app.debugDescription)")
+        more.tap()
+        let hide = menuItem("series.more.hideActivity", "Hide Activity")
+        XCTAssertTrue(hide.exists, "No Hide Activity in the … menu:\n\(app.debugDescription)")
+        hide.tap()
+        // It asks first, and says what it stops.
+        let confirm = app.alerts.buttons["Hide Activity"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(slow: 5), "Hide Activity didn't ask first:\n\(app.debugDescription)")
+        keep("series-hide-activity-asks")
+        confirm.tap()
+        // Opened again for the picture: the checkmark is on.
+        more.tap()
+        XCTAssertTrue(menuItem("series.more.hideActivity", "Hide Activity").exists)
+        keep("series-hide-activity")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
+        app.backButton().tap()
+        XCTAssertTrue(show("stats.mostRead.2").exists)
+        XCTAssertFalse(element("stats.mostRead.1").exists, "A series with Hide Activity on is still in Most Read")
+        keep("stats-hide-activity")
     }
 
     /// FAV-23: "2026 in Review" opens the year's numbers and Most Read.
@@ -281,8 +406,9 @@ final class StatsSettingsUITests: XCTestCase {
         wait(for: [expectation(for: off, evaluatedWith: element("settings.showStats"))], timeout: 5 * ciSlow)
 
         tab("Collection")
-        XCTAssertTrue(element("collection.section.history").waitForExistence(slow: 10),
+        XCTAssertTrue(app.collectionItem("collection.section.history", "History").waitForExistence(slow: 10),
                       "Collection never showed:\n\(app.debugDescription)")
-        XCTAssertFalse(element("collection.stats").exists, "Collection's bar still has Stats")
+        let stats = NSPredicate(format: "identifier == 'collection.stats' OR label == 'Stats'")
+        XCTAssertFalse(app.buttons.matching(stats).firstMatch.exists, "Collection still has Stats")
     }
 }

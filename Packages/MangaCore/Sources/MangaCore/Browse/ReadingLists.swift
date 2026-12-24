@@ -16,17 +16,17 @@ import Foundation
 
 /// What a list can be sorted by.
 public enum ReadingListSortKey: String, Codable, CaseIterable, Identifiable, Sendable {
-    /// The order the person arranged (new series go last).
-    case listOrder
     case title
-    /// When the series was added to this list.
-    case dateAdded
-    /// When the newest chapter was added to the server ("Newly Updated").
+    /// When the newest chapter was added to the server ("Last Updated").
     case latestChapter
-    /// When the series was added to the server ("Newly Added").
+    /// When the series was added to the server ("Date Added").
     case serverAdded
     /// When this profile last read the series.
     case lastRead
+    /// The order the person arranged (new series go last).
+    case listOrder
+    /// When the series was added to this list.
+    case dateAdded
     /// Unread chapter count.
     case unread
     /// Shuffled by the sort's seed (`RandomOrder`).
@@ -39,8 +39,8 @@ public enum ReadingListSortKey: String, Codable, CaseIterable, Identifiable, Sen
         case .listOrder: return "List Order"
         case .title: return "Title"
         case .dateAdded: return "Added to List"
-        case .latestChapter: return "Newly Updated"
-        case .serverAdded: return "Newly Added"
+        case .latestChapter: return "Last Updated"
+        case .serverAdded: return "Date Added"
         case .lastRead: return "Last Read"
         case .unread: return "Unread"
         case .random: return "Random"
@@ -59,15 +59,16 @@ public enum ReadingListSortKey: String, Codable, CaseIterable, Identifiable, Sen
     public var hasDirection: Bool { self != .random }
 
     /// The keys a list's sort menu offers. A smart list has no order of its
-    /// own, so no List Order.
-    public static func offered(smart: Bool) -> [ReadingListSortKey] {
-        smart ? allCases.filter { $0 != .listOrder } : allCases
+    /// own, so no List Order; one from the whole library (`library`) has no
+    /// date favorited either.
+    public static func offered(smart: Bool, library: Bool = false) -> [ReadingListSortKey] {
+        allCases.filter { !(smart && $0 == .listOrder) && !(library && $0 == .dateAdded) }
     }
 
     /// The name on a smart list's menu, where the date added is when the
     /// series was favorited.
     public func title(smart: Bool) -> String {
-        smart && self == .dateAdded ? "Favorited" : title
+        smart && self == .dateAdded ? "Date Favorited" : title
     }
 }
 
@@ -180,11 +181,11 @@ public struct ReadingListSort: Codable, Hashable, Sendable {
         seed = c.tolerant(.seed)
     }
 
-    /// Picking the current key flips the direction (Random reshuffles);
-    /// picking another key switches to it in its natural direction.
+    /// Picking a key switches to it in its natural direction (Random
+    /// reshuffles); the current key keeps its direction.
     public func selecting(_ newKey: ReadingListSortKey, newSeed: () -> UInt64 = RandomOrder.newSeed) -> ReadingListSort {
         if newKey == .random { return .shuffled(seed: newSeed()) }
-        return newKey == key ? reversed() : ReadingListSort(key: newKey, ascending: newKey.defaultAscending)
+        return newKey == key ? self : ReadingListSort(key: newKey, ascending: newKey.defaultAscending)
     }
 
     public func reversed() -> ReadingListSort {
@@ -296,6 +297,8 @@ public struct ReadingList: Codable, Hashable, Identifiable, Sendable {
     /// Place among the profile's lists (0 first). Saved so the order
     /// survives sync, which carries one record per list.
     public var order: Int
+    /// A list saved without a place goes last. Leaves room to add to it.
+    static let lastOrder = 1_000_000
     public var createdAt: Date
     /// When the list last changed (name, series, order, sort or rules).
     public var modifiedAt: Date?
@@ -339,7 +342,7 @@ public struct ReadingList: Codable, Hashable, Identifiable, Sendable {
         name = c.tolerant(.name, default: ReadingList.untitledName)
         items = c.tolerantArray(.items)
         sort = c.tolerant(.sort)
-        order = c.tolerant(.order, default: Int.max)
+        order = min(c.tolerant(.order, default: Self.lastOrder), Self.lastOrder)
         createdAt = c.tolerant(.createdAt, default: .distantPast)
         modifiedAt = c.tolerant(.modifiedAt)
         rules = c.tolerant(.rules)
@@ -503,6 +506,11 @@ public struct ListedSeries: Hashable, Identifiable, Sendable {
         self.latestChapterAt = latestChapterAt ?? series.latestChapterAt
         self.unreadChapters = unreadChapters
     }
+
+    /// A series from a server's listing.
+    init(library series: SeriesSummary) {
+        self.init(series: series, addedAt: series.serverAddedAt ?? .distantPast, unreadChapters: series.unreadChapterCount)
+    }
 }
 
 public extension AppState {
@@ -590,15 +598,22 @@ public extension AppState {
     func readingListSort(_ id: UUID, profile: UUID) -> ReadingListSort {
         let list = readingList(id, profile: profile)
         let sort = list?.sort ?? readingListDefaultSort(profile: profile)
+        if list?.rules?.onlyFavorites == false, [.listOrder, .dateAdded].contains(sort.key) {
+            return ReadingListSort(key: .serverAdded, ascending: false)
+        }
         return list?.isSmart == true && sort.key == .listOrder ? .default : sort
     }
 
     /// Every series of a list in list order, hidden or not. Favorites give
-    /// the freshest title, cover and counts.
-    func readingListEntries(_ id: UUID, profile: UUID) -> [ListedSeries] {
+    /// the freshest title, cover and counts. A smart list from the whole
+    /// library shows `library`, what its servers last answered
+    /// (`SmartListMatches`): that is never saved here.
+    func readingListEntries(_ id: UUID, profile: UUID, library: [SeriesSummary] = []) -> [ListedSeries] {
         guard let data = profileData[profile.uuidString], let lists = data.readingLists,
               let list = lists.list(id) else { return [] }
-        if let rules = list.rules { return smartListEntries(rules, favorites: data.favorites) }
+        if let rules = list.rules {
+            return rules.onlyFavorites ? smartListEntries(rules, favorites: data.favorites, profile: profile) : library.map(ListedSeries.init(library:))
+        }
         let favorites = Dictionary(data.favorites.map { ($0.series.ref, $0) }, uniquingKeysWith: { a, _ in a })
         return list.items.compactMap { item in
             if var f = favorites[item.ref] {
@@ -616,10 +631,10 @@ public extension AppState {
 
     /// A list's series from servers and libraries the profile uses, in
     /// list order. The content filter isn't applied here.
-    func visibleReadingListEntries(_ id: UUID, profile: UUID) -> [ListedSeries] {
-        readingListEntries(id, profile: profile).filter {
+    func visibleReadingListEntries(_ id: UUID, profile: UUID, library: [SeriesSummary] = []) -> [ListedSeries] {
+        readingListEntries(id, profile: profile, library: library).filter {
             !hidesServer($0.series.ref.serverID, from: profile)
-                && serverSettings(profile: profile, server: $0.series.ref.serverID).includes($0.series)
+                && imports($0.series, profile: profile)
         }
     }
 
@@ -632,8 +647,8 @@ public extension AppState {
     /// `MangaServer.seriesGate(for:)`; with an active filter, servers
     /// missing from it show none of their series.
     func visibleReadingListEntries(_ id: UUID, profile: UUID, gates: [UUID: SeriesGate],
-                                   upTo maxLevel: ContentLevel = .blurred) -> [ListedSeries] {
-        let entries = visibleReadingListEntries(id, profile: profile)
+                                   upTo maxLevel: ContentLevel = .blurred, library: [SeriesSummary] = []) -> [ListedSeries] {
+        let entries = visibleReadingListEntries(id, profile: profile, library: library)
         let allowed = Set(ContentVisibility.visible(entries.map(\.series),
                                                     filter: { contentFilter(profile: profile, server: $0) },
                                                     gates: gates, upTo: maxLevel).map(\.ref))
@@ -646,15 +661,24 @@ public extension AppState {
     /// only its authors and unread count to go on, so it is left out of a
     /// list whose rules ask about anything else (otherwise it would pass
     /// every "is not" rule).
-    private func smartListEntries(_ rules: SmartListRules, favorites: [Favorite]) -> [ListedSeries] {
+    private func smartListEntries(_ rules: SmartListRules, favorites: [Favorite], profile: UUID) -> [ListedSeries] {
         favorites.compactMap { f in
             let unread = f.unreadChapters ?? f.series.unreadChapters ?? f.series.unreadCount
             guard f.facts != nil || !rules.needsDetails else { return nil }
             let facts = f.facts ?? SeriesFacts(authors: f.series.authors ?? [])
-            guard rules.matches(facts, unread: unread) else { return nil }
+            guard rules.matches(facts, unread: unread, context: smartListContext(f, profile: profile)) else { return nil }
             return ListedSeries(series: f.series, addedAt: f.addedAt, latestChapterAt: f.latestChapterAt,
                                 unreadChapters: unread)
         }
+    }
+
+    private func smartListContext(_ f: Favorite, profile: UUID) -> SmartListContext {
+        let read = progress(f.series.ref, profile: profile)?.updatedAt
+        var context = SmartListContext(f.series, server: server(f.series.ref.serverID)?.name,
+                                       lastRead: read == .distantPast ? nil : read)
+        context.updated = f.latestChapterAt ?? context.updated
+        context.chapters = context.chapters ?? f.facts?.chapterCount
+        return context
     }
 
     /// The names the rule editor's value picker offers for a field: what
@@ -664,16 +688,16 @@ public extension AppState {
     /// profile, so a picker never shows what the profile may not see.
     func smartListSuggestions(for field: SmartListField, profile: UUID) -> [SmartListSuggestion] {
         guard let data = profileData[profile.uuidString] else { return [] }
-        let facts: [SeriesFacts] = data.favorites.compactMap { f in
+        let names: [[String]] = data.favorites.compactMap { f in
             let server = f.series.ref.serverID
             guard !hidesServer(server, from: profile),
-                  serverSettings(profile: profile, server: server).includes(f.series) else { return nil }
+                  imports(f.series, profile: profile) else { return nil }
             let facts = f.facts ?? SeriesFacts(authors: f.series.authors ?? [])
             let filter = contentFilter(profile: profile, server: server)
             guard filter.level(genres: facts.genres, tags: facts.tags) < .hidden else { return nil }
-            return facts
+            return SmartListRule.names(of: field, in: facts, context: smartListContext(f, profile: profile))
         }
-        return SmartListSuggestions.values(for: field, in: facts)
+        return SmartListSuggestions.values(names)
     }
 
     /// `entries` (in list order) in the list's sort; a smart list's limit
@@ -841,7 +865,7 @@ public extension AppState {
     }
 
     /// Keeps the server dates of a listed series fresh from its series
-    /// detail (with `updateFavorite(from:)`), for Newly Added and Newly
+    /// detail (with `updateFavorite(from:)`), for Date Added and Last
     /// Updated.
     mutating func refreshListedSeriesDates(from detail: SeriesDetail, profile: UUID) {
         let key = detail.summary.ref.storageKey

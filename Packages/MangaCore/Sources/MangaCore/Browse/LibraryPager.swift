@@ -59,7 +59,7 @@ public struct LibraryPager<Item: Identifiable & Sendable>: Sendable where Item.I
         for item in page.items where seen.insert(item.id).inserted {
             items.append(item)
         }
-        nextPage = ticket.page + 1
+        nextPage = (page.lastPage ?? ticket.page) + 1
         hasMore = page.hasMore && !page.items.isEmpty
     }
 

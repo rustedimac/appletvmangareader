@@ -99,7 +99,7 @@ public struct TopShelfSnapshot: Codable, Hashable, Sendable {
         let serverIDs = Set(state.servers(shownTo: profile).map(\.id))
         let gates = gates ?? hidden.mapValues { SeriesGate(hidden: $0) }
         func mayShow(_ s: SeriesSummary) -> Bool {
-            state.serverSettings(profile: profile, server: s.ref.serverID).includes(s)
+            state.imports(s, profile: profile)
                 && ContentVisibility.level(of: s, filter: state.topShelfFilter(profile: profile, server: s.ref.serverID),
                                            gates: gates) == .visible
         }
@@ -116,13 +116,15 @@ public struct TopShelfSnapshot: Codable, Hashable, Sendable {
         let continuing = state.filterContinueReading(merged, profile: profile)
             .filter { mayShow($0) }
             .prefix(continueLimit)
+        let readElsewhere = Dictionary(fromHome.map { ($0.ref, $0.feedDate) }, uniquingKeysWith: { a, _ in a })
         let continueItems = continuing.map { s -> Item in
             // Play resumes this app's saved place unless the server has seen
             // newer reading (another device), when it opens the series page,
-            // whose Continue button follows the server.
+            // whose Continue button follows the server. A mark made by hand
+            // since doesn't make the place newer.
             let play: DeepLink
             if let p = state.progress(s.ref, profile: profile), !p.chapterID.isEmpty,
-               s.feedDate.map({ p.updatedAt >= $0 }) ?? true {
+               (readElsewhere[s.ref] ?? nil).map({ p.lastAtPlace >= $0 }) ?? true {
                 play = .read(s.ref, chapterID: p.chapterID, page: p.page, profile: profile)
             } else {
                 play = .series(s.ref, profile: profile)
@@ -231,6 +233,10 @@ public struct TopShelfStore: Sendable {
     public func hasCover(_ file: String) -> Bool {
         FileManager.default.fileExists(atPath: coverURL(file).path)
     }
+
+    /// Whether the app should fetch this cover: missing, or saved over a
+    /// day ago, as it may have been replaced on the server.
+    public func needsCover(_ file: String) -> Bool { !hasCover(file) || DiskImageCache.isOld(coverURL(file)) }
 
     public func load() -> TopShelfSnapshot? {
         guard let data = savedData() else { return nil }

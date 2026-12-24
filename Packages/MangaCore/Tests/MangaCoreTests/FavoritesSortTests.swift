@@ -74,10 +74,10 @@ final class FavoritesSortTests: XCTestCase {
         XCTAssertEqual(s.sorted(s.favorites(profile: p), profile: p).map(\.series.ref.seriesID).joined(), "dbca")
     }
 
-    func testSelectingFlipsOrSwitches() {
+    func testSelectingSwitchesAndReversedFlips() {
         let sort = FavoritesSort.default
         XCTAssertEqual(sort.selecting(.title), FavoritesSort(key: .title, ascending: true))
-        XCTAssertEqual(sort.selecting(.latestChapter), FavoritesSort(key: .latestChapter, ascending: true))
+        XCTAssertEqual(sort.reversed().selecting(.latestChapter), sort.reversed(), "the same key keeps its order")
         XCTAssertEqual(sort.selecting(.dateFavorited), FavoritesSort(key: .dateFavorited, ascending: false))
         XCTAssertEqual(sort.selecting(.unread), FavoritesSort(key: .unread, ascending: false))
         XCTAssertEqual(sort.reversed().reversed(), sort)
@@ -188,8 +188,8 @@ final class FavoritesSortTests: XCTestCase {
         XCTAssertEqual(s.sorted(s.favorites(profile: p), profile: p).map(\.series.ref.seriesID).joined(), "cadb", "unknown last")
         s.setFavoritesSort(FavoritesSort(key: .serverAdded, ascending: true), profile: p)
         XCTAssertEqual(s.sorted(s.favorites(profile: p), profile: p).map(\.series.ref.seriesID).joined(), "dacb", "unknown still last")
-        XCTAssertEqual(FavoritesSortKey.serverAdded.title, "Newly Added")
-        XCTAssertEqual(FavoritesSortKey.latestChapter.title, "Newly Updated")
+        XCTAssertEqual(FavoritesSortKey.serverAdded.title, "Date Added")
+        XCTAssertEqual(FavoritesSortKey.latestChapter.title, "Last Updated")
         XCTAssertTrue(FavoritesSortKey.serverAdded.needsServerData)
     }
 

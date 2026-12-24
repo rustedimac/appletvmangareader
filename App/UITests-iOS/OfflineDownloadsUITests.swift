@@ -1,3 +1,4 @@
+import Network
 import XCTest
 
 /// IOS-40: offline downloads on the series page (docs/DOWNLOADS.md), with
@@ -79,7 +80,8 @@ final class OfflineDownloadsUITests: XCTestCase {
     /// Download a chapter with its row button: the ring runs, the check
     /// shows with "1 chapter downloaded", and with the server unreachable
     /// the series page opens from its saved copy and the chapter reads
-    /// from the device; chapters that aren't downloaded can't open.
+    /// from the device; chapters that aren't downloaded can't open. Marked
+    /// read and unread there, it stays so with no error.
     func testDownloadedChapterOpensWithTheServerUnreachable() {
         launch(["-downloadsDemoOfflineAfter", "1"])
         let first = downloadControls.firstMatch
@@ -106,12 +108,58 @@ final class OfflineDownloadsUITests: XCTestCase {
             XCTAssertFalse(app.buttons["chapter.\(other)"].isEnabled, "An undownloaded chapter opens offline")
         }
 
+        // Marks wait for the server.
+        let row = app.buttons["chapter.\(id)"]
+        XCTAssertTrue(row.scrolledIntoView(in: app), "No row for the downloaded chapter")
+        for mark in ["read", "unread"] {
+            row.fullSwipeRight()
+            expectValue(row, mark)
+            XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 3 * ciSlow), "An error for a mark that is queued")
+            expectValue(row, mark)
+        }
+
         // The downloaded chapter reads from the device.
-        app.buttons["chapter.\(id)"].tap()
+        row.tap()
         let page = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'reader.page.'")).firstMatch
         XCTAssertTrue(page.waitForExistence(slow: 15), "The reader didn't open")
         expectValue(page, "loaded")
         XCTAssertFalse(element("reader.error").exists, "The chapter showed its error card")
+    }
+
+    /// Close is there while a chapter opens and leaves the reader.
+    private func closeReader(_ message: String) {
+        let close = app.buttons["reader.chrome.close"]
+        XCTAssertTrue(close.waitForExistence(slow: 5), message)
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5 * ciSlow), "Close didn't leave the reader")
+        XCTAssertTrue(app.buttons["series.title"].waitForExistence(slow: 5), "Not back on the series page")
+    }
+
+    /// The server doesn't say how a series reads: a chapter on the device
+    /// opens anyway, and any other has Close while it waits.
+    func testAChapterOpensWhileTheServerDoesNotAnswer() {
+        launch(["-demoReadingStyleWait", "120000"])
+        XCTAssertTrue(downloadControls.firstMatch.waitForExistence(slow: 10))
+        let id = chapterID(downloadControls.firstMatch)
+        app.buttons["chapter.\(id)"].tap()
+        closeReader("No Close while the chapter opens")
+
+        element("chapterDownload.\(id)").tap()
+        expectValue(element("chapterDownload.\(id)"), "downloaded")
+        app.buttons["chapter.\(id)"].tap()
+        let page = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'reader.page.'")).firstMatch
+        XCTAssertTrue(page.waitForExistence(slow: 15), "A downloaded chapter waited for the server")
+        expectValue(page, "loaded")
+    }
+
+    /// The demo servers hand books out as files but can't open them unless
+    /// they're downloaded: the page that says so has Close.
+    func testABookThatCantOpenHasClose() {
+        launch(["-downloadsDemoBooks"])
+        XCTAssertTrue(downloadControls.firstMatch.waitForExistence(slow: 10))
+        app.buttons["chapter.\(chapterID(downloadControls.firstMatch))"].tap()
+        XCTAssertTrue(element("book.unsupported").waitForExistence(slow: 10), "The book opened without a download")
+        closeReader("No Close on the page of a book that can't open")
     }
 
     /// Pages already on the device (a CBZ from a Folder, OPDS or Calibre
@@ -137,6 +185,117 @@ final class OfflineDownloadsUITests: XCTestCase {
         for page in 0..<20 { try picture.write(to: folder.appendingPathComponent("\(page).png")) }
         first.tap()
         expectValue(element("chapterDownload.\(id)"), "downloaded")
+    }
+
+    /// Settings > Downloads, from any tab.
+    private func openDownloadSettingsPage() {
+        tab("Settings")
+        let row = app.buttons["settings.downloads"]
+        XCTAssertTrue(row.waitForExistence(slow: 5), "No Downloads row in Settings")
+        row.tap()
+    }
+
+    /// Back on the series page from another tab. A tab that was out of
+    /// sight for 10 seconds starts over (`NavigationReset`).
+    private func backToTheSeries() {
+        tab("Home")
+        if !app.buttons["series.title"].waitForExistence(slow: 3) { openFirstSeries() }
+    }
+
+    /// Stopping a download also stops the pages iOS was still fetching for
+    /// it, and downloading it again fetches what's missing. With the real
+    /// background session and a server that takes its time.
+    func testStoppingADownloadStopsItsTransfers() throws {
+        let picture = try XCTUnwrap(UIGraphicsImageRenderer(size: CGSize(width: 20, height: 30)).image {
+            $0.fill(CGRect(x: 0, y: 0, width: 20, height: 30))
+        }.pngData())
+        let server = try PageServer(picture: picture, delay: 2)
+        defer { server.stop() }
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-downloadsBackgroundSession",
+                               "-downloadsDemoPageHost", server.address]
+        app.launch()
+        openFirstSeries()
+        XCTAssertTrue(downloadControls.firstMatch.waitForExistence(slow: 10), "No download button on the chapter rows")
+        let id = chapterID(downloadControls.firstMatch)
+        let control = element("chapterDownload.\(id)")
+        control.tap()
+        let started = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in server.requests(for: id) > 0 }, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [started], timeout: 30 * ciSlow), .completed, "No page was asked for")
+
+        control.tap()
+        expectValue(control, "not downloaded")
+        Thread.sleep(forTimeInterval: 3) // the pages on their way
+        let asked = server.requests(for: id)
+        Thread.sleep(forTimeInterval: 8)
+        XCTAssertEqual(server.requests(for: id), asked, "Pages of a stopped download were still fetched")
+
+        server.delay = 0
+        control.tap()
+        expectValue(control, "downloaded", timeout: 60)
+    }
+
+    /// On cellular a download waits for Wi-Fi and the page says so; turning
+    /// on Download over Cellular starts it.
+    func testDownloadWaitsForWiFiUntilCellularIsAllowed() {
+        launch(["-downloadsDemoCellular"])
+        XCTAssertTrue(downloadControls.firstMatch.waitForExistence(slow: 10))
+        let id = chapterID(downloadControls.firstMatch)
+        element("chapterDownload.\(id)").tap()
+        expectValue(element("chapterDownload.\(id)"), "waiting for network")
+        expectLabel(containing: "1 waiting for Wi-Fi", element("series.downloads"))
+
+        openDownloadSettingsPage()
+        let cellular = app.switches["settings.downloads.cellular"]
+        XCTAssertTrue(cellular.waitForExistence(slow: 5), "No Downloads page")
+        // The switch itself: a tap on the row's middle lands on its label.
+        let control = cellular.switches.firstMatch.exists ? cellular.switches.firstMatch : cellular
+        control.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        expectValue(cellular, "1")
+        backToTheSeries()
+        expectValue(element("chapterDownload.\(id)"), "downloaded")
+    }
+
+    /// Remove After Reading: After Finishing takes the chapter once its
+    /// reader closes, not when the app comes back with the reader open.
+    func testAFinishedChapterStaysUntilItsReaderCloses() {
+        launch()
+        XCTAssertTrue(downloadControls.firstMatch.waitForExistence(slow: 10))
+        let id = chapterID(downloadControls.firstMatch)
+        openDownloadSettingsPage()
+        let remove = app.buttons["settings.downloads.removeAfterReading"]
+        XCTAssertTrue(remove.waitForExistence(slow: 5), "No Remove After Reading")
+        remove.tap()
+        app.buttons["After Finishing"].firstMatch.tap()
+        backToTheSeries()
+        element("chapterDownload.\(id)").tap()
+        expectValue(element("chapterDownload.\(id)"), "downloaded")
+
+        // To the last page in one move, so the pages before it aren't in
+        // memory. Right to left: the last page is at the slider's left end.
+        app.buttons["chapter.\(id)"].tap()
+        let slider = element("reader.chrome.slider")
+        XCTAssertTrue(slider.waitForExistence(slow: 15), "The reader didn't open")
+        let counter = element("reader.chrome.pageNumber")
+        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)))
+        expectLabel(containing: "20 / 20", counter)
+
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 2)
+        app.activate()
+        XCTAssertTrue(counter.waitForExistence(slow: 10), "The reader closed")
+        // Five pages back, on the right edge.
+        for page in (15...19).reversed() {
+            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+            expectLabel(containing: "\(page) / 20", counter)
+        }
+        expectValue(element("reader.page.14"), "loaded")
+
+        // The rule was on: closing the reader takes the chapter.
+        app.buttons["reader.chrome.close"].tap()
+        XCTAssertTrue(app.buttons["series.title"].waitForExistence(slow: 10), "Not back on the series page")
+        expectValue(element("chapterDownload.\(id)"), "not downloaded")
     }
 
     /// The row's download control downloads; the long-press menu deletes
@@ -260,5 +419,55 @@ final class OfflineDownloadsUITests: XCTestCase {
             self.downloadControls.matching(downloaded).count == 0
         }, object: nil)
         XCTAssertEqual(XCTWaiter().wait(for: [cleared], timeout: 10 * ciSlow), .completed)
+    }
+}
+
+/// A web server on this Mac with one picture for every page. It answers
+/// after `delay` and counts what it's asked for.
+private final class PageServer {
+    private let listener: NWListener
+    private let queue = DispatchQueue(label: "PageServer")
+    private let picture: Data
+    private var _delay: TimeInterval
+    private var paths: [String] = []
+
+    var delay: TimeInterval {
+        get { queue.sync { _delay } }
+        set { queue.sync { _delay = newValue } }
+    }
+
+    var address: String { "http://127.0.0.1:\(listener.port?.rawValue ?? 0)" }
+
+    init(picture: Data, delay: TimeInterval) throws {
+        self.picture = picture
+        _delay = delay
+        listener = try NWListener(using: .tcp)
+        let ready = DispatchSemaphore(value: 0)
+        listener.stateUpdateHandler = { if case .ready = $0 { ready.signal() } }
+        listener.newConnectionHandler = { [weak self] in self?.answer($0) }
+        listener.start(queue: queue)
+        guard ready.wait(timeout: .now() + 10) == .success else { throw URLError(.cannotConnectToHost) }
+    }
+
+    func stop() { listener.cancel() }
+
+    /// Requests for a chapter's pages. Not its first page, which is also
+    /// the chapter's cover on the series page.
+    func requests(for chapter: String) -> Int {
+        queue.sync { paths.filter { $0.contains("/page/\(chapter)/") && !$0.contains("/0.png") }.count }
+    }
+
+    private func answer(_ connection: NWConnection) {
+        connection.start(queue: queue)
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { [weak self] data, _, _, _ in
+            guard let self, let data, !data.isEmpty else { return connection.cancel() }
+            // "GET /page/1-1/3.png HTTP/1.1"
+            self.paths.append(String(decoding: data.prefix { $0 != 13 }, as: UTF8.self))
+            let head = "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: \(self.picture.count)\r\nConnection: close\r\n\r\n"
+            self.queue.asyncAfter(deadline: .now() + self._delay) {
+                connection.send(content: Data(head.utf8) + self.picture, contentContext: .finalMessage, isComplete: true,
+                                completion: .contentProcessed { _ in connection.cancel() })
+            }
+        }
     }
 }

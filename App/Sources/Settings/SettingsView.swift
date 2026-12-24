@@ -182,11 +182,11 @@ struct SettingsView: View {
                     ICloudSyncView()
                 }
             } label: {
-                Label("iCloud Sync and Backup", panelImage: "icloud")
+                ICloudSyncLabel()
             }
             .accessibilityIdentifier("settings.icloud")
-            // AniList and MyAnimeList, per profile; only in builds with
-            // their client ids (docs/TRACKERS.md).
+            // AniList, MyAnimeList, MangaUpdates and Hardcover, per profile
+            // (docs/TRACKERS.md).
             if model.showsTrackers {
                 NavigationLink {
                     TrackersSettingsView()
@@ -510,6 +510,14 @@ struct SearchSettingsSection: View {
             Toggle("Keep Recent Searches", isOn: Binding(get: { model.searchPreferences.keepsRecents },
                                                          set: { model.setKeepsRecentSearches($0) }))
                 .accessibilityIdentifier("settings.keepRecentSearches")
+            #if os(iOS)
+            NavigationLink {
+                SearchFiltersPage()
+            } label: {
+                Text("Search Filters")
+            }
+            .accessibilityIdentifier("settings.searchFilters")
+            #endif
         } header: {
             SettingsHeader("Search")
         } footer: {
@@ -579,6 +587,9 @@ struct ListsSettingsSection: View {
 struct DisplaySection: View {
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.standard
     @AppStorage(SeriesBackdropMotion.storageKey) private var backdropMoves = SeriesBackdropMotion.standard
+    #if os(iOS)
+    @AppStorage(ReaderScreenSleep.storageKey) private var keepScreenOn = ReaderScreenSleep.standard
+    #endif
 
     var body: some View {
         Section {
@@ -590,11 +601,16 @@ struct DisplaySection: View {
             // labels start on the same line.
             Toggle("Moving Backdrop", isOn: $backdropMoves)
             .accessibilityIdentifier("settings.backdropMotion")
+            #if os(iOS)
+            SettingsPicker("Keep Screen On", selection: $keepScreenOn, options: ReaderScreenSleep.allCases,
+                           systemImage: "sun.max") { $0.title }
+                .accessibilityIdentifier("settings.keepScreenOn")
+            #endif
         } header: {
             SettingsHeader("Display")
         } footer: {
             #if os(iOS)
-            SettingsFooter(Self.note + " " + Self.backdropNote)
+            SettingsFooter(Self.note + " " + Self.backdropNote + " " + Self.screenNote)
             #else
             SettingsFooter(Self.backdropNote)
             #endif
@@ -602,6 +618,7 @@ struct DisplaySection: View {
     }
 
     #if os(iOS)
+    private static let screenNote = "Keep Screen On: how long a reader keeps the screen from dimming after your last touch or page turn. Auto-scroll and Read Aloud keep it on while they play."
     private static let backdropNote = "Moving Backdrop drifts the cover behind a series page. Reduce Motion and Low Power Mode stop it."
     #else
     private static let backdropNote = "Moving Backdrop drifts the cover behind a series page. Reduce Motion stops it."

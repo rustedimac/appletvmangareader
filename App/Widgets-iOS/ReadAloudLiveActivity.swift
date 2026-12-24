@@ -54,6 +54,7 @@ struct ReadAloudLiveActivity: Widget {
                 Image(context.state.isPlaying ? "panel.speaker-fill" : "panel.pause")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Brand.ringMiddle)
+                    .contentTransition(.identity)
                     .accessibilityLabel(context.state.isPlaying ? "Reading" : "Paused")
             } minimal: {
                 AtoRing(progress: context.state.progress)
@@ -85,9 +86,11 @@ private struct Titles: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(context.attributes.seriesTitle)
-                .font(Brand.font("Pretendard-SemiBold", 15, relativeTo: .subheadline))
-                .lineLimit(1)
+            if let series = context.state.series {
+                Text(series)
+                    .font(Brand.font("Pretendard-SemiBold", 15, relativeTo: .subheadline))
+                    .lineLimit(1)
+            }
             Text(context.state.title)
                 .font(Brand.font("Pretendard-Regular", 13, relativeTo: .footnote))
                 .opacity(0.75)
@@ -106,23 +109,40 @@ private struct Transport: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            button(ReadAloudBackIntent(), glyph: "panel.skip-back", label: "Back", large: false)
-            button(ReadAloudPlayPauseIntent(), glyph: isPlaying ? "panel.pause" : "panel.play",
-                   label: isPlaying ? "Pause" : "Play", large: true)
-            button(ReadAloudForwardIntent(), glyph: "panel.skip-forward", label: "Forward", large: false)
+            button(ReadAloudBackIntent(), glyph: "panel.skip-back", label: "Back")
+            // A toggle, not a button: iOS flips it at the tap, before the
+            // app answers.
+            Toggle(isOn: isPlaying, intent: ReadAloudPlayPauseIntent()) { Text("Read Aloud") }
+                .toggleStyle(PlayPauseStyle(size: size))
+            button(ReadAloudForwardIntent(), glyph: "panel.skip-forward", label: "Forward")
         }
     }
 
-    private func button(_ intent: some LiveActivityIntent, glyph: String, label: String, large: Bool) -> some View {
+    private func button(_ intent: some LiveActivityIntent, glyph: String, label: String) -> some View {
         Button(intent: intent) {
             Image(glyph)
-                .font(.system(size: large ? 22 : 18, weight: .semibold))
+                .font(.system(size: 18, weight: .semibold))
                 .frame(width: size, height: size)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .foregroundStyle(Brand.ivory)
         .accessibilityLabel(label)
+    }
+}
+
+/// Pause while reading, else Play, swapped with no fade.
+private struct PlayPauseStyle: ToggleStyle {
+    let size: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        Image(configuration.isOn ? "panel.pause" : "panel.play")
+            .font(.system(size: 22, weight: .semibold))
+            .frame(width: size, height: size)
+            .contentShape(Circle())
+            .contentTransition(.identity)
+            .foregroundStyle(Brand.ivory)
+            .accessibilityLabel(configuration.isOn ? "Pause" : "Play")
     }
 }
 

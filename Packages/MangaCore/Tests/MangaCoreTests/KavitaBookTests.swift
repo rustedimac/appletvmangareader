@@ -34,6 +34,19 @@ final class KavitaBookTests: XCTestCase {
         XCTAssertEqual(auth, "KEY")
     }
 
+    /// On Deck's Play takes the book this way: with content levels on, a
+    /// book that isn't downloaded still comes from the server.
+    func testABookThatIsNotDownloadedReadsThroughContentLevels() async throws {
+        mock.on("GET", "api/Book/42/book-info", body: #"{"bookTitle":"Alice","pages":3}"#)
+        mock.on("GET", "api/Book/42/chapters", body: "[]")
+        let filtered = ContentFilteredServer.wrapping(client, filter: ContentFilter(hiddenGenres: ["Horror"]))
+        XCTAssertFalse(filtered is BookProviding)
+        let books = try XCTUnwrap(OfflineBookServer(base: filtered) { _ in nil }.unfiltered as? BookProviding)
+        let chapter = Chapter(id: "42", seriesRef: ref, title: "Volume 1", number: 1, pageCount: 3, format: .epub)
+        let manifest = try await books.bookManifest(for: chapter)
+        XCTAssertEqual(manifest.sectionCount, 3)
+    }
+
     func testManifestWithoutTOCStillOpens() async throws {
         mock.on("GET", "api/Book/42/book-info", body: #"{"bookTitle":"","pages":3}"#)
         mock.on("GET", "api/Book/42/chapters", status: 400, body: "epub-malformed")
@@ -97,6 +110,17 @@ final class KavitaBookTests: XCTestCase {
         XCTAssertTrue(mark.wins(resumeSection: 9, saved: BookPosition(section: 8, fraction: 0.5, updatedAt: savedAt + 60)))
         XCTAssertTrue(mark.wins(resumeSection: 9, saved: BookPosition(section: 9, fraction: 0.5, updatedAt: savedAt - 60)))
         XCTAssertFalse(mark.wins(resumeSection: 9, saved: BookPosition(section: 9, fraction: 0.5, updatedAt: savedAt + 60)))
+
+        // The paragraph this device sent as the book closed isn't newer.
+        let store = BookPositionStore(backing: InMemoryKeyValueStore())
+        let me = UUID()
+        store.setPosition(BookPosition(section: 9, fraction: 0.5, updatedAt: savedAt - 60), profile: me, chapter: chapter)
+        store.noteSent(mark.path, section: 9, profile: me, chapter: chapter)
+        XCTAssertFalse(mark.wins(resumeSection: 9, saved: store.position(profile: me, chapter: chapter)))
+        store.setPosition(BookPosition(section: 9, fraction: 0.7, updatedAt: savedAt - 30), profile: me, chapter: chapter)
+        XCTAssertFalse(mark.wins(resumeSection: 9, saved: store.position(profile: me, chapter: chapter)))
+        let elsewhere = BookScrollMark(section: 9, path: #"id("wrap")/p[4]"#, savedAt: savedAt)
+        XCTAssertTrue(elsewhere.wins(resumeSection: 9, saved: store.position(profile: me, chapter: chapter)))
 
         mock.on("GET", "get-progress?chapterId=2666", body: #"{"chapterId":2666,"pageNum":3,"bookScrollId":null}"#)
         let unmarked = Chapter(id: "2666", seriesRef: ref, title: "Volume 2", number: 2, pageCount: 27, format: .epub)

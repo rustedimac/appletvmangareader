@@ -38,7 +38,11 @@ struct CameraLookupView: View {
                     .padding(.top, Size.minTarget + Space.l)
                     .padding(.bottom, Space.xxl + Space.l)
             } else {
-                start
+                // Scrolls only where it doesn't fit (large text).
+                ViewThatFits(in: .vertical) {
+                    start
+                    ScrollView { start }
+                }
             }
         }
         .overlay(alignment: .bottom) { noteLine }

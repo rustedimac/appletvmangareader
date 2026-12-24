@@ -113,7 +113,7 @@ final class BookWebSection: NSObject, BookPages {
             // shows in full, as the native renderer showed it.
             let broken = try? await webView.callAsyncJavaScript("return !!document.querySelector('parsererror')",
                                                                in: nil, contentWorld: .defaultClient) as? Bool
-            if broken == true {
+            if broken == true, !Task.isCancelled {
                 resources.htmlPage = address
                 try await open { $0.load(URLRequest(url: address)) }
             }
@@ -122,7 +122,19 @@ final class BookWebSection: NSObject, BookPages {
             try await open { $0.loadHTMLString(BookWebResources.withoutLookAheads(html), baseURL: address) }
         }
         BookOpenTiming.mark("loaded")
+        // Cut short: the web view may already show another page.
+        try Task.checkCancellation()
         await layout(settings: settings, script: script, writing: writing, viewport: viewport)
+        #if DEBUG
+        // `BookWebProcessUITests`: a page this many seconds slow to lay out,
+        // also when the reader is done with it meanwhile.
+        let slow = UserDefaults.standard.double(forKey: "bookWebSlowLayout")
+        if slow > 0 {
+            await withCheckedContinuation { done in
+                DispatchQueue.main.asyncAfter(deadline: .now() + slow) { done.resume() }
+            }
+        }
+        #endif
         BookOpenTiming.mark("measured")
     }
 
@@ -165,6 +177,7 @@ final class BookWebSection: NSObject, BookPages {
             "height": Double(box.height),
             "lang": script.languageTag,
             "fixed": fixed != nil,
+            "publisher": settings.publisherStyles || fixed != nil,
         ], in: nil, contentWorld: .defaultClient)
         let info = result as? [String: Any] ?? [:]
         isVertical = (info["vertical"] as? NSNumber)?.boolValue ?? false
@@ -255,7 +268,8 @@ final class BookWebSection: NSObject, BookPages {
     static func css(_ settings: BookSettings, script: BookScript, viewport: CGSize, vertical: Bool = false,
                     rightToLeft: Bool = false) -> String {
         let geometry = BookPageGeometry.make(viewport: viewport,
-                                             columns: vertical || rightToLeft ? 1 : settings.columns(width: viewport.width, height: viewport.height))
+                                             columns: vertical || rightToLeft ? 1 : settings.columns(width: viewport.width, height: viewport.height),
+                                             margins: settings.margins)
         let size = CGFloat(settings.fontSize) * BookPageGeometry.textScale
         let left = geometry.origins.first?.x ?? 0
         let top = geometry.origins.first?.y ?? 0
@@ -272,6 +286,16 @@ final class BookWebSection: NSObject, BookPages {
         if settings.characterSpacing != .normal { spacing += "letter-spacing: \(settings.characterSpacing.letterEm)em !important; " }
         if settings.wordSpacing != .normal { spacing += "word-spacing: \(settings.wordSpacing.wordEm)em !important; " }
         let spacingRule = spacing.isEmpty ? "" : "body, body * { \(spacing)}"
+        let boldRule = settings.boldText ? "body, body * { font-weight: 700 !important; }" : ""
+        // First-line Indent: On leaves alone the paragraphs `layoutScript`
+        // marks (centered, a lone picture, or opening with a full-width
+        // space) and those in quotes, lists and tables.
+        let indentRule = switch settings.firstLineIndent {
+        case .automatic: ""
+        case .on: "p:not([data-ato-flush], blockquote p, li p, td p) { text-indent: \(BookIndent.em(for: script))em !important; }"
+        case .off: "body, body * { text-indent: 0 !important; }"
+        }
+        let hyphenRule = settings.hyphenation ? "" : "body, body * { -webkit-hyphens: manual !important; hyphens: manual !important; }"
         // Vertical: one column a screen, its lines running down and read
         // right to left. In `vertical-rl` columns stack down the page: a
         // column as tall as the text area plus a gap of the top and bottom
@@ -280,7 +304,7 @@ final class BookWebSection: NSObject, BookPages {
         // (a sideways table, upright digits) stay.
         let page: String
         if vertical {
-            let side = max(28, (viewport.width * 0.09).rounded())
+            let side = BookPageGeometry.sideMargin(viewport: viewport, margins: settings.margins)
             page = """
             html { margin: 0 !important; padding: 0 !important; width: \(viewport.width)px !important;
                    height: \(viewport.height)px !important; max-height: none !important; overflow: hidden !important;
@@ -340,6 +364,9 @@ final class BookWebSection: NSObject, BookPages {
         body * { color: inherit !important; background-color: transparent !important; max-width: 100% !important; }
         p, li, blockquote, dd, dt, div { line-height: inherit !important; }
         \(spacingRule)
+        \(boldRule)
+        \(indentRule)
+        \(hyphenRule)
         img, svg, video, picture, canvas, object, iframe { max-width: 100% !important;
                max-height: \(Int(geometry.columnSize.height * 0.96))px !important; height: auto;
                object-fit: contain; break-inside: avoid; filter: brightness(\(settings.pictureBrightness)); }
@@ -350,12 +377,12 @@ final class BookWebSection: NSObject, BookPages {
         hr { border: 0 !important; border-top: 1px solid \(text)44 !important; }
         \(BookHighlightColor.allCases.map { color in
             let (r, g, b) = color.rgb
-            return "::highlight(ato-hl-\(color.rawValue)) { background-color: rgba(\(r),\(g),\(b),\(settings.theme == .dark ? 0.38 : 0.42)); }"
+            return "::highlight(ato-hl-\(color.rawValue)) { background-color: rgba(\(r),\(g),\(b),\(settings.theme.isDark ? 0.38 : 0.42)); }"
         }.joined(separator: "\n"))
         #ato-read-layer > div { position: absolute; border-radius: 2px; pointer-events: none;
-               mix-blend-mode: \(settings.theme == .dark ? "screen" : "multiply"); }
-        #ato-read-layer > [data-ato=read] { background: \(settings.theme == .dark ? "rgba(187,151,232,0.32)" : "rgba(111,69,156,0.22)"); }
-        #ato-read-layer > [data-ato=word] { background: \(settings.theme == .dark ? "rgba(187,151,232,0.55)" : "rgba(111,69,156,0.36)"); }
+               mix-blend-mode: \(settings.theme.isDark ? "screen" : "multiply"); }
+        #ato-read-layer > [data-ato=read] { background: \(settings.theme.isDark ? "rgba(187,151,232,0.32)" : "rgba(111,69,156,0.22)"); }
+        #ato-read-layer > [data-ato=word] { background: \(settings.theme.isDark ? "rgba(187,151,232,0.55)" : "rgba(111,69,156,0.36)"); }
         """
     }
 
@@ -406,6 +433,40 @@ final class BookWebSection: NSObject, BookPages {
     }
     const vertical = writing === 'vertical' || (writing === 'auto' && window.atoDeclared);
     window.atoVertical = vertical;
+    // Publisher Styles off: the book's rules keep only what carries
+    // meaning (emphasis, vertical text, furigana, what's hidden, picture
+    // sizes); on again, each rule and sheet gets back what it had.
+    if (publisher && window.atoStripped) {
+        for (const [target, key, was] of window.atoStripped) target[key] = was;
+        window.atoStripped = null;
+    } else if (!publisher && !window.atoStripped) {
+        const stripped = window.atoStripped = [];
+        const kept = /^(-webkit-|-epub-)?(font-weight|font-style|font-variant|text-decoration|text-combine|text-emphasis|text-orientation|vertical-align|writing-mode|direction|unicode-bidi|ruby|display|visibility|white-space|list-style|content|counter|width|height|min-|max-)/;
+        const strip = (rule) => {
+            const dropped = [...rule].filter(name => !kept.test(name));
+            if (!dropped.length) return;
+            stripped.push([rule, 'cssText', rule.cssText]);
+            for (const name of dropped) rule.removeProperty(name);
+        };
+        const walk = (sheet) => {
+            let rules;
+            try { rules = sheet.cssRules; } catch (e) {
+                stripped.push([sheet, 'disabled', sheet.disabled]);
+                sheet.disabled = true;
+                return;
+            }
+            for (const rule of rules || []) {
+                if (rule.type === CSSRule.FONT_FACE_RULE) continue;
+                if (rule.styleSheet) walk(rule.styleSheet);
+                if (rule.style) strip(rule.style);
+                if (rule.cssRules) walk(rule);
+            }
+        };
+        for (const sheet of document.styleSheets) {
+            if (!sheet.ownerNode || sheet.ownerNode.id !== 'ato-page') walk(sheet);
+        }
+        for (const el of document.querySelectorAll('html[style], body[style], body [style]')) strip(el.style);
+    }
     let style = document.getElementById('ato-page');
     if (!style) {
         style = document.createElement('style');
@@ -413,6 +474,13 @@ final class BookWebSection: NSObject, BookPages {
         (document.head || document.documentElement).appendChild(style);
     }
     style.textContent = vertical ? verticalCSS : window.atoRightToLeft ? rightToLeftCSS : css;
+    // Paragraphs First-line Indent leaves alone (`css`).
+    if (style.textContent.includes('data-ato-flush')) {
+        const set = window.atoRightToLeft ? /center|left|end/ : /center|right|end/;
+        const flush = [...document.querySelectorAll('p')].map(p => [p,
+            set.test(getComputedStyle(p).textAlign) || /^[ \\t\\r\\n]*(\\u3000|$)/.test(p.textContent)]);
+        for (const [p, isFlush] of flush) p.toggleAttribute('data-ato-flush', isFlush);
+    }
     // Characters Chinese, Japanese and Korean share take the book's
     // regional form; a page that names its language keeps it.
     if (!document.documentElement.getAttribute('lang') && !document.documentElement.getAttribute('xml:lang')) {
@@ -520,7 +588,8 @@ final class BookWebSection: NSObject, BookPages {
     /// `bookScrollId`), or nil when the path finds nothing here.
     func page(forPath path: String) async -> Int? {
         guard viewport.width > 0,
-              let along = try? await webView.callAsyncJavaScript(Self.pathScript, arguments: ["path": path],
+              let along = try? await webView.callAsyncJavaScript(Self.pathScript,
+                                                                 arguments: ["path": path, "wrapped": isWrapped],
                                                                  in: nil, contentWorld: .defaultClient) as? Double,
               along >= 0 else { return nil }
         return page(along: along)
@@ -532,6 +601,7 @@ final class BookWebSection: NSObject, BookPages {
     func scrollPath(page: Int) async -> String? {
         guard viewport.width > 0,
               let found = try? await webView.callAsyncJavaScript(Self.placeScript, arguments: [
+                  "wrapped": isWrapped,
                   "x": Double(max(0, page)) * Double(step), "width": Double(step),
               ], in: nil, contentWorld: .defaultClient) as? [String: Any],
               let steps = found["steps"] as? [[Any]] else { return nil }
@@ -543,7 +613,15 @@ final class BookWebSection: NSObject, BookPages {
         return BookScrollMark.kavitaPath(id: found["id"] as? String, steps: pairs)
     }
 
+    /// A server's page (Kavita's): one `div` around what the book file has
+    /// in its `body`.
+    private var isWrapped: Bool {
+        if case .server = resources.origin { return true }
+        return false
+    }
+
     private static let placeScript = alongScript + """
+    const root = wrapped ? document.querySelector('body > div') : document.body;
     const left = x, right = x + width;
     const blocks = document.body ? document.body.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li, blockquote, pre, figure, img, table, dt, dd') : [];
     let el = null;
@@ -557,7 +635,7 @@ final class BookWebSection: NSObject, BookPages {
     if (!el) return null;
     const steps = [];
     let node = el;
-    while (node && node !== document.body && !node.id) {
+    while (node && node !== root && !node.id) {
         const parent = node.parentElement;
         if (!parent) return null;
         let index = 1;
@@ -568,13 +646,19 @@ final class BookWebSection: NSObject, BookPages {
         node = parent;
     }
     if (!node) return null;
-    return { id: node.id || null, steps: steps };
+    return { id: node === root ? null : node.id, steps: steps };
     """
 
+    /// Steps down from the id or the book's `body`; `local-name()` because a
+    /// book file's XHTML has a namespace.
     private static let pathScript = alongScript + """
     let el = null;
-    try {
-        el = document.evaluate(path, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
+    const root = wrapped ? document.querySelector('body > div') : document.body;
+    const parts = path.match(/^(?:id\\((["'])(.*?)\\1\\)|\\/\\/body(?:\\[1\\])?)(.*)$/i);
+    const start = parts ? (parts[2] ? document.getElementById(parts[2]) : root) : null;
+    if (start) try {
+        const steps = parts[3].replace(/\\/([a-z][\\w-]*)/gi, (m, tag) => '/*[local-name()="' + tag.toLowerCase() + '"]');
+        el = document.evaluate('.' + steps, start, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
     } catch (e) {}
     if (el && el.nodeType !== 1) el = el.parentElement;
     if (!el) return -1;
@@ -586,34 +670,43 @@ final class BookWebSection: NSObject, BookPages {
     func page(ofMatch query: String, ordinal: Int) async -> Int? {
         guard viewport.width > 0,
               let along = try? await webView.callAsyncJavaScript(Self.matchScript, arguments: [
-                  "query": query, "ordinal": ordinal,
+                  "pattern": BookSearch.pagePattern(for: query), "ordinal": ordinal,
               ], in: nil, contentWorld: .defaultClient) as? Double, along >= 0 else { return nil }
         return page(along: along)
     }
+
+    /// The elements a paragraph of text sits in.
+    private static let textBlocks =
+        "h1,h2,h3,h4,h5,h6,[role=heading],p,li,dt,dd,blockquote,pre,figcaption,caption,td,th,div,section,body"
 
     /// The page's text as one string (so a word split by styling is one
     /// match, as in `BookSearch`), then the n-th match back to its node.
     private static let matchScript = alongScript + """
     const nodes = [], starts = [];
-    let all = '';
+    let all = '', block = null;
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let node;
     while ((node = walker.nextNode())) {
         const parent = node.parentElement;
         if (parent && parent.closest('rt, rp, script, style')) continue;
+        // The list keeps paragraphs and lines apart: no match runs across.
+        const within = parent && parent.closest('\(textBlocks)');
+        const before = node.previousSibling;
+        if (within !== block || (before && before.nodeName.toLowerCase() === 'br')) all += '\\u0000';
+        block = within;
         nodes.push(node);
         starts.push(all.length);
         all += node.data;
     }
-    const text = all.toLowerCase(), q = query.toLowerCase();
     let seen = 0;
-    for (let i = text.indexOf(q); i >= 0; i = text.indexOf(q, i + q.length)) {
+    for (const match of all.matchAll(new RegExp(pattern, 'gi'))) {
+        const i = match.index;
         if (seen === ordinal) {
             let n = 0;
             while (n + 1 < nodes.length && starts[n + 1] <= i) n += 1;
             const r = document.createRange();
             r.setStart(nodes[n], i - starts[n]);
-            r.setEnd(nodes[n], Math.min(nodes[n].data.length, i - starts[n] + q.length));
+            r.setEnd(nodes[n], Math.min(nodes[n].data.length, i - starts[n] + match[0].length));
             return atoAlong(r.getBoundingClientRect());
         }
         seen += 1;
@@ -736,7 +829,7 @@ final class BookWebSection: NSObject, BookPages {
         }
     }
     if (page) {
-        const kinds = 'h1,h2,h3,h4,h5,h6,[role=heading],p,li,dt,dd,blockquote,pre,figcaption,caption,td,th,div,section,body';
+        const kinds = '\(textBlocks)';
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
         let current = null;
         for (let node = walker.nextNode(); node && blocks.length < 200; node = walker.nextNode()) {
@@ -790,6 +883,17 @@ extension BookWebSection {
     func readAloudFirstWords(page: Int) async -> (words: String, ordinal: Int)? {
         let result = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.firstWordsScript, arguments: [
             "x": Double(max(0, page)) * Double(step),
+        ], in: nil, contentWorld: .defaultClient)
+        guard let found = result as? [String: Any], let words = found["words"] as? String,
+              let ordinal = (found["ordinal"] as? NSNumber)?.intValue else { return nil }
+        return (words, ordinal)
+    }
+
+    /// The words from the letter under a point in the web view (as
+    /// `readAloudFirstWords`); nil off the text.
+    func readAloudWords(at point: CGPoint) async -> (words: String, ordinal: Int)? {
+        let result = try? await webView.callAsyncJavaScript(Self.readAloudIndex + Self.wordsAtScript, arguments: [
+            "x": Double(point.x), "y": Double(point.y),
         ], in: nil, contentWorld: .defaultClient)
         guard let found = result as? [String: Any], let words = found["words"] as? String,
               let ordinal = (found["ordinal"] as? NSNumber)?.intValue else { return nil }
@@ -889,6 +993,13 @@ extension BookWebSection {
         r.setEnd(R.nodes[end - 1], R.offsets[end - 1] + 1);
         return r;
     };
+    // The words from character `at`, and which time they appear.
+    const atoWords = (R, at) => {
+        const words = R.text.substr(at, 16);
+        let ordinal = 0;
+        for (let k = R.text.indexOf(words); k >= 0 && k < at; k = R.text.indexOf(words, k + words.length)) ordinal++;
+        return { words: words, ordinal: ordinal };
+    };
     // The first character at or past `edge` along the page strip
     // (characters run along it in order).
     const atoFirst = (R, edge) => {
@@ -914,10 +1025,25 @@ extension BookWebSection {
     if (!n) return null;
     const first = atoFirst(R, x);
     if (first >= n) return null;
-    const words = R.text.substr(first, 16);
-    let ordinal = 0;
-    for (let at = R.text.indexOf(words); at >= 0 && at < first; at = R.text.indexOf(words, at + words.length)) ordinal++;
-    return { words: words, ordinal: ordinal };
+    return atoWords(R, first);
+    """
+
+    /// The letter before or after the caret nearest the point, if the
+    /// point is on it (or within half a line's gap).
+    private static let wordsAtScript = """
+    const R = atoIndex();
+    const caret = document.caretRangeFromPoint(x, y);
+    const first = caret ? R.nodes.indexOf(caret.startContainer) : -1;
+    if (first < 0) return null;
+    let i = first;
+    while (R.nodes[i + 1] === caret.startContainer && R.offsets[i] < caret.startOffset) i++;
+    for (const k of [i, i - 1]) {
+        if (k < first) continue;
+        for (const r of atoRange(R, k, k + 1).getClientRects()) {
+            if (x > r.left - 10 && x < r.right + 10 && y > r.top - 10 && y < r.bottom + 10) return atoWords(R, k);
+        }
+    }
+    return null;
     """
 
     /// The first character at or past each edge of the page.

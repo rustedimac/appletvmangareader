@@ -20,8 +20,8 @@ extension AppModel {
         return state.readingFacets(profile: activeProfile.id, gates: contentGates, from: first, through: last)
     }
 
-    /// Asks the servers for the genres of series read in the summary's days
-    /// that have none kept yet (read before the app kept them, or never
+    /// Asks the servers for the genres, and the status and year, of series
+    /// read in the summary's days that have either not kept yet (read before the app kept them, or never
     /// opened since): the most read first, at most
     /// `StatsMetrics.facetFetches` a visit, each series once per launch.
     func fillReadingFacets(_ summary: ReadingRangeSummary) async {
@@ -30,7 +30,8 @@ extension AppModel {
         let profile = activeProfile.id
         let read = state.readingBreakdown(profile: profile, gates: contentGates, from: first, through: last).series
         let missing = read.map(\.series.ref)
-            .filter { state.seriesFacets?[$0.storageKey] == nil && !facetsAsked.contains($0) }
+            .filter { (state.seriesFacets?[$0.storageKey] == nil || state.seriesReleases?[$0.storageKey] == nil)
+                && !facetsAsked.contains($0) }
             .prefix(StatsMetrics.facetFetches)
         for ref in missing {
             guard !Task.isCancelled, activeProfile.id == profile else { return }
@@ -117,11 +118,21 @@ struct StatsFacets: View {
 struct StatsBarRow: View {
     let name: String
     let seconds: Double
+    /// `seconds` is a number of things, not a time.
+    var isCount = false
+    /// What a count is out of: "3 of 84".
+    var total: Int?
     /// Its time against the list's longest, 0...1.
     let share: Double
     /// Said after the time by VoiceOver, if anything.
     var spokenDetail: String?
     let identifier: String
+
+    private var count: String? {
+        guard isCount else { return nil }
+        let number = Int(seconds).formatted()
+        return total.map { "\(number) of \($0.formatted())" } ?? number
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
@@ -131,7 +142,7 @@ struct StatsBarRow: View {
                     .fullTextWraps(1)
                     .fullTextMenu(name)
                 Spacer(minLength: Space.s)
-                Text(StatsSection.duration(seconds))
+                Text(count ?? StatsSection.duration(seconds))
                     .font(AppFont.ui(.callout))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
@@ -151,7 +162,7 @@ struct StatsBarRow: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(name)
-        .accessibilityValue([StatsSection.spokenDuration(seconds), spokenDetail].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityValue([count ?? StatsSection.spokenDuration(seconds), spokenDetail].compactMap { $0 }.joined(separator: ", "))
         .accessibilityIdentifier(identifier)
     }
 }

@@ -34,23 +34,21 @@ extension PicturePreset {
     }
 }
 
-/// Default Reader Settings > Picture > Picture Presets: picking a preset
-/// copies it into the default picture settings. The profile's own presets
+/// Default Reader Settings > Manga or PDF > Picture Presets: picking a preset
+/// copies it into that page's picture settings. The profile's own presets
 /// can be deleted (after a question) from their row's menu.
 struct PicturePresetsPage: View {
     @Environment(AppModel.self) private var model
+    @Binding var picture: PictureSettings
     @State private var deleting: PicturePreset?
 
     var body: some View {
-        let current = model.defaultReaderSettings.picture
-        let selected = PicturePreset.matching(current, in: model.picturePresets)
+        let selected = PicturePreset.matching(picture, in: model.picturePresets)
         Form {
             Section {
                 ForEach(model.picturePresets) { preset in
                     Button {
-                        var settings = model.defaultReaderSettings
-                        settings.picture = preset.applied(to: current)
-                        model.setDefaultReaderSettings(settings)
+                        picture = preset.applied(to: picture)
                     } label: {
                         HStack {
                             Text(preset.name).choiceTitleStyle()

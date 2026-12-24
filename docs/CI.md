@@ -47,7 +47,7 @@ After every CI and daily full run, *CI retry* (`tools/ci_retry.js`) looks at the
 
 A thread that needs to see screens (a layout change, a look it can't judge from a test's assertions) asks for them; they aren't taken on every run. Trial since 2026-12-09, until a few threads have used it.
 
-- **Ask:** `gh api -X POST repos/rustedimac/appletvmangareader/actions/workflows/screenshots.yml/dispatches -f ref=<branch> -f 'inputs[device]=iPhone' -f 'inputs[tests]=HomeUITests LibraryBrowsingUITests/testListLayoutRowsAndMargins'`. Devices: `Apple TV`, `iPhone`, `iPad Pro 13`, `iPad mini`. Tests: up to 20 classes or `Class/testMethod`, separated by spaces.
+- **Ask:** `gh api -X POST repos/rustedimac/appletvmangareader/actions/workflows/screenshots.yml/dispatches -f ref=<branch> -f 'inputs[device]=iPhone' -f 'inputs[tests]=HomeUITests LibraryBrowsingUITests/testListLayoutRowsAndMargins'`. Devices: `Apple TV`, `iPhone`, `iPad Pro 13`, `iPad mini`, and `iPhone SE,iPhone 16e,iPhone 17 Pro Max` (three widths in one run, for a layout that depends on the width). Tests: up to 20 classes or `Class/testMethod`, separated by spaces.
 - **What it does:** builds that branch on GitHub's `xcode-27` (never the Mac, so it takes no Mac slot), runs only those tests, sorts every attachment by test (`tools/ci_shots.py`) and commits them to the `ci-screenshots` branch under `<branch>/<date>-<run id>/<result>/`, with an `index.md` that lists each test's pictures and marks the ones taken at a failure, and a `request.txt`.
 - **Read:** `gh api repos/rustedimac/appletvmangareader/contents/<folder>/index.md?ref=ci-screenshots -H 'Accept: application/vnd.github.raw'`, then fetch only the pictures you need the same way. This works where artifact downloads don't. The run's summary names the folder.
 - **Never blocks:** a failing test still delivers its screenshots and only warns. The tests use demo data only, so nothing private reaches the public branch. Folders older than 14 days are removed.
@@ -93,7 +93,7 @@ Since 2026-12-04 (John: "offloading CI works on mine, so we could run 3~4 on min
 GitHub's `xcode-27` VMs run UI tests 3 to 9 times slower than the Mac, and on 2026-12-06 9 of 15 PR iOS jobs there failed on timing, not on bugs. On GitHub (not on the Mac) the iOS job now:
 
 - **Scales waits by 3.** CI sets `TEST_RUNNER_CI_SLOW=3`; xcodebuild passes it to the tests as `CI_SLOW`. iOS UI tests wait with `waitForExistence(slow: seconds)` (`App/UITests-iOS/UITestSupport.swift`), never `waitForExistence(timeout:)`, so every wait stretches on slow machines and stays the same on the Mac. `XCTWaiter` / `wait(for:timeout:)` waits multiply their timeout by `ciSlow` too. Write new waits the same way. Fixed `sleep`s don't scale: prefer waiting for an element.
-- **Warms up the simulator.** It boots, installs the app and launches it once before each pass, so the first test doesn't pay for the cold start.
+- **Warms up the simulator.** It boots, installs the app and launches it once before each pass, so the first test doesn't pay for the cold start. With `ChapterNotificationUITests` among the tests it then restarts the simulator: until then a new one drops the notifications of an app it just got ("local client does not exist").
 - **Retries only failed tests, once** (`-retry-tests-on-failure -test-iterations 2`). A test that fails twice still fails the job. A test that passes only on its retry is listed as **flaky** in the job summary and as a warning: fix it, don't ignore it.
 
 PR iOS jobs go to GitHub when the router expects them to finish sooner there, unless the repo variable `CI_IOS_ON_GITHUB` is `off`.
@@ -203,7 +203,8 @@ them ran three simulators at once. On the Mac:
   (the same file as `tools/mac_slot.py`). At most 3 run at once (John, 2026-12-06: 4 hit the RAM ceiling on his 24 GB Mac; the number is in `~/Developer/Agentic/_ci/slots` and stays his call), first come
   first served; it shuts the `--sim` simulators down when the run ends, pass
   or fail, and deletes a throwaway `--dd` DerivedData. `mac_slot.py status`
-  shows who is running and waiting. Boot your simulator only once you hold
+  shows who is running and waiting. A job waits while a running one has its
+  simulator or DerivedData, and lets the jobs behind it go first. Boot your simulator only once you hold
   the slot. On 2026-11-30 ten threads ran simulator jobs at once, each with
   its own DerivedData, and free disk fell from 81 GB to 29 GB.
 - **Every compile goes through the build lane**

@@ -192,6 +192,24 @@ final class TopShelfSnapshotTests: XCTestCase {
         XCTAssertEqual(DeepLink(url: item.playURL), .series(summary("1").ref, profile: p))
     }
 
+    /// Read on elsewhere, then another chapter marked here: the place here is still the older one.
+    func testAMarkMadeByHandDoesNotMakeAnOldPlaceWin() throws {
+        var s = AppState.initial()
+        s.addServer(kavita)
+        let p = s.activeProfile!.id, ref = summary("1").ref
+        read(&s, summary("1"), chapter: "c2", page: 7, at: 100)
+        s.markRead(ref, chapterIDs: ["c1"], profile: p, now: Date(timeIntervalSince1970: 900))
+        XCTAssertEqual(s.localReadDates(server: kavita.id, profile: p), ["1": Date(timeIntervalSince1970: 100)])
+        func play(_ home: [SeriesSummary]) throws -> DeepLink? {
+            let snap = TopShelfSnapshot.make(from: s, hidden: answered, homeContinueReading: home)
+            return DeepLink(url: try XCTUnwrap(snap.sections.first?.items.first).playURL)
+        }
+        XCTAssertEqual(try play([fed("1", at: 500)]), .series(ref, profile: p))
+        let here = DeepLink.read(ref, chapterID: "c2", page: 7, profile: p)
+        XCTAssertEqual(try play([fed("1", at: 100)]), here)
+        XCTAssertEqual(try play([]), here)
+    }
+
     func testSeriesRemovedFromContinueReadingStayOff() {
         var s = AppState.initial()
         s.addServer(kavita)
@@ -329,6 +347,23 @@ final class TopShelfSnapshotTests: XCTestCase {
         store.pruneCovers(keeping: [file])
         XCTAssertTrue(store.hasCover(file))
         XCTAssertFalse(store.hasCover("stale.jpg"))
+    }
+
+    /// A cover saved over a day ago is made again: it may have been
+    /// replaced on the server. The old one shows until then.
+    func testCoversAreMadeAgainAfterADay() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = TopShelfStore(directory: dir)
+        XCTAssertTrue(store.needsCover("a.jpg"))
+        try store.saveCover(Data([1]), file: "a.jpg")
+        XCTAssertFalse(store.needsCover("a.jpg"))
+        try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSinceNow: -2 * 86_400)],
+                                              ofItemAtPath: store.coverURL("a.jpg").path)
+        XCTAssertTrue(store.needsCover("a.jpg"))
+        XCTAssertTrue(store.hasCover("a.jpg"))
+        try store.saveCover(Data([2]), file: "a.jpg")
+        XCTAssertFalse(store.needsCover("a.jpg"))
     }
 
     func testStoreKeepsTheSnapshotInDefaults() throws {

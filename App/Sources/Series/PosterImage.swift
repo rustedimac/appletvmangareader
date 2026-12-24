@@ -20,7 +20,9 @@ struct PosterImage: View {
     var body: some View {
         ZStack {
             PosterPlaceholder.fill
-            if !blurred {
+            // No empty title: its padding alone is larger than the On Deck
+            // bar's cover, which it zoomed in.
+            if !blurred, !title.isEmpty {
                 Text(title)
                     .textStyle(.caption)
                     .multilineTextAlignment(.center)
@@ -28,7 +30,8 @@ struct PosterImage: View {
                     .padding(16)
             }
             if url != nil {
-                RemoteImage(url: url, server: server, contentMode: contentMode)
+                RemoteImage(url: url, server: server, contentMode: contentMode,
+                            fades: contentMode == .fill && !Platform.isTV)
                     .blur(radius: blurred ? BlurredPoster.radius : 0, opaque: true)
             }
         }

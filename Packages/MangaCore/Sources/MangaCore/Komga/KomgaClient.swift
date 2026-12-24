@@ -74,18 +74,31 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
     }
 
     /// Komga filters series on the server (`seriesStatus`, `readStatus`
-    /// and `genre` search conditions). It keeps title order.
-    public var libraryFilterSupport: LibraryFilterSupport { LibraryFilterSupport.all.union(.publishers) }
+    /// and `genre` search conditions) and sorts
+    /// them there (`sortQuery`).
+    public var libraryFilterSupport: LibraryFilterSupport { LibraryFilterSupport.all.union([.publishers, .missingNames, .years, .languages]) }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
         let search = KomgaSearch(condition: Self.condition(library: category.id, filter: filter.limited(to: libraryFilterSupport)))
         let result: KomgaPage<KomgaSeriesDTO> = try await http.post(
             "api/v1/series/list",
-            query: ["page": String(max(0, page - 1)), "size": String(pageSize), "sort": "metadata.titleSort,asc"],
+            query: ["page": String(max(0, page - 1)), "size": String(pageSize), "sort": Self.sortQuery(sort)],
             body: search)
         let hasMore = result.last.map { !$0 } ?? (result.content.count >= pageSize)
         return Paged(items: result.content.map(summary), hasMore: hasMore)
+    }
+
+    /// Komga's `sort` parameter. Last Read, Random and Author keep title
+    /// order (the app orders the last two itself).
+    static func sortQuery(_ sort: LibrarySort) -> String {
+        let order = sort.ascending ? "asc" : "desc"
+        switch sort.field {
+        case .titleAscending: return "metadata.titleSort,\(order)"
+        case .recentlyAdded: return "createdDate,\(order)"
+        case .recentlyUpdated: return "lastModifiedDate,\(order)"
+        default: return "metadata.titleSort,asc"
+        }
     }
 
     /// The library condition, and with each filter part an `anyOf` of its
@@ -106,6 +119,13 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
         // as one chip list (GenreVocabulary), so a tag chip opens its series too.
         parts.append(.any(filter.genres.sorted().flatMap { [.is(field: "genre", value: $0), .is(field: "tag", value: $0)] }))
         parts.append(.any(filter.publishers.sorted().map { .is(field: "publisher", value: $0) }))
+        parts.append(.any(filter.languages.sorted().map { .is(field: "language", value: $0) }))
+        if let years = filter.years {
+            // Both ends are left out; noon UTC is the same day in every zone near it.
+            parts.append(.released("after", "\(String(format: "%04d", years.lowerBound - 1))-12-31T12:00:00Z"))
+            parts.append(.released("before", "\(years.upperBound + 1)-01-01T12:00:00Z"))
+        }
+        parts += filter.missing.map(\.rawValue).sorted().map { .isNull(field: $0) }
         return .all(parts)
     }
 
@@ -179,19 +199,25 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
         var names: [String] = series.metadata?.genres ?? []
         names += series.metadata?.tags ?? []
         names += series.booksMetadata?.tags ?? []
+        var chapters = Self.chapters(from: books, seriesRef: ref)
+        let started = Set(books.filter { $0.readProgress?.completed == false }.map(\.id))
+        for i in chapters.indices where chapters[i].format == .epub && started.contains(chapters[i].id) {
+            chapters[i] = await withSection(chapters[i])
+        }
         var detail = SeriesDetail(
             summary: summary(series),
             synopsis: synopsis,
             authors: authors,
             genres: GenreVocabulary.chipOrder(names.map(Self.displayGenre)),
             status: Self.statusName(series.metadata?.status),
-            chapters: Self.chapters(from: books, seriesRef: ref)
+            chapters: chapters
         )
         if let name = library?.name, !name.isEmpty { detail.placement = SeriesPlacement(categories: [name]) }
         var seenTags = Set<String>()
         detail.tags = ((series.metadata?.tags ?? []) + (series.booksMetadata?.tags ?? []))
             .filter { seenTags.insert(ContentFilter.normalize($0)).inserted }
         detail.language = series.metadata?.language
+        detail.releaseYear = series.booksMetadata?.releaseDate.flatMap { Int($0.prefix(4)) }
         detail.ageRating = Self.ageRating(years: series.metadata?.ageRating)
         detail.webLinks = (series.metadata?.links ?? []).compactMap { $0.url.flatMap(URL.init(string:)) }
         (detail.writers, detail.artists) = Self.roles(people)
@@ -222,12 +248,72 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
     }
 
     public func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws {
+        if chapter.format == .epub, !completed { return try await saveSection(page, of: chapter) }
+        // Komga marks a book read when it's sent the last page: left there
+        // unfinished, it's saved a page back, and with one page not at all.
+        if !completed, chapter.pageCount == 1 { return }
+        let reached = max(0, page) + 1
         let body = completed
             ? KomgaReadProgressUpdate(page: nil, completed: true)
-            : KomgaReadProgressUpdate(page: max(0, page) + 1, completed: nil)
+            : KomgaReadProgressUpdate(page: chapter.pageCount > 1 ? min(reached, chapter.pageCount - 1) : reached,
+                                      completed: nil)
         let request = try http.request("PATCH", "api/v1/books/\(Self.pathSegment(chapter.id))/read-progress",
                                        body: HTTPClient.encoder.encode(body))
         try await http.send(request)
+    }
+
+    /// Komga refuses page numbers for a text EPUB; it keeps the section's
+    /// file instead.
+    private func saveSection(_ section: Int, of chapter: Chapter) async throws {
+        let positions = try await positions(chapter.id)
+        let starts = Self.sectionStarts(positions)
+        // Komga finishes the book from 99% on: left in a section that starts
+        // there, it's saved at the last one before that, and with none not
+        // at all (as with pages above).
+        guard let start = starts.prefix(max(0, section) + 1)
+            .last(where: { ($0.locations?.totalProgression ?? 0) < 0.99 }) else { return }
+        let body = KomgaProgression(
+            modified: Date().formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)),
+            device: .init(id: "ato-reader", name: "ato。Reader"),
+            locator: KomgaLocator(href: start.href, type: start.type, locations: .init(progression: 0)))
+        try await http.send(try http.request("PUT", "api/v1/books/\(Self.pathSegment(chapter.id))/progression",
+                                             body: HTTPClient.encoder.encode(body)))
+    }
+
+    private func positions(_ bookID: String) async throws -> [KomgaLocator] {
+        let list: KomgaPositionsDTO = try await place("positions", of: bookID)
+        return list.positions
+    }
+
+    /// Komga answers these only in Readium's own media types, not to
+    /// `Accept: application/json`.
+    private func place<T: Decodable>(_ part: String, of bookID: String) async throws -> T {
+        var request = try http.request("GET", "api/v1/books/\(Self.pathSegment(bookID))/\(part)")
+        request.setValue(nil, forHTTPHeaderField: "Accept")
+        return try HTTPClient.decode(T.self, from: try await http.send(request))
+    }
+
+    /// Komga lists several positions in a long section: the first of each.
+    static func sectionStarts(_ positions: [KomgaLocator]) -> [KomgaLocator] {
+        positions.enumerated().filter { $0.offset == 0 || positions[$0.offset - 1].href != $0.element.href }.map(\.element)
+    }
+
+    /// A half-read text EPUB with its place counted in sections, as the
+    /// reader counts: the book list has a share of its length instead.
+    /// When Komga doesn't say, started and no more: that share would beat a
+    /// section waiting to be sent.
+    private func withSection(_ chapter: Chapter) async -> Chapter {
+        var chapter = chapter
+        chapter.lastPageRead = min(1, chapter.lastPageRead)
+        guard let place: KomgaProgression = try? await place("progression", of: chapter.id),
+              let positions = try? await positions(chapter.id) else { return chapter }
+        let starts = Self.sectionStarts(positions)
+        let href = place.locator.href?.removingPercentEncoding
+        guard let section = starts.firstIndex(where: { $0.href == place.locator.href || $0.href?.removingPercentEncoding == href })
+        else { return chapter }
+        chapter.lastPageRead = section
+        chapter.pageCount = starts.count
+        return chapter
     }
 
     /// Komga clears a book's progress with DELETE on its read-progress.
@@ -307,7 +393,8 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
                 // ComicInfo `Translator` (Mihon/Suwayomi: the scanlation team).
                 group: book.metadata?.authors?.first { $0.role?.lowercased() == "translator" }?.name,
                 chapterNumber: book.metadata?.numberSort,
-                addedAt: book.created
+                addedAt: book.created,
+                isWholeVolume: isWholeVolume(book)
             )
         }
     }
@@ -329,6 +416,18 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
         if !title.isEmpty { return title }
         if let number = book.metadata?.number, !number.isEmpty { return "Book \(number)" }
         return book.name
+    }
+
+    /// `numberSort` counts volumes as well as chapters. The title, or the
+    /// file name where the title has no number, says which this is.
+    static func isWholeVolume(_ book: KomgaBookDTO) -> Bool {
+        let names = [chapterTitle(book), book.name].lazy.map {
+            FolderChapterName($0, seriesTitle: book.seriesTitle, trailingNumber: false)
+        }
+        guard let name = names.first(where: \.hasNumbers), let volume = name.volume, name.chapter == nil else { return false }
+        // "Lantern Courier v2 012" is an issue: its other number is the
+        // chapter's, unless Komga's is the volume's ("Vol. 3: 100 Keys").
+        return name.otherNumbers.isEmpty || book.metadata?.numberSort == volume && !name.otherNumbers.contains(volume)
     }
 
     static func uniqueAuthors(_ authors: [KomgaAuthorDTO]) -> [String] {

@@ -29,7 +29,7 @@ public struct ReadingStats: Hashable, Sendable {
     public var chaptersRead: Int
     /// Series with any reading.
     public var seriesStarted: Int
-    /// Series read with nothing left unread, as of the server's last count.
+    /// Finished series, as `seriesStates` counts them.
     public var seriesCaughtUp: Int
     public var favorites: Int
     public var bookmarks: Int
@@ -57,6 +57,17 @@ public struct ReadingBreakdown: Hashable, Sendable {
     public var unnamed: ReadingDay
 
     public var total: ReadingDay { series.reduce(unnamed) { $0 + $1.reading } }
+
+    /// The series with reading time, most first.
+    public var timedSeries: [SeriesReading] { series.filter { $0.reading.seconds > 0 } }
+
+    /// The part (0...1) of the listed series' time that went to the `count`
+    /// read longest; nil unless more than `count` were read.
+    public func share(ofTop count: Int) -> Double? {
+        let seconds = timedSeries.map(\.reading.seconds)
+        guard seconds.count > count else { return nil }
+        return seconds.prefix(count).reduce(0, +) / seconds.reduce(0, +)
+    }
 }
 
 /// One sitting on a day, for the day's detail.
@@ -69,25 +80,33 @@ public struct DaySession: Hashable, Sendable {
 public extension AppState {
     /// The profile's History: series it has read, newest first, without
     /// the ones removed from History (until read again), those read before
-    /// the last clear, anything in a Not Tracked library or category, and
-    /// anything its servers, library choices or content filter hides or
-    /// blurs (a Home-style list, like Continue Reading and Bookmarks). Marking a series unread without ever reading it doesn't
-    /// count as reading.
+    /// the last clear, series with Hide Activity on, anything in a Not
+    /// Tracked library or category, and anything its servers, library
+    /// choices or content filter hides or blurs (a Home-style list, like
+    /// Continue Reading and Bookmarks). Marking a series unread without
+    /// ever reading it doesn't count as reading.
     func history(profile: UUID, gates: [UUID: SeriesGate], calendar: Calendar = .current) -> [HistoryEntry] {
         let activity = profileData[profile.uuidString]?.activity
+        let hidden = statsPreferences(profile: profile).activityHiddenSeries
         let entries: [HistoryEntry] = (profileData[profile.uuidString]?.progress ?? [:]).compactMap { key, p in
-            guard let series = p.series, series.ref.storageKey == key, p.updatedAt != .distantPast,
+            guard let series = p.series, series.ref.storageKey == key, !hidden.contains(key), p.updatedAt != .distantPast,
                   !p.chapterID.isEmpty || !p.readChapterIDs.isEmpty else { return nil }
             if let cleared = activity?.historyClearedAt, p.updatedAt <= cleared { return nil }
             if let hidden = activity?.hiddenFromHistory[key], p.updatedAt <= hidden { return nil }
             return HistoryEntry(series: series, readAt: p.updatedAt, chaptersRead: p.readChapterIDs.count)
         }
-        let rules = self.rules
+        // Worked out once for each server: a history can hold thousands.
+        var untracked: [UUID: Set<String>] = [:]
+        func isUntracked(_ series: SeriesSummary) -> Bool {
+            let server = series.ref.serverID, ids = untracked[server] ?? untrackedCategoryIDs(server: server)
+            untracked[server] = ids
+            return ContentRules.isUntracked(memberOf: series.memberCategoryIDs, in: ids)
+        }
         let listed = entries.filter {
             !hidesServer($0.series.ref.serverID, from: profile)
-                && serverSettings(profile: profile, server: $0.series.ref.serverID).includes($0.series)
+                && imports($0.series, profile: profile)
                 // Not Tracked libraries and categories keep no History.
-                && !rules.isUntracked($0.series)
+                && !isUntracked($0.series)
         }
         let allowed = Set(ContentVisibility.visible(listed.map(\.series),
                                                     filter: { contentFilter(profile: profile, server: $0) },
@@ -133,18 +152,18 @@ public extension AppState {
     /// clear); favorites and bookmarks are the visible ones the caller passes.
     func readingStats(profile: UUID, gates: [UUID: SeriesGate], favorites: Int, bookmarks: Int,
                       today: Date = Date(), calendar: Calendar = .current) -> ReadingStats {
-        let activity = profileData[profile.uuidString]?.activity ?? ReadingActivity(deviceID: "")
+        let activity = statsActivity(profile: profile) ?? ReadingActivity(deviceID: "")
         let entries = readSeries(profile: profile, gates: gates, calendar: calendar)
         let recent = activity.recentDays(ReadingStats.recentDayCount, today: today, calendar: calendar).map { $0.reading }
         return ReadingStats(
             today: recent.last ?? .zero,
             lastSevenDays: recent.suffix(7).reduce(.zero, +),
             logged: activity.total,
-            streak: activity.streak(today: today, calendar: calendar),
+            streak: activity.streak(today: today, restDays: goals(profile: profile).restDays ?? 0, calendar: calendar),
             recentDays: recent,
             chaptersRead: entries.reduce(0) { $0 + $1.chaptersRead },
             seriesStarted: entries.count,
-            seriesCaughtUp: entries.filter { $0.chaptersRead > 0 && $0.series.unreadChapters == 0 }.count,
+            seriesCaughtUp: seriesStates(profile: profile, gates: gates, now: today, calendar: calendar).finished,
             favorites: favorites,
             bookmarks: bookmarks,
             thisWeek: Self.week(of: today, in: activity, calendar: calendar))
@@ -154,7 +173,8 @@ public extension AppState {
         let now = calendar.startOfDay(for: today)
         let start = calendar.dateInterval(of: .weekOfYear, for: today)?.start ?? now
         return (0..<7).map { offset in
-            guard let day = calendar.date(byAdding: .day, value: offset, to: start), day <= now else { return nil }
+            guard let day = calendar.date(byAdding: .day, value: offset, to: start),
+                  calendar.startOfDay(for: day) <= now else { return nil }
             return activity.day(ReadingActivity.dayKey(for: day, calendar: calendar))
         }
     }
@@ -164,8 +184,8 @@ public extension AppState {
     /// The series in the profile's log that it can be shown by name, by
     /// storage key: the rules of `history` (servers it hides, library
     /// choices, content levels), without History's own hides and clear.
-    /// Anything else in the log is counted but never named, so a hidden or
-    /// blurred series can't show through Stats.
+    /// Anything else in the log is counted but never named, so a
+    /// Hidden or a Blurred and Locked series can't show through Stats.
     func nameableSeries(profile: UUID, gates: [UUID: SeriesGate]) -> [String: SeriesSummary] {
         let known: [SeriesSummary] = (profileData[profile.uuidString]?.progress ?? [:]).compactMap { key, p in
             guard let series = p.series, series.ref.storageKey == key else { return nil }
@@ -173,7 +193,7 @@ public extension AppState {
         }
         let listed = known.filter {
             !hidesServer($0.ref.serverID, from: profile)
-                && serverSettings(profile: profile, server: $0.ref.serverID).includes($0)
+                && imports($0, profile: profile)
         }
         // The same series History names: locked ones stay unnamed.
         let allowed = ContentVisibility.visible(listed, filter: { contentFilter(profile: profile, server: $0) },
@@ -185,7 +205,7 @@ public extension AppState {
     /// days; nil = no bound), most time first.
     func readingBreakdown(profile: UUID, gates: [UUID: SeriesGate], from first: Date? = nil,
                           through last: Date? = nil, calendar: Calendar = .current) -> ReadingBreakdown {
-        guard let activity = profileData[profile.uuidString]?.activity else {
+        guard let activity = statsActivity(profile: profile) else {
             return ReadingBreakdown(series: [], unnamed: .zero)
         }
         let names = nameableSeries(profile: profile, gates: gates)
@@ -209,7 +229,7 @@ public extension AppState {
     /// its series when that may be shown.
     func daySessions(profile: UUID, gates: [UUID: SeriesGate], on day: Date,
                      calendar: Calendar = .current) -> [DaySession] {
-        guard let activity = profileData[profile.uuidString]?.activity else { return [] }
+        guard let activity = statsActivity(profile: profile) else { return [] }
         let names = nameableSeries(profile: profile, gates: gates)
         return activity.sessions(on: ReadingActivity.dayKey(for: day, calendar: calendar)).map { session in
             DaySession(series: activity.seriesKey(of: session).flatMap { names[$0] }, session: session)

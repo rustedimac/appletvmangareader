@@ -3,11 +3,11 @@ import MangaCore
 
 /// Search's Browse lists (plan step 3, John 2026-12-05): every genre, tag
 /// and writer or artist on the profile's servers, the publication
-/// statuses, publishers and formats. A genre or tag opens its series
+/// statuses, publishers, formats, years and languages. A genre or tag opens its series
 /// (`SeriesQuery.tag`), a person their search (`SeriesQuery.search`), a
-/// status, publisher or format its series (`SeriesQuery.serverFilter`).
+/// status, publisher, format, year or language its series (`SeriesQuery.serverFilter`).
 enum BrowsePage: String, Hashable, CaseIterable, Identifiable {
-    case genres, tags, people, status, publishers, format
+    case genres, tags, people, status, publishers, format, year, language
 
     var id: String { rawValue }
 
@@ -19,6 +19,8 @@ enum BrowsePage: String, Hashable, CaseIterable, Identifiable {
         case .status: return "Status"
         case .publishers: return "Publishers"
         case .format: return "Format"
+        case .year: return "Year"
+        case .language: return "Language"
         }
     }
 
@@ -30,6 +32,8 @@ enum BrowsePage: String, Hashable, CaseIterable, Identifiable {
         case .status: return .status
         case .publishers: return .publishers
         case .format: return .formats
+        case .year: return .years
+        case .language: return .languages
         }
     }
 
@@ -44,6 +48,8 @@ enum BrowsePage: String, Hashable, CaseIterable, Identifiable {
         case .status: return "clock"
         case .publishers: return "newspaper"
         case .format: return "doc"
+        case .year: return "calendar"
+        case .language: return "globe"
         }
     }
 }
@@ -86,22 +92,27 @@ extension AppModel {
         return LibraryFilter.genreList(names)
     }
 
+    /// The codes the profile's servers use for each language, by its name.
+    func browseLanguages() async -> [String: Set<String>] {
+        let clients = servers.map { client(for: $0) }.filter { $0.libraryFilterSupport.contains(.languages) }
+        let codes = await withTaskGroup(of: [String].self) { group in
+            for c in clients { group.addTask { (try? await c.languages()) ?? [] } }
+            var out: [String] = []
+            for await list in group { out += list }
+            return out
+        }
+        // "ja" and "ja-JP" are one row; Chinese and Portuguese keep their region.
+        return Dictionary(grouping: codes.filter { !$0.isEmpty }) { code in
+            let language = Locale(identifier: code).language.languageCode?.identifier ?? code
+            let shown = ["zh", "pt"].contains(language) ? code : language
+            return Locale.current.localizedString(forIdentifier: shown) ?? shown
+        }.mapValues(Set.init)
+    }
+
     /// The Browse tiles the profile's servers can fill.
     var browsePages: [BrowsePage] {
         let support = servers.reduce(into: LibraryFilterSupport()) { $0.formUnion(client(for: $1).libraryFilterSupport) }
         return BrowsePage.allCases.filter { $0.needs.map(support.contains) ?? true }
-    }
-}
-
-extension ContentFormat {
-    /// Browse > Format's name for it.
-    var browseTitle: String {
-        switch self {
-        case .images: return "Comics and Manga"
-        case .epub: return "EPUB"
-        case .pdf: return "PDF"
-        case .text: return "Text"
-        }
     }
 }
 
@@ -110,12 +121,13 @@ extension ContentFormat {
 /// link can't reach the NavigationStack.
 struct BrowseTiles: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var textSize
     let open: (BrowsePage) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
             SettingsHeader("Browse")
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: platformValue(tv: 360, touch: 150)),
+            LazyVGrid(columns: [GridItem(textSize.stacksRows ? .flexible() : .adaptive(minimum: platformValue(tv: 360, touch: 150)),
                                          spacing: platformValue(tv: 40, touch: Space.m))],
                       alignment: .leading, spacing: platformValue(tv: 40, touch: Space.m)) {
                 ForEach(model.browsePages) { page in
@@ -140,11 +152,13 @@ struct BrowseTiles: View {
 struct BrowseListView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openSeriesQuery) private var openQuery
+    @Environment(\.dynamicTypeSize) private var textSize
     let page: BrowsePage
 
     @State private var facets: [BrowseFacet]?
     @State private var people: [Person]?
     @State private var publishers: [String]?
+    @State private var languages: [String: Set<String>]?
 
     var body: some View {
         content
@@ -176,6 +190,23 @@ struct BrowseListView: View {
                     tile(format.browseTitle, id: "browse.format.\(format.rawValue)") { openQuery?(.format(format)) }
                 }
             }
+        case .year:
+            tilePage {
+                // This decade and the last by year, then whole decades.
+                let now = Calendar(identifier: .gregorian).component(.year, from: Date())
+                let recent = now / 10 * 10 - 10
+                yearTiles((recent...now).reversed().map { $0...$0 })
+                yearTiles(stride(from: recent - 10, through: 1970, by: -10).map { $0...($0 + 9) } + [1...1969])
+            }
+        case .language:
+            if let languages {
+                letterList(languages.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+                    .map { BrowseRow(id: $0, name: $0, detail: nil) }) { name in
+                    openQuery?(.language(name, codes: languages[name] ?? []))
+                }
+            } else {
+                loading
+            }
         case .publishers:
             if let publishers {
                 letterList(publishers.map { BrowseRow(id: $0, name: $0, detail: nil) }) { name in
@@ -198,6 +229,13 @@ struct BrowseListView: View {
             } else {
                 loading
             }
+        }
+    }
+
+    private func yearTiles(_ years: [ClosedRange<Int>]) -> some View {
+        tileGrid(years) { range in
+            let title = SeriesQuery.years(range).title
+            tile(title, id: "browse.year.\(title)") { openQuery?(.years(range)) }
         }
     }
 
@@ -236,7 +274,7 @@ struct BrowseListView: View {
         }
     }
 
-    /// The Genres and Status pages' scrolling shell.
+    /// The tile pages' scrolling shell.
     private func tilePage<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
@@ -253,7 +291,7 @@ struct BrowseListView: View {
 
     private func tileGrid<Item: Hashable, Tile: View>(_ items: [Item],
                                                           @ViewBuilder tile: @escaping (Item) -> Tile) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: platformValue(tv: 300, touch: 140)),
+        LazyVGrid(columns: [GridItem(textSize.stacksRows ? .flexible() : .adaptive(minimum: platformValue(tv: 300, touch: 140)),
                                      spacing: platformValue(tv: 40, touch: Space.m))],
                   alignment: .leading, spacing: platformValue(tv: 40, touch: Space.m)) {
             ForEach(items, id: \.self, content: tile)
@@ -277,7 +315,8 @@ struct BrowseListView: View {
                             open: @escaping (String) -> Void) -> some View {
         if rows.isEmpty {
             empty(page == .tags ? "Your servers list no tags."
-                  : page == .publishers ? "Your servers name no publishers." : "Your servers name no writers or artists.")
+                  : page == .publishers ? "Your servers name no publishers."
+                  : page == .language ? "Your servers name no languages." : "Your servers name no writers or artists.")
         } else {
             let letters = Dictionary(grouping: rows) { AlphabetIndex.letter(for: $0.name) }
             List {
@@ -344,7 +383,11 @@ struct BrowseListView: View {
             let found = await model.browsePublishers()
             guard !Task.isCancelled else { return }
             publishers = found
-        case .status, .format:
+        case .language:
+            let found = await model.browseLanguages()
+            guard !Task.isCancelled else { return }
+            languages = found
+        case .status, .format, .year:
             break
         }
     }
@@ -357,8 +400,9 @@ private struct BrowseRow: Identifiable {
     let detail: String?
 }
 
-/// Sort and filter for a genre or tag page: one order and one status and
-/// read filter for every server. They start from Library Defaults (the
+/// Sort and filter for a genre, tag, year or language page: two icons in the bar on iPhone
+/// and iPad, a row above the series on Apple TV. One order and one status
+/// and read filter for every server. They start from Library Defaults (the
 /// global default, Settings > Library Defaults) and change for this page
 /// only; Reset goes back to the defaults.
 struct FacetOptionsBar: View {
@@ -370,58 +414,79 @@ struct FacetOptionsBar: View {
     @Binding var without: Set<String>
     /// The genres offered for Also Has and Without.
     let genres: [String]
-    let saveAsSmartList: () -> Void
+    /// Nil where a Smart List has no such rule (years, languages).
+    let saveAsSmartList: (() -> Void)?
     @Environment(\.featureAccess) private var featureAccess
 
     var body: some View {
+        #if os(tvOS)
         HStack(spacing: Space.m) {
-            Menu {
-                Picker("Sort", selection: $sort) {
-                    ForEach(LibrarySort.browseCases) { Text($0.title).tag($0) }
-                }
-            } label: {
-                barLabel("Sort: \(sort.title)", icon: "chevron.up.chevron.down")
-            }
-            .accessibilityIdentifier("facet.sort")
-            .accessibilityValue(sort.rawValue)
-            Menu {
-                Picker("Status", selection: statusBinding) {
-                    Text("Any Status").tag(PublicationStatus?.none)
-                    ForEach(PublicationStatus.allCases) { Text($0.title).tag(PublicationStatus?.some($0)) }
-                }
-                Picker("Read", selection: $filter.readProgress) {
-                    ForEach(ReadProgressFilter.allCases) { Text($0 == .any ? "Read or Not" : $0.title).tag($0) }
-                }
-                if !genres.isEmpty {
-                    genreMenu("Also Has", $also, other: $without)
-                    genreMenu("Without", $without, other: $also)
-                }
-                if featureAccess.isUnlocked(.smartLists) {
-                    Button { saveAsSmartList() } label: { Label("Save as Smart List", panelImage: "line.3.horizontal.decrease.circle") }
-                        .accessibilityIdentifier("facet.saveSmartList")
-                }
-            } label: {
-                barLabel(filterLabel, icon: "line.3.horizontal.decrease")
-            }
-            .accessibilityIdentifier("facet.filter")
-            .accessibilityValue(filter.key)
-            if sort != defaults.sort || filter != defaults.filter || !also.isEmpty || !without.isEmpty {
-                Button("Reset") {
-                    sort = defaults.sort
-                    filter = defaults.filter
-                    also = []
-                    without = []
-                }
-                .font(AppFont.ui(.callout))
-                .accessibilityIdentifier("facet.reset")
-            }
+            sortMenu
+            filterMenu
+            if isChanged { resetButton }
             Spacer(minLength: 0)
         }
-        #if os(iOS)
-        .frame(minHeight: Size.minTarget)
-        #endif
+        .font(AppFont.ui(.callout))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("facet.options")
+        #else
+        sortMenu
+        filterMenu
+        #endif
+    }
+
+    private var sortMenu: some View {
+        SortControl(identifier: "facet.sort", fields: LibrarySort.browseFields, title: \.title, selected: sort.field,
+                    order: sort.directionLabel, ascending: sort.ascending,
+                    pick: { sort = sort.selecting($0) }, flip: { sort = sort.reversed })
+    }
+
+    private var filterMenu: some View {
+        Menu {
+            Picker("Status", selection: statusBinding) {
+                Text("Any Status").tag(PublicationStatus?.none)
+                ForEach(PublicationStatus.allCases) { Text($0.title).tag(PublicationStatus?.some($0)) }
+            }
+            Picker("Read", selection: $filter.readProgress) {
+                ForEach(ReadProgressFilter.allCases) { Text($0 == .any ? "Read or Not" : $0.title).tag($0) }
+            }
+            if !genres.isEmpty {
+                genreMenu("Also Has", $also, other: $without)
+                genreMenu("Without", $without, other: $also)
+            }
+            if let saveAsSmartList, featureAccess.isUnlocked(.smartLists) {
+                Button { saveAsSmartList() } label: { Label("Save as Smart List", panelImage: "line.3.horizontal.decrease.circle") }
+                    .accessibilityIdentifier("facet.saveSmartList")
+            }
+            #if os(iOS)
+            if isChanged { resetButton }
+            #endif
+        } label: {
+            Label(filterLabel, panelImage: filterLabel == "Filter" ? "line.3.horizontal.decrease"
+                                                                   : "line.3.horizontal.decrease.circle.fill")
+                .lineLimit(1) // full-text: the same words are in the menu
+        }
+        .help("Filter")
+        .accessibilityIdentifier("facet.filter")
+        .uiTestValue(filter.key)
+    }
+
+    private var isChanged: Bool {
+        sort != defaults.sort || filter != defaults.filter || !also.isEmpty || !without.isEmpty
+    }
+
+    /// Back to Library Defaults' order and filter.
+    private var resetButton: some View {
+        Button {
+            sort = defaults.sort
+            filter = defaults.filter
+            also = []
+            without = []
+        } label: {
+            Label("Reset", panelImage: "arrow.counterclockwise")
+                .lineLimit(1) // full-text: fixed label
+        }
+        .accessibilityIdentifier("facet.reset")
     }
 
     private var filterLabel: String {
@@ -452,15 +517,5 @@ struct FacetOptionsBar: View {
     private var statusBinding: Binding<PublicationStatus?> {
         Binding(get: { filter.statuses.first },
                 set: { filter.statuses = $0.map { [$0] } ?? [] })
-    }
-
-    private func barLabel(_ text: String, icon: String) -> some View {
-        Label(text, panelImage: icon)
-            .font(AppFont.ui(.callout))
-            .lineLimit(1) // full-text: the same words are in the menu
-            #if os(iOS)
-            .frame(minHeight: Size.minTarget)
-            .contentShape(Rectangle())
-            #endif
     }
 }

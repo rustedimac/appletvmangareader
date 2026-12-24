@@ -26,6 +26,7 @@ struct MangaReaderApp: App {
         .onChange(of: scenePhase) { _, phase in
             guard let model = launch.model, let cloudSync = launch.cloudSync else { return }
             if phase == .active { cloudSync.syncNow() }
+            if phase == .background { cloudSync.appWasLeft() }
             // Saves run in the background; finish them before the app can
             // be suspended or quit.
             if phase != .active { model.stateStore.flush() }
@@ -120,7 +121,9 @@ final class AppLaunch {
         #if os(iOS)
         NewChaptersRefresh.model = model
         // Here, not earlier: it reads what it saved.
+        ChapterNotifier.shared.model = model
         UNUserNotificationCenter.current().delegate = ChapterNotifier.shared
+        UNUserNotificationCenter.current().setNotificationCategories([ChapterNotifier.category])
         #endif
         // Siri and Shortcuts commands run in this process (docs/SHORTCUTS.md).
         ShortcutRouter.shared.model = model

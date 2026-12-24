@@ -114,6 +114,8 @@ public struct ChapterNotificationSettings: Codable, Equatable, Sendable {
 public struct ChapterNotification: Equatable, Sendable {
     public var title: String
     public var body: String
+    /// "9 new chapters in 6 series", over the list.
+    public var headline: String
     /// The series in it, newest arrival first.
     public var rows: [FavoriteUpdate]
 
@@ -125,11 +127,13 @@ public struct ChapterNotification: Equatable, Sendable {
         let count = rows.reduce(0) { $0 + $1.chapters.count }
         let chapters = count == 1 ? "1 new chapter" : "\(count) new chapters"
         if rows.count == 1 {
+            headline = chapters
             title = names ? first.series.title : chapters
             body = names ? first.summaryLine : "In one of your favorites"
             return
         }
-        title = "\(chapters) in \(rows.count) series"
+        headline = "\(chapters) in \(rows.count) series"
+        title = headline
         let titles = rows.map(\.series.title)
         body = if !names { "In your favorites" }
             else if titles.count > 3 { titles.prefix(2).joined(separator: ", ") + " and \(titles.count - 2) more" }
@@ -170,9 +174,28 @@ public struct ChapterNotificationLedger: Codable, Equatable, Sendable {
         /// Nil: nothing should wait.
         public var next: ChapterNotification?
         public var nextAt: Date?
+        /// What it holds was found after this.
+        public var since: Date?
     }
 
     public mutating func removeProfile(_ profile: UUID) { profiles[profile.uuidString] = nil }
+
+    /// A server was removed: its chapters go. Returns the profiles that had
+    /// some: the notification waiting for them may name its series, so it has
+    /// to go too, and what else was in it is found again at their next check.
+    public mutating func removeServer(_ id: UUID, now: Date = Date()) -> [UUID] {
+        var named: [UUID] = []
+        for (key, var entry) in profiles {
+            let seen = entry.seen.filter { !$0.key.hasPrefix(id.uuidString + "|") }
+            guard seen.count < entry.seen.count else { continue }
+            entry.seen = seen
+            if let sent = entry.next, sent <= now { entry.announced = sent }
+            entry.next = nil
+            profiles[key] = entry
+            if let profile = UUID(uuidString: key) { named.append(profile) }
+        }
+        return named
+    }
 
     /// After a check: what to send now and what should wait. `updates` are
     /// the profile's new unread chapters. The first call for a profile only
@@ -215,7 +238,10 @@ public struct ChapterNotificationLedger: Codable, Equatable, Sendable {
             entry.announced = now
         } else {
             plan.next = ChapterNotification(waiting, names: names)
-            plan.nextAt = plan.next == nil ? nil : settings.nextSend(after: now, calendar: calendar)
+            if plan.next != nil {
+                plan.nextAt = settings.nextSend(after: now, calendar: calendar)
+                plan.since = entry.announced
+            }
         }
         entry.next = settings.nextSend(after: now, calendar: calendar)
         profiles[profile.uuidString] = entry

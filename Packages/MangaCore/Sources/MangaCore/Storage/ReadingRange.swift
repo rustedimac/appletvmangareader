@@ -116,21 +116,33 @@ public extension ReadingActivity {
         while date <= end {
             let key = Self.dayKey(for: date, calendar: calendar)
             out.append(LoggedDay(day: date, key: key, reading: day(key)))
-            guard let next = calendar.date(byAdding: .day, value: 1, to: date), next > date else { break }
+            // A day can start at 01:00 (the clock goes forward at midnight); the next starts at 00:00 again.
+            guard let next = calendar.date(byAdding: .day, value: 1, to: date).map({ calendar.startOfDay(for: $0) }),
+                  next > date else { break }
             date = next
         }
         return out
     }
 
     /// The longest run of days in a row with reading in `days` (which are
-    /// in order, one per day); the latest one when two are as long.
-    static func longestStreak(in days: [LoggedDay]) -> ReadingStreak? {
+    /// in order, one per day), with `restDays` as in `streak`; the latest one
+    /// when two are as long.
+    static func longestStreak(in days: [LoggedDay], restDays: Int = 0, calendar: Calendar = .current) -> ReadingStreak? {
         var best: ReadingStreak?
-        var run: ReadingStreak?
+        // The run so far: the days with reading and the rest days between.
+        var read: [Date] = [], rested: [Date] = []
         for day in days {
-            guard !day.reading.isEmpty else { run = nil; continue }
-            run = ReadingStreak(days: (run?.days ?? 0) + 1, first: run?.first ?? day.day, last: day.day)
-            if let run, run.days >= (best?.days ?? 0) { best = run }
+            if !day.reading.isEmpty {
+                read.append(day.day)
+                if read.count >= (best?.days ?? 0) { best = ReadingStreak(days: read.count, first: read[0], last: day.day) }
+            } else if !read.isEmpty {
+                rested.append(day.day)
+                let week = lastWeek(of: rested, upTo: restDays + 1, calendar: calendar)
+                guard week.count > restDays else { continue }
+                // One too many: the run starts after the week's first rest day.
+                read.removeAll { $0 < week[0] }
+                rested.removeAll { $0 < read.first ?? .distantFuture }
+            }
         }
         return best
     }
@@ -138,7 +150,7 @@ public extension ReadingActivity {
     /// The log over the period of `range` holding `date` (today when nil),
     /// from its first day through its last or through today, whichever
     /// comes first. All runs from the first day read through today.
-    func summary(_ range: ReadingRange, at date: Date? = nil, today: Date = Date(),
+    func summary(_ range: ReadingRange, at date: Date? = nil, today: Date = Date(), restDays: Int = 0,
                  calendar: Calendar = .current) -> ReadingRangeSummary {
         let now = calendar.startOfDay(for: today)
         let start: Date?
@@ -149,11 +161,13 @@ public extension ReadingActivity {
         } else {
             start = firstDay(calendar: calendar).map { min($0, now) }
         }
-        return Self.summary(range, days: start.map { days(from: $0, through: end, calendar: calendar) } ?? [])
+        return Self.summary(range, days: start.map { days(from: $0, through: end, calendar: calendar) } ?? [],
+                            restDays: restDays, calendar: calendar)
     }
 
     /// Totals, best day and longest streak over `days` (in order, one per day).
-    static func summary(_ range: ReadingRange, days list: [LoggedDay]) -> ReadingRangeSummary {
+    static func summary(_ range: ReadingRange, days list: [LoggedDay], restDays: Int = 0,
+                        calendar: Calendar = .current) -> ReadingRangeSummary {
         let active = list.filter { !$0.reading.isEmpty }
         return ReadingRangeSummary(
             range: range,
@@ -161,7 +175,7 @@ public extension ReadingActivity {
             total: active.reduce(.zero) { $0 + $1.reading },
             activeDays: active.count,
             bestDay: active.filter { $0.reading.seconds > 0 }.max { ($0.reading.seconds, $0.key) < ($1.reading.seconds, $1.key) },
-            longestStreak: Self.longestStreak(in: list))
+            longestStreak: Self.longestStreak(in: list, restDays: restDays, calendar: calendar))
     }
 }
 
@@ -170,8 +184,8 @@ public extension AppState {
     /// (Collection > Stats; nil = the current one).
     func readingSummary(profile: UUID, range: ReadingRange, at date: Date? = nil, today: Date = Date(),
                         calendar: Calendar = .current) -> ReadingRangeSummary {
-        (profileData[profile.uuidString]?.activity ?? ReadingActivity(deviceID: ""))
-            .summary(range, at: date, today: today, calendar: calendar)
+        (statsActivity(profile: profile) ?? ReadingActivity(deviceID: ""))
+            .summary(range, at: date, today: today, restDays: goals(profile: profile).restDays ?? 0, calendar: calendar)
     }
 }
 
@@ -199,7 +213,7 @@ public struct DaySeriesReading: Hashable, Identifiable, Sendable {
 public struct DayReading: Hashable, Sendable {
     public var day: LoggedDay
     /// The series that may be shown by name, in the order they were first
-    /// opened that day. A hidden or blurred series is in `day.reading` and
+    /// opened that day. A Hidden or locked series is in `day.reading` and
     /// not here.
     public var series: [DaySeriesReading]
 }
@@ -265,7 +279,7 @@ public extension AppState {
                     calendar: Calendar = .current) -> DayReading {
         let start = calendar.startOfDay(for: day)
         let key = ReadingActivity.dayKey(for: start, calendar: calendar)
-        let total = profileData[profile.uuidString]?.activity?.day(key) ?? .zero
+        let total = statsActivity(profile: profile)?.day(key) ?? .zero
         var order: [SeriesRef] = []
         var bySeries: [SeriesRef: DaySeriesReading] = [:]
         for item in daySessions(profile: profile, gates: gates, on: start, calendar: calendar) {

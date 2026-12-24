@@ -116,6 +116,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             bottom(AnyView(optionsButton))
         }
         .modifier(ReaderBottomBarPlacement())
+        .onFoldHalf(FoldLine.controlsHalf)
         .glassGroup()
         // The page's scheme's label (`readerChrome`): on glass the system
         // picks its vibrancy over the page.
@@ -164,7 +165,8 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             .glassGroup(spacing: 0)
             .modifier(ReaderBarSideInset())
         } else {
-            HStack(spacing: ReaderBarMetrics.shapeGap) {
+            // Close at the outer edge on the right half of an open iPhone too.
+            MirroredRow(isMirrored: FoldLine.controlsHalf == .trailing, spacing: ReaderBarMetrics.shapeGap) {
                 closeButton
                     .padding(ReaderBarMetrics.inset)
                     .glassChrome(in: Circle())
@@ -376,6 +378,14 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     }
 }
 
+extension ReaderTouchChrome where Options == EmptyView, Bottom == EmptyView {
+    /// Close and the title only: the reader has nothing to act on yet.
+    init(title: String, subtitle: String?, onClose: @escaping () -> Void) {
+        self.init(title: title, subtitle: subtitle, onClose: onClose, optionsPresented: .constant(false),
+                  options: { EmptyView() }, bottom: { _ in EmptyView() }, showsOptions: false)
+    }
+}
+
 extension View {
     /// A reader bar (the page bar, the book bar): a floating Liquid Glass
     /// capsule inset from the edges, as the system's own bars are,
@@ -542,9 +552,12 @@ struct ReaderPageBar: View {
     var body: some View {
         let count = max(1, session.pageCount)
         let page = dragging.map { Int($0.rounded()) } ?? min(session.currentPage, count - 1)
-        HStack(spacing: 0) {
+        // Options at the outer edge on the left half of an open iPhone too.
+        let mirrored = FoldLine.controlsHalf == .leading
+        let end = options == nil ? ReaderBarMetrics.textTrailing : ReaderBarMetrics.groupedEndInset
+        MirroredRow(isMirrored: mirrored) {
             // Play and Pages touch, grouped narrow (`groupedWidth`).
-            HStack(spacing: 0) {
+            MirroredRow(isMirrored: mirrored) {
                 Button {
                     session.togglePlay()
                 } label: {
@@ -576,6 +589,7 @@ struct ReaderPageBar: View {
                 .accessibilityLabel("Pages")
                 .accessibilityAddTraits(pagesOpen && !session.showsTextSearch ? .isSelected : [])
                 .accessibilityIdentifier("reader.chrome.pages")
+                if session.readAloudPDF != nil { readAloudButton }
             }
             .font(AppFont.ui(.body, weight: .semibold))
             // Glyphs stop growing so they keep clear of the capsule and of
@@ -604,13 +618,13 @@ struct ReaderPageBar: View {
             // The slider's track already stops `thumbDragging / 2` short of
             // its end; this keeps a thumb at the last page clear of the text.
             PageCounter(page: page + 1, count: count)
-                .padding(.leading, Space.xs)
+                .padding(mirrored ? .trailing : .leading, Space.xs)
             if let options {
                 options
             }
         }
-        .readerBarSurface(leading: ReaderBarMetrics.groupedEndInset,
-                          trailing: options == nil ? ReaderBarMetrics.textTrailing : ReaderBarMetrics.groupedEndInset)
+        .readerBarSurface(leading: mirrored ? end : ReaderBarMetrics.groupedEndInset,
+                          trailing: mirrored ? ReaderBarMetrics.groupedEndInset : end)
         // While the slider moves, the page it would open.
         .overlay(alignment: .top) {
             if let dragging {
@@ -630,6 +644,27 @@ struct ReaderPageBar: View {
     }
 
     private var playing: Bool { session.isAutoScrolling || session.isAutoTurning }
+
+    /// A PDF's words read from the page in view (docs/READ_ALOUD.md). A
+    /// speaker, not Play as in a book: Play here is the page timer.
+    private var readAloudButton: some View {
+        let player = BookReadAloud.shared
+        let reading = player.isPlaying(chapter: session.chapter, series: session.series.ref)
+        return Button {
+            if reading {
+                player.pause()
+            } else {
+                session.stopAutoPlay()
+                player.play(from: session)
+            }
+        } label: {
+            Image(panelName: reading ? "pause.fill" : "speaker.wave.2")
+                .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(reading ? "Pause Read Aloud" : "Read Aloud")
+        .accessibilityIdentifier("reader.chrome.readAloud")
+    }
 }
 
 /// "123 / 456" at the end of the page bar. Its width is set by the widest

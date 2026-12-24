@@ -11,7 +11,8 @@ import MangaCore
 // 3. The place's own items (`extras`: Remove from Continue Reading, Remove
 //    from Pick Up Again, Go to Series, Remove from History, ...).
 // 4. Favorite, Add to List (and Move, Remove from List on a list's page).
-// 5. Mark Series as Read, Mark Series as Unread: at once with Undo on
+// 5. Mark New Chapters as Read (a favorite with some, Collection >
+//    Updates), Mark Series as Read, Mark Series as Unread: at once with Undo on
 //    iPhone and iPad; Apple TV asks first (docs/CONTROLS.md).
 // 6. Download (iPhone/iPad, not for guests): Next 5 Unread, Next 10 Unread,
 //    Unread Chapters, All Chapters, then Delete Downloads, which is only
@@ -42,6 +43,7 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
     @State private var ownPrompt: ListNamePrompt?
     /// Apple TV: the whole-series mark waiting for OK.
     @State private var confirmsMark: Bool?
+    @State private var confirmsMarkNew = false
     @State private var confirmsDelete = false
     @State private var failure: String?
 
@@ -60,6 +62,8 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
                 Text(read ? "Every chapter shows as read."
                      : "Every chapter shows as unread and your place in the series is cleared.")
             }
+            .confirmDestructive("Mark the new chapters as read?", isPresented: $confirmsMarkNew, action: "Mark as Read",
+                                actionID: "poster.menu.markNewConfirm") { markNew() }
             .confirmDestructive(deleteTitle, isPresented: $confirmsDelete, action: "Delete Downloads",
                                 actionID: "poster.menu.deleteDownloads.confirm", message: "They can be downloaded again.") {
                 #if os(iOS)
@@ -81,6 +85,14 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
         }
         extras
         CollectionMenuItems(series: series, prompt: externalPrompt ?? $ownPrompt)
+        if newChapters != nil {
+            Button {
+                if Platform.isTV { confirmsMarkNew = true } else { markNew() }
+            } label: {
+                Label("Mark New Chapters as Read", panelImage: "checkmark.circle")
+            }
+            .accessibilityIdentifier("poster.menu.newRead")
+        }
         Button {
             ask(read: true)
         } label: {
@@ -131,6 +143,15 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
         #endif
     }
 
+    private var newChapters: FavoriteUpdate? {
+        model.isGuest ? nil : model.state.favoriteUpdate(of: series.ref, profile: model.activeProfile.id)
+    }
+
+    private func markNew() {
+        guard let newChapters else { return }
+        run { try await model.markNewChaptersRead([newChapters]) }
+    }
+
     private func ask(read: Bool) {
         if Platform.isTV { confirmsMark = read } else { mark(read: read) }
     }
@@ -166,7 +187,14 @@ extension AppModel {
     /// iPhone and iPad, which puts the read marks and place back exactly.
     func markWholeSeries(_ series: SeriesSummary, read: Bool) async throws {
         let ref = series.ref
-        let detail = try await seriesDetail(ref)
+        let profile = activeProfile.id
+        let detail: SeriesDetail
+        do {
+            detail = try await seriesDetail(ref)
+        } catch where !read && activeProfile.id == profile && ProgressSync.waits(after: error) {
+            // Queued without the chapters, which Undo would need.
+            return try await markSeriesUnread(ref)
+        }
         let changed = read ? detail.chapters.filter { !$0.isRead }
             : detail.chapters.filter { $0.isRead || $0.lastPageRead > 0 }
         guard !changed.isEmpty else { return }
@@ -180,6 +208,8 @@ extension AppModel {
         } catch {
             serverError = error
         }
+        // Someone else is reading now: the notice would show to them.
+        guard activeProfile.id == snapshot.profile else { return }
         offerUndo(read ? "Marked the series read" : "Marked the series unread") { [weak self] in
             Task { await self?.restoreReadState(snapshot, chapters: changed, libraryID: libraryID) }
         }

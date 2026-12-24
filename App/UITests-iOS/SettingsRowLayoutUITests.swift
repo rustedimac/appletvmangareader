@@ -31,12 +31,20 @@ final class SettingsRowLayoutUITests: XCTestCase {
     /// its row taller than its neighbours, so keep labels short.
     func testReaderDefaultsRowsShareHeightAndTrailingEdge() {
         openSettingsPage("settings.readerDefaults", title: "Default Reader Settings")
-        checkRows(page: "Default Reader Settings")
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            XCUIDevice.shared.orientation = .landscapeLeft
-            addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
-            sleep(2)
-            checkRows(page: "Default Reader Settings, landscape")
+        for (id, title) in [("allReaders", "All Readers"), ("manga", "Manga"), ("pdf", "PDF"), ("books", "Books")] {
+            app.descendants(matching: .any)["readerDefaults.\(id)"].tap()
+            sleep(1)
+            checkRows(page: title)
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                XCUIDevice.shared.orientation = .landscapeLeft
+                addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+                sleep(2)
+                checkRows(page: "\(title), landscape")
+                XCUIDevice.shared.orientation = .portrait
+                sleep(2)
+            }
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            sleep(1)
         }
     }
 
@@ -50,7 +58,7 @@ final class SettingsRowLayoutUITests: XCTestCase {
     func testCustomizeHomeEndsAboveTheFade() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "The iPad menu floats; its page ends higher")
         openSettingsPage("settings.customizeHome", title: nil)
-        let footer = app.staticTexts["For libraries that don't set their own in Sort & View."]
+        let footer = app.staticTexts["For libraries that don't set their own."]
         for _ in 0..<10 { app.swipeUp() }
         sleep(1)
         XCTAssertTrue(footer.exists, "No last footer:\n\(app.debugDescription)")
@@ -95,8 +103,9 @@ final class SettingsRowLayoutUITests: XCTestCase {
         XCTAssertFalse(links.isEmpty, "Settings: no link rows found:\n\(app.debugDescription)")
         for _ in 0..<6 { app.swipeDown() }
         app.descendants(matching: .any)["settings.readerDefaults"].tap()
+        app.descendants(matching: .any)["readerDefaults.manga"].tap()
         sleep(1)
-        let toggles = collectRows(page: "Default Reader Settings").filter { $0.kind == .toggle && $0.trailingInset != nil }
+        let toggles = collectRows(page: "Manga").filter { $0.kind == .toggle && $0.trailingInset != nil }
         guard let switchLine = toggles.first?.trailingInset else {
             XCTFail("Default Reader Settings: couldn't measure a switch")
             return

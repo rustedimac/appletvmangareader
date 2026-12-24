@@ -291,7 +291,7 @@ private struct DownloadQueueRow: View {
             status = entry.pageCount > 0 ? "\(entry.pagesDone) of \(entry.pageCount) pages" : "Starting"
         case .queued: status = "Queued"
         case .waitingForSpace: status = "Waiting for space"
-        case .waitingForNetwork: status = "Waiting for network"
+        case .waitingForNetwork: status = "Waiting for \(model.downloads?.network.awaited ?? "network")"
         case .paused: status = "Paused"
         case .failed: status = "Failed" + (entry.lastError.map { ": \($0)" } ?? "")
         case .complete: status = "Downloaded"

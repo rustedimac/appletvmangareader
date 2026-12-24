@@ -72,6 +72,32 @@
     },
     {
       "group": "Japanese Look Up",
+      "title": "Chinese meanings",
+      "by": "Chinese Wiktionary (維基詞典) contributors",
+      "licence": "CC BY-SA 4.0",
+      "text": "Chinese meanings of Japanese words come from the Japanese entries of Chinese Wiktionary, by its contributors, as extracted by Kaikki.org. They are a separate download that keeps that licence.",
+      "id": "chinese-wiktionary",
+      "links": [
+        {
+          "label": "Chinese Wiktionary",
+          "url": "https://zh.wiktionary.org"
+        },
+        {
+          "label": "Kaikki.org",
+          "url": "https://kaikki.org"
+        },
+        {
+          "label": "CC BY-SA 4.0",
+          "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "opens": "dictionary-sources"
+    },
+    {
+      "group": "Japanese Look Up",
       "title": "Pitch accents",
       "by": "Uros O. (Kanjium)",
       "licence": "CC BY-SA 4.0",
@@ -355,6 +381,42 @@
         {
           "label": "MyAnimeList",
           "url": "https://myanimelist.net"
+        }
+      ],
+      "platforms": [
+        "ios",
+        "tvos"
+      ]
+    },
+    {
+      "group": "Services",
+      "title": "MangaUpdates",
+      "by": "MangaUpdates",
+      "licence": "MangaUpdates acceptable use policy",
+      "text": "Tracker sync and its series matches use the MangaUpdates API. MangaUpdates does not endorse this app.",
+      "id": "mangaupdates",
+      "links": [
+        {
+          "label": "MangaUpdates",
+          "url": "https://www.mangaupdates.com"
+        }
+      ],
+      "platforms": [
+        "ios",
+        "tvos"
+      ]
+    },
+    {
+      "group": "Services",
+      "title": "Hardcover",
+      "by": "Hardcover",
+      "licence": "Hardcover API terms",
+      "text": "Tracker sync for books and its matches use the Hardcover API. Hardcover does not endorse this app.",
+      "id": "hardcover",
+      "links": [
+        {
+          "label": "Hardcover",
+          "url": "https://hardcover.app"
         }
       ],
       "platforms": [

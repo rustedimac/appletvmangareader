@@ -52,6 +52,8 @@ final class WordListModel {
     /// has none yet and the list is kept in files.
     func save(_ entry: WordListEntry, at appearance: WordAppearance?, crop: (() -> Data?)? = nil) {
         var entry = entry
+        // One saved from Recently Looked Up carries the day of its first lookup.
+        entry.createdAt = Date()
         if let crop, list.entry(entry.id).map({ cropImage($0) == nil }) ?? true, let files = store as? FileWordListStore, let owner,
            let data = crop() {
             entry.crop = files.saveCrop(data, profile: owner.profile)
@@ -73,6 +75,11 @@ final class WordListModel {
 
     func setNote(_ note: String, for id: String) {
         list.setNote(note, for: id)
+        persist()
+    }
+
+    func markSentToAnki(_ id: String) {
+        list.markSentToAnki(id)
         persist()
     }
 
@@ -147,6 +154,17 @@ final class WordListModel {
         return changed
     }
 
+    /// A server was removed: the pages and pictures every profile's words were
+    /// saved from there go, also from Recently Looked Up.
+    func removeServer(_ id: UUID, model: AppModel) {
+        let profiles = model.state.profiles.map(\.id)
+        Self.store(for: model, file: Self.fileStore, test: Self.testStore)?.removeServer(id, profiles: profiles)
+        Self.store(for: model, file: Self.recentFileStore, test: Self.testRecentStore)?.removeServer(id, profiles: profiles)
+        // The lists in memory would write the pages back.
+        owner = nil
+        bind(model)
+    }
+
     private func persist() {
         guard let owner else { return }
         store?.save(list, profile: owner.profile)
@@ -155,10 +173,14 @@ final class WordListModel {
     // MARK: Recently Looked Up
 
     /// A word a page's Look Up card showed: one more lookup, newest first.
-    func recordLookup(_ entry: WordListEntry, at appearance: WordAppearance) {
+    /// `inStats`: whether Stats counts it too.
+    func recordLookup(_ entry: WordListEntry, at appearance: WordAppearance, inStats: Bool) {
         guard LookupRecents.isOn, let owner else { return }
+        var recent = self.recent
         recent.save(entry, at: appearance)
         recent.keepNewest(WordList.recentLimit)
+        if inStats { recent.countLookup(of: entry.text, jlpt: entry.jlpt) }
+        self.recent = recent
         if list.entry(entry.id)?.status == .known {
             list.lookedUpAgain(entry.id)
             persist()

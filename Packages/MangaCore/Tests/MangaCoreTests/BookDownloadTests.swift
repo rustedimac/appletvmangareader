@@ -28,6 +28,28 @@ final class BookDownloadTests: XCTestCase {
         try await downloader.runBook(c, fetch: { (data, kind) })
     }
 
+    /// A copy-protected EPUB doesn't count as downloaded, and the error says
+    /// why instead of "didn't download properly".
+    func testACopyProtectedBookSaysSo() async throws {
+        let c = chapter(11)
+        let zip = try ZipArchive(data: SampleBookFile.epub(title: "Alice"))
+        var files = try zip.entries.map { (path: $0.path, data: try zip.extract($0)) }
+        files.append((path: "META-INF/encryption.xml", data: Data("""
+        <encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#">
+        <enc:EncryptedData><enc:EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#aes256-cbc"/>
+        <enc:CipherData><enc:CipherReference URI="OEBPS/s1.xhtml"/></enc:CipherData></enc:EncryptedData>
+        </encryption>
+        """.utf8)))
+        do {
+            try await run(c, StoredZip.make(files), .epub)
+            XCTFail("should fail")
+        } catch {
+            XCTAssertEqual(error as? BookImportError, .copyProtected)
+        }
+        XCTAssertNotEqual(store.index[DownloadKey(c)]?.state, .complete)
+        XCTAssertNil(store.offlineBook(DownloadKey(c)))
+    }
+
     func testEPUBDownloadCompletesAndReadsOffline() async throws {
         let c = chapter(1)
         try await run(c, SampleBookFile.epub(title: "Alice's Adventures in Wonderland"), .epub)
@@ -84,6 +106,19 @@ final class BookDownloadTests: XCTestCase {
         XCTAssertEqual(pages.map(\.index), Array(0..<pages.count))
     }
 
+    /// A damaged list of downloads finds a book again too; one whose files
+    /// don't open is fetched again.
+    func testBooksOutliveADamagedIndex() async throws {
+        let c = chapter(9), broken = chapter(10)
+        for each in [c, broken] { try await run(each, SampleBookFile.epub(title: "Alice"), .epub) }
+        try FileManager.default.removeItem(at: store.chapterDirectory(DownloadKey(broken)).appendingPathComponent("book"))
+        try Data("not json".utf8).write(to: dir.appendingPathComponent("index.json"))
+        let next = DownloadStore(directory: dir, recoveringFor: alice)
+        XCTAssertNotNil(next.offlineBook(DownloadKey(c)))
+        XCTAssertEqual(next.index[DownloadKey(c)]?.fraction, 1)
+        XCTAssertEqual(next.index[DownloadKey(broken)]?.state, .queued)
+    }
+
     func testMissingUnpackedFolderIsNotReadable() async throws {
         let c = chapter(6)
         try await run(c, SampleBookFile.epub(title: "Alice"), .epub)
@@ -121,6 +156,36 @@ final class BookDownloadTests: XCTestCase {
         let file = try await demo.bookFile(for: book)
         XCTAssertEqual(file.request.url?.absoluteString, "https://demo.invalid/book/1-1.epub")
         XCTAssertEqual(file.fileName, "book.epub")
+    }
+
+    /// The download runs outside the client's own requests, which find the address by themselves.
+    func testABookDownloadUsesTheAddressInUse() async throws {
+        let home = URL(string: "http://books.home:25600")!, away = URL(string: "https://books.example.com")!
+        defer { ServerAddressRouter.shared.reset(store: InMemoryKeyValueStore()) }
+        func config(_ kind: ServerKind) throws -> ServerConfig {
+            let config = ServerConfig(kind: kind, name: "B", baseURL: home, alternateURLs: [away])
+            let store = InMemoryKeyValueStore()
+            store.set(try JSONEncoder().encode([config.id.uuidString: away.absoluteString]), forKey: ServerAddressRouter.storeKey)
+            ServerAddressRouter.shared.reset(store: store)
+            return config
+        }
+        let komga = KomgaClient(config: try config(.komga), apiKey: "k", username: nil, password: nil, transport: MockTransport())
+        let fromKomga = try await komga.bookFile(for: chapter(1)).request
+        XCTAssertEqual(fromKomga.url?.absoluteString, "https://books.example.com/api/v1/books/b1/file")
+        XCTAssertEqual(fromKomga.value(forHTTPHeaderField: "X-API-Key"), "k")
+
+        let stump = StumpClient(config: try config(.stump), apiKey: "k", username: nil, password: nil, transport: MockTransport())
+        let fromStump = try await stump.bookFile(for: chapter(3)).request
+        XCTAssertEqual(fromStump.url?.absoluteString, "https://books.example.com/api/v2/media/b3/file")
+        XCTAssertEqual(fromStump.value(forHTTPHeaderField: "Authorization"), "Bearer k")
+
+        let opds = OPDSClient(config: try config(.opds), username: "reader", password: "pw", transport: MockTransport())
+        let link = OPDSLink(href: home.appendingPathComponent("get/7.epub"), rel: "http://opds-spec.org/acquisition", type: "application/epub+zip")
+        var book = chapter(2)
+        book.id = OPDSBook(OPDSEntry(id: "7", title: "Alice", links: [link])).chapterID
+        let fromOPDS = try await opds.bookFile(for: book).request
+        XCTAssertEqual(fromOPDS.url?.absoluteString, "https://books.example.com/get/7.epub")
+        XCTAssertNotNil(fromOPDS.value(forHTTPHeaderField: "Authorization"))
     }
 
     func testStoredZipRoundTrips() throws {

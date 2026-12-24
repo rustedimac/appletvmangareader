@@ -124,7 +124,8 @@ Suwayomi goes through the image readers; format labels don't apply.
 | `NSAttributedString(html:)` | Avoid | Uses WebKit under the hood, main thread only, slow and unsupported in practice on tvOS. |
 | PDFKit | No | iOS, macOS and visionOS only. |
 | CoreGraphics `CGPDFDocument` | Yes | Can draw PDF pages into bitmaps if a source only offers the raw file. Not needed for Kavita (server-rendered pages). |
-| TextKit 1 (`NSLayoutManager`, `NSTextContainer`) | Yes | Lays attributed text out into a chain of page-sized containers, which is exactly pagination. Supports image attachments, paragraph styles and hyphenation. |
+| TextKit 1 (`NSLayoutManager`, `NSTextContainer`) | Yes | Lays attributed text out into a chain of page-sized containers, which is exactly pagination. Supports image attachments, paragraph styles and hyphenation. Slow on long chapters. |
+| TextKit 2 (`NSTextLayoutManager`) | Yes | Lays attributed text out in one long column that the app cuts into pages. 6 to 8 times faster than TextKit 1 on a long chapter (BOOK_ENGINE_BENCH.md). |
 | SwiftUI `Text` | Yes | Fine for short text, but has no way to report where a page ends. |
 
 ## What the app does (first version)
@@ -164,16 +165,40 @@ Suwayomi goes through the image readers; format labels don't apply.
     is fetched ahead of time. One that didn't load is asked for again on the
     next turn, and a turn that needs it says "Couldn't load this part of the
     book" and stays on the page; a fixed-layout spread needs both its pages.
+    A jump (Contents, the slider, a link) while a turn waits ends the turn.
     When a chapter doesn't open, Try Again opens it where it was asked
     to: at its end when turning back, at a bookmark's place.
   - Settings apply live and are saved per profile, like a Kindle, not per
-    book, in three groups: Text (size, Language, Font), Color (theme
-    Automatic / Dark / Sepia / Light, Text Color, Dim Pictures on Dark: pictures at 80%
-    brightness on the Dark theme, off by default; and on iPhone and iPad Slide for
+    book (the rows with a Default choice are this series' own), in three
+    groups: Text (size, Language, Font, Bold Text, Publisher Styles), Color (Theme
+    Automatic / Black / Dark / Gray / Sepia / Light, Text Color, Dim Pictures on Dark: pictures at 80%
+    brightness on the dark themes, off by default; and on iPhone and iPad Slide for
     Brightness, the page reader's setting, per series with its default in
     Default Reader Settings: up or down on the left or right quarter sets the
-    screen's brightness and never turns or closes) and Layout (Direction, line spacing,
-    Character Spacing, Word Spacing, columns, Justify).
+    screen's brightness and never turns or closes) and Layout (Direction, Margins, First-line
+    Indent, line spacing, Character Spacing, Word Spacing, columns, Justify,
+    Hyphenation).
+  - Theme, Bold Text, Publisher Styles, Margins, First-line Indent and
+    Hyphenation have their defaults in Default Reader Settings > Books
+    (`BookSettings`); a series keeps only what was changed for it
+    (`seriesStyles`, `BookSeriesStyle`), and Default removes it.
+    `BookReaderSession.saved` is what gets edited and saved;
+    `BookReaderSession.settings` is `saved.resolved(for:appIsDark:)`, for
+    drawing only.
+    - Publisher Styles off: WebKit keeps the book's stylesheets loaded but
+      removes from each rule, and from `style` attributes, everything that
+      isn't meaning (`layoutScript`: emphasis, writing mode, upright
+      numbers, furigana, hidden parts and sizes stay), and puts the rules
+      back when it's on again. TextKit skips the parser's `blockStyles`
+      and alignment.
+    - Margins change `BookPageGeometry`: the side margins and the widest
+      single column (600 pt, Narrow 720, Wide 480; Apple TV 1250, 1500,
+      1000).
+    - First-line Indent On is 1.5 em (1 em in Chinese, Japanese and
+      Korean) and leaves centered lines, quotes, lists, tables and
+      paragraphs that open with a full-width space alone.
+    - Bold Text uses the typeface's bold; one without a bold gets thicker
+      outlines (WebKit's own synthetic bold, a stroke in TextKit).
   - Character Spacing and Word Spacing (`BookTextSpacing`): Normal, Wide
     or Wider. Character Spacing adds 0.05 or 0.1 em after every letter,
     Word Spacing 0.1 or 0.2 em to every space (Wider is about the WCAG
@@ -182,19 +207,21 @@ Suwayomi goes through the image readers; format labels don't apply.
     shows only for scripts that put spaces between words (Western and
     Korean, `BookScript.spacesWords`). Saved with the other book settings;
     older settings read as Normal.
-  - Theme Automatic (the default) follows the app's look: Dark while the
-    app is dark, and the Light Theme row's pick (Light or Sepia, under
+  - Theme Automatic (the default) follows the app's look: the Dark Theme
+    row's pick (Dark, Gray or Black) while the app is dark, and the Light Theme row's pick (Light or Sepia, under
     Theme while Automatic is on) while it's light. The page redraws in
-    place when the app turns, keeping the spot. Picking Dark, Sepia or
-    Light fixes the theme; settings saved before Automatic keep theirs
-    (`BookSettings.automaticTheme`, `lightTheme`).
+    place when the app turns, keeping the spot. Picking any other choice
+    fixes the theme; settings saved before Automatic keep theirs
+    (`BookSettings.automaticTheme`, `lightTheme`, `darkTheme`).
   - Search in book (`BookSearch`, `BookSearchPane`): iPhone/iPad open it
     from the Chapters panel's magnifier, Apple TV from the drawer's Search
     tab. Every section's text is read (cached sections first, others
     fetched), matches ignore case and don't overlap, up to 300 places.
     Opening a place finds the same n-th match on the laid-out page: TextKit
     counts matches page by page, WebKit walks the page's text (skipping
-    `rt` readings) and turns the match's position into a screen page.
+    `rt` readings) with a pattern that reads the file's line breaks as
+    spaces and passes over soft hyphens (`BookSearch.pagePattern`), never
+    across paragraphs, and turns the match's position into a screen page.
   - Time left: each screen is timed until it is turned forward (skims
     under 1 s and pauses over 3 min don't count; time behind the options
     or a panel doesn't either), and the median is the profile's pace for
@@ -206,7 +233,7 @@ Suwayomi goes through the image readers; format labels don't apply.
     (`TimeLeft.bookScreensLeft`). Reading time for Stats is recorded
     elsewhere.
   - Direction: books turn left to right unless Settings > Default Reader
-    Settings > Book Direction says otherwise (`BookSettings.direction`);
+    Settings > Books > Book Direction says otherwise (`BookSettings.direction`);
     the reader's Direction row sets it for one series
     (`seriesDirections`), and Default goes back. Automatic turns right to
     left only for a Japanese book (series Language, `dc:language`, or its
@@ -263,7 +290,10 @@ Suwayomi goes through the image readers; format labels don't apply.
     blue values.
   - Contents: on Apple TV the drawer's Contents tab lists the table of
     contents and jumps there. On iPhone and iPad the list is the bottom
-    bar's Chapters panel (below), not a tab of the options.
+    bar's Chapters panel (below), not a tab of the options. Both start
+    with Cover and Start of Text when the book names them (EPUB landmarks,
+    docs/EPUB3.md), and a book opened for the first time opens at the start
+    of its text.
   - Chapters inside a book (`BookChapterNav`): the Contents rows are the
     book's chapters (its sections when it has no table of contents).
     Previous and Next Chapter go to the start of the one before or after
@@ -274,7 +304,8 @@ Suwayomi goes through the image readers; format labels don't apply.
   - Bottom bar on iPhone and iPad (`BookPageBar`; John, 2026-12-04): the
     same bar as the image readers'. Left to right: **Chapters** (where
     they have Pages), **Read Aloud** (docs/READ_ALOUD.md), the position
-    slider, the percent read, Reader Options. Chapters slides a panel up
+    slider, the percent read (the printed page, "p. 123", in a book that
+    lists them; a tap on it is Go to Page), Reader Options. Chapters slides a panel up
     above the bar with the Contents list (current chapter in the middle and
     marked "Now"), "3 of 24", Search, Images and ⏮ / ⏭, which keep the
     panel open; a row opens its chapter and closes the panel. Images (in
@@ -299,15 +330,22 @@ Suwayomi goes through the image readers; format labels don't apply.
     section the book reopens in, and the app has no place there or an
     older one, the book opens on the screen page holding that paragraph
     (`BookScrollMark`): iPhone and iPad find the path's element in the
-    page; Apple TV goes to the `id("…")` the path starts from. Downloaded
-    books skip it. On iPhone and iPad, closing a book also sends the
+    page; Apple TV goes to the `id("…")` the path starts from. On iPhone and
+    iPad, closing a book also sends the
     paragraph at the top of the screen in the same form (`id("…")`, or `//body`
     when no element above it has an id, then `/tag[n]` steps,
     `BookScrollMark.kavitaPath`) with the section,
     through the usual `api/Reader/progress` call (`BookScrollSaving`),
     once and only if the place moved, with the login of whoever closed it;
-    only the series' next save or reload waits for it. A finished chapter's
-    isn't sent, so the chapter stays read.
+    only the series' next save or reload waits for it. It waits in the
+    progress queue (`PendingProgress.path`) until Kavita has it. A finished
+    chapter's isn't sent, so the chapter stays read. The paragraph this
+    device sent (`BookPosition.sentPath`) never moves the book: it often
+    starts a page before the place kept here. Paths count from the book
+    file's own `body`: Kavita serves each page as one `div` around what the
+    `body` holds, and its web reader counts from that `div` (checked on
+    Kavita's own reader), so a path means the same paragraph in Kavita's
+    page and in a downloaded copy.
 
 ## Book engine
 
@@ -315,17 +353,29 @@ iPhone and iPad draw EPUB and text books with WebKit; Apple TV, which has
 no WebKit, with the TextKit renderer above (John, 2026-12-05: "whichever's
 the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
 
+- **Apple TV's TextKit renderer.** `BookSectionLayout` answers everything
+  about places in a section (highlights, bookmarks, search, pictures,
+  Contents) from the character each column starts at; `BookColumnText`
+  finds those characters and draws a column. Apple TV uses
+  `BookTextKit2Columns`: the section in one long column, cut where a line
+  would cross the page's bottom. `BookTextKit1Columns` (a container per
+  column) draws the books iPhone and iPad can't give WebKit, and Apple TV
+  when the app is launched with `-bookTextKit1 YES`. A saved place is a
+  count of characters, so it lands on the same words with either.
+
 - **The page.** `BookProviding.bookDocument(_:of:)` hands over a section
   as the web engine loads it (`BookDocument`): an unpacked EPUB's own
   XHTML file, Kavita's HTML page, or a small page made from plain text or
   a picture. A server that returns `nil` is read with the TextKit
-  renderer instead, for the whole chapter.
+  renderer instead, for the whole chapter. An HTML file that names no
+  encoding is read as UTF-8 when its bytes are UTF-8.
 - **One web view per section** (`BookWebSection`, `App/Sources-iOS/BookWeb/`).
   The current section and its neighbours stay loaded in `BookWebStage`, so
   turning into the next section is instant. A turn sets the scroll
   position; nothing is drawn again. Web views are reused (`BookWebPool`): one is made
   shortly after launch and pages go back to the pool when they're done,
   because starting a new web content process for each page took seconds.
+  A page gives its web view back only while it is still that view's page.
 - **Pages.** The app's own script sets a style on the page: CSS columns as
   wide as `BookPageGeometry`'s, the reader's text size, line spacing,
   theme colours and margins (`!important`, so they win over the book's),
@@ -333,7 +383,7 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   page count (strip length over screen size), the page of every `id`
   (Contents entries) and of every picture (Images).
 - **Vertical writing** (Book Writing, `BookWriting`). Settings > Default
-  Reader Settings > Book Writing (Automatic default, Horizontal, Vertical)
+  Reader Settings > Books > Book Writing (Automatic default, Horizontal, Vertical)
   and the reader's Writing row for one series (`seriesWritings`; Default
   goes back). Automatic sets a section vertically when the book reads as
   Japanese and the section's own style is `vertical-rl` (on `html`,
@@ -405,9 +455,10 @@ the fastest on each platform"; numbers in BOOK_ENGINE_BENCH.md).
   image readers' rules (`ReaderTouch.swipeTurn`): left for the next page,
   right for the previous one, mirrored in a book read right to left. The
   page slides with the finger (the neighbouring screen pages are the same
-  web view's columns); past the chapter's first or last page it moves a
-  third as far, and the turn opens the next section or the end card.
-  TextKit pages and right-to-left books turn on release.
+  web view's columns; at a section's edge the next section's web view slides
+  in beside it); past the chapter's first or last page it moves a third as
+  far, and the turn opens the end card. TextKit and fixed-layout pages and
+  right-to-left books turn on release.
   The direction is decided at the first move, so a swipe down still
   closes the book.
 - **Hold to pick text** (`BookTextSelection.swift`, `BookSelectionMenu.swift`).
@@ -541,9 +592,10 @@ setting, and a pinch on text does nothing). The rules are MangaCore
   let go bigger (or spreading quickly) and it stays as the viewer, as big
   as it was (up to 4x of fit), slid inside the screen.
 - **Hold, double tap.** Holding a finger on a picture (0.45 s) opens the
-  viewer, and so does a double tap, unless Double Tap to Zoom is Off. A
-  single tap on a picture then waits 0.3 s for the second tap before it
-  turns the page or shows the bars; taps elsewhere act at once.
+  viewer, and so does a double tap where Double Tap to Zoom listens, as on
+  a manga page: Center Only (the default) where a tap shows the bars,
+  Everywhere, or Off. A single tap there waits 0.3 s for the second one;
+  with Center Only a tap that turns the page acts at once, picture or not.
 - **The viewer** covers the reader, bars and status bar included, on the
   page's colour. The picture opens fitted to the screen; pinch and pan up
   to 4x, double tap zooms to 2.5x and back. A tap, a swipe down at fit,
@@ -831,7 +883,6 @@ Inside the app:
 
 ## Later
 
-- Send `bookScrollId` to Kavita for paragraph-exact cross-device resume.
 - Calibre: write positions back through its viewer API
   (`book-set-last-read-position`), if people want them shared with
   Calibre's own reader.

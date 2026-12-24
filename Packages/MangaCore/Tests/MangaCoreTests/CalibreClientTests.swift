@@ -87,6 +87,10 @@ final class CalibreClientTests: XCTestCase {
         XCTAssertEqual(lantern.chapters.map(\.title), ["Lantern Courier 1", "Lantern Courier 2"], "series order")
         XCTAssertEqual(lantern.chapters.map(\.id), ["c:Test_Library:2", "c:Test_Library:1"])
         XCTAssertEqual(lantern.chapters.map(\.format), [nil, nil], "CBZ reads as pages")
+        XCTAssertEqual(lantern.chapters.map(\.volume), [1, 2], "the place in the series")
+        let twins = [1, 2].map { CalibreBookDTO(id: $0, title: "T", series: "S", seriesIndex: 1) }
+        XCTAssertNil(CalibreClient.place(of: twins[0], in: CalibreGroup(
+            id: CalibreSeriesID(library: "L", kind: .series("S")), title: "S", books: twins)), "a shared place says nothing")
         XCTAssertEqual(lantern.genres, ["Comics"])
         let count = try await c.chapterCount(seriesID: page.items[0].ref.seriesID)
         XCTAssertEqual(count, SeriesCount(count: 2, unit: .book))
@@ -183,6 +187,17 @@ final class CalibreClientTests: XCTestCase {
         let chapter = CalibreChapterID(library: "My Books", book: 7)
         XCTAssertEqual(CalibreChapterID(chapter.rawValue), chapter)
         XCTAssertNil(CalibreChapterID("c:lib:notanumber"))
+    }
+
+    func testASeriesIndexTooBigForANumberIsShownAsItIs() {
+        var book = CalibreBookDTO(id: 1, title: "Lantern Courier", series: "Lantern Courier", seriesIndex: 1e20)
+        let group = CalibreGroup(id: CalibreSeriesID(library: "Lib", kind: .series("Lantern Courier")),
+                                 title: "Lantern Courier", books: [book])
+        XCTAssertEqual(CalibreClient.chapterTitle(book, in: group), "Lantern Courier 1e+20")
+        book.seriesIndex = 3
+        XCTAssertEqual(CalibreClient.chapterTitle(book, in: group), "Lantern Courier 3")
+        book.seriesIndex = 2.5
+        XCTAssertEqual(CalibreClient.chapterTitle(book, in: group), "Lantern Courier 2.5")
     }
 
     func testDraftAndKind() {

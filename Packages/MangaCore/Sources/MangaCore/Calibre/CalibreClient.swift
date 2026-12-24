@@ -141,7 +141,8 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
         let chapters = group.books.enumerated().map { index, book in
             Chapter(id: CalibreChapterID(library: id.library, book: book.id).rawValue, seriesRef: ref(seriesID),
                     title: Self.chapterTitle(book, in: group), number: Double(index + 1), pageCount: 0,
-                    updatedAt: book.modified ?? book.added, format: Self.preferredFormat(book)?.kind.contentFormat)
+                    updatedAt: book.modified ?? book.added, format: Self.preferredFormat(book)?.kind.contentFormat,
+                    volume: Self.place(of: book, in: group))
         }
         var people = Set<String>()
         let authors = group.books.flatMap(\.authors).filter { people.insert($0).inserted }
@@ -318,8 +319,15 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
     static func chapterTitle(_ book: CalibreBookDTO, in group: CalibreGroup) -> String {
         guard group.isSeries, book.title.caseInsensitiveCompare(group.title) == .orderedSame,
               let index = book.seriesIndex else { return book.title }
-        let number = index == index.rounded() ? String(Int(index)) : String(index)
-        return "\(group.title) \(number)"
+        return "\(group.title) \(OnDeckLabel.format(index))"
+    }
+
+    /// The book's place in its Calibre series. Nil when two books share it:
+    /// Calibre gives every book place 1 until someone sets it.
+    static func place(of book: CalibreBookDTO, in group: CalibreGroup) -> Double? {
+        guard group.isSeries, let place = book.seriesIndex, place > 0,
+              group.books.filter({ $0.seriesIndex == place }).count == 1 else { return nil }
+        return place
     }
 
     /// Calibre comments are HTML; the synopsis is plain text.
@@ -356,13 +364,17 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
         func byTitle(_ a: CalibreGroup, _ b: CalibreGroup) -> Bool {
             AlphabetIndex.areInIncreasingOrder(a.sortTitle, b.sortTitle)
         }
+        func byDate(_ date: (CalibreGroup) -> Date?) -> [CalibreGroup] {
+            groups.sorted { a, b in
+                let x = date(a) ?? .distantPast, y = date(b) ?? .distantPast
+                return x != y ? (x < y) == sort.ascending : byTitle(a, b)
+            }
+        }
         switch sort {
-        case .titleAscending, .recentlyRead, .random, .authorAscending: return groups.sorted(by: byTitle)
+        case .titleAscending, .recentlyRead, .oldestRead, .random, .authorAscending, .authorDescending: return groups.sorted(by: byTitle)
         case .titleDescending: return groups.sorted { byTitle($1, $0) }
-        case .recentlyAdded:
-            return groups.sorted { ($0.added ?? .distantPast, $1.sortTitle) > ($1.added ?? .distantPast, $0.sortTitle) }
-        case .recentlyUpdated:
-            return groups.sorted { ($0.updated ?? .distantPast, $1.sortTitle) > ($1.updated ?? .distantPast, $0.sortTitle) }
+        case .recentlyAdded, .oldestAdded: return byDate(\.added)
+        case .recentlyUpdated, .oldestUpdated: return byDate(\.updated)
         }
     }
 }

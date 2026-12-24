@@ -29,10 +29,10 @@ struct DownloadSettingsRow: View {
 
     var body: some View {
         if let downloads = model.downloads {
-            NavigationLink {
+            SettingsRootLink {
                 DownloadSettingsPage()
             } label: {
-                HStack {
+                ValueRowStack(spacing: Space.s) {
                     Label("Downloads", panelImage: "arrow.down.circle")
                     Spacer()
                     Text(DownloadSize.label(downloads.downloadedBytes))

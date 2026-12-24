@@ -14,7 +14,7 @@ struct ReaderRoute: Identifiable {
     var startPage: Int? = nil
     /// A book bookmark's place in section `startPage` (`Bookmark.bookOffset`).
     var startBookOffset: Int? = nil
-    /// The series' genres and tags, when the caller has them (4-Koma Tag Only).
+    /// The series' genres and tags, when the caller has them (Panel by Panel).
     var tags: [String]? = nil
 }
 
@@ -26,7 +26,6 @@ struct ReaderHost: View {
         ReaderView(series: route.series, chapters: route.chapters, start: route.start, startPage: route.startPage,
                    startBookOffset: route.startBookOffset, seriesTags: route.tags)
             .opened(from: route.id)
-            .closesIntoOnDeck(route.series.ref)
             // The reader draws its bars in the page's scheme
             // (`readerChrome`); it needs the app's look for Automatic.
             .readerKnowsAppLook()
@@ -55,14 +54,4 @@ extension View {
     /// builds the cover's content once more as it goes away with the tabs;
     /// by then someone else is active, and that reader mustn't open.
     func opened(from route: UUID) -> some View { modifier(OpenedBy(route: route)) }
-
-    /// iPhone/iPad: the reader closes into the On Deck bar, however it was
-    /// opened (`OnDeckCloseHost`).
-    func closesIntoOnDeck(_ series: SeriesRef) -> some View {
-        #if os(iOS)
-        modifier(OnDeckCloseHost(series: series))
-        #else
-        self
-        #endif
-    }
 }

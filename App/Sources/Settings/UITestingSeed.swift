@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 import MangaCore
 
 /// Launch arguments that set up state for XCUITests (only read with
@@ -19,6 +19,10 @@ import MangaCore
 /// - `-uiTestingSeed multiAddress`: a Kavita server with a home and a remote address.
 /// - `-uiTestingSeed onlyMe`: "Test Kavita" for "Me" only, and "Test Suwayomi"
 ///   for all users, turned off for "Me".
+/// - `-uiTestingSeed sync`: sync is on, with a cloud held in memory, and 40
+///   favorites, so removing their server stops sync with its question.
+/// - `-uiTestingLosesFirstBackup`: the backup from before the first sync is
+///   gone when it's restored.
 /// - `-uiTestingTab settings`: start on the Settings tab.
 /// - `-uiTestingAutoDownloadOffer`: favoriting asks to auto-download new
 ///   chapters, as outside tests (`AutoDownloadOfferSheet`).
@@ -129,6 +133,14 @@ enum UITestingSeed {
         return ServerPrefill(kind: kind, address: parts[1], apiKey: parts.count > 2 ? parts[2] : "")
     }
 
+    static var syncs: Bool { isUITesting && value(after: "-uiTestingSeed") == "sync" }
+    /// The service sync starts with: `-uiTestingSync off`, or a service's name.
+    static var syncService: SyncService? {
+        value(after: "-uiTestingSync").map(SyncService.init(rawValue:)) ?? (syncs ? .iCloud : nil)
+    }
+    /// The backup from before the first sync is gone, as when Apple TV emptied Caches.
+    static var losesFirstBackup: Bool { isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingLosesFirstBackup") }
+
     static func state() -> AppState? {
         guard isUITesting, let seed = value(after: "-uiTestingSeed") else { return nil }
         var s = AppState.initial()
@@ -162,6 +174,14 @@ enum UITestingSeed {
             s.updateSearchPreferences(profile: me) {
                 $0.record(RecentSearch(kind: .tag, text: "Romance"))
                 $0.record(RecentSearch(kind: .query, text: "Lantern"))
+            }
+        case "sync":
+            guard let me = s.activeProfileID else { return nil }
+            let server = ServerConfig(kind: .kavita, name: "Test Kavita", baseURL: URL(string: "http://kavita.test")!)
+            s.addServer(server)
+            for n in 1...40 {
+                s.setFavorite(SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: "\(n)"), title: "Star Harbor \(n)", coverURL: nil),
+                              true, profile: me)
             }
         case "searchMergedList":
             guard let me = s.activeProfileID else { return nil }
@@ -266,5 +286,13 @@ extension AppModel {
                 }
             }
         }
+    }
+}
+
+extension View {
+    /// A value only UI tests read (an id, a sort key). VoiceOver would say
+    /// it after the button's name.
+    func uiTestValue(_ value: String) -> some View {
+        accessibilityValue(UITestingSeed.isUITesting ? value : "")
     }
 }

@@ -64,6 +64,9 @@ struct IPadTabMenu: View {
                 Text(item.title)
                     .font(.caption.weight(.semibold)) // font-ok: tab labels stay SF, like the iPhone tab bar
                     .lineLimit(1) // full-text: fixed label
+                    // "Collection" fills the tab at this size; holding the
+                    // tab shows it larger, as in the iPhone tab bar.
+                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             }
             .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
             .frame(width: IPadTabMenuMetrics.itemWidth, height: IPadTabMenuMetrics.itemHeight)
@@ -75,6 +78,7 @@ struct IPadTabMenu: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityShowsLargeContentViewer { Label(item.title, panelImage: item.systemImage) }
         .accessibilityLabel(item.title)
         .accessibilityValue(item.badged ? "Needs attention" : "")
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -94,6 +98,7 @@ struct IPadTabMenu: View {
         }
         .buttonStyle(.plain)
         .glassChrome(in: Circle())
+        .accessibilityShowsLargeContentViewer { Label(search.title, panelImage: search.systemImage) }
         .accessibilityLabel(search.title)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("ipadMenu.tab.\(search.value)")

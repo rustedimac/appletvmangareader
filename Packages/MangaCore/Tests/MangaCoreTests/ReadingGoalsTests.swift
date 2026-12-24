@@ -47,6 +47,27 @@ final class ReadingGoalsTests: XCTestCase {
         XCTAssertEqual(met.dailyGoalProgress(profile: p, now: date(7, 2), calendar: calendar)?.fraction, 1)
     }
 
+    /// The daily goal's reminder: today's says what is left, a reached goal
+    /// or a time gone by waits for tomorrow, and it stops after three days.
+    func testRemindersComeOnlyWhileTheGoalIsOpen() {
+        var (state, profile) = state(ReadingGoals(dailyMinutes: 30))
+        let noon = date(7, 2)
+        let all = state.goalReminders(profile: profile, at: 20 * 60 + 30, now: noon, calendar: calendar)
+        XCTAssertEqual(all.map(\.date), [2, 3, 4].map { date(7, $0, hour: 20).addingTimeInterval(1800) })
+        XCTAssertEqual(all.map(\.body), ["5 minutes left. You've read 25 of 30 today.",
+                                         "30 minutes of reading today.", "30 minutes of reading today."])
+        XCTAssertEqual(state.goalReminders(profile: profile, at: 9 * 60, now: noon, calendar: calendar).map(\.date),
+                       [date(7, 3, hour: 9), date(7, 4, hour: 9)])
+        state.setGoals(ReadingGoals(dailyMinutes: 25), profile: profile)
+        XCTAssertEqual(state.goalReminders(profile: profile, at: 20 * 60, now: noon, calendar: calendar).count, 2)
+
+        state.setStatsPreferences(StatsPreferences(pausesRecording: true), profile: profile)
+        XCTAssertEqual(state.goalReminders(profile: profile, at: 20 * 60, now: noon, calendar: calendar), [])
+        state.setStatsPreferences(StatsPreferences(), profile: profile)
+        state.setGoals(ReadingGoals(yearlyChapters: 100), profile: profile)
+        XCTAssertEqual(state.goalReminders(profile: profile, at: 20 * 60, now: noon, calendar: calendar), [])
+    }
+
     /// Home's At a Glance row (HOM-16): the goal while unlocked, else
     /// today's minutes, the streak from two days; nothing to show means no row.
     func testHomeGlanceShowsTheGoalOrMinutesAndTheStreak() {
@@ -78,6 +99,11 @@ final class ReadingGoalsTests: XCTestCase {
             .init(start: date(7, 4, hour: 0), minutes: 0, goal: 30, streak: 0),
         ])
         XCTAssertNil(state.statsWidget(profile: profile, includesGoal: false, now: date(7, 2), calendar: calendar).days.first?.goal)
+        // With rest days the snapshot goes on until the streak is gone.
+        state.setGoals(ReadingGoals(restDays: 1), profile: profile)
+        let rested = state.statsWidget(profile: profile, includesGoal: true, now: date(7, 2, hour: 23), calendar: calendar).days
+        XCTAssertEqual(rested.map(\.streak).last, 0)
+        XCTAssertGreaterThan(rested[2].streak, 0)
     }
 
     /// The nudge (HOM-16): the ladder closest to its next step, once within
@@ -138,5 +164,22 @@ final class ReadingGoalsTests: XCTestCase {
         // Thursday 2 July 2026: 25 min 59 s meets 25 min; the week before has none.
         XCTAssertEqual(weeks?.map(\.daysMet), [0, 1])
         XCTAssertEqual(weeks?.last?.start, date(6, 29, hour: 0))
+    }
+
+    /// In Santiago Sunday 6 September 2026 starts at 01:00: the clock goes
+    /// forward at midnight. Weeks still start at the start of a day.
+    func testWeeksKeepTheirFirstDayWhereAClockChangeStartsOne() {
+        var santiago = Calendar(identifier: .gregorian)
+        santiago.timeZone = TimeZone(identifier: "America/Santiago")!
+        santiago.firstWeekday = 1
+        func noon(_ month: Int, _ day: Int) -> Date {
+            santiago.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12))!
+        }
+        let (start, profile) = state(ReadingGoals(dailyMinutes: 10))
+        var state = start
+        state.recordReading(ReadingDay(seconds: 900), profile: profile, at: noon(8, 30), calendar: santiago)
+        let weeks = state.dailyGoalWeeks(profile: profile, weeks: 3, now: noon(9, 9), calendar: santiago)
+        XCTAssertEqual(weeks?.map(\.daysMet), [0, 1, 0])
+        XCTAssertEqual(weeks?.map(\.start), [noon(8, 23), noon(8, 30), noon(9, 6)].map { santiago.startOfDay(for: $0) })
     }
 }

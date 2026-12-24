@@ -4,8 +4,8 @@ import XCTest
 /// has its title at the leading edge of the bar row right under the status
 /// bar, its actions as icons on the same row, the same bar on every tab,
 /// and no empty band above the content. A server's library: the server
-/// name and its actions (Random, Sort & View, "…") in the bar, the category
-/// chips alone below; Sort & View is a half-height sheet with the grid
+/// name and its actions (Sort, Filter & Display, "…") in the bar, the category
+/// chips alone below; Filter & Display is a half-height sheet with the grid
 /// still visible above it; Random reorders the grid.
 final class BrowseBarUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -94,10 +94,10 @@ final class BrowseBarUITests: XCTestCase {
 
     // MARK: Server library
 
-    /// The bar's action icons: Random and Sort & View, then the server's
+    /// The bar's action icons: Sort and Filter & Display, then the server's
     /// lists and Choose Libraries as icons on iPad, in "…" on iPhone.
     private func barActionIDs() -> [String] {
-        var ids = ["library.random", "library.options"]
+        var ids = ["library.sort.menu", "library.options"]
         if app.buttons["library.more"].waitForExistence(slow: 5) {
             ids.append("library.more")
         } else {
@@ -119,7 +119,7 @@ final class BrowseBarUITests: XCTestCase {
         let title = barTitle("Demo Kavita")
         XCTAssertTrue(title.exists, "The server name isn't in the bar:\n\(app.debugDescription)")
         checkBarRow(title: title, actions: ids)
-        // The chips are the only thing below the bar: no Sort & View,
+        // The chips are the only thing below the bar: no Filter & Display,
         // collections or library chips in the strip.
         let chip = app.buttons["category.all"]
         XCTAssertTrue(chip.waitForExistence(slow: 5), "No category chip")
@@ -376,7 +376,7 @@ final class BrowseBarUITests: XCTestCase {
         checkTopRow(startsWith: "Willow", "grid, slide E to T")
     }
 
-    /// Closes Sort & View like a person, now that it has no Done (John,
+    /// Closes Filter & Display like a person, now that it has no Done (John,
     /// 2026-12-01): on iPhone drags the sheet down by its top edge, the
     /// grabber strip (a drag on the tabs or rows doesn't move the sheet);
     /// on iPad taps outside the sheet.
@@ -390,16 +390,16 @@ final class BrowseBarUITests: XCTestCase {
             origin.withOffset(CGVector(dx: sheet.midX, dy: sheet.minY + 6))
                 .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: sheet.midX, dy: window.frame.maxY - 10)))
         }
-        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Sort & View didn't close")
+        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Filter & Display didn't close")
     }
 
-    /// Display → List in Sort & View.
+    /// Display → List in Filter & Display.
     private func showList() {
         let options = app.buttons["library.options"]
         XCTAssertTrue(options.waitForExistence(slow: 10))
         options.tap()
         let tabs = app.segmentedControls["libraryOptions.tabs"]
-        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Sort & View didn't open")
+        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Filter & Display didn't open")
         tabs.buttons["Display"].tap()
         let layout = app.segmentedControls["libraryOptions.layout"]
         XCTAssertTrue(layout.waitForExistence(slow: 5), "No Layout picker")
@@ -458,19 +458,19 @@ final class BrowseBarUITests: XCTestCase {
         checkBarRow(title: title, actions: ids)
     }
 
-    func testSortAndViewIsAHalfSheetOverALiveGrid() {
+    func testFilterAndDisplayIsAHalfSheetOverALiveGrid() {
         launch()
         openServer("Demo Kavita")
         let options = app.buttons["library.options"]
         XCTAssertTrue(options.waitForExistence(slow: 10))
         options.tap()
         let tabs = app.segmentedControls["libraryOptions.tabs"]
-        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Sort & View didn't open:\n\(app.debugDescription)")
+        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Filter & Display didn't open:\n\(app.debugDescription)")
         sleep(1)
         let window: CGRect = app.windows.firstMatch.frame
         // Not full height: the grid is still on screen above the sheet. An
         // iPhone opens it at half height; an iPad opens a 600 pt card centred
-        // in the window (all six sort options, no scrolling), so on an iPad
+        // in the window, so on an iPad
         // mini's 1133 pt window its tabs sit a little higher.
         let floor: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? 0.2 : 0.3
         XCTAssertGreaterThan(tabs.frame.minY, window.height * floor, "The sheet opened full height: \(tabs.frame)")
@@ -496,13 +496,22 @@ final class BrowseBarUITests: XCTestCase {
         XCTAssertTrue(waitForNonExistence(app.descendants(matching: .any)["series.list"], timeout: 5),
                       "Reset didn't bring the grid back")
 
-        // Filter: options read as options, the scope line says whose they are.
+        // Filter: choices are chips, the scope line says whose they are.
         tabs.buttons["Filter"].tap()
         let ongoing = app.buttons["libraryFilter.status.ongoing"]
         // The sheet may still be scrolled down from the Display tab.
         XCTAssertTrue(revealInSheet(ongoing, up: true), "No status filter:\n\(app.debugDescription)")
+        let completed = app.buttons["libraryFilter.status.completed"]
+        let before: CGRect = completed.frame
+        XCTAssertEqual(app.buttons["libraryFilter.status.any"].frame.midY, ongoing.frame.midY, accuracy: 1,
+                       "Any and Ongoing aren't chips on one line")
         ongoing.tap()
         XCTAssertEqual(ongoing.value as? String, "selected")
+        XCTAssertEqual(completed.frame, before, "Picking a chip moved the next one")
+        let comedy = app.buttons["libraryFilter.genre.Comedy"]
+        XCTAssertTrue(revealInSheet(comedy), "No genre chips:\n\(app.debugDescription)")
+        comedy.tap()
+        XCTAssertEqual(comedy.value as? String, "selected")
         let scope = app.descendants(matching: .any)["libraryOptions.scope.filter"]
         XCTAssertTrue(revealInSheet(scope), "No scope line under the filters:\n\(app.debugDescription)")
         XCTAssertTrue(waitForValue(scope, "own"), "Scope reads \(String(describing: scope.value)), not own")
@@ -511,16 +520,32 @@ final class BrowseBarUITests: XCTestCase {
         XCTAssertTrue(waitForValue(scope, "defaults"), "Scope reads \(String(describing: scope.value)) after Reset")
     }
 
+    /// A new sort keeps the old grid until the new one is ready: no spinner
+    /// in between (John, 2026-12-24).
+    func testANewSortDoesNotBlink() {
+        // Slow enough that the test looks while the new grid still loads.
+        launch(["-demoLatency", "3000"])
+        openServer("Demo Kavita")
+        let first = app.buttons["poster.1"]
+        XCTAssertTrue(first.waitForExistence(slow: 20), "No posters")
+        app.buttons["library.sort.menu"].tap()
+        let order = app.buttons["library.sort.direction"]
+        XCTAssertTrue(order.waitForExistence(slow: 5), "No Sort panel")
+        order.tap()
+        XCTAssertFalse(app.activityIndicators.firstMatch.waitForExistence(timeout: 0.5), "The library blinked to a spinner")
+        XCTAssertTrue(app.buttons["poster.88"].waitForExistence(slow: 10), "The grid didn't re-sort")
+    }
+
     /// A tap on the grid above the half-height sheet closes the sheet and
     /// does nothing else: no series opens (John, 2026-11-30).
-    func testSortAndViewClosesOnATapOutside() {
+    func testFilterAndDisplayClosesOnATapOutside() {
         launch()
         openServer("Demo Kavita")
         let options = app.buttons["library.options"]
         XCTAssertTrue(options.waitForExistence(slow: 10))
         options.tap()
         let tabs = app.segmentedControls["libraryOptions.tabs"]
-        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Sort & View didn't open")
+        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Filter & Display didn't open")
         sleep(1)
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         let sheet: CGRect = app.drawnFrame("libraryOptions.sheet")
@@ -566,26 +591,40 @@ final class BrowseBarUITests: XCTestCase {
         XCTAssertTrue(korean.isHittable, "ㄴ didn't scroll to the ㄴ titles")
     }
 
+    /// Sort > Random shuffles the library; Shuffle, in the order button's
+    /// place, deals again; Use Default goes back to title order.
     func testRandomReordersTheLibrary() {
         launch()
         openServer("Demo Kavita")
-        let random = app.buttons["library.random"]
-        XCTAssertTrue(random.waitForExistence(slow: 10))
+        let sort = app.buttons["library.sort.menu"]
+        XCTAssertTrue(sort.waitForExistence(slow: 10))
         XCTAssertTrue(app.buttons["library.jump.#"].waitForExistence(slow: 10), "No A–Z index in title order")
         let titleOrder = posterIDs()
+        sort.tap()
+        let random = app.buttons["library.sort.random"]
+        XCTAssertTrue(random.waitForExistence(slow: 5), "No Random in the sort panel:\n\(app.debugDescription)")
         random.tap()
+        let shuffle = app.buttons["library.sort.shuffle"]
+        XCTAssertTrue(shuffle.waitForExistence(slow: 5), "Random has no Shuffle")
+        XCTAssertFalse(app.buttons["library.sort.direction"].exists, "Random has an order button")
+        app.closePopover(random)
         XCTAssertTrue(waitForNonExistence(app.buttons["library.jump.#"], timeout: 10),
                       "The A–Z index stays in Random order")
         sleep(2)
         let shuffled = posterIDs()
         XCTAssertFalse(shuffled.isEmpty)
         XCTAssertNotEqual(shuffled, titleOrder, "Random didn't change the order")
-        // Toolbar buttons don't pass on an accessibility value; the label
-        // says what the next tap does.
-        XCTAssertEqual(random.label, "Shuffle Again")
-        random.tap()
+        sort.tap()
+        XCTAssertTrue(shuffle.waitForExistence(slow: 5))
+        shuffle.tap()
+        app.closePopover(random)
         sleep(2)
-        XCTAssertNotEqual(posterIDs(), shuffled, "Tapping Random again didn't reshuffle")
+        XCTAssertNotEqual(posterIDs(), shuffled, "Shuffle didn't deal a new order")
+        sort.tap()
+        app.buttons["library.sort.default"].tap()
+        XCTAssertTrue(app.buttons["library.sort.default"].waitForNonExistence(timeout: 5), "Use Default stays")
+        app.closePopover(random)
+        XCTAssertTrue(app.buttons["library.jump.#"].waitForExistence(slow: 10), "Use Default didn't bring titles back")
     }
 
     // MARK: Category chips and the A–Z index
@@ -721,7 +760,7 @@ final class BrowseBarUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(titleFrame.minX, window.minX, "Title off screen: \(titleFrame)")
     }
 
-    /// Scrolls the half-height Sort & View sheet (down, or back `up`) until
+    /// Scrolls the half-height Filter & Display sheet (down, or back `up`) until
     /// `element` is on screen (the scope line is under the tab's options).
     /// Scrolls the sheet's rows until `element` is on screen. The drag
     /// stays inside the sheet (a few rows under its tabs): on iPad the

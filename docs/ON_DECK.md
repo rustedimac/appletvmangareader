@@ -6,8 +6,9 @@ viewer to the bottom row right above the menu in a widget form."
 
 ## What it does
 
-- Closing the reader anywhere but the last page of the last chapter leaves
-  the series **On Deck**: a glass capsule with the cover, the title, and
+- Closing the reader anywhere but at the end of the last chapter (once it's
+  finished, PROGRESS_SYNC.md) leaves the series **On Deck**: a glass capsule
+  with the cover, the title, and
   "where you stopped · Author" (the place first, so a narrow bar cuts the
   author, never the chapter; John, 2026-12-13). Nothing else (no progress
   bar, no buttons), except Read Aloud's controls for an EPUB when a Read
@@ -15,16 +16,18 @@ viewer to the bottom row right above the menu in a widget form."
 - A tap opens the reader on that chapter at its saved page (through
   `DeepLinkView`, which also asks for the PIN for a Blurred and Locked series).
 - Holding it opens the shared series menu (docs/CONTROLS.md, "Series
-  long-press menu"; John, 2026-12-20) with two items of its own after the
+  long-press menu"; John, 2026-12-20), the cover and text staying in the bar
+  (`OnDeckBar.button` is clear, so nothing lifts), with two items of its own after the
   title: **Go to Series** (the series page over the tabs with a ✕, as from
   Siri or a link; a Blurred and Locked series asks for the PIN; it zooms out
   of the bar and a swipe down shrinks it back in, John 2026-12-20) and **Mark
   Chapter as Read** (the chapter on deck; the bar moves on to the next
   chapter from its start, or comes off after the last one,
   `OnDeckRule.next(after:chapters:)`; a spinner shows while the server
-  answers, and the Undo notice puts the read mark and the bar back). An Ask
-  Siri item, if one shows, comes from iOS itself: the app adds no Siri items
-  to its menus.
+  answers, and the Undo notice puts the read mark and the bar back; if another
+  profile was picked meanwhile, the bar still moves on for who marked it and
+  no Undo shows). An Ask Siri item, if one shows, comes from iOS itself: the
+  app adds no Siri items to its menus.
 - A sideways swipe puts it away (VoiceOver: the "Remove from On Deck" action):
   it keeps moving off the way it was swiped and fades out as it goes, never
   sliding back to its place (John, 2026-12-09). Reduce Motion: it goes at once.
@@ -33,74 +36,91 @@ viewer to the bottom row right above the menu in a widget form."
   closed, Continue Reading is the list of everything started.
 - Apple TV: not for now (John, 2026-12-05). Its readers don't record entries.
 
-## Opening from and closing into the bar (`OnDeckZoom`)
+## Opening from and closing into the bar (`ReaderCard`)
 
-Like Music's mini player and its full player (John, 2026-12-13 to
-2026-12-15, with recordings of Music as the reference). Music's player is
-one card that grows out of the mini player while its parts move on their
-own, which Apple's zoom transition (a flat picture of the whole screen,
-scaled) can't do, so the app draws it (`OnDeckZoomCover`). The reader's
-full-screen cover comes up with no animation and a clear background, and
-one progress, from the bar (0) to full screen (1), draws in step:
+The whole reader moves as one card between the full screen and the bar (John,
+2026-12-21, after recordings of Music's player: "as long as the card looks
+natural"). `ReaderCard` lies over the window and shows pictures of the reader,
+while the reader itself is hidden and saved, torn down or built out of sight.
 
-- **The card** grows from the bar's capsule to the whole window in the
-  reader's page color (the app's background for a book), its corners
-  rounding up to about a screen's curve (`OnDeckZoom.cardRadius`) and
-  flattening as it lands. The screen behind dims (`OnDeckZoom.dimOpacity`)
-  and the card casts a shadow, so it shows over a page of the same color.
-- **The cover** flies from the bar's thumbnail to the middle of the screen,
-  one picture the whole way.
-- **The bar's own row** (a picture of the bar taken at the tap) rides the
-  card's top edge and is gone by a quarter of the way.
-- **The reader** dissolves in over the full card (0.28 s, the cover under it) once it shows its page
-  (`readerShowedPage`, from the image readers, the book reader and the
-  link's error page), at most 4 s after opening. Its bars never ride up
-  mid-screen.
+- **Corners:** the screen's own (`UIView.effectiveRadius`) from the first
+  moment, easing to the bar's as the card gets as small. Never square: a
+  screen without round corners of its own gives the card `Radius.group`.
+- **Path:** its top, its bottom, its sides and the page in it each have a
+  spring. Closing, the top leads at full width, the sides draw in as it
+  arrives and the bottom edge, off the screen until then, tucks in last.
+  Opening is the way back: the bottom drops first, and the sides reach the
+  screen's edges last.
+- **The page** shrinks into the bar's cover, dissolving into it on the way;
+  opening, the cover grows into the page the same way. Text and the vertical
+  strip have no page to shrink, so they dissolve while the cover comes in.
+- **The way back out carries the page and the bars too** (John, 2026-12-22):
+  the card keeps the picture it closed with until the bar has another entry.
+  After a launch, a turn of the screen, a switch of Light and Dark or Read
+  Aloud reading on by itself there is none that fits, and the card brings only the cover, which gives way to the
+  reader at full size.
+- **The bar's row** (`OnDeckText`) rides the card's top edge. The bar itself is
+  hidden while a card is up and takes over where it lands.
+- **The card** turns from the reader's picture to frosted glass, and the
+  screen behind dims with how much of it the card covers.
+- **Smoothness:** the springs are Core Animation's and are sent off before the
+  reader is saved and its cover dismissed (or put up), so iOS draws the frames
+  by itself whatever the app does meanwhile. Don't draw this frame by frame
+  from SwiftUI: a custom `Animatable` ran on the main thread and stood still
+  for 0.17 s after a swipe.
 
-Closing (Close, swipe, ⌘W) before the last page of the last chapter, however
-the reader was opened (`OnDeckCloseHost`, John 2026-12-19/20): the reader
-calls `readerClosesIntoOnDeck` instead of dismissing; it dissolves where it is
-while a card, clear at first and frosted like the bar's glass by 40% of the
-way, shrinks from the reader's frame into the bar with the cover dissolving in
-on it (0.28 s, `OnDeckZoom.dissolveAnimation`, the same dissolve as opening);
-the card thins out only as it reaches the bar's size, so the bar itself takes
-over, then the cover goes with no animation of its own. No picture of the
-reader is taken, so nothing stalls as the close starts.
+**Swipe to close** (down, or right in the vertical reader; `ReaderCloseDrag`):
+the card comes along with the finger from where the page is, keeps the finger's
+speed when let go (with a slight bounce on the bar), and a swipe that doesn't
+close springs back. Close and ⌘W take the
+same path without the bounce; Escape on a keyboard during the opening turns
+the same card around.
 
-- **Swipe to close** (down, or right in the vertical reader) is the
-  reader's own (`ReaderCloseDrag`): only the page follows the finger; the
-  bars fade where they are as the pull starts and the page background fades
-  by a third of the screen down. A swipe that closes hands over to the card
-  from where the finger let the page go (`OnDeckZoom.closeFrom`).
-- **Reduce Motion:** no card; the reader opens and closes with the
-  system's usual presentation.
-- A series that asks for the PIN opens as before (the PIN screen isn't the
-  reader).
-- A reader opened elsewhere (Home, a series page, a list, a link) opens
-  with the usual slide and closes into the bar the same way, unless another
-  cover is under it (a series page opened from a link), no bar has been
-  laid out yet, or the window changed size since.
-- A close that doesn't leave the series On Deck (end of the last chapter,
-  On Deck off) has no bar to go into: the reader closes as it would from
-  anywhere else.
+**Opening** from the bar: the card sets off, then the reader's cover comes up
+under it with no animation of its own (`OnDeckZoom.open`,
+`OpensUnderReaderCard`). The cover gives way to the reader once the card is full
+and the reader shows its page (`readerShowedPage`, from the image readers, the
+book reader and the link's error page), at most 4 s after opening. A reader
+opened elsewhere (Home, a series page, a list, a link) opens with the usual
+slide.
+
+- **Where the bar is:** `OnDeckZoom.landing` (see "Where it sits"), known
+  before a series' first close has laid out its bar.
+- **Reduce Motion:** the reader opens and closes with the system's usual
+  presentation; a swipe slides it off the screen.
+- A series that asks for the PIN opens with the usual slide (the PIN screen
+  isn't the reader).
+- A close with no bar to go into (end of the last chapter, On Deck off,
+  another cover under the reader) sends the card down off the screen; a swipe
+  sends it the way the finger was going.
 
 ## Where it sits
 
-- **iPhone** (and iPad in Split View, which has the system tab bar): as wide
-  as the tab bar and centered on it, `OnDeckMetrics.phoneGapAboveTabBar` over
-  it. The tab bar is measured (`TabBarProbe`): in landscape its safe area
-  starts higher than its top, and a fixed inset left the bar 40 pt up and
-  wider than the tab bar.
-  It floats over the tab's pages, and while it shows every page leaves
-  room at its end for it (`ipadTabMenuClearance`, set to the bar's height
-  above the safe area plus `phoneAir`, applied by each page's margin rule
-  inside its NavigationStack), so the last row scrolls clear of it, as in
-  Apple Music (John, 2026-12-13). A safe-area inset on the tab didn't reach
-  Forms, Lists or pushed pages. Its place follows the tab bar only once
-  the tab bar settles for a layout (window and text size): following the
-  tab bar's bounce on every tab tap made it shake (John, 2026-12-13).
-  The settled frame isn't re-read while the layout stays the same, so a tab
-  bar that minimizes on scroll (none does today) would need a new trigger.
+- **iPhone** (and iPad in Split View, which has the system tab bar): the tab
+  bar's own accessory (`tabViewBottomAccessory`), on iOS's glass, which is
+  48 pt tall whatever is inside it (44 pt folded, in landscape). iOS places it
+  8 pt above the tab bar, as wide, and keeps it out of each page's safe area,
+  so the last row scrolls clear of it. A sideways swipe slides its contents off
+  the glass, then the glass goes.
+- **The tab bar folds** (`tabBarMinimizeBehavior(.onScrollDown)`; John,
+  2026-12-21) while a page scrolls down: the tabs become the selected one,
+  Search its own circle, and the bar drops between them, as tall as they are.
+  A tap on the tab or the top of the page brings the tabs back; scrolling up
+  partway doesn't (iOS's rule). iOS moves the bar and the tabs together. A bar
+  of our own over the tab bar can't follow: nothing public says when the tabs
+  start to fold.
+- **At a page's end** another pull past it brings the tabs back, and the next
+  one folds them again (iOS's rule, 26 and 27). iOS keeps the folded safe area
+  meanwhile, so the bar would cover the last row: while the bar shows, each
+  page keeps its height and gap (56 pt) as room at its end
+  (`ipadTabMenuClearance`).
+- **iPhone Duo:** with the tab bar up the side, iOS puts the bar at the
+  bottom of the page beside it, on the left half once the phone is held wide
+  and bent. Nothing folds on scroll there. A series' first close slides away:
+  there is no tab bar along the bottom to work the bar's place out from.
+- **The reader closes into it either way:** the bar reports its place
+  (`OnDeckZoom.accessoryFrame`). At a series' first close there is no bar
+  yet, so its place is worked out from the tab bar (`OnDeckTabBar`).
 - **iPad** (floating menu, `IPadTabMenu`): always the left of the bottom row
   (John, 2026-12-05), on the menu's line and as tall as it, from the leading
   edge (`IPadTabMenuMetrics.edge`). Its width is the room up to the menu's
@@ -109,11 +129,10 @@ reader is taken, so nothing stalls as the close starts.
   truncates. Never above or over the menu, so tabs need no extra room.
 - Hidden while the keyboard is up, like the tab bar.
 - **Legible over any page:** both lines are primary text (grey is faint on
-  glass). On iOS 26 or later the page's end room is an empty safe-area bar
+  glass). On iPad the page's end room is an empty safe-area bar
   (`BottomClearance`) with the soft scroll edge, so what scrolls under the
-  bar (and the iPad menu) is softened as under the tab bar; in landscape
-  poster titles had shown through the glass beside the bar's text
-  (2026-12-13).
+  bar and the menu is softened as under a tab bar; in landscape poster titles
+  had shown through the glass beside the bar's text (2026-12-13).
 
 ## Where it says you are (`OnDeckLabel`)
 
@@ -133,19 +152,20 @@ reader is taken, so nothing stalls as the close starts.
 - **Profiles and guests:** one entry per profile, kept on this device
   (`OnDeckStore`, UserDefaults key `mangareader.ondeck.v1`, not in `AppState`,
   not synced). A guest's entry lives in memory and goes when the session ends.
+  Removing a server removes the entries for its series.
 - **Setting:** Customize Home > On Deck > Show On Deck, per profile, on unless
   turned off; turning it off also puts the current entry away.
 - **Light/Dark:** system glass and label colors only.
 - **Radius:** the bar is a capsule; the cover keeps its own small radius and
-  sits `coverMargin` (14 pt) from the top, the bottom and the curved end:
-  a round end and a square cover need real clearance (John, 2026-12-07). Both
-  bars are 64 pt tall, so the cover is 36 pt.
+  sits 14 pt from the top, the bottom and the curved end of a 64 pt bar:
+  a round end and a square cover need real clearance (John, 2026-12-07). The
+  iPad bar's cover is 36 pt tall, the iPhone's 27 pt (10 pt margins).
 
 ## Read Aloud (EPUB)
 
 The bar has a slot for a Read Aloud player: `ReadAloudSlot.shared.player`
 (`ReadAloudPlaying`), set at launch to `BookReadAloud` (docs/READ_ALOUD.md).
-EPUBs on deck get back / play or pause / forward; play starts reading from where the reader stopped, also when nothing
+EPUBs on deck (and a PDF being read or paused) get back / play or pause / forward; play starts reading from where the reader stopped, also when nothing
 was playing. Back re-reads the sentence; pressed again within 2 s of that
 press (`ReadAloudBackRule.window`) it goes to the sentence before and reads on,
 like a music player's Back. The window counts only from a press, never from a

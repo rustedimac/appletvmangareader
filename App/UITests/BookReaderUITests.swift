@@ -13,13 +13,13 @@ final class BookReaderUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launch(_ extra: [String] = []) {
+    private func launch(_ extra: [String] = [], opensAt first: String = "1.1") {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook"] + extra
         app.launch()
         XCTAssertTrue(element("book.reader").waitForExistence(timeout: 15))
         XCTAssertTrue(page.waitForExistence(timeout: 15))
-        expectPage("1.1")
+        expectPage(first)
     }
 
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
@@ -145,10 +145,11 @@ final class BookReaderUITests: XCTestCase {
         wait(size, "label != '\(start)'")
 
         let menu = MenuRowDriver(app: app, prefix: "book.menu")
-        // Automatic by default, with its Light Theme row under it; a fixed
-        // theme takes the row away.
-        menu.expectValue("theme", "Automatic")
+        // Automatic by default, with its Light and Dark Theme rows under it;
+        // a fixed theme takes the rows away.
+        menu.expectValue("theme", "Default: Automatic")
         menu.expectValue("lightTheme", "Light")
+        menu.expectValue("darkTheme", "Dark")
         menu.pick("theme.sepia")
         menu.expectValue("theme", "Sepia")
         XCTAssertTrue(element("book.menu.lightTheme").waitForNonExistence(timeout: 5))
@@ -191,6 +192,36 @@ final class BookReaderUITests: XCTestCase {
         expectPage("1.2")
     }
 
+    /// Bold Text, Margins, First-line Indent, Hyphenation, Publisher Styles
+    /// and the Gray and Black themes for this series; Default goes back.
+    func testBookStyleForThisSeries() {
+        launch()
+        openMenu()
+        let menu = MenuRowDriver(app: app, prefix: "book.menu")
+        menu.expectValue("boldText", "Default: Off")
+        menu.pick("boldText.on")
+        menu.expectValue("publisherStyles", "Default: On")
+        menu.pick("publisherStyles.off")
+        menu.pick("theme.gray")
+        menu.expectValue("theme", "Gray")
+        shot("book-style-gray-options")
+        menu.pick("margins.wide")
+        menu.pick("firstLineIndent.on")
+        menu.pick("hyphenation.off")
+        shot("book-style-layout-options")
+        remote.press(.menu)
+        wait(element("book.menu"), "exists == false")
+        shot("book-style-gray-wide-bold")
+        openMenu()
+        menu.pick("boldText.default")
+        menu.expectValue("boldText", "Default: Off")
+        menu.pick("theme.black")
+        menu.pick("margins.narrow")
+        remote.press(.menu)
+        wait(element("book.menu"), "exists == false")
+        shot("book-style-black-narrow")
+    }
+
     /// Direction for this series: Right to Left turns forward with Left;
     /// Default goes back to Left to Right.
     func testRightToLeftTurnsWithLeft() {
@@ -226,6 +257,23 @@ final class BookReaderUITests: XCTestCase {
         wait(element("book.menu"), "exists == false")
         expectPage("3.1")
         XCTAssertTrue(page.label.contains("queer-looking party"), page.label)
+    }
+
+    /// A book with landmarks and a page list opens at the start of its
+    /// text, shows the printed page, and lists Cover in Contents.
+    func testPrintPagesAndLandmarks() {
+        launch(["-readerBookPrintPages"], opensAt: "2.1")
+        wait(element("book.position"), "label BEGINSWITH 'p. 7 · '")
+        shot("book-print-page")
+        remote.press(.down)
+        XCTAssertTrue(element("book.toc.Start of Text").waitForExistence(timeout: 5), "No Start of Text in Contents")
+        Thread.sleep(forTimeInterval: 1)
+        shot("book-landmarks")
+        moveFocus(to: "book.toc.Cover")
+        remote.press(.select)
+        wait(element("book.menu"), "exists == false")
+        expectPage("1.1")
+        wait(element("book.position"), "label BEGINSWITH 'p. iii · '")
     }
 
     func testDownOpensContentsOnTheCurrentChapter() {

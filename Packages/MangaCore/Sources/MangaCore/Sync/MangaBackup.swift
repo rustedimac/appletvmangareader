@@ -20,7 +20,8 @@ import Foundation
 /// Same records and merge rules as iCloud sync. Restoring merges: favorites
 /// and servers are added, progress keeps the furthest-along position and
 /// every read chapter, and settings take the backup's values. Nothing is
-/// deleted. Logins and API keys are never in a backup.
+/// deleted. Logins and API keys are never in a backup, and neither is a
+/// server whose address holds one.
 public enum MangaBackup {
     public static let format = "mangareader-backup"
     public static let version = 1
@@ -46,9 +47,16 @@ public enum MangaBackup {
     /// outside `AppState`: one `wordListEntry` record per entry.
     public static func export(state: AppState, wordLists: [UUID: WordList] = [:], appVersion: String? = nil,
                               deviceID: String = "backup", now: Date = Date()) -> Data {
+        let kept = state.serversKeptOnThisDevice
         let words = wordLists.flatMap { profile, list in
-            list.entries.map { entry in
-                SyncRecord(key: SyncRecord.key(.wordListEntry, "\(profile.uuidString)/\(entry.id)"), kind: .wordListEntry,
+            var list = list
+            kept.forEach { list.removeServer($0) }
+            return list.entries.map { entry in
+                var entry = entry
+                for i in entry.appearances.indices {
+                    entry.appearances[i].series = entry.appearances[i].series.withoutSecrets.withoutLoginInCover
+                }
+                return SyncRecord(key: SyncRecord.key(.wordListEntry, "\(profile.uuidString)/\(entry.id)"), kind: .wordListEntry,
                            payload: try? JSONEncoder().encode(entry), modifiedAt: entry.updatedAt, deviceID: deviceID)
             } + (list.playlists ?? []).map { playlist in
                 SyncRecord(key: SyncRecord.key(.wordPlaylist, "\(profile.uuidString)/\(playlist.id.uuidString)"),
@@ -175,22 +183,48 @@ public enum MangaBackup {
             if record.kind == .server { return keepingAddressAndUsers(record, in: state) }
             guard record.kind != .profile,
                   let owner = UUID(uuidString: String(id(of: record).prefix { $0 != "/" })) else { return record }
-            return profiles.contains(owner) ? record : nil
+            guard profiles.contains(owner) else { return nil }
+            return record.kind == .serverSettings ? keepingLibraries(record, in: state) : record
         }
-        let local = SyncMerge.localRecords(state: state, reference: [:], deviceID: deviceID,
-                                           now: Date(), joining: true)
+        return SyncPatch(remap: remap, records: merged(incoming, into: state, deviceID: deviceID, now: Date()))
+    }
+
+    /// `incoming` with what is here merged in: newer values here stay, and what
+    /// would change nothing is left out.
+    static func merged(_ incoming: [SyncRecord], into state: AppState, deviceID: String, now: Date) -> [SyncRecord] {
+        let local = SyncMerge.localRecords(state: state, reference: [:], deviceID: deviceID, now: now, joining: true)
+        // An older backup can hold a server that stays here.
+        let all = SyncMerge.localRecords(state: state, reference: [:], deviceID: deviceID, now: now, joining: true, keptHere: true)
         var records: [SyncRecord] = []
         for b in incoming {
-            guard let l = local[b.key] else { records.append(b); continue }
+            guard let l = local[b.key] ?? all[b.key] else { records.append(b); continue }
             let merged: SyncRecord
             if b.kind == .progress {
                 merged = SyncMerge.merge(l, b)
+            } else if let here = dayRead(l), let there = dayRead(b) {
+                // One device's day only grows. With equal times, the copy that
+                // names more series: a removed server takes its names along, and
+                // a backup leaves out those of a server that stays here.
+                merged = here >= there ? l : b
             } else {
                 merged = l.modifiedAt > b.modifiedAt ? l : b
             }
             if !SyncMapper.samePayload(b.kind, merged.payload, l.payload) { records.append(merged) }
         }
-        return SyncPatch(remap: remap, records: records)
+        return records
+    }
+
+    /// The reading time in a day's total or its sittings and how many of them
+    /// name their series, nil for other kinds.
+    private static func dayRead(_ record: SyncRecord) -> (seconds: Double, named: Int)? {
+        guard let payload = record.payload else { return nil }
+        switch record.kind {
+        case .readingDay: return SyncMapper.decode(ReadingDay.self, payload).map { ($0.seconds, 0) }
+        case .readingSessions: return SyncMapper.decode([SyncMapper.SyncedSession].self, payload).map { list in
+            (Double(list.map(\.seconds).reduce(0, +)), list.filter { !$0.series.isEmpty }.count)
+        }
+        default: return nil
+        }
     }
 
     /// The record's id: its key without the "<kind>/" prefix.
@@ -207,6 +241,19 @@ public enum MangaBackup {
         value.baseURL = local.baseURL
         value.alternateURLs = local.alternateURLs
         value.onlyForProfileID = local.onlyForProfileID
+        var out = record
+        out.payload = SyncMapper.encode(value)
+        return out
+    }
+
+    /// Settings that say nothing about libraries take this device's choice,
+    /// so restoring them again changes nothing.
+    static func keepingLibraries(_ record: SyncRecord, in state: AppState) -> SyncRecord {
+        guard let (profile, server) = SyncMapper.split(id(of: record)), let payload = record.payload,
+              var value = SyncMapper.decode(SyncMapper.SyncedServerSettings.self, payload), !value.saysLibraries,
+              let mine = state.profileData[profile.uuidString]?.serverSettings[server] else { return record }
+        value.selectedCategoryIDs = mine.selectedCategoryIDs?.sorted()
+        value.saysLibraries = true
         var out = record
         out.payload = SyncMapper.encode(value)
         return out

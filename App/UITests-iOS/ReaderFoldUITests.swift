@@ -17,10 +17,10 @@ final class ReaderFoldUITests: XCTestCase {
     }
 
     /// The demo reads right to left. Returns the frames of `pages`.
-    private func open(_ fold: String, pages: [Int]) -> [CGRect] {
+    private func open(_ fold: String, pages: [Int], extra: [String] = []) -> [CGRect] {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-readerDemo", "-readerDirectionCueOff", "1", "-readerLayout", "double",
-                               "-readerStartPage", "\(pages[0])", "-uiTestingFold", fold]
+                               "-readerStartPage", "\(pages[0])", "-uiTestingFold", fold] + extra
         app.launch()
         let frames = pages.map { page in
             let element = app.descendants(matching: .any)["reader.page.\(page)"]
@@ -30,10 +30,49 @@ final class ReaderFoldUITests: XCTestCase {
             return element.frame
         }
         let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "fold \(fold) pages \(pages)"
+        shot.name = "fold \(fold) pages \(pages) \(extra.last ?? "")"
         shot.lifetime = .keepAlways
         add(shot)
         return frames
+    }
+
+    /// Mid-swipe one page stands up at the fold; the page beside it stays.
+    func testSwipeTurnsOnePageAtTheFold() {
+        let rest = open("flat", pages: [1, 2])
+        app.terminate()
+        for hold in [-150, -600] {
+            // Right to left: a swipe to the left goes back to the front page
+            // (the next one is a wide picture, which slides). Page 1 turns.
+            let page = open("flat", pages: [2], extra: ["-uiTestingSwipeHold", "\(hold)"])[0]
+            XCTAssertTrue(app.descendants(matching: .any)["reader.slot.neighbor"].exists)
+            XCTAssertEqual(page.minX, rest[1].minX, accuracy: 0.5, "The resting page moved, hold \(hold)")
+            app.terminate()
+        }
+    }
+
+    private func frame(_ id: String) -> CGRect {
+        let element = app.descendants(matching: .any)[id].firstMatch
+        XCTAssertTrue(element.waitForExistence(slow: 10), "No \(id):\n\(app.debugDescription)")
+        return element.frame
+    }
+
+    /// The bars sit on one half, the right unless Left-handed is on, with
+    /// Close and Options at the outer edge.
+    func testBarsKeepToOneHalf() {
+        // 20 pt clear of the fold while it's bent.
+        for (left, fold, clear) in [(false, "flat", 16.0), (true, "bent", 20.0)] {
+            _ = open(fold, pages: [1], extra: ["-reader.leftHanded", left ? "YES" : "NO"])
+            let window = app.windows.firstMatch.frame
+            let close = frame("reader.chrome.close"), bookmark = frame("reader.chrome.bookmark")
+            let play = frame("reader.chrome.play"), options = frame("reader.chrome.options")
+            for (name, bar) in [("Close", close), ("bookmark", bookmark), ("Play", play), ("Options", options)] {
+                if left { XCTAssertLessThanOrEqual(bar.maxX, window.midX - clear, name) }
+                else { XCTAssertGreaterThanOrEqual(bar.minX, window.midX + clear, name) }
+            }
+            XCTAssertEqual(close.midX < bookmark.midX, left, "Close isn't at the outer edge")
+            XCTAssertEqual(options.midX < play.midX, left, "Options isn't at the outer edge")
+            app.terminate()
+        }
     }
 
     private var middle: CGFloat { app.windows.firstMatch.frame.midX }

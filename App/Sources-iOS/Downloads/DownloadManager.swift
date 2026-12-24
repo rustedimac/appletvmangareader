@@ -11,15 +11,16 @@ import MangaCore
 /// a time, each one page after another, through the shared
 /// `ImagePipeline`'s low-priority slots (`downloadPage`), so the pages a
 /// reader has on screen always go first and the server sees at most two
-/// download requests from here. Page lists come from the active profile's
-/// filtered client (`model.client(for:)`), so a content filter applies to
-/// downloads too.
+/// download requests from here. Page lists come from the filtered client
+/// of a profile that asked for the chapter (`model.downloadClient`), so its
+/// login and content filter apply, whoever is reading now.
 ///
 /// A download starts only while the network allows it (`DownloadNetwork`:
 /// online, not Low Data Mode, cellular only when allowed) and there is room
 /// (`DownloadSpace`); otherwise it waits as `.waitingForNetwork` or
-/// `.waitingForSpace` and starts when that changes. Going to the
-/// background asks iOS for time to finish the pages in flight.
+/// `.waitingForSpace` and starts when that changes. Each page request keeps
+/// the cellular rule by itself, for while the app is suspended. Going to
+/// the background asks iOS for time to finish the pages in flight.
 ///
 /// The Look-Ahead Cache (docs/DOWNLOADS.md §6f) runs through the same queue,
 /// ahead of downloads, on cellular too, outside the storage limit.
@@ -37,12 +38,13 @@ final class DownloadManager {
         didSet {
             settings.save()
             if settings.lookAheadCache == LookAheadCache.off, oldValue.lookAheadCache != LookAheadCache.off { clearLookAheadCache() }
+            if settings.limitMB != oldValue.limitMB { store.mutate { $0.requeueWaiting() } }
             pump()
         }
     }
     /// The series in the reader now, for the Look-Ahead Cache top-up. Set when
     /// a reader opens; kept after it closes so the next stop still tops
-    /// that series up.
+    /// that series up, until someone else is reading (`finishReading`).
     @ObservationIgnored private(set) var readingSeries: SeriesRef?
 
     @ObservationIgnored let store: DownloadStore
@@ -54,29 +56,38 @@ final class DownloadManager {
     /// Which run of each key is current: a paused run's task ends after a
     /// resume started a new one, and must not clear or requeue the new run.
     @ObservationIgnored private var runIDs: [DownloadKey: UUID] = [:]
+    /// Whether each chapter's pages were asked for with cellular allowed,
+    /// while iOS may still be fetching some of them (`pump`).
+    @ObservationIgnored private var askedWithCellular: [DownloadKey: Bool] = [:]
     @ObservationIgnored private let monitor = NWPathMonitor()
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
     /// UI tests (`-downloadsDemoStates`): rows keep their seeded states.
     @ObservationIgnored var holdsQueue = false
-    /// UI tests: the network is whatever the demo says, not the Mac's.
-    @ObservationIgnored private let fixedNetwork: DownloadNetwork?
+    /// How many `whileStopped` are at work.
+    @ObservationIgnored private var stops = 0
+    /// False from launch until iOS says which network this is: nothing
+    /// starts on a guess.
+    @ObservationIgnored private var knowsNetwork: Bool
 
     /// Chapters downloading at once (docs/DOWNLOADS.md §4: the preload rule).
     static let concurrentChapters = 2
 
+    /// `fixedNetwork`, for UI tests: whatever the demo says, not the Mac's.
     init(model: AppModel, store: DownloadStore, fetcher: DownloadFetching,
          settings: DownloadSettings = .load(), fixedNetwork: DownloadNetwork? = nil) {
         self.model = model
         self.store = store
         self.fetcher = fetcher
         self.settings = settings
-        self.fixedNetwork = fixedNetwork
+        self.knowsNetwork = fixedNetwork != nil
         self.index = store.index
         self.network = fixedNetwork ?? DownloadNetwork(isOnline: true)
         if fixedNetwork == nil {
             monitor.pathUpdateHandler = { [weak self] path in
-                let now = DownloadNetwork(isOnline: path.status == .satisfied, isCellular: path.isExpensive,
+                let now = DownloadNetwork(isOnline: path.status == .satisfied,
+                                          // 5G may count as not expensive; the first interface is the one in use.
+                                          isCellular: path.isExpensive || path.availableInterfaces.first?.type == .cellular,
                                           isConstrained: path.isConstrained)
                 Task { @MainActor in self?.networkChanged(now) }
             }
@@ -124,10 +135,10 @@ final class DownloadManager {
 
     func rowState(for chapter: Chapter) -> DownloadRowState { DownloadRowState(entry(for: chapter)) }
 
-    /// "12 chapters downloaded · 840 MB", or nil.
+    /// "12 chapters downloaded · 840 MB · 3 waiting for Wi-Fi", or nil.
     func summaryLine(for ref: SeriesRef) -> String? {
         guard let owner else { return nil }
-        return index.summaryLine(of: ref, for: owner)
+        return index.summaryLine(of: ref, for: owner, network: network)
     }
 
     /// The active profile's downloads of a series.
@@ -247,48 +258,45 @@ final class DownloadManager {
         discard(store.mutate { $0.remove(keys, owner: owner) })
     }
 
-    /// Stops and deletes the files of downloads nobody holds any more.
+    /// Ends a chapter's run and the pages iOS is still fetching for it.
+    private func stop(_ key: DownloadKey) {
+        running.removeValue(forKey: key)?.cancel()
+        fetcher.cancel(key)
+        askedWithCellular[key] = nil
+    }
+
+    /// Stops and deletes the files of downloads nobody holds any more. What
+    /// waits for room gets another look.
     private func discard(_ orphaned: [DownloadKey]) {
-        for key in orphaned { running.removeValue(forKey: key)?.cancel() }
+        for key in orphaned { stop(key) }
         store.deleteFiles(orphaned)
+        store.mutate { $0.requeueWaiting() }
         refresh()
         pump()
     }
 
     /// A server was removed: its downloads go, whoever owns them.
     func removeServer(_ id: UUID) {
-        let gone = store.mutate { $0.removeServer(id) }
-        for key in gone { running.removeValue(forKey: key)?.cancel() }
-        store.deleteFiles(gone)
+        discard(store.mutate { $0.removeServer(id) })
         store.removePages(server: id)
-        refresh()
-        pump()
     }
 
     /// A profile was removed: it owns nothing now.
     func removeOwner(_ id: UUID) {
-        let gone = store.mutate { $0.removeOwner(id) }
-        for key in gone { running.removeValue(forKey: key)?.cancel() }
-        store.deleteFiles(gone)
-        refresh()
-        pump()
+        discard(store.mutate { $0.removeOwner(id) })
     }
 
     /// Settings > Delete All Downloads: every download on this device,
     /// whoever asked for it (the storage is the device's).
     func deleteEverything() {
-        for (_, task) in running { task.cancel() }
-        running = [:]
-        let gone = store.mutate { $0.removeAll() }
-        store.deleteFiles(gone)
-        refresh()
+        discard(store.mutate { $0.removeAll() })
     }
 
     // MARK: Pause and resume
 
     /// Pauses queued or running downloads; the pages saved so far stay.
     func pause(_ keys: [DownloadKey]) {
-        for key in keys { running.removeValue(forKey: key)?.cancel() }
+        for key in keys { stop(key) }
         store.mutate { $0.pause(keys) }
         refresh()
         pump()
@@ -298,6 +306,21 @@ final class DownloadManager {
     func resume(_ keys: [DownloadKey]) {
         store.mutate { $0.resume(keys) }
         refresh()
+        pump()
+    }
+
+    /// Does `work` with no chapter downloading. They stay queued, never
+    /// paused, so they go on by themselves, also when the app quits meanwhile.
+    func whileStopped(_ work: () async -> Void) async {
+        stops += 1
+        let stopped = Array(running.keys)
+        for key in stopped { stop(key) }
+        store.mutate { index in
+            for key in stopped where index[key]?.state == .downloading { index.setState(.queued, for: key) }
+        }
+        refresh()
+        await work()
+        stops -= 1
         pump()
     }
 
@@ -332,7 +355,7 @@ final class DownloadManager {
     func removeFinished(now: Date = Date()) {
         guard let model, let owner, canDownload else { return }
         let state = model.state
-        let due = DownloadRemoval.due(in: store.index, profile: owner,
+        let due = DownloadRemoval.due(in: store.index, profile: owner, whileReading: !model.openReaders.allObjects.isEmpty,
                                       rule: { state.removeAfterReading(for: $0, profile: owner).value }, now: now)
         guard !due.isEmpty else { return }
         // Series Keep Next Chapters Downloaded is on for stay in it, so the top-up refills them.
@@ -344,7 +367,7 @@ final class DownloadManager {
     // MARK: Look-Ahead Cache (docs/DOWNLOADS.md §6f)
 
     /// A reader opened on `ref`: the series the top-up looks at first.
-    func noteReading(_ ref: SeriesRef) {
+    func noteReading(_ ref: SeriesRef?) {
         readingSeries = ref
     }
 
@@ -364,21 +387,14 @@ final class DownloadManager {
             index.cacheForLookAhead(chapters, seriesTitle: title, profile: owner)
             return gone
         }
-        for key in orphaned { running.removeValue(forKey: key)?.cancel() }
-        store.deleteFiles(orphaned)
-        refresh()
-        pump()
+        discard(orphaned)
     }
 
     /// Empties every profile's Look-Ahead Cache (Settings' Clear Look-Ahead Cache,
     /// turning it off, and coming back after `LookAheadCache.clearAfterAway`).
     /// Downloads stay, even of chapters that were cached first.
     func clearLookAheadCache() {
-        let orphaned = store.mutate { $0.clearLookAheadCache() }
-        for key in orphaned { running.removeValue(forKey: key)?.cancel() }
-        store.deleteFiles(orphaned)
-        refresh()
-        pump()
+        discard(store.mutate { $0.clearLookAheadCache() })
     }
 
     /// Bytes only the Look-Ahead Cache holds, every profile's.
@@ -389,12 +405,14 @@ final class DownloadManager {
     }
 
     /// At launch and when the app comes back: empties the cache when the
-    /// app has been away long enough that the trip is over.
+    /// app has been away long enough that the trip is over. An open reader
+    /// may be showing one of its chapters: it stays, and the next top-up
+    /// drops what has been read.
     private func clearLookAheadCacheIfAway(now: Date = Date()) {
         let awaySince = UserDefaults.standard.object(forKey: LookAheadCache.awaySinceKey) as? Date
         // Back in the foreground: the away time is used up.
         UserDefaults.standard.removeObject(forKey: LookAheadCache.awaySinceKey)
-        guard LookAheadCache.shouldClear(awaySince: awaySince, now: now),
+        guard LookAheadCache.shouldClear(awaySince: awaySince, whileReading: model?.openReaders.allObjects.isEmpty == false, now: now),
               store.index.entries.values.contains(where: { !$0.cachedFor.isEmpty }) else { return }
         clearLookAheadCache()
     }
@@ -416,52 +434,74 @@ final class DownloadManager {
     /// Starts what may start: up to two chapters, if the network and the
     /// free space allow.
     func pump() {
-        guard !holdsQueue else { return }
+        guard !holdsQueue, stops == 0, knowsNetwork else { return }
         refresh()
-        // What the network doesn't allow now waits, so the row says why:
-        // all of it offline; on cellular, downloads unless Download over
-        // Cellular is on, while the Look-Ahead Cache goes on.
-        parkBlocked()
-        let room = Self.concurrentChapters - running.count
-        guard room > 0 else { return }
-        let ready = index.order.filter { key in
-            guard let entry = index[key], entry.state == .queued, running[key] == nil else { return false }
-            return network.allows(entry, settings: settings)
+        // Pages iOS already has keep the cellular rule they were asked for
+        // with. When a chapter's rule changes (the setting, or the Look-Ahead
+        // Cache takes it or lets it go), they're asked for again.
+        let changed = askedWithCellular.filter { key, cellular in
+            index[key].map(settings.allowsCellular(for:)) != cellular
+        }.map(\.key)
+        for key in changed { stop(key) }
+        if !index.pending.isEmpty {
+            // What the network doesn't allow now waits, so the row says why:
+            // all of it offline; on cellular, downloads unless Download over
+            // Cellular is on, while the Look-Ahead Cache goes on.
+            let stopped = store.mutate { index in
+                for key in changed where index[key]?.state == .downloading { index.setState(.queued, for: key) }
+                return index.follow(network, settings: settings)
+            }
+            // Only the run: the pages iOS has wait for the network too, and
+            // come in then even while the app is suspended.
+            for key in stopped { running.removeValue(forKey: key)?.cancel() }
+            refresh()
         }
+        let ready = index.order.filter { index[$0]?.state == .queued && running[$0] == nil }
         // The Look-Ahead Cache first: a stop on a ride is short.
         let ahead = ready.filter { index[$0]?.cachedFor.isEmpty == false }
-        let next = (ahead + ready.filter { index[$0]?.cachedFor.isEmpty != false }).prefix(room)
-        for key in next { start(key) }
+        let next = ahead + ready.filter { index[$0]?.cachedFor.isEmpty != false }
+        guard !next.isEmpty, running.count < Self.concurrentChapters else { return }
+        // Down the list until two run. What doesn't fit waits for room, all
+        // marked at once: a queue can hold hundreds.
+        let used = index.downloadBytes, free = Self.freeBytes()
+        var averages: [SeriesRef: Int] = [:], tooBig: [DownloadKey] = []
+        for key in next where running.count < Self.concurrentChapters {
+            guard let entry = index[key] else { continue }
+            let average = averages[key.seriesRef] ?? averagePageBytes(of: key.seriesRef) ?? DownloadSpace.defaultPageBytes
+            averages[key.seriesRef] = average
+            // The Look-Ahead Cache is outside the storage limit (it holds a few
+            // chapters and empties itself) but still leaves room on the device.
+            if DownloadSpace.canStart(estimatedBytes: DownloadSpace.estimate(pageCount: entry.pageCount, averagePageBytes: average),
+                                      usedBytes: used, limitBytes: entry.isLookAheadCacheOnly ? nil : settings.limitBytes,
+                                      freeBytes: free) {
+                start(key)
+            } else {
+                tooBig.append(key)
+            }
+        }
+        guard !tooBig.isEmpty else { return }
+        store.mutate { index in for key in tooBig { index.setState(.waitingForSpace, for: key) } }
+        refresh()
     }
 
     private func start(_ key: DownloadKey) {
-        guard let entry = index[key], let model, let config = model.state.server(key.serverID),
+        guard let entry = index[key], let model, let config = model.savedState.server(key.serverID),
               let chapter = chapter(for: key) else {
             store.mutate { $0.setState(.failed, for: key, error: "The server or chapter is gone.") }
             refresh()
             return
         }
-        // Room for it, guessing from what is already downloaded.
-        let estimate = DownloadSpace.estimate(pageCount: max(entry.pageCount, chapter.pageCount),
-                                              averagePageBytes: averagePageBytes(of: key.seriesRef))
-        // The Look-Ahead Cache is outside the storage limit (it holds a few
-        // chapters and empties itself) but still leaves room on the device.
-        guard DownloadSpace.canStart(estimatedBytes: estimate, usedBytes: index.downloadBytes,
-                                     limitBytes: entry.isLookAheadCacheOnly ? nil : settings.limitBytes,
-                                     freeBytes: Self.freeBytes()) else {
-            store.mutate { $0.setState(.waitingForSpace, for: key) }
-            refresh()
-            return
-        }
         store.mutate { $0.setState(.downloading, for: key) }
         refresh()
-        let client = model.client(for: config)
+        let client = model.downloadClient(for: config, profile: entry.requester(active: model.activeProfile.id))
         let fetcher = self.fetcher
+        let cellular = settings.allowsCellular(for: entry)
+        askedWithCellular[key] = cellular
         let downloader = ChapterDownloader(
             store: store,
             pageList: { chapter in try await RetryPolicy.pageLists.run { _ in try await client.pages(for: chapter) } },
-            fetchPage: { url in try await fetcher.page(url, server: client) },
-            prefetch: { urls in fetcher.prefetch(urls, server: client) })
+            fetchPage: { url in try await fetcher.page(url, server: client, for: key, allowsCellular: cellular) },
+            prefetch: { urls in fetcher.prefetch(urls, server: client, for: key, allowsCellular: cellular) })
         let isBook = chapter.format?.isText ?? false
         let run = UUID()
         runIDs[key] = run
@@ -472,70 +512,42 @@ final class DownloadManager {
                     guard let source = client.unfiltered as? BookFileSource else { throw DownloadError.bookNotOffered }
                     try await downloader.runBook(chapter, fetch: {
                         let file = try await source.bookFile(for: chapter)
-                        return (try await fetcher.file(file.request), file.kind)
+                        return (try await fetcher.file(file.request, for: key, allowsCellular: cellular), file.kind)
                     })
                 } else {
                     try await downloader.run(chapter, onProgress: { Task { @MainActor in self?.refresh() } })
                 }
                 self?.finished(key, run: run, error: nil)
             } catch {
-                self?.finished(key, run: run, error: error)
+                // Every kind of stop cancels the run: `stop`, no network, background time over.
+                self?.finished(key, run: run, error: error, stopped: Task.isCancelled)
             }
         }
     }
 
-    private func finished(_ key: DownloadKey, run: UUID, error: Error?) {
+    private func finished(_ key: DownloadKey, run: UUID, error: Error?, stopped: Bool = false) {
         guard runIDs[key] == run else { return } // a newer run owns the key now
         runIDs[key] = nil
         running[key] = nil
+        if error == nil { askedWithCellular[key] = nil }
         if error == nil, let n = DownloadsDemo.offlineAfter,
            store.index.entries.values.filter({ $0.state == .complete }).count >= n {
             model?.setDemoServersUnreachable(true)
         }
         if let error {
-            switch error {
-            case is CancellationError, DownloadError.removed:
-                // Deleted or paused while it ran: leave it as it is now.
-                if index[key]?.state == .downloading { store.mutate { $0.setState(.queued, for: key) } }
-            default:
-                let allowed = index[key].map { network.allows($0, settings: settings) } ?? false
-                if !allowed || ServerAddressRouter.isConnectivityError(error) && !network.isOnline {
-                    store.mutate { $0.setState(.waitingForNetwork, for: key) }
-                } else {
-                    let message = (error as? DownloadError)?.errorDescription ?? PageLoadFailure.message(for: error)
-                    store.mutate { $0.setState(.failed, for: key, error: message) }
-                }
-            }
+            store.mutate { $0.runEnded(key, error: error, stopped: stopped, network: network, settings: settings) }
         }
         refresh()
         if running.isEmpty { endBackgroundTask() }
         pump()
     }
 
-    /// Pending downloads the network doesn't allow now wait as
-    /// `.waitingForNetwork`, so the row says why; running ones stop.
-    private func parkBlocked() {
-        let blocked = index.pending.filter {
-            ($0.state == .queued || $0.state == .downloading) && !network.allows($0, settings: settings)
-        }.map(\.key)
-        guard !blocked.isEmpty else { return }
-        for key in blocked { running.removeValue(forKey: key)?.cancel() }
-        store.mutate { index in
-            for key in blocked { index.setState(.waitingForNetwork, for: key) }
-        }
-        refresh()
-    }
-
     private func networkChanged(_ now: DownloadNetwork) {
-        guard fixedNetwork == nil, now != network else { return }
+        guard now != network || !knowsNetwork else { return }
+        knowsNetwork = true
         let cameOnline = now.isOnline && !network.isOnline
         let wentOffline = !now.isOnline && network.isOnline
         network = now
-        // Anything may run again (the Look-Ahead Cache on cellular too); `pump`
-        // parks what still has to wait.
-        if now.allowsLookAheadCache {
-            store.mutate { $0.requeueWaiting() }
-        }
         pump()
         if cameOnline { syncIfDue(.networkUp) }
         if wentOffline { syncIfDue(.networkDown) }

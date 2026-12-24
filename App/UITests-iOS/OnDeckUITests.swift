@@ -195,6 +195,52 @@ final class OnDeckUITests: XCTestCase {
         }
     }
 
+    /// iPhone: scrolling down folds the tabs and the bar drops into their
+    /// line; a tap on the tab left brings both back (John, 2026-12-21).
+    func testScrollingDownFoldsTheTabs() throws {
+        try XCTSkipIf(isPad, "The iPad menu never folds")
+        launch(["-demoOnDeck", "-uiTestingTab", "settings"])
+        XCTAssertTrue(bar.waitForExistence(slow: 15), "No seeded On Deck bar")
+        let full = barFrame
+        app.swipeUp()
+        let dropped = NSPredicate { _, _ in self.barFrame.minY > full.minY + 40 }
+        wait(for: [XCTNSPredicateExpectation(predicate: dropped, object: nil)], timeout: 5 * ciSlow)
+        XCTAssertLessThan(barFrame.width, full.width - 80, "The bar isn't between the tabs")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "folded"
+        shot.lifetime = .keepAlways
+        add(shot)
+        app.tabBars.buttons["Settings"].tap()
+        let back = NSPredicate { _, _ in abs(self.barFrame.minY - full.minY) <= Self.tolerance }
+        wait(for: [XCTNSPredicateExpectation(predicate: back, object: nil)], timeout: 5 * ciSlow)
+    }
+
+    /// iPhone: a pull past the page's end brings the folded tabs back, and iOS
+    /// keeps the folded safe area: the last row and the Undo notice stay above
+    /// the bar all the same.
+    func testPageEndStaysClearWhenAPullBringsTheTabsBack() throws {
+        try XCTSkipIf(isPad, "The iPad menu never folds")
+        launch(["-demoOnDeck", "-uiTestingTab", "settings"])
+        XCTAssertTrue(bar.waitForExistence(slow: 15), "No seeded On Deck bar")
+        let full = barFrame
+        app.swipeUp()
+        var pulls = 0
+        repeat {
+            app.swipeUp(velocity: .fast)
+            sleep(1)
+            pulls += 1
+        } while barFrame.minY > full.minY + Self.tolerance && pulls < 8
+        XCTAssertEqual(barFrame.minY, full.minY, accuracy: Self.tolerance, "No pull past the end brought the tabs back")
+        let tabBarTop = app.tabBars.firstMatch.frame.minY
+        let lowest = app.cells.allElementsBoundByIndex.map(\.frame).filter { !$0.isEmpty && $0.minY < tabBarTop }.map(\.maxY).max() ?? 0
+        XCTAssertLessThanOrEqual(lowest, barFrame.minY, "The last row ends under the bar")
+        bar.press(forDuration: 1.0)
+        element("onDeck.menu.markRead").tap()
+        let undo = element("undo.bar")
+        XCTAssertTrue(undo.waitForExistence(slow: 5), "No Undo notice")
+        XCTAssertLessThanOrEqual(undo.frame.maxY, barFrame.minY, "The Undo notice is over the bar")
+    }
+
     /// A page's end scrolls clear of the bar: the last poster row ends above it.
     /// Forms and pushed pages leave room too (John, 2026-12-13: Settings'
     /// last rows sat under the bar by its whole height): Settings, scrolled
@@ -261,19 +307,18 @@ final class OnDeckUITests: XCTestCase {
                                  "The last posters end at \(lowest), under the bar at \(barFrame.minY)")
     }
 
-    /// Collection's pages start right under the section pills with On Deck
-    /// showing at launch: the bar's room went under the pills too and pushed
-    /// the pages down by 88 pt (John, 2026-12-20).
-    func testCollectionPagesStartUnderThePills() throws {
+    /// Collection's pages start right under the bar and its section dots with
+    /// On Deck showing at launch: the bar's room once went above the pages
+    /// too and pushed them down by 88 pt (John, 2026-12-20).
+    func testCollectionPagesStartUnderTheBar() throws {
         try XCTSkipIf(isPad, "iPad puts the sections in the bar")
         launch(["-demoOnDeck", "-uiTestingTab", "history"])
         XCTAssertTrue(bar.waitForExistence(slow: 15), "No seeded On Deck bar")
-        let pills = element("collection.sections")
         let pages = element("collection.pages")
         XCTAssertTrue(pages.waitForExistence(slow: 10), "No Collection pages")
         sleep(1)
-        XCTAssertEqual(pages.frame.minY, pills.frame.maxY, accuracy: 12,
-                       "The pages start at \(pages.frame.minY), the pills end at \(pills.frame.maxY)")
+        let barEnd: CGFloat = app.navigationBars.firstMatch.frame.maxY
+        XCTAssertLessThanOrEqual(pages.frame.minY - barEnd, 24, "The pages start at \(pages.frame.minY), the bar ends at \(barEnd)")
     }
 
     func testCustomizeHomeTurnsItOff() {

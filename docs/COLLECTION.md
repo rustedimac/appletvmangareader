@@ -1,11 +1,12 @@
 # Collection: the reader's own things in one place
 
 The Collection tab holds everything that belongs to the reader rather than to
-a server: **Favorites**, **Lists**, **Bookmarks**, **Word List** (iPhone and iPad), **History**, then **Downloads** on
+a server: **Favorites**, **Updates** (not for guests), **Lists**, **Bookmarks**, **Word List** (iPhone and iPad), **History**, then **Downloads** on
 iPhone and iPad (not for guests, docs/DOWNLOADS.md) or **Stats** on Apple TV, as sections
-across the top of one screen (`SectionTabBar`, the reader menu's tabs). On
-iPhone and iPad Stats is a page of its own, from the Stats button in the
-bar (John, 2026-12-20). It
+of one screen: tabs across the top on Apple TV (`SectionTabBar`, the reader
+menu's tabs), segments in the bar on iPad, the bar's section button on
+iPhone. On iPhone and iPad Stats is a page of its own (John, 2026-12-20),
+from the section menu on iPhone and the Stats button in the bar on iPad. It
 replaces the separate Favorites and Bookmarks tabs on Apple TV, and the
 Favorites tab (with its Bookmarks button) on iPhone and iPad.
 
@@ -17,34 +18,43 @@ Settings > History and Stats > Clear History & Stats.
 
 - One tab named Collection: Apple TV Home, Library, Collection, Search,
   Settings; iPhone and iPad Home, Library, Collection, Settings, Search.
-- Section tabs (`SectionTabBar`) at the top of the content (on an iPhone too
-  narrow for all the pills they scroll sideways from edge
-  to edge with the open one kept in view; the segmented control that used
-  to stand in cut "Bookmarks" short at five), their track on
-  the screen margin line that the posters and row cards below start on.
-  Favorites keeps its sort bar under them (a row of options on Apple TV, one "Sort: …" menu on iPhone and iPad, then the direction and Shuffle, which switches to Random with a new seed that keeps the order until the next press, as on a list's page; the seed syncs with the sort, so the profile's other devices show the same new order); Bookmarks its grouped row cards
+- Apple TV: section tabs (`SectionTabBar`) at the top of the content, their
+  track on the screen margin line that the posters and row cards below start on.
+- iPhone and compact iPad windows (John, 2026-12-21: the row of pills ran off
+  the screen): a section button at the trailing end of the bar
+  (`CollectionSectionMenu`), the open section's icon and name with an arrow
+  down. It opens the system menu: every section with its icon and a check on
+  the open one, then Stats after a line (not with Show Stats off). On
+  Favorites, where Sort is left of it, the button shows its icon and name
+  from 430 pt, its name from 390 pt and its icon on narrower iPhones (SE,
+  mini); without the room the bar would fold the button into a "…" menu.
+  The title and the button stay at the default text size at most. Under the bar a row of dots
+  (`CollectionPageDots`), one per section, marks the open one.
+- Favorites sorts from an icon in the bar on iPhone and iPad (left of the section button or Stats, only on Favorites) and from a row under the pills on Apple TV (Sort, the order button, Shuffle; `FavoritesSortControl`, docs/DESIGN_GUIDE.md "Sort menus"); Random keeps its order until the next shuffle, as on a list's page (the seed syncs with the sort, so the profile's other devices show the same new order); Bookmarks its grouped row cards
   (iPhone/iPad: grouped background while Bookmarks is open).
 - iPhone and iPad: the sections are pages side by side. A swipe left or
   right on the content follows the finger to the next or previous section,
-  and the open tab switches as the page passes halfway; a tapped tab turns
-  the pages too. On iPhone the tabs stay put above the pages (they used to
-  scroll away with the content); each page scrolls on its own, on its own
+  and the open section switches as the page passes halfway; picking a section
+  turns the pages too. On iPhone the names in the section button and the dots
+  slide with the finger (`CollectionPagerPosition`, the pager's offset; with
+  Reduce Motion the name just changes at halfway); each page scrolls on its own, on its own
   background. No row or poster in a section reacts to a sideways drag, so
   the swipe takes nothing away, except on Downloads: its rows swipe to
-  delete, so that page doesn't swipe and the tabs leave it. A rotation (or
+  delete, so that page doesn't swipe and the section button (iPad: the
+  segments) leaves it. A rotation (or
   a launch in landscape) keeps the open section's page in view. Apple TV
   keeps one page and the tabs.
 - Tapping Collection's tab again (iPhone tab bar, iPad menu) goes back to
   Favorites from any section.
-- iPhone and iPad: the bar's one button is Stats (Panel stats glyph),
-  which pushes the Stats page (`StatsPageView` with no `StatsPage`;
+- iPad: the bar's button is Stats (Panel stats glyph); it and the iPhone
+  menu's Stats push the Stats page (`StatsPageView` with no `StatsPage`;
   hidden with Show Stats off). On Word List, Look Up a Photo is a floating
   56 pt violet button at the bottom trailing corner (`CameraButtonMetrics`):
   16 pt from the screen edge and 16 pt above the tab bar (or the On Deck
   bar) on iPhone; on iPad on the menu's trailing line, 16 pt above its
   Search circle. The Word List gets room at its end so its last row stops
   16 pt above the button, never under it.
-- Favorites sort by Newly Updated, newest first, until the profile picks
+- Favorites sort by Last Updated, newest first, until the profile picks
   another sort; Home's Favorites row follows the same sort.
 - The open section is remembered per profile on this device (UserDefaults
   `mangareader.collection.section.<profile>`; not for a guest, not in UI
@@ -56,11 +66,11 @@ Settings > History and Stats > Clear History & Stats.
 chapters, worked out from its chapter list every time that loads
 (`AppState.updateFavorite(from:)`), so it needs no extra requests.
 `AppState.favoriteUpdates(profile:)` lists the favorites that have some,
-the newest arrival first. No screen shows it yet.
+the newest arrival first; `AppModel.newChapters` applies the content levels.
 
 - **New** means it arrived on the server after the series was favorited,
   in the last 30 days, and isn't read. The arrival date is
-  `Chapter.addedAt` (Suwayomi `fetchedAt`, Kavita and Komga created date);
+  `Chapter.addedAt` (Suwayomi `fetchedAt`; Kavita, Komga and Stump created date);
   OPDS, Calibre and folders use the file's date, so an old file added today
   doesn't count.
 - Two teams' releases of one chapter count once, and a series set to one
@@ -68,8 +78,43 @@ the newest arrival first. No screen shows it yet.
 - When every chapter is newer than the last start date, the server rebuilt
   its library: nothing is new, and counting starts again from there.
 - Reading or marking a chapter read takes it out at once.
+- `FavoriteUpdates.arrivals` keeps when each chapter arrived over the last
+  8 weeks, read or not, for New Chapters in Favorites on Stats.
 - UI tests: `-demoServers -demoFavorites -demoUpdates` gives the four demo
-  favorites 2, 3, 1 and 2 new chapters.
+  favorites 2, 3, 1 and 2 new chapters; with `-demoLongSeries 12
+  -demoUpcoming` they get one a week.
+
+**Likely next** (`ReleaseRhythm`, saved as `Favorite.rhythm` at each refresh)
+is how often a favorite gets a chapter: the median gap between its last nine
+release days, from five on, when it is 3 to 45 days and three gaps in four
+are within a quarter of it (or a day and a half). A chapter's day is the
+earlier of its upload and arrival dates, and two teams' releases of it count
+once. Finished, paused and cancelled series have none. It is a guess, so no
+notification uses it.
+
+**Collection > Updates** (`UpdatesSection`, all platforms) shows them, one
+row per series, under Today, Yesterday, Last 7 Days and Earlier, then Likely
+Next (also under "You're up to date"):
+
+- A row has the cover, the title, "2 new · Ch. 74–75", then one line: what
+  its downloads need or do, "Next for you: Ch. 12" for someone further
+  behind, or when the newest chapter arrived. It leaves when its new chapters
+  are read.
+- Picking a row opens the chapter Continue opens. Holding it is the shared
+  series menu, whose Mark New Chapters as Read leaves older chapters unread.
+- Likely Next has up to ten favorites, the soonest first: the day the next
+  chapter is likely ("Today" while it is late) and "About every 7 days". One
+  that missed a whole turn leaves. Picking a row opens the series.
+- iPhone and iPad: one download mark at the end of the row stands for all its
+  new chapters (`DownloadRowState.combined`): download, stop, retry, or a
+  check once all are on the device. Pulling down checks the servers again.
+- The line on top counts chapters and series and says when favorites were
+  last checked and which server can't be reached. Its "…" (iPhone and iPad)
+  has Download All New, Mark All as Read (Undo) and Check Now. Apple TV has
+  the text only.
+- Home's At a Glance line starts with a chip, "9 new chapters in 6 series",
+  that opens Updates. It is there only while something is new, and never
+  counts a series Home hides.
 
 ## Notifications
 
@@ -93,9 +138,29 @@ device (UserDefaults), like iOS's own permission.
   which series it hides or blurs holds back only its own chapters, until it
   answers. A profile that opens with the
   PIN gets counts without names.
-- A tap opens the series, or Favorites when there are several. With the app
+- Held, a notification lists every series in it (up to 20) with its cover
+  and new chapters, and offers Download All New, which queues them without
+  opening the app. The notification extension (App/Notification-iOS) draws
+  it from what the notification carries (`ChapterNotificationList`, small
+  covers as attachments), because the two share no storage.
+- A tap opens the series, or Updates when there are several. With the app
   open, As They Arrive sends nothing: the chapters show in the app.
-- UI tests never ask for permission or send anything.
+- Removing a server also removes the waiting notifications that may name its
+  series, whichever profile they are for. The next check, or leaving the app,
+  makes them again without it.
+- UI tests never ask for permission or send anything, except with
+  `-uiTestingNotify`: what is new then comes after 8 seconds.
+
+### Daily goal reminder
+
+iPhone and iPad, Settings > Reading Goals, under a daily goal
+(`GoalReminderSection`), off at first: one notification at the time picked,
+only on days the goal isn't reached. `AppState.goalReminders` makes the next
+three and `GoalNotifier` hands them to iOS each time the app leaves the
+screen, so it stops after three days without the app. None while Show Stats is
+off, Pause Stats is on or the `statsGoals` gate is closed. The time is kept per
+profile on the device; the active profile's reminders replace the last one's.
+It names no series. A tap opens Home, and with the app open it doesn't show.
 
 ## Where the data lives
 
@@ -137,6 +202,12 @@ profile first reads after the update.
 - The book reader (EPUB and text) is timed the same way, a
   screen of the book counting as a page (`BookReaderSession.noteScreenShown`):
   every change of screen, a jump or Read Aloud moving the page included.
+  The screen's text is counted too (`BookText`): words, or characters in
+  Japanese and Chinese, without furigana. It counts once the screen is left,
+  unless it went by faster than 1,200 words or 2,400 characters a minute
+  (leafing through). A screen with a lot of text may count for longer than
+  `idleLimit`: as long as 60 words or 100 characters a minute take, so a slow
+  reader's speed comes out right. It's kept on the sitting only (`ReadingSession.text`).
 
 ### Sittings: what was read, and when
 
@@ -176,9 +247,10 @@ stats are built from. The Stats calendar's day page lists them by series.
   as a new sitting on the next day.
 - **Content levels.** Totals count everything. Anything that *names* a series
   goes through `AppState.nameableSeries`, the same rule as History (the
-  profile's servers and libraries, then `ContentVisibility` up to Visible, so
-  it fails closed until a server's hidden list loads). `readingBreakdown` and
-  `daySessions` return the rest as an unnamed remainder: a hidden or blurred
+  profile's servers and libraries, then `ContentVisibility` up to Blurred,
+  whose covers show blurred; it fails closed until a server's hidden list
+  loads). `readingBreakdown` and
+  `daySessions` return the rest as an unnamed remainder: a Hidden or locked
   series adds to the time and is named nowhere. New stats must use these two
   and never read `sessions` directly.
 - A sitting this build can't read is dropped on load. One that points past
@@ -244,9 +316,11 @@ never saved, so guests leave no history or stats behind.
   - More Stats (`StatsPage`, `StatsPageView`): one row each for Reading
     Patterns (only while its gate is open), What You Read, Goals (only
     while `statsGoals` is open), Achievements
-    (only while `statsAchievements` is open, with the steps earned) and
+    (only while `statsAchievements` is open, with the steps earned),
+    Words (iPhone and iPad, only while `statsWords` is open and a word
+    was looked up or saved, with the number saved) and
     Totals (with the chapters read), on the page's leading line; a row opens its
-    page. Reading Patterns and What You Read have their own range tabs,
+    page. Reading Patterns, What You Read and Words have their own range tabs,
     which start on the range picked last and change it for Stats too;
     Totals and Achievements have no range.
   - Goals (`StatsGoalCharts`, `AppState.yearlyGoalPath`,
@@ -258,6 +332,24 @@ never saved, so guests leave no history or stats behind.
     goal; with none, one line says so. A Set Goals / Change Goals row
     pushes Reading Goals (the same page as in Settings). Plain: the charts
     take no focus on Apple TV; the row does.
+  - Words (`SavedWords.swift`): tiles over a bar per day (per month for
+    Year, and for All past two months), first for the words looked up in
+    the range, then for the words and phrases saved to the Word List, each
+    with its best day. A lookup counts when Recently Looked Up takes the
+    word (WORD_LIST.md), the same word again counts again, and the counts
+    start with the first version that keeps them; none is counted while
+    Pause Stats is on or in a Not Tracked library. A saved entry counts
+    once, on the day it was first saved, and only while it is still in the
+    list. Sent to Anki counts the entries last sent in the range. Under the lookups, bars by JLPT level (`WordList.jlptLevels`),
+    counted with each lookup of a Japanese word that has one: "Estimated",
+    because the levels come from word lists the JLPT didn't publish. Hidden
+    when no word in the range has a level. Then Most Looked Up and Most
+    Looked Up Kanji (`WordList.mostLookedUp`): the five words and the five
+    kanji that came up most in the range, more than once, counted by the
+    word as it is written; each hidden when nothing came up twice. Last,
+    the same tiles and bars for the pages read in series whose server says
+    they are in Japanese (`AppState.japanesePages`), only series the profile
+    can see by name; hidden when the range has none.
   - Achievements (`StatsAchievements`, `ReadingActivity.achievements`): a
     card per ladder, worked out from the whole log each time (nothing is
     saved): Time Read (1, 10, 50, 100, 500 h), Chapters Finished (10, 100,
@@ -267,7 +359,10 @@ never saved, so guests leave no history or stats behind.
     `seriesStates`, so only series the profile can see by name, and with
     no dates, as read state keeps none). A card shows the number, a bar
     toward the next step and each step reached with the day the running
-    total first reached it. Under the cards, the hidden stats reached, as
+    total first reached it. After the ladders, Firsts (`AppState.firsts`)
+    lists the first day the log has each format and each language (the
+    languages What You Read knows), newest first, only from series the
+    profile can see by name; no card without any. Under the cards, the hidden stats reached, as
     Secret. On Apple TV each card and Secret tile takes focus and lifts
     a little (`TVFocusLift`), because the page scrolls only by focus.
   - Tiles for now: Today, Streak (from the log, with this week as dots
@@ -330,7 +425,7 @@ never saved, so guests leave no history or stats behind.
     most read first, at most 20 a visit and each series once per launch
     (`AppModel.fillReadingFacets`). The tally (`AppState.readingFacets`)
     adds up only series the profile can see by name, so a Hidden or
-    Blurred series adds to no genre or tag. Plain rows: they take no
+    locked series adds to no genre or tag. Plain rows: they take no
     focus on Apple TV.
   - Reading goals (`StatsGoals`, `ReadingGoals`): under the first tiles,
     today's minutes against the daily goal as an orange ring
@@ -339,21 +434,45 @@ never saved, so guests leave no history or stats behind.
     year's chapters against the yearly goal as a bar with a mark where an
     even pace would be today and how many chapters a week reach it. Each
     card shows only when its goal is set in Settings > History and Stats >
-    Reading Goals (`ReadingGoalsView`); both are Off until the profile
+    Reading Goals (`ReadingGoalsView`); all are Off until the profile
     picks one. The goals are saved per profile (`ProfileData.goals`) and
     stay on the device they were set on. Drawn only when the `statsGoals`
     gate is open, which it is in every build. Plain: nothing takes focus
     on Apple TV.
+  - Daily Japanese, on the same page (Off, or 5 to 200 pages,
+    `ReadingGoals.japanesePages`): a second ring, today's pages in series
+    their server says are in Japanese, counted as Japanese Pages on Words is
+    (`AppState.japanesePages`). A series without a language on its server
+    doesn't count. The reminder, At a Glance and the widget stay on minutes.
+  - Rest Days, on the same page (Off, 1 or 2 a week, `ReadingGoals.restDays`):
+    that many days without reading in a calendar week don't end a streak.
+    They don't count either: a streak is always days read. Streak and Longest
+    Streak follow it everywhere; the Achievements ladder Days in a Row
+    doesn't, so a change here never takes a step away.
   - Show Stats and Pause Stats (`StatsPreferences`, Settings > History
     and Stats, saved per profile in `ProfileData.stats`, on the device they
     were set on): with Show Stats off, Collection has no Stats section
-    (iPhone and iPad: no Stats button) and a profile that was on it lands on Favorites; nothing is deleted and
+    (iPhone: no Stats in the section menu; iPad: no Stats button) and a profile that was on it lands on Favorites; nothing is deleted and
     reading is still logged. While Pause Stats is on,
     `AppState.recordReading` adds nothing to the reading log (no time,
     pages, sittings or chapters per day), so those days count as not read
     in streaks and goals; progress is saved as always, History still
     lists what was read, and Stats' footnote says it is paused. On iPhone
     and iPad the section is on Settings > History and Privacy.
+  - Hide Activity, a switch in the series page's "…" menu, off until
+    turned on (`StatsPreferences.activityHiddenSeries`): Not Tracked
+    (docs/ARCHITECTURE.md) for one series. Turning it on asks first, in a
+    popup that says what stops. While it's on, reading the series isn't
+    logged, marked read or sent to the server, only its page is kept on
+    the device (what already waited for the server still goes); it is out of History, Continue Reading, Pick Up Again, Up
+    to Date and the Top Shelf; what was read before doesn't count in
+    Stats, streaks, goals, achievements, At a Glance, the widget or the
+    exported reading log either (`AppState.statsActivity`); and its
+    Tracking item goes and nothing more is sent to a tracker
+    (docs/TRACKERS.md). Turning it off brings back what was read before
+    it, not what was read meanwhile. Reading from before sittings were kept names no series and stays in the day
+    totals. Removing its server takes the series' reading out of the log
+    for good. Not offered to a guest or in a Not Tracked library.
   - Tiles (`StatTile`): the label on top, the number under it, so a
     longer translated label still reads first. No info mark or note.
   - Share (iPhone and iPad; `StatsShareCard`, `statsShareSheet`): the
@@ -393,15 +512,22 @@ never saved, so guests leave no history or stats behind.
     `=`, `+`, `-` or `@` gets an apostrophe first, so a spreadsheet reads
     it as text.
   - Hidden Stats (`HiddenStat`, `AppState.hiddenStats`): Secret on the
-    Achievements page (under More Stats on Stats while that gate is closed), up to six tiles, each absent (no tile,
+    Achievements page (under More Stats on Stats while that gate is closed), up to ten tiles, each absent (no tile,
     lock or hint) until the whole reading log reaches its milestone,
     whatever range is open, and no section at all until the first one:
     Night Owl (5 hours in sittings begun from 10 PM to 5 AM), Early Bird (3 hours in sittings begun from
     5 to 7 AM), Marathon (one sitting of 2 hours), Binge Day (20
     chapters in one day), Webtoon Distance (1 km scrolled in the vertical
-    reader) and, on Apple TV only, Couch Time (10 hours read
+    reader), Comeback (reading again after a break of 60 days), Polyglot
+    (an hour or more in each of 3 languages, as the servers give them),
+    on iPhone and iPad Kanji Hunter (100 different kanji in the words on
+    the Word List, `WordList.kanjiSaved`; it follows the list, not the log),
+    Time Traveler (a chapter finished of a series that came out 50 years
+    before or more, by the year Kavita or Komga gives, `seriesReleases`)
+    and, on Apple TV only, Couch Time (10 hours read
     on this Apple TV, from the sittings it logged itself). Reached, a tile shows its number: the time, the
-    longest sitting, the most chapters in a day, the distance. The
+    longest sitting, the most chapters in a day, the distance, the longest
+    break in days, the languages, the kanji, the age of the oldest series. The
     distance is the strip's movement on screen (a point counts as about
     0.17 mm on iPhone and iPad, 0.6 mm on Apple TV; jumps and relayouts
     don't count), kept on each sitting (`ReadingSession.metres`, saved as
@@ -412,7 +538,9 @@ never saved, so guests leave no history or stats behind.
     (`nameableSeries`), so a tile never appears from a Hidden or locked
     series. A tile goes away again if the series that brought it is later
     hidden or locked. Reading logged before sittings were kept (day
-    totals only) counts toward none. Drawn only when the `statsHidden` gate is open, which it is
+    totals only) counts toward none. Comeback is the exception to both: it
+    measures the gap between any two days read, so reading a Hidden series
+    isn't taken for a break. Drawn only when the `statsHidden` gate is open, which it is
     in every build. Plain: nothing takes focus on Apple TV.
   - Reading Patterns (`StatsPatterns`, `ReadingActivity.patterns`, its
     own page behind More Stats): the range's time by day of the week (from the day totals, in the
@@ -424,7 +552,10 @@ never saved, so guests leave no history or stats behind.
     per hour, shaded in the calendar's steps against the busiest hour, a
     sitting's time spread over the hours it spanned. Above them are tiles for the
     sittings: how many, the average, the longest with its date, and pages
-    a minute. It names no series, so it counts all of the range's reading.
+    a minute, and under those Books, when a book was read in the range:
+    words read and words a minute (characters in Japanese and Chinese), the
+    speed over the sittings that have any. It names no series, so it counts
+    all of the range's reading.
     Drawn only when the `statsPatterns` gate (`GatedFeature`) is open,
     which it is in every build. On Apple TV the tiles, the lists and the grid
     take focus (`TVFocusLift`), so Down from the range tabs scrolls them
@@ -435,7 +566,16 @@ never saved, so guests leave no history or stats behind.
     series that still publishes counts until a new chapter arrives) tiles
     at the end under All Your Series, as they don't follow the range, each only when it counts a series and each opening its
     series last read first (`StatsStateView`, `AppState.seriesByState`;
-    they take focus on Apple TV); Reading and Paused show how much of each
+    they take focus on Apple TV), and under them Finished by Library
+    (`AppState.finishedByLibrary`): "3 of 84" for each library or category
+    with a finished series, the largest part first, out of the series counts
+    the Library keeps (`AppModel.libraryStats`, loaded again when the page
+    opens; not for OPDS), then New Chapters in Favorites
+    (`AppState.newChaptersByWeek`): how many chapters arrived in each of the
+    last 8 calendar weeks, this one first, back to the first week with any,
+    counted from the day each series was favorited, read or not, without
+    series the profile can't see, Not Tracked ones and those with Hide
+    Activity on; Reading and Paused show how much of each
     series is read as a bar and a percentage (`HistoryEntry.readFraction`,
     the poster's share, or the profile's own read chapters when the saved
     listing is behind; none when the length isn't known) and have Last Read
@@ -450,7 +590,10 @@ never saved, so guests leave no history or stats behind.
     changed most between this calendar week so far and the same days of
     last week (a change
     under a minute isn't listed), as Most Read rows with both weeks' time
-    and the change; under Genres and Tags
+    and the change; over Genres and Tags, Series Read, Time on Top 1
+    (the part of the range's time that went to the series read longest,
+    with more than one read) and Time on Top 3 (with more than three;
+    `ReadingBreakdown.share(ofTop:)`); under Genres and Tags
     the range's time by format (with more than one read), paged or
     vertical (manga and comics, when both were read: a sitting that
     scrolled the vertical reader, `ReadingSession.metres`, counts as
@@ -467,10 +610,12 @@ never saved, so guests leave no history or stats behind.
     language the series' server gives, Kavita and Komga, kept from its
     series page in `AppState.seriesLanguages` on this device, so it fills
     in as series pages open; a series whose language isn't known is in no
-    bar) and by author (five at most; a series counts in full for each of
+    bar), by publication status and by decade of release (each with more
+    than one; kept the same way in `AppState.seriesReleases`; the year
+    comes from Kavita and Komga) and by author (five at most; a series counts in full for each of
     its authors), as bars against the longest.
     Built from the series the profile can be shown by name, so a Hidden or
-    Blurred series is in no bar, and neither is a removed server's reading.
+    locked series is in no bar, and neither is a removed server's reading.
     Drawn only when the `statsBreakdowns` gate is open, which it is in
     every build. On Apple TV each list takes focus (`TVFocusLift`), so the
     page scrolls to it.
@@ -495,8 +640,8 @@ never saved, so guests leave no history or stats behind.
   - `BookmarksUITests.testStatsRangeAndDayOpen` (Apple TV) and
     `LargeScreenLayoutUITests.testStatsCalendarOpensADay` and
     `testStatsAllInDark` (iPhone, iPad).
-- Up to Date counts series with read chapters whose summary says nothing is
-  unread, as of the server's last count.
+- Up to Date counts the same series as Finished in What You Read
+  (`AppState.seriesStates`).
 
 ### Reading Today widget
 
@@ -511,7 +656,7 @@ streak) and a line over the clock.
 - The app writes the numbers (`StatsWidgetSnapshot`) to the App Group when it
   leaves the screen, after the reading clock stops, and reloads the widget
   only when they changed (`AppModel.publishStatsWidget`). The snapshot also
-  holds tomorrow and the day after, so the widget turns over at midnight and
+  holds tomorrow and the days after until the streak is gone, so the widget turns over at midnight and
   drops a broken streak without the app.
 - It shows the profile that was active last. During a guest session, or while
   Show Stats is off, it says "No reading to show". The ring needs
@@ -529,7 +674,8 @@ streak) and a line over the clock.
   part of the bookmark's iCloud record and backup entry.
 - On iPhone and iPad, added or edited from the note button on each row
   (Collection > Bookmarks and the reader's Bookmarks tab) and the long-press
-  menu. The editor is a sheet that applies as you type (`BookmarkNoteEditor`);
+  menu. The editor is a sheet that applies as you type, and is kept for who
+  typed it when the profile changes (`BookmarkNoteEditor`);
   no Save button.
 - Apple TV shows notes read-only (`BookmarkNotes.canEdit` is false): no note
   button, editor or menu item, so Down from the search box lands on the
@@ -553,12 +699,12 @@ Library.
   Hidden), the name and the count, and pushes the list's page. Holding a row
   offers Rename, Duplicate and Delete List (which asks first).
 - **A list's page** (`ListPage`). iPhone and iPad, laid out like a
-  library: the name in the bar with Shuffle, Sort (a menu with the sort, its
-  Order and Use Default) and More (Rename, Duplicate, Delete List and the
+  library: the name in the bar with Shuffle, Sort (a menu with the fields, the
+  order button and Use Default) and More (Rename, Duplicate, Delete List and the
   rest) as icons (`ListBarActions`); under the bar the count (and a smart
   list's rules) with Read, the Home Continue card's play capsule
   (`ActionCapsule`), which is Start Reading. Apple TV: name, count and More,
-  Start Reading, then the sort row (`ListSortBar`: Sort menu, direction,
+  Start Reading, then the sort row (`ListSortControl`: Sort, order,
   Shuffle). Then the series as posters or rows. Shuffle switches the list to Random with a new seed; the order
   stays until the next Shuffle. A list uses the profile's default sort until
   it is given its own (Use Default goes back). Start Reading, above the sort
@@ -615,29 +761,70 @@ Library.
   that hold the series and New List. That menu also has Favorite / Unfavorite
   and, on a list's page, Remove from List (`CollectionMenuItems`).
 - **Smart lists** (`ReadingList.rules`, `SmartListRules`): a list with rules
-  holds no series of its own; it shows the profile's Favorites that match,
-  judged on the details saved with each favorite when its series page loads
+  holds no series of its own. With Only Favorites on (the default) it shows
+  the profile's Favorites that match, judged on the details saved with each favorite when its series page loads
   (`Favorite.facts`: authors, genres, tags, language, status, rating, age
-  rating, synced with the favorite; a favorite not loaded yet matches only
-  rules on authors and unread chapters). The page shows
+  rating and chapter count, synced with the favorite; a favorite not loaded
+  yet matches only rules its listing answers). The page shows
   the rules in one line under the count. Its sort menu has no List Order and
-  calls the date added "Favorited"; it has no Move, Reorder or Remove from
+  calls the date added "Date Favorited"; it has no Move, Reorder or Remove from
   List, and Add to List doesn't offer it. A limit keeps the first series in
   the list's sort. Rules sync and back up with the list.
+- **What rules ask** (`SmartListField`): Author, Genre, Tag, Language,
+  Status, Age Rating, Rating, Unread Chapters, and the same things as
+  Search's operators: Progress (percent read, as on the poster), Chapters,
+  Last Read (by this profile, in the app), Last Updated (newest chapter),
+  Date Added (to the server), Format (Browse's names) and Server (by name).
+  Dates are In the Last or Not in the Last a number of days; a series with
+  no known date is not in the last. A series with no known number passes
+  neither At Least nor At Most. Genre and Tag rules look at a series' genres
+  and tags alike, since some servers have only genres.
+- **Smart lists from the whole library** (Only Favorites off,
+  `SmartListRules.onlyFavorites`): the list holds every matching series in
+  the libraries the profile uses, up to its limit after the sort.
+  `SmartListLibrary` asks each server which series each rule names (through
+  `LibraryFilter`, or by reading its listing; chapter counts it leaves out
+  are fetched for 150 series a server each time) and combines the answers.
+  A server that a Server rule leaves out isn't asked. Rating and Age
+  Rating need a favorite's saved details, so they aren't offered. A server
+  that can't answer a rule, doesn't answer, or can't list its library (OPDS)
+  is left out and named on the list's page and the Rules page; a list keeps
+  the series it last had from a server that doesn't answer. It has no Date
+  Favorited sort: lists on that or List Order use Date Added. What matched is
+  never part of the saved state: `SmartListStore` keeps one file per list in
+  Caches, and the list's page and Collection > Lists ask again when it is
+  over five minutes old, something was read, or the rules, sort, servers or
+  content filter changed (the list's own page also asks again for an
+  "About" count). A changed login, or a removed server or profile, forgets
+  the list's file. Hidden series are neither listed nor counted.
 - **Making and editing smart lists**: New Smart List (beside New List) asks
   for a name, then opens the rules page (`SmartListEditor`) over the new
   list's page; a smart list's More menu has Edit Rules. The rules page has
-  Match (All Rules or Any Rule, with a count of the favorites that match),
-  a row per rule (field, comparison and value; hold or swipe to delete),
-  Add Rule (pick a field) and Limit. A rule's page (`SmartRuleEditor`)
-  picks its field and comparison, a number for Rating and Unread Chapters,
+  Only Favorites, Limit (10 to 1,000; No Limit only for Favorites, and
+  turning Only Favorites off starts at 100), Matches (how many series match,
+  counted again after each change here and on a rule's page: "43 series",
+  "100 of 312 series" when the limit cuts it, "About" when a server couldn't
+  say for every series), Match (All Rules or Any Rule), a row per rule
+  (field, comparison and value; hold or swipe to delete) and Add Rule (pick
+  a field). A rule's page (`SmartRuleEditor`)
+  picks its field and comparison, a number (percent for Progress, days for dates),
   or names from the value picker: every name the profile's favorites have,
-  most used first with how many have it, narrowed by a search field
-  (status and age rating are short lists without one); picked names stay
+  most used first with how many have it (with Only Favorites off, every name
+  its servers list, A to Z, 200 at a time), narrowed by a search field
+  (status, age rating, format and server are short lists without one); picked names stay
   at the top. Favorites with a Hidden genre or tag give the picker nothing
-  (`AppState.smartListSuggestions`). Code can also make one with
-  `AppModel.createSmartList` (`SmartListRules.genres(including:excluding:)`
-  for a genre filter).
+  (`AppState.smartListSuggestions`).
+- **Save as Smart List** (`SaveSmartListPrompt`): on a genre or tag page's
+  Filter menu (`SmartListRules.browsePage`), and over the results of a
+  search with filters on iPhone and iPad (`SearchQuery.smartListRules`).
+  Both start with Only Favorites off, except a search with `is:favorite`.
+  Typed filters become rules: filters side by side are All Rules, `OR`
+  between them is Any Rule, and `-` turns a rule round. Part of an author's
+  or server's name becomes the whole names it matches; nobody, or
+  more than 50 authors, can't be a rule. When that leaves no rule, or the
+  authors don't load, a line under the button says so. Words, `title:`,
+  `artist:`, `pages:`, `volumes:`, `list:`, `collection:`, `has:`, `no:` and
+  `is:downloaded` can't be rules; the alert says when they are left out.
 - Gated: `GatedFeature.smartLists`, unlocked in every build. With
   `-featureGate locked`, New Smart List and Edit Rules aren't shown; smart
   lists already made still open with their rules line and series. Plain

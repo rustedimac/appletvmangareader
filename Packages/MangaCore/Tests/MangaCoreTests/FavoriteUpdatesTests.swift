@@ -43,6 +43,8 @@ final class FavoriteUpdatesTests: XCTestCase {
     func testBehindPointsAtTheNextUnread() throws {
         let row = try XCTUnwrap(load([chapter(1, days: -9, read: true), chapter(2, days: -1), chapter(3, days: 1)], onDay: 2))
         XCTAssertEqual(row.next?.number, 2)
+        XCTAssertEqual(row.nextLine, "Next for you: Ch. 2")
+        XCTAssertEqual(state.favoriteUpdate(of: ref, profile: profile, now: favorited.addingTimeInterval(2 * day)), row)
         XCTAssertFalse(row.nextIsNew)
     }
 
@@ -59,6 +61,25 @@ final class FavoriteUpdatesTests: XCTestCase {
         let rebuilt = [chapter(1, days: 5), chapter(2, days: 5), chapter(3, days: 5)]
         XCTAssertNil(load(rebuilt, onDay: 6))
         XCTAssertEqual(load(rebuilt + [chapter(4, days: 7)], onDay: 8)?.chapters.map(\.number), [4])
+    }
+
+    /// Read chapters count too, the back catalogue doesn't, and a second
+    /// team's release of a chapter is no new chapter.
+    func testNewChaptersByWeek() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        calendar.firstWeekday = 2
+        // Favorited on Thursday, October 9, 2025; day 21 is a Thursday too.
+        load([chapter(1, days: -9), chapter(2, days: 1, read: true), chapter(3, days: 1, read: true),
+              chapter(4, days: 14, read: true, group: "A", id: "4a"), chapter(4, days: 15, read: true, group: "B", id: "4b"),
+              chapter(5, days: 20)], onDay: 21)
+        func bars(onDay d: Double) -> [PatternBar] {
+            state.newChaptersByWeek(state.favorites(profile: profile), now: favorited.addingTimeInterval(d * day), calendar: calendar)
+        }
+        XCTAssertEqual(bars(onDay: 21).map(\.seconds), [1, 1, 0, 2])
+        XCTAssertEqual(bars(onDay: 21).prefix(2).map(\.name), ["This Week", "Last Week"])
+        XCTAssertEqual(bars(onDay: 28).map(\.seconds), [0, 1, 1, 0, 2])
+        XCTAssertEqual(bars(onDay: 200), [])
     }
 
     /// Old chapters the server has no dates for are still from before.

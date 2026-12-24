@@ -52,13 +52,13 @@ struct UndoBar: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: center.notice)
+        .animation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0), value: center.notice)
     }
 }
 
 extension View {
     /// Shows the Undo notice at the bottom of this view's safe area.
     func undoBar(clearance: CGFloat = 0) -> some View {
-        overlay(alignment: .bottom) { UndoBar(clearance: clearance) }
+        overlay(alignment: .bottom) { UndoBar(clearance: clearance).onTabsHalf() }
     }
 }

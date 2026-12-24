@@ -53,9 +53,6 @@ enum PageGround {
 enum PageTitleAppearance {
     /// The title face's PostScript name (large titles).
     static let fontName = "DMSerifDisplay-Regular"
-    /// The small bar title beside Back on every pushed page (John
-    /// 2026-12-08): the UI face, semibold, as the system draws it.
-    static let barFontName = "Pretendard-SemiBold"
 
     static func install() {
         let bar = UINavigationBar.appearance()
@@ -64,10 +61,10 @@ enum PageTitleAppearance {
             attributes[.font] = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: base)
             bar.largeTitleTextAttributes = attributes
         }
-        if let base = UIFont(name: barFontName, size: 17) {
-            var attributes = bar.titleTextAttributes ?? [:]
-            attributes[.font] = UIFontMetrics(forTextStyle: .headline).scaledFont(for: base)
-            bar.titleTextAttributes = attributes
-        }
+        // The small bar title beside Back on every pushed page (John
+        // 2026-12-08): the UI face, semibold, as the system draws it.
+        var attributes = bar.titleTextAttributes ?? [:]
+        attributes[.font] = AppFont.uiFont(.headline, weight: .semibold, family: .pretendard)
+        bar.titleTextAttributes = attributes
     }
 }

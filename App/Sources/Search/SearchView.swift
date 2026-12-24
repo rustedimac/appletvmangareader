@@ -32,6 +32,8 @@ struct SearchView: View {
     /// when Search is pressed for the same text.
     @State private var typed: (query: String, text: String, results: [ServerSearchResults])?
     @State private var tagNames: [String]?
+    /// Loaded once `collection:` is typed.
+    @State private var collectionNames: [String]?
     @State private var loadedContentKey: String?
     /// Whether the search field is selected (`isSearching`, read below it).
     @State private var fieldSelected = false
@@ -43,6 +45,10 @@ struct SearchView: View {
     /// runs, the list is cleared or Search is left.
     @State private var recentsStay = false
     #if os(iOS)
+    @Environment(\.featureAccess) private var featureAccess
+    @State private var listDraft: SmartListDraft?
+    @State private var listNote: String?
+    @State private var isDraftingList = false
     @State private var voice = VoiceSearch()
     #endif
 
@@ -53,6 +59,7 @@ struct SearchView: View {
                 #if os(iOS)
                 .browseBar("Search") { microphone }
                 .voiceSearchAlert(voice)
+                .modifier(SaveSmartListPrompt(draft: $listDraft, note: $listNote))
                 #else
                 .browseBar("Search")
                 #endif
@@ -234,14 +241,23 @@ struct SearchView: View {
     private var resultsContent: some View {
         if resultsQuery != submitted {
             ProgressView().frame(maxWidth: .infinity).padding(80)
-        } else if results.isEmpty {
-            BrowseMessage(title: "No results", message: "Nothing matched “\(submitted ?? "")” on your servers.",
+        } else if results.allSatisfy({ $0.series.isEmpty && $0.errorMessage == nil }) {
+            BrowseMessage(title: "No results",
+                          message: "Nothing matched “\(submitted ?? "")” on your servers. Check the spelling, or try fewer words.",
                           systemImage: "magnifyingglass")
+            #if os(iOS)
+            withoutFilters
+            #endif
+            ForEach(results) { notes($0) }
         } else {
+            #if os(iOS)
+            saveAsSmartList
+            #endif
             if model.searchPreferences.mergesServers {
                 let merged = CrossServerSearch.merged(results, query: submitted ?? "")
                 SeriesGrid(series: merged, showsServer: true)
                     .accessibilityIdentifier("search.merged")
+                ForEach(results) { notes($0) }
                 errors
             } else {
                 ForEach(results) { group in
@@ -250,19 +266,82 @@ struct SearchView: View {
                     } else {
                         SeriesShelf(title: "\(group.server.name) (\(group.series.count))", series: group.series,
                                     identifier: "search.\(group.server.name)")
-                        if group.skippedFilters > 0 {
-                            Text(group.skippedFilters == 1
-                                 ? "\(group.server.name) can't filter by genre, tag or status, so one filter was skipped."
-                                 : "\(group.server.name) can't filter by genre, tag or status, so \(group.skippedFilters) filters were skipped.")
-                                .font(TextStyle.detail)
-                                .foregroundStyle(.secondary)
-                                .accessibilityIdentifier("search.skipped.\(group.server.name)")
-                        }
+                        notes(group)
                     }
                 }
             }
         }
     }
+
+    /// What a server's results leave out.
+    @ViewBuilder
+    private func notes(_ group: ServerSearchResults) -> some View {
+        if group.skippedFilters > 0 {
+            Text(group.skippedFilters == 1
+                 ? "\(group.server.name) can't use one of the filters, so it was skipped."
+                 : "\(group.server.name) can't use \(group.skippedFilters) of the filters, so they were skipped.")
+                .font(TextStyle.detail)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("search.skipped.\(group.server.name)")
+        }
+        if group.narrowedPartly {
+            Text("Only the first \(OperatorSearch.countLimit) series on \(group.server.name) were counted. Add a word or a genre to narrow the search.")
+                .font(TextStyle.detail)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("search.uncounted.\(group.server.name)")
+        }
+    }
+
+    #if os(iOS)
+    /// A search with filters that can be rules: keeps it as a smart list.
+    @ViewBuilder
+    private var saveAsSmartList: some View {
+        if let submitted, featureAccess.isUnlocked(.smartLists), SearchQuery(submitted).smartListRules() != nil {
+            Button {
+                Task { await draftSmartList(submitted) }
+            } label: {
+                Label("Save as Smart List", panelImage: "line.3.horizontal.decrease.circle")
+            }
+            .buttonStyle(.bordered)
+            .disabled(isDraftingList)
+            .accessibilityIdentifier("search.saveSmartList")
+            SmartListSavedNote(note: listNote)
+        }
+    }
+
+    private func draftSmartList(_ text: String) async {
+        let query = SearchQuery(text)
+        // `author:` takes part of a name: the rule needs whole ones.
+        let asksAuthor = query.smartListRules()?.rules.rules.contains { $0.field == .author } == true
+        listNote = nil
+        isDraftingList = true
+        defer { isDraftingList = false }
+        let people = asksAuthor ? await model.browsePeople().map(\.name) : []
+        guard submitted == text else { return }
+        if asksAuthor, people.isEmpty {
+            listNote = "Couldn't load the authors on your servers. Try again."
+            return
+        }
+        guard let (rules, isPartial) = query.smartListRules(people: people, servers: model.servers.map(\.name)) else {
+            listNote = "Type more of the author's name to save this search."
+            return
+        }
+        listDraft = SmartListDraft(name: text, rules: rules, isPartial: isPartial)
+    }
+
+    /// Nothing matched: the same search without each of its filters.
+    private var withoutFilters: some View {
+        VStack(spacing: Space.m) {
+            ForEach(SearchQuery(submitted ?? "").withoutEachFilter, id: \.query) { option in
+                Button(option.filter.lowercased().hasPrefix("server:") ? "Search All Servers"
+                       : "Search Without \(option.filter)") { submit(option.query) }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("search.without.\(option.filter)")
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+    #endif
 
     @ViewBuilder
     private var errors: some View {
@@ -355,7 +434,8 @@ struct SearchView: View {
     private var operatorSuggestions: (items: [OperatorSuggestion], isValue: Bool) {
         #if os(iOS)
         OperatorSuggestions.build(text: query, tagNames: tagNames ?? [], serverNames: model.servers.map(\.name),
-                                  people: suggestions.people.map(\.name), listNames: model.readingLists.map(\.name))
+                                  people: suggestions.people.map(\.name), listNames: model.readingLists.map(\.name),
+                                  collectionNames: collectionNames ?? [])
         #else
         ([], false)
         #endif
@@ -369,6 +449,9 @@ struct SearchView: View {
         guard let q = CrossServerSearch.normalize(text) else { return }
         if query != q { query = q }
         submitted = q
+        #if os(iOS)
+        listNote = nil
+        #endif
         recentsStay = false
         model.recordRecentSearch(RecentSearch(kind: .query, text: q))
         // The results behind the suggestions are the same search.
@@ -402,6 +485,7 @@ struct SearchView: View {
             resultsQuery = nil
             typed = nil
             tagNames = nil
+            collectionNames = nil
             loadedContentKey = model.contentKey
         }
         guard let q = CrossServerSearch.normalize(query) else { return }
@@ -438,6 +522,13 @@ struct SearchView: View {
         guard !Task.isCancelled else { return }
         if let loadedNames { tagNames = loadedNames }
         typed = (q, text, found)
+        #if os(iOS)
+        if collectionNames == nil, q.lowercased().contains("collection:") {
+            let loaded = await model.searchCollectionNames()
+            guard !Task.isCancelled else { return }
+            collectionNames = loaded
+        }
+        #endif
     }
 }
 

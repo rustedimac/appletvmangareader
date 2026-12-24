@@ -130,4 +130,33 @@ final class ReaderOptionsLayoutUITests: XCTestCase {
     func testBookOptionsLayout() {
         checkLayout(of: openOptions(["-readerBook"], panel: "book.menu"))
     }
+
+    /// A series' first 4-koma page zooms by itself and says so; Turn off
+    /// shows the whole page again, and the options' first row turns it on.
+    func testPanelByPanelPillAndSwitch() throws {
+        let page = FileManager.default.temporaryDirectory.appendingPathComponent("koma.png")
+        try UIGraphicsImageRenderer(size: CGSize(width: 800, height: 1200)).pngData { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 800, height: 1200))
+            UIColor.darkGray.setFill()
+            for panel in 0..<8 {
+                context.fill(CGRect(x: panel < 4 ? 420 : 60, y: 50 + panel % 4 * 280, width: 320, height: 250))
+            }
+        }.write(to: page)
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerHints", "-readerDemoPageFiles", page.path]
+        app.launch()
+        let off = app.buttons["reader.komaPill.off"]
+        XCTAssertTrue(off.waitForExistence(slow: 15), "No pill:\n\(app.debugDescription)")
+        off.tap()
+        XCTAssertTrue(off.waitForNonExistence(timeout: 5 * ciSlow))
+        app.buttons["reader.chrome.options"].tap()
+        let row = app.descendants(matching: .any)["reader.menu.fourKoma"]
+        XCTAssertTrue(row.waitForExistence(slow: 5), "No Panel by Panel row:\n\(app.debugDescription)")
+        XCTAssertLessThan(row.frame.minY, app.descendants(matching: .any)["reader.menu.mode"].frame.minY)
+        let was = "\(row.value ?? "")"
+        row.tap()
+        let on = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", was), object: row)
+        XCTAssertEqual(XCTWaiter().wait(for: [on], timeout: 5 * ciSlow), .completed, "The switch didn't turn on")
+    }
 }

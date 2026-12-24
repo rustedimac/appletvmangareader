@@ -31,7 +31,7 @@ struct ReaderView: View {
     /// A book bookmark's place in section `startPage` (`Bookmark.bookOffset`).
     var startBookOffset: Int? = nil
     /// The series' genres and tags when the caller already has them; nil
-    /// fetches them for 4-Koma Tag Only.
+    /// fetches them for Panel by Panel (a 4-Koma tag).
     var seriesTags: [String]? = nil
     /// Overrides the server client (UI tests and previews).
     var server: MangaServer? = nil
@@ -44,6 +44,7 @@ struct ReaderView: View {
     @Environment(\.imagePipeline) private var pipeline
     @Environment(\.displayScale) private var displayScale
     @Environment(\.appIsDark) private var appIsDark
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var session: ReaderSession?
     /// When this reader was asked for (the tap): "Chapter open" times from here.
     @State private var requestedAt = CACurrentMediaTime()
@@ -56,10 +57,8 @@ struct ReaderView: View {
     @State private var chromeVisible = true
     /// The open chapter's ink (docs/ANNOTATIONS.md).
     @State private var annotations = ReaderAnnotations()
-    /// Swipe to close moves this whole reader, bars included.
+    /// Takes this whole reader off the screen, bars included.
     @State private var closeDrag = ReaderCloseDrag()
-    /// Opened out of the On Deck bar: closes back into it (`OnDeckZoom`).
-    @Environment(\.readerClosesIntoOnDeck) private var closesIntoOnDeck
     #endif
     @Environment(\.readerShowedPage) private var showedPage
     @Environment(\.readerUpNext) private var upNext
@@ -93,13 +92,7 @@ struct ReaderView: View {
 
     private var imageReader: some View {
         ZStack {
-            #if os(iOS)
-            // The backdrop sits under the close drag, which fades it
-            // (`readerCloseDragEffect` below); this keeps the ZStack full size.
-            Color.clear.ignoresSafeArea()
-            #else
             backdrop.ignoresSafeArea()
-            #endif
             if let session {
                 ReaderContent(session: session, onCancel: closeReader)
                     #if os(iOS)
@@ -118,12 +111,14 @@ struct ReaderView: View {
                     .onGeometryChange(for: Bool.self, of: { $0.size.height > $0.size.width }) { portrait in
                         session.isPortrait = portrait
                     }
-                    // Only the page follows a swipe to close; the bars and
-                    // the background stay put and fade (John, 2026-12-20).
-                    .readerCloseDragMoves(closeDrag)
                     #endif
             } else {
                 ProgressView()
+                #if os(iOS)
+                // The other bars and the swipe come with the session.
+                ReaderTouchChrome(title: series.title, subtitle: ReaderTitle.chapterLine(start), onClose: closeReader)
+                    .closesOnEscape(closeReader)
+                #endif
             }
             if UITestingSeed.isUITesting, let preloader = session?.preloader {
                 PreloadStatusProbe(preloader: preloader)
@@ -131,8 +126,8 @@ struct ReaderView: View {
             #if os(iOS)
             // The tap zones, for a moment at first open and after a change
             // (TapZoneOverlay). Under the bars, buttons and notices, which
-            // come after it (John, 2026-12-21). They take no touches; the
-            // catcher below takes a tap on the page while they show.
+            // come after it (John, 2026-12-21). They take no touches: a tap
+            // on the page puts them away (`handleTap`), a swipe works as ever.
             Color.clear
                 .ignoresSafeArea()
                 .tapZoneOverlay(session: session?.isTutorial == true ? nil : session)
@@ -141,14 +136,14 @@ struct ReaderView: View {
             ReaderBrightnessIndicator()
                 .ignoresSafeArea()
                 .zIndex(11)
-            if let session, !chromeVisible, !closeDrag.isPulled {
+            if let session, !chromeVisible {
                 // The top bar's bookmark is filled while the bars are up.
                 // In a view of its own: it reads the page on screen, which
                 // changes at every page of a scroll, and only it should
                 // redraw then, not the whole reader.
                 ReaderBookmarkRibbonLayer(session: session)
             }
-            if let session, showsProgressStrip(session), !closeDrag.isPulled {
+            if let session, showsProgressStrip(session) {
                 // The always-on chapter progress bar, in the page bar's
                 // place while the bars are hidden; the bars replace it
                 // (ChapterProgressStrip). Its own view: it reads the page
@@ -162,20 +157,17 @@ struct ReaderView: View {
                 // below the status bar when it isn't, never under them
                 // (John, 2026-11-30).
                 ReaderNoticeBanner(notice: notice, belowTopBar: chromeVisible || session.isMenuPresented)
+                    .onFoldHalf(FoldLine.controlsHalf)
                     .zIndex(11)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .transition(.panelSlide(from: .top, reduceMotion: reduceMotion))
             }
-            if let session, session.tapZonesShowing {
-                // Under the bars: a tap on the page only puts the zones away
-                // (no turn, no bars, no hold); the bars' buttons still work.
-                Color.clear
-                    .contentShape(Rectangle())
-                    .ignoresSafeArea()
-                    .onTapGesture { session.tapZonesShowing = false }
-                    .accessibilityHidden(true)
+            if let session, !chromeVisible {
+                // While the bars are up it sits above the page bar.
+                ReaderKomaPill(session: session)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .zIndex(9)
             }
-            if let session, !chromeVisible, !annotations.isAnnotating, !closeDrag.isPulled,
-               !annotations.hidesPage, annotations.session != nil {
+            if let session, !chromeVisible, !annotations.isAnnotating, !annotations.hidesPage, annotations.session != nil {
                 // Show or hide the ink without opening the options (John,
                 // 2026-12-02): only while nothing else is up, and not while
                 // the page is hidden for tracing (a clean screenshot). Its
@@ -189,8 +181,7 @@ struct ReaderView: View {
                     .transition(.opacity)
                     .zIndex(20)
             }
-            if let session, chromeVisible || session.isMenuPresented || annotations.isAnnotating,
-               !closeDrag.isPulled {
+            if let session, chromeVisible || session.isMenuPresented || annotations.isAnnotating {
                 // On a chapter's start or end card the top bar is Close and
                 // the title only: no Bookmark, Annotate or Options there
                 // (John, 2026-12-14). Options stays while it's open.
@@ -218,13 +209,15 @@ struct ReaderView: View {
                                   onClose: closeReader,
                                   optionsPresented: Binding(get: { session.isMenuPresented && session.overlay == .menu },
                                                             set: { session.isMenuPresented = $0 }),
-                                  options: { ReaderMenu(session: session).environment(model).environment(annotations) },
+                                  options: { ReaderMenu(session: session).environment(model).environment(annotations)
+                                      .opensSeriesWords(model: model, closeReader: closeReader) },
                                   bottom: { options in
                                       // Apple's tool picker takes the bottom
                                       // while annotating (Options goes back
                                       // to the top bar then, and while the
                                       // page bar is clear).
                                       if !annotations.isAnnotating {
+                                          ReaderKomaPill(session: session)
                                           ReaderPageReturnRow(session: session)
                                           // Not built at all while hidden: Liquid Glass
                                           // ignores opacity, so a faded bar still drew.
@@ -253,14 +246,16 @@ struct ReaderView: View {
                 ReaderAnnotationsProbe(annotations: annotations)
             }
             #endif
+            if UITestingSeed.arguments.contains("-screenAwakeProbe") { ScreenAwakeProbe() }
         }
         #if os(iOS)
         // The page's swipe down (or the vertical reader's swipe right)
-        // moves and fades everything here together.
-        .readerCloseDragEffect(closeDrag, backdrop: backdrop)
+        // takes everything here along as one card.
+        .readerCloseDragEffect(closeDrag)
+        // VoiceOver's two-finger Z. What's open over the page has its own.
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(.escape, closeReader)
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
-        // The bars fade where they are as a swipe to close starts.
-        .animation(.easeOut(duration: 0.2), value: closeDrag.isPulled)
         // The bars coming back bring Return to page back for its few
         // seconds, when there is a page to go back to.
         .onChange(of: chromeVisible) { _, visible in
@@ -306,13 +301,8 @@ struct ReaderView: View {
         .readerOrientationLock(session?.settings.orientationLock)
         // The page background fills in under a page raised for Look Up.
         .readerLookup(session: session, backdrop: backdrop)
-        // Reading shouldn't dim and lock the screen.
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear {
-            UIApplication.shared.isIdleTimerDisabled = false
-            // The brightness set by sliding belongs to the reader.
-            ReaderScreenBrightness.shared.readerClosed()
-        }
+        // The brightness set by sliding belongs to the reader.
+        .onDisappear { ReaderScreenBrightness.shared.readerClosed() }
         .onChange(of: scenePhase) { _, phase in
             // Only the background: Control Center and the app switcher
             // (inactive) leave the level as it is.
@@ -323,30 +313,37 @@ struct ReaderView: View {
         .ignoresSafeArea()
         #endif
         .background {
+            // Reading shouldn't dim and lock the screen; on Apple TV only
+            // while pages move on their own.
+            // On iPhone and iPad also for Keep Screen On's time after the
+            // last touch or page turn (`ReaderScreenSleep`).
+            ScreenAwake(whileReading: !Platform.isTV) {
+                session?.isAutoScrolling == true || session?.isAutoTurning == true || BookReadAloud.shared.speaking
+            }
             if let session {
-                // Any press or touch takes the reading-direction arrow away.
-                ReaderInputWatcher(onInput: { session.hideDirectionCue() })
+                // Any press or touch takes the reading-direction arrow away,
+                // and keeps the screen on.
+                ReaderInputWatcher(onInput: {
+                    session.hideDirectionCue()
+                    ScreenAwake.noteInput()
+                })
+                // A page turned with a controller or a page-turner pedal.
+                ReaderChangeWatcher(value: { session.visiblePages }) { _ in ScreenAwake.noteInput() }
             }
             #if os(tvOS)
-            if let session {
-                // While the tutorial or its question is over this reader,
-                // the remote belongs to them.
-                ReaderRemoteCatcher(onPlayPause: { if remoteIsOurs { session.playPausePressed() } },
-                                    onPlayPauseHold: { if remoteIsOurs { session.playPauseHeld() } },
-                                    onTap: { if remoteIsOurs { session.selectPressed() } },
-                                    // Menu with the options or scrubber open
-                                    // closes them, never the reader, even
-                                    // when focus has dropped out of them.
-                                    takesMenu: { remoteIsOurs && session.menuTakesBack },
-                                    onMenu: { _ = session.back() })
-            }
+            // While the tutorial or its question is over this reader,
+            // the remote belongs to them.
+            ReaderRemoteCatcher(onPlayPause: { if remoteIsOurs { session?.playPausePressed() } },
+                                onPlayPauseHold: { if remoteIsOurs { session?.playPauseHeld() } },
+                                onTap: { if remoteIsOurs { session?.selectPressed() } },
+                                // Menu with the options or scrubber open
+                                // closes them, never the reader, even
+                                // when focus has dropped out of them.
+                                takesMenu: { remoteIsOurs && session?.menuTakesBack == true },
+                                onMenu: goBack)
             #endif
         }
-        .onRemoteExit {
-            if let session, session.back() { return }
-            session?.close()
-            dismiss()
-        }
+        .onRemoteExit(perform: goBack)
         .task {
             guard session == nil, model.isReading(openedBy) else { return }
             let taskAt = CACurrentMediaTime()
@@ -364,11 +361,20 @@ struct ReaderView: View {
             // the same way from everywhere (docs/TESTING_GUIDE.md LIB-04c).
             var series = series
             if tutorial == nil, series.serverReadingStyle == nil {
-                series.serverReadingStyle = await base.readingStyle(for: series)
+                #if os(iOS)
+                let onDevice = model.downloads?.isReadableOffline(start) == true
+                #else
+                let onDevice = false
+                #endif
+                // A chapter on the device opens even if the server doesn't answer.
+                series.serverReadingStyle = await Deadline.race(.seconds(onDevice ? 2 : 30)) { [series] in
+                    await base.readingStyle(for: series)
+                } ?? nil
             }
             let clientAt = CACurrentMediaTime()
-            // Again: the profile may have changed while the server answered.
-            guard model.isReading(openedBy) else { return }
+            // Again: the reader may have closed, or the profile changed,
+            // while the server answered.
+            guard !Task.isCancelled, model.isReading(openedBy) else { return }
             let s = ReaderSession(model: model, server: client, series: series, chapters: chapters,
                                   start: start, startPage: startPage, tutorial: tutorial,
                                   pipeline: pipeline,
@@ -379,8 +385,8 @@ struct ReaderView: View {
             s.openTiming.mark("session")
             if tutorial == nil { s.upNext = upNext }
             session = s
-            // 4-Koma Tag Only: the series' genres and tags say whether it's 4-koma.
-            if tutorial == nil, s.settings.fourKoma == .tagged {
+            // The series' genres and tags may say it's 4-koma.
+            if tutorial == nil, !s.seriesHasKoma {
                 if let seriesTags {
                     s.noteSeriesTags(seriesTags)
                 } else {
@@ -392,11 +398,10 @@ struct ReaderView: View {
                 }
             }
             #if os(iOS)
-            // A swipe that closes into On Deck skips its slide off the
-            // screen: the card back into the bar takes it from there.
-            if closesIntoOnDeck != nil {
-                closeDrag.zoomsOnClose = { [weak s] in s?.goesOnDeckOnClose == true }
-            }
+            closeDrag.reader = .init(series: series, model: model, ground: { [weak s, appIsDark] in
+                                         UIColor((s?.settings.background ?? .black).color(appIsDark: appIsDark))
+                                     },
+                                     goesOnDeck: { [weak s, model] in s?.goesOnDeckOnClose == true && model.showsOnDeck })
             #endif
             if tutorial == nil {
                 // Siri and Shortcuts reader commands (docs/SHORTCUTS.md).
@@ -426,6 +431,7 @@ struct ReaderView: View {
         .onDisappear {
             #if os(iOS)
             annotations.close()
+            ShortcutRouter.shared.readerClosed()
             #endif
             guard let session else { return }
             if ShortcutRouter.shared.reader === session {
@@ -459,6 +465,13 @@ struct ReaderView: View {
         .fullScreenCover(item: $tutorialMode) { mode in
             ReaderTutorialView(mode: mode)
         }
+    }
+
+    /// Menu: closes the top layer, or the reader.
+    private func goBack() {
+        if let session, session.back() { return }
+        session?.close()
+        dismiss()
     }
 
     private var remoteIsOurs: Bool { !offeringTutorial && tutorialMode == nil }
@@ -528,6 +541,11 @@ struct ReaderView: View {
         if session.dragSuppressesTap(location) { return }
         // A Pencil tap or stroke on the page draws; it doesn't turn.
         guard !session.isMenuPresented, !annotations.inkTouchIsRecent else { return }
+        // A tap while the tap zones show only puts them away (John, 2026-11-30).
+        if session.tapZonesShowing {
+            session.tapZonesShowing = false
+            return
+        }
         // A page that didn't load retries only from its Try Again button
         // (PageFailureCard); a tap elsewhere does what it always does.
         let settings = session.settings
@@ -572,16 +590,16 @@ struct ReaderView: View {
     #endif
 
     private func closeReader() {
-        #if os(iOS)
-        // Staying On Deck: the reader shrinks into the bar (docs/ON_DECK.md).
-        if let closesIntoOnDeck, session?.goesOnDeckOnClose == true {
+        let close = {
             session?.close()
-            OnDeckZoom.afterTestPause { closesIntoOnDeck() }
-            return
+            dismiss()
         }
+        #if os(iOS)
+        // Into the On Deck bar, if it stays On Deck (docs/ON_DECK.md).
+        closeDrag.close(close)
+        #else
+        close()
         #endif
-        session?.close()
-        dismiss()
     }
 }
 
@@ -609,6 +627,11 @@ private struct ReaderContent: View {
             // Nothing behind the card (a placeholder "1 / 1" page).
             .opacity(isDownloading ? 0 : 1)
             ReaderLoadStateView(session: session, onCancel: onCancel)
+                // Its button would sit in the bend.
+                .padding(.horizontal, FoldLine.current?.isBent == true ? Space.l : 0)
+                .onFoldHalf(FoldLine.current?.isBent == true ? FoldLine.controlsHalf : nil)
+                // The half ends at the side bar; this layer runs under it.
+                .padding(.trailing, FoldLine.current?.isBent == true ? FoldLine.current?.trailingInset ?? 0 : 0)
             ReaderBookmarkOverlay(session: session)
             ReaderHUD(session: session)
             ReaderPageTimerBadge(session: session)
@@ -616,6 +639,9 @@ private struct ReaderContent: View {
             ReaderPageTimerBorder(session: session)
             #endif
             ReaderReturnOffer(session: session)
+            #if os(tvOS)
+            ReaderKomaPill(session: session)
+            #endif
             ReaderDirectionCue(session: session)
             if session.isTutorial {
                 ReaderTutorialOverlay(session: session)
@@ -966,6 +992,138 @@ struct ReaderChangeWatcher<Value: Equatable>: View {
     }
 }
 
+/// Settings > Display > Keep Screen On (iPhone and iPad): how long an open
+/// reader keeps the screen from dimming and locking after the last touch,
+/// key press or page turn. A setting of this device, like Appearance. Off
+/// leaves the screen to Auto-Lock; While Reading keeps it on until the
+/// reader closes. Apple's guidelines ask to keep the idle timer off only
+/// while it is needed (docs/HIG_AUDIT.md D8; John chose 10 minutes,
+/// 2026-12-24, as a Settings choice, not a reader option).
+enum ReaderScreenSleep: Int, CaseIterable, Identifiable {
+    case off = 0
+    case fiveMinutes = 5
+    case tenMinutes = 10
+    case thirtyMinutes = 30
+    case whileReading = -1
+
+    static let storageKey = "mangareader.readerKeepScreenOn"
+    static let standard = ReaderScreenSleep.tenMinutes
+
+    var id: Int { rawValue }
+
+    var title: String {
+        switch self {
+        case .off: "Off"
+        case .fiveMinutes: "5 Minutes"
+        case .tenMinutes: "10 Minutes"
+        case .thirtyMinutes: "30 Minutes"
+        case .whileReading: "While Reading"
+        }
+    }
+
+    /// How long after the last input the screen stays on; nil: until the
+    /// reader closes.
+    var limit: TimeInterval? {
+        self == .whileReading ? nil : TimeInterval(rawValue * 60)
+    }
+
+    static var current: ReaderScreenSleep {
+        // `integer(forKey:)` also reads a value given at launch, which
+        // arrives as text (`-mangareader.readerKeepScreenOn 0` in UI tests).
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: storageKey) != nil else { return standard }
+        return ReaderScreenSleep(rawValue: defaults.integer(forKey: storageKey)) ?? standard
+    }
+
+    /// Whether the screen is kept on `elapsed` seconds after the last input.
+    func keepsOn(afterIdle elapsed: TimeInterval) -> Bool {
+        guard let limit else { return true }
+        return elapsed < limit
+    }
+}
+
+/// Keeps the screen on while `isNeeded` (auto-scroll, the page timer, Read
+/// Aloud: pages move or a voice reads with no touch) and this view is up.
+/// With `whileReading`, also for `ReaderScreenSleep.current` after the last
+/// input (`noteInput()`, from `ReaderInputWatcher` and page turns), then
+/// the screen dims and locks as usual. It may sleep again after the last of
+/// these goes: a reader can close just after the next one opened.
+struct ScreenAwake: View {
+    var whileReading = false
+    let isNeeded: () -> Bool
+    @State private var id = UUID()
+    @MainActor private static var holders: Set<UUID> = []
+    @MainActor private static var readers: Set<UUID> = []
+    @MainActor private static var lastInput = Date()
+    @MainActor private static var timer: Timer?
+
+    init(whileReading: Bool = false, isNeeded: @escaping () -> Bool) {
+        self.whileReading = whileReading
+        self.isNeeded = isNeeded
+    }
+
+    var body: some View {
+        ReaderChangeWatcher(value: isNeeded) { hold($0) }
+            .onAppear {
+                if whileReading { Self.readers.insert(id); Self.lastInput = Date() }
+                hold(isNeeded())
+            }
+            .onDisappear {
+                Self.readers.remove(id)
+                hold(false)
+            }
+    }
+
+    /// A touch, key press or page turn: the screen stays on for the
+    /// setting's time from now.
+    @MainActor
+    static func noteInput() {
+        lastInput = Date()
+        refresh()
+    }
+
+    private func hold(_ on: Bool) {
+        if on { Self.holders.insert(id) } else { Self.holders.remove(id) }
+        Self.refresh()
+    }
+
+    @MainActor
+    private static func refresh() {
+        timer?.invalidate()
+        timer = nil
+        var awake = !holders.isEmpty
+        if !awake, !readers.isEmpty {
+            let setting = ReaderScreenSleep.current
+            let elapsed = Date().timeIntervalSince(lastInput)
+            awake = setting.keepsOn(afterIdle: elapsed)
+            if awake, let limit = setting.limit {
+                // Looks again when the time is up, unless input comes first.
+                timer = Timer.scheduledTimer(withTimeInterval: limit - elapsed + 0.5, repeats: false) { _ in
+                    Task { @MainActor in refresh() }
+                }
+            }
+        }
+        UIApplication.shared.isIdleTimerDisabled = awake
+    }
+}
+
+/// `-screenAwakeProbe`: a hidden element that says whether the screen is
+/// kept on, for UI tests. It looks twice a second: the app isn't told when
+/// that changes.
+private struct ScreenAwakeProbe: View {
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+            Color.clear
+                .frame(width: 1, height: 1)
+                .allowsHitTesting(false)
+                .accessibilityElement()
+                .accessibilityLabel("Screen")
+                .accessibilityValue(UIApplication.shared.isIdleTimerDisabled ? "on" : "off")
+                .accessibilityIdentifier("reader.screenAwake")
+        }
+    }
+}
+
 /// A ribbon in the corner while a bookmarked page is on screen, and the
 /// "Bookmarked" notice after toggling one.
 /// The book reader shows it too (`BookReaderView`, Apple TV).
@@ -1178,7 +1336,7 @@ struct ReaderLoadStateView: View {
         case .failed(let message):
             VStack(spacing: 24) {
                 Text("Couldn't load \(session.chapter.title)").font(AppFont.ui(.title3))
-                Text(message).foregroundStyle(.secondary)
+                Text(message).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 Button("Try Again") { Task { await session.retry() } }
             }
             .padding(60)
@@ -1215,8 +1373,8 @@ struct ReaderDownloadCard: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// iPad (regular width) gets a longer bar, so the card isn't lost on
-    /// a 13" screen.
-    private var barWidth: CGFloat { sizeClass == .regular ? 400 : 260 }
+    /// a 13" screen. On one half of a bent iPhone Duo, the iPhone's.
+    private var barWidth: CGFloat { sizeClass == .regular && FoldLine.current?.isBent != true ? 400 : 260 }
     #else
     private let barWidth: CGFloat = 640
     #endif

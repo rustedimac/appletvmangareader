@@ -276,7 +276,7 @@ struct DemoMangaServer: MangaServer {
     func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
         guard let i = Self.chapters.firstIndex(where: { $0.id == chapter.id }) else { throw MangaError.notFound }
         try await ReaderDemo.networkDelay()
-        try await DemoPageFaults.shared.apply(key: "\(i + 1).list")
+        if try await DemoPageFaults.shared.apply(key: "\(i + 1).list") == .empty { return [] }
         if chapter.format == .pdf { try await Self.fakeDownload() }
         let layout = Self.layouts[i]
         return layout.sizes.enumerated().map { p, size in
@@ -511,10 +511,11 @@ enum DemoJapanesePage {
 /// chapter 1's third page three times, then serves it. A page listed with
 /// `fail999` never loads. `2.list=fail2` does the same to chapter 2's page
 /// list, and `book.2=fail1` or `book.2.page=fail1` to the demo book's third
-/// section (`DemoBookServer`). `fail2after1` serves the first request and
-/// fails the next two.
+/// section (`DemoBookServer`). `2.list=empty1` answers with no pages once.
+/// `fail2after1` serves the first request and fails the next two. `slow20`
+/// answers after 20 seconds.
 final class DemoPageFaults: @unchecked Sendable {
-    enum Mode { case fail, hang }
+    enum Mode { case fail, hang, empty, slow }
 
     static let shared = DemoPageFaults(spec: UserDefaults.standard.string(forKey: "readerPageFaults") ?? "")
 
@@ -528,7 +529,8 @@ final class DemoPageFaults: @unchecked Sendable {
             guard parts.count == 2 else { continue }
             let key = parts[0].trimmingCharacters(in: .whitespaces)
             let rule = parts[1].trimmingCharacters(in: .whitespaces)
-            let mode: Mode = rule.hasPrefix("hang") ? .hang : .fail
+            let mode: Mode = rule.hasPrefix("hang") ? .hang : rule.hasPrefix("empty") ? .empty
+                : rule.hasPrefix("slow") ? .slow : .fail
             let numbers = rule.drop(while: { $0.isLetter }).components(separatedBy: "after").map { Int($0) }
             let start = numbers.count > 1 ? numbers[1] ?? 0 : 0
             rules[key] = (mode, start..<start + (numbers[0] ?? 1))
@@ -544,19 +546,26 @@ final class DemoPageFaults: @unchecked Sendable {
 
     /// The same for a request that isn't a page's image: `2.list` is
     /// chapter 2's page list, `book.2` the demo book's third section and
-    /// `book.2.page` its web page.
-    func apply(key: String) async throws {
+    /// `book.2.page` its web page. Returns `.empty` for a list that should
+    /// come back with no pages.
+    @discardableResult
+    func apply(key: String) async throws -> Mode? {
         lock.lock()
         let n = requests[key, default: 0]
         requests[key] = n + 1
         let rule = rules[key]
         lock.unlock()
-        guard let rule, rule.requests.contains(n) else { return }
+        guard let rule, rule.requests.contains(n) else { return nil }
         switch rule.mode {
         case .fail:
             throw MangaError.http(status: 503, body: "demo fault")
         case .hang:
             try await Task.sleep(nanoseconds: 600_000_000_000)
+        case .slow:
+            try await Task.sleep(for: .seconds(rule.requests.count))
+        case .empty:
+            break
         }
+        return rule.mode
     }
 }

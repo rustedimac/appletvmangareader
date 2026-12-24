@@ -689,6 +689,10 @@ struct SeriesShelf: View {
             return CGFloat(IPadShell.shelfFit(available: available, spacing: density.spacingPoints,
                                               preferred: preferred, minimum: minimum).posterWidth)
         }
+        // Held open wide: the grid's columns, so no row starts with a cover on the fold.
+        if FoldLine.current?.isVertical == true, shelfWidth > 0 {
+            return PosterGridMetrics.fit(available: shelfWidth, minimum: width, spacing: density.spacingPoints).posterWidth
+        }
         #endif
         return width
     }
@@ -705,11 +709,16 @@ struct ShelfHeader: View {
     let title: String
     let identifier: String
     var onSeeAll: (() -> Void)? = nil
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+        let row = textSize.stacksRows
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Space.m))
+        row {
             Text(title)
                 .font(AppFont.ui(.headline)).foregroundStyle(.secondary)
+                .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("shelf.\(identifier)")
             #if !os(tvOS)
             if let onSeeAll {
@@ -735,7 +744,7 @@ struct ShelfHeader: View {
             .foregroundStyle(.tint)
             // A 44 pt tap target without making the header taller.
             .padding(.vertical, Self.touchSlop)
-            .padding(.leading, Space.m)
+            .padding(.leading, textSize.stacksRows ? 0 : Space.m)
             .contentShape(Rectangle())
             .padding(.vertical, -Self.touchSlop)
         }
@@ -790,6 +799,8 @@ enum PosterGridMetrics {
     /// in the gaps gave a 70 pt gap between two Large posters on a 402 pt
     /// iPhone, over four times the 16 pt side margins (John, 2026-11-30).
     /// TV: the HIG poster width, the leftover shared out as spacing.
+    /// Across the fold of an iPhone held open wide: the nearest even number
+    /// of columns, so the fold falls in a gap and never on a cover.
     /// Before the first measure (`available` 0): adaptive columns.
     static func fit(available: CGFloat, minimum: CGFloat, spacing: CGFloat) -> PosterGridFit {
         guard available > 0 else {
@@ -797,14 +808,16 @@ enum PosterGridMetrics {
                                                     spacing: spacing, alignment: .top)],
                                  posterWidth: minimum)
         }
-        let count = max(1, Int((available + spacing) / (minimum + spacing)))
+        let fits = (available + spacing) / (minimum + spacing)
+        let crossesFold = FoldLine.current.map { $0.isVertical && available > $0.leadingWidth } ?? false
+        let count = crossesFold ? max(2, 2 * Int((fits / 2).rounded())) : max(1, Int(fits))
         let width: CGFloat
         if Platform.isTV {
             width = minimum
         } else {
             // Whole points, so poster edges land on pixels; the few
             // points left over go to the gaps.
-            width = max(minimum.rounded(.down),
+            width = max(crossesFold ? 0 : minimum.rounded(.down),
                         ((available - CGFloat(count - 1) * spacing) / CGFloat(count)).rounded(.down))
         }
         let gap = count > 1 ? max(spacing, (available - CGFloat(count) * width) / CGFloat(count - 1)) : 0

@@ -1,4 +1,5 @@
 import UIKit
+import SwiftUI
 import MangaCore
 
 /// Runs the webtoon strip: lays out chapters as one continuous column with
@@ -31,6 +32,8 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     private var lastScrollY: CGFloat?
     private var viewport: CGSize = .zero
     private var columnX = 0
+    /// The half the strip was last laid out on (`FoldLine.bentStripHalf`).
+    private var bentHalf: HorizontalEdge?
     /// Page to put at the top once the strip has a size.
     private var pendingScroll: (segment: String, page: Int)?
     private var handledJumpID: UUID?
@@ -68,8 +71,8 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     #if os(iOS)
     /// Closes the reader: a swipe right (iPhone/iPad, `ReaderTouch.swipeRightCloses`).
     var onClose: () -> Void = {}
-    /// Moves the whole reader, bars included, with a swipe right
-    /// (ReaderCloseDrag.swift). Nil: the strip moves on its own.
+    /// Takes the whole reader, bars included, along with a swipe right
+    /// (ReaderCloseDrag.swift).
     var closeDrag: ReaderCloseDrag?
     /// What the current one-finger drag turned out to be.
     private enum PanKind { case undecided, scroll, close }
@@ -185,6 +188,11 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             return String(format: "zoom=%.2f", self.zoom)
         }
         #endif
+        sv.spokenPage = { [weak self] in self?.session.spokenPage }
+        #if os(iOS)
+        sv.onAccessibilityStep = { [weak self] forward in self?.accessibilityMove { $0.scrollStep(forward: forward) } }
+        #endif
+        sv.isFinished = { [weak self] in self?.session.navigator.isChapterComplete ?? false }
         #if os(tvOS)
         sv.onPress = { [weak self] type, began in self?.handlePress(type, began: began) ?? false }
         #else
@@ -242,6 +250,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             settings = newSettings
             if widthChanged { relayout(preserve: true) }
         }
+        if FoldLine.bentStripHalf != bentHalf { relayout(preserve: true) }
         switch session.loadState {
         case .loading, .failed:
             // The session is opening another chapter (e.g. a jump from the
@@ -356,8 +365,13 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         let vp = viewportPixels
         let oldOffset = scrollView.contentOffset.y
         let anchor = preserve ? WebtoonAnchor.capture(layout, offsetY: offsetPixels) : nil
-        let column = WebtoonGeometry.columnPixels(screenPixels: vp.width, fraction: settings.clampedWebtoonWidth)
-        columnX = WebtoonGeometry.columnX(screenPixels: vp.width, columnPixels: column)
+        var column = WebtoonGeometry.columnPixels(screenPixels: vp.width, fraction: settings.clampedWebtoonWidth)
+        bentHalf = FoldLine.bentStripHalf
+        // Bent: inside one half, 20 pt clear of the bend.
+        let room = bentHalf == nil ? vp.width : vp.width / 2 - Int((20 * scale).rounded())
+        column = min(column, room)
+        columnX = WebtoonGeometry.columnX(screenPixels: room, columnPixels: column)
+            + (bentHalf == .trailing ? vp.width - room : 0)
         let hasNext = strip.last.flatMap { WebtoonStrip.neighbor(of: $0.id, in: session.chapters, offset: 1) } != nil
         layout = WebtoonLayout(segments: strip.layoutSegments, columnPixels: column,
                                breakHeight: Int((breakHeightPoints * scale).rounded()),
@@ -505,10 +519,28 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         let view = WebtoonPageView()
         #if os(iOS)
         view.lookupSession = session
+        view.accessibilityCustomActions = [
+            UIAccessibilityCustomAction(name: "Next Page") { [weak self] _ in self?.accessibilityMove { $0.jumpPage(forward: true) } ?? false },
+            UIAccessibilityCustomAction(name: "Previous Page") { [weak self] _ in self?.accessibilityMove { $0.jumpPage(forward: false) } ?? false },
+        ]
         #endif
         scrollView.addSubview(view)
         return view
     }
+
+    #if os(iOS)
+    /// Moves the strip for VoiceOver, Switch Control or Voice Control, then
+    /// says the page once it is there, also when it's still the same one.
+    @discardableResult
+    private func accessibilityMove(_ move: (WebtoonStripController) -> Void) -> Bool {
+        guard session.loadState == .loaded else { return false }
+        move(self)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            UIAccessibility.post(notification: .pageScrolled, argument: self?.session.spokenPage)
+        }
+        return true
+    }
+    #endif
 
     // MARK: Images and sizes
 
@@ -544,6 +576,8 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
                 let message = PageLoadFailure.message(for: error)
                 self.failedPages[kind] = message
                 view.showFailure(message, pageNumber: page + 1)
+                // The chapter may end here: nothing more loads on this page.
+                self.reportPosition(top: self.offsetPixels, viewport: self.visibleHeightPixels)
             }
         }
     }
@@ -578,25 +612,32 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
 
     private func reportPosition(top: Int, viewport: Int) {
         guard session.loadState == .loaded,
-              let position = layout.readingPosition(topY: top, bottomY: top + viewport) else { return }
+              let position = layout.readingPosition(topY: top, bottomY: top + viewport,
+                                                    failed: Set(failedPages.keys)) else { return }
         if let meter, driver.isActive, let last = lastPosition,
            last.segment != position.segment || last.page != position.page {
             meter.notePageChange()
         }
         lastPosition = (position.segment, position.page)
         if position.segment == currentChapterID {
-            session.reportVisiblePage(position.page)
+            session.reportVisiblePage(position.page, atEnd: position.atEnd)
             return
         }
         guard let segment = strip.segment(position.segment) else { return }
-        // Crossing forward finishes the chapter being left.
+        var atEnd = position.atEnd
         if let current = currentChapterID, let from = strip.index(of: current),
-           let to = strip.index(of: position.segment), to > from,
-           let leaving = strip.segment(current) {
-            session.reportVisiblePage(max(0, leaving.pages.count - 1))
+           let to = strip.index(of: position.segment) {
+            if to > from, let leaving = strip.segment(current) {
+                // Crossing forward finishes the chapter being left.
+                session.reportVisiblePage(max(0, leaving.pages.count - 1), atEnd: true)
+            } else if to < from, position.page == segment.pages.count - 1 {
+                // Back up from the chapter below comes in at the end, whatever heights are still guessed.
+                atEnd = true
+            }
         }
         currentChapterID = segment.id
-        session.adopt(chapter: segment.chapter, pages: segment.pages, sizes: segment.knownSizes, page: position.page)
+        session.adopt(chapter: segment.chapter, pages: segment.pages, sizes: segment.knownSizes, page: position.page,
+                      atEnd: atEnd)
         if !strip.trim(around: segment.id, keep: 1).isEmpty { scheduleRelayout() }
     }
 
@@ -623,10 +664,10 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         Task { [weak self] in
             do {
                 let pages: [PageDescriptor]
-                if let known { pages = known } else { pages = try await server.pages(for: chapter) }
+                if let known, !known.isEmpty { pages = known } else { pages = try await server.pages(for: chapter) }
+                guard !pages.isEmpty else { throw DownloadError.noPages }
                 guard let self else { return }
                 self.fetchingChapters.remove(chapter.id)
-                guard !pages.isEmpty else { return }
                 let segment = WebtoonStrip.Segment(chapter: chapter, pages: pages)
                 // Only join if it's still adjacent to the strip.
                 if append, self.strip.last.flatMap({ WebtoonStrip.neighbor(of: $0.id, in: self.session.chapters, offset: 1) })?.id == chapter.id {
@@ -737,8 +778,6 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             driver.autoLevel = nil
         }
         if session.isAutoScrolling != canRun { session.isAutoScrolling = canRun }
-        // Keep the screen awake while the strip moves on its own.
-        UIApplication.shared.isIdleTimerDisabled = canRun
     }
 
     /// The strip ends with the series' last chapter (nothing more to join).
@@ -750,7 +789,6 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
 
     private func autoScrollDidStop() {
         if session.isAutoScrolling { session.isAutoScrolling = false }
-        UIApplication.shared.isIdleTimerDisabled = false
     }
 
     private func changeAutoScrollSpeed(by steps: Int) {
@@ -801,6 +839,13 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     @objc private func handlePan(_ pan: UIPanGestureRecognizer) {
         let sv = scrollView
         if driver.autoLevel != nil {
+            #if os(iOS)
+            // It came on in the middle of a swipe to close.
+            if panKind == .close {
+                panKind = .scroll
+                closeDrag?.cancel()
+            }
+            #endif
             // While auto-scrolling, a swipe up speeds it up and down slows it.
             if pan.state == .ended {
                 changeAutoScrollSpeed(by: WebtoonAutoScroll.levelChange(forSwipe: Double(pan.translation(in: sv).y)))
@@ -931,14 +976,12 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
 
     // MARK: Swipe right to close (docs/CONTROLS.md)
 
-    /// A drag that leans right (`ReaderTouch.isSideCloseDrag`) moves the
-    /// strip sideways with the finger, fading; let go far or fast enough and
-    /// the reader closes, otherwise the strip slides back. Returns true while
+    /// A drag that leans right (`ReaderTouch.isSideCloseDrag`) takes the
+    /// reader along as a card (`ReaderCloseDrag`); let go far or fast enough
+    /// and it closes, otherwise the card springs back. Returns true while
     /// it owns the drag. Not while Look Up or the options are open.
     private func handleClosePan(_ pan: UIPanGestureRecognizer) -> Bool {
         let sv = scrollView
-        // In the window: the container moves with a close swipe
-        // (ReaderCloseDrag), so its own space would shrink the pull.
         let t = pan.translation(in: nil)
         switch pan.state {
         case .began:
@@ -954,12 +997,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
                 if panKind == .close { sv.contentOffset.y = (panStartOffset * scale).rounded() / scale }
             }
             guard panKind == .close else { return false }
-            let dx = max(0, t.x)
-            if let closeDrag {
-                closeDrag.pull(CGSize(width: dx, height: 0))
-            } else {
-                applyCloseDrag(dx)
-            }
+            closeDrag?.pull(CGSize(width: max(0, t.x), height: 0))
             return true
         case .ended, .cancelled, .failed:
             guard panKind == .close else { panKind = .undecided; return false }
@@ -968,29 +1006,14 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
                ReaderTouch.swipeRightCloses(dx: Double(t.x), dy: Double(t.y),
                                             velocity: Double(pan.velocity(in: nil).x),
                                             width: Double(container.bounds.width)) {
-                if let closeDrag { closeDrag.finish(close: onClose) } else { onClose() }
-            } else if let closeDrag {
-                closeDrag.cancel()
+                closeDrag?.finish(velocity: CGVector(dx: pan.velocity(in: nil).x, dy: 0), close: onClose)
             } else {
-                // The paged reader's spring back (`PagedReaderView.slide`).
-                UIView.animate(springDuration: 0.3, bounce: 0) {
-                    self.applyCloseDrag(0)
-                }
+                closeDrag?.cancel()
             }
             return true
         default:
             return false
         }
-    }
-
-    /// The strip `dx` points into a close drag: it follows the finger
-    /// sideways, shrinks and fades by the paged reader's close drag rule
-    /// (`CloseDragEffect`: up to 15 % smaller, half faded).
-    private func applyCloseDrag(_ dx: CGFloat) {
-        let fraction = dx / max(1, container.bounds.width)
-        let shrink = 1 - min(0.15, fraction * 0.4)
-        scrollView.transform = CGAffineTransform(translationX: dx, y: 0).scaledBy(x: shrink, y: shrink)
-        scrollView.alpha = 1 - min(0.5, fraction)
     }
     #endif
 
@@ -1070,8 +1093,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             // A swipe to close the pinch interrupted slides back.
             if panKind == .close {
                 panKind = .scroll
-                scrollView.transform = .identity
-                scrollView.alpha = 1
+                closeDrag?.cancel()
             }
             // Scale from the fingers' first spread, so a quick pinch isn't cut short.
             let p = PinchZoom(start: currentTransform(), anchorX: Double(location.x), anchorY: Double(location.y))

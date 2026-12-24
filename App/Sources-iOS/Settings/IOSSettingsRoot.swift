@@ -8,7 +8,8 @@ import MangaCore
 /// folders and downloads, each on its own page), Sync and Backup, Privacy,
 /// Display and Advanced. Poster and Look Up switches stay in Customize Home
 /// and Default Reader Settings, so nothing is said twice. iPad shows the
-/// same rows on the readable column.
+/// same rows on the readable column. An iPhone held open wide shows the rows
+/// on the left of the fold and the picked page on the right.
 ///
 /// Apple TV keeps its own form (`SettingsView`).
 struct IOSSettingsRoot: View {
@@ -16,7 +17,7 @@ struct IOSSettingsRoot: View {
     @AppStorage(FrameMeter.defaultsKey) private var showsFrameMeter = false
 
     var body: some View {
-        NavigationStack {
+        SettingsPanes {
             Form {
                 if model.isGuest {
                     GuestSessionSection()
@@ -45,7 +46,7 @@ struct IOSSettingsRoot: View {
                 // Every how-to in one place (John 2026-12-08): the
                 // annotation gestures and reading away from home.
                 Section(settingsHeader: "Help") {
-                    NavigationLink {
+                    SettingsRootLink {
                         GuidesPage()
                     } label: {
                         Label("Guides", panelImage: "questionmark.circle")
@@ -65,7 +66,7 @@ struct IOSSettingsRoot: View {
                         .accessibilityIdentifier("settings.frameMeter")
                     }
                     // Each step of loading Home, timed (`HomeLoadLogView`).
-                    NavigationLink {
+                    SettingsRootLink {
                         HomeLoadLogView()
                     } label: {
                         Label("Home Loading", panelImage: "list.bullet")
@@ -82,7 +83,7 @@ struct IOSSettingsRoot: View {
                 // Credits for everything the app uses from others
                 // (docs/CREDITS.md), for guests too.
                 Section(settingsHeader: "About") {
-                    NavigationLink {
+                    SettingsRootLink {
                         AcknowledgementsView()
                     } label: {
                         Label("Acknowledgements", panelImage: "info.circle")
@@ -110,21 +111,21 @@ struct IOSSettingsRoot: View {
 
     private var readingSection: some View {
         Section(settingsHeader: "Reading") {
-            NavigationLink {
+            SettingsRootLink {
                 ReaderDefaultsView()
             } label: {
                 Label("Default Reader Settings", panelImage: "book")
             }
             .accessibilityIdentifier("settings.readerDefaults")
 
-            NavigationLink {
+            SettingsRootLink {
                 BrowseSettingsView()
             } label: {
                 Label("Customize Home", panelImage: "house")
             }
             .accessibilityIdentifier("settings.customizeHome")
 
-            NavigationLink {
+            SettingsRootLink {
                 LibraryDefaultsView()
             } label: {
                 Label("Library Defaults", panelImage: "square.grid.3x3")
@@ -133,7 +134,7 @@ struct IOSSettingsRoot: View {
 
             // A guest keeps the host's filter and can't change it.
             if !model.isGuest {
-                NavigationLink {
+                SettingsRootLink {
                     PINGate(reason: "Enter the parental PIN to change what this profile can see.") {
                         ContentSettingsView()
                     }
@@ -146,7 +147,7 @@ struct IOSSettingsRoot: View {
                 // No admin to unlock it: an administrator login for a
                 // Kavita or Komga server resets it (docs/PIN_AND_AGE_GATING.md).
                 if model.hasParentalPIN {
-                    NavigationLink {
+                    SettingsRootLink {
                         ResetParentalPINView()
                     } label: {
                         Label("Forgot Parental PIN?", panelImage: "questionmark.circle")
@@ -160,10 +161,10 @@ struct IOSSettingsRoot: View {
 
     private var librarySection: some View {
         Section(settingsHeader: "Library") {
-            NavigationLink {
+            SettingsRootLink {
                 IOSServersPage()
             } label: {
-                HStack {
+                ValueRowStack(spacing: Space.s) {
                     Label("Servers", panelImage: "server.rack")
                     Spacer(minLength: Space.m)
                     ServersSummaryValue()
@@ -171,7 +172,7 @@ struct IOSSettingsRoot: View {
             }
             .accessibilityIdentifier("settings.servers")
 
-            NavigationLink {
+            SettingsRootLink {
                 FoldersPage()
             } label: {
                 SettingsValueLabel("Folders", panelImage: "folder", value: FoldersPage.summary(model.folderServers.count))
@@ -186,7 +187,7 @@ struct IOSSettingsRoot: View {
 
             // Search results and recent searches, and the Lists defaults,
             // each on a page of its own so the root stays one row each.
-            NavigationLink {
+            SettingsRootLink {
                 Form { SearchSettingsSection() }
                     .settingsPage("Search", systemImage: "magnifyingglass")
             } label: {
@@ -194,7 +195,7 @@ struct IOSSettingsRoot: View {
             }
             .accessibilityIdentifier("settings.search")
 
-            NavigationLink {
+            SettingsRootLink {
                 Form { ListsSettingsSection() }
                     .settingsPage("Lists", systemImage: "list.bullet")
             } label: {
@@ -206,19 +207,19 @@ struct IOSSettingsRoot: View {
 
     private var syncSection: some View {
         Section(settingsHeader: "Sync and Backup") {
-            NavigationLink {
+            SettingsRootLink {
                 // Restoring a backup rewrites library choices and settings.
                 PINGate(reason: "Enter the parental PIN to change sync or restore a backup.") {
                     ICloudSyncView()
                 }
             } label: {
-                Label("iCloud Sync and Backup", panelImage: "icloud")
+                ICloudSyncLabel()
             }
             .accessibilityIdentifier("settings.icloud")
-            // AniList and MyAnimeList, per profile; only in builds with
-            // their client ids (docs/TRACKERS.md).
+            // AniList, MyAnimeList and MangaUpdates, per profile
+            // (docs/TRACKERS.md).
             if model.showsTrackers {
-                NavigationLink {
+                SettingsRootLink {
                     TrackersSettingsView()
                 } label: {
                     Label(TrackersSettingsView.title, panelImage: "list.bullet")
@@ -230,7 +231,7 @@ struct IOSSettingsRoot: View {
 
     private var privacySection: some View {
         Section {
-            NavigationLink {
+            SettingsRootLink {
                 HistoryPrivacyPage()
             } label: {
                 Label(HistoryPrivacyPage.title, panelImage: "clock")
@@ -275,13 +276,93 @@ struct IOSSettingsRoot: View {
     }
 }
 
+/// The Settings root in its navigation stack. On an iPhone held open wide,
+/// two stacks that meet at the fold: the rows, and the page picked from them,
+/// where that page's own links open too. The picked page is the same one
+/// either way, so it stays open as the phone folds and turns.
+private struct SettingsPanes<Rows: View>: View {
+    @ViewBuilder let rows: Rows
+    @State private var picked: SettingsRootPage?
+
+    var body: some View {
+        if let fold = FoldLine.current, fold.isVertical {
+            // The pages' own margins make the gap at the fold (`isFoldHalf`).
+            HStack(spacing: 0) {
+                // The side bar is past the other half; iOS insets this one for it too.
+                NavigationStack { rows.ignoresSafeArea(.container, edges: .trailing) }
+                    .environment(\.pickSettingsPage) { picked = $0 }
+                NavigationStack {
+                    // The rows' grey also behind a page with no background of
+                    // its own (the PIN pad), so the halves match at the fold.
+                    Group {
+                        if let picked { picked.view() } else { ReaderDefaultsView() }
+                    }
+                    .background(Color(uiColor: .systemGroupedBackground), ignoresSafeAreaEdges: .all)
+                }
+                .id(picked?.id)
+            }
+            .environment(\.isFoldHalf, true)
+            // Each half is as wide as a phone.
+            .environment(\.horizontalSizeClass, .compact)
+            // The left half is as wide as the right one, which ends at the side bar.
+            .padding(.leading, fold.leadingWidth - fold.trailingWidth)
+            .background(Color(uiColor: .systemGroupedBackground), ignoresSafeAreaEdges: .all)
+        } else {
+            NavigationStack(path: Binding(get: { picked.map { [$0] } ?? [] }, set: { picked = $0.first })) {
+                rows.navigationDestination(for: SettingsRootPage.self) { $0.view() }
+            }
+        }
+    }
+}
+
+/// A page a row of the Settings root opens.
+struct SettingsRootPage: Hashable {
+    let id: UUID
+    let view: () -> AnyView
+
+    static func == (a: Self, b: Self) -> Bool { a.id == b.id }
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
+}
+
+extension EnvironmentValues {
+    /// Opens a page on the right half (`SettingsPanes`); nil where Settings
+    /// is one column.
+    @Entry var pickSettingsPage: ((SettingsRootPage) -> Void)?
+}
+
+/// A row of the Settings root that opens a page (`SettingsPanes`).
+struct SettingsRootLink<Page: View, Row: View>: View {
+    @Environment(\.pickSettingsPage) private var pick
+    @ViewBuilder let page: () -> Page
+    @ViewBuilder let label: () -> Row
+    @State private var id = UUID()
+
+    var body: some View {
+        if let pick {
+            // Not a link: its own stack would show the page for a moment
+            // before giving it to the other half.
+            Button { pick(SettingsRootPage(id: UUID()) { AnyView(page()) }) } label: {
+                HStack {
+                    label()
+                    Spacer(minLength: Space.s)
+                    SettingsChevron(inButton: true)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } else {
+            NavigationLink(value: SettingsRootPage(id: id) { AnyView(page()) }, label: label)
+        }
+    }
+}
+
 /// The card at the top of Settings: who's reading, how many servers and
 /// series they have, and the way to their profile (name and picture).
 private struct ProfileCardRow: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        NavigationLink {
+        SettingsRootLink {
             PINGate(reason: "Enter the parental PIN to edit this profile.") {
                 ProfileEditorView(editing: model.activeProfile)
             }
@@ -354,7 +435,7 @@ struct ProfileSwitchRows: View {
         .accessibilityIdentifier("settings.switchProfile")
         .fullTextMenu(model.activeProfile.name)
 
-        NavigationLink {
+        SettingsRootLink {
             ProfilesListView()
         } label: {
             Label("Manage Profiles", panelImage: "person.2")
@@ -377,14 +458,13 @@ struct SettingsValueLabel: View {
     }
 
     var body: some View {
-        HStack {
+        ValueRowStack(spacing: Space.s) {
             Label(title, panelImage: panelImage)
             Spacer(minLength: Space.m)
             Text(value)
                 .font(TextStyle.value)
                 .foregroundStyle(.secondary)
-                // full-text: the page it opens shows the whole setting
-                .lineLimit(1)
+                .rowLines()
         }
     }
 }

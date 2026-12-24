@@ -113,7 +113,7 @@ struct PINPadView: View {
                 if metrics.sideBySide {
                     HStack(spacing: 24) {
                         VStack(spacing: metrics.blockSpacing) {
-                            heading(metrics)
+                            scrollingHeading(metrics)
                             dots(metrics)
                             errorLine
                         }
@@ -123,7 +123,7 @@ struct PINPadView: View {
                     }
                 } else {
                     VStack(spacing: metrics.blockSpacing) {
-                        heading(metrics)
+                        scrollingHeading(metrics)
                         dots(metrics)
                         errorLine
                         keypad(metrics: metrics)
@@ -136,6 +136,15 @@ struct PINPadView: View {
         #endif
     }
 
+    /// Scrolls only where it doesn't fit (large text), so the keys stay on
+    /// the screen.
+    private func scrollingHeading(_ metrics: PINPadMetrics) -> some View {
+        ViewThatFits(in: .vertical) {
+            heading(metrics)
+            ScrollView { heading(metrics).frame(maxWidth: .infinity) }
+        }
+    }
+
     private func heading(_ metrics: PINPadMetrics) -> some View {
         VStack(spacing: metrics.headingSpacing) {
             if metrics.showsLock {
@@ -146,6 +155,7 @@ struct PINPadView: View {
             Text(title)
                 .font(AppFont.ui(.title2, weight: .semibold))
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("pin.title")
             if let message {
                 Text(message)
@@ -237,8 +247,17 @@ struct PINPadView: View {
         entry.clear()
         if case .reject(let message) = onComplete(pin) {
             error = message
+            AccessibilityNotification.Announcement(message).post()
         }
     }
+}
+
+/// An open `PINGate` with another page on top of it. The stack keeps that
+/// page when the gate closes, so `AppModel.lockAll` closes it: the tab goes
+/// back to its first screen.
+@MainActor
+final class CoveredPINGate {
+    var close: () -> Void = {}
 }
 
 /// Shows `content` once the parental PIN is entered here, or right away
@@ -261,6 +280,9 @@ struct PINGate<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     @State private var visit = PINVisit()
+    @State private var covered = CoveredPINGate()
+    @Environment(NavigationReset.self) private var reset: NavigationReset?
+    @Environment(\.navigationResetTab) private var tab
 
     var body: some View {
         Group {
@@ -271,7 +293,16 @@ struct PINGate<Content: View>: View {
                     .modalExit(identifier: "pin.cancel", perform: onCancel)
             }
         }
-        .onAppear(perform: refreshVisit)
+        .onAppear {
+            model.coveredGates.remove(covered)
+            refreshVisit()
+        }
+        .onDisappear {
+            // Also with no PIN yet: one may be set on the page on top.
+            guard visit.isOpen(hasPIN: true, generation: model.lockGeneration), let reset, let tab else { return }
+            covered.close = { reset.reset(tab) }
+            model.coveredGates.add(covered)
+        }
         .onChange(of: model.pinRevision) { refreshVisit() }
         .onChange(of: model.lockGeneration) { refreshVisit() }
     }
@@ -328,8 +359,10 @@ struct PINSetupView: View {
             PINEntryView(kind: kind, length: length, title: "Enter it again",
                          message: "Confirm the new parental PIN.") { pin in
                 guard pin == first else {
-                    notice = kind == .buttons ? "The two didn't match. Press your sequence again."
-                                              : "The PINs didn't match. Choose a PIN again."
+                    let message = kind == .buttons ? "The two didn't match. Press your sequence again."
+                                                   : "The PINs didn't match. Choose a PIN again."
+                    notice = message
+                    AccessibilityNotification.Announcement(message).post()
                     stage = .enter
                     return .accept
                 }

@@ -79,6 +79,8 @@ struct RootView: View {
                 // What the last person opened from a link closes, as their
                 // tabs do.
                 if let link, link.profile != id { self.link = nil }
+                // Their Word List isn't narrowed to the last person's series.
+                if shortcuts.collectionRequest?.wordTag != nil { shortcuts.collectionRequest = nil }
             }
             .onChange(of: showsMainTabs) { _, shown in
                 if shown { armSplash() }
@@ -97,7 +99,7 @@ struct RootView: View {
                                                                     set: { model.showsSaveFailure = $0 })) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("This device didn't keep your latest changes, most likely because the app's saved data has grown too big. To make room, back up in Settings > iCloud Sync and Backup, then clear old reading in Settings > \(Self.historyPath)Clear History & Stats.")
+                Text("This device didn't keep your latest changes, most likely because the app's saved data has grown too big. To make room, back up in Settings > Cloud Sync and Backup, then clear old reading in Settings > \(Self.historyPath)Clear History & Stats.")
             }
             .listFavoriteOffer(model)
             .fullScreenCover(item: $link) { route in
@@ -166,6 +168,7 @@ struct RootView: View {
                     model.stopReadingClock()
                     #if os(iOS)
                     model.publishStatsWidget(includesGoal: featureAccess.isUnlocked(.statsGoals))
+                    GoalNotifier.shared.update(from: model, isUnlocked: featureAccess.isUnlocked(.statsGoals))
                     #endif
                     model.lockAll()
                     // The Top Shelf cover sits above "Who's reading?": when
@@ -234,6 +237,16 @@ struct RootView: View {
             model.setCollectionSection(.stats)
             shortcuts.collectionRequest = CollectionRequest(section: .stats, recap: route)
             tab = ShortcutScreen.stats.tab
+        #if os(iOS)
+        case .words(let tag):
+            guard showsMainTabs else { return }
+            shortcuts.pending = nil
+            // A linked series page would cover the tabs.
+            link = nil
+            model.setCollectionSection(.wordList)
+            shortcuts.collectionRequest = CollectionRequest(section: .wordList, wordTag: tag)
+            tab = CollectionSection.tab
+        #endif
         }
     }
 

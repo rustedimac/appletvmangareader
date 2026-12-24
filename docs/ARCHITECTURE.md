@@ -14,11 +14,11 @@
 | `MangaCore/Komga` | `KomgaClient` (REST `api/v1`/`api/v2`, API key or basic auth). |
 | `MangaCore/OPDS` | `OPDSClient` (OPDS 1.2 Atom and 2.0 JSON), `OPDSParser`, `ZipArchive` and `LocalArchiveCache` for CBZ files. See `docs/SERVERS.md`. |
 | `MangaCore/FreeLibrary` | `FreeLibraryClient`, the built-in source of public-domain Internet Archive items (IIIF) and Pepper&Carrot, read from the curated `catalog.json`. See [FREE_LIBRARY.md](FREE_LIBRARY.md). |
-| `MangaCore/Storage` | `AppState` (profiles, servers, per-profile favorites / progress / reader settings / bookmarks), `StateStore` (UserDefaults JSON), `SecretStore` (Keychain), `ProgressSync` (queued pushes, latest-wins merge). `Bookmarks.swift`: `Bookmark`, the `BookmarkSyncing` server capability and `BookmarkSync` merge rules. |
+| `MangaCore/Storage` | `AppState` (profiles, servers, per-profile favorites / progress / reader settings / bookmarks), `StateStore` (UserDefaults JSON), `SecretStore` (Keychain), `ProgressSync` (queued pushes, furthest-read merge). `Bookmarks.swift`: `Bookmark`, the `BookmarkSyncing` server capability and `BookmarkSync` merge rules. |
 | `MangaCore/ContentFilter` | `ContentFilter` (genre/tag levels, Visible / Not on Home / Blurred / Blurred and Locked / Hidden, and age limit), `ContentRules` (the one set every profile shares, with library and category levels per server), `ContentFilteredServer` (wraps a client so every list leaves Hidden series out, marks Blurred ones `isBlurred` and keeps them off Home feeds), `SeriesGate` (a server's Hidden and Blurred ids), `ContentVisibility` (the same rules for local lists). |
 | `MangaCore/Images` | `ImagePipeline` (`ImageLoading`): authorized image fetch, ImageIO downsampling, memory + disk cache, shared downloads, prefetch with original pixel sizes. Views use `RemoteImage` in `App/Sources/Shared/Images`. |
-| `MangaCore/Sync` | iCloud sync and backup: `SyncMapper` (AppState ↔ `SyncRecord`), `SyncMerge`, `SyncEngine`, `SyncStore` (`CloudKitSyncStore`, `LocalOnlySyncStore`, `InMemoryCloudStore`), `MangaBackup`, `BackupWebServer`. See [ICLOUD.md](ICLOUD.md). |
-| `MangaCore/Trackers` | AniList and MyAnimeList: `TrackerSignIn` (sign-in URLs, state nonce, callbacks), `AniListClient`, `MyAnimeListClient` + `MyAnimeListAuth`, `TrackerTokenStore` (Keychain only), `TrackerStore` (accounts, links, queued pushes), `TrackerProgress` (what to write, never lower), `TrackerSync`. See [TRACKERS.md](TRACKERS.md). |
+| `MangaCore/Sync` | Cloud sync and backup: `SyncMapper` (AppState ↔ `SyncRecord`), `SyncMerge`, `SyncEngine`, `SyncStore` (`CloudKitSyncStore`, `GoogleDriveSyncStore`, `LocalOnlySyncStore`, `InMemoryCloudStore`), `MangaBackup`, `BackupWebServer`. See [ICLOUD.md](ICLOUD.md). |
+| `MangaCore/Trackers` | AniList, MyAnimeList, MangaUpdates and Hardcover: `TrackerSignIn` (sign-in URLs, state nonce, callbacks), `AniListClient`, `MyAnimeListClient` + `MyAnimeListAuth`, `MangaUpdatesClient`, `HardcoverClient` + `HardcoverAuth`, `TrackerTokenStore` (Keychain only), `TrackerStore` (accounts, links, queued pushes), `TrackerProgress` (what to write, never lower), `TrackerSync`. See [TRACKERS.md](TRACKERS.md). |
 | `MangaCore/Reader` | `ReaderSettings`, `SpreadLayout` (two-page pairing), `ReaderNavigator` (page turns, chapter edges, re-layout anchoring, preload order) and `SpreadGeometry` (seamless spread frames). |
 | `App/Sources/Shared` | `AppModel`, the `@Observable` app model in the SwiftUI environment, plus shared views. |
 | `App/Sources/Shared/Design` | Design tokens (`Space`, `Radius`, `Size`, `Grid`, `Layout`) and shared layout components (`SettingsPage`, `ActionRow`). Rules in `docs/DESIGN_GUIDE.md`. |
@@ -119,7 +119,7 @@ whoever is active, even a profile with no limits.
 
 Libraries and categories can also be **Not Tracked**
 (`ContentRules.untrackedCategories`, a second section in
-`CategoryLevelsView`), apart from their level. `ContentRules.isUntracked`
+`CategoryLevelsView`), apart from their level. `AppState.isUntracked`
 matches a series by `memberCategoryIDs`. The section's first switch sets a
 whole server Not Tracked (`ContentRules.isServerUntracked`, kept as
 `wholeServerID` in that server's set): every series there matches, one
@@ -128,7 +128,8 @@ and `startRecordingProgress` then keep only the page: no reading log, no
 read mark from finishing, no server push (so no tracker update either).
 History (`AppState.history`), the local Continue Reading, the Top Shelf's
 and the server's Continue Reading (`HomeSource.untrackedCategoryIDs`, the
-server keeps its own list) leave those series out.
+server keeps its own list) leave those series out. Hide Activity on the
+series page does the same for one series (docs/COLLECTION.md).
 
 - **Where it applies.** `AppModel.client(for:)` wraps every client in
   `ContentFilteredServer` when the filter is on. The wrapper asks the
@@ -136,8 +137,10 @@ server keeps its own list) leave those series out.
   cached five minutes) and drops them from feeds, library pages, search,
   collections, smart filters, reading lists and series detail (which reads as not found). Lists built from saved
   data go through `AppModel.visibleSeries(_:)` / `ContentVisibility`:
-  Favorites now, and **Top Shelf must too**. Both fail closed: if the
-  hidden ids can't be loaded, nothing from that server shows.
+  Favorites, Pick Up Again and the **Top Shelf**. All fail closed: if the
+  hidden ids can't be loaded, nothing from that server shows; once they
+  have been, saved lists and open pages go by the last answer while the
+  server can't be reached.
 - **Kavita**: one FilterV2 query, `combination` 0 (or): `Genres contains`
   and `Tags contains` with ids from `api/Metadata/genres` / `tags`,
   `AgeRating > limit`, and optionally `AgeRating <= 1` for unrated. Paged
@@ -148,7 +151,9 @@ server keeps its own list) leave those series out.
 - **Suwayomi** has genres (`MangaType.genre`) and `source.isNsfw`, read for
   the whole library in one query. Any age limit hides NSFW-source manga (as
   X18+); "hide unrated" doesn't apply. Tags don't apply.
-- **OPDS** has no filter support: with a filter on, it shows nothing.
+- **OPDS** has no filter support: with a genre, tag or age rule it shows
+  nothing; with a Hidden or a Blurred and Locked section its search results
+  are left out, as they don't say which section they're from.
 - **The genre and tag checklist** (`contentFacets()`) lists only what the
   profile imports: Kavita passes `libraryIds` to `api/Metadata/genres` and
   `tags`, Suwayomi keeps manga in the ticked categories (no category =
@@ -211,12 +216,13 @@ Komga (verified against 1.30.2)
 - Login: `X-API-Key` header, or basic auth with the email and password. Images need it too (`authorize`).
 - `POST api/v1/series/list` and `api/v1/books/list` take `{"condition": …, "fullTextSearch": …}`; `GET api/v1/series` is deprecated since 1.19.
 - Pages are one-based everywhere (`books/{id}/pages/{n}`, read progress `page`). `books/{id}/pages` gives every page's width/height.
+- Text EPUBs (checked against 1.30.3): `read-progress` with a page answers 400, `completed` and DELETE work; `readProgress.page` is a share of the book's length, not a section. `books/{id}/positions` and `books/{id}/progression` answer 406 to `Accept: application/json`; a `progression` that isn't newer than the last answers 409.
 - `series/new` and `series/updated` take `library_id` as a comma-separated list. Genres come back lower-case.
 
 OPDS (verified against Komga 1.30.2 and Stump)
 - OPDS-PSE `{pageNumber}` is zero-based. `pse:lastRead` is one-based in Komga. Stump links are relative and its templates already carry a query (`?zero_based=true`).
 - `URL` percent-encodes `{}`, so templates are kept as strings (`OPDSLink.template`).
-- Series and chapter ids carry what's needed to reopen a book (`OPDSBook`, base64 JSON), so favorites and progress survive catalog changes. OPDS can't store progress; the editor hides the sync toggle and saves it off.
+- Series and chapter ids carry what's needed to reopen a book (`OPDSBook`, base64 JSON), so favorites and progress survive catalog changes. What a listing shows takes the id it was saved under (`AppState.savedIDs`), matched by its link (`OPDSClient.stableKey`), so a new summary, cover or reading place, or another address, doesn't make it a new series. Saved ids are never rewritten. OPDS can't store progress; the editor hides the sync toggle and saves it off. Settings' pages for libraries and content levels move what was picked or set for a section to the id it's listed under when they open (`OPDSClient.asListed`, `ContentRules.renameCategories`).
 
 ## Double-page spreads
 
@@ -239,7 +245,8 @@ page on screen. See `SpreadLayoutTests` for the exact rules.
 - Paged reader: `session.turn(.left/.right)` for remote presses. The first
   press past a chapter edge shows a transition card (`session.edge`), the
   second opens the next or previous chapter.
-- Webtoon reader: `session.reportVisiblePage(_:)` as it scrolls.
+- Webtoon reader: `session.reportVisiblePage(_:atEnd:)` as it scrolls;
+  `atEnd` once the bottom of the chapter's last image is on screen.
 - Both: `session.reportSize(_:forPage:)` when an image's pixel size is known.
 - Menu: `session.updateSettings(_:)` applies live and saves for the series.
 - Progress is saved locally on every page change
@@ -266,6 +273,10 @@ Images are decoded at that size, never upscaled, and capped at 16,384 px.
   SHA-256 file names. Only bytes ImageIO can read are stored. A URL ending
   in `#tile-<chapter id>` (Suwayomi's chapter grid, whose tiles are whole first pages)
   keeps a JPEG of about 384 px instead, under its own key.
+- A cover replaced on its server keeps its address, so a picture kept on disk
+  for over a day shows at once and is asked for again behind it
+  (`ImagePipeline.checkAgain`): one at a time, once a day at most, and never
+  tiles or a folder's files. The new one shows the next time it's drawn.
 - Chapter cache: pages of the open chapter (and the two opened before it, and
   the next one once 70% is read) live in `Caches/ChapterPages`, one folder per
   chapter, with small decoded thumbnails in memory (`ChapterPageCache`, filled
@@ -352,8 +363,9 @@ the failed pages on screen.
   reloaded on every scroll; Select retries those on screen. Size
   prefetches that fail wait 15 s before trying again.
 - A chapter's page list is fetched with `RetryPolicy.pageLists` before the
-  chapter error card (with Try Again) shows. Try Again loads it with the
-  start page it was asked for (`ReaderSession.requestedPage`).
+  chapter error card (with Try Again) shows. An empty list counts as a
+  failure. Try Again loads it with the start page it was asked for
+  (`ReaderSession.requestedPage`).
 
 ## Reader demo for UI tests
 
@@ -368,10 +380,11 @@ draws `demo://` pages, so it runs the real image path.
 1-based, page 0-based) return HTTP 503 or hang for their first N requests
 (`DemoPageFaults`), and the demo uses a short retry policy (2 attempts,
 `-readerAttemptTimeout`, default 1.5 s). `2.list=fail2` fails chapter 2's
-page list, and with `-readerBook` `book.2=fail1` the text of the book's third
-section (Apple TV's pages; Read Aloud and Word by Word on iPhone and iPad) and
-`book.2.page=fail1` its page on iPhone and iPad. `fail2after1` serves the
-first request and fails the next two.
+page list, `2.list=empty1` answers it with no pages, and with `-readerBook`
+`book.2=fail1` the text of the book's third section (Apple TV's pages; Read
+Aloud and Word by Word on iPhone and iPad) and `book.2.page=fail1` its page
+on iPhone and iPad. `fail2after1` serves the first request and fails the
+next two.
 
 ## Live servers in the simulator
 
@@ -409,7 +422,8 @@ the image arrives.
 - **Chapters.** `WebtoonStrip` holds up to three chapters. The next chapter
   joins below when the reader is two screens from the end, the previous one
   above when scrolling near the top, with a divider between them. Crossing
-  into another chapter calls `ReaderSession.adopt(chapter:pages:sizes:page:)`
+  into another chapter calls
+  `ReaderSession.adopt(chapter:pages:sizes:page:atEnd:)`
   so the session switches without a loading state.
 - **Remote.** `WebtoonScrollView` (UIKit, focusable; its own scrolling is off so tvOS does not add a half-screen jump per click) follows touch-surface
   swipes; click up/down glides `webtoonScrollStep` of a screen; holding
@@ -427,8 +441,14 @@ the image arrives.
   it. It stops when the menu opens, a chapter loads
   or the series ends, and waits at the bottom while the next chapter
   joins. The level is saved per profile (`ProfileData.autoScrollLevel`),
-  not per series, and the menu has a speed row and a Start button. The
-  screen's idle timer is off while it runs.
+  not per series, and the menu has a speed row and a Start button.
+- **Screen.** `ScreenAwake` turns the idle timer off on iPhone and iPad for
+  Settings > Display > Keep Screen On's time (`ReaderScreenSleep`: Off, 5,
+  10 (the default) or 30 minutes, or While Reading) after the last touch, key
+  press or page turn in a reader, books too; then the screen dims and locks
+  as usual. While auto-scroll, the page timer, Read Aloud or Word by Word
+  plays it stays on, and on Apple TV only then. It goes back on when the last
+  reader that needs it closes.
 - Only views within a screen above and two below the top exist; the rest are
   recycled.
 
@@ -564,12 +584,14 @@ Research and rules: [PROGRESS_SYNC.md](PROGRESS_SYNC.md). In code:
   `PendingProgress` when the profile syncs, pushes, and clears the queue
   entry once the server accepts it.
 - `AppModel.seriesDetail` merges the server's chapters with queued changes
-  through `ProgressSync.reconcile` (latest `lastReadAt` wins per chapter)
-  and pushes the local winners. `AppModel.syncPendingProgress` runs it for
-  every series with a queue before Home loads.
+  through `ProgressSync.reconcile` (the furthest read wins per chapter)
+  and pushes the local winners (`ProgressSync.push`).
+  `AppModel.syncPendingProgress` runs it for every series with a queue
+  before Home loads (`ProgressSync.run`). Both pass over what the server
+  refuses and end when it can't be reached.
 - A failed push also schedules `AppModel.schedulePendingRetry`, which runs
   `syncPendingProgress` again after `RetryBackoff` (5 s doubling to every
-  5 min, with jitter) until the queue is empty. Coming back to the
+  5 min, with jitter) until the server answers. Coming back to the
   foreground retries at once (`retryPendingProgressNow`).
 - `SeriesDetail.continueChapter` follows Kavita's continue point: the most
   recently read unfinished chapter, else the first unread after the last
@@ -588,14 +610,18 @@ Per-profile browsing preferences live in `ProfileData.browse`
 fields are encoded). `AppState+Browse.swift` and `AppModel+Browse.swift`
 hold the accessors.
 
-- **Sort & View** (`Library/LibraryOptionsView`, one per library or
-  category, keyed by `LibraryKey`): `LibrarySort` (title A–Z/Z–A, recently
-  added, updated, read), the library's `LibraryReadingStyle`, `GridOrder`,
+- **Sort, filter and display** (`SortControl` and `LibraryOptionsSheet` on
+  iPhone and iPad, `LibraryOptionsDrawer` on Apple TV, one per library or category, keyed by
+  `LibraryKey`): `LibrarySort` (a field and its order in one saved value;
+  menus list `LibrarySort.fields` and switch the order with `reversed`),
+  the library's `LibraryReadingStyle`, `GridOrder`,
   and the profile-wide `GridDensity` (poster size for library grids,
   Favorites and the Home and Search shelves; Medium is 230 pt).
 - **Sorting.** `MangaServer.series(in:page:pageSize:sort:)` (the default
   implementation ignores `sort`). Kavita sends FilterV2 `sortOptions`
-  (SortName 1, CreatedDate 2, LastChapterAdded 4, ReadProgress 7). Suwayomi
+  (SortName 1, CreatedDate 2, LastChapterAdded 4, ReadProgress 7); Last
+  Read, oldest first, is two queries, as Kavita would put never read series
+  first. Suwayomi
   returns whole categories, so `SuwayomiClient+Sorting` asks for
   `inLibraryAt`, `chapters { totalCount }`, `latestFetchedChapter` and
   `lastReadChapter`, sorts on the client, and keeps page 1's answer for
@@ -606,7 +632,7 @@ hold the accessors.
   any of them), read progress (`ReadProgressFilter`: any, not started, in
   progress, not finished, finished) and genres (names, any of them). Parts
   combine with And. Each backend says what it can filter with
-  `MangaServer.libraryFilterSupport`; Sort & View offers only those and
+  `MangaServer.libraryFilterSupport`; the filters offer only those and
   `series(in:page:pageSize:sort:filter:)` ignores the rest. Kavita sends
   FilterV2 statements (PublicationStatus 2 Contains, ReadProgress 20 as a
   percentage, Genres 18 Contains genre ids from `api/Metadata/genres`).
@@ -616,7 +642,7 @@ hold the accessors.
   its catalog. OPDS has nothing to filter on. Status mappings are in the
   `PublicationStatus` doc comment.
 - **Library Defaults** (`Settings/LibraryDefaultsView`, from Settings,
-  Customize Home and Sort & View): `BrowsePreferences.libraryDefaults`
+  Customize Home and a library's options): `BrowsePreferences.libraryDefaults`
   (`LibraryDefaults`: sort, grid order, status and read-progress filter).
   `LibraryOptions` fields stay nil until a library sets its own;
   `BrowsePreferences.resolvedOptions(for:)` fills them from the defaults.
@@ -749,10 +775,14 @@ hold the accessors.
   progress), counted only where the profile syncs progress to that server,
   or the series is in Up to Date and wasn't read after it got there. A new
   chapter brings it back. Suwayomi's Continue Reading feed skips them
-  itself so they don't take the row's places.
+  itself so they don't take the row's places, and asks only for chapters
+  read or past their first page: marking chapters unread stamps them as
+  just read.
 - **Pick Up Again.** `AppState.pickUpAgain`: series and books with saved
   progress last read `PickUpAgain.days` (60) or more ago, most recently
-  read first, at most 30. Finished ones (the saved listing, or Up to Date),
+  read first, at most 30. Finished ones (the listing saved with the
+  progress, which gets this profile's own counts after reading, marking and
+  on the series page, `AppState.noteOwnCounts`; or Up to Date),
   ones removed from it or from Continue Reading and not read since (one
   removal, `dismissedContinueReading`, covers both rows), and servers or
   libraries the profile doesn't show are left out; `AppModel.pickUpAgainSeries`
@@ -765,16 +795,20 @@ hold the accessors.
   reading log; nothing of its own is saved. `HomeGlanceRow` draws it as one chip (iPhone, iPad) or one focus
   button (Apple TV) under Continue Reading that opens Collection > Stats
   through `ShortcutRouter`; nothing for a guest, while Show Stats is off,
-  or with no parts. A Home row kind, so Customize Home hides or moves it.
+  or with no parts. Before it, a chip with the favorites' new chapters opens
+  Collection > Updates (docs/COLLECTION.md). A Home row kind, so Customize Home hides or moves it.
   In a recap's season a second chip opens the recap page: Stats and Home
   both take the recaps on offer from `StatsYearRoute.offered` (season,
   gates, reading in those days); Home shows one (`homePick`) and sends
   `ShortcutCommand.Action.recap`, whose `CollectionRequest.recap` Collection
   pushes after it opens Stats.
-- **Up to Date.** Series detail calls `AppModel.noteSeriesDetail`: a series
+- **Up to Date.** Series detail, and the reload after reading or marking,
+  call `AppModel.noteSeriesDetail`: a series
   with every chapter read joins the row (newest first, at most 30), and
   leaves it when detail shows an unread chapter or a Home feed lists it with
-  unread chapters.
+  unread chapters. Where the profile doesn't sync, a feed's unread count is
+  another reader's: the series leaves when the feed lists more chapters than
+  before (Kavita's feeds don't say how many, so there its page has to load).
 - **Search** strips the period, question mark and quotes Siri dictation adds.
 - **Audio.** `AudioSessionSetup` sets the ambient category at launch so the
   user's music keeps playing.
@@ -851,7 +885,8 @@ See [BOOKS-AND-PDF.md](BOOKS-AND-PDF.md) for what each backend serves.
 - `HTMLBookParser` / `PlainTextBookParser` (MangaCore/Book) turn a section
   into `BookBlock`s. `BookLayoutEngine` builds attributed text and
   paginates it with TextKit into one or two columns; `BookSectionLayout`
-  draws a page with the same layout manager. `BookCursor` (MangaCore, tested)
+  draws a page with the engine that cut it (`BookColumnText`: TextKit 2 on
+  Apple TV, TextKit 1 elsewhere). `BookCursor` (MangaCore, tested)
   moves across pages and sections.
 - Settings (`BookSettings`) are per profile in `ProfileData.bookSettings`.
   Progress: the section index goes to the server as the page; the place
@@ -933,11 +968,15 @@ owner's data.
   published to the Top Shelf. Book positions go to an in-memory store.
 - Anything that changes who's reading (a guest session starting or ending,
   `switchProfile`, `removeProfile`, `applySync`) calls
-  `AppModel.finishReading` first: a note being typed on a highlight is kept,
-  Read Aloud stops, and the open readers save and close, for the profile
-  still active. A reader session saves only while the profile that opened it
+  `AppModel.finishReading` first: a note being typed (highlight, bookmark,
+  saved word) is kept, Read Aloud stops, and the open readers save and
+  close, for the profile still active; what the servers told that person
+  (poster counts, library names) is dropped. A reader session saves only while the profile that opened it
   is the active one, and a cover that SwiftUI builds again as its tabs go
   opens no reader (`opened(from:)`, on every cover that can show one).
+  A server's answer that comes after the change is dropped: `seriesDetail`
+  throws `CancellationError`, and work on several series stops at the one
+  it's on.
 - Servers are read with the host profile's login (`loginProfileID`; with
   Apple TV users that falls back to the shared login). `syncsProgress` is
   false for every server, so progress, read marks and bookmarks stay
@@ -986,12 +1025,12 @@ server comes back on the next merge.
 
 `FavoritesSort` (key + direction) is saved per profile in
 `ProfileData.favoritesSort`. Keys: date favorited, title, author, latest
-chapter ("Newly Updated"), added to the server ("Newly Added"), last read
+chapter ("Last Updated"), added to the server ("Date Added"), last read
 (local progress time), unread chapters, server.
-Picking the selected key again, or the direction button, flips the order.
+The order button flips the order.
 Missing values sort last either way; ties go by title.
 
-Newly Updated, Newly Added and Unread need server data, kept on `Favorite`
+Last Updated, Date Added and Unread need server data, kept on `Favorite`
 (`latestChapterAt`, `unreadChapters`, `refreshedAt`) and its series
 (`SeriesSummary.serverAddedAt` and `latestChapterAt`, which Kavita, Suwayomi,
 Komga and Calibre listings fill in). They refresh whenever
@@ -1000,7 +1039,7 @@ tab opens, for favorites not refreshed in the last hour (four at a time).
 `SeriesDetail.latestChapterDate` is Kavita's `lastChapterAdded` when present,
 else the newest chapter date; `serverAddedDate` is Kavita's `created` or
 Suwayomi's `inLibraryAt`. The same refresh updates the dates saved with a
-listed series, so Lists sort by Newly Updated and Newly Added too; a list
+listed series, so Lists sort by Last Updated and Date Added too; a list
 sorted by either reloads its series that aren't favorites when its page
 opens, at most once an hour each (`AppModel.refreshListDates`). The
 Library sort menu uses the same two names for the server's own sorts.
@@ -1075,7 +1114,7 @@ removed from the row on Home) and Favorites (favorites with new chapters first, 
   snapshot is JSON in the App Group's UserDefaults (suite
   `group.com.rustedimac.MangaReader`, key `TopShelfSnapshot`); covers are in
   `<App Group>/Library/Caches/TopShelf/Covers`, which tvOS may purge (the
-  app writes them again on its next run). Until PR "Top Shelf on a real
+  app writes them again on its next run, and any over a day old). Until PR "Top Shelf on a real
   Apple TV" the snapshot went to `<App Group>/TopShelf/snapshot.json`: the
   simulator allowed it, a real Apple TV refused it silently, and the Top
   Shelf stayed empty. Save errors are now logged (subsystem

@@ -46,7 +46,7 @@ public extension AppState {
     /// cheap check for Stats' review buttons, without building the review.
     func hasReading(profile: UUID, inYear year: Int, month: Int? = nil) -> Bool {
         let prefix = month.map { String(format: "%04d-%02d-", year, $0) } ?? String(format: "%04d-", year)
-        return profileData[profile.uuidString]?.activity?.days.contains {
+        return statsActivity(profile: profile)?.days.contains {
             $0.key.hasPrefix(prefix) && !$0.value.values.reduce(.zero, +).isEmpty
         } ?? false
     }
@@ -55,14 +55,15 @@ public extension AppState {
     /// nil when it read nothing then.
     func yearInReview(profile: UUID, gates: [UUID: SeriesGate], year: Int, month: Int? = nil, today: Date = Date(),
                       calendar: Calendar = .current) -> YearInReview? {
-        guard let activity = profileData[profile.uuidString]?.activity,
+        guard let activity = statsActivity(profile: profile),
               let first = calendar.date(from: DateComponents(year: year, month: month ?? 1, day: 1)),
               let next = calendar.date(byAdding: month == nil ? .year : .month, value: 1, to: first),
               let periodEnd = calendar.date(byAdding: .day, value: -1, to: next) else { return nil }
         let last = min(periodEnd, calendar.startOfDay(for: today))
         guard first <= last else { return nil }
         let summary = ReadingActivity.summary(month == nil ? .year : .month,
-                                              days: activity.days(from: first, through: last, calendar: calendar))
+                                              days: activity.days(from: first, through: last, calendar: calendar),
+                                              restDays: goals(profile: profile).restDays ?? 0, calendar: calendar)
         guard summary.activeDays > 0 else { return nil }
         return YearInReview(
             year: year,

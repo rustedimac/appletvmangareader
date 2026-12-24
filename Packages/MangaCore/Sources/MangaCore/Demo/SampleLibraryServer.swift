@@ -43,6 +43,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         var longText = false
         var volumes = false
         var newChapters = false
+        var weeklyChapters = false
         var pageBase: URL?
     }
 
@@ -79,6 +80,14 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     public var hasNewChapters: Bool {
         get { store.lock.withLock { store.newChapters } }
         set { store.lock.withLock { store.newChapters = newValue } }
+    }
+
+    /// A chapter a week (`-demoUpcoming`): each series' newest came out as
+    /// many days before launch as its number, its first one years ago.
+    /// Shared by every scoped copy.
+    public var hasWeeklyChapters: Bool {
+        get { store.lock.withLock { store.weeklyChapters } }
+        set { store.lock.withLock { store.weeklyChapters = newValue } }
     }
     private static let launch = Date()
 
@@ -151,6 +160,15 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     /// Covers at `<coverBase>/<n>.jpg` (`-demoCoverBase`, speed tests that
     /// serve covers from the Mac); nil gives series no cover.
     public static var coverBase: URL?
+
+    /// How long the demo takes to say how a series reads
+    /// (`-demoReadingStyleWait`, a server that doesn't answer as a chapter opens).
+    public static var readingStyleWait = Duration.zero
+
+    public func readingStyle(for series: SeriesSummary) async -> LibraryReadingStyle? {
+        if Self.readingStyleWait > .zero { try? await Task.sleep(for: Self.readingStyleWait) }
+        return series.serverReadingStyle
+    }
 
     /// With `mixedScriptTitles`, the demo answers like Suwayomi: the exact
     /// letters its titles start with. Otherwise nil, like Kavita.
@@ -229,8 +247,16 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         s.authors = Self.authors(for: n)
         (s.writers, s.artists) = credits(n)
         if Self.formatTags { s.format = n.isMultiple(of: 2) ? .pdf : .epub }
+        if Self.listsPages {
+            s.pagesRead = read * 20
+            s.chapterCount = nil
+        }
         return s
     }
+
+    /// Listings count pages, not chapters, as Kavita's do
+    /// (`-demoPageCounts`): posters ask for their chapter count.
+    public static var listsPages = false
 
     /// Format tags on the covers (`-demoCoverTags`): odd series say
     /// "EPUB", even ones "PDF", for checking the cover's bottom tags. Only
@@ -273,14 +299,16 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
             }
         }
         let count = Self.chapterCount(for: n)
-        let volumes = groupsVolumes
+        let volumes = groupsVolumes, weekly = hasWeeklyChapters
         let new = hasNewChapters && n <= 4 ? n % 3 + 1 : 0
         return (1...count).map { c in
             let id = "\(n)-\(c)"
             let p = store.lock.withLock { store.progress[id] }
             return Chapter(id: id, seriesRef: ref, title: "Chapter \(c)", number: Double(c), pageCount: 20,
                            lastPageRead: p?.page ?? 0, isRead: p?.completed ?? false,
-                           updatedAt: base.addingTimeInterval(Double(n * 1000 + c)), format: servesBooks ? .epub : nil,
+                           updatedAt: weekly && c > 1 ? Self.launch.addingTimeInterval(Double((c - count) * 7 - n) * 86_400)
+                               : base.addingTimeInterval(Double(n * 1000 + c)),
+                           format: servesBooks ? .epub : nil,
                            chapterNumber: new > 0 ? Double(c) : nil,
                            volume: volumes && c < count ? Double((c + 1) / 2) : nil,
                            addedAt: c > count - new ? Self.launch.addingTimeInterval(Double(c - count - n * 3) * 3600) : nil)
@@ -323,12 +351,27 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         try await series(in: category, page: page, pageSize: pageSize, sort: sort, filter: .empty)
     }
 
-    public var libraryFilterSupport: LibraryFilterSupport { .all }
+    public var libraryFilterSupport: LibraryFilterSupport {
+        LibraryFilterSupport.all.union(config.kind == .suwayomi ? .missingNames : [.missingNames, .years, .languages])
+    }
+
+    /// 2010 to 2019, by id.
+    public static func year(for n: Int) -> Int { 2010 + n % 10 }
+
+    /// Every fourth series is Japanese, the rest English.
+    public static func language(for n: Int) -> String { n % 4 == 0 ? "ja" : "en" }
+
+    public func languages() async throws -> [String] {
+        try await wait()
+        return ["en", "ja"]
+    }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter: LibraryFilter) async throws -> Paged<SeriesSummary> {
         try await wait()
         let inCategory = Array(1...seriesCount).filter { category.id != "short" || $0 % 3 == 0 }
+            .filter { filter.years?.contains(Self.year(for: $0)) ?? true }
+            .filter { filter.languages.isEmpty || filter.languages.contains(Self.language(for: $0)) }
             .filter { n in
                 let read = chapters(n).filter(\.isRead).count
                 let total = Self.chapterCount(for: n)
@@ -338,12 +381,14 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         let ids: [Int]
         switch sort {
         case .titleAscending, .random: ids = byTitle
-        case .authorAscending: ids = AuthorOrder.sorted(byTitle.map(summary)).compactMap { Int($0.ref.seriesID) }
+        case .authorAscending, .authorDescending:
+            ids = AuthorOrder.sorted(byTitle.map(summary), ascending: sort.ascending).compactMap { Int($0.ref.seriesID) }
         case .titleDescending: ids = byTitle.reversed()
         case .recentlyAdded, .recentlyUpdated: ids = inCategory.sorted(by: >)
-        case .recentlyRead:
+        case .oldestAdded, .oldestUpdated: ids = inCategory
+        case .recentlyRead, .oldestRead:
             let read = store.lock.withLock { store.lastReadSeries }.compactMap { Int($0) }.filter { inCategory.contains($0) }
-            ids = read + byTitle.filter { !read.contains($0) }
+            ids = (sort.ascending ? read.reversed() : read) + byTitle.filter { !read.contains($0) }
         }
         let start = max(0, (page - 1) * pageSize)
         guard start < ids.count else { return Paged(items: [], hasMore: false) }
@@ -440,6 +485,17 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
             store.progress[chapter.id] = (page, completed)
             store.lastReadSeries.removeAll { $0 == chapter.seriesRef.seriesID }
             store.lastReadSeries.insert(chapter.seriesRef.seriesID, at: 0)
+        }
+    }
+
+    /// One request for all of them, as on Kavita and Suwayomi.
+    public func markRead(chapters: [Chapter], libraryID: String?) async throws {
+        guard let first = chapters.first else { return }
+        try await wait()
+        store.lock.withLock {
+            for chapter in chapters { store.progress[chapter.id] = (max(0, chapter.pageCount - 1), true) }
+            store.lastReadSeries.removeAll { $0 == first.seriesRef.seriesID }
+            store.lastReadSeries.insert(first.seriesRef.seriesID, at: 0)
         }
     }
 

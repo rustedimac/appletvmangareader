@@ -8,7 +8,7 @@ import MangaCore
 // the picked items and then ends the selection.
 
 /// Tells the tab's bottom chrome to make way while `isActive` (the tab
-/// root then hides the iPhone tab bar, `TabScreen`; the iPad menu and On
+/// root then hides the iPhone tab bar, `IOSMainTabs`; the iPad menu and On
 /// Deck step aside), and ends the selection when the screen goes.
 private struct SelectionChromeLink: ViewModifier {
     @Environment(\.selectionChrome) private var chrome
@@ -160,10 +160,13 @@ struct LibrarySelectionBar: ViewModifier {
     /// reported once the rest are queued.
     private func download(_ choice: DownloadChoice, _ picked: [SeriesSummary]) {
         session.end()
+        let profile = model.activeProfile.id
         Task {
             var failed: [String] = []
             var reason: String?
             for series in picked {
+                // Someone else is reading now: the rest would be changed for them.
+                guard model.activeProfile.id == profile else { return }
                 do {
                     try await model.download(choice, of: series.ref)
                 } catch {
@@ -179,10 +182,13 @@ struct LibrarySelectionBar: ViewModifier {
 
     private func markUnread(_ picked: [SeriesSummary]) {
         session.end()
+        let profile = model.activeProfile.id
         Task {
             var failed: [String] = []
             var reason: String?
             for series in picked {
+                // Someone else is reading now: the rest would be changed for them.
+                guard model.activeProfile.id == profile else { return }
                 do {
                     try await model.markSeriesUnread(series.ref)
                 } catch {

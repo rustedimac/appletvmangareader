@@ -97,6 +97,65 @@ struct SettingsPicker<Value: Hashable>: View {
     }
 }
 
+/// A row's name beside its value or control; one under the other at the
+/// accessibility text sizes on iPhone and iPad, where a line has no room
+/// for both. Names and values in it use `rowLines()`.
+struct ValueRowStack<Content: View>: View {
+    var spacing: CGFloat = Space.m
+    @ViewBuilder let content: Content
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        if textSize.stacksRows {
+            VStack(alignment: .leading, spacing: 0) { content }
+                // A row's Spacer would stretch it down outside a scroll view.
+                .fixedSize(horizontal: false, vertical: true)
+                // In a button, wrapped lines are centred otherwise.
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack(spacing: spacing) { content }
+        }
+    }
+}
+
+extension DynamicTypeSize {
+    /// Rows put the value under the name. Apple TV's rows have the room at
+    /// its largest size.
+    var stacksRows: Bool { !Platform.isTV && isAccessibilitySize }
+
+    /// The largest text where many things share one line (seven days, a
+    /// chart's marks). Apple TV has the room for every size.
+    static let tightFit: DynamicTypeSize = Platform.isTV ? .accessibility5 : .xxxLarge
+}
+
+private struct RowLines: ViewModifier {
+    let lines: Int
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    func body(content: Content) -> some View {
+        content.lineLimit(textSize.stacksRows ? nil : lines) // full-text: fixed label
+    }
+}
+
+private struct IconColumn: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    func body(content: Content) -> some View {
+        content.frame(width: textSize.stacksRows ? nil : Size.icon)
+    }
+}
+
+extension View {
+    /// The icon column's width, or the icon's own where rows stack: there it
+    /// is wider than the column and would lie over the text.
+    func iconColumn() -> some View { modifier(IconColumn()) }
+
+    /// At most `lines` lines, or as many as it takes where rows stack
+    /// (`ValueRowStack`).
+    func rowLines(_ lines: Int = 1) -> some View { modifier(RowLines(lines: lines)) }
+}
+
 /// The inside of a row that shows a value and opens another page: title,
 /// then value and chevron pinned to the trailing edge, `Space.s` apart, the
 /// same whether or not the row has focus. The value never truncates before
@@ -128,7 +187,7 @@ struct SettingsValueRow: View {
     }
 
     var body: some View {
-        HStack(spacing: Space.m) {
+        ValueRowStack {
             Group {
                 if let systemImage {
                     Label(title, panelImage: systemImage)
@@ -136,11 +195,11 @@ struct SettingsValueRow: View {
                     Text(title)
                 }
             }
-            .lineLimit(1) // full-text: fixed label
+            .rowLines()
             Spacer(minLength: 0)
             HStack(spacing: Space.s) {
                 Text(value)
-                    .lineLimit(1) // full-text: opens the choices, which list it
+                    .rowLines()
                     .foregroundStyle(valueColor)
                 if showsChevron {
                     SettingsChevron()
@@ -177,6 +236,7 @@ struct SettingsChoices: Identifiable {
     let selected: String
     let pick: (String) -> Void
     let restoreFocus: () -> Void
+    var titleFont = AppFont.ui(.headline)
 }
 
 #if os(tvOS)
@@ -203,7 +263,7 @@ struct SettingsChoicesPanel: View {
                 PanelChoiceList(title: request.title, choices: request.choices, selected: request.selected,
                                 identifierPrefix: "settingsPicker.option", focusPrefix: "option",
                                 focus: $focus, footnote: request.footnote,
-                                systemImage: request.systemImage) { picked in
+                                systemImage: request.systemImage, titleFont: request.titleFont) { picked in
                     request.pick(picked)
                     dismiss()
                 }
@@ -234,6 +294,8 @@ struct SettingsChoicesPanel: View {
 @MainActor
 final class SettingsNavigator {
     fileprivate(set) var choices: SettingsChoices?
+    /// Apple TV: the focused row's help (`settingsHelp`).
+    var help: SettingsHelp?
 
     /// Slides a row's choices in over the page. No system transition: the
     /// panel animates itself in from the right.
@@ -282,8 +344,8 @@ extension EnvironmentValues {
 
 extension View {
     /// For a settings page built from a `ScrollView` instead of a `Form`
-    /// (Customize Home): `SettingsPicker` rows fill the width and get the
-    /// same text inset as `PanelValueRow`.
+    /// (Customize Home, `SettingsForm`): `SettingsPicker` rows fill the width
+    /// and get the same text inset as `PanelValueRow`.
     func settingsRowsOutsideForm() -> some View {
         environment(\.settingsRowsOutsideForm, true)
     }

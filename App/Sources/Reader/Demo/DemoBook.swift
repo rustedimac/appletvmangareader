@@ -28,6 +28,13 @@ import MangaCore
 /// (`text-combine-upright`, tate-chu-yoko). Like a Kavita book it declares
 /// no page direction: Book Writing's Automatic finds the vertical style.
 ///
+/// `-readerBookStyled` gives the page a stylesheet of its own (centered,
+/// indented, wide-set paragraphs in a typewriter face), for Publisher
+/// Styles on iPhone and iPad.
+///
+/// `-readerBookSmallCaps` sets the first section's paragraphs in small
+/// capitals (Word by Word finding its place on Apple TV).
+///
 /// `-readerBookFixed` makes Part One a fixed-layout book: each section is
 /// one 600 × 800 page, the first a right-hand cover that stands alone,
 /// so in landscape sections 2 and 3 show side by side as a spread.
@@ -36,6 +43,12 @@ import MangaCore
 /// (`<html dir="rtl">`), as Arabic and Hebrew books are: made-up Arabic
 /// sentences over several pages. With `-readerBookFixed` the text stays
 /// Alice's and only the page says right to left.
+///
+/// `-readerBookPrintPages` gives Part One landmarks (the first section is
+/// the cover, the text starts at the second) and print page numbers.
+///
+/// `-readerBookNoCharset` hands the pages over as `.html` files that don't
+/// name their encoding (iPhone and iPad).
 ///
 /// `-readerPageFaults book.2=fail1` makes the text of Part One's third
 /// section fail to load once: its page on Apple TV; on iPhone and iPad what
@@ -68,13 +81,14 @@ struct DemoBookServer: MangaServer, BookProviding {
         <p>&ldquo;Well!&rdquo; thought Alice to herself, &ldquo;after such a fall as this, I shall think nothing of tumbling down stairs! How brave they&rsquo;ll all think me at home! Why, I wouldn&rsquo;t say anything about it, even if I fell off the top of the house!&rdquo; (Which was very likely true.)</p>
         <p>Down, down, down. Would the fall <i>never</i> come to an end? &ldquo;I wonder how many miles I&rsquo;ve fallen by this time?&rdquo; she said aloud. &ldquo;I must be getting somewhere near the centre of the earth. Let me see: that would be four thousand miles down, I think&mdash;&rdquo; (for, you see, Alice had learnt several things of this sort in her lessons in the schoolroom, and though this was not a <i>very</i> good opportunity for showing off her knowledge, as there was no one to listen to her, still it was good practice to say it over) &ldquo;&mdash;yes, that&rsquo;s about the right distance&mdash;but then I wonder what Latitude or Longitude I&rsquo;ve got to?&rdquo; (Alice had no idea what Latitude was, or Longitude either, but thought they were nice grand words to say.)</p>
         <hr/>
-        <p>Presently she began again. &ldquo;I wonder if I shall fall right <i>through</i> the earth! How funny it&rsquo;ll seem to come out among the people that walk with their heads downward! The Antipathies, I think&mdash;&rdquo; (she was rather glad there <i>was</i> no one listening, this time, as it didn&rsquo;t sound at all the right word) &ldquo;&mdash;but I shall have to ask them what the name of the country is, you know. Please, Ma&rsquo;am, is this New Zealand or Australia?&rdquo; (and she tried to curtsey as she spoke&mdash;fancy <i>curtseying</i> as you&rsquo;re falling through the air! Do you think you could manage it?) &ldquo;And what an ignorant little girl she&rsquo;ll think me for asking! No, it&rsquo;ll never do to ask: perhaps I shall see it written up somewhere.&rdquo;</p>
+        <p id="presently">Presently she began again. &ldquo;I wonder if I shall fall right <i>through</i> the earth! How funny it&rsquo;ll seem to come out among the people that walk with their heads downward! The Antipathies, I think&mdash;&rdquo; (she was rather glad there <i>was</i> no one listening, this time, as it didn&rsquo;t sound at all the right word) &ldquo;&mdash;but I shall have to ask them what the name of the country is, you know. Please, Ma&rsquo;am, is this New Zealand or Australia?&rdquo; (and she tried to curtsey as she spoke&mdash;fancy <i>curtseying</i> as you&rsquo;re falling through the air! Do you think you could manage it?) &ldquo;And what an ignorant little girl she&rsquo;ll think me for asking! No, it&rsquo;ll never do to ask: perhaps I shall see it written up somewhere.&rdquo;</p>
         </div>
         """,
         """
         <div class="body"><h1 id="ch2">Chapter II. The Pool of Tears</h1>
         <p>&ldquo;Curiouser and curiouser!&rdquo; cried Alice (she was so much surprised, that for the moment she quite forgot how to speak good English); &ldquo;now I&rsquo;m opening out like the largest telescope that ever was! Good-bye, feet!&rdquo; (for when she looked down at her feet, they seemed to be almost out of sight, they were getting so far off).</p>
-        <p id="tears">Just then her head struck against the roof of the hall: in fact she was now more than nine feet high, and she at once took up the little golden key and hurried off to the garden door.</p>
+        <p id="tears">Just then her head struck against the roof of the hall: in fact she was now more than nine feet high, and she at once took up the little golden
+          key and hurried off to the garden door.</p>
         </div>
         """,
         """
@@ -112,6 +126,12 @@ struct DemoBookServer: MangaServer, BookProviding {
     static let verticalStyle = """
     <style>html { writing-mode: vertical-rl; -epub-writing-mode: vertical-rl; }
     .tcy { text-combine-upright: all; -webkit-text-combine: horizontal; -epub-text-combine: horizontal; }</style>
+    """
+
+    static var isStyled: Bool { ProcessInfo.processInfo.arguments.contains("-readerBookStyled") }
+
+    static let publisherStyle = """
+    <style>p { text-align: center; text-indent: 3em; letter-spacing: 0.1em; font-family: "American Typewriter"; }</style>
     """
 
     static let japaneseSection = """
@@ -154,6 +174,14 @@ struct DemoBookServer: MangaServer, BookProviding {
                          children: [BookTOCEntry(title: "Nine Feet High", section: 1, anchor: "tears")]),
             BookTOCEntry(title: "A Caucus-Race", section: 2, anchor: "ch3"),
         ], pageProgression: Self.japanese && !Self.vertical ? .rightToLeft : nil)
+        if ProcessInfo.processInfo.arguments.contains("-readerBookPrintPages") {
+            manifest.toc.removeFirst()
+            manifest.details.landmarks = [.init(type: "cover", title: "Cover", section: 0),
+                                          .init(type: "bodymatter", title: "Text", section: 1, anchor: "ch2")]
+            manifest.details.pageList = [.init(label: "iii", section: 0), .init(label: "v", section: 0, anchor: "presently"),
+                                         .init(label: "7", section: 1, anchor: "ch2"),
+                                         .init(label: "123", section: 2, anchor: "ch3")]
+        }
         if Self.isFixed {
             manifest.fixedPages = Self.sections.indices.map { BookFixedLayout.Page(width: 600, height: 800, side: $0 == 0 ? .right : nil) }
         }
@@ -246,10 +274,15 @@ struct DemoBookServer: MangaServer, BookProviding {
         \(Self.sections[index])</body></html>
         """ : """
         <!DOCTYPE html>
-        <html\(direction)><head><meta charset="utf-8"/><title>Alice</title>\(Self.vertical ? Self.verticalStyle : "")</head><body>
+        <html\(direction)><head><meta charset="utf-8"/><title>Alice</title>\(Self.vertical ? Self.verticalStyle : Self.isStyled ? Self.publisherStyle : "")</head><body>
         \(Self.vertical ? Self.verticalSection : Self.japanese ? Self.japaneseSection : Self.html(index))
         \(pictures)</body></html>
         """
+        if ProcessInfo.processInfo.arguments.contains("-readerBookNoCharset") {
+            let file = folder.appendingPathComponent("demo-\(index).html")
+            try Data(html.replacingOccurrences(of: "<meta charset=\"utf-8\"/>", with: "").utf8).write(to: file)
+            return BookDocument(section: index, source: .file(file, root: folder))
+        }
         return BookDocument(section: index, source: .html(html, base: folder))
     }
 
@@ -257,8 +290,14 @@ struct DemoBookServer: MangaServer, BookProviding {
         if chapter.id == "alice-2" { return PlainTextBookParser.parse(Self.partTwo, section: 0) }
         guard Self.sections.indices.contains(index) else { throw MangaError.notFound }
         try await DemoPageFaults.shared.apply(key: "book.\(index)")
-        if Self.japanese { return HTMLBookParser().parse(Self.japaneseSection, section: index) }
-        var section = HTMLBookParser().parse(Self.html(index), section: index)
+        if Self.japanese {
+            return HTMLBookParser().parse(Self.vertical ? Self.verticalSection : Self.japaneseSection, section: index)
+        }
+        var html = Self.html(index)
+        if index == 0, ProcessInfo.processInfo.arguments.contains("-readerBookSmallCaps") {
+            html = html.replacingOccurrences(of: "<p>", with: "<p style=\"font-variant: small-caps\">")
+        }
+        var section = HTMLBookParser().parse(html, section: index)
         if index == 2, Self.hasNarration {
             let base = FileManager.default.temporaryDirectory.appendingPathComponent("demo.smil")
             section.narration = MediaOverlay(smil: Data(Self.narrationSMIL.utf8), base: base)

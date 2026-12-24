@@ -1,13 +1,15 @@
-# Read Aloud (books, iPhone and iPad)
+# Read Aloud (books and PDFs)
 
-Read Aloud speaks an EPUB or text book sentence by sentence with a system
+Read Aloud speaks an EPUB, a text book or a PDF with a text layer sentence by sentence with a system
 voice for the book's language (`LookupVoices`: the voice chosen for that
 language, else the best installed one, never a novelty or Eloquence voice).
-All on the device: `AVSpeechSynthesizer`, no outside service.
+All on the device: `AVSpeechSynthesizer`, no outside service. Books on
+iPhone, iPad and Apple TV ("Apple TV" below says what differs there); PDFs
+on iPhone and iPad.
 
 ## Voice, speed and highlight
 
-The book's Reader Options end with a Read Aloud group (iPhone and iPad).
+The book's Reader Options end with a Read Aloud group.
 They follow Settings > Accessibility > Read & Speak (Spoken Content): one
 voice per language and one speaking rate and highlight for the whole app.
 
@@ -41,20 +43,81 @@ is the synthesizer's, so it doesn't apply to narration. Kavita serves no
 package file, so only books read from a file (Folder, OPDS, Calibre,
 downloads) have narration.
 
+## PDFs
+
+A PDF in the page or vertical reader has the same Read Aloud: the voices,
+Now Playing, the Live Activity, pause and the ten-minute stop. What differs:
+
+- **Button:** a speaker on the bottom bar (`reader.chrome.readAloud`), as
+  Play there is the page timer or auto-scroll. Starting one stops the other.
+  It shows once the PDF is whole on the device (as text selection does,
+  docs/LOOKUP.md "PDF text"; a big one opens sooner) and reads from the top of the page in view.
+- **Options:** Reader Options have a Read Aloud group with the same Voice,
+  Speaking Rate and Highlight rows. The language is detected from the PDF's
+  first words.
+- **Text** (`PDFReadAloudText`, MangaCore): a PDF knows only printed lines.
+  Lines are joined (without a space between Chinese and Japanese characters)
+  and a word cut by a hyphen is made whole. The first and last two lines of
+  a page are left out when they hold only a page number, or repeat on one of
+  the two pages either side with digits ignored. A sentence that goes on
+  over the page break is read whole with the page it starts on. Columns are
+  read in the order PDFKit gives.
+- **Following:** each page is a section (`PDFReadAloud`). The sentence is
+  marked with the line boxes PDF highlights use, and the reader turns to the
+  page a sentence starts on; with Words, the page turns with the word.
+- **Place:** the page, saved as the page reader saves it.
+- **No words:** a scanned PDF says "This PDF has no text to read".
+- Another chapter or a manga stops it; the same PDF opened again picks it
+  up. On Deck has the controls for a PDF only while it is being read or
+  paused, and a tap on a sentence does what the Tap Zones say.
+
+## Apple TV
+
+Books only, and only while the book is open:
+
+- **Play/Pause** on the page reads from the first sentence in view, and
+  pauses; so does Read Aloud, the first row of the book options. The first
+  time a book is read, a notice says what Left and Right do.
+- **Left and Right**, while it reads: the sentence again (twice within 2 s
+  the one before), or on to the next. Paused, they turn pages, and Play then
+  reads from the page turned to.
+- **Contents, Search, a bookmark or a controller's page turn** while it
+  reads: it reads on from there. In another chapter it stops.
+- Marking a sentence for a highlight, zooming a picture, Word by Word and
+  leaving the app pause it. Closing the book stops it.
+- **Mark:** the same violet, drawn under the words by `BookPageCanvasView`
+  from places in the text (`BookSpokenMark`,
+  `BookSectionLayout.places(ofWords:ordinal:word:)`).
+- **Voices:** tvOS's own; the screen saver waits while it speaks.
+- No On Deck, Live Activity or Now Playing: the reader takes Play/Pause
+  itself (`ReaderRemoteCatcher`), and a remote command for the same press
+  would act twice.
+
 ## Where it starts and stops
 
 - **Reader:** Play on the bottom bar (`book.bar.readAloud`), next to
   Chapters, reads from the first sentence on the page in view and
   turns into Pause while it reads this book. Pause, then Play again,
   carries on from the word it paused on (the synthesizer is paused, not
-  stopped); when the saved place moved meanwhile it starts from there.
+  stopped), also after the screen turned or the text size changed; when pages
+  were turned meanwhile it starts from the page in view. Turned back from a
+  chapter's last page and the book closed, it starts on the last page: a
+  finished chapter keeps its place there.
+- **Tap a sentence:** while it reads, a tap on the page's text reads on
+  from that sentence, whatever the Tap Zones (`BookReadAloud.jump`). A tap
+  on the sentence being read, or off the text, turns or shows the bars as
+  usual; swipes still turn. Paused, taps are the reader's.
 - **On Deck:** an EPUB on deck shows back / play / forward
   (docs/ON_DECK.md). Play reads from the book's saved place; after a pause it
   picks up at the same sentence, unless the place moved since (the reader
-  was opened and turned).
+  was opened and turned). A downloaded book, or one in the Look-Ahead
+  Cache, is read from the device, so it works offline.
 - **Lock Screen, Control Center, headphones:** Now Playing shows the chapter,
-  the series, the cover and how far through the chapter; play, pause, next
-  and previous track (next and previous sentence) work. Taking headphones
+  the series, the cover and how far through the chapter (a Blurred book shows
+  as Read Aloud, with no title and no cover: `ReadAloudCard`); play, pause, next
+  and previous track (next and previous sentence) work. After a pause they
+  go on from the paused sentence, or from the page turned to by hand since;
+  the Live Activity's buttons do the same. Taking headphones
   out, a call or Voice Search pauses it. A pause keeps the audio session
   (as a music app does), so Play from the Lock Screen or Dynamic Island
   works with the app in the background; the chapter's end hands the audio
@@ -94,6 +157,9 @@ fills clockwise from the top with the chapter's progress.
   and chapter in Pretendard, and back / play or pause / forward (the same
   rules as On Deck: back re-reads, twice within 2 s goes to the sentence
   before). The buttons are `LiveActivityIntent`s that run in the app.
+  Play/pause is a `Toggle`, which iOS flips at the tap, before the app
+  answers; its icon swaps without a fade.
+- A Blurred book shows as Read Aloud here too, with no title and no cover.
 - Ground: the logo's midnight (#191023), lettering ivory (#FFF1E1), so the
   ring keeps its dark-ground colours in Light and Dark.
 - It starts with reading, updates when the percent, chapter or play state
@@ -108,7 +174,7 @@ fills clockwise from the top with the chapter's progress.
 
 ## How it follows the page
 
-`BookReadAloud` (App/Sources-iOS/ReadAloud) reads the parsed sections
+`BookReadAloud` (App/Sources/Reader/Book) reads the parsed sections
 (`BookProviding.bookSection`), so it doesn't need the reader. Each text block
 is cut into sentences with `NLTokenizer`; pictures, rules and media are
 skipped. `ReadAloudText` (MangaCore) keeps each sentence's place.
@@ -144,4 +210,9 @@ and the chapter as read when it ends.
 `EPUBDetailsTests.testNarrationPieces` (W3C `mol-timing-synchronization`) in
 MangaCore; iOS `ReadAloudUITests` reads the
 demo book, and with `-readerBookNarration` plays narration to the end card
-and opens the page's audio in the player (TESTING_GUIDE IOS-85).
+and opens the page's audio in the player (TESTING_GUIDE IOS-85);
+`BookDownloadsUITests` plays a downloaded book from On Deck with the server
+gone. Its two Lock Screen tests check the place in the book, not the voice:
+`-uiTestingDefaultVoice` leaves the voice to the system, since a simulator on
+GitHub can take minutes to list its voices. Apple TV: `ReadAloudTVUITests` (TESTING_GUIDE BOK-39). PDFs: `PDFReadAloudTextTests` in MangaCore, and `ReadAloudUITests`
+reads the demo PDF over a page turn.

@@ -4,8 +4,8 @@ import MangaCore
 import AuthenticationServices
 #endif
 
-/// Settings → Sync and Backup → Trackers: the active profile's AniList and
-/// MyAnimeList accounts, and whether reading updates them (docs/TRACKERS.md).
+/// Settings → Sync and Backup → Trackers: the active profile's AniList,
+/// MyAnimeList, MangaUpdates and Hardcover accounts, and whether reading updates them (docs/TRACKERS.md).
 struct TrackersSettingsView: View {
     @Environment(AppModel.self) private var model
 
@@ -81,6 +81,8 @@ enum TrackerSymbol {
         switch service {
         case .aniList: return "list.bullet.rectangle"
         case .myAnimeList: return "books.vertical"
+        case .mangaUpdates: return "checklist"
+        case .hardcover: return "book.closed"
         }
     }
 }
@@ -91,10 +93,12 @@ struct TrackerAccountView: View {
     let service: TrackerService
 
     @State private var confirmingSignOut = false
-    #if os(iOS)
-    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @State private var signingIn = false
     @State private var problem: String?
+    @State private var userName = ""
+    @State private var password = ""
+    #if os(iOS)
+    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     #endif
 
     var body: some View {
@@ -116,21 +120,37 @@ struct TrackerAccountView: View {
             }
 
             Section {
-                signInRow(again: account != nil)
+                if service.signsInWithPassword {
+                    passwordRows(again: account != nil)
+                } else if service.signsInWithCode {
+                    NavigationLink {
+                        TrackerCodeSignInView(service: service)
+                    } label: {
+                        RowActionLabel(account == nil ? "Sign In to \(service.displayName)" : "Sign In Again",
+                                       systemImage: "person.crop.circle.badge.checkmark")
+                    }
+                    .accessibilityIdentifier("tracker.signIn")
+                } else {
+                    signInRow(again: account != nil)
+                }
                 if account != nil {
                     Button("Sign Out", role: .destructive) { confirmingSignOut = true }
                         .accessibilityIdentifier("tracker.signOut")
                 }
             } footer: {
-                #if os(iOS)
                 if let problem {
                     SettingsFooter(problem).accessibilityIdentifier("tracker.problem")
+                } else if service.signsInWithPassword {
+                    SettingsFooter("Your password goes only to \(service.displayName), to sign in, and isn't saved. \(AppName.written) only reads and updates your reading lists." as String)
+                } else if service.signsInWithCode {
+                    SettingsFooter("You allow a code on \(service.displayName)'s website. \(AppName.written) marks the books and volumes you finish as read, and changes nothing else in your library." as String)
                 } else {
+                    #if os(iOS)
                     SettingsFooter("Opens \(service.displayName)'s sign-in page. \(AppName.written) only reads and updates your manga list." as String)
+                    #else
+                    SettingsFooter("You sign in on your phone: the Apple TV shows a code to scan. \(AppName.written) only reads and updates your manga list." as String)
+                    #endif
                 }
-                #else
-                SettingsFooter("You sign in on your phone: the Apple TV shows a code to scan. \(AppName.written) only reads and updates your manga list." as String)
-                #endif
             }
         }
         .settingsPage(service.displayName, systemImage: TrackerSymbol.name(service))
@@ -138,6 +158,48 @@ struct TrackerAccountView: View {
                             action: "Sign Out", actionID: "tracker.confirmSignOut",
                             message: "Series stay linked, so they pick up again if you sign back in.") {
             model.signOutOfTracker(service)
+        }
+    }
+
+    @ViewBuilder
+    private func passwordRows(again: Bool) -> some View {
+        TextField("\(service.displayName) username", text: $userName)
+            .textContentType(.username)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .accessibilityIdentifier("tracker.username")
+            .characterLimit(.username, text: $userName)
+            .settingsTextFieldRow()
+        SecureField("Password", text: $password)
+            .textContentType(.password)
+            .accessibilityIdentifier("tracker.password")
+            .characterLimit(.password, text: $password)
+            .settingsTextFieldRow()
+        Button {
+            Task { await signInWithPassword() }
+        } label: {
+            HStack {
+                Text(again ? "Sign In Again" : "Sign In")
+                if signingIn {
+                    Spacer()
+                    ProgressView()
+                }
+            }
+        }
+        .disabled(signingIn || userName.isEmpty || password.isEmpty)
+        .accessibilityIdentifier("tracker.signIn")
+    }
+
+    private func signInWithPassword() async {
+        problem = nil
+        signingIn = true
+        defer { signingIn = false }
+        do {
+            try await model.signInToMangaUpdates(userName: userName, password: password)
+            userName = ""
+            password = ""
+        } catch {
+            problem = ConnectionErrorText.message(for: error)
         }
     }
 

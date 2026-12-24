@@ -82,7 +82,7 @@ final class KavitaClientTests: XCTestCase {
 
     func testSeriesDetailOrdersVolumesAndChapters() async throws {
         mock.on("GET", "api/Series/5", body: #"{"id":5,"name":"Lantern Courier","libraryId":1}"#)
-        mock.on("GET", "api/Series/metadata", body: #"{"summary":"Letters by night.","genres":[{"title":"Dark Fantasy"}],"tags":[{"id":3,"title":"Mercenaries"},{"id":4,"title":"Action"}],"writers":[{"name":"Fixture Author"}],"publicationStatus":0}"#)
+        mock.on("GET", "api/Series/metadata", body: #"{"summary":"Letters by night.","genres":[{"title":"Dark Fantasy"}],"tags":[{"id":3,"title":"Mercenaries"},{"id":4,"title":"Action"}],"writers":[{"name":"Fixture Author"}],"publicationStatus":0,"releaseYear":1998}"#)
         mock.on("GET", "api/Series/volumes", body: loadFixture("kavita-volumes-mixed"))
         let detail = try await client.seriesDetail("5")
         XCTAssertEqual(detail.chapters.map(\.id), ["100", "201", "202", "300"])
@@ -95,6 +95,7 @@ final class KavitaClientTests: XCTestCase {
         // Tags join the chips; "Action" is a genre in the app's list, so it comes first.
         XCTAssertEqual(detail.genres, ["Action", "Dark Fantasy", "Mercenaries"])
         XCTAssertEqual(detail.status, "Ongoing")
+        XCTAssertEqual(detail.releaseYear, 1998)
         XCTAssertEqual(detail.synopsis, "Letters by night.")
     }
 
@@ -102,7 +103,10 @@ final class KavitaClientTests: XCTestCase {
         mock.on("GET", "api/Series/volumes", body: loadFixture("kavita-volumes-count"))
         let count = try await client.chapterCount(seriesID: "5")
         // No chapter names a writer: known to have none (not "unknown").
-        XCTAssertEqual(count, SeriesCount(count: 3, unit: .chapter, unread: 3, authors: []))
+        var expected = SeriesCount(count: 3, unit: .chapter, unread: 3, authors: [])
+        expected.pages = 220
+        expected.chapterVolumes = 1
+        XCTAssertEqual(count, expected)
         XCTAssertNil(mock.lastRequest(containing: "api/Series/5"), "no series or metadata request")
         XCTAssertNil(mock.lastRequest(containing: "metadata"))
     }
@@ -113,10 +117,15 @@ final class KavitaClientTests: XCTestCase {
             KavitaVolumeDTO(id: 1, minNumber: 1, name: "1", chapters: [chapterDTO(10, minNumber: -100000)]),
             KavitaVolumeDTO(id: 2, minNumber: 2, name: "2", chapters: [chapterDTO(20, minNumber: -100000)]),
         ]
-        XCTAssertEqual(KavitaClient.count(volumes, seriesRef: ref), SeriesCount(count: 2, unit: .volume, unread: 2, authors: []))
+        func counted(_ list: [KavitaVolumeDTO], _ format: ContentFormat? = nil) -> SeriesCount {
+            let c = KavitaClient.count(list, seriesRef: ref, seriesFormat: format)
+            return SeriesCount(count: c.count, unit: c.unit, unread: c.unread, authors: c.authors)
+        }
+        XCTAssertEqual(counted(volumes), SeriesCount(count: 2, unit: .volume, unread: 2, authors: []))
         let mixed = volumes + [KavitaVolumeDTO(id: 3, minNumber: -100000, name: nil, chapters: [chapterDTO(30, minNumber: 21)])]
-        XCTAssertEqual(KavitaClient.count(mixed, seriesRef: ref), SeriesCount(count: 3, unit: .chapter, unread: 3, authors: []))
-        XCTAssertEqual(KavitaClient.count(volumes, seriesRef: ref, seriesFormat: .epub), SeriesCount(count: 2, unit: .book, unread: 2, authors: []))
+        XCTAssertEqual(counted(mixed), SeriesCount(count: 3, unit: .chapter, unread: 3, authors: []))
+        XCTAssertEqual(counted(volumes, .epub), SeriesCount(count: 2, unit: .book, unread: 2, authors: []))
+        XCTAssertEqual(KavitaClient.count(mixed, seriesRef: ref).volumes, 2, "search's volumes: the loose chapter is in none")
     }
 
     private func chapterDTO(_ id: Int, minNumber: Double) -> KavitaChapterDTO {
@@ -489,6 +498,18 @@ extension KavitaClientTests {
         XCTAssertEqual(zone.secondsFromGMT(for: try XCTUnwrap(DateParsing.parse("2026-12-01T17:00:00Z"))), -8 * 3600)
         XCTAssertEqual(KavitaClient.readDate(items[0].latestReadDate, zone: zone), DateParsing.parse("2026-12-13T18:00:00Z"))
         XCTAssertEqual(KavitaClient.serverZone([items[1]]), .current, "no usable pair: this device's zone")
+    }
+
+    func testServerZoneLeavesOutABrokenPair() throws {
+        let json = """
+        [{"id":1,"name":"Paper Kites","lastChapterAdded":1e300,"lastChapterAddedUtc":"2026-12-02T17:00:00"},
+         {"id":2,"name":"Salt Road","lastChapterAdded":"2026-12-01T09:00:00","lastChapterAddedUtc":"2026-12-01T17:00:00"},
+         {"id":3,"name":"Tin Lantern","lastChapterAdded":1e300,"lastChapterAddedUtc":1e300}]
+        """
+        let items = try HTTPClient.decoder.decode([KavitaSeriesDTO].self, from: Data(json.utf8))
+        XCTAssertEqual(KavitaClient.serverZone(items).secondsFromGMT(for: try XCTUnwrap(DateParsing.parse("2026-12-01T17:00:00Z"))),
+                       -8 * 3600)
+        XCTAssertEqual(KavitaClient.serverZone([items[0]]), .current, "no usable pair: this device's zone")
     }
 
     /// Pairs from summer and winter pin down the daylight-saving rules, so a

@@ -1,29 +1,45 @@
 import XCTest
 
 /// Settings → Sync and Backup → Trackers (docs/TRACKERS.md). `-trackers`
-/// gives the build made-up client ids; nothing signs in.
+/// gives the build made-up client ids and MangaUpdates; nothing signs in.
 final class TrackersUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
     }
 
-    /// Without client ids in the build there's no Trackers row at all.
-    func testHiddenWithoutClientIDs() {
+    /// With no tracker in the build there's no Trackers row at all.
+    func testHiddenWithoutTrackers() {
         let app = XCUIApplication.launched(tab: "settings")
         XCTAssertTrue(app.element("settings.icloud").waitForExistence(timeout: 10))
         XCTAssertFalse(app.element("settings.trackers").exists)
     }
 
-    func testBothTrackersStartSignedOut() {
+    func testTrackersStartSignedOut() {
         let app = XCUIApplication.launched(tab: "settings", extra: ["-trackers"])
         select(app.element("settings.trackers"), maxPresses: 30)
         let aniList = app.element("trackers.anilist")
         XCTAssertTrue(aniList.waitForExistence(timeout: 10))
         XCTAssertTrue(app.element("trackers.myanimelist").exists)
+        XCTAssertTrue(app.element("trackers.mangaupdates").exists)
+        XCTAssertTrue(app.element("trackers.hardcover").exists)
         XCTAssertTrue(app.element("trackers.autoUpdate").exists)
         let signedOut = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "Not Signed In", "Not Signed In")).firstMatch
         XCTAssertTrue(signedOut.exists, "rows say they're not signed in")
+    }
+
+    /// MangaUpdates has no page to open: the login is typed here.
+    func testMangaUpdatesAsksForALogin() {
+        let app = XCUIApplication.launched(tab: "settings", extra: ["-trackers"])
+        select(app.element("settings.trackers"), maxPresses: 30)
+        select(app.element("trackers.mangaupdates"))
+        XCTAssertTrue(app.element("tracker.username").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.element("tracker.password").exists)
+        XCTAssertFalse(app.element("tracker.signIn").isEnabled, "nothing to sign in with yet")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "tracker-mangaupdates"
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 
     /// Signing in on the Apple TV shows a page for the phone.

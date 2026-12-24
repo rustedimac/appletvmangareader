@@ -42,6 +42,7 @@ public struct EPUBPackage: Hashable, Sendable {
             return path.hasPrefix(root) ? String(path.dropFirst(root.count).drop { $0 == "/" }) : ""
         }
         manifest.fixedPages = fixedPages
+        manifest.details = details
         return manifest
     }
 
@@ -100,6 +101,7 @@ public struct EPUBPackage: Hashable, Sendable {
         imagePages = Self.imageOnlyPages(sections, folder: folder)
         self.folder = folder
         details = EPUBDetails(opf: extra, opfURL: opfURL, folder: folder, sections: sections)
+        if details.hasDRM { throw BookImportError.copyProtected }
     }
 
     /// Section `index` as blocks, images pointing at files in the folder.

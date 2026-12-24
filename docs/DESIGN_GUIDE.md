@@ -167,8 +167,9 @@ color and keeps that tint.
 
 **Tab bar.** Five tabs everywhere: Home, Library, Collection, Settings and
 Search (Apple TV: Home, Library, Collection, Search, Settings). Collection
-holds Favorites and Bookmarks as sections (section tabs at the content's
-leading edge, docs/COLLECTION.md). Never a sixth tab: as one, iOS 27 hid
+holds Favorites, Bookmarks and more as sections (tabs at the content's
+leading edge on Apple TV, a section button in the bar on iPhone,
+docs/COLLECTION.md). Never a sixth tab: as one, iOS 27 hid
 Settings behind the iPad top bar's overflow arrow at 1,032-1,133 pt. iPad in
 a regular-width window (every iPad size and orientation) has no system tab
 bar, no top tab bar and no sidebar: the tabs are a floating glass menu in
@@ -206,7 +207,7 @@ it never shrinks to "D…". No large
 title band, the same bar height on every tab, and the bar stays pinned
 while scrolling. Actions: Home has Customize Home and, with more than one
 profile, the profile avatar (switch profile); a
-server's library has Random (shuffle) and Sort & View, then its reading
+server's library has Sort and Filter & Display, then its reading
 lists, collections, smart filters and Choose Libraries: each its own icon in
 a regular-width window without the top tab bar when they fit beside the
 whole server name (iPad mini in portrait), in a "…" menu otherwise (iPhone,
@@ -228,18 +229,30 @@ other tab, at the same height (no large-title row under the bar), and pages
 pushed from it have a small inline title. Pushed detail pages (a series)
 keep the standard back button and inline title.
 
-**Sort & View sheet.** On iPhone and iPad a library's Sort & View is a
-sheet from the bar (`LibraryOptionsSheet`): half height first, with the
-grid above still visible and changing live as options change (no Save
-button), and three tabs in a segmented control: Filter, Sort, Display. Each
+**Filter & Display sheet.** On iPhone and iPad a library's Filter &
+Display is a sheet from the bar (`LibraryOptionsSheet`): half height first,
+with the grid above still visible and changing live as options change (no
+Save button), and two tabs in a segmented control: Filter and Display. Its
+sort is the icon beside it ("Sort menus"). Each
 tab's options start right under the tabs; under them, as a plain footnote
 line above the Library Defaults row, one scope line says "Using Library
 Defaults: …" or "<library> has its own …" with Reset to Default. It is
 never a card of its own (at the top it sat on an island and pushed the
-options down, John 2026-11-30) and never mixed in as a fake option row. Options read as settings, not links: a checkbox for options
-that combine (statuses), a radio mark for one-of choices (sort, read
-progress), labels in the primary color (`OptionRow`). tvOS keeps its Sort &
-View page.
+options down, John 2026-11-30) and never mixed in as a fake option row. The
+filters are chips ("Filter chips"). tvOS keeps its Sort & View page.
+
+**Filter chips.** A filter's choices (status, read progress, genres) on
+iPhone and iPad are chips as wide as their words (`FilterChips`), so a whole
+filter shows at once (John, 2026-12-24): in Filter & Display and in Library
+Defaults. "Any" comes first and is picked while nothing else is. 38 pt tall,
+44 pt to touch, 8 pt apart, on the page's ground and not in a card. A picked
+chip looks like the Sort panel's picked row (`tintSoft`, `onTintSoft` text),
+with a 1.5 pt ring in place of the tick and the bolder text, which would make
+it wider and move the chips after it. Never the accent fill of the chips
+below: those switch what a screen shows. A library with more than 12 genres
+has 12 as chips (known genres before a server's tags), any others that are
+picked, and an All Genres link with no card. Only filters are chips: a setting is a value
+row, and a sort is the Sort panel's rows.
 
 **List layout.** The Display tab's Layout is List, Grid or Large Grid
 (`GridDensity`; the old Small poster size is the List). The list is rows in
@@ -303,11 +316,56 @@ Apple's "Designing for iPhone Duo" HIG page.
   alone keeps to its half: the first page is a front page (the right half
   read left to right, the left half read right to left), any other opens its
   spread. A wide picture spans both halves. Single Page stays centred.
+- **A swipe turns one page at the fold** held wide (`PageSwipe.leaf`): the
+  page follows the finger over the fold and the new spread's page comes down
+  on the other half, while the pages beside it stay still. A wide picture, a
+  chapter card, pages wider than the screen and Reduce Motion keep the slide.
 - **The vertical reader's column** held wide is half the screen, about as
-  wide as the closed phone, until Column Width is changed.
+  wide as the closed phone, until Column Width is changed. While the phone is
+  bent the strip moves to the half without the bars, 20 pt clear of the bend.
+- **The reader's controls keep to one half** held wide, flat or bent: both
+  bars, their panels, Reader Options and notices, on the right half, or the
+  left with Left-handed on (Settings > Default Reader Settings > All
+  Readers > Touch, shown while the phone is open). Close and Options sit at that half's outer edge under the thumb,
+  so the top bar runs the other way round on the right half and the page bar
+  on the left (`MirroredRow`). Closed and held tall, the bars are as on every
+  iPhone and iPad. `onFoldHalf` keeps a layer 20 pt clear of the fold while
+  it's bent; the card of a chapter that didn't load moves to that half too.
+- **Look Up covers the half the word isn't on** held wide, and the pages stay
+  where they are.
+- **Books** held wide show a column on each half, with the gap between them
+  on the fold.
+- **A series page held wide is two panes** that meet at the fold, 40 pt apart
+  (`FoldLine.paneGap`): the cover, title, buttons and description on the left,
+  bookmarks and chapters on the right, each scrolling by itself.
+- **Settings held wide is two halves** (`SettingsPanes`): the rows on the left,
+  the picked page on the right (Default Reader Settings until one is picked),
+  as wide as each other, starting on one line, 40 pt apart at the fold. A
+  page's own links open on the right. In one column the picked page is on top
+  of the rows, so it stays open as the phone folds and turns.
+- **Lists and Bookmarks held wide** (`CollectionView.pane`): the rows on the
+  left, the picked one on the right (the first until one is picked), 40 pt
+  apart at the fold, the picked row on the selected-row ground
+  (`pickedRow`). A list shows its name, its icons and its series; a bookmark
+  its page and Open. A series, Edit Rules and Reorder open over both halves.
+  Turned or closed, the picked list is over the lists; under a series, Edit
+  Rules or Reorder opened from the right half it isn't, so Back shows the
+  lists.
 - **System bars move to the side** on the closed screen and on the open
   screen held wide. Don't override this. Toolbar items need an icon and a
   title, because a vertical bar drops title-only items and custom views.
+  Pages keep the usual 16 or 20 pt margin beside it (`Layout.contentMargin`).
+- **Pages held wide are centered on the fold.** They keep as much room clear
+  on the left as the side bar takes on the right (`Layout.mirroredInset`), so
+  titles, rows, posters and cards start 104 pt from the edge. A title-sorted
+  library has its A–Z index in the middle of that strip.
+- **No cover sits on the fold.** Poster grids and shelves held wide have an
+  even number of columns (`PosterGridMetrics.fit`), four at both poster
+  sizes, with the fold in the gap between the middle two.
+- **On Deck, Undo and the slow-servers note** sit at the safe area's bottom
+  when the tab bar is at the side, on the left half while the phone is held
+  wide and bent. iOS places On Deck (`docs/ON_DECK.md`), so flat it runs
+  across the fold.
 - **Folding keeps your place.** Closing, opening, bending or turning the
   phone never changes the page, and resets zoom to fit. A spread folded
   closed shows its first page in reading order.
@@ -452,6 +510,18 @@ at least body size (29 pt); only artwork labels and badges go smaller.
 - Never shrink Apple TV text: `minimumScaleFactor` is 1 there
   (`platformValue(tv: 1, touch: x)`).
 - Text fields keep `SettingsFieldFont.text` (38 pt, see below).
+- These are the sizes at the default text size. tvOS 27 has Larger Text,
+  about 1.75 times as large at the top, so nothing may assume one size:
+  section tabs scroll sideways when they don't fit (`SectionTabBar`), rows
+  of buttons and details stack at `dynamicTypeSize.isAccessibilitySize`,
+  and an icon in a place of a fixed size stops growing at
+  `tvLargestText(_:)`.
+- iPhone and iPad at the accessibility text sizes: a row's value or
+  control goes under its name and both wrap (`ValueRowStack`,
+  `rowLines()`), so no row is wider than the screen. A series title goes
+  under its cover and See All under its shelf's name, so words don't break
+  in the middle. Seven days across and chart
+  marks (Stats) stop growing at `DynamicTypeSize.tightFit`.
 - Enforced by `tools/check_tv_text_size.py` (CI ui-lint: no raw
   `.caption`/`.caption2`/`.footnote`, footers, fixed sizes under 23 pt,
   shrinking) and by `DesignLayoutUITests` on the drawn screens (every
@@ -658,7 +728,7 @@ With Show Percentage Read on, a started poster carries its percentage
 ("40%", from `PosterBadges.percentText`, never "0%" once something is read or
 "100%" before the end). It's an option, off by default since 2026-11-30
 (`BrowsePreferences.showsProgressPercent`; one global switch in Settings and
-in every library's Sort & View). On a poster it is a
+in every library's Display options). On a poster it is a
 badge in the cover's bottom right corner, above the thin bar, on the same
 dark plate as the format badge. The format tag (bottom left) and the
 percentage share one row (`CoverBottomTags`): at least `PosterTagStyle.gap`
@@ -703,10 +773,10 @@ the server editor and category picker) uses the tvOS Settings layout:
 - Row icons go through `Label`; `SettingsPage` applies `.settingsRow`, which
   puts the icon in a 52 pt column with 24 pt before the text, so icon rows
   and avatar rows line up.
-- Footers explain consequences in one or two short sentences, at most 180
-  characters (`check_tv_text_size.py`, `long-footer`). Say only what the
-  rows' names don't; never go through the rows one by one (John,
-  2026-12-21).
+- Footers follow "Short text" below. Say only what the rows' names don't;
+  never go through the rows one by one (John, 2026-12-21). The
+  `long-footer` check in `check_tv_text_size.py` still stops at 180
+  characters; it drops to 80 once the older long footers are rewritten.
 - On iPhone and iPad a pushed page ends above its bottom fade
   (`pushedPageEndFade`), so the last footer is fully readable when the page
   is scrolled to its end.
@@ -716,8 +786,8 @@ the server editor and category picker) uses the tvOS Settings layout:
 
 ```swift
 Form { … }
-    .settingsPage("Default Reader Settings", systemImage: "book")
-    // The hero draws the Panel glyph for "book" (PanelSymbol).
+    .settingsPage("Library Defaults", systemImage: "square.grid.3x3")
+    // The hero draws the Panel glyph for that symbol (PanelSymbol).
 ```
 
 - The page title sits under the symbol in the hero column, **not** in
@@ -878,23 +948,32 @@ fixed-width rows beside full-width ones. Checked by
 
 ### Section cards on Apple TV (`SettingsCard`)
 
-The manga reader's options draw each section as one card (John, 2026-12-21:
+The manga reader's options and Default Reader Settings draw each section as
+one card (John, 2026-12-21:
 the options were "very hard to decipher", and "all depending on the font
 size is not a good idea"). What belongs together shows by the card, not by
 text size:
 
-- **Card**: `SettingsCard { rows } header: { title row }`. The everyday rows
-  are a card with no header; Page Display, Zoom and Picture are a card each,
-  and a closed group is just its header band.
-- **Header band**: a slightly stronger fill, the group's Panel icon, a
-  semibold title at the rows' own size, and the chevron.
+- **Card**: in the reader, `SettingsCard { rows } header: { title row }`. The
+  everyday rows are a card with no header; Page Display, Zoom and Picture are
+  a card each, and a closed group is just its header band. On a settings page,
+  `SettingsForm { Section { … } header: { SettingsHeader("Zoom", systemImage:
+  "…") } }.settingsPage(…)`: a card per section on Apple TV, a plain `Form`
+  on iPhone and iPad.
+- **Header band**: a slightly stronger fill, the group's Panel icon and a
+  semibold title at the rows' own size; in the reader also the chevron.
 - **Rows**: titles and hairlines start on the header title's text line,
   values end on one trailing line. A row has no platter of its own; the
   focused one gets a white platter 8 pt wider than the card on each side.
 - **Help text** is never between the rows. The focused row's help shows in
-  a strip of fixed height at the bottom of the drawer, so nothing moves.
-- **Ground**: solid (`SettingsCardColor`), not glass. Over a page, glass is
-  light in one place and dark in another, and the rows can't be told apart.
+  one fixed spot, so nothing moves: a strip at the bottom of the reader's
+  drawer, or under the page title in Settings (`.settingsHelp("Name", "…")`
+  on the row; `SettingsForm` doesn't show section footers on Apple TV).
+- **Links** in a `SettingsForm` end their label with `settingsLinkChevron()`.
+- **Ground**: solid (`SettingsCardColor.ground` in the reader, the page's own
+  in Settings), not glass. Over a page, glass is light in one place and dark
+  in another, and the rows can't be told apart. The card's fills are thin
+  white or black layers, so they take the ground's tint.
 
 ### Value rows outside a form (`PanelValueRow`, `PanelChoiceList`)
 
@@ -924,13 +1003,51 @@ pages built from a `ScrollView` (Customize Home).
 - **Never draw a setting's values as side-by-side chips** (radio rings,
   `OptionButton`). Labels of different lengths wrap to different heights, a
   row of chips reads as separate actions, and the list scrolls more.
-  `OptionButton` is left only for the Favorites sort toggle beside the grid;
-  sections use `SectionTabBar`. `tools/check_option_chips.py` enforces this.
+  Sections use `SectionTabBar`. `tools/check_option_chips.py` enforces this.
+  A library's filters are the one exception ("Filter chips").
 
 Identifiers: the row is `<prefix>.<setting>` with the value as its
 accessibility value; its choices are `<prefix>.<setting>.<option>`, and the
 list's title `<prefix>.<setting>.title`. UI tests drive them with
 `MenuRowDriver` (`pick("layout.single")`, `setToggle`, `expectValue`).
+
+### Sort menus
+
+Every sort in the app is one control, `SortControl` (`SortControls.swift`),
+on ato's own panel instead of the system menu (John, 2026-12-21 and
+2026-12-22). The system's menu is for going somewhere; ours changes how a
+page looks.
+
+- The panel lists each **field once**, named for what it sorts by, in one
+  order everywhere: Title, Author, Last Updated, Date Added, Last Read, then
+  the page's own (Date Favorited, List Order, Unread, Server), Random last.
+  Never an entry per direction (one for A to Z, one for Z to A) or a name
+  with the direction in it ("Newly Added").
+- **One order button** switches the direction of whichever field is picked.
+  It names the order in use ("A to Z", "Newest First") with an arrow that
+  turns over. Random has no order: **Shuffle** takes the button's place.
+- Picking a field starts it in its usual order (titles A to Z, dates newest
+  first); picking the current one again changes nothing. Series without the
+  value go last in both orders.
+- iPhone and iPad: a page's sort is one **icon in the bar**
+  (`arrow.up.arrow.down`), never a row of text buttons over the content. Its
+  panel is a system popover, so a tap outside, Escape and VoiceOver close it
+  like any other. From the bar it opens over the icon; from a page (the Word
+  List) it hangs under it, and the icon has a soft violet ground meanwhile.
+  It stays open while you pick, and the page behind it changes live.
+- The panel is a solid card, 282 pt wide (wider with larger text),
+  `Space.s` inside: "Sort" in DM Serif Display with the filled 38 pt order
+  button on the same line, then 44 pt rows. The picked row is a soft violet
+  capsule (`tintSoft`; it fits the popover's own corners, which
+  `Radius.inner` crowded) with semibold text and a tick at the end; there
+  are no radio marks. A page with a sort of its own says so at the bottom
+  ("Only for this library") with Use Default.
+- Apple TV: Sort, the order button and Shuffle are buttons on a row above
+  the grid (`sortRow()`). Sort slides the fields in on the side panel
+  (`ChoicePanelMetrics`), Use Default last. A library's sort is in its Sort &
+  View drawer.
+- In settings a sort is two value rows: Sort By and, under it, Order (not
+  for Random).
 
 ### Uniform heights and headroom
 
@@ -940,7 +1057,7 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
   A control that can't be 44 pt tall without changing the design (a tag
   chip) keeps its look and gets `.contentShape(MinTargetShape())`: a hit
   area at least 44 pt, centred on it, with no change to layout. A plain
-  text button or menu (Collection's Sort menu and direction) takes
+  text button or menu takes
   `.frame(minHeight: Size.minTarget)` inside its label: an outer frame or
   content shape on the button doesn't widen its touch. Exceptions: the reader bar's grouped
   buttons (36 pt wide by design, #202) and a single system bar button
@@ -1040,6 +1157,28 @@ section by itself. Apple TV rows are separate platters, so a group of
 credits stays one section there. Settings > About > Acknowledgements and
 Japanese Look Up > Dictionary Sources.
 
+### Short text: messages, footers and dialogs
+
+Every description, footer, note, dialog and error is as short as it can be
+(John, 2026-12-24). It applies to all text the app shows, on every platform,
+and to everything added from now on.
+
+- **80 characters or fewer in total, as one sentence, or two very short
+  ones.** The model is Hide Activity's popup: "Turns off History, Stats, Continue Reading, read marks and sync for
+  this series."
+- **No text at all when the label already says it.** A footer explains only
+  the row whose name isn't clear, not every row in its section.
+- **Dialogs:** the title asks the question, the message says only what is
+  lost or changes, and the button names the action. Don't list what stays the
+  same. Say "This can't be undone." only when it's true.
+- **Errors:** what went wrong and the one thing to try.
+- **Menu items have no small text under them.** If one needs explaining, a
+  dialog does it when it's picked.
+- Say what happens, not how or why it works. Say it in one place: the row,
+  the footer or the dialog.
+- Exempt: credits in the words a licence asks for, and system permission
+  prompts, which must name the reason (one sentence).
+
 ### Cut-off text (`Shared/Design/FullText.swift`)
 
 Wherever text can be cut short, there is a way to see all of it, on every
@@ -1134,7 +1273,7 @@ text.
 ### Slide-up sheets (iPhone and iPad)
 
 Every sheet or panel that slides up from the bottom (reader Pages, reader
-options on iPhone, Sort & View, share) behaves the same way, from
+options on iPhone, Filter & Display, share) behaves the same way, from
 `App/Sources-iOS/SlideUpSheet.swift` (John, 2026-11-30):
 
 - It shows a grabber and can be dragged down. A swipe on its content scrolls
@@ -1147,11 +1286,10 @@ options on iPhone, Sort & View, share) behaves the same way, from
   no series opened). The content behind stays visible, not usable.
 - System sheets: `.slideUpSheet()` (half height and full height, grabber,
   background interaction off). Never `.presentationBackgroundInteraction(.enabled…)`.
-- Sort & View on a regular-width window (iPad) opens at
-  `LibraryOptionsSheetMetrics.regularDetent` (600 pt), tall enough for the
-  tabs and all six sort options without scrolling, with large tabs
-  (`.controlSize(.large)`, at least 36 pt); half height showed four of six
-  on a 13-inch iPad. iPhones keep half height.
+- Filter & Display on a regular-width window (iPad) has one height,
+  `LibraryOptionsSheetMetrics.regularDetent` (600 pt): both tabs fit, and a
+  longer genre list scrolls. Full height was half empty. Its tabs are large
+  (`.controlSize(.large)`, at least 36 pt). iPhones keep half and full height.
 - Panels the app draws: `TapOutsideToClose(action:)` behind the panel, under
   the bars so their buttons still work.
 - Stepper rows in the reader options (Page Timer, Column Width, Brightness,
@@ -1166,8 +1304,18 @@ options on iPhone, Sort & View, share) behaves the same way, from
 Movement follows Reduce Motion (HIG "Motion"). Panels that slide in (reader
 options drawer, page scrubber, notices, setting choices) use
 `.transition(.panelSlide(from:reduceMotion:))`, which fades in place when
-Reduce Motion is on. Repeating animations (page timer ring) drop to a slow
+Reduce Motion is on. A scroll the app makes itself uses `withMotion`, which goes
+straight there. Repeating animations (page timer ring) drop to a slow
 step. Focus and press effects are the system's and need nothing.
+
+Something moves only when it comes from an edge or follows the finger, and
+fades only when it would otherwise pop or blink (John, 2026-12-21: "do we
+need motion effect on everything? No."). On iPhone and iPad two things fade,
+in 0.2 s: a cover that had to be downloaded (`RemoteImage`'s `fades`; one
+that is on the device just appears), and a library's grid after a new sort,
+filter or shuffle. The old grid stays until the new one has its first page
+and fades in from the top; after a second it dims under the spinner
+(`ServerLibraryView.grids(for:)`).
 
 #### Chapter cards
 
@@ -1311,6 +1459,11 @@ Single/Double, a sort order) is a choice.
   below doesn't rebuild and take focus while you pass over a tab.
 - Choices keep their own look: value rows (`PanelValueRow`, `SettingsPicker`)
   or a toggle, never tabs.
+- A tab root on iPhone with more sections than fit side by side puts them in
+  a menu button in the bar instead: the open section's icon and name with an
+  arrow down, the system menu, dots under the bar and swiping between the
+  pages (`CollectionSectionMenu`, John 2026-12-21). Never a row of tabs that
+  runs off the screen.
 - Identifiers: `<screen>.tab.<name>` for each tab (with the `.isSelected`
   trait when open) and `<screen>.tabs` for the track.
 
@@ -1374,7 +1527,11 @@ then the drawer, and focus goes back to Sort & View.
 - Every setting a series (or a library) can override also has a global
   default for the profile, on the matching settings screen: reader settings
   in Default Reader Settings, library sort, grid order and filters in Library
-  Defaults (linked from Settings, Customize Home and every Sort & View).
+  Defaults (linked from Settings, Customize Home and every library's options).
+- Manga and PDFs each have a default for how pages open
+  (`AppState.pdfReaderSettings(profile:)`): until a PDF setting is changed,
+  PDFs follow manga's, left to right. Everything else in `ReaderSettings` is
+  shared, on All Readers. Set as Default on a PDF sets the PDF default.
 - The narrower value only overrides, one setting at a time: a series saves
   only the settings changed for it (`ReaderSettingsOverride`, never a full
   copy), so changing the global default changes every series that didn't
@@ -1423,15 +1580,28 @@ then the drawer, and focus goes back to Sort & View.
   Back goes to the tab bar or the page before. Put
   `.backFocusesSectionRow { … }` on the content under the row, setting the
   selected button's `@FocusState` (John, 2026-12-07). The series page has
-  its own rule: Back from anywhere but Continue puts focus on Continue,
+  its own rule: Back from anywhere but Continue scrolls to the top, the
+  tab bar showing (John, 2026-12-22), and puts focus on Continue,
   and Back on Continue leaves the page, scrolled or not (John,
   2026-12-08; `backScrollsToTop(enabled:)` stays off while Continue is
   there). Where tvOS's own focus search lands on the wrong neighbour, set
   it with `.defaultFocus(_:_:priority: .userInitiated)` on the region
   focus enters (the series page's bookmarks and chapters, its header), and
   use `.onMoveCommand` only where tvOS finds nothing in that direction.
+- tvOS clicks only when its own focus engine moves focus; setting a
+  `@FocusState` in code is silent. Leave single presses to the engine (the
+  chapter rows, John, 2026-12-22). A held arrow that code takes over
+  (`RemoteHoldCatcher`, since the engine's own repeat turns into a fast
+  scroll to the end of the list) plays our click (`FocusClick.wav`) with
+  each move.
+- A column of short rows (the series page's header) gives each row its own
+  focus section as wide as the column (`headerRow()`), or Up from an item
+  further right than the row above skips it.
+- A focus plate switches at once; animate only the lift. A fading plate
+  leaves two items lit and its text unreadable on the way.
 - A tab left for 10 seconds or more goes back to its top screen
-  (`NavigationReset`). A new tab gets `.navigationResetTab("<tag>")` in
+  (`NavigationReset`), and so does one showing a page from behind a PIN
+  screen when the app is left. A new tab gets `.navigationResetTab("<tag>")` in
   RootView and `.resetsNavigationWhenLeft(path:)` on its NavigationStack;
   keep state that should survive (a search query) outside the stack.
 
@@ -1668,6 +1838,7 @@ fixed translucent fill for chrome; those ignore every one of those settings.
 - [ ] Nothing focusable shorter than 66 pt; text buttons 240–760 pt wide.
 - [ ] Every setting is a row (name left, value right); no side-by-side chips.
 - [ ] Labels on one line; items side by side share one height.
+- [ ] Every description, footer, dialog and error is 80 characters or fewer in total, or gone (§7 "Short text").
 - [ ] Nothing focusable that does nothing (legends and help are plain text).
 - [ ] Nothing that isn't a button looks like one: badges, counts and credits are flat text or plain tags.
 - [ ] Slide-in panels use `.panelSlide(from:reduceMotion:)`; nothing moves with Reduce Motion on.
@@ -1683,7 +1854,7 @@ fixed translucent fill for chrome; those ignore every one of those settings.
 - [ ] A switch or picker that shows or hides rows changes only what's below it: nothing above it moves (§7 "Switches add rows below themselves").
 - [ ] Scrolling to the first item shows the title again.
 - [ ] Any text that can be cut short has a way to all of it: long press on iPhone and iPad, focus on Apple TV (§7 "Cut-off text"); `tools/check_full_text.py` passes.
-- [ ] Looks right with the largest Dynamic Type size and with Bold Text on.
+- [ ] Looks right with the largest Dynamic Type size and with Bold Text on (`AppFont` picks the heavier face; a font made any other way has to do it itself).
 - [ ] Looks right in both Light and Dark, on every platform ("Light and dark").
 - [ ] Floating chrome uses the Glass.swift helpers; reads with Reduce Transparency on and off.
 

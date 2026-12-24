@@ -21,6 +21,8 @@ struct WordListSection: View {
     @Environment(\.openURL) private var openURL
     @State private var selectedTags: Set<String> = []
     @State private var sort = WordListSort.newest
+    /// The order button turned `sort` around.
+    @State private var sortReversed = false
     @State private var notSavedOnly = false
     @State private var tagging: WordListEntry?
     @State private var renaming: WordTag?
@@ -53,11 +55,20 @@ struct WordListSection: View {
             } else {
                 let shown = shownEntries
                 LazyVStack(alignment: .leading, spacing: Space.l) {
-                    BookmarkSearchField(query: $query, identifier: "wordList.search",
-                                        prompt: "Search words, meanings and series")
+                    HStack(spacing: 0) {
+                        BookmarkSearchField(query: $query, identifier: "wordList.search",
+                                            prompt: "Search words, meanings and series")
+                        if !showsRecent, !words.list.isEmpty {
+                            if organizes, openPlaylist == nil { sortMenu }
+                            exportMenu(shown)
+                                // The icon, not its touch room, ends on the margin.
+                                .padding(.trailing, -Space.m)
+                        }
+                    }
                     kindChips
                     if makesPlaylists, !showsRecent, !words.list.isEmpty { playlistChips }
-                    if !showsRecent, !words.list.isEmpty { organizeBar(shown) }
+                    // The tags to narrow by (all picked ones must match).
+                    if organizes, !showsRecent, !words.list.isEmpty { tagChips }
                     if showsRecent, !words.recent.isEmpty { recentHeader }
                     if let errorMessage {
                         Text(errorMessage)
@@ -84,6 +95,15 @@ struct WordListSection: View {
             }
         }
         .task(id: model.activeProfile.id) { words.bind(model) }
+        // "Words from This Series": that tag alone, whatever was picked before.
+        .onChange(of: ShortcutRouter.shared.collectionRequest, initial: true) { _, request in
+            guard let tag = request?.wordTag else { return }
+            kind = nil
+            showsRecent = false
+            playlist = nil
+            query = ""
+            selectedTags = [tag]
+        }
         .fullScreenCover(item: $reader) { ReaderHost(route: $0) }
         // Open Page in the sheet waits for it to close: a cover can't
         // come up while the sheet is still going down.
@@ -156,20 +176,9 @@ struct WordListSection: View {
         }
         guard organizes else { return found }
         // A playlist keeps its own order.
-        return words.list.organized(found, tags: selectedTags, sort: openPlaylist == nil ? sort : .newest,
-                                    lookups: words.lookups)
-    }
-
-    /// Sort, then the tags to narrow by (all picked ones must match).
-    private func organizeBar(_ shown: [WordListEntry]) -> some View {
-        VStack(alignment: .leading, spacing: Space.s) {
-            HStack {
-                if organizes, openPlaylist == nil { sortMenu }
-                Spacer(minLength: Space.s)
-                exportMenu(shown)
-            }
-            if organizes { tagChips }
-        }
+        let ordered = words.list.organized(found, tags: selectedTags, sort: openPlaylist == nil ? sort : .newest,
+                                           lookups: words.lookups)
+        return sortReversed && openPlaylist == nil ? ordered.reversed() : ordered
     }
 
     /// Exports what the list shows now (kind, search, tags and sort).
@@ -183,65 +192,66 @@ struct WordListSection: View {
                 .accessibilityIdentifier("wordList.export.\(format.rawValue)")
             }
         } label: {
-            Label("Export", panelImage: "square.and.arrow.up")
-                .font(AppFont.ui(.callout))
-                .lineLimit(1) // full-text: fixed label
-                .frame(minHeight: Size.minTarget)
-                .contentShape(Rectangle())
+            searchIcon("Export", "square.and.arrow.up")
         }
         .disabled(shown.isEmpty)
         .accessibilityIdentifier("wordList.export")
     }
 
     private var sortMenu: some View {
-        Menu {
-            Picker("Sort", selection: $sort) {
-                ForEach(WordListSort.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
-        } label: {
-            Label("Sort: \(sort.title)", panelImage: "chevron.up.chevron.down")
-                .font(AppFont.ui(.callout))
-                .lineLimit(1) // full-text: fixed label
-                .frame(minHeight: Size.minTarget)
-                .contentShape(Rectangle())
-        }
-        .accessibilityIdentifier("wordList.sort")
-        .accessibilityValue(sort.rawValue)
+        SortControl(identifier: "wordList.sort", fields: WordListSort.allCases, title: \.title, selected: sort,
+                    order: sort.directionLabel(reversed: sortReversed), ascending: (sort == .kana) != sortReversed,
+                    pick: { if $0 != sort { sort = $0; sortReversed = false } }, flip: { sortReversed.toggle() })
+    }
+
+    /// Sort and Export, beside the search field.
+    private func searchIcon(_ title: String, _ image: String) -> some View {
+        Label(title, panelImage: image)
+            .labelStyle(.iconOnly)
+            .imageScale(.large)
+            .frame(width: Size.minTarget, height: Size.minTarget)
+            .contentShape(Rectangle())
     }
 
     @ViewBuilder private var tagChips: some View {
         let tags = words.list.allTags(lookups: words.lookups)
         if !tags.isEmpty {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Space.s) {
-                    ForEach(tags) { tag in
-                        let on = selectedTags.contains(tag.key)
-                        Button(tag.name) {
-                            if on { selectedTags.remove(tag.key) } else { selectedTags.insert(tag.key) }
-                        }
-                        .chipStyle(selected: on)
-                        .accessibilityAddTraits(on ? .isSelected : [])
-                        .accessibilityHint(tag.isAutomatic ? "Automatic tag" : "Your tag")
-                        .accessibilityIdentifier("wordList.tag.\(tag.key)")
-                        .contextMenu {
-                            Button {
-                                newName = tag.name
-                                renaming = tag
-                            } label: {
-                                Label("Rename Tag", panelImage: "pencil")
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Space.s) {
+                        ForEach(tags) { tag in
+                            let on = selectedTags.contains(tag.key)
+                            Button(tag.name) {
+                                if on { selectedTags.remove(tag.key) } else { selectedTags.insert(tag.key) }
+                            }
+                            .chipStyle(selected: on)
+                            .accessibilityAddTraits(on ? .isSelected : [])
+                            .accessibilityHint(tag.isAutomatic ? "Automatic tag" : "Your tag")
+                            .accessibilityIdentifier("wordList.tag.\(tag.key)")
+                            .contextMenu {
+                                Button {
+                                    newName = tag.name
+                                    renaming = tag
+                                } label: {
+                                    Label("Rename Tag", panelImage: "pencil")
+                                }
                             }
                         }
                     }
                 }
+                .accessibilityIdentifier("wordList.tags")
+                // The series' chip can sit past the edge.
+                .onChange(of: ShortcutRouter.shared.collectionRequest, initial: true) { _, request in
+                    if let tag = request?.wordTag { proxy.scrollTo(tag) }
+                }
             }
-            .accessibilityIdentifier("wordList.tags")
         }
     }
 
     private var emptyKindMessage: String {
         if showsRecent {
             return LookupRecents.isOn ? "Words you look up while reading show here."
-                : "Keep Recently Looked Up is off (Settings > Default Reader Settings > Japanese Look Up)."
+                : "Keep Recently Looked Up is off (Settings > Default Reader Settings > All Readers > Japanese Look Up)."
         }
         if openPlaylist != nil { return "Nothing here yet. Add words from a row\u{2019}s \u{22EF} menu > Add to Playlist." }
         return kind == .phrase ? "No saved phrases yet." : "No saved words yet."
@@ -262,7 +272,7 @@ struct WordListSection: View {
             Spacer(minLength: 0)
             Button("Clear", role: .destructive) {
                 let old = words.clearRecent()
-                model.offerUndo("Cleared Recently Looked Up") { words.setRecent(old) }
+                model.offerUndo("Cleared Recently Looked Up and Its Stats") { words.setRecent(old) }
             }
             .buttonStyle(.borderless)
             .accessibilityIdentifier("wordList.recent.clear")
@@ -465,7 +475,11 @@ struct WordListSection: View {
         if !recent, featureAccess.isUnlocked(.studyAnki), let url = WordListExport.ankiURL(entry) {
             Button {
                 openURL(url) { sent in
-                    if !sent { errorMessage = "Send to Anki needs AnkiMobile on this device." }
+                    if sent {
+                        words.markSentToAnki(entry.id)
+                    } else {
+                        errorMessage = "Send to Anki needs AnkiMobile on this device."
+                    }
                 }
             } label: {
                 Label("Send to Anki", panelImage: "rectangle.stack")

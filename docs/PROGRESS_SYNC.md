@@ -71,6 +71,23 @@ accounts**: chapter read state moves to a per-user `ChapterUser` table,
 `register` creates users and `query { user { id username } }` returns the
 signed-in user. Only `UI_LOGIN` maps a login to a user.
 
+## Stump
+
+Every Stump user has their own progress, written through GraphQL (checked
+on 0.1.14 and 0.1.16).
+
+| Call | What it does |
+| --- | --- |
+| `updateMediaProgress(id, input: {paged: {page}})` | Saves a one-based page. The last page or beyond finishes the book. |
+| `updateMediaProgress(id, input: {epub: {locator, percentage}})` | Saves a place in an EPUB (a Readium locator). |
+| `finishMediaProgress(id)` | Finishes a book, started or not. |
+| `clearMediaProgress(id)`, `deleteMediaReadingHistory(id)` | A book in progress and a finished one are separate records, so unread needs both. |
+| `clearSeriesReadingHistory(id)` | Clears finished books only; books in progress need `clearMediaProgress`. |
+
+A book reports `readProgress {page updatedAt}` while it's being read and
+`readHistory {completedAt dnf}` once finished; Did Not Finish doesn't count
+as read.
+
 ## What this app does
 
 **Kavita: each profile signs in as its own Kavita user.**
@@ -88,12 +105,16 @@ signed-in user. Only `UI_LOGIN` maps a login to a user.
 
 **Suwayomi: shared progress, with per-user login where the server has it.**
 - With a username and password the app first tries `login`
-  (`UI_LOGIN`, Bearer tokens, refreshed or re-logged in on 401) and uses
-  basic auth when that isn't available.
+  (`UI_LOGIN`, Bearer tokens, refreshed or re-logged in on 401, for pages
+  and covers too: `MangaServer.withImageRequest`) and uses basic auth when
+  that isn't available.
 - If the server answers `user { username }` it has user accounts, and every
   profile signed in as its own user syncs to it.
 - Otherwise the existing rule stands: one profile syncs (the one that added
   the server) and the others keep progress on the Apple TV.
+
+**Stump: each profile signs in as its own Stump user**, with an API key or a
+username and password. `docs/SERVERS.md`, "Stump notes", has the details.
 
 **Sync rules (all servers)**
 - Pull: series detail and Continue Reading come from the server for
@@ -103,20 +124,61 @@ signed-in user. Only `UI_LOGIN` maps a login to a user.
   progress first, then the server. A failed push stays queued on the
   series (`SeriesProgress.pending`) and is retried the next time the series
   or Home loads, after a backoff (5 s, 10 s, 20 s, ... up to every 5
-  minutes) while the app runs, and as soon as the app returns to the
-  foreground.
-  A series the server no longer has keeps its progress waiting and
-  doesn't hold back the others (`ProgressSync.stopsServer`).
-- Conflicts: latest wins, per chapter. A queued local change is pushed only
-  if it is newer than the server's `lastReadAt` for that chapter;
-  otherwise the server's state wins and the queued change is dropped.
-  Marking chapters or a series unread drops their queued changes, so an
-  old push can't mark them read again.
+  minutes) while a server can't be reached, has an error that may pass
+  (HTTP 408, 429, 5xx) or refuses the login, and as
+  soon as the app returns to the foreground.
+  A change the server refuses, and a series it no longer has or doesn't
+  show this profile, stays queued on the device and doesn't hold back the
+  others (`ProgressSync.push`, `run`); it is tried again when the series or
+  Home loads. A change replaced while the queue goes out (read on, marked
+  unread) isn't sent.
+- Conflicts between queued changes and the server: the furthest read wins,
+  per chapter, however old it is. Finished beats any page, a later page
+  beats an earlier one, and the newer one wins a tie. When the server is
+  further, the queued change is dropped and the reader opens at the
+  server's page (`ProgressSync.reconcile`, `AppState.acceptServerProgress`).
+  Saves made while reading online aren't compared: they follow the reader.
+- Mark as Unread beats reading done before it. In the app it drops the
+  chapter's queued changes and is queued like reading
+  (`PendingProgress.unread`, of one chapter or the whole series), so
+  without a connection it shows at once, with no error, and goes out at the
+  next sync. It clears what was read on the server before it and leaves
+  what was read there after it. A page read after it is sent instead of it
+  for that chapter (Stump gets both, because it keeps a book's finished
+  record beside its page); both stay queued until then. Undo takes it out of the
+  queue. A mark the server refuses shows the error and isn't queued.
+  Mark as Read is queued too, as finished chapters.
+- Marked unread on a server, a chapter shows as page 0 with a
+  `lastReadAt` newer than the queued change (Kavita, and Suwayomi when
+  marked by this app); a chapter opened there and left on its first page
+  looks the same. Komga deletes the record, and Suwayomi's web page keeps
+  the old page and date, so a chapter finished offline and then marked
+  unread there comes back finished.
+- A chapter is finished when its end has been on screen
+  (`ReaderNavigator.isChapterComplete`). Page reader: its last page, or both
+  halves of a split one. Vertical reader: the bottom of its last image, which
+  can be many screens tall (`WebtoonLayout.readingPosition`), or reading goes
+  on from that image into the next chapter (scrolling, L1/R1, the Chapters
+  list, Siri). The end doesn't count while a page above it on screen has only
+  a guessed height; a page that didn't load does count. Books: the last page
+  of the last section.
+- Komga marks a book read when it's sent the last page. A book left on its
+  last page unfinished is saved there one page back, which is where Komga's
+  progress opens it next; a book of a single page isn't sent
+  (`KomgaClient.saveProgress`).
+- Komga refuses page numbers for a text EPUB. Its place goes to
+  `PUT books/{id}/progression` as the section's file in the book, from
+  `GET books/{id}/positions`, and is read back the same way when a series
+  opens, also when Komga's own reader saved it. Komga marks the book read
+  from 99% on: a section that starts there is saved as the last one before
+  it.
 - A finished chapter stays read. Re-reading a chapter that was already
   read (here, on another device or in the server's web reader) and
   leaving on the first page or halfway saves it as finished, locally and
   on the server, with the page kept locally for where it was left
-  (`AppState.keepsFinished`). Only Mark as Unread turns it back.
+  (`AppState.keepsFinished`). The same goes for turning back after the end
+  in one sitting, in a book too, which then opens where it was left
+  (`BookPositionStore.resume`). Only Mark as Unread turns it back.
 - Resume point: the in-progress chapter read most recently, else the first
   unread chapter after the last one read (Kavita's continue-point rule),
   else the first chapter.

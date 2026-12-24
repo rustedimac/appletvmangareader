@@ -3,7 +3,8 @@ import MangaCore
 
 /// Word by Word over the book page (docs/WORD_BY_WORD.md): one word at a
 /// time in large type on the page's own ground, pinned on its focus letter,
-/// with the controls in a glass bar at the bottom like the reader's.
+/// with the controls in a glass bar at the bottom like the reader's. On
+/// Apple TV the remote does it all (`BookReaderContent`), and the bar says how.
 struct WordByWordView: View {
     let player: BookWordByWord
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -13,10 +14,12 @@ struct WordByWordView: View {
     var body: some View {
         ZStack {
             Color(uiColor: settings.theme.backgroundColor).ignoresSafeArea()
+            #if os(iOS)
             Color.clear
                 .contentShape(Rectangle())
                 .onTapGesture { player.togglePlay() }
                 .accessibilityHidden(true)
+            #endif
             stage
                 .allowsHitTesting(false)
             VStack(spacing: Space.s) {
@@ -24,12 +27,20 @@ struct WordByWordView: View {
                 progress
                 controls
             }
+            #if os(iOS)
             .padding(.bottom, ReaderBarMetrics.homeIndicatorClearance)
             .ignoresSafeArea(.container, edges: .bottom)
+            #else
+            .padding(.bottom, 44)
+            #endif
         }
-        .environment(\.colorScheme, settings.theme == .dark ? .dark : .light)
+        .environment(\.colorScheme, settings.theme.isDark ? .dark : .light)
+        #if os(tvOS)
+        .ignoresSafeArea()
+        #endif
         .onDisappear { player.close() }
         .accessibilityElement(children: .contain)
+        .accessibilityAction(.escape) { player.close() }
         .accessibilityIdentifier("wordByWord")
     }
 
@@ -60,7 +71,7 @@ struct WordByWordView: View {
             }
             .padding(.horizontal, Space.l)
             .padding(.top, Space.xl)
-            .padding(.bottom, 120)
+            .padding(.bottom, platformValue(tv: 200, touch: 120))
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("wordByWord.picture")
         case nil:
@@ -82,7 +93,8 @@ struct WordByWordView: View {
             tick
             HStack(spacing: 0) {
                 Text(before).frame(maxWidth: .infinity, alignment: .trailing)
-                Text(letter).foregroundStyle(Color.accentColor)
+                // `Color.accentColor` is white on Apple TV.
+                Text(letter).foregroundStyle(Color("AccentColor"))
                 Text(after).frame(maxWidth: .infinity, alignment: .leading)
             }
             // Both sides get the same room, so the focus letter sits on
@@ -98,10 +110,10 @@ struct WordByWordView: View {
         .accessibilityIdentifier("wordByWord.word")
     }
 
-    /// The reader's font for the book's language, 44 pt on iPhone and 64 pt
-    /// on iPad, smaller for a word too long for its half of the screen.
+    /// The reader's font for the book's language, 44 pt on iPhone, 64 pt on
+    /// iPad and 120 pt on Apple TV, smaller for a word too long for its half of the screen.
     private func fittingFont(before: String, letter: String, after: String, half: CGFloat) -> UIFont {
-        let base: CGFloat = sizeClass == .regular ? 64 : 44
+        let base: CGFloat = platformValue(tv: 120, touch: sizeClass == .regular ? 64 : 44)
         let font = BookFontLibrary.shared.font(for: player.session.script, settings: settings, size: base)
         func width(_ s: String) -> CGFloat { (s as NSString).size(withAttributes: [.font: font]).width }
         let side = max(width(before), width(after)) + width(letter) / 2
@@ -113,8 +125,13 @@ struct WordByWordView: View {
 
     private var progress: some View {
         HStack(spacing: Space.s) {
+            #if os(tvOS)
+            // The system bar's track can't be seen on a dark page.
+            TitleProgressBar(fraction: player.progress)
+            #else
             ProgressView(value: player.progress)
                 .tint(Color(uiColor: settings.pageTextColor).opacity(0.6))
+            #endif
             Text(verbatim: "\(Int((player.progress * 100).rounded()))%")
                 .font(AppFont.numbers(.footnote))
                 .foregroundStyle(Color(uiColor: settings.pageTextColor).opacity(0.7))
@@ -122,10 +139,32 @@ struct WordByWordView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(Int((player.progress * 100).rounded())) percent of the chapter")
         .accessibilityIdentifier("wordByWord.progress")
+        #if os(iOS)
         .modifier(ReaderBarSideInset())
         .padding(.horizontal, Space.l)
+        #else
+        .frame(width: 900)
+        #endif
     }
 
+    #if os(tvOS)
+    /// What the remote does.
+    private var controls: some View {
+        HStack(spacing: Space.l) {
+            Label("Sentence", panelImage: "arrow.left.arrow.right")
+            Label("\(player.speed) wpm", panelImage: "arrow.up.arrow.down")
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Speed")
+                .accessibilityValue("\(player.speed) words a minute")
+                .accessibilityIdentifier("wordByWord.speed")
+            Label(player.playing ? "Pause" : "Play", panelImage: player.playing ? "pause.fill" : "play.fill")
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(player.playing ? "Pause" : "Play")
+                .accessibilityIdentifier("wordByWord.play")
+        }
+        .bookRemoteHint()
+    }
+    #else
     private var controls: some View {
         let speed = player.speed
         let series = settings.seriesWordsPerMinute(for: player.session.series.ref)
@@ -135,7 +174,7 @@ struct WordByWordView: View {
             // − and + only where the bar has room for them beside the
             // centred pair (iPad).
             if sizeClass == .regular {
-                button("minus", label: "Slower", id: "wordByWord.slower") { step(-1) }
+                button("minus", label: "Slower", id: "wordByWord.slower") { player.step(-1) }
             }
             Menu {
                 Button("Default: \(settings.wordsPerMinute) wpm") { player.setSpeed(nil) }
@@ -155,7 +194,7 @@ struct WordByWordView: View {
             .accessibilityValue("\(speed) words a minute")
             .accessibilityIdentifier("wordByWord.speed")
             if sizeClass == .regular {
-                button("plus", label: "Faster", id: "wordByWord.faster") { step(1) }
+                button("plus", label: "Faster", id: "wordByWord.faster") { player.step(1) }
             }
         }
         .font(AppFont.ui(.body, weight: .semibold))
@@ -175,13 +214,6 @@ struct WordByWordView: View {
         }
     }
 
-    /// Steps of 25 words a minute, kept for this series.
-    private func step(_ direction: Int) {
-        let speeds = WordByWord.speeds
-        let at = speeds.firstIndex { $0 >= player.speed } ?? speeds.count - 1
-        player.setSpeed(speeds[min(max(0, at + direction), speeds.count - 1)])
-    }
-
     private func button(_ symbol: String, label: String, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(panelName: symbol)
@@ -191,4 +223,5 @@ struct WordByWordView: View {
         .accessibilityLabel(label)
         .accessibilityIdentifier(id)
     }
+    #endif
 }

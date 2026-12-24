@@ -34,11 +34,12 @@ struct BookReaderView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.appIsDark) private var appIsDark
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var session: BookReaderSession?
     @State private var unsupported = false
     #if os(iOS)
     @State private var chromeVisible = true
-    /// Swipe down moves this whole reader, bars included.
+    /// Takes this whole reader off the screen, bars included.
     @State private var closeDrag = ReaderCloseDrag()
     /// Picture zoom (`BookPictureViewer`): pinch, hold or double tap on a
     /// picture.
@@ -52,15 +53,15 @@ struct BookReaderView: View {
     }
 
     /// The bars stay up while the options or a panel is open, and hide
-    /// while a picture is out of the page or a swipe to close pulls the page.
+    /// while a picture is out of the page.
     private func barsVisible(_ session: BookReaderSession) -> Bool {
-        !session.isPictureZoomed && !closeDrag.isPulled
+        !session.isPictureZoomed
             && (chromeVisible || session.isMenuPresented || session.panel != nil)
     }
 
     /// A single tap: a turn or the bars, by the Tap Zones. A tap on a
-    /// picture first waits for a second tap, which opens the picture (not
-    /// with Double Tap to Zoom off, where every tap acts at once).
+    /// picture first waits for a second tap, which opens the picture,
+    /// where Double Tap to Zoom listens (by default not where a tap turns).
     private func tapped(_ location: TapLocation, session: BookReaderSession) {
         guard !session.isMenuPresented, session.panel == nil, session.note == nil, session.openHighlightID == nil,
               !session.isPictureZoomed else { return }
@@ -91,7 +92,11 @@ struct BookReaderView: View {
             }
             return
         }
-        if reader.doubleTapZoom != .off, let (web, picture) = session.picture(at: point, in: pictureViewer) {
+        // Only where Double Tap to Zoom listens, as on a manga page: by
+        // default a tap that turns never waits for a second one.
+        if ReaderTouch.doubleTapZooms(location, zones: reader.tapZones, invert: reader.tapZoneInvert,
+                                      direction: session.readingDirection, setting: reader.doubleTapZoom),
+           let (web, picture) = session.picture(at: point, in: pictureViewer) {
             if let pending = pendingPictureTap, hypot(pending.point.x - point.x, pending.point.y - point.y) < 44 {
                 pending.work.cancel()
                 pendingPictureTap = nil
@@ -105,6 +110,15 @@ struct BookReaderView: View {
             }
             pendingPictureTap = (point, work)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
+            return
+        }
+        // While Read Aloud reads, a tap on a sentence reads on from there,
+        // whatever the Tap Zones; on the one being read or off the text it
+        // turns or shows the bars.
+        if BookReadAloud.shared.isPlaying(chapter: session.chapter, series: session.series.ref) {
+            Task {
+                if await !session.readAloudJump(to: point, in: pictureViewer) { act(on: location, session: session) }
+            }
             return
         }
         act(on: location, session: session)
@@ -131,22 +145,24 @@ struct BookReaderView: View {
         return session.timeLeftLabel.map { "\(page) · \($0)" } ?? page
     }
 
-    /// Opened out of the On Deck bar: closes back into it (`OnDeckZoom`).
-    @Environment(\.readerClosesIntoOnDeck) private var closesIntoOnDeck
     @Environment(\.readerShowedPage) private var showedPage
 
-    /// Close, swipe down or ⌘W. Opened out of the On Deck bar and staying
-    /// On Deck, the book shrinks back into it (docs/ON_DECK.md).
+    /// Close, swipe down or ⌘W: into the On Deck bar, if the book stays On
+    /// Deck (docs/ON_DECK.md).
     private func closeBook() {
-        if let closesIntoOnDeck, session?.goesOnDeckOnClose == true {
+        closeDrag.close {
             session?.close()
-            OnDeckZoom.afterTestPause { closesIntoOnDeck() }
-            return
+            dismiss()
         }
+    }
+    #endif
+
+    /// Menu: closes the top layer, or the reader.
+    private func goBack() {
+        if let session, session.back() { return }
         session?.close()
         dismiss()
     }
-    #endif
 
     /// A page or the can't-open screen is up (the On Deck zoom's picture lifts).
     private var showsSomething: Bool {
@@ -155,7 +171,7 @@ struct BookReaderView: View {
 
     var body: some View {
         ZStack {
-            Color(uiColor: (session?.settings.theme ?? model.bookSettings.theme(appIsDark: appIsDark)).backgroundColor)
+            Color(uiColor: (session?.settings.theme ?? model.bookSettings.resolved(for: series.ref, appIsDark: appIsDark).theme).backgroundColor)
                 .ignoresSafeArea()
             if let session {
                 BookReaderContent(session: session)
@@ -238,7 +254,11 @@ struct BookReaderView: View {
                                   panel: session.panel.map { AnyView(BookBarPanel(session: session, panel: $0)) },
                                   onPanelDismiss: { session.panel = nil },
                                   // Light and Sepia pages wash out glass.
-                                  opaqueOptions: session.settings.theme != .dark)
+                                  opaqueOptions: !session.settings.theme.isDark)
+            } else if session == nil {
+                // While the book opens, and when it can't.
+                ReaderTouchChrome(title: series.title, subtitle: start.title, onClose: closeBook)
+                    .closesOnEscape(closeBook)
             }
             if let player = session?.wordByWord {
                 WordByWordView(player: player)
@@ -246,7 +266,7 @@ struct BookReaderView: View {
             }
             if let session, let notice = session.notice {
                 ReaderNoticeBanner(notice: notice, belowTopBar: barsVisible(session) && session.wordByWord == nil)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .transition(.panelSlide(from: .top, reduceMotion: reduceMotion))
             }
             if let session, session.note != nil {
                 // A tap anywhere else closes the note.
@@ -280,14 +300,16 @@ struct BookReaderView: View {
             #endif
         }
         #if os(iOS)
-        .readerCloseDragEffect(closeDrag, moves: true)
+        .readerCloseDragEffect(closeDrag)
+        // VoiceOver's two-finger Z. What's open over the page has its own.
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(.escape, closeBook)
         // The On Deck zoom's picture over the loading screen lifts once a
         // page shows (or the book can't open).
         .onChange(of: showsSomething, initial: true) { _, shown in
             if shown { showedPage?() }
         }
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
-        .animation(.easeOut(duration: 0.2), value: closeDrag.isPulled)
         .readerSystemOverlays(visible: chromeVisible && session?.isPictureZoomed != true)
         .animation(.easeOut(duration: 0.2), value: session?.note)
         .animation(.easeOut(duration: 0.2), value: session?.openHighlightID)
@@ -310,12 +332,8 @@ struct BookReaderView: View {
         .animation(.easeInOut(duration: 0.2), value: session?.isPictureZoomed)
         .bookReaderKeyboardShortcuts(session: session, chromeVisible: $chromeVisible,
                                      onClose: { closeBook() })
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear {
-            UIApplication.shared.isIdleTimerDisabled = false
-            // The brightness set by sliding belongs to the reader.
-            ReaderScreenBrightness.shared.readerClosed()
-        }
+        // The brightness set by sliding belongs to the reader.
+        .onDisappear { ReaderScreenBrightness.shared.readerClosed() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { ReaderScreenBrightness.shared.appLeft() }
             if phase == .active { ReaderScreenBrightness.shared.appReturned() }
@@ -327,12 +345,22 @@ struct BookReaderView: View {
         .background {
             #if os(tvOS)
             if let session {
+                // No screen saver while a book reads itself.
+                ScreenAwake { session.wordByWord?.playing == true || BookReadAloud.shared.speaking }
                 ReaderRemoteCatcher(onPlayPause: {
-                    // Nothing plays in a book; a press only closes the drawer.
-                    if session.isMenuPresented { session.isMenuPresented = false }
+                    // Closes the drawer, else plays and pauses: Word by Word
+                    // over the page, or Read Aloud on it.
+                    if let player = session.wordByWord {
+                        player.togglePlay()
+                    } else if session.isMenuPresented {
+                        session.isMenuPresented = false
+                    } else if session.pictureZoom == nil, session.highlightPick == nil, session.openHighlightID == nil {
+                        session.toggleReadAloud()
+                    }
                 }, onPlayPauseHold: {
-                    // Not over a zoomed picture or a highlight: Back returns to the book first.
-                    guard session.pictureZoom == nil, session.highlightPick == nil,
+                    // Not over Word by Word, a zoomed picture or a highlight:
+                    // Back returns to the book first.
+                    guard session.wordByWord == nil, session.pictureZoom == nil, session.highlightPick == nil,
                           session.openHighlightID == nil else { return }
                     session.isMenuPresented.toggle()
                 },
@@ -340,21 +368,23 @@ struct BookReaderView: View {
                 // and over a zoomed picture returns to the book, never
                 // closing the reader, whatever has focus.
                 takesMenu: {
-                    session.isMenuPresented || session.pictureZoom != nil || session.highlightPick != nil
+                    session.isMenuPresented || session.wordByWord != nil || session.pictureZoom != nil || session.highlightPick != nil
                         || session.openHighlightID != nil
                 },
-                onMenu: { _ = session.back() })
+                onMenu: goBack)
+            } else {
+                ReaderRemoteCatcher(onPlayPause: {}, onPlayPauseHold: {}, onMenu: goBack)
             }
+            #else
+            // Keep Screen On's time after the last touch, and while Word by
+            // Word or Read Aloud plays (`ReaderScreenSleep`).
+            ScreenAwake(whileReading: true) {
+                session?.wordByWord?.playing == true || BookReadAloud.shared.speaking
+            }
+            ReaderInputWatcher(onInput: { ScreenAwake.noteInput() })
             #endif
         }
-        .onRemoteExit {
-            if let session, session.back() {
-                return
-            } else {
-                session?.close()
-                dismiss()
-            }
-        }
+        .onRemoteExit(perform: goBack)
         .task {
             guard session == nil, !unsupported, model.isReading(openedBy) else { return }
             BookOpenTiming.begin()
@@ -376,17 +406,17 @@ struct BookReaderView: View {
                 onPictureBook()
                 return
             }
-            // Again: the profile may have changed while the server answered.
-            guard model.isReading(openedBy) else { return }
+            // Again: the reader may have closed, or the profile changed,
+            // while the server answered.
+            guard !Task.isCancelled, model.isReading(openedBy) else { return }
             let s = BookReaderSession(model: model, server: books, series: series, chapters: chapters, start: start,
                                       appIsDark: appIsDark)
             session = s
-            #if os(iOS)
-            // A swipe that closes into On Deck skips its slide off the
-            // screen: the card back into the bar takes it from there.
-            if closesIntoOnDeck != nil {
-                closeDrag.zoomsOnClose = { [weak s] in s?.goesOnDeckOnClose == true }
-            }
+            #if os(tvOS)
+            LookupVoices.preload() // The options' Voice row lists them.
+            #else
+            closeDrag.reader = .init(series: series, model: model, ground: { [weak s] in s?.settings.theme.backgroundColor ?? .black },
+                                     goesOnDeck: { [weak s, model] in s?.goesOnDeckOnClose == true && model.showsOnDeck })
             #endif
             GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
                 s?.handleController(button)
@@ -405,6 +435,12 @@ struct BookReaderView: View {
         // Home button or screen saver: save before tvOS may suspend the app.
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { session?.flushProgress(); session?.savePace() }
+            #if os(tvOS)
+            if phase == .background {
+                session?.wordByWord?.pause()
+                BookReadAloud.shared.pause()
+            }
+            #endif
         }
     }
 }
@@ -458,12 +494,16 @@ private struct BookReaderContent: View {
             // on the page marks a sentence to highlight, and highlights it
             // (`BookTVHighlights`).
             SelectHoldCatcher(isEnabled: {
-                session.pictureZoom != nil
+                session.wordByWord != nil || session.pictureZoom != nil
                     || (!session.isMenuPresented && session.openHighlightID == nil && session.currentTextPage != nil)
             }, onHold: {
-                if session.pictureZoom == nil, session.highlightPick == nil { session.openPictureZoom() }
+                if session.wordByWord == nil, session.pictureZoom == nil, session.highlightPick == nil {
+                    session.openPictureZoom()
+                }
             }, onClick: {
-                if session.pictureZoom != nil {
+                if let player = session.wordByWord {
+                    player.togglePlay()
+                } else if session.pictureZoom != nil {
                     session.stepPictureZoom()
                 } else if session.highlightPick != nil {
                     session.confirmHighlightPick()
@@ -473,8 +513,14 @@ private struct BookReaderContent: View {
             })
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
+            if let player = session.wordByWord {
+                WordByWordView(player: player)
+                    .transition(.opacity)
+            }
             // The bookmark ribbon and "Bookmarked" notice, as in the page reader.
-            ReaderBookmarkOverlay(isBookmarked: { session.isShowingBookmarkedPage && !session.isMenuPresented },
+            ReaderBookmarkOverlay(isBookmarked: {
+                session.isShowingBookmarkedPage && !session.isMenuPresented && session.wordByWord == nil
+            },
                                   notice: { session.notice })
             if session.highlightPick != nil {
                 BookTVHighlightHint(marked: session.highlightPickText)
@@ -492,6 +538,7 @@ private struct BookReaderContent: View {
         }
         .animation(.easeInOut(duration: 0.2), value: session.isMenuPresented)
         #if os(tvOS)
+        .animation(.easeInOut(duration: 0.2), value: session.wordByWord == nil)
         .animation(.easeInOut(duration: 0.2), value: session.pictureZoom == nil)
         .animation(.easeInOut(duration: 0.2), value: session.notice)
         .animation(.easeInOut(duration: 0.2), value: session.highlightPick == nil)
@@ -508,6 +555,19 @@ private struct BookReaderContent: View {
 
     private func handleMove(_ direction: RemoteMoveDirection) {
         #if os(tvOS)
+        // Word by Word: a sentence back or on, the speed up or down.
+        if let player = session.wordByWord {
+            switch direction {
+            case .left: player.back()
+            case .right: player.forward()
+            // Presses, as Up and Down on the page: a brushed swipe never
+            // changes the speed.
+            case .up, .down:
+                if !touchActivity.moveIsSwipe() { player.step(direction == .up ? 1 : -1) }
+            default: break
+            }
+            return
+        }
         if let zoom = session.pictureZoom {
             // Left and right pick the page's other pictures; a swipe pans
             // a picture bigger than the screen instead.
@@ -523,6 +583,13 @@ private struct BookReaderContent: View {
             case .up, .down: session.resizeHighlightPick(longer: direction == .down)
             default: break
             }
+            return
+        }
+        #endif
+        #if os(tvOS)
+        // While Read Aloud reads, a sentence back or on; paused, pages turn.
+        if session.isReadingAloud, direction == .left || direction == .right {
+            direction == .left ? BookReadAloud.shared.back() : BookReadAloud.shared.nextSentence()
             return
         }
         #endif
@@ -604,13 +671,14 @@ private struct BookReaderSurface: View {
                     let page = min(session.cursor.page, max(0, layout.pageCount - 1))
                     BookPageCanvas(layout: layout, page: page, background: session.settings.theme.backgroundColor,
                                    highlights: session.shownHighlights(section: layout.section),
-                                   dark: session.settings.theme == .dark,
+                                   dark: session.settings.theme.isDark,
+                                   spoken: spoken(on: layout),
                                    pick: pick(on: layout, page: page),
                                    pickColor: session.nextHighlightColor)
                         .accessibilityElement()
                         .accessibilityIdentifier("book.page")
                         .accessibilityLabel(layout.text(onPage: page))
-                        .accessibilityValue("\(layout.section + 1).\(page + 1)")
+                        .uiTestValue("\(layout.section + 1).\(page + 1)")
                 }
                 VStack {
                     Spacer()
@@ -642,6 +710,18 @@ extension BookReaderSurface {
         #endif
     }
 
+    /// Apple TV: what Read Aloud marks in this section.
+    private func spoken(on layout: BookSectionLayout) -> [BookSpokenRun] {
+        #if os(tvOS)
+        guard let mark = session.spokenMark, mark.section == layout.section else { return [] }
+        let highlight = ReadAloudHighlight.current
+        return (highlight.marksSentences ? [BookSpokenRun(range: mark.sentence, isWord: false)] : [])
+            + (mark.word.map { [BookSpokenRun(range: $0, isWord: true)] } ?? [])
+        #else
+        return []
+        #endif
+    }
+
     /// Apple TV: the sentences marked for a highlight, on this page.
     private func pick(on layout: BookSectionLayout, page: Int) -> Range<Int>? {
         #if os(tvOS)
@@ -653,6 +733,18 @@ extension BookReaderSurface {
     }
 }
 
+/// A sentence or word Read Aloud says, on Apple TV's page.
+struct BookSpokenRun: Equatable {
+    var range: Range<Int>
+    var isWord: Bool
+
+    /// The brand violet, as strong as the web page's mark (`BookWebSection`).
+    func color(dark: Bool) -> UIColor? {
+        UIColor(named: "AccentColor")?.resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light))
+            .withAlphaComponent(dark ? (isWord ? 0.55 : 0.32) : (isWord ? 0.36 : 0.22))
+    }
+}
+
 /// Draws one screen page with the same TextKit objects that paginated it.
 private struct BookPageCanvas: UIViewRepresentable {
     let layout: BookSectionLayout
@@ -660,6 +752,7 @@ private struct BookPageCanvas: UIViewRepresentable {
     let background: UIColor
     let highlights: [BookHighlight]
     let dark: Bool
+    var spoken: [BookSpokenRun] = []
     /// Apple TV: the words marked for a highlight, drawn in its colour to be.
     var pick: Range<Int>? = nil
     var pickColor: BookHighlightColor = .yellow
@@ -674,12 +767,13 @@ private struct BookPageCanvas: UIViewRepresentable {
     func updateUIView(_ view: BookPageCanvasView, context: Context) {
         view.backgroundColor = background
         if view.layout !== layout || view.page != page || view.highlights != highlights || view.dark != dark
-            || view.pick != pick || view.pickColor != pickColor {
+            || view.spoken != spoken || view.pick != pick || view.pickColor != pickColor {
             layout.paint(highlights, dark: dark)
             view.layout = layout
             view.page = page
             view.highlights = highlights
             view.dark = dark
+            view.spoken = spoken
             view.pick = pick
             view.pickColor = pickColor
             view.setNeedsDisplay()
@@ -692,11 +786,16 @@ final class BookPageCanvasView: UIView {
     var page = 0
     var highlights: [BookHighlight] = []
     var dark = false
+    var spoken: [BookSpokenRun] = []
     var pick: Range<Int>?
     var pickColor: BookHighlightColor = .yellow
 
     override func draw(_ rect: CGRect) {
         guard let layout else { return }
+        for run in spoken {
+            run.color(dark: dark)?.setFill()
+            layout.rects(of: run.range, onPage: page).forEach { UIRectFillUsingBlendMode($0, .normal) }
+        }
         // The marked words: their colour to be, stronger than a highlight,
         // with a bar under each line, under the text.
         if let pick {
@@ -732,7 +831,9 @@ private struct BookPositionLine: View {
     private var label: String {
         let count = session.pageCount
         guard count > 0 else { return "\(session.percent)%" }
-        let line = "Page \(min(session.cursor.page, count - 1) + 1) of \(count) · \(session.percent)%"
+        // The printed book's page when it has them, else the screen's in its section.
+        let page = session.printPage.map { "p. \($0)" } ?? "Page \(min(session.cursor.page, count - 1) + 1) of \(count)"
+        let line = "\(page) · \(session.percent)%"
         return session.timeLeftLabel.map { "\(line) · \($0)" } ?? line
     }
 }

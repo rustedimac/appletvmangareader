@@ -250,6 +250,23 @@ public final class TrackerStore: @unchecked Sendable {
         }
     }
 
+    /// Forgets a removed server's links and queued pushes, for every
+    /// profile. Sign-ins stay.
+    public func removeServer(_ id: UUID) {
+        lock.withLock {
+            let all = load(), prefix = id.uuidString + "|"
+            let kept = all.mapValues { data in
+                var data = data
+                data.links = data.links.filter { !$0.key.hasPrefix(prefix) }
+                data.pending.removeAll { $0.seriesKey.hasPrefix(prefix) }
+                return data
+            }.filter { $0.value != TrackerProfileData() }
+            guard kept != all else { return }
+            cache = kept
+            backing.set(kept.isEmpty ? nil : try? JSONEncoder().encode(kept), forKey: Self.key)
+        }
+    }
+
     private func load() -> [String: TrackerProfileData] {
         if let cache { return cache }
         let decoded = backing.data(forKey: Self.key).map(Self.decode) ?? [:]
@@ -279,10 +296,20 @@ public extension TrackerProfileData {
         if link == nil { pending.removeAll { $0.service == service && $0.seriesKey == ref.storageKey } }
     }
 
+    /// Hide Activity: what waits for `ref` isn't sent any more. Its links stay.
+    mutating func forgetPending(for ref: SeriesRef) {
+        pending.removeAll { $0.seriesKey == ref.storageKey }
+    }
+
     /// Queues a push, replacing any older one for the same series and
     /// service (the newer target is at least as far along, or the person
-    /// relinked).
+    /// relinked). Books are one by one, so the older push's stay on it.
     mutating func queue(_ push: TrackerPush) {
+        var push = push
+        for old in pending where old.service == push.service && old.seriesKey == push.seriesKey && old.mediaID == push.mediaID {
+            guard let books = old.target.books else { continue }
+            push.target.books = Set(books).union(push.target.books ?? []).sorted()
+        }
         pending.removeAll { $0.service == push.service && $0.seriesKey == push.seriesKey }
         pending.append(push)
     }

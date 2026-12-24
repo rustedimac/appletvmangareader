@@ -13,6 +13,7 @@ xcuserdata/
 .DS_Store
 App/iOS-Info.plist
 App/Widgets-iOS-Info.plist
+App/Notification-iOS-Info.plist
 # Python bytecode
 __pycache__/
 *.pyc

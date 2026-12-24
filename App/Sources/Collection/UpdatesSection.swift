@@ -1,0 +1,373 @@
+import SwiftUI
+import MangaCore
+
+extension AppModel {
+    /// Collection > Updates: the profile's favorites with new chapters,
+    /// newest arrival first, by the same content rules as Favorites. None
+    /// for a guest.
+    var newChapters: [FavoriteUpdate] {
+        guard !isGuest else { return [] }
+        let shown = Set(favorites.map(\.series.ref))
+        return state.favoriteUpdates(profile: activeProfile.id).filter { shown.contains($0.series.ref) }
+    }
+
+    /// The favorites whose next chapter is likely soonest, by the same rules.
+    var upcomingChapters: [UpcomingChapter] {
+        isGuest ? [] : Array(state.upcomingChapters(favorites).prefix(UpdatesMetrics.upcoming))
+    }
+
+    /// Marks the new chapters of `updates` read, with one Undo for all of
+    /// them on iPhone and iPad. Older unread chapters stay unread.
+    func markNewChaptersRead(_ updates: [FavoriteUpdate]) async throws {
+        var marked: [(snapshot: ProgressSnapshot, chapters: [Chapter], libraryID: String?)] = []
+        var failure: Error?
+        let profile = activeProfile.id
+        for update in updates {
+            // Someone else is reading now: the rest would be changed for them.
+            guard activeProfile.id == profile else { return }
+            let ref = update.series.ref, ids = Set(update.chapters.map(\.id))
+            do {
+                let detail = try await seriesDetail(ref)
+                let chapters = detail.chapters.filter { ids.contains($0.id) && !$0.isRead }
+                guard !chapters.isEmpty else { continue }
+                let libraryID = update.series.libraryID ?? detail.summary.libraryID
+                // Kept before the server call: a mark the server missed is
+                // still on this device, and can still be undone.
+                marked.append((progressSnapshot(ref), chapters, libraryID))
+                try await markRead(chapters, in: ref, libraryID: libraryID)
+            } catch {
+                failure = failure ?? error
+            }
+        }
+        // Nor would the notice be theirs.
+        guard activeProfile.id == profile else { return }
+        let count = marked.reduce(0) { $0 + $1.chapters.count }
+        if count > 0 {
+            offerUndo("Marked \(count == 1 ? "1 chapter" : "\(count) chapters") read") { [weak self, marked] in
+                Task {
+                    for mark in marked {
+                        await self?.restoreReadState(mark.snapshot, chapters: mark.chapters, libraryID: mark.libraryID)
+                    }
+                }
+            }
+        }
+        if let failure { throw failure }
+    }
+
+    #if os(iOS)
+    /// Downloads the new chapters of `updates`, not the older unread ones. A
+    /// series that can't load doesn't stop the rest.
+    func downloadNewChapters(_ updates: [FavoriteUpdate]) async throws {
+        guard let downloads, downloads.canDownload else { return }
+        var failure: Error?
+        let profile = activeProfile.id
+        for update in updates {
+            // Someone else is reading now: the rest would be downloaded for them.
+            guard activeProfile.id == profile else { return }
+            let ids = Set(update.chapters.map(\.id))
+            do {
+                let detail = try await seriesDetail(update.series.ref)
+                downloads.download(detail.chapters.filter { ids.contains($0.id) }, of: detail)
+            } catch {
+                failure = failure ?? error
+            }
+        }
+        if let failure, activeProfile.id == profile { throw failure }
+    }
+    #endif
+}
+
+extension [FavoriteUpdate] {
+    var chapterCount: Int { reduce(0) { $0 + $1.chapters.count } }
+}
+
+/// Collection > Updates (docs/COLLECTION.md, "New chapters of favorites"):
+/// one row per favorite with new chapters, under Today, Yesterday, Last 7
+/// Days and Earlier, then the favorites whose next chapter is likely soon
+/// (`ReleaseRhythm`). Picking a row opens the chapter Continue opens, so
+/// nobody skips ahead; holding it is the shared series menu. iPhone and iPad
+/// have one download mark per row, for all of its new chapters.
+struct UpdatesSection: View {
+    @Environment(AppModel.self) private var model
+    @Binding var path: NavigationPath
+    @State private var reading: PlayRequest?
+    @State private var isChecking = false
+    @State private var failure: String?
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
+
+    var body: some View {
+        let updates = model.newChapters
+        Group {
+            if model.favorites.isEmpty {
+                BrowseMessage(title: "No favorites yet",
+                              message: "Favorite a series, and its new chapters show up here.", systemImage: "heart")
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    if updates.isEmpty {
+                        BrowseMessage(title: "You're up to date", message: checkedLine, systemImage: "checkmark.circle")
+                            .frame(maxWidth: .infinity)
+                    } else {
+                        list(updates)
+                    }
+                    upcoming(model.upcomingChapters)
+                }
+            }
+        }
+        .task(id: model.contentKey) { await check(maxAge: 3600) }
+        .fullScreenCover(item: $reading) { request in
+            PlayReaderView(series: request.series)
+                // As a list's Start Reading: dark like the reader it opens.
+                .background(Color.black.ignoresSafeArea())
+                .environment(\.colorScheme, .dark)
+        }
+        .alert("Something went wrong", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(failure ?? "")
+        }
+    }
+
+    private func list(_ updates: [FavoriteUpdate]) -> some View {
+        VStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.l)) {
+            header(updates)
+            ForEach(DayGroup.make(updates, date: \.newestArrival)) { group in
+                VStack(alignment: .leading, spacing: 12) {
+                    RowCardHeader(group.title)
+                        .accessibilityIdentifier("updates.group.\(group.id)")
+                    #if os(tvOS)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 40), count: 2), spacing: 24) {
+                        ForEach(group.entries) { row($0) }
+                    }
+                    #else
+                    RowCard(tvSpacing: 0, separatorLeading: UpdatesMetrics.coverWidth + Space.m) {
+                        ForEach(group.entries) { update in
+                            HStack(spacing: 0) {
+                                row(update)
+                                downloadButton(update)
+                            }
+                        }
+                    }
+                    #endif
+                }
+                .tvFocusSection()
+            }
+        }
+        .padding(.top, platformValue(tv: 30, touch: Space.s))
+        .padding(.bottom, platformValue(tv: 40, touch: Space.l))
+    }
+
+    // MARK: Likely Next
+
+    @ViewBuilder private func upcoming(_ chapters: [UpcomingChapter]) -> some View {
+        if !chapters.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                RowCardHeader("Likely Next")
+                    .accessibilityIdentifier("updates.upcoming")
+                #if os(tvOS)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 40), count: 2), spacing: 24) {
+                    ForEach(chapters) { upcomingRow($0) }
+                }
+                #else
+                RowCard(tvSpacing: 0, separatorLeading: UpdatesMetrics.coverWidth + Space.m) {
+                    ForEach(chapters) { upcomingRow($0) }
+                }
+                #endif
+            }
+            .tvFocusSection()
+            .padding(.bottom, platformValue(tv: 30, touch: Space.l))
+        }
+    }
+
+    private func upcomingRow(_ chapter: UpcomingChapter) -> some View {
+        let series = chapter.series, calendar = Calendar.current
+        let day = calendar.isDateInToday(chapter.day) ? "Today" : calendar.isDateInTomorrow(chapter.day) ? "Tomorrow"
+            : chapter.day.formatted(.dateTime.weekday(.wide).month().day())
+        let pace = "About every \(chapter.every) days"
+        return Button {
+            path.append(series)
+        } label: {
+            label(series, headline: day, detail: pace)
+        }
+        .listRowButtonStyle()
+        .accessibilityIdentifier("updates.upcoming.\(series.ref.seriesID)")
+        .playOpensReader(series)
+        .seriesMenu(series, title: [series.title, day, pace]) {
+            Button("Go to Series") { path.append(series) }
+        }
+    }
+
+    // MARK: Header
+
+    private func header(_ updates: [FavoriteUpdate]) -> some View {
+        let count = updates.chapterCount
+        return HStack(spacing: Space.m) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text("\(count == 1 ? "1 new chapter" : "\(count) new chapters") in \(updates.count) series")
+                    .font(AppFont.ui(.headline))
+                    .accessibilityIdentifier("updates.count")
+                Text(checkedLine)
+                    .font(TextStyle.detail)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("updates.checked")
+            }
+            #if os(iOS)
+            Spacer(minLength: Space.s)
+            Menu {
+                if model.downloads?.canDownload == true {
+                    Button { run { try await model.downloadNewChapters(updates) } } label: {
+                        Label("Download All New", panelImage: "arrow.down.circle")
+                    }
+                    .accessibilityIdentifier("updates.downloadAll")
+                }
+                Button { run { try await model.markNewChaptersRead(updates) } } label: {
+                    Label("Mark All as Read", panelImage: "checkmark.circle")
+                }
+                .accessibilityIdentifier("updates.markAll")
+                Button { Task { await check(maxAge: 0) } } label: {
+                    Label("Check Now", panelImage: "arrow.clockwise")
+                }
+                .accessibilityIdentifier("updates.check")
+            } label: {
+                Image(panelName: "ellipsis")
+                    .frame(width: Size.minTarget, height: Size.minTarget, alignment: .trailing)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("More")
+            .accessibilityIdentifier("updates.more")
+            #endif
+        }
+    }
+
+    /// "Checked 12 min ago", after the servers that can't be reached.
+    private var checkedLine: String {
+        if isChecking { return "Checking for new chapters…" }
+        let favorites = model.favorites
+        let servers = Set(favorites.map(\.series.ref.serverID))
+        let down = model.serversWithIssues.filter {
+            servers.contains($0.id) && model.serverIssue(for: $0)?.kind == .connection
+        }.map(\.name)
+        // The favorite checked longest ago: the whole list is at least this fresh.
+        let oldest = favorites.map { $0.refreshedAt ?? .distantPast }.min() ?? .distantPast
+        let checked: String
+        if oldest == .distantPast {
+            checked = "Not checked yet"
+        } else if Date().timeIntervalSince(oldest) < 60 {
+            checked = "Checked just now"
+        } else {
+            checked = "Checked \(oldest.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated)))"
+        }
+        return down.isEmpty ? checked : "Can't connect to \(down.formatted(.list(type: .and))). \(checked)"
+    }
+
+    private func check(maxAge: TimeInterval) async {
+        isChecking = true
+        await model.refreshStaleFavorites(maxAge: maxAge)
+        isChecking = false
+    }
+
+    // MARK: Rows
+
+    private func row(_ update: FavoriteUpdate) -> some View {
+        let series = update.series, detail = detail(update)
+        return Button {
+            reading = PlayRequest(series: series)
+        } label: {
+            label(series, headline: update.summaryLine, detail: detail.text, isError: detail.isError)
+        }
+        .listRowButtonStyle()
+        .accessibilityIdentifier("updates.\(series.ref.seriesID)")
+        // Apple TV: Play/Pause opens the same chapter as Select.
+        .playOpensReader(series)
+        .seriesMenu(series, title: [series.title, update.summaryLine, detail.text]) {
+            Button("Go to Series") { path.append(series) }
+        }
+    }
+
+    /// A row's cover, title, bold line and quiet line.
+    private func label(_ series: SeriesSummary, headline: String, detail: String, isError: Bool = false) -> some View {
+        HStack(spacing: Space.m) {
+            PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: series.title,
+                        blurred: model.isBlurred(series))
+                .frame(width: UpdatesMetrics.coverWidth, height: UpdatesMetrics.coverWidth * 1.5)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text(series.title).fullTextOnFocus(HistoryMetrics.textLines)
+                Text(headline)
+                    .font(AppFont.ui(.callout, weight: .semibold))
+                    .fullTextOnFocus(HistoryMetrics.textLines)
+                Text(detail)
+                    .font(AppFont.ui(.callout))
+                    .foregroundStyle(isError ? AppColor.errorText : Color.secondary)
+                    .fullTextOnFocus(HistoryMetrics.textLines)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, platformValue(tv: 0, touch: Space.s))
+    }
+
+    /// The row's last line: what its downloads need or do, then the chapter
+    /// that comes first for someone further behind, then when it arrived.
+    private func detail(_ update: FavoriteUpdate) -> (text: String, isError: Bool) {
+        #if os(iOS)
+        let states = downloadStates(update)
+        switch DownloadRowState.combined(states) {
+        case .failed(let message): return (DownloadRowState.failureLine(message), true)
+        case .downloading where states.count > 1:
+            return ("\(states.filter { $0 == .downloaded }.count) of \(states.count) downloaded", false)
+        case .downloading: return ("Downloading", false)
+        case .queued(.waitingForSpace): return ("Waiting for space", false)
+        case .queued(.waitingForNetwork): return ("Waiting for network", false)
+        case .queued: return ("Queued", false)
+        case .paused: return ("Paused", false)
+        case .none, .downloaded: break
+        }
+        #endif
+        return (update.nextLine ?? DayGroup<FavoriteUpdate>.when(update.newestArrival), false)
+    }
+
+    #if os(iOS)
+    private func downloadStates(_ update: FavoriteUpdate) -> [DownloadRowState] {
+        let entries = model.downloads?.entries(of: update.series.ref) ?? []
+        return update.chapters.map { chapter in DownloadRowState(entries.first { $0.key.chapterID == chapter.id }) }
+    }
+
+    @ViewBuilder private func downloadButton(_ update: FavoriteUpdate) -> some View {
+        if let downloads = model.downloads, downloads.canDownload {
+            let ref = update.series.ref, ids = Set(update.chapters.map(\.id))
+            let unfinished = downloads.entries(of: ref).filter { ids.contains($0.key.chapterID) && $0.state != .complete }
+                .map(\.key)
+            let count = update.chapters.count
+            ChapterDownloadButton(title: "\(count == 1 ? "1 new chapter" : "\(count) new chapters") of \(update.series.title)",
+                                  identifier: "updates.download.\(ref.seriesID)",
+                                  state: .combined(downloadStates(update)),
+                                  download: { run { try await model.downloadNewChapters([update]) } },
+                                  delete: { downloads.delete(keys: unfinished) },
+                                  retry: { downloads.resume(unfinished) },
+                                  target: RowCardMetrics.trailingTarget(sizeClass))
+        }
+    }
+    #endif
+
+    private func run(_ action: @escaping () async throws -> Void) {
+        Task {
+            do {
+                try await action()
+            } catch {
+                failure = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            }
+        }
+    }
+}
+
+enum UpdatesMetrics {
+    /// Cover thumbnail width (2:3 covers), as tall as the row's three lines.
+    static let coverWidth: CGFloat = platformValue(tv: 90, touch: 52)
+    /// Rows under Likely Next.
+    static let upcoming = 10
+}

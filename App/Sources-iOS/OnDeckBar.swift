@@ -17,6 +17,8 @@ struct OnDeckBar: View {
     /// The hold menu's Go to Series.
     let onOpenSeries: () -> Void
     let onDismiss: () -> Void
+    /// iPhone: false, the tab bar's accessory brings iOS's own glass.
+    var hasGlass = true
 
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -43,20 +45,22 @@ struct OnDeckBar: View {
                     .accessibilityLabel("Working")
                     .accessibilityIdentifier("onDeck.busy")
             }
-            if let player = readAloud.player, entry.isEPUB, player.canReadAloud(entry) {
+            if let player = readAloud.player, player.canReadAloud(entry) {
                 OnDeckTransport(entry: entry, player: player,
                                 skips: width == 0 || width >= OnDeckMetrics.skipsMinimumWidth)
             }
         }
-        .padding(.leading, coverInset)
+        .padding(.leading, OnDeckMetrics.coverInset(barHeight: height))
         .padding(.trailing, OnDeckMetrics.trailingInset)
         .frame(height: height)
         .frame(maxWidth: .infinity)
         .contentShape(Capsule())
-        .glassChrome(in: Capsule())
+        .modifier(OnDeckGlass(isOn: hasGlass))
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .offset(x: offset)
         .opacity(leaving ? 0 : 1 - min(abs(offset) / max(width, 1), 1) * 0.7)
+        // The card between the reader and the bar is the bar meanwhile.
+        .opacity(ReaderCard.status.isUp ? 0 : 1)
         // Sideways only: a vertical drag is left to the page under it.
         .simultaneousGesture(swipe)
         .accessibilityElement(children: .contain)
@@ -69,11 +73,7 @@ struct OnDeckBar: View {
         }
     }
 
-    /// The cover's corners sit as far in from the capsule's curved end as
-    /// the cover does from its top and bottom (John, 2026-12-05: the cover
-    /// was too close to the border).
-    private var coverInset: CGFloat { OnDeckMetrics.coverInset(barHeight: height) }
-    private var coverHeight: CGFloat { height - 2 * OnDeckMetrics.coverMargin }
+    private var coverHeight: CGFloat { OnDeckMetrics.coverHeight(barHeight: height) }
 
     /// Cover, title and the place · author line: one button.
     private var details: some View {
@@ -82,51 +82,43 @@ struct OnDeckBar: View {
                         blurred: model.onDeckCoverIsBlurred(entry))
                 .frame(width: coverHeight * OnDeckMetrics.coverAspect, height: coverHeight)
                 .clipShape(RoundedRectangle(cornerRadius: OnDeckMetrics.coverRadius, style: .continuous))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(entry.title)
-                    .font(AppFont.ui(.subheadline, weight: .semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1) // full-text: long-press menu
-                // Primary, not grey: grey is faint on glass over busy
-                // pages (DESIGN_GUIDE, "Glass and transparency"); the
-                // smaller, lighter type keeps it under the title.
-                Text(detailLine)
-                    .font(AppFont.ui(.footnote))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1) // full-text: long-press menu
-            }
-            Spacer(minLength: 0)
+            OnDeckText(entry: entry)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxHeight: .infinity)
-        .contentShape(Rectangle())
-        .onTapGesture { if offset == 0, !leaving { onOpen() } }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("On Deck: \(entry.title)")
-        .accessibilityValue(detailLine)
-        .accessibilityHint("Opens the reader where you stopped.")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { onOpen() }
-        .accessibilityAction(named: "Remove from On Deck") { onDismiss() }
-        .accessibilityIdentifier("onDeck.open")
-        .seriesMenu(model.onDeckSummary(entry), title: [entry.title, detailLine], listPrompt: $listPrompt) {
-            Button(action: onOpenSeries) {
-                Label("Go to Series", panelImage: "book")
-            }
-            .accessibilityIdentifier("onDeck.menu.openSeries")
-            Button {
-                run("Couldn't mark as read") { try await model.markOnDeckRead(entry) }
-            } label: {
-                Label("Mark Chapter as Read", panelImage: "checkmark.circle")
-            }
-            .accessibilityIdentifier("onDeck.menu.markRead")
-        }
+        .accessibilityHidden(true)
+        .overlay { button }
     }
 
-    /// "Chapter 12 · Author": where the reader stopped comes first, so a
-    /// narrow bar cuts the author, never the chapter (John, 2026-12-13).
-    private var detailLine: String {
-        [entry.label, entry.author].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    /// Clear, over the cover and text: a hold lifts the view that has the menu,
+    /// and the glass under them can't come along, so they floated out of the
+    /// bar (John, 2026-12-23).
+    private var button: some View {
+        Color.clear
+            .contentShape(Rectangle())
+            .onTapGesture { if offset == 0, !leaving { onOpen() } }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("On Deck: \(entry.title)")
+            .accessibilityValue(entry.detailLine)
+            .accessibilityHint("Opens the reader where you stopped.")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { onOpen() }
+            .accessibilityAction(named: "Remove from On Deck") { onDismiss() }
+            .accessibilityIdentifier("onDeck.open")
+            // No height: iOS draws a box with a shadow behind even a clear preview.
+            .contentShape(.contextMenuPreview, TopRect(height: 0))
+            .seriesMenu(model.onDeckSummary(entry), title: [entry.title, entry.detailLine], listPrompt: $listPrompt) {
+                Button(action: onOpenSeries) {
+                    Label("Go to Series", panelImage: "book")
+                }
+                .accessibilityIdentifier("onDeck.menu.openSeries")
+                Button {
+                    run("Couldn't mark as read") { try await model.markOnDeckRead(entry) }
+                } label: {
+                    Label("Mark Chapter as Read", panelImage: "checkmark.circle")
+                }
+                .accessibilityIdentifier("onDeck.menu.markRead")
+            }
     }
 
     private func run(_ title: String, _ action: @escaping () async throws -> Void) {
@@ -170,6 +162,44 @@ struct OnDeckBar: View {
                     withAnimation(reduceMotion ? nil : .spring(duration: 0.3)) { offset = 0 }
                 }
             }
+    }
+}
+
+/// The bar's title and place, also on the card a reader becomes on its way
+/// into the bar (`ReaderCard`).
+struct OnDeckText: View {
+    let entry: OnDeckEntry
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(entry.title)
+                .font(AppFont.ui(.subheadline, weight: .semibold))
+                .foregroundStyle(.primary)
+                .lineLimit(1) // full-text: long-press menu
+            // Primary, not grey: grey is faint on glass over busy
+            // pages (DESIGN_GUIDE, "Glass and transparency"); the
+            // smaller, lighter type keeps it under the title.
+            Text(entry.detailLine)
+                .font(AppFont.ui(.footnote))
+                .foregroundStyle(.primary)
+                .lineLimit(1) // full-text: long-press menu
+        }
+    }
+}
+
+private extension OnDeckEntry {
+    /// "Chapter 12 · Author": where the reader stopped comes first, so a
+    /// narrow bar cuts the author, never the chapter (John, 2026-12-13).
+    var detailLine: String {
+        [label, author].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+}
+
+private struct OnDeckGlass: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        if isOn { content.glassChrome(in: Capsule()) } else { content }
     }
 }
 
@@ -261,14 +291,14 @@ final class ReadAloudSlot {
 }
 
 enum OnDeckMetrics {
-    /// iPhone: as tall as the iPad bar, so the cover keeps a readable size
-    /// inside its 14 pt margins (36 pt tall).
-    static let phoneHeight: CGFloat = 64
+    /// iPhone: iOS's own; its glass is this tall whatever is inside it.
+    static let phoneHeight: CGFloat = 48
     /// iPad: as tall as the floating menu (`IPadTabMenuMetrics.searchSize`),
     /// so the two sit on one line.
     static var padHeight: CGFloat { IPadTabMenuMetrics.searchSize }
-    /// Above and below the cover, inside the capsule.
-    static let coverMargin: CGFloat = 14
+    /// The cover inside the capsule: 14 pt from the top and the bottom of a
+    /// 64 pt bar, and as much less as the iPhone's bar is lower.
+    static func coverHeight(barHeight: CGFloat) -> CGFloat { barHeight * 36 / 64 }
     /// Manga covers are about 2:3.
     static let coverAspect: CGFloat = 0.7
     /// Cover art keeps its own small radius (John's radius rule, 2026-12-04).
@@ -279,9 +309,9 @@ enum OnDeckMetrics {
     /// above and below.
     static func coverInset(barHeight: CGFloat) -> CGFloat {
         let radius = barHeight / 2
-        let cover = barHeight - 2 * coverMargin
+        let cover = coverHeight(barHeight: barHeight)
         let curve = radius - max(0, radius * radius - cover * cover / 4).squareRoot()
-        return curve + coverMargin
+        return curve + (barHeight - cover) / 2
     }
     static let trailingInset: CGFloat = 22
     static let transportButton: CGFloat = 40
@@ -289,15 +319,12 @@ enum OnDeckMetrics {
     static let skipsMinimumWidth: CGFloat = 340
     /// A swipe past this share of the bar's width puts it away.
     static let dismissShare: CGFloat = 0.35
-    /// iPhone: from the screen's sides, lined up with the tab bar's ends.
-    static let phoneSideInset: CGFloat = 16
-    /// iPhone in landscape: no wider than this, centered like the tab bar.
-    static let phoneMaximumWidth: CGFloat = 560
-    /// iPhone: from the bar to the tab bar under it.
+    /// iPhone: from the bar to the tab bar under it, and to the folded tabs
+    /// beside it (iOS's own).
     static let phoneGapAboveTabBar: CGFloat = 8
-    /// iPhone: between the bar's top and the end of a page scrolled all
-    /// the way down.
-    static let phoneAir: CGFloat = 16
+    static var phoneGapBesideTabs: CGFloat { if #available(iOS 27, *) { 14 } else { 8 } }
+    /// iPhone in landscape: iOS makes the tabs this wide while the bar shows.
+    static let phoneMaximumWidth: CGFloat = 640
     /// iPad: the bar takes the room left of the menu, up to this; narrower
     /// windows (iPad mini upright) shrink it and the text truncates.
     static let padMaximumWidth: CGFloat = 400
@@ -317,7 +344,7 @@ final class DemoReadAloudPlayer: ReadAloudPlaying {
         ReadAloudSlot.shared.player = DemoReadAloudPlayer()
     }
 
-    func canReadAloud(_ entry: OnDeckEntry) -> Bool { true }
+    func canReadAloud(_ entry: OnDeckEntry) -> Bool { entry.isEPUB }
     func isPlaying(_ entry: OnDeckEntry) -> Bool { playing?.series == entry.series }
     func play(_ entry: OnDeckEntry) { playing = entry }
     func pause() { playing = nil }

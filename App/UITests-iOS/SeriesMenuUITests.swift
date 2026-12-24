@@ -76,6 +76,27 @@ final class SeriesMenuUITests: XCTestCase {
         XCTAssertTrue(undo.waitForNonExistence(timeout: 5), "Undo didn't close the notice")
     }
 
+    /// A series finished without its page ever opening joins Home's Up to
+    /// Date row.
+    func testAFinishedSeriesIsUpToDateWithoutItsPage() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["shelf.newlyAdded"].waitForExistence(slow: 15), "No Home rows")
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch.press(forDuration: 1.5)
+        let read = item("poster.menu.seriesRead|Mark Series as Read")
+        XCTAssertTrue(read.waitForExistence(slow: 5), "No Mark Series as Read")
+        read.tap()
+        XCTAssertTrue(app.buttons["undo.button"].waitForExistence(slow: 10), "No Undo notice:\n\(app.debugDescription)")
+        // The last row by default, built once it's near the screen.
+        let shelf = app.staticTexts["shelf.caughtUp"]
+        for _ in 0..<8 where !shelf.exists {
+            app.swipeUp()
+            sleep(1)
+        }
+        XCTAssertTrue(shelf.exists, "No Up to Date row:\n\(app.debugDescription)")
+    }
+
     /// Home's Pick Up Again row (series 6 and 7) has its own Remove, before
     /// the shared items; other rows' menus don't. Undo puts the poster back.
     func testRemoveFromPickUpAgain() {
@@ -141,20 +162,20 @@ final class SeriesMenuUITests: XCTestCase {
         sleep(1)
     }
 
-    /// Display → List in Sort & View (as BrowseBarUITests does).
+    /// Display → List in Filter & Display (as BrowseBarUITests does).
     private func showList() {
         let options = app.buttons["library.options"]
         XCTAssertTrue(options.waitForExistence(slow: 10))
         options.tap()
         let tabs = app.segmentedControls["libraryOptions.tabs"]
-        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Sort & View didn't open")
+        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Filter & Display didn't open")
         tabs.buttons["Display"].tap()
         let layout = app.segmentedControls["libraryOptions.layout"]
         XCTAssertTrue(layout.waitForExistence(slow: 5), "No Layout picker")
         layout.buttons["List"].tap()
         // Closes the sheet with a tap above it.
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
-        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Sort & View didn't close")
+        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Filter & Display didn't close")
         XCTAssertTrue(app.descendants(matching: .any)["series.list"].waitForExistence(slow: 5), "No list")
         sleep(1)
     }

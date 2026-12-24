@@ -26,11 +26,12 @@ struct ReaderMenu: View {
     let session: ReaderSession
 
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var tab: Tab = .settings
     @FocusState private var focus: String?
     /// iPhone and iPad: the default that Set as Default replaced, while its
     /// Undo shows in place of the buttons.
-    @State private var replacedDefault: ReaderSettings?
+    @State private var replacedDefault: ReaderDefaults?
     /// Apple TV: Set as Default waits for OK.
     @State private var confirmsMakeDefault = false
     /// The groups that are open under the everyday rows (`ReaderMenuGroup`
@@ -45,6 +46,11 @@ struct ReaderMenu: View {
     @Environment(ReaderAnnotations.self) private var annotations: ReaderAnnotations?
     /// Pages pushed over the options (iPhone/iPad): the layers page.
     @State private var pages: [ReaderMenuPage] = []
+    // Read Aloud's settings are the whole app's, not the series'.
+    @AppStorage(LookupVoices.rateKey) private var speechRate = 1.0
+    @AppStorage(ReadAloudHighlight.key) private var highlight = ReadAloudHighlight.sentences.rawValue
+    /// Bumped by a Voice pick, whose key depends on the language.
+    @State private var voicePicks = 0
     #endif
 
     enum Tab: String, CaseIterable, Identifiable {
@@ -195,20 +201,17 @@ struct ReaderMenu: View {
     /// Help for the row with this focus key.
     private func helpText(key: String) -> String? {
         switch key {
-        case "picture.upscaling": return Self.upscalingHelp
+        case "picture.upscaling": return PictureFootnotes.upscaling
         case "makeDefault", "resetToDefault": return Self.defaultsHelp
-        default: return ReaderMenuItem(rawValue: key).flatMap { helpText($0) }
+        default: return ReaderMenuItem(rawValue: key)?.help(in: settings)
         }
     }
     #endif
 
-    private static let upscalingHelp = Platform.isTV
-        ? "Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen with crisper line art."
-        : "Sharp (Lanczos) enlarges low-resolution scans to fill the screen with crisper line art."
     private static let defaultsHelp =
         "Changes are saved for this series. Series you haven't changed use your default."
 
-    private var initialFocus: String { ReaderMenuItem.mode.rawValue }
+    private var initialFocus: String { (session.offersKoma ? ReaderMenuItem.fourKoma : .mode).rawValue }
 
     /// Focus changes made in the same pass a view appears are dropped on
     /// tvOS, so set it on the next turn of the run loop.
@@ -284,7 +287,7 @@ struct ReaderMenu: View {
                         // Focus moving up onto the tabs only scrolls them
                         // into view; bring the title back too.
                         guard key?.hasPrefix("tab.") == true else { return }
-                        withAnimation { proxy.scrollTo(Self.topID, anchor: .top) }
+                        withMotion { proxy.scrollTo(Self.topID, anchor: .top) }
                     }
                 }
             }
@@ -353,12 +356,12 @@ struct ReaderMenu: View {
                 .font(AppFont.ui(.headline))
                 .fullTextWraps(1)
                 .accessibilityIdentifier("reader.menu.title")
-            HStack(spacing: 16) {
+            ValueRowStack(spacing: 16) {
                 Text(session.chapter.title)
                 let position = ReaderMenuOptions.positionLabel(visiblePages: session.visiblePages,
                                                                pageCount: session.pageCount)
                 if !position.isEmpty {
-                    Text("·")
+                    if !textSize.stacksRows { Text("·") }
                     Text(position).accessibilityIdentifier("reader.menu.position")
                 }
             }
@@ -368,14 +371,13 @@ struct ReaderMenu: View {
             // iPhone/iPad: the top bar has Bookmark and the page bar has
             // Pages (John, 2026-11-29), so the options don't repeat them.
             #if os(tvOS)
-            HStack(spacing: Space.l) {
-                #if os(tvOS)
+            // No note button: Apple TV shows notes written on iPhone or iPad
+            // but doesn't add or edit them (John, 2026-12-08). One under
+            // the other at the large text sizes.
+            let row = textSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.s)) : AnyLayout(HStackLayout(spacing: Space.l))
+            row {
                 bookmarkButton
-                // No note button: Apple TV shows notes written on iPhone or
-                // iPad but doesn't add or edit them (John, 2026-12-08).
-                #endif
-                // iPhone/iPad: the top bar's bookmark button already does
-                // this; one more in the options was noise (John, 2026-11-29).
                 browsePagesButton
             }
             .padding(.top, 12)
@@ -429,7 +431,7 @@ struct ReaderMenu: View {
     /// On iPhone and iPad, column width, auto-scroll and contrast are
     /// − value + steppers; on Apple TV they open their choices like the rest.
     private var settingsPane: some View {
-        let plan = ReaderMenuOptions.plan(for: settings, touch: !Platform.isTV)
+        let plan = ReaderMenuOptions.plan(for: settings, touch: !Platform.isTV, koma: session.offersKoma)
         return VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
             // The first screen: what people change while reading. The rest
             // sits in groups that open in place (John, 2026-12-04), the
@@ -440,6 +442,7 @@ struct ReaderMenu: View {
             ForEach(plan.everyday) { item in
                 row(item)
             }
+            ReaderSeriesWordsRow(series: session.series.ref) { session.isMenuPresented = false }
             Divider().padding(.vertical, Space.s)
             #else
             SettingsCard {
@@ -462,6 +465,17 @@ struct ReaderMenu: View {
             }
             #endif
             picturePane
+            #if os(iOS)
+            if let pdf = session.readAloudPDF {
+                groupSection(.readAloud, changed: false) {
+                    pickerRow(.readAloud(.voice))
+                    PanelFootnote("Reads in \(pdf.languageName). Each language keeps its own voice; more in Settings > Accessibility > Read & Speak > Voices.",
+                                  leading: MenuMetrics.footnoteLeading)
+                    pickerRow(.readAloud(.speechRate))
+                    pickerRow(.readAloud(.highlight))
+                }
+            }
+            #endif
             // The tutorial saves no settings, so no Set as Default there.
             if !session.isTutorial {
                 #if os(iOS)
@@ -469,8 +483,8 @@ struct ReaderMenu: View {
                 #endif
                 defaultsSection
                     // Apple TV only (iPhone and iPad offer Undo instead).
-                    .alert("Use these settings for every series?", isPresented: $confirmsMakeDefault) {
-                        Button("Set as Default") { model.setMenuDefaultReaderSettings(settings) }
+                    .alert("Use these settings for every \(defaultScope)?", isPresented: $confirmsMakeDefault) {
+                        Button("Set as Default") { model.setDefaultReaderSettings(settings, from: session.series) }
                             .accessibilityIdentifier("reader.menu.makeDefault.confirm")
                         Button("Cancel", role: .cancel) {}
                     } message: {
@@ -547,19 +561,22 @@ struct ReaderMenu: View {
                 // The title sits on the rows' text line.
                 Image(panelName: group.icon)
                     .font(AppFont.ui(.body))
-                    .frame(width: Self.groupIconWidth)
+                    .tvLargestText(.accessibility1)
+                    .frame(width: textSize.stacksRows ? nil : Self.groupIconWidth)
                     .accessibilityHidden(true)
-                Text(title)
-                    // The rows' size on Apple TV: weight, icon and band set
-                    // it apart, never size (John, 2026-12-21).
-                    .font(Platform.isTV ? AppFont.ui(.body, weight: .semibold) : AppFont.ui(.headline))
-                    .lineLimit(1) // full-text: fixed label
-                Spacer(minLength: 0)
-                if marked {
-                    Text("This Series")
-                        .font(TextStyle.detail)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1) // full-text: fixed label
+                ValueRowStack(spacing: Space.s) {
+                    Text(title)
+                        // The rows' size on Apple TV: weight, icon and band set
+                        // it apart, never size (John, 2026-12-21).
+                        .font(Platform.isTV ? AppFont.ui(.body, weight: .semibold) : AppFont.ui(.headline))
+                        .rowLines()
+                    Spacer(minLength: 0)
+                    if marked {
+                        Text("This Series")
+                            .font(TextStyle.detail)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1) // full-text: fixed label
+                    }
                 }
                 Image(panelName: isOpen ? "chevron.up" : "chevron.down")
                     .font(AppFont.ui(.body, weight: .semibold))
@@ -583,50 +600,13 @@ struct ReaderMenu: View {
     private static let groupIconWidth = SettingsGroupMetrics.iconWidth
     #endif
 
-    /// What a row does, where its name doesn't say it: under the row on
-    /// iPhone and iPad, in the strip at the bottom on Apple TV (`helpStrip`).
-    private func helpText(_ item: ReaderMenuItem) -> String? {
-        switch item {
-        case .doubleTapZoom:
-            return settings.doubleTapZoom.detail
-        case .firstPageAlone:
-            return "If the two halves of a spread land on different screens, switch this."
-        case .keepZoom:
-            return "Stays zoomed in when the page turns, starting the next page at its first corner."
-        case .naturalScrolling:
-            return settings.naturalScrolling
-                ? "A swipe on a zoomed page drags the page with your finger, like a phone."
-                : "A swipe on a zoomed page moves the view the way your finger goes."
-        case .splitWidePages:
-            return "Shows a scanned two-page spread one half at a time, in reading order."
-        case .directionCue:
-            return "Shows which way the book reads for a moment when it opens."
-        case .progressStrip:
-            return "A thin line at the bottom shows how far you are in the chapter while the controls are hidden."
-        case .lookUp:
-            return "Hold Japanese or Korean text on a page to look up its words."
-        case .autoScroll:
-            let webtoon = settings.mode == .webtoon
-            if Platform.isTV {
-                return webtoon
-                    ? "Play/Pause starts and stops it. While it runs, swipe up or down to change speed."
-                    : "Play/Pause starts and stops it. It stops at the end of the chapter."
-            }
-            return webtoon
-                ? "Start it with ▶ in the reader controls. While it runs, tap the sides to change speed."
-                : "Start it with ▶ in the reader controls. It stops at the end of the chapter."
-        default:
-            return nil
-        }
-    }
-
     @ViewBuilder
     private func row(_ item: ReaderMenuItem) -> some View {
         #if os(tvOS)
-        control(item).accessibilityHint(helpText(item) ?? "")
+        control(item).accessibilityHint(item.help(in: settings) ?? "")
         #else
         control(item)
-        if let help = helpText(item) {
+        if let help = item.help(in: settings) {
             PanelFootnote(help, leading: MenuMetrics.footnoteLeading).helpTextSpacing()
                 .accessibilityIdentifier("reader.menu.\(item.rawValue).hint")
         }
@@ -637,7 +617,7 @@ struct ReaderMenu: View {
     private func control(_ item: ReaderMenuItem) -> some View {
         switch item {
         case .mode, .layout, .direction, .fit, .zoom, .background, .orientationLock,
-             .pencilDraws, .pageTimerBorder, .fourKoma, .doubleTapZoom, .lookUpPageLanguage:
+             .pencilDraws, .pageTimerBorder, .doubleTapZoom, .lookUpPageLanguage:
             pickerRow(.setting(item))
         case .tapZones:
             // Touch screens only: layout and Invert on their own page with
@@ -649,8 +629,10 @@ struct ReaderMenu: View {
             EmptyView()
             #endif
         case .komaView:
-            // iPad and Apple TV, with 4-koma on for this series.
-            if Platform.isPad || Platform.isTV, session.komaIsOn { pickerRow(.setting(item)) }
+            // iPad and Apple TV; an iPhone always shows two panels.
+            if Platform.isPad || Platform.isTV { pickerRow(.setting(item)) }
+        case .fourKoma:
+            toggleRow(item, isOn: session.komaIsOn) { set(\.fourKoma, session.komaIsOn ? .off : .automatic) }
         case .firstPageAlone:
             // The one pairing control. It is saved per series, so it also
             // fixes a book whose spreads come out split (the old "Shift by
@@ -660,6 +642,8 @@ struct ReaderMenu: View {
             }
         case .cropBorders:
             toggleRow(item, isOn: settings.cropBorders) { set(\.cropBorders, !settings.cropBorders) }
+        case .dimInDarkMode:
+            toggleRow(item, isOn: settings.dimsInDarkMode) { set(\.dimsInDarkMode, !settings.dimsInDarkMode) }
         case .keepZoom:
             toggleRow(item, isOn: settings.keepZoom) { set(\.keepZoom, !settings.keepZoom) }
         case .naturalScrolling:
@@ -811,10 +795,6 @@ struct ReaderMenu: View {
             case .pencilDraws:
                 return spec(item, ApplePencilDraws.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.pencilDraws) { set(\.pencilDraws, $0) }
-            case .fourKoma:
-                // A series is On or Off; its default shows as what it does.
-                return spec(item, FourKoma.seriesChoices.map { ($0, $0.rawValue, $0.title) },
-                            selected: session.komaIsOn ? FourKoma.on : .off) { set(\.fourKoma, $0) }
             case .komaView:
                 return spec(item, KomaView.choices(tv: Platform.isTV).map { ($0, $0.rawValue, $0.title(tv: Platform.isTV)) },
                             selected: Platform.isTV && settings.komaView == .pair ? .strip : settings.komaView) { set(\.komaView, $0) }
@@ -831,7 +811,7 @@ struct ReaderMenu: View {
             case .autoScroll:
                 return spec(item.rawValue, autoScrollTitle, WebtoonAutoScroll.steps.map { ($0, "\($0)", WebtoonAutoScroll.label($0)) },
                             selected: WebtoonAutoScroll.nearestStep(session.autoScrollLevel)) { session.setAutoScrollLevel($0) }
-            case .firstPageAlone, .cropBorders, .keepZoom, .naturalScrolling, .splitWidePages, .directionCue,
+            case .fourKoma, .firstPageAlone, .cropBorders, .dimInDarkMode, .keepZoom, .naturalScrolling, .splitWidePages, .directionCue,
                  .progressStrip, .brightnessSlide, .tapZones, .lookUp:
                 // Toggles and Tap Zones' page never open a list.
                 return PickerSpec(key: item.rawValue, title: item.title, choices: [], selected: "", pick: { _ in })
@@ -860,7 +840,7 @@ struct ReaderMenu: View {
             case .upscaling:
                 return spec(key, item.title, PictureUpscaling.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: picture.upscaling,
-                            footnote: Self.upscalingHelp) {
+                            footnote: PictureFootnotes.upscaling) {
                     set(\.picture.upscaling, $0)
                 }.previewing(previewer(\.upscaling))
             case .brightness:
@@ -870,6 +850,23 @@ struct ReaderMenu: View {
                 return steps(key, item.title, PictureSettings.contrastSteps, selected: picture.contrast,
                              label: PictureSettings.contrastLabel, preview: \.contrast) { set(\.picture.contrast, $0) }
             }
+        #if os(iOS)
+        case .readAloud(.voice):
+            _ = voicePicks
+            let language = session.readAloudPDF?.language ?? "en"
+            return spec("readAloud.voice", "Voice", LookupVoices.choices(for: language),
+                        selected: LookupVoices.chosen(for: language)) {
+                UserDefaults.standard.set($0, forKey: LookupVoices.voiceKey(for: language))
+                voicePicks += 1
+            }
+        case .readAloud(.speechRate):
+            return spec("readAloud.speechRate", "Speaking Rate", LookupVoices.rates.map { ($0, "\($0)", LookupVoices.rateLabel($0)) },
+                        selected: speechRate) { speechRate = $0 }
+        case .readAloud(.highlight):
+            return spec("readAloud.highlight", "Highlight",
+                        ReadAloudHighlight.allCases.map { ($0.rawValue, $0.rawValue, $0.title) },
+                        selected: highlight) { highlight = $0 }
+        #endif
         case .picturePreset:
             // Picking copies the preset (no link, John 2026-12-20). A picture
             // that matches none shows as Custom, which keeps it as it is.
@@ -978,9 +975,9 @@ struct ReaderMenu: View {
     /// reaches it and it takes one row (John, 2026-11-30). Apple TV opens a
     /// list instead (`steps`).
     private func stepperSection<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        HStack(spacing: Space.m) {
+        ValueRowStack {
             Text(title)
-                .lineLimit(1) // full-text: fixed label
+                .rowLines()
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
             content()
@@ -1054,6 +1051,9 @@ struct ReaderMenu: View {
     }
     #endif
 
+    /// What Set as Default reaches: PDFs have a default of their own.
+    private var defaultScope: String { session.series.format == .pdf ? "PDF" : "series" }
+
     /// Set as Default: iPhone and iPad save it and offer Undo in place;
     /// Apple TV asks first.
     private func makeDefault() {
@@ -1061,8 +1061,8 @@ struct ReaderMenu: View {
             confirmsMakeDefault = true
             return
         }
-        let previous = model.menuDefaultReaderSettings
-        model.setMenuDefaultReaderSettings(settings)
+        let previous = model.readerDefaults
+        model.setDefaultReaderSettings(settings, from: session.series)
         replacedDefault = previous
         Task { @MainActor in
             try? await Task.sleep(for: UndoCenter.duration)
@@ -1097,12 +1097,12 @@ struct ReaderMenu: View {
                 // of its own, so it can be taken back right here, where the
                 // finger already is (audit 2026-12-04).
                 HStack(spacing: Space.s) {
-                    Text("Now the default for every series")
+                    Text("Now the default for every \(defaultScope)")
                         .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Button("Undo") {
-                        model.setMenuDefaultReaderSettings(replaced)
+                        model.readerDefaults = replaced
                         replacedDefault = nil
                     }
                         .font(AppFont.ui(.callout))
@@ -1112,7 +1112,7 @@ struct ReaderMenu: View {
                 .padding(.leading, MenuMetrics.captionLeading)
                 .accessibilityIdentifier("reader.menu.defaultSaved")
             } else {
-                HStack(spacing: 20) {
+                ValueRowStack(spacing: 20) {
                     Button { makeDefault() } label: {
                         Text("Set as Default").lineLimit(1).padding(.vertical, RowMetrics.textInset) // full-text: fixed label
                             .frame(minHeight: Size.minTarget)
@@ -1274,10 +1274,10 @@ struct ReaderMenu: View {
             #endif
         case .upscaling:
             #if os(tvOS)
-            pickerRow(.picture(item)).accessibilityHint(Self.upscalingHelp)
+            pickerRow(.picture(item)).accessibilityHint(PictureFootnotes.upscaling)
             #else
             pickerRow(.picture(item))
-            PanelFootnote(Self.upscalingHelp, leading: MenuMetrics.footnoteLeading).helpTextSpacing()
+            PanelFootnote(PictureFootnotes.upscaling, leading: MenuMetrics.footnoteLeading).helpTextSpacing()
             #endif
         }
     }
@@ -1317,32 +1317,6 @@ struct ReaderMenu: View {
 
     private func set<V>(_ keyPath: WritableKeyPath<ReaderSettings, V>, _ value: V) {
         session.updateSettings(settings.with(keyPath, value).normalizedPairing)
-    }
-}
-
-/// A selectable option: a ring that fills with a check when chosen. Only
-/// for a short sort toggle beside a grid (Favorites); a setting in a menu
-/// or settings page is a `PanelValueRow`, and sections use `SectionTabBar`.
-/// One line, with `RowMetrics.textInset` above and below, so chips side by
-/// side always share one height.
-struct OptionButton: View {
-    let title: String
-    let isSelected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                Image(panelName: isSelected ? "checkmark.circle.fill" : "circle")
-                Text(title)
-                    .lineLimit(1) // full-text: fixedSize, never cut
-                    .fixedSize()
-            }
-            .font(AppFont.ui(.callout))
-            .padding(.vertical, RowMetrics.textInset)
-        }
-        .accessibilityLabel(title)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
@@ -1561,11 +1535,6 @@ extension AppModel {
     var menuDefaultReaderSettings: ReaderSettings {
         (state.profileData[activeProfile.id.uuidString]?.defaultReaderSettings ?? .default).normalizedPairing
     }
-
-    func setMenuDefaultReaderSettings(_ settings: ReaderSettings) {
-        let profile = activeProfile.id
-        update { $0.setDefaultReaderSettings(settings, profile: profile) }
-    }
 }
 
 
@@ -1692,6 +1661,7 @@ enum ReaderMenuGroups {
         case .display, .touch: return "reader.menu.section.\(group.rawValue)"
         case .annotations: return "reader.menu.annotations"
         case .picture: return "reader.menu.picture"
+        case .readAloud: return "reader.menu.readAloud"
         }
     }
 }
@@ -1705,6 +1675,53 @@ extension ReaderMenuGroup {
         case .touch: return Platform.isTV ? "plus.magnifyingglass" : "hand.tap" // panel.zoom, panel.tap
         case .annotations: return "pencil"           // panel.pencil
         case .picture: return "photo.on.rectangle"   // panel.image
+        case .readAloud: return "speaker.wave.2"     // panel.speaker
+        }
+    }
+}
+
+extension ReaderMenuItem {
+    /// What a row does, where its name doesn't say it: under the row on
+    /// iPhone and iPad, in the strip at the bottom on Apple TV
+    /// (`helpStrip`), and under the page's title in Apple TV's Default
+    /// Reader Settings.
+    func help(in settings: ReaderSettings) -> String? {
+        switch self {
+        case .doubleTapZoom:
+            return settings.doubleTapZoom.detail
+        case .fourKoma:
+            return Platform.isTV ? "Zooms in on this series' 4-koma pages, two panels at a time."
+                : "4-koma pages in this series"
+        case .firstPageAlone:
+            return "If the two halves of a spread land on different screens, switch this."
+        case .keepZoom:
+            return "Stays zoomed in when the page turns, starting the next page at its first corner."
+        case .naturalScrolling:
+            return settings.naturalScrolling
+                ? "A swipe on a zoomed page drags the page with your finger, like a phone."
+                : "A swipe on a zoomed page moves the view the way your finger goes."
+        case .splitWidePages:
+            return "Shows a scanned two-page spread one half at a time, in reading order."
+        case .directionCue:
+            return "Shows which way the book reads for a moment when it opens."
+        case .progressStrip:
+            return "A thin line at the bottom shows how far you are in the chapter while the controls are hidden."
+        case .dimInDarkMode:
+            return "Pages are a little darker while the app is dark."
+        case .lookUp:
+            return "Hold Japanese or Korean text on a page to look up its words."
+        case .autoScroll:
+            let webtoon = settings.mode == .webtoon
+            if Platform.isTV {
+                return webtoon
+                    ? "Play/Pause starts and stops it. While it runs, swipe up or down to change speed."
+                    : "Play/Pause starts and stops it. It stops at the end of the chapter."
+            }
+            return webtoon
+                ? "Start it with ▶ in the reader controls. While it runs, tap the sides to change speed."
+                : "Start it with ▶ in the reader controls. It stops at the end of the chapter."
+        default:
+            return nil
         }
     }
 }

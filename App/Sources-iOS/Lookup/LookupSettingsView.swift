@@ -2,7 +2,7 @@ import AVFoundation
 import SwiftUI
 import MangaCore
 
-/// Settings > Default Reader Settings > Japanese Look Up > Dictionary
+/// Settings > Default Reader Settings > All Readers > Japanese Look Up > Dictionary
 /// (docs/LOOKUP.md): the dictionary on this device and the credits its
 /// licences ask for.
 struct LookupSettingsView: View {
@@ -119,6 +119,11 @@ struct LookupSourcesView: View {
                text: "The Korean dictionary and the Korean meanings come from the Basic Korean Dictionary (한국어기초사전) of the National Institute of Korean Language, released under the Creative Commons Attribution-ShareAlike 2.0 Korea licence. On Korean pages it gives each word's Korean definitions, examples, level and hanja, and its human translations in eleven languages. Its Korean words also list their Japanese equivalents, which are matched to JMdict's words here. The same Korean words' human translations give the Vietnamese, Thai, Indonesian, Mongolian and Arabic meanings, each marked \"via Korean\" with the Korean word it came through. They are separate downloads that keep that licence.",
                links: [("한국어기초사전", "https://krdict.korean.go.kr"),
                        ("CC BY-SA 2.0 KR", "https://creativecommons.org/licenses/by-sa/2.0/kr/")]),
+        Source(id: "zhwiktionary", title: "Chinese meanings",
+               text: "Chinese meanings of Japanese words come from the Japanese entries of Chinese Wiktionary (維基詞典), by its contributors, released under the Creative Commons Attribution-ShareAlike 4.0 licence, as extracted by Kaikki.org. They are matched to JMdict's words here and shown in your script, simplified or traditional. They are a separate download that keeps that licence.",
+               links: [("Chinese Wiktionary", "https://zh.wiktionary.org"),
+                       ("Kaikki.org", "https://kaikki.org"),
+                       ("CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/")]),
         Source(id: "database", title: "The dictionary file",
                text: "The dictionary file this app downloads is built from the sources above and is distributed under CC BY-SA 4.0. The files were converted to JSON by the jmdict-simplified project.",
                links: [("CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"),
@@ -153,7 +158,7 @@ struct LookupSourcesView: View {
     }
 }
 
-/// Settings > Default Reader Settings > Japanese Look Up > Voice: which
+/// Settings > Default Reader Settings > All Readers > Japanese Look Up > Voice: which
 /// installed Japanese voice Speak uses, and how fast (docs/LOOKUP.md,
 /// "Voices"). One setting for the whole app.
 struct LookupVoiceSettingsView: View {
@@ -254,7 +259,7 @@ struct LookupVoiceSettingsView: View {
     }
 }
 
-/// Settings > Default Reader Settings > Japanese Look Up > Word Chip Colors
+/// Settings > Default Reader Settings > All Readers > Japanese Look Up > Word Chip Colors
 /// (Look mockup, John 2026-12-07): each colouring with sample chips under
 /// it, so you see what you pick. A tap applies it at once.
 struct LookupChipColorsPage: View {

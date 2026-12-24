@@ -253,6 +253,12 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(ReaderSettings.self, from: saved).layout, .automatic)
     }
 
+    func testOnlyTheDuoStartsOnAutomatic() {
+        XCTAssertEqual(PageLayout.touchDefault(model: "iPhone19,4"), .automatic)
+        XCTAssertEqual(PageLayout.touchDefault(model: "iPhone18,1"), .single)
+        XCTAssertEqual(PageLayout.touchDefault(model: "iPad16,6"), .single)
+    }
+
     func testReplacingSavedTwoPageLayouts() {
         var state = AppState.initial()
         let profile = state.profiles[0].id
@@ -511,15 +517,15 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(paged.map(\.section), [.reading, .pages, .display, .touch])
         XCTAssertEqual(paged.map(\.items), [
             [.mode, .direction],
-            [.layout, .firstPageAlone, .splitWidePages, .fourKoma, .komaView],
-            [.fit, .cropBorders, .background, .directionCue, .progressStrip, .orientationLock],
+            [.layout, .firstPageAlone, .splitWidePages],
+            [.fit, .cropBorders, .background, .dimInDarkMode, .directionCue, .progressStrip, .orientationLock],
             [.tapZones, .brightnessSlide, .lookUp, .lookUpPageLanguage, .doubleTapZoom, .zoom],
         ])
         let webtoon = ReaderMenuOptions.touchSections(for: .webtoonDefault)
         XCTAssertEqual(webtoon.map(\.section), [.reading, .display, .touch, .verticalScroll])
         XCTAssertEqual(webtoon.map(\.items), [
             [.mode],
-            [.background, .directionCue, .progressStrip, .orientationLock],
+            [.background, .dimInDarkMode, .directionCue, .progressStrip, .orientationLock],
             [.tapZones, .lookUp, .lookUpPageLanguage],
             [.webtoonWidth, .autoScroll],
         ])
@@ -561,7 +567,7 @@ final class ReaderTouchTests: XCTestCase {
     func testAppleTVRowsUnchanged() {
         XCTAssertEqual(ReaderMenuOptions.items(for: ReaderSettings(layout: .double)),
                        [.mode, .layout, .direction, .firstPageAlone, .fit, .cropBorders, .zoom, .keepZoom,
-                        .naturalScrolling, .background, .directionCue, .pageTimerBorder])
+                        .naturalScrolling, .background, .dimInDarkMode, .directionCue, .pageTimerBorder])
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.doubleTapZoom))
         XCTAssertEqual(ReaderMenuItem.zoom.title, "Click to Zoom")
     }
@@ -579,6 +585,7 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertFalse(ReaderTouch.swipeDownCloses(dx: 180, dy: 200, velocity: 1500, height: 800))
         XCTAssertNil(ReaderTouch.swipeTurn(dx: 20, dy: 200, velocity: 100, width: 400))
         XCTAssertTrue(ReaderTouch.isCloseDrag(dx: 10, dy: 30))
+        XCTAssertFalse(ReaderTouch.isCloseDrag(dx: -2, dy: 6), "Too early to tell: it may still go sideways")
         XCTAssertFalse(ReaderTouch.isCloseDrag(dx: 30, dy: 30))
     }
 

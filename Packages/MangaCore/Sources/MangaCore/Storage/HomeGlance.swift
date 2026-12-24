@@ -88,20 +88,24 @@ public extension AppState {
     /// `includesNudge` are false while Goals or Achievements are locked.
     func homeGlance(profile: UUID, includesGoal: Bool, includesNudge: Bool = false, now: Date = Date(),
                     calendar: Calendar = .current) -> HomeGlance {
-        let activity = profileData[profile.uuidString]?.activity
+        let activity = statsActivity(profile: profile)
         let seconds = activity?.days(from: now, through: now, calendar: calendar).first?.reading.seconds ?? 0
         return HomeGlance(daily: includesGoal ? dailyGoalProgress(profile: profile, now: now, calendar: calendar) : nil,
                           todayMinutes: Int(seconds / 60),
-                          streak: activity?.streak(today: now, calendar: calendar) ?? 0,
+                          streak: activity?.streak(today: now, restDays: goals(profile: profile).restDays ?? 0,
+                                                   calendar: calendar) ?? 0,
                           nudge: includesNudge ? activity.flatMap { HomeGlance.Nudge.closest(to: $0.total) } : nil)
     }
 
     /// The Home Screen widget's numbers: today, tomorrow (nothing read yet,
-    /// the streak still standing) and the day after (the streak gone).
+    /// the streak still standing) and the days after until the streak is gone:
+    /// one, and with rest days as many as the end of a week and the start of
+    /// the next can hold.
     func statsWidget(profile: UUID, includesGoal: Bool, now: Date = Date(),
                      calendar: Calendar = .current) -> StatsWidgetSnapshot {
         let today = calendar.startOfDay(for: now)
-        return StatsWidgetSnapshot(days: (0...2).compactMap { ahead in
+        let rest = goals(profile: profile).restDays ?? 0
+        return StatsWidgetSnapshot(days: (0...2 + 2 * rest).compactMap { ahead in
             guard let start = calendar.date(byAdding: .day, value: ahead, to: today) else { return nil }
             let glance = homeGlance(profile: profile, includesGoal: includesGoal, now: start, calendar: calendar)
             return .init(start: start, minutes: glance.todayMinutes, goal: glance.daily?.goal, streak: glance.streak)
