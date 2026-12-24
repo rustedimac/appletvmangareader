@@ -2249,9 +2249,10 @@ private struct ChapterRow: View {
         Menu {
             items(prefix: "chapter.actions")
         } label: {
-            Label("Chapter Options", panelImage: "ellipsis")
-                .labelStyle(.iconOnly)
+            ContrastMenuLabel { Label("Chapter Options", panelImage: "ellipsis")
+                .labelStyle(.iconOnly) }
         }
+        .menuStyle(.automatic)
         .accessibilityIdentifier("chapterOptions.\(chapter.id)")
         .accessibilityLabel("Options for \(chapter.title)")
     }
