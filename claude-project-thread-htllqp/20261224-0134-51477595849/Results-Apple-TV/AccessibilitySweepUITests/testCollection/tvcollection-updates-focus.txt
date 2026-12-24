@@ -1,0 +1,10 @@
+## tvcollection-updates-std
+start: [9] id= label=Collection value= frame=(881.811475409836, 64.34426229508196, 128.37704918032784, 31.311475409836063)
+1 1: [9] id=collection.section.updates label=Updates value= frame=(274.0, 185.0, 170.0, 66.0)
+2 1: [9] id=updates.1 label=Ember Chronicles 1, 1 new · Ch. 4, Next for you: Ch. 1 value= frame=(76.0, 468.0, 868.0, 173.0)
+3 1: [9] id=updates.3 label=Lantern Chronicles 3, 1 new · Ch. 6, Next for you: Ch. 1 value= frame=(76.0, 657.0, 868.0, 173.0)
+## tvcollection-updates-ax5
+start: [9] id= label=Collection value= frame=(823.3695652173913, 52.21739130434783, 222.26086956521726, 55.565217391304344)
+1 1: [9] id=collection.section.updates label=Updates value= frame=(362.0, 185.0, 252.0, 66.0)
+2 1: [9] id=updates.1 label=Ember Chronicles 1, 1 new · Ch. 4, Next for you: Ch. 1 value= frame=(76.0, 543.0, 868.0, 232.0)
+3 1: [9] id=updates.3 label=Lantern Chronicles 3, 1 new · Ch. 6, Next for you: Ch. 1 value= frame=(76.0, 762.0, 868.0, 232.0)

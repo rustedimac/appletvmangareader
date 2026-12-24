@@ -1,0 +1,10 @@
+## tvcollection-stats-std
+start: [9] id= label=Collection value= frame=(881.811475409836, 64.34426229508196, 128.37704918032784, 31.311475409836063)
+1 1: [9] id=collection.section.stats label=Stats value= frame=(946.0, 185.0, 123.0, 66.0)
+2 1: [9] id=stats.range.month label=Month value= frame=(223.0, 770.0, 141.0, 66.0)
+3 1: [9] id=stats.period label=December 2026 value= frame=(76.0, 830.0, 375.0, 74.0)
+## tvcollection-stats-ax5
+start: [9] id= label=Collection value= frame=(823.3695652173913, 52.21739130434783, 222.26086956521726, 55.565217391304344)
+1 1: [9] id=collection.section.stats label=Stats value= frame=(1336.0, 185.0, 174.0, 66.0)
+2 1: [9] id=stats.range.month label=Month value= frame=(277.0, 834.0, 204.0, 66.0)
+3 1: [9] id=stats.period label=December 2026 value= frame=(76.0, 806.0, 562.0, 98.0)

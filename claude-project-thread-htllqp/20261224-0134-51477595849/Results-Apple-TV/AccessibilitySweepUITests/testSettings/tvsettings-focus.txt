@@ -1,0 +1,16 @@
+## tvsettings-std
+start: [9] id= label=Settings value= frame=(1221.9814814814815, 64.25925925925927, 107.03703703703695, 31.48148148148148)
+1 1: [75] id= label=Me, Switch Profile value= frame=(800.0, 246.0, 1000.0, 86.0)
+2 1: [75] id= label=Manage Profiles value= frame=(800.0, 346.0, 1000.0, 66.0)
+3 1: [75] id= label=Default Reader Settings value= frame=(800.0, 426.0, 1000.0, 66.0)
+4 1: [75] id= label=Content & PIN value= frame=(800.0, 506.0, 1000.0, 66.0)
+5 1: [75] id= label=Customize Home value= frame=(800.0, 586.0, 1000.0, 66.0)
+6 4: [9] id=homeLayout.toggle.continueReading label=Continue Reading, Shown value=shown frame=(796.0, 324.0, 766.0, 89.0)
+## tvsettings-ax5
+start: [9] id= label=Settings value= frame=(1320.5041841004183, 52.096234309623426, 184.9916317991631, 55.80753138075315)
+1 1: [75] id= label=Me, Switch Profile value= frame=(800.0, 272.0, 1000.0, 136.0)
+2 1: [75] id= label=Manage Profiles value= frame=(800.0, 422.0, 1000.0, 72.0)
+3 1: [75] id= label=Default Reader Settings value= frame=(800.0, 508.0, 1000.0, 72.0)
+4 1: [75] id= label=Content & PIN value= frame=(800.0, 594.0, 1000.0, 72.0)
+5 1: [75] id= label=Customize Home value= frame=(800.0, 680.0, 1000.0, 72.0)
+6 4: [9] id=homeLayout.toggle.continueReading label=Continue Reading value=shown frame=(796.0, 437.0, 714.0, 114.0)

@@ -1,0 +1,16 @@
+## tvseries-std
+start: [9] id=series.continue label=Start Reading value= frame=(516.0, 651.0, 293.0, 74.0)
+1 3: [9] id=series.favorite label=Favorite value=off frame=(831.0, 651.0, 220.0, 74.0)
+2 3: [1] id= label= value= frame=(1077.0, 655.0, 174.0, 66.0)
+3 1: [9] id=series.chapterLayout label=Show Chapters as Grid value=List frame=(1605.0, 769.0, 101.0, 74.0)
+4 1: [9] id=chapter.7-1 label=Chapter 1, Nov 15, 2023, 20 pages value=unread frame=(96.0, 829.0, 1610.0, 75.0)
+5 1: [9] id=chapter.7-2 label=Chapter 2, Nov 15, 2023, 20 pages value=unread frame=(96.0, 829.0, 1610.0, 75.0)
+6 1: [9] id=chapter.7-3 label=Chapter 3, Nov 15, 2023, 20 pages value=unread frame=(96.0, 829.0, 1610.0, 75.0)
+## tvseries-ax5
+start: [9] id=series.continue label=Start Reading value= frame=(516.0, 801.0, 447.0, 74.0)
+1 3: [9] id=series.continue label=Start Reading value= frame=(516.0, 801.0, 447.0, 74.0)
+2 3: [9] id=series.continue label=Start Reading value= frame=(516.0, 801.0, 447.0, 74.0)
+3 1: [9] id=series.favorite label=Favorite value=off frame=(516.0, 830.0, 320.0, 74.0)
+4 1: [1] id= label= value= frame=(520.0, 834.0, 248.0, 66.0)
+5 1: [9] id=series.chapterLayout label=Show Chapters as Grid value=List frame=(1556.0, 809.0, 125.0, 95.0)
+6 1: [9] id=chapter.7-1 label=Chapter 1, Nov 15, 2023, 20 pages value=unread frame=(96.0, 739.0, 1586.0, 165.0)
