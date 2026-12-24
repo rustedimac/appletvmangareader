@@ -117,6 +117,7 @@ extension AppModel {
 struct StatsSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.featureAccess) private var featureAccess
+    @Environment(\.dynamicTypeSize) private var textSize
     @Binding var path: NavigationPath
     /// A page behind More Stats; nil for Collection > Stats itself.
     var page: StatsPage?
@@ -407,9 +408,9 @@ struct StatsSection: View {
         Button {
             path.append(StatsPageRoute(page: page))
         } label: {
-            HStack(spacing: Space.m) {
+            ValueRowStack {
                 Text(page.title)
-                    .lineLimit(1) // full-text: fixed label
+                    .rowLines()
                     .layoutPriority(1)
                 Spacer(minLength: Space.s)
                 if let detail {
@@ -417,8 +418,8 @@ struct StatsSection: View {
                         .font(AppFont.ui(.callout))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
-                        .lineLimit(1) // full-text: fixed label
-                        .fixedSize()
+                        .rowLines()
+                        .fixedSize(horizontal: !textSize.stacksRows, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -937,7 +938,7 @@ struct StatTile: View {
             Text(label)
                 .font(AppFont.ui(.callout))
                 .foregroundStyle(.secondary)
-                .lineLimit(1) // full-text: fixed label
+                .rowLines()
             Text(value)
                 .font(AppFont.numbers(.title2, weight: .semibold))
                 .lineLimit(1) // full-text: fixed label
@@ -1001,6 +1002,8 @@ struct WeekDots: View {
             }
         }
         .frame(maxWidth: Self.size * 2.4 * 7)
+        // Seven letters over a tile's width have no room to grow further.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(days.filter { !($0?.isEmpty ?? true) }.count) of 7 days read this week")
     }

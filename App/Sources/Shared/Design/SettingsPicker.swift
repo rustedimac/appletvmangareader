@@ -124,16 +124,18 @@ extension DynamicTypeSize {
 }
 
 private struct RowLines: ViewModifier {
+    let lines: Int
     @Environment(\.dynamicTypeSize) private var textSize
 
     func body(content: Content) -> some View {
-        content.lineLimit(textSize.stacksRows ? nil : 1) // full-text: fixed label
+        content.lineLimit(textSize.stacksRows ? nil : lines) // full-text: fixed label
     }
 }
 
 extension View {
-    /// One line, or as many as it takes where rows stack (`ValueRowStack`).
-    func rowLines() -> some View { modifier(RowLines()) }
+    /// At most `lines` lines, or as many as it takes where rows stack
+    /// (`ValueRowStack`).
+    func rowLines(_ lines: Int = 1) -> some View { modifier(RowLines(lines: lines)) }
 }
 
 /// The inside of a row that shows a value and opens another page: title,

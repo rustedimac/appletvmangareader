@@ -95,7 +95,7 @@ struct StatsGoals: View {
             Text(label)
                 .font(AppFont.ui(.callout))
                 .foregroundStyle(.secondary)
-                .lineLimit(2) // full-text: fixed label
+                .rowLines(2)
         }
         .accessibilityElement(children: .combine)
     }
