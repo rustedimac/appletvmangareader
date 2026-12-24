@@ -140,7 +140,7 @@ struct DiscoverSections<Recents: View>: View {
                 Label(picking ? "Picking…" : "Surprise Me", panelImage: "shuffle")
                     .lineLimit(1) // full-text: fixed label
             }
-            .buttonStyle(.bordered)
+            .borderedButtonStyle()
             .disabled(picking)
             .accessibilityIdentifier("discover.surprise")
             // Hold: pick a genre first.

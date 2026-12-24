@@ -269,6 +269,7 @@ struct ListPage: View {
                 .padding(.bottom, Space.xl)
             }
         }
+        .readableButtons()
         #if os(iOS)
         .modifier(ListPageFrame(isPane: isPane, title: model.readingList(id)?.name ?? "",
                                 actions: ListBarActions(id: id) { moreItems }))

@@ -486,6 +486,7 @@ private struct SeriesDetailContent: View {
             .background(ScrollViewFinder(tracker: scrollTop))
             .modifier(BackToItem(focus: $focus, item: hasContinue ? .primary : nil, action: backToContinue))
             .backScrollsToTop(enabled: !hasContinue)
+            .readableButtons()
             #endif
         }
     }

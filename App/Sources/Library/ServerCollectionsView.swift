@@ -41,6 +41,7 @@ struct ServerCollectionsView: View {
             }
             .padding(.bottom, Space.xl)
         }
+        .readableButtons()
         .screenMargins()
         .task(id: model.contentKey(for: server)) { await load() }
     }
@@ -219,6 +220,7 @@ struct CollectionSeriesView: View {
             }
             .padding(.bottom, Space.xl)
         }
+        .readableButtons()
         .screenMargins()
         .task(id: model.contentKey(for: server)) {
             pager.reset()
@@ -292,6 +294,7 @@ struct ReadingListView: View {
             }
             .padding(.bottom, Space.xl)
         }
+        .readableButtons()
         .screenMargins()
         .defaultFocus($focus, "resume")
         .task(id: model.contentKey(for: server)) { await load() }

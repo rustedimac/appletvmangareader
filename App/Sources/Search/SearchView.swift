@@ -187,6 +187,7 @@ struct SearchView: View {
             // Apple TV: Back scrolls the results up before it goes
             // back to the search field.
             .backScrollsToTop()
+            .readableButtons()
         }
         .screenMargins()
     }
@@ -302,7 +303,7 @@ struct SearchView: View {
             } label: {
                 Label("Save as Smart List", panelImage: "line.3.horizontal.decrease.circle")
             }
-            .buttonStyle(.bordered)
+            .borderedButtonStyle()
             .disabled(isDraftingList)
             .accessibilityIdentifier("search.saveSmartList")
             SmartListSavedNote(note: listNote)
@@ -335,7 +336,7 @@ struct SearchView: View {
             ForEach(SearchQuery(submitted ?? "").withoutEachFilter, id: \.query) { option in
                 Button(option.filter.lowercased().hasPrefix("server:") ? "Search All Servers"
                        : "Search Without \(option.filter)") { submit(option.query) }
-                    .buttonStyle(.bordered)
+                    .borderedButtonStyle()
                     .accessibilityIdentifier("search.without.\(option.filter)")
             }
         }
