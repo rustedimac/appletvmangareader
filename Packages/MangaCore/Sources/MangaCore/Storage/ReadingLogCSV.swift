@@ -8,7 +8,7 @@ public extension AppState {
     /// not. Days kept only as totals (from before sittings) have none.
     func readingLogCSV(profile: UUID, gates: [UUID: SeriesGate]) -> String {
         var lines = ["Date,Start,End,Minutes,Pages,Chapters,Series,Server"]
-        guard let activity = profileData[profile.uuidString]?.activity else { return lines[0] + "\n" }
+        guard let activity = statsActivity(profile: profile) else { return lines[0] + "\n" }
         let names = nameableSeries(profile: profile, gates: gates)
         func clock(_ minute: Int) -> String { String(format: "%02d:%02d", minute / 60, minute % 60) }
         for day in activity.sessions.keys.sorted() {

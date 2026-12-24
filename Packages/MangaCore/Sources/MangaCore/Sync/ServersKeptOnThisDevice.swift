@@ -40,6 +40,7 @@ extension AppState {
                     + book.seriesStyles.keys
             }
             if let log = data.activity { keys += log.seriesKeys + log.hiddenFromHistory.keys }
+            keys += data.stats?.leftOutSeries ?? []
             return keys.contains { $0.hasPrefix(server.uuidString) && namesAKey(String($0.dropFirst(server.uuidString.count + 1))) }
         }
     }

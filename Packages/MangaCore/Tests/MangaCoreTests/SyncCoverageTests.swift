@@ -57,8 +57,8 @@ final class SyncCoverageTests: XCTestCase {
         // Reading goals belong to the profile on every device; they have
         // no SyncMapper domain, so a goal stays on the device it was set on.
         "goals",
-        // Pause Stats and Show Stats are this device's choices for the
-        // profile; they have no SyncMapper domain.
+        // Pause Stats, Show Stats and the series left out of Stats are
+        // this device's choices for the profile; they have no SyncMapper domain.
         "stats",
         // Book highlights and their notes follow the profile; they have no
         // SyncMapper domain yet, so they stay on the device they were made on.
@@ -289,7 +289,7 @@ final class SyncCoverageTests: XCTestCase {
             defaultSort: ReadingListSort(key: .title, ascending: true),
             skipsFinished: false, moveOnAfter: 3, offersFavorites: false)
         data.goals = ReadingGoals(dailyMinutes: 30, yearlyChapters: 500)
-        data.stats = StatsPreferences(hidesSection: true)
+        data.stats = StatsPreferences(hidesSection: true, leftOutSeries: [ref.storageKey])
         data.bookHighlights = [BookHighlight(series: series, chapterID: "c1", chapterTitle: "Chapter 1", section: 2,
                                              start: 10, end: 40, text: "a passage", color: .green, note: "why")]
         data.picturePresets = [PicturePreset(id: "p1", name: "Fixture", picture: PictureSettings(contrast: 1.2))]

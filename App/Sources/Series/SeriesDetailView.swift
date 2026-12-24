@@ -1141,6 +1141,17 @@ private struct SeriesDetailContent: View {
                 #if os(iOS)
                 SeriesWordsMenuItem(series: series.ref)
                 #endif
+                // Not when nothing here counts anyway: a guest, Show Stats
+                // off, or a Not Tracked library.
+                if !model.isGuest, !model.statsPreferences.hidesSection, !model.isUntracked(summary) {
+                    Toggle("Count in Stats", isOn: Binding(
+                        get: { model.state.countsInStats(series.ref, profile: model.activeProfile.id) },
+                        set: { counts in
+                            let profile = model.activeProfile.id
+                            model.update { $0.setCountsInStats(counts, series.ref, profile: profile) }
+                        }))
+                        .accessibilityIdentifier("series.more.countInStats")
+                }
                 groupByVolumeSection(detail)
             } label: {
                 Label("More", panelImage: "ellipsis")

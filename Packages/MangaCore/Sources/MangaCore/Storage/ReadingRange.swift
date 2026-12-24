@@ -172,7 +172,7 @@ public extension AppState {
     /// (Collection > Stats; nil = the current one).
     func readingSummary(profile: UUID, range: ReadingRange, at date: Date? = nil, today: Date = Date(),
                         calendar: Calendar = .current) -> ReadingRangeSummary {
-        (profileData[profile.uuidString]?.activity ?? ReadingActivity(deviceID: ""))
+        (statsActivity(profile: profile) ?? ReadingActivity(deviceID: ""))
             .summary(range, at: date, today: today, calendar: calendar)
     }
 }
@@ -267,7 +267,7 @@ public extension AppState {
                     calendar: Calendar = .current) -> DayReading {
         let start = calendar.startOfDay(for: day)
         let key = ReadingActivity.dayKey(for: start, calendar: calendar)
-        let total = profileData[profile.uuidString]?.activity?.day(key) ?? .zero
+        let total = statsActivity(profile: profile)?.day(key) ?? .zero
         var order: [SeriesRef] = []
         var bySeries: [SeriesRef: DaySeriesReading] = [:]
         for item in daySessions(profile: profile, gates: gates, on: start, calendar: calendar) {

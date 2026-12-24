@@ -349,6 +349,9 @@ enum SavedFormats {
         // Adds `seriesReleases`: the status and year of series that were
         // read, for Stats. Built on the smart-list-rules fixture.
         "appstate-v1-2026-12-23-series-releases",
+        // Adds `stats.leftOutSeries`: series that don't count in Stats.
+        // Built on the series-releases fixture.
+        "appstate-v1-2026-12-24-left-out-of-stats",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -751,6 +754,9 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(old.statsPreferences(profile: me), StatsPreferences())
         let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-15-stats-preferences"))
         XCTAssertEqual(new.statsPreferences(profile: me), StatsPreferences(hidesSection: true))
+        let (leftOut, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-24-left-out-of-stats"))
+        XCTAssertEqual(leftOut.statsPreferences(profile: me),
+                       StatsPreferences(hidesSection: true, leftOutSeries: ["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|7"]))
     }
 
     /// A saved Favorites sort stays after the default became Newly Updated

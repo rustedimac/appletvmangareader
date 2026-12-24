@@ -239,6 +239,28 @@ final class StatsSettingsUITests: XCTestCase {
         XCTAssertFalse(show("stats.mostRead.1").label.contains("Title hidden"), "Show Titles didn't bring them back")
     }
 
+    /// FAV-17: Count in Stats off in a series page's "…" menu takes the
+    /// series out of Most Read.
+    func testASeriesLeftOutOfStats() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "stats"]
+        app.launch()
+        XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+        show("stats.range.all").tap()
+        show("stats.mostRead.1").tap()
+        let more = app.buttons["series.more"]
+        XCTAssertTrue(more.waitForExistence(slow: 8), "The series page didn't open:\n\(app.debugDescription)")
+        more.tap()
+        let count = menuItem("series.more.countInStats", "Count in Stats")
+        XCTAssertTrue(count.exists, "No Count in Stats in the … menu:\n\(app.debugDescription)")
+        keep("series-count-in-stats")
+        count.tap()
+        app.backButton().tap()
+        XCTAssertTrue(show("stats.mostRead.2").exists)
+        XCTAssertFalse(element("stats.mostRead.1").exists, "A series left out is still in Most Read")
+        keep("stats-series-left-out")
+    }
+
     /// FAV-23: "2026 in Review" opens the year's numbers and Most Read.
     func testYearInReviewOpensTheYear() {
         app = XCUIApplication()

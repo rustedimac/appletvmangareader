@@ -182,6 +182,7 @@ public struct SyncRemap: Sendable, Equatable {
                 a.remapSeriesKeys(key)
                 d.activity = a
             }
+            if let leftOut = d.stats?.leftOutSeries { d.stats?.leftOutSeries = Set(leftOut.map(key)) }
 
             if var lists = d.readingLists {
                 for i in lists.lists.indices {

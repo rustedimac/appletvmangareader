@@ -95,12 +95,12 @@ extension AppModel {
 
     /// "2026-12" for each month the profile read in.
     var readingMonths: Set<String> {
-        state.profileData[activeProfile.id.uuidString]?.activity?.monthsRead ?? []
+        state.statsActivity(profile: activeProfile.id)?.monthsRead ?? []
     }
 
     /// The first day in the profile's reading log, if any.
     var readingLogStart: Date? {
-        state.profileData[activeProfile.id.uuidString]?.activity?.days.keys
+        state.statsActivity(profile: activeProfile.id)?.days.keys
             .compactMap { ReadingActivity.date(fromDayKey: $0) }.min()
     }
 }

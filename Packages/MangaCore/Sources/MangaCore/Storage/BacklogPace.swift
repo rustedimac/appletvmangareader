@@ -81,7 +81,7 @@ public extension AppState {
                      calendar: Calendar = .current) -> String? {
         let left = entries.compactMap(\.chaptersLeft)
         let total = left.reduce(0, +)
-        guard total > 0, let pace = profileData[profile.uuidString]?.activity?.backlogPace(now: now, calendar: calendar)
+        guard total > 0, let pace = statsActivity(profile: profile)?.backlogPace(now: now, calendar: calendar)
         else { return nil }
         return pace.text(left: total, isAtLeast: left.count < entries.count)
     }
