@@ -9,6 +9,9 @@ enum PosterMetrics {
     /// How much `.posterButtonStyle()` scales a focused poster (measured
     /// on tvOS 26: about 1.1).
     static let focusScale: CGFloat = 1.1
+    /// Apple TV: larger than this, a poster's column holds about five
+    /// letters a line. The series page has the whole title at any size.
+    static let tvLargestText = DynamicTypeSize.accessibility1
     /// The gap between a poster's cover and its title.
     static var cellSpacing: CGFloat { platformValue(tv: 14, touch: Space.xs) }
 
@@ -122,6 +125,7 @@ struct SeriesPoster: View {
                 .offset(y: isPosterFocused ? PosterMetrics.focusedTitleDrop(forWidth: width) : 0)
                 .animation(.easeOut(duration: 0.2), value: isPosterFocused)
         }
+        .tvLargestText(PosterMetrics.tvLargestText)
         #else
         link(badges) {
             VStack(alignment: .leading, spacing: cellSpacing) {
@@ -979,6 +983,7 @@ struct PosterSlot: View {
             .frame(width: width, alignment: .leading)
             .hidden()
         }
+        .tvLargestText(PosterMetrics.tvLargestText)
         .accessibilityHidden(true)
     }
 }

@@ -343,6 +343,7 @@ private struct HomeRowEditor: View {
     let title: String
     let layout: HomeLayout
     let change: ((inout HomeLayout) -> Void) -> Void
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         let hidden = layout.isHidden(kind)
@@ -352,14 +353,18 @@ private struct HomeRowEditor: View {
             } label: {
                 HStack(spacing: 20) {
                     Image(panelName: hidden ? "eye.slash" : "eye")
+                        .tvLargestText(.accessibility1)
                         .frame(width: 44)
                     Text(title)
-                        .lineLimit(1) // full-text: fixed label
+                        .lineLimit(textSize.isAccessibilitySize ? nil : 1) // full-text: fixed label
                         .foregroundStyle(hidden ? Color.secondary : Color.primary)
                     Spacer(minLength: Space.m)
-                    Text(hidden ? "Hidden" : "Shown")
-                        .lineLimit(1) // full-text: fixed label
-                        .foregroundStyle(.secondary)
+                    // The eye says it too, and the name needs the room.
+                    if !textSize.isAccessibilitySize {
+                        Text(hidden ? "Hidden" : "Shown")
+                            .lineLimit(1) // full-text: fixed label
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 .padding(.vertical, RowMetrics.textInset)
                 // Fills the form column, so the arrows end on the same

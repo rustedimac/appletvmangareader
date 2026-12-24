@@ -187,6 +187,8 @@ private struct SeriesDetailContent: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    #else
+    @Environment(\.dynamicTypeSize) private var textSize
     #endif
     /// Apple TV: the focused chapter row, by id; the chapter list's fast
     /// navigation (`ChapterHold`) moves it.
@@ -1005,7 +1007,10 @@ private struct SeriesDetailContent: View {
     @ViewBuilder
     private var actions: some View {
         #if os(tvOS)
-        HStack(spacing: 30) {
+        // One under the other at the large text sizes, so no name is cut.
+        let row = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 30)) : AnyLayout(HStackLayout(spacing: 30))
+        row {
             continueButton
             favoriteButton
             moreMenu
@@ -1148,6 +1153,8 @@ private struct SeriesDetailContent: View {
             #if os(tvOS)
             .focused($focus, equals: .more)
             #endif
+            // Apple TV: a menu's own label doesn't reach VoiceOver.
+            .accessibilityLabel("More")
             .accessibilityIdentifier("series.more")
         }
     }
@@ -2019,7 +2026,9 @@ private struct ChapterRow: View {
     var listFocus: FocusState<String?>.Binding? = nil
     /// The series page's selection (iPhone and iPad; nil on Apple TV).
     @Environment(\.chapterSelection) private var selection
-    #if os(iOS)
+    #if os(tvOS)
+    @Environment(\.dynamicTypeSize) private var textSize
+    #else
     @Environment(\.chapterDownload) private var download
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
@@ -2050,6 +2059,41 @@ private struct ChapterRow: View {
         #endif
     }
 
+    #if os(tvOS)
+    private var tvTitle: some View {
+        Text(chapter.title)
+            .fullTextOnFocus(1)
+            .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
+    }
+
+    @ViewBuilder private var tvDetails: some View {
+        if let badge = chapter.format?.badge {
+            FormatBadge(text: badge)
+        }
+        // Date, pages, then the release group (John,
+        // 2026-12-08): the group is the one that gives way.
+        if let date = chapter.updatedAt {
+            Text(date, format: .dateTime.year().month().day())
+                .font(AppFont.ui(.callout))
+                .foregroundStyle(.secondary)
+                .fixedSize()
+                .layoutPriority(2)
+        }
+        Text(chapter.rowDetail)
+            .font(AppFont.ui(.callout))
+            .foregroundStyle(.secondary)
+            .fixedSize()
+            .layoutPriority(2)
+        if let group {
+            Text(group)
+                .font(AppFont.ui(.callout))
+                .foregroundStyle(.secondary)
+                .fullTextOnFocus(1)
+                .accessibilityIdentifier("chapter.group")
+        }
+    }
+    #endif
+
     private var openButton: some View {
         Group {
             Button(action: open) {
@@ -2057,33 +2101,18 @@ private struct ChapterRow: View {
                 HStack(spacing: 24) {
                     readMark
                         .frame(width: 40)
-                    Text(chapter.title)
-                        .fullTextOnFocus(1)
-                        .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
-                    Spacer()
-                    if let badge = chapter.format?.badge {
-                        FormatBadge(text: badge)
-                    }
-                    // Date, pages, then the release group (John,
-                    // 2026-12-08): the group is the one that gives way.
-                    if let date = chapter.updatedAt {
-                        Text(date, format: .dateTime.year().month().day())
-                            .font(AppFont.ui(.callout))
-                            .foregroundStyle(.secondary)
-                            .fixedSize()
-                            .layoutPriority(2)
-                    }
-                    Text(chapter.rowDetail)
-                        .font(AppFont.ui(.callout))
-                        .foregroundStyle(.secondary)
-                        .fixedSize()
-                        .layoutPriority(2)
-                    if let group {
-                        Text(group)
-                            .font(AppFont.ui(.callout))
-                            .foregroundStyle(.secondary)
-                            .fullTextOnFocus(1)
-                            .accessibilityIdentifier("chapter.group")
+                    // Under the title at the large text sizes: beside it
+                    // they cut "Chapter 1" to "Chapte…".
+                    if textSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            tvTitle
+                            HStack(spacing: 24) { tvDetails }
+                        }
+                        Spacer(minLength: 0)
+                    } else {
+                        tvTitle
+                        Spacer()
+                        tvDetails
                     }
                 }
                 .frame(maxWidth: .infinity)

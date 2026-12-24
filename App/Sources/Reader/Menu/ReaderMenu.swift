@@ -561,6 +561,7 @@ struct ReaderMenu: View {
                 // The title sits on the rows' text line.
                 Image(panelName: group.icon)
                     .font(AppFont.ui(.body))
+                    .tvLargestText(.accessibility1)
                     .frame(width: Self.groupIconWidth)
                     .accessibilityHidden(true)
                 Text(title)

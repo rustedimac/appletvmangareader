@@ -258,6 +258,7 @@ struct SettingsRowLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: Space.m) {
             configuration.icon
+                .tvLargestText(.accessibility1)
                 .frame(width: Size.avatarRow)
             configuration.title
         }

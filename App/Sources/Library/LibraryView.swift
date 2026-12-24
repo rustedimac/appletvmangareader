@@ -98,6 +98,7 @@ private struct ServerListView: View {
         #if os(tvOS)
         HStack(spacing: 24) {
             Image(panelName: server.kind.symbolName)
+                .tvLargestText(.accessibility1)
                 .frame(width: 50)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: Space.s) {
@@ -648,6 +649,9 @@ struct ServerLibraryView: View {
     private func optionIcon(_ systemName: String) -> some View {
         Image(panelName: systemName)
             .font(AppFont.ui(.body, weight: .semibold))
+            // Not growing: the box is small, and the focused
+            // button's name shows beside them at the full text size.
+            .tvLargestText(.large)
             .frame(width: LibraryLayout.optionIcon, height: LibraryLayout.optionIcon)
     }
 

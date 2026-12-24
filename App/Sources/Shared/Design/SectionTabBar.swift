@@ -28,7 +28,16 @@ struct SectionTabBar<Tab: Hashable & Identifiable>: View {
     let trackIdentifier: String
 
     var body: some View {
-        FocusReader(focus) { bar(focused: $0) }
+        FocusReader(focus) { focused in
+            // Tabs too wide for the page (a large text size) scroll
+            // sideways instead of widening the page past the screen.
+            ViewThatFits(in: .horizontal) {
+                bar(focused: focused)
+                ScrollView(.horizontal) { bar(focused: focused) }
+                    .scrollIndicators(.hidden)
+                    .scrollClipDisabled()
+            }
+        }
     }
 
     private func bar(focused: String?) -> some View {
