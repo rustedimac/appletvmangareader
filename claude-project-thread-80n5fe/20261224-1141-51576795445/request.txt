@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: SyncStoppedUITests/testGoogleDriveSignIn
+Commit: 67729bb7367802d463a2498784bfb0aafacdd7c7
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51576795445
+Tests passed: yes
