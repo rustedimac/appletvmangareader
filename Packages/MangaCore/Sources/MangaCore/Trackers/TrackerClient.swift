@@ -19,6 +19,9 @@ public protocol TrackerClient: Sendable {
     /// anything.
     @discardableResult
     func push(_ target: TrackerProgress.Target, mediaID: Int, totalChapters: Int?, totalVolumes: Int?) async throws -> TrackerEntry?
+    /// The person's score there as 1 to 5 stars, nil without one.
+    func stars(mediaID: Int) async throws -> Int?
+    func saveStars(_ stars: Int, mediaID: Int) async throws
 }
 
 public extension TrackerClient {

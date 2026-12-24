@@ -101,9 +101,33 @@ extension AppModel {
         return availableTrackers.contains { data.isActive($0) }
     }
 
-    func linkTracker(_ media: TrackerMedia, to series: SeriesRef) {
-        trackers.link(media, to: series, profile: activeProfile.id, isGuest: isGuest)
+    func linkTracker(_ media: TrackerMedia, to series: SeriesSummary) {
+        trackers.link(media, to: series.ref, profile: activeProfile.id, isGuest: isGuest)
         trackerRevision += 1
+        matchRating(of: series)
+    }
+
+    /// A newly linked series: its stars go to the tracker, or without any
+    /// here the tracker's score becomes them.
+    private func matchRating(of series: SeriesSummary) {
+        if let stars = rating(of: series.ref) { return sendRating(stars, of: series.ref) }
+        guard !isGuest, !hidesActivity(of: series.ref) else { return }
+        let profile = activeProfile.id
+        Task {
+            guard let stars = await trackers.stars(of: series.ref, profile: profile, isGuest: false),
+                  state.rating(of: series.ref, profile: profile) == nil else { return }
+            update { $0.setRating(stars, of: series, profile: profile) }
+        }
+    }
+
+    /// Stars go to the linked trackers like finished chapters do.
+    func sendRating(_ stars: Int?, of ref: SeriesRef) {
+        guard !isGuest, hasActiveTracker, !hidesActivity(of: ref), !trackerLinks(ref).isEmpty else { return }
+        let profile = activeProfile.id
+        Task {
+            await trackers.rate(ref, stars: stars, profile: profile, isGuest: false)
+            trackerRevision += 1
+        }
     }
 
     func unlinkTracker(_ service: TrackerService, from series: SeriesRef) {
@@ -130,7 +154,9 @@ extension AppModel {
         guard !isGuest, !hidesActivity(of: detail.summary.ref), hasActiveTracker, !detail.webLinks.isEmpty else { return }
         let linked = await trackers.autoLink(detail.summary.ref, webLinks: detail.webLinks,
                                              profile: activeProfile.id, isGuest: false)
-        if !linked.isEmpty { trackerRevision += 1 }
+        guard !linked.isEmpty else { return }
+        trackerRevision += 1
+        matchRating(of: detail.summary)
     }
 
     /// Finished chapters move the series forward on its linked trackers

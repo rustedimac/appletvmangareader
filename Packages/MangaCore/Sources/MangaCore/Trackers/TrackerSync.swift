@@ -254,6 +254,32 @@ public final class TrackerSync: @unchecked Sendable {
         await pushPending(profile: profile, isGuest: isGuest, now: now)
     }
 
+    /// Sends a series' stars to every active tracker it's linked to, with
+    /// the same rules as its chapters. Nil only stops what is still waiting:
+    /// a score a tracker has is never taken away.
+    public func rate(_ ref: SeriesRef, stars: Int?, profile: UUID, isGuest: Bool, now: Date = Date()) async {
+        guard !isGuest else { return }
+        guard let stars else { return store.update(profile: profile) { $0.forgetStars(for: ref) } }
+        let data = store.data(profile: profile)
+        guard data.updatesAutomatically else { return }
+        let pushes = data.links(for: ref).filter { data.isActive($0.key) && !$0.key.tracksBooks }.map {
+            TrackerPush(service: $0.key, seriesKey: ref.storageKey, mediaID: $0.value.mediaID, target: .init(stars: stars), at: now)
+        }
+        guard !pushes.isEmpty else { return }
+        store.update(profile: profile) { d in pushes.forEach { d.queue($0) } }
+        await pushPending(profile: profile, isGuest: isGuest, now: now)
+    }
+
+    /// The stars the first linked tracker with a score has for a series.
+    public func stars(of ref: SeriesRef, profile: UUID, isGuest: Bool) async -> Int? {
+        let links = store.data(profile: profile).links(for: ref)
+        for service in TrackerService.allCases {
+            guard let link = links[service], let client = await client(service, profile: profile, isGuest: isGuest) else { continue }
+            if let stars = try? await client.stars(mediaID: link.mediaID) { return stars }
+        }
+        return nil
+    }
+
     public struct PushReport: Equatable, Sendable {
         public var sent = 0
         public var failed = 0
@@ -297,8 +323,11 @@ public final class TrackerSync: @unchecked Sendable {
             }
             let link = data.links[push.seriesKey]?[push.service.rawValue]
             do {
-                try await client.push(push.target, mediaID: push.mediaID,
-                                      totalChapters: link?.totalChapters, totalVolumes: link?.totalVolumes)
+                if !push.target.isEmpty {
+                    try await client.push(push.target, mediaID: push.mediaID,
+                                          totalChapters: link?.totalChapters, totalVolumes: link?.totalVolumes)
+                }
+                if let stars = push.target.stars { try await client.rate(stars, mediaID: push.mediaID) }
                 store.update(profile: profile) { $0.clear(push) }
                 recordSent(push.target, sentKey(profile, push.service, push.seriesKey, push.mediaID))
                 report.sent += 1

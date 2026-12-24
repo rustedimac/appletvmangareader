@@ -346,6 +346,40 @@ final class TrackerClientTests: XCTestCase {
         XCTAssertTrue(t.requests.allSatisfy { $0.value(forHTTPHeaderField: "User-Agent")?.hasPrefix("AtoReader") == true })
     }
 
+    /// Stars on each tracker's own scale. A score worth as many stars is
+    /// left alone, and a series on no list goes on Reading first.
+    func testRatingOnEachTracker() async throws {
+        let ani = MockTransport()
+        ani.onBody("POST", "graphql.anilist.co", bodyContains: "POINT_100", body: #"{"data":{"MediaList":{"score":85}}}"#)
+        ani.onBody("POST", "graphql.anilist.co", bodyContains: "MediaList(", body: #"{"data":{"MediaList":{"mediaId":7,"status":"COMPLETED"}}}"#)
+        ani.onBody("POST", "graphql.anilist.co", bodyContains: "SaveMediaListEntry", body: #"{"data":{"SaveMediaListEntry":{"id":1}}}"#)
+        let aniList = AniListClient(token: "tok", userID: 42, transport: ani)
+        try await aniList.rate(4, mediaID: 7)
+        XCTAssertEqual(ani.requests.count, 1, "85 of 100 is four stars already")
+        try await aniList.rate(2, mediaID: 7)
+        let sent = try XCTUnwrap(jsonBody(ani.requests.last)["variables"] as? [String: Any])
+        XCTAssertEqual(sent as? [String: Int], ["mediaId": 7, "score": 40], "only the score is sent")
+
+        let mal = MockTransport()
+        mal.on("GET", "/v2/manga/13?", body: #"{"id":13}"#)
+        mal.on("PATCH", "/v2/manga/13/my_list_status", body: "{}")
+        try await MyAnimeListClient(token: "tok", transport: mal).rate(5, mediaID: 13)
+        let forms = mal.requests.filter { $0.httpMethod == "PATCH" }.map { String(decoding: $0.httpBody ?? Data(), as: UTF8.self) }
+        XCTAssertEqual(forms.count, 2)
+        XCTAssertTrue(forms[0].contains("status=reading"), forms[0])
+        XCTAssertEqual(forms.last, "score=10")
+
+        let updates = MockTransport()
+        updates.on("GET", "/v1/series/5/rating", status: 404, body: "{}")
+        updates.on("PUT", "/v1/series/5/rating", body: "{}")
+        try await MangaUpdatesClient(token: "tok", transport: updates).rate(3, mediaID: 5)
+        XCTAssertEqual(jsonBody(updates.requests.last)["rating"] as? Int, 6)
+
+        let hardcover = MockTransport()
+        try await HardcoverClient(token: "tok", userID: 1, transport: hardcover).rate(3, mediaID: 5)
+        XCTAssertEqual(hardcover.requests.count, 0, "it rates books, not series")
+    }
+
     /// Whole volumes and book files finish a book; chapters don't.
     func testFinishedBooks() {
         func finished(_ title: String, _ format: ContentFormat? = nil, number: Double? = nil, volume: Double? = nil,
@@ -475,6 +509,7 @@ final class FakeTracker: TrackerClient, @unchecked Sendable {
     var entries: [Int: TrackerEntry] = [:]
     var failWith: Error?
     var saves: [TrackerEntry] = []
+    var scores: [Int: Int] = [:]
     init(_ service: TrackerService) { self.service = service }
     func currentUser() async throws -> TrackerAccount { TrackerAccount(service: service, userID: 1, userName: "me") }
     func search(_ title: String) async throws -> [TrackerMedia] { [] }
@@ -488,6 +523,11 @@ final class FakeTracker: TrackerClient, @unchecked Sendable {
         entries[entry.mediaID] = entry
         saves.append(entry)
     }
+    func stars(mediaID: Int) async throws -> Int? {
+        if let failWith { throw failWith }
+        return scores[mediaID]
+    }
+    func saveStars(_ stars: Int, mediaID: Int) async throws { scores[mediaID] = stars }
 }
 
 final class TrackerSyncTests: XCTestCase {
@@ -598,6 +638,37 @@ final class TrackerSyncTests: XCTestCase {
         }
         await sync.recordFinished(series: ref, chapters: chapters(["Chapter 1"]), profile: profile, isGuest: false)
         XCTAssertEqual(ani.saves, [])
+    }
+
+    /// Stars wait beside the chapters of the same series, and taking them
+    /// back before they go leaves the chapters waiting.
+    func testARatingGoesOutWithTheChapters() async throws {
+        let ani = FakeTracker(.aniList)
+        let (sync, _, store) = makeSync([.aniList: ani])
+        try await signIn(sync, .aniList)
+        sync.link(TrackerMedia(service: .aniList, id: 5, title: "S"), to: ref, profile: profile, isGuest: false)
+        ani.failWith = URLError(.notConnectedToInternet)
+        await sync.rate(ref, stars: 3, profile: profile, isGuest: false)
+        await sync.recordFinished(series: ref, chapters: chapters(["Chapter 1"]), profile: profile, isGuest: false)
+        await sync.rate(ref, stars: 4, profile: profile, isGuest: false)
+        XCTAssertEqual(store.data(profile: profile).pending.map(\.target), [.init(chapters: 1, stars: 4)])
+        await sync.rate(ref, stars: nil, profile: profile, isGuest: false)
+        XCTAssertEqual(store.data(profile: profile).pending.map(\.target), [.init(chapters: 1)])
+        await sync.rate(ref, stars: 4, profile: profile, isGuest: true)
+        XCTAssertNil(store.data(profile: profile).pending.first?.target.stars, "a guest rated")
+
+        await sync.rate(ref, stars: 2, profile: profile, isGuest: false)
+        ani.failWith = nil
+        await sync.pushPending(profile: profile, isGuest: false)
+        XCTAssertEqual(ani.scores, [5: 2])
+        XCTAssertEqual(ani.entries[5]?.progress, 1)
+        XCTAssertEqual(store.data(profile: profile).pending, [])
+        let found = await sync.stars(of: ref, profile: profile, isGuest: false)
+        XCTAssertEqual(found, 2)
+
+        store.update(profile: profile) { $0.autoUpdate = false }
+        await sync.rate(ref, stars: 5, profile: profile, isGuest: false)
+        XCTAssertEqual(ani.scores, [5: 2], "automatic updates are off")
     }
 
     /// Hide Activity: what waits for the series is dropped, its link stays.
