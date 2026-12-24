@@ -1,0 +1,14 @@
+## tvhome-std
+start: [9] id= label=Home value= frame=(572.7391304347826, 64.13043478260869, 82.52173913043475, 31.73913043478261)
+1 1: [9] id=poster.3 label=Lantern Chronicles 3, Demo Kavita value= frame=(622.6666666666666, 221.0, 256.66666666666674, 385.0)
+2 3: [9] id=poster.1 label=Ember Chronicles 1, Demo Kavita value= frame=(900.6666666666666, 221.0, 256.66666666666663, 385.0)
+3 1: [9] id=poster.89 label=Ember Chronicles 89, Demo Suwayomi value=6 unread, 25 percent read frame=(900.6666666666666, 535.0, 256.66666666666663, 385.0)
+4 1: [9] id=poster.83 label=Lantern Chronicles 83, Demo Suwayomi value=12 unread, 14 percent read frame=(900.6666666666666, 535.0, 256.66666666666663, 385.0)
+5 1: [9] id=home.customize label=Customize Home value= frame=(787.0, 889.0, 347.0, 75.0)
+## tvhome-ax5
+start: [9] id= label=Home value= frame=(380.2244897959184, 51.897959183673464, 141.5510204081633, 56.20408163265306)
+1 1: [9] id=poster.2 label=Harbor Chronicles 2, Demo Kavita value= frame=(344.66666666666663, 246.0, 256.66666666666674, 385.0)
+2 3: [9] id=poster.3 label=Lantern Chronicles 3, Demo Kavita value= frame=(622.6666666666666, 246.0, 256.66666666666674, 385.0)
+3 1: [9] id=poster.89 label=Ember Chronicles 89, Demo Kavita value=6 unread, 25 percent read frame=(622.6666666666666, 535.0, 256.66666666666674, 385.0)
+4 1: [9] id=poster.83 label=Lantern Chronicles 83, Demo Kavita value=12 unread, 14 percent read frame=(622.6666666666666, 535.0, 256.66666666666674, 385.0)
+5 1: [9] id=home.customize label=Customize Home value= frame=(690.0, 864.0, 541.0, 100.0)

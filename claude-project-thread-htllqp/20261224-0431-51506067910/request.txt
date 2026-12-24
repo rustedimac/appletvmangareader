@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: AccessibilitySweepUITests/testHelpfulSettings AccessibilitySweepUITests/testHome AccessibilitySweepUITests/testSettings
+Commit: 2557673ec2b3cf5b92d582a614f785a2a771d78e
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51506067910
+Tests passed: yes

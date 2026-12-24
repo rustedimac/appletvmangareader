@@ -1,0 +1,3 @@
+## tvhelp-series-std
+start: [9] id=series.continue label=Start Reading value= frame=(516.0, 651.0, 300.0, 74.0)
+1 1: [9] id=series.chapterLayout label=Show Chapters as Grid value=List frame=(1604.0, 770.0, 102.0, 74.0)

@@ -1,0 +1,3 @@
+## tvhelp-home-std
+start: [9] id= label=Home value= frame=(572.7391304347826, 64.13043478260869, 82.52173913043475, 31.73913043478261)
+1 1: [9] id=poster.3 label=Lantern Chronicles 3, Demo Kavita value= frame=(622.6666666666666, 221.0, 256.66666666666674, 385.0)
