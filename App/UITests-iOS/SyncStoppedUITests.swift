@@ -75,6 +75,31 @@ final class SyncStoppedUITests: XCTestCase {
         XCTAssertFalse(element("backup.restored").exists)
     }
 
+    /// Google Drive is there only in a build with a client ID. Signing out
+    /// asks first; a sign-in that Google ended can be renewed.
+    func testGoogleDriveSignIn() {
+        for (seed, appearance) in [(nil, "light"), ("out", "light"), ("in", "dark"), ("ended", "light")] {
+            app.launchArguments = ["-uiTesting", "-uiTestingTab", "settings", "-uiTestingAppearance", appearance]
+                + (seed.map { ["-googleDrive", $0] } ?? [])
+            app.launch()
+            open("settings.icloud")
+            XCTAssertTrue(element("icloud.toggle").waitForExistence(slow: 10))
+            XCTAssertEqual(element("googleDrive.footer").exists, seed != nil)
+            guard let seed else { continue }
+            shots("google-drive-\(seed)")
+            XCTAssertEqual(element("googleDrive.signIn").exists, seed != "in")
+            XCTAssertEqual(element("googleDrive.account").exists, seed != "out")
+            XCTAssertEqual(element("googleDrive.status").exists, seed == "ended")
+            guard seed != "out" else { continue }
+            open("googleDrive.signOut")
+            XCTAssertTrue(element("googleDrive.confirmSignOut").waitForExistence(slow: 5))
+            shot("google-drive-sign-out-\(appearance)")
+            element("googleDrive.confirmSignOut").tap()
+            XCTAssertTrue(element("googleDrive.account").waitForNonExistence(timeout: 5 * ciSlow))
+            XCTAssertTrue(element("googleDrive.signIn").exists)
+        }
+    }
+
     private var upToDate: XCUIElement {
         app.staticTexts.matching(NSPredicate(format: "identifier == 'icloud.status' AND label CONTAINS 'Up to date'")).firstMatch
     }
@@ -102,12 +127,14 @@ final class SyncStoppedUITests: XCTestCase {
                       "\(row) is at \(frame), outside \(top)...\(bottom)", file: file, line: line)
     }
 
-    /// Scrolls to a row and taps it.
+    /// Scrolls to a row and taps it. A row behind the page title still counts
+    /// as hittable, but the tap goes to the title.
     private func open(_ id: String) {
         let row = element(id)
         _ = row.waitForExistence(slow: 5)
-        for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp() }
-        for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeDown() }
+        func isInTheOpen() -> Bool { row.exists && row.isHittable && row.frame.midY > 120 }
+        for _ in 0..<8 where !isInTheOpen() { app.swipeUp() }
+        for _ in 0..<8 where !isInTheOpen() { app.swipeDown() }
         XCTAssertTrue(row.exists, "No \(id):\n\(app.debugDescription)")
         row.tap()
     }

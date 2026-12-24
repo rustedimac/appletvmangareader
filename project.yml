@@ -16,6 +16,9 @@ settings:
     ANILIST_CLIENT_ID: "58543"
     MAL_CLIENT_ID: "cd9a31f2670ec927241e9324024c5bc8"
     HARDCOVER_CLIENT_ID: "5599d438-350a-46cc-8335-3b3bde114cd9"
+    # Passed to xcodebuild, never kept here (docs/ICLOUD.md, "Google Drive").
+    # Empty hides Google Drive.
+    GOOGLE_CLIENT_ID: ""
     DEVELOPMENT_TEAM: ""
     # The build number (CFBundleVersion) of the app and its extension.
     # tools/testflight_upload.sh sets a fresh one for each upload.
@@ -102,6 +105,7 @@ targets:
         ANILIST_CLIENT_ID: $(ANILIST_CLIENT_ID)
         MAL_CLIENT_ID: $(MAL_CLIENT_ID)
         HARDCOVER_CLIENT_ID: $(HARDCOVER_CLIENT_ID)
+        GOOGLE_CLIENT_ID: $(GOOGLE_CLIENT_ID)
         # Short git commit, filled in after each build ("Stamp git commit");
         # shown at the bottom of Settings with the version and build.
         MRGitCommit: ""
@@ -199,6 +203,7 @@ targets:
         ANILIST_CLIENT_ID: $(ANILIST_CLIENT_ID)
         MAL_CLIENT_ID: $(MAL_CLIENT_ID)
         HARDCOVER_CLIENT_ID: $(HARDCOVER_CLIENT_ID)
+        GOOGLE_CLIENT_ID: $(GOOGLE_CLIENT_ID)
         # Short git commit, filled in after each build ("Stamp git commit");
         # shown at the bottom of Settings with the version and build.
         MRGitCommit: ""
