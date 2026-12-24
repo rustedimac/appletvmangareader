@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: SearchFlowUITests/testASearchWithFiltersSavesAsASmartList
+Commit: fbbfcb15af9caf751e35d1a0f7703fe363a659dc
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51482764112
+Tests passed: yes
