@@ -10,14 +10,17 @@ public struct PendingProgress: Codable, Hashable, Sendable {
     public var completed: Bool
     /// When it was read on this Apple TV.
     public var at: Date
+    /// A book's paragraph in that section (`BookScrollSaving`).
+    public var path: String?
     /// Mark as Unread, of the whole series when `chapterID` is empty.
     public var markedUnread = false
 
-    public init(chapterID: String, page: Int, completed: Bool, at: Date) {
+    public init(chapterID: String, page: Int, completed: Bool, at: Date, path: String? = nil) {
         self.chapterID = chapterID
         self.page = page
         self.completed = completed
         self.at = at
+        self.path = path
     }
 
     /// Mark as Unread; nil is the whole series.
@@ -27,7 +30,7 @@ public struct PendingProgress: Codable, Hashable, Sendable {
         return p
     }
 
-    private enum CodingKeys: String, CodingKey { case chapterID, page, completed, at, markedUnread }
+    private enum CodingKeys: String, CodingKey { case chapterID, page, completed, at, path, markedUnread }
 
     /// An undated change loses a tie with the server's, but isn't thrown away.
     public init(from decoder: Decoder) throws {
@@ -36,6 +39,7 @@ public struct PendingProgress: Codable, Hashable, Sendable {
         page = try c.decode(Int.self, forKey: .page)
         completed = c.tolerant(.completed, default: false)
         at = c.tolerant(.at, default: .distantPast)
+        path = c.tolerant(.path)
         markedUnread = c.tolerant(.markedUnread, default: false)
     }
 }
@@ -143,8 +147,13 @@ public enum ProgressSync {
                 if client.config.kind == .stump, !change.completed, changes.contains(where: { covers($0, change.chapterID) }) {
                     try await client.markUnread(chapters: [chapter])
                 }
-                try await client.saveProgress(chapter: chapter, libraryID: detail.summary.libraryID,
-                                              page: change.page, completed: change.completed)
+                if let path = change.path, let client = client.unfiltered as? BookScrollSaving {
+                    try await client.saveBookPlace(chapter: chapter, libraryID: detail.summary.libraryID,
+                                                   section: change.page, path: path)
+                } else {
+                    try await client.saveProgress(chapter: chapter, libraryID: detail.summary.libraryID,
+                                                  page: change.page, completed: change.completed)
+                }
                 unsent.remove(change.chapterID)
                 sent(change)
             } catch {
@@ -278,7 +287,7 @@ public extension AppState {
         let untracked = untrackedCategoryIDs(server: server)
         return (profileData[profile.uuidString]?.progress ?? [:])
             .filter { $0.key.hasPrefix(prefix) && !$0.value.chapterID.isEmpty }
-            .compactMap { _, p in p.series.map { (p.updatedAt, $0) } }
+            .compactMap { _, p in p.series.map { (p.lastAtPlace, $0) } }
             .filter { !ContentRules.isUntracked(memberOf: $0.1.memberCategoryIDs, in: untracked) }
             .sorted { $0.0 > $1.0 }
             .prefix(limit)
@@ -289,13 +298,13 @@ public extension AppState {
             }
     }
 
-    /// When `profile` last read each series on `server`, by series id.
+    /// When `profile` last read each series on `server`, by series id. A
+    /// mark made by hand isn't reading.
     func localReadDates(server: UUID, profile: UUID) -> [String: Date] {
         let prefix = server.uuidString + "|"
         var out: [String: Date] = [:]
-        for (key, p) in profileData[profile.uuidString]?.progress ?? [:] where key.hasPrefix(prefix) {
-            let id = String(key.dropFirst(prefix.count))
-            out[id] = max(out[id] ?? p.updatedAt, p.updatedAt)
+        for (key, p) in profileData[profile.uuidString]?.progress ?? [:] where key.hasPrefix(prefix) && p.hasPlace {
+            out[String(key.dropFirst(prefix.count))] = p.lastAtPlace
         }
         return out
     }

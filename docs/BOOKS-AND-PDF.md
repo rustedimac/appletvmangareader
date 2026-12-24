@@ -330,15 +330,22 @@ Suwayomi goes through the image readers; format labels don't apply.
     section the book reopens in, and the app has no place there or an
     older one, the book opens on the screen page holding that paragraph
     (`BookScrollMark`): iPhone and iPad find the path's element in the
-    page; Apple TV goes to the `id("…")` the path starts from. Downloaded
-    books skip it. On iPhone and iPad, closing a book also sends the
+    page; Apple TV goes to the `id("…")` the path starts from. On iPhone and
+    iPad, closing a book also sends the
     paragraph at the top of the screen in the same form (`id("…")`, or `//body`
     when no element above it has an id, then `/tag[n]` steps,
     `BookScrollMark.kavitaPath`) with the section,
     through the usual `api/Reader/progress` call (`BookScrollSaving`),
     once and only if the place moved, with the login of whoever closed it;
-    only the series' next save or reload waits for it. A finished chapter's
-    isn't sent, so the chapter stays read.
+    only the series' next save or reload waits for it. It waits in the
+    progress queue (`PendingProgress.path`) until Kavita has it. A finished
+    chapter's isn't sent, so the chapter stays read. The paragraph this
+    device sent (`BookPosition.sentPath`) never moves the book: it often
+    starts a page before the place kept here. Paths count from the book
+    file's own `body`: Kavita serves each page as one `div` around what the
+    `body` holds, and its web reader counts from that `div` (checked on
+    Kavita's own reader), so a path means the same paragraph in Kavita's
+    page and in a downloaded copy.
 
 ## Book engine
 
@@ -876,7 +883,6 @@ Inside the app:
 
 ## Later
 
-- Send `bookScrollId` to Kavita for paragraph-exact cross-device resume.
 - Calibre: write positions back through its viewer API
   (`book-set-last-read-position`), if people want them shared with
   Calibre's own reader.

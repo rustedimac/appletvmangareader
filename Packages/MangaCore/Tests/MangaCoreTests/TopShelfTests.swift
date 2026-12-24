@@ -192,6 +192,24 @@ final class TopShelfSnapshotTests: XCTestCase {
         XCTAssertEqual(DeepLink(url: item.playURL), .series(summary("1").ref, profile: p))
     }
 
+    /// Read on elsewhere, then another chapter marked here: the place here is still the older one.
+    func testAMarkMadeByHandDoesNotMakeAnOldPlaceWin() throws {
+        var s = AppState.initial()
+        s.addServer(kavita)
+        let p = s.activeProfile!.id, ref = summary("1").ref
+        read(&s, summary("1"), chapter: "c2", page: 7, at: 100)
+        s.markRead(ref, chapterIDs: ["c1"], profile: p, now: Date(timeIntervalSince1970: 900))
+        XCTAssertEqual(s.localReadDates(server: kavita.id, profile: p), ["1": Date(timeIntervalSince1970: 100)])
+        func play(_ home: [SeriesSummary]) throws -> DeepLink? {
+            let snap = TopShelfSnapshot.make(from: s, hidden: answered, homeContinueReading: home)
+            return DeepLink(url: try XCTUnwrap(snap.sections.first?.items.first).playURL)
+        }
+        XCTAssertEqual(try play([fed("1", at: 500)]), .series(ref, profile: p))
+        let here = DeepLink.read(ref, chapterID: "c2", page: 7, profile: p)
+        XCTAssertEqual(try play([fed("1", at: 100)]), here)
+        XCTAssertEqual(try play([]), here)
+    }
+
     func testSeriesRemovedFromContinueReadingStayOff() {
         var s = AppState.initial()
         s.addServer(kavita)

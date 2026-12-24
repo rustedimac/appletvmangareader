@@ -965,9 +965,9 @@ final class AppModel {
 
     /// The book reader's place inside a section, for servers that keep one
     /// (Kavita's `bookScrollId`). Sent once as the book closes, after this
-    /// series' other saves; a failure is dropped, since the section is
-    /// already saved and queued the usual way. `path` is still being looked
-    /// up on the page: the login is the one active now, not when it's found.
+    /// series' other saves; it waits in the queue until the server has it.
+    /// `path` is still being looked up on the page: the login and profile
+    /// are the ones active now, not when it's found.
     func saveBookPlace(chapter: Chapter, series: SeriesSummary, section: Int, path: Task<String?, Never>) {
         let ref = chapter.seriesRef
         guard syncsProgress(to: ref.serverID), !isUntracked(series),
@@ -976,10 +976,27 @@ final class AppModel {
                                    profile: activeProfile.id),
               let client = client(for: ref)?.unfiltered as? BookScrollSaving else { return }
         let previous = progressSaves[ref]
-        progressSaves[ref] = Task {
+        let profile = activeProfile.id
+        let places = bookPositionStore
+        let now = Date()
+        progressSaves[ref] = Task { [weak self] in
+            // Read on or marked while the path was looked up: that's newer.
+            guard let path = await path.value,
+                  self?.state.progress(ref, profile: profile).map({ $0.updatedAt <= now }) ?? true
+            else { await previous?.value; return }
+            places.noteSent(path, section: section, profile: profile, chapter: chapter)
+            self?.update(quietly: true) {
+                $0.queuePending(PendingProgress(chapterID: chapter.id, page: section, completed: false, at: now, path: path),
+                                for: ref, profile: profile)
+            }
             await previous?.value
-            guard let path = await path.value else { return }
-            try? await client.saveBookPlace(chapter: chapter, libraryID: series.libraryID, section: section, path: path)
+            do {
+                try await client.saveBookPlace(chapter: chapter, libraryID: series.libraryID, section: section, path: path)
+                self?.update(quietly: true) { $0.clearPending(ref, chapterIDs: [chapter.id], through: now, profile: profile) }
+                self?.pushSucceeded()
+            } catch {
+                self?.schedulePendingRetry()
+            }
         }
     }
 
