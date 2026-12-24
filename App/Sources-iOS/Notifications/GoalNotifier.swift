@@ -84,7 +84,7 @@ struct GoalReminderSection: View {
         } footer: {
             SettingsFooter(notifier.isBlocked && time != nil
                 ? "iOS Settings doesn't allow notifications from this app."
-                : "A notification at the time you pick, only on days the goal isn't reached yet. It stops after \(GoalReminder.days) days without opening the app.")
+                : "Reminds you only on days the goal isn't reached yet.")
         }
         // Again on return from iOS Settings.
         .task(id: "\(time != nil) \(scenePhase)") {
