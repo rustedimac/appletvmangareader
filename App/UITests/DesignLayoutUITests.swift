@@ -74,7 +74,7 @@ final class DesignLayoutUITests: XCTestCase {
         back(app, to: "settings.content")
 
         select(app.element("settings.icloud"), .down, maxPresses: 30)
-        XCTAssertTrue(pageTitle(app, is: "iCloud Sync and Backup"))
+        XCTAssertTrue(pageTitle(app, is: "Cloud Sync and Backup"))
         audit(app, "settings-icloud")
         back(app, to: "settings.icloud")
 

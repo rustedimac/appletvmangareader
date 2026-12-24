@@ -134,6 +134,10 @@ enum UITestingSeed {
     }
 
     static var syncs: Bool { isUITesting && value(after: "-uiTestingSeed") == "sync" }
+    /// The service sync starts with: `-uiTestingSync off`, or a service's name.
+    static var syncService: SyncService? {
+        value(after: "-uiTestingSync").map(SyncService.init(rawValue:)) ?? (syncs ? .iCloud : nil)
+    }
     /// The backup from before the first sync is gone, as when Apple TV emptied Caches.
     static var losesFirstBackup: Bool { isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingLosesFirstBackup") }
 

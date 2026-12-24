@@ -1,6 +1,6 @@
 import XCTest
 
-/// Settings → iCloud Sync and Backup when sync stops to ask, and restoring
+/// Settings → Cloud Sync and Backup when sync stops to ask, and restoring
 /// the backup from before the first sync (`-uiTestingSeed sync`).
 final class SyncStoppedUITests: XCTestCase {
     private let app = XCUIApplication()
@@ -75,34 +75,60 @@ final class SyncStoppedUITests: XCTestCase {
         XCTAssertFalse(element("backup.restored").exists)
     }
 
-    /// Google Drive is there only in a build with a client ID. Signing out
-    /// asks first; a sign-in that Google ended can be renewed.
+    /// iCloud, Google Drive or Off, one at a time. Google Drive asks to sign in.
+    func testSyncServiceIsPicked() {
+        app.launchArguments = ["-uiTesting", "-uiTestingSeed", "sync", "-uiTestingSync", "off", "-googleDrive", "out", "-uiTestingTab", "settings"]
+        app.launch()
+        open("settings.icloud")
+        XCTAssertTrue(element("sync.service").waitForExistence(slow: 10))
+        XCTAssertFalse(element("icloud.status").exists)
+        shots("sync-off")
+        pick("Google Drive")
+        XCTAssertTrue(status("Not signed in").waitForExistence(slow: 5))
+        XCTAssertTrue(element("googleDrive.signIn").exists)
+        XCTAssertFalse(element("icloud.syncNow").exists)
+        shots("sync-google-drive-signed-out")
+        pick("iCloud")
+        XCTAssertTrue(upToDate.waitForExistence(slow: 15))
+        XCTAssertFalse(element("googleDrive.signIn").exists)
+        shots("sync-icloud")
+        pick("Off")
+        XCTAssertTrue(element("icloud.status").waitForNonExistence(timeout: 5 * ciSlow))
+    }
+
+    /// Signing out asks first and stops sync; a sign-in that Google ended can
+    /// be renewed.
     func testGoogleDriveSignIn() {
-        for (seed, appearance) in [(nil, "light"), ("out", "light"), ("in", "dark"), ("ended", "light")] {
-            app.launchArguments = ["-uiTesting", "-uiTestingTab", "settings", "-uiTestingAppearance", appearance]
-                + (seed.map { ["-googleDrive", $0] } ?? [])
+        for (seed, appearance) in [("in", "dark"), ("ended", "light")] {
+            app.launchArguments = ["-uiTesting", "-uiTestingTab", "settings", "-uiTestingAppearance", appearance,
+                                   "-googleDrive", seed, "-uiTestingSync", "googleDrive"]
             app.launch()
             open("settings.icloud")
-            XCTAssertTrue(element("icloud.toggle").waitForExistence(slow: 10))
-            XCTAssertEqual(element("googleDrive.footer").exists, seed != nil)
-            guard let seed else { continue }
+            XCTAssertTrue((seed == "in" ? upToDate : status("Signed out by Google")).waitForExistence(slow: 15))
+            XCTAssertEqual(element("googleDrive.signIn").exists, seed == "ended")
             shots("google-drive-\(seed)")
-            XCTAssertEqual(element("googleDrive.signIn").exists, seed != "in")
-            XCTAssertEqual(element("googleDrive.account").exists, seed != "out")
-            XCTAssertEqual(element("googleDrive.status").exists, seed == "ended")
-            guard seed != "out" else { continue }
             open("googleDrive.signOut")
             XCTAssertTrue(element("googleDrive.confirmSignOut").waitForExistence(slow: 5))
             shot("google-drive-sign-out-\(appearance)")
             element("googleDrive.confirmSignOut").tap()
-            XCTAssertTrue(element("googleDrive.account").waitForNonExistence(timeout: 5 * ciSlow))
+            XCTAssertTrue(status("Not signed in").waitForExistence(slow: 5))
+            XCTAssertFalse(element("googleDrive.account").exists)
             XCTAssertTrue(element("googleDrive.signIn").exists)
         }
     }
 
-    private var upToDate: XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "identifier == 'icloud.status' AND label CONTAINS 'Up to date'")).firstMatch
+    private func pick(_ service: String) {
+        open("sync.service")
+        let choice = app.buttons[service].firstMatch
+        XCTAssertTrue(choice.waitForExistence(slow: 5), "No \(service) among the choices")
+        choice.tap()
     }
+
+    private func status(_ text: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "identifier == 'icloud.status' AND label CONTAINS %@", text)).firstMatch
+    }
+
+    private var upToDate: XCUIElement { status("Up to date") }
 
     private func element(_ id: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
