@@ -19,7 +19,8 @@ final class LargestTextUITests: XCTestCase {
         return app
     }
 
-    private func assertOptionsStayOnScreen(_ args: [String], rows: [String]) {
+    @discardableResult
+    private func assertOptionsStayOnScreen(_ args: [String], rows: [String]) -> XCUIApplication {
         let app = openReader(args, button: "reader.chrome.options")
         let window = app.windows.firstMatch
         for id in rows {
@@ -28,6 +29,7 @@ final class LargestTextUITests: XCTestCase {
             XCTAssertGreaterThanOrEqual(row.frame.minX, window.frame.minX, "\(id) starts off screen")
             XCTAssertLessThanOrEqual(row.frame.maxX, window.frame.maxX, "\(id) ends off screen")
         }
+        return app
     }
 
     /// The Chapters line's two icons grew into each other.
@@ -49,7 +51,11 @@ final class LargestTextUITests: XCTestCase {
     }
 
     func testBookOptions() {
-        assertOptionsStayOnScreen(["-readerBook"], rows: ["book.menu.size.smaller", "book.menu.font"])
+        let app = assertOptionsStayOnScreen(["-readerBook"], rows: ["book.menu.size.smaller", "book.menu.font"])
+        // The book's title used to hold most of the sheet, where it can't scroll.
+        let font = app.descendants(matching: .any)["book.menu.font"].firstMatch
+        for _ in 0..<4 where !font.isHittable { app.swipeUp() }
+        XCTAssertTrue(font.isHittable, "The options don't scroll")
     }
 
     /// The panel's title and buttons stack; they must not stretch it over

@@ -744,7 +744,7 @@ struct ShelfHeader: View {
             .foregroundStyle(.tint)
             // A 44 pt tap target without making the header taller.
             .padding(.vertical, Self.touchSlop)
-            .padding(.leading, Space.m)
+            .padding(.leading, textSize.stacksRows ? 0 : Space.m)
             .contentShape(Rectangle())
             .padding(.vertical, -Self.touchSlop)
         }

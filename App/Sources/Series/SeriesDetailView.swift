@@ -2016,12 +2016,15 @@ struct SeriesPrimaryButtonStyle: ButtonStyle {
     private struct ButtonBody: View {
         let configuration: ButtonStyleConfiguration
         @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.dynamicTypeSize) private var textSize
 
         var body: some View {
             configuration.label
                 .font(AppFont.ui(.body, weight: .semibold))
                 .foregroundStyle(AppColor.onTintFill)
                 .padding(.horizontal, Space.xl)
+                // Two lines at the largest sizes: clear of the round ends.
+                .padding(.vertical, textSize.stacksRows ? Space.m : 0)
                 .frame(minWidth: Size.buttonMinWidth, minHeight: Size.minTarget)
                 .background(AppColor.tintFill, in: Capsule())
                 .contentShape(Capsule())

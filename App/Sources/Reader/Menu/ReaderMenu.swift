@@ -356,12 +356,12 @@ struct ReaderMenu: View {
                 .font(AppFont.ui(.headline))
                 .fullTextWraps(1)
                 .accessibilityIdentifier("reader.menu.title")
-            HStack(spacing: 16) {
+            ValueRowStack(spacing: 16) {
                 Text(session.chapter.title)
                 let position = ReaderMenuOptions.positionLabel(visiblePages: session.visiblePages,
                                                                pageCount: session.pageCount)
                 if !position.isEmpty {
-                    Text("·")
+                    if !textSize.stacksRows { Text("·") }
                     Text(position).accessibilityIdentifier("reader.menu.position")
                 }
             }
@@ -562,7 +562,7 @@ struct ReaderMenu: View {
                 Image(panelName: group.icon)
                     .font(AppFont.ui(.body))
                     .tvLargestText(.accessibility1)
-                    .frame(width: Self.groupIconWidth)
+                    .frame(width: textSize.stacksRows ? nil : Self.groupIconWidth)
                     .accessibilityHidden(true)
                 ValueRowStack(spacing: Space.s) {
                     Text(title)
