@@ -1718,6 +1718,8 @@ mixed the theme with system platters. Section labels use
   its own is "ato。" (`AppName.mark`). Never "Ato。", "ATO", "ato Reader" or
   "Manga Reader". Code uses the constants, not the literal. Where the
   mark alone is enough, use it: the Welcome title is "Welcome to ato。".
+  The Info.plist has it twice: `CFBundleDisplayName` for the Home Screen and
+  `CFBundleName` for the system's sign-in prompt.
 - **Heard:** "Ato Reader" (`AppName.spoken`). Wherever the name or the
   mark shows, the accessibility label says "Ato Reader"
   (`AppName.spoken(text)` swaps it into a whole string), so VoiceOver never
