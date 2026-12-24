@@ -725,6 +725,7 @@ def run(argv, kind="test"):
     def leave(*_):
         if child:  # a job stopped in the line has booted nothing, and another may be using them
             shutdown(sims)
+            child.clear()  # a signal leaves twice, and by then the next job may have them
         with Queue() as q:
             q.q["jobs"] = [j for j in q.q["jobs"] if j["ticket"] != ticket]
             quit_leftover_simulator_app(q.q["jobs"])
