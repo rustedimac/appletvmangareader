@@ -34,7 +34,7 @@ final class ICloudSyncUITests: XCTestCase {
             let confirm = app.buttons["googleDrive.confirmSignOut"]
             XCTAssertTrue(confirm.waitForExistence(timeout: 5))
             shot("google-drive-sign-out-\(appearance)")
-            select(confirm, .up)
+            select(confirm, .right)
             XCTAssertTrue(app.element("googleDrive.account").waitForNonExistence(timeout: 5))
             focus(app.element("googleDrive.signIn"))
         }
