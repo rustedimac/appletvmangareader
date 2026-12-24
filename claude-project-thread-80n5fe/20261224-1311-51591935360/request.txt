@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: SyncStoppedUITests/testGoogleDriveSignIn
+Commit: 5ff45c904cabeeb9b8678ad9c8cb73e6c09163d0
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51591935360
+Tests passed: yes
