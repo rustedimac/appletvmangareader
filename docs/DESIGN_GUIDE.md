@@ -332,6 +332,12 @@ Apple's "Designing for iPhone Duo" HIG page.
   as wide as each other, starting on one line, 40 pt apart at the fold. A
   page's own links open on the right. In one column the picked page is on top
   of the rows, so it stays open as the phone folds and turns.
+- **Lists and Bookmarks held wide** (`CollectionView.pane`): the rows on the
+  left, the picked one on the right (the first until one is picked), 40 pt
+  apart at the fold, the picked row on the selected-row ground
+  (`pickedRow`). A list shows its name, its icons and its series; a bookmark
+  its page and Open. A series, Edit Rules and Reorder open over both halves.
+  Turned or closed, the picked list is over the lists.
 - **System bars move to the side** on the closed screen and on the open
   screen held wide. Don't override this. Toolbar items need an icon and a
   title, because a vertical bar drops title-only items and custom views.

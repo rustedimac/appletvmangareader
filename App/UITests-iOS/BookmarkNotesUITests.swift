@@ -37,6 +37,31 @@ final class BookmarkNotesUITests: XCTestCase {
         XCTAssertTrue(app.buttons["bookmark.2-1.0"].waitForExistence(slow: 5), "Clearing the search didn't bring rows back")
     }
 
+    /// A folding iPhone held open wide: a tap shows the bookmarked page right
+    /// of the fold, and Open there opens the reader, which stays open as the
+    /// phone turns.
+    func testABookmarkShowsItsPageAtTheFold() {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        app.launchArguments += ["-uiTestingFold", "flat"]
+        app.launch()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let row = app.buttons["bookmark.1-2.4"], open = app.buttons["bookmarkPane.open"]
+        XCTAssertTrue(row.waitForExistence(slow: 15), "No bookmarks:\n\(app.debugDescription)")
+        row.tap()
+        let page = app.descendants(matching: .any)["bookmarkPane.page"].firstMatch
+        XCTAssertTrue(page.waitForExistence(slow: 10), "No page on the right:\n\(app.debugDescription)")
+        let fold = app.windows.firstMatch.frame.midX
+        XCTAssertLessThan(row.frame.maxX, fold)
+        XCTAssertGreaterThan(page.frame.minX, fold)
+        XCTAssertEqual(open.label, "Open Page 5")
+        XCTAssertTrue(open.isHittable, "Open is off the screen: \(open.frame)")
+        open.tap()
+        let reader = app.descendants(matching: .any)["reader.paged"].firstMatch
+        XCTAssertTrue(reader.waitForExistence(slow: 15), "The reader didn't open")
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertFalse(reader.waitForNonExistence(timeout: 3 * ciSlow), "Turning the phone closed the reader")
+    }
+
     /// History's search box (FAV-30) narrows the list by title or server;
     /// a search with no match says so, and clearing it brings the rows back.
     func testHistorySearch() {

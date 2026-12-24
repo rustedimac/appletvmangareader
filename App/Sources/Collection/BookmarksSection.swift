@@ -13,6 +13,10 @@ import MangaCore
 struct BookmarksSection: View {
     @Environment(AppModel.self) private var model
     @Binding var path: NavigationPath
+    /// Held open wide on an iPhone Duo: the row shown on the right half
+    /// (`BookmarkPane`), and what a tap on a row does instead of opening it.
+    var pickedID: String?
+    var pick: ((String) -> Void)?
     @State private var reader: ReaderRoute?
     @State private var opening: String?
     @State private var errorMessage: String?
@@ -68,10 +72,10 @@ struct BookmarksSection: View {
             RowCard(tvSpacing: 12, separatorLeading: platformValue(tv: BookmarkRowMetrics.iconWidth + BookmarkRowMetrics.spacing,
                                                                    touch: 0)) {
                 ForEach(group.bookmarks) { bookmark in
-                    row(bookmark)
+                    row(bookmark).pickedRow(bookmark.id == pickedID)
                 }
                 ForEach(group.highlights) { highlight in
-                    highlightRow(highlight)
+                    highlightRow(highlight).pickedRow(highlight.id.uuidString == pickedID)
                 }
             }
         }
@@ -129,7 +133,7 @@ struct BookmarksSection: View {
 
     private func openButton(_ bookmark: Bookmark) -> some View {
         Button {
-            Task { await open(bookmark) }
+            pickOrOpen(BookmarkTarget(bookmark))
         } label: {
             #if os(tvOS)
             tvLabel(bookmark)
@@ -140,7 +144,7 @@ struct BookmarksSection: View {
         .listRowButtonStyle()
         .accessibilityIdentifier("bookmark.\(bookmark.chapterID).\(bookmark.page)")
         // Apple TV: Play/Pause opens the page too, like Select.
-        .onPlayButton { Task { await open(bookmark) } }
+        .onPlayButton { pickOrOpen(BookmarkTarget(bookmark)) }
         .contextMenu {
             FullTextSection(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle)
             if BookmarkNotes.canEdit {
@@ -198,7 +202,7 @@ struct BookmarksSection: View {
     private func highlightRow(_ highlight: BookHighlight) -> some View {
         let chapter = highlight.chapterTitle.isEmpty ? "Chapter" : highlight.chapterTitle
         return Button {
-            Task { await open(highlight) }
+            pickOrOpen(BookmarkTarget(highlight))
         } label: {
             HStack(spacing: BookmarkRowMetrics.spacing) {
                 Circle().fill(highlight.color.swatch)
@@ -221,7 +225,7 @@ struct BookmarksSection: View {
         }
         .listRowButtonStyle()
         .accessibilityIdentifier("highlight.\(highlight.id)")
-        .onPlayButton { Task { await open(highlight) } }
+        .onPlayButton { pickOrOpen(BookmarkTarget(highlight)) }
         .contextMenu {
             FullTextSection(highlight.text)
             Button("Go to Series") { path.append(highlight.series) }
@@ -229,40 +233,174 @@ struct BookmarksSection: View {
         }
     }
 
-    private func open(_ bookmark: Bookmark) async {
-        await open(bookmark.series, chapterID: bookmark.chapterID, title: bookmark.chapterTitle, id: bookmark.id,
-                   page: bookmark.page, offset: bookmark.bookOffset)
+    private func pickOrOpen(_ target: BookmarkTarget) {
+        if let pick { pick(target.id) } else { Task { await open(target) } }
     }
 
-    private func open(_ highlight: BookHighlight) async {
-        await open(highlight.series, chapterID: highlight.chapterID, title: highlight.chapterTitle,
-                   id: highlight.id.uuidString, page: highlight.section, offset: max(0, highlight.start))
-    }
-
-    /// Loads the series' chapters, then opens the reader on the page (in a
-    /// book, on the character `offset` of section `page`).
-    private func open(_ summary: SeriesSummary, chapterID: String, title: String, id: String,
-                      page: Int, offset: Int?) async {
+    private func open(_ target: BookmarkTarget) async {
         guard opening == nil else { return }
-        opening = id
+        opening = target.id
         defer { opening = nil }
         do {
-            let detail = try await model.seriesDetail(summary.ref)
-            guard let chapter = detail.chapters.first(where: { $0.id == chapterID }) else {
-                errorMessage = "\(title.isEmpty ? "That chapter" : title) is no longer on the server."
-                return
-            }
+            reader = try await model.readerRoute(for: target)
             errorMessage = nil
-            var series = summary
-            series.libraryID = series.libraryID ?? detail.summary.libraryID
-            reader = ReaderRoute(series: series, chapters: detail.chapters, start: chapter, startPage: page,
-                                 startBookOffset: offset, tags: detail.genres + (detail.tags ?? []))
-            await model.didLoadSeriesDetail(detail)
         } catch {
-            errorMessage = "Couldn't open \(summary.title): \((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)"
+            errorMessage = target.message(for: error)
         }
     }
 }
+
+/// A bookmark or a book highlight as the reader opens it.
+struct BookmarkTarget: Identifiable {
+    let id: String
+    let series: SeriesSummary
+    let chapterID: String
+    let chapterTitle: String
+    /// The page, or a book's section.
+    let page: Int
+    /// In a book, the first character.
+    let bookOffset: Int?
+    /// "Page 8"; nil in a book.
+    let pageLabel: String?
+    /// In a book, the highlighted words or the first ones on the page.
+    let words: String
+    let note: String
+
+    init(_ bookmark: Bookmark) {
+        id = bookmark.id
+        series = bookmark.series
+        chapterID = bookmark.chapterID
+        chapterTitle = bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle
+        page = bookmark.page
+        bookOffset = bookmark.bookOffset
+        pageLabel = bookmark.bookOffset == nil ? bookmark.pageLabel : nil
+        words = bookmark.excerpt
+        note = bookmark.note
+    }
+
+    init(_ highlight: BookHighlight) {
+        id = highlight.id.uuidString
+        series = highlight.series
+        chapterID = highlight.chapterID
+        chapterTitle = highlight.chapterTitle.isEmpty ? "Chapter" : highlight.chapterTitle
+        page = highlight.section
+        bookOffset = max(0, highlight.start)
+        pageLabel = nil
+        words = highlight.text
+        note = highlight.note
+    }
+
+    struct ChapterGone: Error {}
+
+    func message(for error: Error) -> String {
+        if error is ChapterGone { return "\(chapterTitle == "Chapter" ? "That chapter" : chapterTitle) is no longer on the server." }
+        return "Couldn't open \(series.title): \((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)"
+    }
+}
+
+extension AppModel {
+    /// Loads the series' chapters for the reader to open on the bookmarked
+    /// page (in a book, on the character `bookOffset` of section `page`).
+    func readerRoute(for target: BookmarkTarget) async throws -> ReaderRoute {
+        let detail = try await seriesDetail(target.series.ref)
+        guard let chapter = detail.chapters.first(where: { $0.id == target.chapterID }) else {
+            throw BookmarkTarget.ChapterGone()
+        }
+        var series = target.series
+        series.libraryID = series.libraryID ?? detail.summary.libraryID
+        // The reader doesn't wait for the bookmark sync.
+        Task { await didLoadSeriesDetail(detail) }
+        return ReaderRoute(series: series, chapters: detail.chapters, start: chapter, startPage: target.page,
+                           startBookOffset: target.bookOffset, tags: detail.genres + (detail.tags ?? []))
+    }
+}
+
+#if os(iOS)
+/// The right half of Collection > Bookmarks on an iPhone Duo held open wide:
+/// the picked bookmark's page, or its words in a book, and the way to open
+/// it. A series drawn blurred shows no page.
+struct BookmarkPane: View {
+    @Environment(AppModel.self) private var model
+    let target: BookmarkTarget
+    /// Shown by `CollectionView`: this half goes away as the phone turns or
+    /// folds, and the reader must stay.
+    @Binding var reader: ReaderRoute?
+    @State private var route: ReaderRoute?
+    @State private var page: PageDescriptor?
+    @State private var pageRatio: CGFloat = 2 / 3
+    @State private var errorMessage: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text(target.series.title)
+                    .font(AppFont.ui(.headline))
+                    .fullTextWraps(2)
+                    .fullTextMenu(target.series.title)
+                    .accessibilityAddTraits(.isHeader)
+                Text([target.chapterTitle, target.pageLabel].compactMap(\.self).joined(separator: " · "))
+                    .font(TextStyle.detail)
+                    .foregroundStyle(.secondary)
+                    .fullTextWraps(2)
+                BookmarkNoteLine(note: target.note)
+            }
+            if !target.words.isEmpty {
+                Text("\u{201C}\(target.words)\u{201D}")
+                    .fullTextWraps(8)
+                    .fullTextMenu(target.words)
+            }
+            if let page {
+                RemoteImage(url: page.url, server: model.client(for: target.series.ref)) { size in
+                    if size.height > 0 { pageRatio = size.width / size.height }
+                }
+                .aspectRatio(pageRatio, contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.small))
+                .accessibilityLabel(target.pageLabel ?? "")
+                .accessibilityIdentifier("bookmarkPane.page")
+            }
+            if let errorMessage {
+                Text(errorMessage)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("bookmarkPane.error")
+                Button {
+                    self.errorMessage = nil
+                    Task { await load() }
+                } label: {
+                    Text("Try Again").frame(minHeight: Size.minTarget).contentShape(Rectangle())
+                }
+            } else {
+                Button { reader = route } label: {
+                    ActionCapsule(title: target.pageLabel.map { "Open \($0)" } ?? "Open")
+                        // The capsule is 32 pt; the button reaches 44.
+                        .padding(.vertical, (Size.minTarget - ContinueCardMetrics.actionHeight) / 2)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressDimButtonStyle())
+                .disabled(route == nil)
+                .accessibilityIdentifier("bookmarkPane.open")
+            }
+        }
+        .padding(.vertical, Space.l)
+        // From 0, so a wide Open button at the largest text sizes doesn't take
+        // width from the other half.
+        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .task { await load() }
+    }
+
+    private func load() async {
+        do {
+            let route = try await model.readerRoute(for: target)
+            self.route = route
+            guard target.bookOffset == nil, !model.isBlurred(target.series) else { return }
+            page = try await model.client(for: target.series.ref)?.pages(for: route.start)
+                .first { $0.index == target.page }
+        } catch {
+            // Without its picture the page still opens.
+            if route == nil { errorMessage = target.message(for: error) }
+        }
+    }
+}
+#endif
 
 /// One series' bookmarks and book highlights for Collection > Bookmarks.
 struct BookmarkGroup: Identifiable {

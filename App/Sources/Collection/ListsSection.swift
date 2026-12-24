@@ -11,6 +11,10 @@ struct ListsSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.featureAccess) private var featureAccess
     @Binding var path: NavigationPath
+    /// Held open wide on an iPhone Duo: the list shown on the right half,
+    /// and what a tap on a row does instead of opening its page.
+    var pickedID: UUID?
+    var pick: ((UUID) -> Void)?
     @State private var prompt: ListNamePrompt?
     @State private var deleting: ReadingList?
 
@@ -24,7 +28,7 @@ struct ListsSection: View {
                     // A new smart list opens on its rules, with its page
                     // underneath to come back to.
                     guard list.isSmart else { return }
-                    path.append(ReadingListRoute(id: list.id))
+                    open(list)
                     path.append(SmartListEditorRoute(id: list.id))
                 }
             if lists.isEmpty {
@@ -33,7 +37,7 @@ struct ListsSection: View {
                               systemImage: "list.bullet.rectangle")
             } else {
                 RowCard(tvSpacing: 12, separatorLeading: ListRowMetrics.coverWidth + Space.m) {
-                    ForEach(lists) { row($0) }
+                    ForEach(lists) { row($0).pickedRow($0.id == pickedID) }
                 }
                 .tvFocusSection()
                 .accessibilityElement(children: .contain)
@@ -93,12 +97,16 @@ struct ListsSection: View {
         #endif
     }
 
+    private func open(_ list: ReadingList) {
+        if let pick { pick(list.id) } else { path.append(ReadingListRoute(id: list.id)) }
+    }
+
     private func row(_ list: ReadingList) -> some View {
         let count = model.listCount(list.id)
         let label = count == 0 && model.smartListIsCounting(list.id) ? "Counting\u{2026}" : "\(count) series"
         let cover = model.listCover(list.id)
         return Button {
-            path.append(ReadingListRoute(id: list.id))
+            open(list)
         } label: {
             HStack(spacing: Space.m) {
                 ListCover(series: cover, smart: list.isSmart)
@@ -205,19 +213,27 @@ private struct ListCover: View {
 /// all. Holding a poster offers Move (in List Order) and Remove from List;
 /// on iPhone and iPad, More > Reorder lists the series to drag. A smart
 /// list shows its rules under the count instead, and its series are the
-/// ones that match, so it has none of those.
+/// ones that match, so it has none of those. Held open wide on an iPhone
+/// Duo it is beside the lists (`isPane`), its name and icons over the count.
 struct ListPage: View {
     @Environment(AppModel.self) private var model
     @Environment(\.featureAccess) private var featureAccess
     @Environment(\.dismiss) private var dismiss
     let id: UUID
-    @State private var prompt: ListNamePrompt?
-    @State private var confirmsDelete = false
-    @State private var starting: PlayRequest?
     /// The tab's own path. Edit Rules and Reorder open through it: with
     /// `navigationDestination(isPresented:)` here SwiftUI rebuilt the Rules
     /// page without end on an iPad, and the app froze.
     @Binding var path: NavigationPath
+    var isPane = false
+    @State private var prompt: ListNamePrompt?
+    @State private var confirmsDelete = false
+    #if os(tvOS)
+    @State private var starting: PlayRequest?
+    #else
+    /// Shown by `CollectionView`: this page goes away as an iPhone Duo turns
+    /// or folds, and the reader must stay.
+    @Binding var starting: PlayRequest?
+    #endif
 
     var body: some View {
         ScrollView(.vertical) {
@@ -229,6 +245,7 @@ struct ListPage: View {
                     // bar; under it the count (and a smart list's rules)
                     // with Read, the Home card's play capsule (John,
                     // 2026-12-15).
+                    if isPane { paneTitle(list) }
                     summaryRow(list, canRead: !series.isEmpty)
                     #else
                     header(list)
@@ -250,28 +267,21 @@ struct ListPage: View {
                 .padding(.bottom, Space.xl)
             }
         }
-        .screenMargins()
-        .listNamePrompt($prompt)
         #if os(iOS)
-        .browseBar(model.readingList(id)?.name ?? "", titled: true, actionCount: 3) {
-            ListBarActions(id: id) { moreItems }
-        }
+        .modifier(ListPageFrame(isPane: isPane, title: model.readingList(id)?.name ?? "",
+                                actions: ListBarActions(id: id) { moreItems }))
         #endif
+        .listNamePrompt($prompt)
         .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
         .task(id: model.smartListTaskID(id)) { await model.loadSmartList(id) }
         // Last Updated and Date Added need fresh server dates.
         .task(id: model.listSort(id).key) { await model.refreshListDates(id) }
-        .fullScreenCover(item: $starting) { request in
-            PlayReaderView(series: request.series, queue: request.queue)
-                .opened(from: request.id)
-                // Dark like the reader it opens; black, because tvOS gives
-                // a full-screen cover no background of its own.
-                .background(Color.black.ignoresSafeArea())
-                .environment(\.colorScheme, .dark)
-        }
+        #if os(tvOS)
+        .listReader($starting)
+        #endif
         .alert("Delete \u{201C}\(model.readingList(id)?.name ?? "")\u{201D}?", isPresented: $confirmsDelete) {
             Button("Delete List", role: .destructive) {
-                dismiss()
+                if !isPane { dismiss() }
                 model.deleteList(id)
             }
             .accessibilityIdentifier("list.delete.confirm")
@@ -422,6 +432,29 @@ struct ListPage: View {
     }
 
     #if os(iOS)
+    /// Beside the lists: the name, and the icons the page has in its bar.
+    private func paneTitle(_ list: ReadingList) -> some View {
+        HStack(spacing: 0) {
+            Text(list.name)
+                .font(AppFont.ui(.title3, weight: .bold))
+                .fullTextWraps(2)
+                .fullTextMenu(list.name)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("list.title")
+            Spacer(minLength: Space.s)
+            Group { ListBarActions(id: id) { moreItems } }
+                .labelStyle(.iconOnly)
+                .imageScale(.large)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .tint(.primary)
+                .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
+                .contentShape(Rectangle())
+        }
+        // The last icon, not its 44 pt target, ends at the margin.
+        .padding(.trailing, -Space.m)
+        .padding(.top, Space.s)
+    }
+
     /// Under the bar: how many series (and a smart list's rules), and Read,
     /// which starts the list as Start Reading does.
     private func summaryRow(_ list: ReadingList, canRead: Bool) -> some View {
@@ -507,6 +540,20 @@ struct ListPage: View {
     }
 }
 
+extension View {
+    /// The reader a list's Start Reading opens.
+    func listReader(_ starting: Binding<PlayRequest?>) -> some View {
+        fullScreenCover(item: starting) { request in
+            PlayReaderView(series: request.series, queue: request.queue)
+                .opened(from: request.id)
+                // Dark like the reader it opens; black, because tvOS gives
+                // a full-screen cover no background of its own.
+                .background(Color.black.ignoresSafeArea())
+                .environment(\.colorScheme, .dark)
+        }
+    }
+}
+
 /// The list's series in its order. Its own view, so the sort it depends on
 /// is read here (see `FavoritesGrid`).
 private struct ListGrid: View {
@@ -570,6 +617,22 @@ struct ListSortControl: View {
 }
 
 #if os(iOS)
+/// A list's page has the screen's margins and its name and icons in the bar;
+/// beside the lists, `CollectionView` gives the margins and the bar is its own.
+private struct ListPageFrame<Actions: View>: ViewModifier {
+    let isPane: Bool
+    let title: String
+    let actions: Actions
+
+    func body(content: Content) -> some View {
+        if isPane {
+            content
+        } else {
+            content.screenMargins().browseBar(title, titled: true, actionCount: 3) { actions }
+        }
+    }
+}
+
 /// A list page's bar icons, as on a library (John, 2026-12-15): Shuffle
 /// (Random with a new order), Sort (`ListSortControl`) and
 /// More.
