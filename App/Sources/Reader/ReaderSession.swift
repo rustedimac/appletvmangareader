@@ -1554,6 +1554,7 @@ final class ReaderSession {
     /// Call when the reader closes. Posters of the series pick up the new
     /// progress once the save lands.
     func close() {
+        model.openReaders.remove(self)
         flushProgress()
         #if os(iOS)
         BookReadAloud.shared.readerClosed(self)

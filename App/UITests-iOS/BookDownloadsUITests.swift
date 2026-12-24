@@ -53,7 +53,8 @@ final class BookDownloadsUITests: XCTestCase {
     func testLockScreenPlayAfterClosingReadsFromThePageTurnedTo() {
         playFromTheLockScreenAfterClosing(turnedTo: "1.") { page in
             for place in ["1.2", "1.3"] {
-                page.swipeLeft()
+                // Slow: a short stall on a busy machine can't swallow all of it.
+                page.swipeLeft(velocity: .slow)
                 expectPage(page, place)
             }
         }
