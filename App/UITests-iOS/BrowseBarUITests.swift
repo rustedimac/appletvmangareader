@@ -284,15 +284,15 @@ final class BrowseBarUITests: XCTestCase {
     /// How much of the free width the bar's estimate may leave unused.
     private static let titleSlack: CGFloat = 12
 
-    /// List layout: a full swipe left favorites a series, another takes it
-    /// out again, and the row's page doesn't open.
+    /// List layout: a full swipe left takes a favorite out, another puts it
+    /// back, and the row's page doesn't open.
     func testSwipeLeftFavoritesAListRow() {
         launch()
         openServer("Demo Kavita")
         showList()
         let row = app.buttons["poster.1"]
         XCTAssertTrue(row.waitForExistence(slow: 10), "No rows:\n\(app.debugDescription)")
-        for favorite in [true, false] {
+        for favorite in [false, true] {
             row.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5))
                 .press(forDuration: 0.05, thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)),
                        withVelocity: .fast, thenHoldForDuration: 0)

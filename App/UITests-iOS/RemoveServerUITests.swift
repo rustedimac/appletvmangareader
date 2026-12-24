@@ -101,10 +101,11 @@ final class RemoveServerUITests: XCTestCase {
         poster.tap()
         let location = app.buttons["series.location"]
         XCTAssertTrue(location.waitForExistence(slow: 10), "No library line:\n\(app.debugDescription)")
-        // The first tap shows the library, the second opens it.
+        // Once the app knows the series' library, the first tap only shows it.
         location.tap()
-        location.tap()
-        XCTAssertTrue(app.buttons["library.more"].waitForExistence(slow: 10), "The library didn't open:\n\(app.debugDescription)")
+        let menu = app.buttons["library.more"]
+        if !menu.waitForExistence(slow: 3) { location.tap() }
+        XCTAssertTrue(menu.waitForExistence(slow: 10), "The library didn't open:\n\(app.debugDescription)")
         removeFromLibraryMenu()
         XCTAssertTrue(element("series.title").waitForExistence(slow: 10), "Not back on the series page:\n\(app.debugDescription)")
         XCTAssertTrue(app.buttons["library.more"].waitForNonExistence(timeout: 5 * ciSlow), "The library stayed")

@@ -514,6 +514,8 @@ private struct BarTitleLabel: View {
             .accessibilityIdentifier("browseBar.title")
             .frame(width: min(width, cap), alignment: .leading)
             .frame(minHeight: Size.minTarget)
+            // As tall as its text also in a lower bar, like Home's mark.
+            .fixedSize(horizontal: false, vertical: true)
             .contentShape(Rectangle())
             // Cut short: a tap shows the whole title, and only that (John,
             // 2026-12-24).
