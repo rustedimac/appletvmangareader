@@ -767,8 +767,8 @@ final class LargeScreenLayoutUITests: XCTestCase {
     /// Achievements (FAV-27) behind More Stats: a card per ladder, Time
     /// Read first with its first step reached by the demo's reading; under
     /// them the hidden stats reached as Secret (FAV-16), on the cards'
-    /// leading line: Marathon and Webtoon Distance are reached by the
-    /// demo's long sitting; Night Owl isn't, so it isn't there at all, and
+    /// leading line: Marathon, Webtoon Distance and Time Traveler are reached
+    /// by the demo's long sitting; Night Owl isn't, so it isn't there at all, and
     /// Stats itself has no Hidden Stats.
     func testStatsAchievements() {
         XCUIDevice.shared.orientation = .portrait
@@ -801,6 +801,8 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertFalse(nightOwl.exists, "Night Owl shows before it is reached")
         let distance = any["stats.hidden.webtoonDistance"]
         XCTAssertTrue(distance.exists && distance.label.contains("Webtoon Distance"), "No Webtoon Distance tile")
+        let traveler = any["stats.hidden.timeTraveler"]
+        XCTAssertTrue(traveler.exists && traveler.label.contains("years"), "No Time Traveler tile")
         keep("stats-hidden-portrait")
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(2)
