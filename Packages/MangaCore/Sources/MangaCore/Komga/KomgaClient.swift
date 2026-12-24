@@ -300,15 +300,17 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
 
     /// A half-read text EPUB with its place counted in sections, as the
     /// reader counts: the book list has a share of its length instead.
-    /// Unchanged when Komga doesn't say.
+    /// When Komga doesn't say, started and no more: that share would beat a
+    /// section waiting to be sent.
     private func withSection(_ chapter: Chapter) async -> Chapter {
+        var chapter = chapter
+        chapter.lastPageRead = min(1, chapter.lastPageRead)
         guard let place: KomgaProgression = try? await place("progression", of: chapter.id),
               let positions = try? await positions(chapter.id) else { return chapter }
         let starts = Self.sectionStarts(positions)
         let href = place.locator.href?.removingPercentEncoding
         guard let section = starts.firstIndex(where: { $0.href == place.locator.href || $0.href?.removingPercentEncoding == href })
         else { return chapter }
-        var chapter = chapter
         chapter.lastPageRead = section
         chapter.pageCount = starts.count
         return chapter

@@ -378,8 +378,9 @@ final class KomgaClientTests: XCTestCase {
         href = try await save(2)
         XCTAssertEqual(href, "O/c 2 & é.xhtml")
 
-        // Reading it back, with the address escaped or not.
-        for saved in ["O/c 2 & é.xhtml", "O/c%202%20%26%20%C3%A9.xhtml"] {
+        // Reading it back, with the address escaped or not; an unknown one
+        // is half read, without the list's page 31.
+        for (saved, count) in [("O/c 2 & é.xhtml", 4), ("O/c%202%20%26%20%C3%A9.xhtml", 4), ("O/gone.xhtml", 50)] {
             mock = MockTransport()
             mock.on("GET", "/positions", body: positions(c3: 0.8))
             mock.on("GET", "/progression", body: #"{"modified":"2026-12-24T00:18:01Z","device":{"id":"d","name":"n"},"locator":{"href":"\#(saved)","locations":{"progression":0.2}}}"#)
@@ -387,7 +388,7 @@ final class KomgaClientTests: XCTestCase {
             mock.on("POST", "api/v1/books/list", body: #"{"content":[{"id":"\#(bookID)","seriesId":"\#(seriesID)","name":"B","media":{"mediaProfile":"EPUB","pagesCount":50},"readProgress":{"page":31,"completed":false}}]}"#)
             let read = try await client().seriesDetail(seriesID).chapters.first
             XCTAssertEqual(read?.lastPageRead, 1, saved)
-            XCTAssertEqual(read?.pageCount, 4, saved)
+            XCTAssertEqual(read?.pageCount, count, saved)
         }
     }
 
