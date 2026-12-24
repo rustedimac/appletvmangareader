@@ -179,6 +179,54 @@ final class SmartListLibraryTests: XCTestCase {
         XCTAssertFalse(saved.contains(Demo.title(for: 2)))
     }
 
+    // MARK: Save as Smart List
+
+    private func saved(_ text: String) -> (rules: SmartListRules, isPartial: Bool)? {
+        SearchQuery(text).smartListRules(people: ["Demo Author", "Mira Okafor"], servers: ["Attic", "Attic Books", "Cellar"])
+    }
+
+    func testASavedSearchFindsWhatTheSearchFound() async throws {
+        let attic = demo()
+        for text in ["genre:mystery -genre:horror", "genre:mystery OR genre:horror", "(genre:mystery OR genre:horror) is:completed",
+                     "genre:horror OR is:hiatus", "author:demo genre:horror", "is:unread genre:demo",
+                     "genre:demo chapters:>5", "genre:demo -chapters:>5", "server:attic genre:horror"] {
+            let search = await OperatorSearch.run(SearchQuery(text), on: [attic], local: .init(state: { state, s in
+                let read = PosterBadges.readFraction(s) ?? 0
+                return state == .unread ? read == 0 : nil
+            }))
+            let query = try XCTUnwrap(saved(text), text)
+            XCTAssertFalse(query.isPartial, text)
+            var rules = query.rules
+            rules.limit = 1000
+            let list = await run(rules, on: [attic])
+            XCTAssertFalse(list.series.isEmpty, text)
+            XCTAssertEqual(list.leftOut, [:], text)
+            XCTAssertEqual(ids(list), Set(search.flatMap(\.series).compactMap { Int($0.ref.seriesID) }), text)
+        }
+    }
+
+    func testTypedFiltersAsRules() throws {
+        func summary(_ text: String) -> String? { saved(text)?.rules.summary }
+        XCTAssertEqual(summary("lastread:2w -added:1y progress:>=50 chapters:<20"),
+                       "From your library where Last Read in the last 14 days and Date Added not in the last 1 year and "
+                       + "Progress at least 50% and Chapters at most 19, up to 100 series")
+        XCTAssertEqual(summary("server:attic format:epub"),
+                       "From your library where Server is Attic or Attic Books and Format is EPUB, up to 100 series")
+        XCTAssertEqual(summary("author:okafor OR is:unread"),
+                       "From your library where any of: Author is Mira Okafor; Progress at most 0%, up to 100 series")
+        XCTAssertEqual(summary("is:finished"), "From your library where Progress at least 100%, up to 100 series")
+        XCTAssertEqual(summary("is:favorite genre:drama"), "From Favorites where Genre is drama, up to 100 series")
+
+        // Words, and what only Search knows, are left out and said so.
+        XCTAssertEqual(saved("lantern genre:drama")?.isPartial, true)
+        XCTAssertNil(saved("author:nobody"), "a rule with part of a name finds nobody")
+        XCTAssertNil(SearchQuery("author:kim").smartListRules(people: (1...51).map { "Kim \($0)" }))
+        XCTAssertNotNil(SearchQuery("author:kim").smartListRules(), "the button shows before the names are loaded")
+        XCTAssertEqual(saved("genre:drama OR chapters:5")?.isPartial, true, "two rules can't be one of Any Rule's")
+        XCTAssertEqual(saved("genre:drama -(genre:horror is:completed)")?.isPartial, true)
+        for text in ["lantern", "\"lantern\"", "has:notes", "list:weekend", "is:favorite", ""] { XCTAssertNil(saved(text), text) }
+    }
+
     func testOnlyFavoritesOffAlwaysHasALimit() throws {
         var rules = SmartListRules(rules: [SmartListRule(field: .genre, values: ["Drama"])])
         XCTAssertTrue(rules.onlyFavorites)
