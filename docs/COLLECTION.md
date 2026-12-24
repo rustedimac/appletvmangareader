@@ -81,10 +81,20 @@ the newest arrival first; `AppModel.newChapters` applies the content levels.
 - `FavoriteUpdates.arrivals` keeps when each chapter arrived over the last
   8 weeks, read or not, for New Chapters in Favorites on Stats.
 - UI tests: `-demoServers -demoFavorites -demoUpdates` gives the four demo
-  favorites 2, 3, 1 and 2 new chapters.
+  favorites 2, 3, 1 and 2 new chapters; with `-demoLongSeries 12
+  -demoUpcoming` they get one a week.
+
+**Likely next** (`ReleaseRhythm`, saved as `Favorite.rhythm` at each refresh)
+is how often a favorite gets a chapter: the median gap between its last nine
+release days, from five on, when it is 3 to 45 days and three gaps in four
+are within a quarter of it (or a day and a half). A chapter's day is the
+earlier of its upload and arrival dates, and two teams' releases of it count
+once. Finished, paused and cancelled series have none. It is a guess, so no
+notification uses it.
 
 **Collection > Updates** (`UpdatesSection`, all platforms) shows them, one
-row per series, under Today, Yesterday, Last 7 Days and Earlier:
+row per series, under Today, Yesterday, Last 7 Days and Earlier, then Likely
+Next (also under "You're up to date"):
 
 - A row has the cover, the title, "2 new · Ch. 74–75", then one line: what
   its downloads need or do, "Next for you: Ch. 12" for someone further
@@ -92,6 +102,9 @@ row per series, under Today, Yesterday, Last 7 Days and Earlier:
   are read.
 - Picking a row opens the chapter Continue opens. Holding it is the shared
   series menu, whose Mark New Chapters as Read leaves older chapters unread.
+- Likely Next has up to ten favorites, the soonest first: the day the next
+  chapter is likely ("Today" while it is late) and "About every 7 days". One
+  that missed a whole turn leaves. Picking a row opens the series.
 - iPhone and iPad: one download mark at the end of the row stands for all its
   new chapters (`DownloadRowState.combined`): download, stop, retry, or a
   check once all are on the device. Pulling down checks the servers again.

@@ -361,6 +361,12 @@ enum SavedFormats {
         // Adds `updates.arrivals` to favorites: when recent chapters arrived.
         // Built on the hide-activity fixture.
         "appstate-v1-2026-12-24-favorite-arrivals",
+        // Adds `rhythm` to favorites: how often they get a chapter. Built on
+        // the favorite-arrivals fixture.
+        "appstate-v1-2026-12-24-release-rhythm",
+        // Adds `restDays` to the goals: days a week that don't end a streak.
+        // Built on the release-rhythm fixture.
+        "appstate-v1-2026-12-24-rest-days",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -1016,6 +1022,11 @@ final class SavedDataUpgradeTests: XCTestCase {
         let (arrivals, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-24-favorite-arrivals"))
         XCTAssertEqual(arrivals.newChaptersByWeek(arrivals.favorites(profile: me), now: Date(timeIntervalSinceReferenceDate: 785_000_600))
             .map(\.seconds), [3])
+        let (steady, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-24-release-rhythm"))
+        XCTAssertEqual(steady.upcomingChapters(steady.favorites(profile: me), now: Date(timeIntervalSinceReferenceDate: 785_000_600))
+            .map(\.every), [7])
+        let (rested, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-24-rest-days"))
+        XCTAssertEqual(rested.goals(profile: me).restDays, 2)
     }
 
     /// A Stump server on its own API loads beside a catalog added as OPDS,
