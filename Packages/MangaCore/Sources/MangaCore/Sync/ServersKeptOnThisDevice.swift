@@ -19,7 +19,7 @@ extension AppState {
         func namesAKey(_ id: String) -> Bool { OPDSSeriesID.texts(id).contains { URL(string: $0)?.namesKey(idsFollowOPDS: idsFollow) == true } }
         return profileData.values.contains { data in
             let series = data.favorites.map(\.series) + data.bookmarks.map(\.series) + (data.browse?.caughtUp ?? []).map(\.series)
-                + Array((data.readingLists?.series ?? [:]).values)
+                + data.ratings.map(\.series) + Array((data.readingLists?.series ?? [:]).values)
             // A section's id is its address too.
             let sections = data.serverSettings[server.uuidString]?.selectedCategoryIDs ?? []
             if (sections + series.filter { $0.ref.serverID == server }.flatMap { [$0.libraryID, $0.coverURL?.absoluteString].compactMap { $0 } })
@@ -53,6 +53,7 @@ extension AppState {
         for (profile, var data) in profileData {
             for i in data.favorites.indices { clean(&data.favorites[i].series) }
             for i in data.bookmarks.indices { clean(&data.bookmarks[i].series) }
+            for i in data.ratings.indices { clean(&data.ratings[i].series) }
             for i in (data.browse?.caughtUp ?? []).indices { clean(&data.browse!.caughtUp[i].series) }
             for key in (data.readingLists?.series ?? [:]).keys { clean(&data.readingLists!.series[key]!) }
             state.profileData[profile] = data

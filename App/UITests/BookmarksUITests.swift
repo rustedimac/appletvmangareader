@@ -303,8 +303,11 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(item("3 Stars").waitForExistence(timeout: 5), "No stars to pick:\n\(app.debugDescription)")
         attachScreenshot("series-stars")
         choose(item("3 Stars"))
+        // Back puts focus on Continue first when it's elsewhere on the page.
         remote.press(.menu)
-        choose(element("stats.more.whatYouRead"))
+        let more = element("stats.more.whatYouRead")
+        if !more.waitForExistence(timeout: 4) { remote.press(.menu) }
+        choose(more)
         let ratings = element("stats.ratings")
         for _ in 0..<16 where !ratings.exists || ratings.frame.maxY > app.frame.height {
             remote.press(.down)

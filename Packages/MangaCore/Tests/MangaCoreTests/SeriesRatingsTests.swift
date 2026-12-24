@@ -44,6 +44,28 @@ final class SeriesRatingsTests: XCTestCase {
         XCTAssertEqual(spread(), [1, 0, 1, 0, 0])
     }
 
+    /// A backup carries ratings, without the login a cover's address may
+    /// hold; of two for one series the last one given stays.
+    func testRatingsTravelAndTheLastOneStays() {
+        var source = AppState.initial()
+        let me = source.activeProfile!.id
+        source.addServer(server)
+        var rated = series("1")
+        rated.coverURL = URL(string: "http://me:secret@kavita.local/cover/1")
+        source.setRating(4, of: rated, profile: me)
+        let records = SyncMapper.payloads(from: source).map { key, item in
+            SyncRecord(key: key, kind: item.kind, payload: item.payload, modifiedAt: Date(), deviceID: "t")
+        }
+        var target = AppState()
+        SyncMapper.apply(SyncPatch(records: records), to: &target)
+        XCTAssertEqual(target.rating(of: rated.ref, profile: me), 4)
+        XCTAssertFalse(records.contains { String(decoding: $0.payload ?? Data(), as: UTF8.self).contains("secret") })
+
+        let old = SeriesRating(series: rated, stars: 2, ratedAt: Date(timeIntervalSince1970: 1))
+        let new = SeriesRating(series: rated, stars: 5, ratedAt: Date(timeIntervalSince1970: 2))
+        XCTAssertEqual(SeriesRating.newest([old, new]), [new])
+    }
+
     /// A rating with stars from a newer scale stays in range; one without
     /// a series is skipped alone.
     func testDamagedRatingsCostOnlyThemselves() throws {
