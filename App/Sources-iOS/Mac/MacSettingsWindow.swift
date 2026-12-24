@@ -45,11 +45,11 @@ enum MacSettingsPage: String, CaseIterable, Identifiable {
 /// it changes.
 struct MacSettingsWindow: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.openWindow) private var openWindow
     @Environment(\.scenePhase) private var scenePhase
     @State private var page: MacSettingsPage? = .reader
     @State private var pinLocks = 0
+    @State private var session: UISceneSession?
 
     var body: some View {
         NavigationSplitView {
@@ -74,13 +74,43 @@ struct MacSettingsWindow: View {
         }
         .id("\(model.activeProfile.id)|\(model.isGuest)")
         .frame(minWidth: MacWindowMetrics.settings.width, minHeight: 480)
-        .closesOnEscape { dismissWindow(id: MacWindow.settings) }
+        .background(SceneSessionReader(session: $session))
+        .closesOnEscape(close)
         // "Who's reading?" picks whose settings these are. It's in the main
         // window, which Switch Profile here may find closed.
-        .onChange(of: model.isPickingProfile, initial: true) { _, picking in
+        .onChange(of: model.isPickingProfile && session != nil) { _, picking in
             guard picking else { return }
             if scenePhase == .active { openWindow(id: MacWindow.main, value: MacWindow.main) }
-            dismissWindow(id: MacWindow.settings)
+            close()
+        }
+    }
+
+    /// Not `dismissWindow`: it does nothing while this is the only window.
+    private func close() {
+        if let session { UIApplication.shared.requestSceneSessionDestruction(session, options: nil) }
+    }
+}
+
+/// The session of the window it's in.
+private struct SceneSessionReader: UIViewRepresentable {
+    @Binding var session: UISceneSession?
+
+    func makeUIView(context: Context) -> Probe { Probe() }
+
+    func updateUIView(_ view: Probe, context: Context) {
+        view.found = { session = $0 }
+    }
+
+    final class Probe: UIView {
+        var found: ((UISceneSession?) -> Void)?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            // Not while the view updates.
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                found?(window?.windowScene?.session)
+            }
         }
     }
 }
