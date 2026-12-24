@@ -227,7 +227,13 @@ struct ListPage: View {
     var isPane = false
     @State private var prompt: ListNamePrompt?
     @State private var confirmsDelete = false
+    #if os(tvOS)
     @State private var starting: PlayRequest?
+    #else
+    /// Shown by `CollectionView`: this page goes away as an iPhone Duo turns
+    /// or folds, and the reader must stay.
+    @Binding var starting: PlayRequest?
+    #endif
 
     var body: some View {
         ScrollView(.vertical) {
@@ -270,14 +276,9 @@ struct ListPage: View {
         .task(id: model.smartListTaskID(id)) { await model.loadSmartList(id) }
         // Last Updated and Date Added need fresh server dates.
         .task(id: model.listSort(id).key) { await model.refreshListDates(id) }
-        .fullScreenCover(item: $starting) { request in
-            PlayReaderView(series: request.series, queue: request.queue)
-                .opened(from: request.id)
-                // Dark like the reader it opens; black, because tvOS gives
-                // a full-screen cover no background of its own.
-                .background(Color.black.ignoresSafeArea())
-                .environment(\.colorScheme, .dark)
-        }
+        #if os(tvOS)
+        .listReader($starting)
+        #endif
         .alert("Delete \u{201C}\(model.readingList(id)?.name ?? "")\u{201D}?", isPresented: $confirmsDelete) {
             Button("Delete List", role: .destructive) {
                 if !isPane { dismiss() }
@@ -536,6 +537,20 @@ struct ListPage: View {
         }
         .pickerStyle(.menu)
         .accessibilityIdentifier("list.more.moveOnAfter")
+    }
+}
+
+extension View {
+    /// The reader a list's Start Reading opens.
+    func listReader(_ starting: Binding<PlayRequest?>) -> some View {
+        fullScreenCover(item: starting) { request in
+            PlayReaderView(series: request.series, queue: request.queue)
+                .opened(from: request.id)
+                // Dark like the reader it opens; black, because tvOS gives
+                // a full-screen cover no background of its own.
+                .background(Color.black.ignoresSafeArea())
+                .environment(\.colorScheme, .dark)
+        }
     }
 }
 

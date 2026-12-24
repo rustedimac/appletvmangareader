@@ -308,7 +308,8 @@ extension AppModel {
         }
         var series = target.series
         series.libraryID = series.libraryID ?? detail.summary.libraryID
-        await didLoadSeriesDetail(detail)
+        // The reader doesn't wait for the bookmark sync.
+        Task { await didLoadSeriesDetail(detail) }
         return ReaderRoute(series: series, chapters: detail.chapters, start: chapter, startPage: target.page,
                            startBookOffset: target.bookOffset, tags: detail.genres + (detail.tags ?? []))
     }
@@ -321,10 +322,12 @@ extension AppModel {
 struct BookmarkPane: View {
     @Environment(AppModel.self) private var model
     let target: BookmarkTarget
+    /// Shown by `CollectionView`: this half goes away as the phone turns or
+    /// folds, and the reader must stay.
+    @Binding var reader: ReaderRoute?
     @State private var route: ReaderRoute?
     @State private var page: PageDescriptor?
     @State private var pageRatio: CGFloat = 2 / 3
-    @State private var reader: ReaderRoute?
     @State private var errorMessage: String?
 
     var body: some View {
@@ -359,6 +362,10 @@ struct BookmarkPane: View {
                 Text(errorMessage)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("bookmarkPane.error")
+                Button("Try Again") {
+                    self.errorMessage = nil
+                    Task { await load() }
+                }
             } else {
                 Button { reader = route } label: {
                     ActionCapsule(title: target.pageLabel.map { "Open \($0)" } ?? "Open")
@@ -376,7 +383,6 @@ struct BookmarkPane: View {
         // width from the other half.
         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .task { await load() }
-        .fullScreenCover(item: $reader) { ReaderHost(route: $0) }
     }
 
     private func load() async {

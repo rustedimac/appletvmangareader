@@ -38,7 +38,8 @@ final class BookmarkNotesUITests: XCTestCase {
     }
 
     /// A folding iPhone held open wide: a tap shows the bookmarked page right
-    /// of the fold, and Open there opens the reader.
+    /// of the fold, and Open there opens the reader, which stays open as the
+    /// phone turns.
     func testABookmarkShowsItsPageAtTheFold() {
         defer { XCUIDevice.shared.orientation = .portrait }
         app.launchArguments += ["-uiTestingFold", "flat"]
@@ -55,7 +56,10 @@ final class BookmarkNotesUITests: XCTestCase {
         XCTAssertEqual(open.label, "Open Page 5")
         XCTAssertTrue(open.isHittable, "Open is off the screen: \(open.frame)")
         open.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["reader.paged"].firstMatch.waitForExistence(slow: 15), "The reader didn't open")
+        let reader = app.descendants(matching: .any)["reader.paged"].firstMatch
+        XCTAssertTrue(reader.waitForExistence(slow: 15), "The reader didn't open")
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertFalse(reader.waitForNonExistence(timeout: 3 * ciSlow), "Turning the phone closed the reader")
     }
 
     /// History's search box (FAV-30) narrows the list by title or server;

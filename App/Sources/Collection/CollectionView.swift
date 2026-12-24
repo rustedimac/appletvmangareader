@@ -108,6 +108,10 @@ struct CollectionView: View {
     @State private var pickedBookmark: String?
     /// A list's page is open over Lists, with nothing on top of it.
     @State private var listIsOpen = false
+    /// The readers a list's Read and the right half's Open show. Kept here
+    /// because both of those go away as the phone turns or folds.
+    @State private var starting: PlayRequest?
+    @State private var reader: ReaderRoute?
     #endif
 
     var body: some View {
@@ -151,13 +155,15 @@ struct CollectionView: View {
             .browseBar("Collection")
             #endif
             .seriesNavigation(path: $path)
+            #if os(iOS)
             .navigationDestination(for: ReadingListRoute.self) { route in
-                ListPage(id: route.id, path: $path)
-                    #if os(iOS)
+                ListPage(id: route.id, path: $path, starting: $starting)
                     .onAppear { listIsOpen = true; pickedList = route.id }
                     .onDisappear { listIsOpen = false }
-                    #endif
             }
+            #else
+            .navigationDestination(for: ReadingListRoute.self) { ListPage(id: $0.id, path: $path) }
+            #endif
             .navigationDestination(for: SmartListEditorRoute.self) { SmartListEditor(id: $0.id, path: $path) }
             .navigationDestination(for: SmartRuleRoute.self) { SmartRuleEditor(list: $0.list, ruleID: $0.rule) }
             #if os(iOS)
@@ -181,12 +187,15 @@ struct CollectionView: View {
         }
         .onChange(of: sections) { _, _ in leaveHiddenSection() }
         #if os(iOS)
-        // Folding keeps the list you're in: beside the lists held wide, over
-        // them otherwise.
+        .listReader($starting)
+        .fullScreenCover(item: $reader) { ReaderHost(route: $0) }
+        // Folding keeps the list you're in: beside the lists held wide (also
+        // when you come back to it from a series), over them otherwise.
+        .onChange(of: splitsAtFold && path.count == 1 && listIsOpen) { _, coversBothHalves in
+            if coversBothHalves { path = NavigationPath() }
+        }
         .onChange(of: splitsAtFold) { _, splits in
-            if splits, path.count == 1, listIsOpen {
-                path = NavigationPath()
-            } else if !splits, path.isEmpty, section == .lists, let list = pickedList.flatMap({ model.readingList($0) }) {
+            if !splits, path.isEmpty, section == .lists, let list = pickedList.flatMap({ model.readingList($0) }) {
                 path.append(ReadingListRoute(id: list.id))
             }
         }
@@ -363,9 +372,9 @@ struct CollectionView: View {
     /// The right half; nothing while the section is empty.
     @ViewBuilder private func pane(_ s: CollectionSection) -> some View {
         if s == .lists, let shownList {
-            ListPage(id: shownList, path: $path, isPane: true).id(shownList)
+            ListPage(id: shownList, path: $path, isPane: true, starting: $starting).id(shownList)
         } else if s == .bookmarks, let shownBookmark {
-            BookmarkPane(target: shownBookmark).id(shownBookmark.id)
+            BookmarkPane(target: shownBookmark, reader: $reader).id(shownBookmark.id)
         }
     }
 
