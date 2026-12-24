@@ -20,11 +20,12 @@ final class TapZonesUITests: XCTestCase {
     }
 
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
-    /// Drags the options panel until `target` is on screen (iOS 27.2 can
-    /// refuse `swipeUp()` on the options: "visible frame is empty").
+    /// Drags the options panel until all of `target` is on screen (iOS 27.2 can
+    /// refuse `swipeUp()` on the options: "visible frame is empty"). A sliver
+    /// at the bottom counts as hittable, but a tap there closes the sheet.
     private func revealInOptions(_ target: XCUIElement, tries: Int = 10) {
         let panel = element("reader.options.panel").firstMatch
-        for _ in 0..<tries where !(target.exists && target.isHittable) {
+        for _ in 0..<tries where !(target.exists && target.isHittable && target.frame.maxY < window.frame.maxY - 34) {
             let from = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
             let to = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
             from.press(forDuration: 0.05, thenDragTo: to)
