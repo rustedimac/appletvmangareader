@@ -78,6 +78,11 @@ final class WordListModel {
         persist()
     }
 
+    func markSentToAnki(_ id: String) {
+        list.markSentToAnki(id)
+        persist()
+    }
+
     // MARK: Organize (gate studyOrganize)
 
     func setStatus(_ status: WordStatus, for id: String) {

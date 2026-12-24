@@ -55,6 +55,11 @@ public extension WordList {
         }
     }
 
+    /// How many entries were last sent to Anki from `first` through `last`.
+    func sentToAnki(from first: Date, through last: Date) -> Int {
+        entries.filter { $0.sentToAnkiAt.map { $0 >= first && $0 <= last } ?? false }.count
+    }
+
     /// One more lookup on the day of `date`, of `word`, with JLPT level
     /// `jlpt` when it has one.
     mutating func countLookup(of word: String, jlpt: Int? = nil, at date: Date = Date(), calendar: Calendar = .current) {

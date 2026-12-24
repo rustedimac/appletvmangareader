@@ -131,7 +131,9 @@ iPhone and iPad (Look Up isn't on Apple TV).
   add-note link (`WordListExport.ankiURL`): a Basic note in the Default
   deck tagged `ato-reader`, the word on the front, reading, meanings,
   sentence, source and note on the back. Without AnkiMobile the list says
-  so above the rows.
+  so above the rows. With it, the word keeps when it was last sent
+  (`sentToAnkiAt`), for Sent to Anki on Stats > Words. Whether a card was
+  added there isn't known: AnkiMobile doesn't say.
 - In the Shortcuts app (free): **Get Word List** returns one line per
   entry and **Add to Word List** saves text as a phrase
   (`WordListShortcuts.swift`, docs/SHORTCUTS.md).

@@ -69,6 +69,25 @@ final class WordListTests: XCTestCase {
         XCTAssertEqual(again.entries.first { $0.text == "e" }?.updatedAt, day(12, 3))
     }
 
+    /// Stats > Words (FAV-32): a word sent to Anki twice counts once, on the
+    /// day it was sent last, and is kept with the list.
+    func testSentToAnki() throws {
+        func day(_ n: Double) -> Date { Date(timeIntervalSince1970: n * 86_400) }
+        let entries = ["a", "b", "c"].map {
+            WordListEntry.word(entryID: nil, text: $0, reading: nil, meanings: [], meaningLanguage: "eng", now: day(1))
+        }
+        var list = WordList(entries: entries)
+        XCTAssertEqual(list.sentToAnki(from: day(0), through: day(9)), 0)
+        list.markSentToAnki(entries[0].id, at: day(2))
+        list.markSentToAnki(entries[0].id, at: day(5))
+        list.markSentToAnki(entries[1].id, at: day(6))
+        let loaded = try JSONDecoder().decode(WordList.self, from: JSONEncoder().encode(list))
+        XCTAssertEqual(loaded.sentToAnki(from: day(0), through: day(4)), 0)
+        XCTAssertEqual(loaded.sentToAnki(from: day(4), through: day(5)), 1)
+        XCTAssertEqual(loaded.sentToAnki(from: day(0), through: day(9)), 2)
+        XCTAssertEqual(loaded.entries.map(\.updatedAt), entries.map(\.updatedAt), "it keeps its place")
+    }
+
     /// Stats > Words (FAV-32): lookups count per day, stay when their word
     /// drops off Recently Looked Up, and are kept with the list.
     func testLookupsPerDay() throws {

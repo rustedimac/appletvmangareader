@@ -325,7 +325,7 @@ never saved, so guests leave no history or stats behind.
     start with the first version that keeps them; none is counted while
     Pause Stats is on or in a Not Tracked library. A saved entry counts
     once, on the day it was first saved, and only while it is still in the
-    list. Under the lookups, bars by JLPT level (`WordList.jlptLevels`),
+    list. Sent to Anki counts the entries last sent in the range. Under the lookups, bars by JLPT level (`WordList.jlptLevels`),
     counted with each lookup of a Japanese word that has one: "Estimated",
     because the levels come from word lists the JLPT didn't publish. Hidden
     when no word in the range has a level. Then Most Looked Up and Most

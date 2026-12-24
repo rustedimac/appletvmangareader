@@ -794,7 +794,9 @@ struct StatsSection: View {
         let saved = words.list.saved(from: first, through: last)
         let pages = model.state.japanesePages(profile: model.activeProfile.id, gates: model.contentGates,
                                               from: period?.start, through: last)
-        if lookedUp.isEmpty && saved.isEmpty {
+        let sent = words.list.sentToAnki(from: first, through: last)
+        let anki = sent == 0 ? [] : [Tile(id: "anki", value: sent.formatted(), label: "Sent to Anki")]
+        if lookedUp.isEmpty && saved.isEmpty && sent == 0 {
             note("No words looked up or saved \(range == .all ? "yet" : "in this \(range.title.lowercased())").", id: "empty")
         }
         if !lookedUp.isEmpty {
@@ -812,7 +814,9 @@ struct StatsSection: View {
             wordCounts(saved, tiles: [
                 Tile(id: "words", value: saved.words.formatted(), label: "Words Saved"),
                 Tile(id: "phrases", value: saved.phrases.formatted(), label: "Phrases Saved"),
-            ], title: "Saved", id: "words")
+            ] + anki, title: "Saved", id: "words")
+        } else if !anki.isEmpty {
+            tileGrid(anki, prefix: "stats.words")
         }
         if !pages.isEmpty {
             wordCounts(pages, tiles: [Tile(id: "pages", value: pages.words.formatted(), label: "Japanese Pages")],

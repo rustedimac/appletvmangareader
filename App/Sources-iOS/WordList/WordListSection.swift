@@ -475,7 +475,11 @@ struct WordListSection: View {
         if !recent, featureAccess.isUnlocked(.studyAnki), let url = WordListExport.ankiURL(entry) {
             Button {
                 openURL(url) { sent in
-                    if !sent { errorMessage = "Send to Anki needs AnkiMobile on this device." }
+                    if sent {
+                        words.markSentToAnki(entry.id)
+                    } else {
+                        errorMessage = "Send to Anki needs AnkiMobile on this device."
+                    }
                 }
             } label: {
                 Label("Send to Anki", panelImage: "rectangle.stack")
