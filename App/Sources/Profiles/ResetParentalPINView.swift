@@ -7,6 +7,7 @@ import MangaCore
 /// Every profile's limits stay as they were. The login isn't saved.
 struct ResetParentalPINView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.isFoldHalf) private var isFoldHalf
 
     @State private var serverID: UUID?
     @State private var username = ""
@@ -22,8 +23,14 @@ struct ResetParentalPINView: View {
 
     var body: some View {
         if visit.isOpen(hasPIN: model.hasParentalPIN, generation: model.lockGeneration) {
-            // PINSetupView closes this screen once the new PIN is set.
-            PINSetupView { pin, kind in model.setParentalPIN(pin, kind: kind) }
+            // PINSetupView closes this screen once the new PIN is set. On the
+            // right half of an open iPhone nothing is under it to go back to:
+            // it asks for the login again.
+            PINSetupView { pin, kind in
+                guard model.setParentalPIN(pin, kind: kind) else { return false }
+                if isFoldHalf { visit = PINVisit() }
+                return true
+            }
         } else {
             form
         }

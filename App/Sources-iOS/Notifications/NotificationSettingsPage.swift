@@ -170,7 +170,7 @@ struct NotificationSettingsRow: View {
     @State private var notifier = ChapterNotifier.shared
 
     var body: some View {
-        NavigationLink {
+        SettingsRootLink {
             NotificationSettingsPage()
         } label: {
             SettingsValueLabel("Notifications", panelImage: "bell",
