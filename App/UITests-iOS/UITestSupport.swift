@@ -87,6 +87,18 @@ extension XCUIApplication {
         settings.tap()
     }
 
+    /// A tab in the iPhone's bar. Scrolling folds the tabs into the open one
+    /// and takes the others away: a tap on it brings them back.
+    func tabInBar(_ title: String) -> XCUIElement {
+        let tab = tabBars.buttons[title]
+        let folded = tabBars.buttons.matching(NSPredicate(format: "label != 'Search'")).firstMatch
+        if !tab.exists, folded.exists {
+            folded.tap()
+            _ = tab.waitForExistence(slow: 3)
+        }
+        return tab
+    }
+
     /// iPhone: Collection's section button in the bar, its value the open
     /// section. iPad: the row of segments.
     var collectionSections: XCUIElement { descendants(matching: .any)["collection.sections"].firstMatch }

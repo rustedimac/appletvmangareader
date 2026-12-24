@@ -16,7 +16,7 @@ final class RemoveServerUITests: XCTestCase {
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
 
     private func tab(_ title: String) -> XCUIElement {
-        let inBar = app.tabBars.buttons[title]
+        let inBar = app.tabInBar(title)
         return inBar.exists ? inBar : app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
     }
 

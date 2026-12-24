@@ -35,7 +35,7 @@ final class DownloadsScreenUITests: XCTestCase {
     private func tab(_ title: String) {
         // iPhone tab bar, iPad top tab bar, or iPad sidebar row.
         let label = NSPredicate(format: "label == %@", title)
-        let inBar = app.tabBars.buttons[title]
+        let inBar = app.tabInBar(title)
         let button = app.buttons.matching(label).firstMatch
         let cell = app.cells.matching(label).firstMatch
         _ = inBar.waitForExistence(slow: 5) || button.exists || cell.waitForExistence(slow: 2)
