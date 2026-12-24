@@ -166,8 +166,11 @@ private struct ReadingTodayView: View {
         Text(text).font(Brand.font("Pretendard-SemiBold", 15, relativeTo: .subheadline))
     }
 
+    /// Full strength on the Lock Screen, where a light wallpaper already
+    /// pales it.
     private func footnote(_ text: String) -> some View {
-        Text(text).font(Brand.font("Pretendard-Regular", 13, relativeTo: .footnote)).opacity(0.75)
+        Text(text).font(Brand.font("Pretendard-Regular", 13, relativeTo: .footnote))
+            .opacity(family == .systemSmall ? 0.75 : 1)
     }
 
     private func today(_ day: StatsWidgetSnapshot.Day) -> String {
