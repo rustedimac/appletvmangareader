@@ -91,20 +91,13 @@ struct MacMainView<Page: View>: View {
 
     // MARK: Sidebar
 
-    private var sections: [CollectionSection] { CollectionView.sections(model).filter { $0 != .stats } }
+    private var sections: [CollectionSection] { CollectionView.sections(model) }
 
     private var rows: [MacPlace] {
         [.home] + model.servers.map(\.macPlace) + sections.map(\.macPlace)
     }
 
-    /// Stats has no row, but opens unless Show Stats is off.
-    private func shows(_ place: MacPlace) -> Bool {
-        switch place {
-        case .search: true
-        case .collection(.stats): !model.statsPreferences.hidesSection
-        default: rows.contains(place)
-        }
-    }
+    private func shows(_ place: MacPlace) -> Bool { place == .search || rows.contains(place) }
 
     /// A section asked for, or Favorites when this profile doesn't show it.
     private func open(_ section: CollectionSection) {

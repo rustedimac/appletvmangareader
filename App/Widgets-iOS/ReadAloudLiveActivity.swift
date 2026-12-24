@@ -8,7 +8,9 @@ import WidgetKit
 struct AtoWidgets: WidgetBundle {
     var body: some Widget {
         ReadingTodayWidget()
+        #if !targetEnvironment(macCatalyst)
         ReadAloudLiveActivity()
+        #endif
     }
 }
 

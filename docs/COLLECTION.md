@@ -653,7 +653,7 @@ never saved, so guests leave no history or stats behind.
 
 ### Reading Today widget
 
-iPhone and iPad: Reading Today, a small widget (`ReadingTodayWidget` in
+iPhone, iPad and Mac: Reading Today, a small widget (`ReadingTodayWidget` in
 App/Widgets-iOS) with today's minutes inside the 。 ring against the daily
 goal, or on their own without a goal, and the streak from two days. Numbers
 only: no series, no covers. A tap opens Stats (`atoreader://stats`). It comes
@@ -663,7 +663,8 @@ streak) and a line over the clock.
 
 - The app writes the numbers (`StatsWidgetSnapshot`) to the App Group when it
   leaves the screen, after the reading clock stops, and reloads the widget
-  only when they changed (`AppModel.publishStatsWidget`). The snapshot also
+  only when they changed (`AppModel.publishStatsWidget`). On the Mac it does so
+  when another app comes to the front. The snapshot also
   holds tomorrow and the days after until the streak is gone, so the widget turns over at midnight and
   drops a broken streak without the app.
 - It shows the profile that was active last. During a guest session, or while

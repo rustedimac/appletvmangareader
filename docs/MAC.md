@@ -13,7 +13,7 @@ code; this page lists only what differs.
 | Bundle id | `com.rustedimac.MangaReader`, the same as the other apps. | One App Store listing and purchase. |
 | Sandbox | `App/MangaReaderMac.entitlements`, set for the Mac only: network client, folders the user picks (kept with security-scoped bookmarks), the microphone (voice search) and the camera (Camera Look Up). | Data lives in `~/Library/Containers/com.rustedimac.MangaReader`. The App Store requires it. |
 | Signing | "Sign to Run Locally", no team. | Runs on the Mac that built it. Logins then go to the file fallback in the sandbox (`KeychainSecretStore`), because the Keychain needs a team. |
-| Extensions | The widget and notification extensions are embedded on iOS only (`platformFilter: iOS`). | |
+| Extensions | The widget extension has Reading Today only (no Live Activity) and its own `App/WidgetsMac.entitlements`. The notification extension is embedded on iOS only (`platformFilter: iOS`). | The held notification it draws is an iPhone and iPad gesture. |
 
 ## Telling the Mac apart
 
@@ -122,7 +122,6 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - The app's own folder as a Folder server: it sits inside the sandbox, where
   Finder doesn't show it. Any other folder can be picked.
 - Read Aloud's Live Activity: Mac Catalyst has them only from macOS 27.3.
-- A sidebar row for Stats: it opens from Home's At a Glance, Siri and Shortcuts.
 
 ## Buttons and scroll bars
 
