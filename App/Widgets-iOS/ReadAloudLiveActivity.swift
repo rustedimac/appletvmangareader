@@ -178,11 +178,14 @@ struct AtoRing: View {
                 Circle()
                     .inset(by: line / 2)
                     .stroke(Brand.ivory.opacity(0.18), lineWidth: line)
-                Circle()
-                    .inset(by: line / 2)
-                    .trim(from: 0, to: min(1, max(0.001, progress)))
-                    .rotation(.degrees(-90))
-                    .stroke(Brand.ring, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                // The round line end would leave a dot on an empty ring.
+                if progress > 0 {
+                    Circle()
+                        .inset(by: line / 2)
+                        .trim(from: 0, to: min(1, max(0.001, progress)))
+                        .rotation(.degrees(-90))
+                        .stroke(Brand.ring, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                }
             }
             .frame(width: side, height: side)
             .frame(maxWidth: .infinity, maxHeight: .infinity)

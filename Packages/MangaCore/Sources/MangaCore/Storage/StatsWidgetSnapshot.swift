@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the Home Screen widget shows (docs/COLLECTION.md, "Home Screen
+/// What the Reading Today widget shows (docs/COLLECTION.md, "Reading Today
 /// widget"), written by the app and read by the widget extension, which
 /// compiles this file itself. Numbers only: no series, no covers.
 public struct StatsWidgetSnapshot: Codable, Hashable, Sendable {

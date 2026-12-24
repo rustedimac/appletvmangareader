@@ -643,12 +643,15 @@ never saved, so guests leave no history or stats behind.
 - Up to Date counts the same series as Finished in What You Read
   (`AppState.seriesStates`).
 
-### Home Screen widget
+### Reading Today widget
 
 iPhone and iPad: Reading Today, a small widget (`ReadingTodayWidget` in
 App/Widgets-iOS) with today's minutes inside the 。 ring against the daily
 goal, or on their own without a goal, and the streak from two days. Numbers
-only: no series, no covers. A tap opens Stats (`atoreader://stats`).
+only: no series, no covers. A tap opens Stats (`atoreader://stats`). It comes
+small for the Home Screen and StandBy, and for the Lock Screen as a circle
+(the ring and the minutes), a rectangle ("18 of 30 min today" over the
+streak) and a line over the clock.
 
 - The app writes the numbers (`StatsWidgetSnapshot`) to the App Group when it
   leaves the screen, after the reading clock stops, and reloads the widget
@@ -659,7 +662,8 @@ only: no series, no covers. A tap opens Stats (`atoreader://stats`).
   Show Stats is off, it says "No reading to show". The ring needs
   `statsGoals`, as on Stats.
 - It uses the Live Activity's midnight, ivory and ring in Light and Dark; a
-  tinted Home Screen tints the ring.
+  tinted Home Screen tints the ring, and the Lock Screen draws it all in
+  its own colour.
 
 ## Bookmark notes and search
 
