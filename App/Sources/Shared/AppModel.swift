@@ -480,6 +480,7 @@ final class AppModel {
         #if os(iOS)
         downloads?.removeOwner(id)
         ChapterNotifier.shared.forget(profile: id)
+        GoalNotifier.shared.setTime(nil, for: id)
         #endif
     }
 
