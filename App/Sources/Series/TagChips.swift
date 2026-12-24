@@ -173,14 +173,6 @@ struct TagChipStyle: ButtonStyle {
     private struct ChipBody: View {
         let configuration: ButtonStyleConfiguration
         @Environment(\.isFocused) private var isFocused
-        @Environment(\.colorSchemeContrast) private var contrast
-
-        /// `.quaternary` turns light grey under white text with Increase
-        /// Contrast.
-        private var plate: AnyShapeStyle {
-            if isFocused { return AnyShapeStyle(Color.white) }
-            return contrast == .increased ? AnyShapeStyle(ContrastButtonStyle.plate) : AnyShapeStyle(HierarchicalShapeStyle.quaternary)
-        }
 
         var body: some View {
             configuration.label
@@ -189,7 +181,7 @@ struct TagChipStyle: ButtonStyle {
                 .foregroundStyle(isFocused ? Color.black : Color.primary)
                 .padding(.horizontal, Space.m)
                 .frame(minHeight: Size.minTarget)
-                .background(Capsule().fill(plate))
+                .background(Capsule().fill(isFocused ? AnyShapeStyle(Color.white) : AnyShapeStyle(HierarchicalShapeStyle.quaternary)))
                 .shadow(color: .black.opacity(isFocused ? 0.35 : 0), radius: isFocused ? Space.s : 0, y: isFocused ? Space.xs : 0)
                 // Only the lift is animated: a fading plate left two things
                 // lit at once and its text unreadable on the way.

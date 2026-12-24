@@ -689,7 +689,6 @@ struct ServerLibraryView: View {
                     .accessibilityLabel(optionTitle(.chooseLibraries, filters: filters, isRandom: isRandom))
                     .accessibilityIdentifier("library.chooseCategories")
                 }
-                .readableButtons()
                 .fixedSize()
             }
         }
