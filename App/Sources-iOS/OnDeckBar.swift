@@ -257,9 +257,9 @@ private struct SystemGlassSlide: UIViewRepresentable {
     private static func pill(around view: UIView) -> UIView? {
         let size = view.bounds.size
         guard size.width > 0 else { return nil }
-        return sequence(first: view, next: \.superview).last {
+        return sequence(first: view, next: \.superview).filter {
             abs($0.bounds.width - size.width) < 8 && abs($0.bounds.height - size.height) < 8
-        }
+        }.last
     }
 }
 
