@@ -20,8 +20,8 @@ extension AppModel {
         return state.readingFacets(profile: activeProfile.id, gates: contentGates, from: first, through: last)
     }
 
-    /// Asks the servers for the genres of series read in the summary's days
-    /// that have none kept yet (read before the app kept them, or never
+    /// Asks the servers for the genres, and the status and year, of series
+    /// read in the summary's days that have either not kept yet (read before the app kept them, or never
     /// opened since): the most read first, at most
     /// `StatsMetrics.facetFetches` a visit, each series once per launch.
     func fillReadingFacets(_ summary: ReadingRangeSummary) async {
@@ -30,7 +30,8 @@ extension AppModel {
         let profile = activeProfile.id
         let read = state.readingBreakdown(profile: profile, gates: contentGates, from: first, through: last).series
         let missing = read.map(\.series.ref)
-            .filter { state.seriesFacets?[$0.storageKey] == nil && !facetsAsked.contains($0) }
+            .filter { (state.seriesFacets?[$0.storageKey] == nil || state.seriesReleases?[$0.storageKey] == nil)
+                && !facetsAsked.contains($0) }
             .prefix(StatsMetrics.facetFetches)
         for ref in missing {
             guard !Task.isCancelled, activeProfile.id == profile else { return }

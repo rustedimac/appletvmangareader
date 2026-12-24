@@ -68,19 +68,28 @@ public struct ReadingSplits: Hashable, Sendable {
     /// categories counts in full toward each. Libraries whose names aren't
     /// loaded yet count in no bar.
     public var libraries: [PatternBar]
+    /// By publication status ("Ongoing") and by the decade the series came
+    /// out in ("1990s"), as its server says; series without one count in
+    /// no bar.
+    public var statuses: [PatternBar]
+    public var decades: [PatternBar]
 
     public init(formats: [PatternBar], servers: [PatternBar], authors: [PatternBar], modes: [PatternBar] = [],
-                languages: [PatternBar] = [], libraries: [PatternBar] = []) {
+                languages: [PatternBar] = [], libraries: [PatternBar] = [],
+                statuses: [PatternBar] = [], decades: [PatternBar] = []) {
         self.formats = formats
         self.servers = servers
         self.authors = authors
         self.modes = modes
         self.languages = languages
         self.libraries = libraries
+        self.statuses = statuses
+        self.decades = decades
     }
 
     public var isEmpty: Bool {
         formats.isEmpty && servers.isEmpty && authors.isEmpty && modes.isEmpty && languages.isEmpty && libraries.isEmpty
+            && statuses.isEmpty && decades.isEmpty
     }
 }
 
@@ -160,13 +169,14 @@ public extension AppState {
     /// The reading from `first` through `last` (local days; nil = no
     /// bound) by format, by server, by author, by language, by library
     /// (named by `libraryName(server, library id)`, which the app answers
-    /// from the server's library list) and, for manga and comics, by
+    /// from the server's library list), by publication status, by decade
+    /// of release and, for manga and comics, by
     /// reading mode.
     func readingSplits(profile: UUID, gates: [UUID: SeriesGate], from first: Date? = nil,
                        through last: Date? = nil, calendar: Calendar = .current,
                        libraryName: (UUID, String) -> String? = { _, _ in nil }) -> ReadingSplits {
         var formats: [String: Double] = [:], servers: [String: Double] = [:], authors: [String: Double] = [:],
-            languages: [String: Double] = [:]
+            languages: [String: Double] = [:], statuses: [String: Double] = [:], decades: [String: Double] = [:]
         // Library totals by server, so two servers' "Manga" stay apart.
         var libraries: [UUID: [String: Double]] = [:]
         for entry in readingBreakdown(profile: profile, gates: gates, from: first, through: last, calendar: calendar).series
@@ -180,6 +190,12 @@ public extension AppState {
             }
             if let code = seriesLanguages?[entry.series.ref.storageKey], let name = SeriesFacts.languageName(code) {
                 languages[name, default: 0] += entry.reading.seconds
+            }
+            if let release = seriesReleases?[entry.series.ref.storageKey] {
+                if let status = release.status.flatMap(PublicationStatus.init(rawValue:)) {
+                    statuses[status.title, default: 0] += entry.reading.seconds
+                }
+                if let year = release.year { decades["\(year / 10 * 10)s", default: 0] += entry.reading.seconds }
             }
             for id in Set(entry.series.memberCategoryIDs ?? []) {
                 guard let name = libraryName(server.id, id), !name.isEmpty else { continue }
@@ -218,6 +234,7 @@ public extension AppState {
         }
         return ReadingSplits(formats: bars(formats, "format"), servers: bars(servers, "server"),
                              authors: bars(authors, "author"), modes: bars(modes, "mode"),
-                             languages: bars(languages, "language"), libraries: bars(libraryTotals, "library"))
+                             languages: bars(languages, "language"), libraries: bars(libraryTotals, "library"),
+                             statuses: bars(statuses, "status"), decades: bars(decades, "decade"))
     }
 }

@@ -297,6 +297,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
             detail.webLinks = Self.webLinks(metadata?.webLinks)
             detail.tags = metadata?.tags?.map(\.title)
             detail.language = metadata?.language
+            detail.releaseYear = metadata?.releaseYear
             detail.ageRating = metadata?.ageRating.flatMap(AgeRating.init(rawValue:))
             if let library = series.libraryName, !library.isEmpty {
                 detail.placement = SeriesPlacement(categories: [library])
