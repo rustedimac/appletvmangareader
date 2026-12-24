@@ -125,8 +125,8 @@ struct ReaderView: View {
             #if os(iOS)
             // The tap zones, for a moment at first open and after a change
             // (TapZoneOverlay). Under the bars, buttons and notices, which
-            // come after it (John, 2026-12-21). They take no touches; the
-            // catcher below takes a tap on the page while they show.
+            // come after it (John, 2026-12-21). They take no touches: a tap
+            // on the page puts them away (`handleTap`), a swipe works as ever.
             Color.clear
                 .ignoresSafeArea()
                 .tapZoneOverlay(session: session?.isTutorial == true ? nil : session)
@@ -165,15 +165,6 @@ struct ReaderView: View {
                 ReaderKomaPill(session: session)
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     .zIndex(9)
-            }
-            if let session, session.tapZonesShowing {
-                // Under the bars: a tap on the page only puts the zones away
-                // (no turn, no bars, no hold); the bars' buttons still work.
-                Color.clear
-                    .contentShape(Rectangle())
-                    .ignoresSafeArea()
-                    .onTapGesture { session.tapZonesShowing = false }
-                    .accessibilityHidden(true)
             }
             if let session, !chromeVisible, !annotations.isAnnotating, !annotations.hidesPage, annotations.session != nil {
                 // Show or hide the ink without opening the options (John,
@@ -336,25 +327,19 @@ struct ReaderView: View {
                 ReaderChangeWatcher(value: { session.visiblePages }) { _ in ScreenAwake.noteInput() }
             }
             #if os(tvOS)
-            if let session {
-                // While the tutorial or its question is over this reader,
-                // the remote belongs to them.
-                ReaderRemoteCatcher(onPlayPause: { if remoteIsOurs { session.playPausePressed() } },
-                                    onPlayPauseHold: { if remoteIsOurs { session.playPauseHeld() } },
-                                    onTap: { if remoteIsOurs { session.selectPressed() } },
-                                    // Menu with the options or scrubber open
-                                    // closes them, never the reader, even
-                                    // when focus has dropped out of them.
-                                    takesMenu: { remoteIsOurs && session.menuTakesBack },
-                                    onMenu: { _ = session.back() })
-            }
+            // While the tutorial or its question is over this reader,
+            // the remote belongs to them.
+            ReaderRemoteCatcher(onPlayPause: { if remoteIsOurs { session?.playPausePressed() } },
+                                onPlayPauseHold: { if remoteIsOurs { session?.playPauseHeld() } },
+                                onTap: { if remoteIsOurs { session?.selectPressed() } },
+                                // Menu with the options or scrubber open
+                                // closes them, never the reader, even
+                                // when focus has dropped out of them.
+                                takesMenu: { remoteIsOurs && session?.menuTakesBack == true },
+                                onMenu: goBack)
             #endif
         }
-        .onRemoteExit {
-            if let session, session.back() { return }
-            session?.close()
-            dismiss()
-        }
+        .onRemoteExit(perform: goBack)
         .task {
             guard session == nil, model.isReading(openedBy) else { return }
             let taskAt = CACurrentMediaTime()
@@ -478,6 +463,13 @@ struct ReaderView: View {
         }
     }
 
+    /// Menu: closes the top layer, or the reader.
+    private func goBack() {
+        if let session, session.back() { return }
+        session?.close()
+        dismiss()
+    }
+
     private var remoteIsOurs: Bool { !offeringTutorial && tutorialMode == nil }
 
     #if os(iOS)
@@ -545,6 +537,11 @@ struct ReaderView: View {
         if session.dragSuppressesTap(location) { return }
         // A Pencil tap or stroke on the page draws; it doesn't turn.
         guard !session.isMenuPresented, !annotations.inkTouchIsRecent else { return }
+        // A tap while the tap zones show only puts them away (John, 2026-11-30).
+        if session.tapZonesShowing {
+            session.tapZonesShowing = false
+            return
+        }
         // A page that didn't load retries only from its Try Again button
         // (PageFailureCard); a tap elsewhere does what it always does.
         let settings = session.settings

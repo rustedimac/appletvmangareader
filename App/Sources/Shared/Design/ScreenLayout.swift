@@ -151,9 +151,9 @@ extension EnvironmentValues {
     /// the screen's own (Collection puts its sections there).
     @Entry var usesIPadTabMenu = false
     /// How much of the bottom the iPad tab menu takes, or on iPhone the On
-    /// Deck bar while it shows (0 without either). Each page's margin rule
-    /// leaves it as room at the end; overlays pinned to a screen edge (the
-    /// library's A–Z index) stop above it themselves.
+    /// Deck bar adds to the folded tabs while it shows (0 without either).
+    /// Each page's margin rule leaves it as room at the end; overlays pinned
+    /// to a screen edge (the library's A–Z index) stop above it themselves.
     @Entry var ipadTabMenuClearance: CGFloat = 0
     /// The page is laid out on the iPad reading column
     /// (`iPadReadingFormColumn()` / `iPadReadingScrollColumn()`): its bar
@@ -338,22 +338,25 @@ private struct MarginRule: ViewModifier {
 #endif
 
 #if os(iOS)
-/// A page's room at its end for the floating bottom chrome (the iPad menu,
-/// the iPhone On Deck bar): an empty safe-area bar with the soft scroll
-/// edge, so what scrolls under the floating glass is softened as under the
-/// tab bar (On Deck text had poster captions showing through it in
-/// landscape). The same view at every height: the room goes to 0 and
+/// A page's room at its end for the bottom chrome. The iPad menu's is an
+/// empty safe-area bar with the soft scroll edge, so what scrolls under the
+/// floating glass is softened as under the tab bar. The iPhone On Deck bar's
+/// is plain padding: a pull past the end brings the folded tabs back, but iOS
+/// keeps the folded safe area, and the bar would cover the last row
+/// (docs/ON_DECK.md). The same view at every height: the room goes to 0 and
 /// back when On Deck's entry comes or goes and while the keyboard shows,
 /// and a different view there would rebuild the page (scroll position,
 /// state and a field's focus lost).
 private struct BottomClearance: ViewModifier {
     let height: CGFloat
+    @Environment(\.usesIPadTabMenu) private var isMenu
 
     func body(content: Content) -> some View {
         content
-            .scrollEdgeEffectStyle(height > 0 ? .soft : .automatic, for: .bottom)
+            .safeAreaPadding(.bottom, isMenu ? 0 : height)
+            .scrollEdgeEffectStyle(isMenu && height > 0 ? .soft : .automatic, for: .bottom)
             .safeAreaBar(edge: .bottom, spacing: 0) {
-                Color.clear.frame(height: height).allowsHitTesting(false)
+                Color.clear.frame(height: isMenu ? height : 0).allowsHitTesting(false)
             }
     }
 }
