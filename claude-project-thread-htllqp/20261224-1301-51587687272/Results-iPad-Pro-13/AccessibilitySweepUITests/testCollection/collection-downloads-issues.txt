@@ -1,0 +1,21 @@
+## collection-downloads-top-std
+Hit area is too small | downloads.pauseAll | Pause All | (946.5, 231.5, 65.5, 19.5)
+Hit area is too small | - | - | -
+Hit area is too small | - | - | -
+Hit area is too small |  | Orbit Chronicles 5 · Failed: Couldn't reach the server. | (8.0, 415.0, 281.5, 14.5)
+Hit area is too small | downloads.edit | Edit | (984.5, 468.5, 27.5, 19.5)
+Dynamic Type font sizes are partially unsupported |  | Home | (620.5, 1310.25, 35.0, 14.5)
+Dynamic Type font sizes are partially unsupported |  | Library | (701.0, 1310.25, 42.0, 14.5)
+Dynamic Type font sizes are partially unsupported |  | Settings | (865.25, 1310.25, 49.5, 14.5)
+Dynamic Type font sizes are partially unsupported |  | Collection | (776.0, 1310.25, 60.0, 14.5)
+Contrast nearly passed |  | QUEUE | (8.0, 234.0, 44.0, 16.0)
+Contrast nearly passed |  | DOWNLOADED | (8.0, 471.0, 91.5, 16.0)
+Contrast nearly passed |  | 42 GB free | (930.0, 133.0, 82.0, 20.5)
+Contrast nearly passed |  | Downloads 250 MB | (20.0, 177.5, 105.0, 14.5)
+Contrast nearly passed |  | Other App Data 0 KB | (153.0, 177.5, 111.5, 14.5)
+Contrast nearly passed |  | Orbit Chronicles 5 · 9 of 20 pages | (8.0, 295.0, 180.5, 14.5)
+Contrast nearly passed |  | Orbit Chronicles 5 · Queued | (8.0, 355.0, 148.5, 14.5)
+Contrast nearly passed |  | 1 chapter · 38 MB · Demo Kavita | (60.0, 540.0, 171.0, 14.5)
+Contrast nearly passed |  | 3 chapters · 120 MB · Demo Kavita | (60.0, 616.0, 184.0, 14.5)
+Contrast nearly passed |  | 2 chapters · 75 MB · Demo Kavita | (60.0, 692.0, 178.0, 14.5)
+## collection-downloads-top-ax5

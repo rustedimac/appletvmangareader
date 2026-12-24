@@ -1,0 +1,18 @@
+## series-page-std
+Hit area is too small | series.location | Demo Kavita | (411.5, 161.595703125, 97.5, 16.0)
+Hit area is too small | series.synopsis.more | Show More | (406.0, 337.5, 464.0, 17.5)
+Contrast nearly passed |  | Chapters | (166.0, 432.25, 68.5, 19.5)
+Contrast failed | series.tag.Demo | Demo | (487.0, 181.5, 54.5, 44.0)
+Contrast nearly passed |  | Nov 15, 2023 · 20 pages | (206.0, 504.0, 163.5, 18.0)
+Contrast nearly passed |  | Nov 15, 2023 · 20 pages | (206.0, 566.5, 163.5, 18.0)
+Contrast nearly passed |  | Nov 15, 2023 · 20 pages | (206.0, 629.0, 163.5, 18.0)
+Contrast nearly passed |  | Nov 15, 2023 · 20 pages | (206.0, 691.5, 163.5, 18.0)
+Contrast nearly passed |  | Nov 15, 2023 · 20 pages | (206.0, 754.0, 163.5, 18.0)
+Contrast nearly passed |  | Nov 15, 2023 · 20 pages | (206.0, 816.5, 163.5, 18.0)
+Contrast nearly passed |  | Nov 15, 2023 · 20 pages | (206.0, 879.0, 163.5, 18.0)
+Contrast nearly passed |  | Nov 15, 2023 · 20 pages | (206.0, 941.5, 163.5, 18.0)
+Contrast nearly passed |  | Nov 15, 2023 · 20 pages | (206.0, 1004.0, 163.5, 18.0)
+Contrast nearly passed |  | Nov 15, 2023 · 20 pages | (206.0, 1066.5, 163.5, 18.0)
+## series-more-std
+## series-page-ax5
+## series-more-ax5

@@ -1,0 +1,170 @@
+Optional(Attributes: Application, 0x1113c8780, pid: 30967, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x1113c8780, pid: 30967, label: 'Ato Reader'
+    Window (Main), 0x1113c88c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x1113c8a00, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x1113c8640, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x1113c8280, {{0.0, 0.0}, {1032.0, 1376.0}}
+        Other, 0x1113c8500, {{0.0, 0.0}, {1032.0, 1376.0}}
+          Other, 0x1113c83c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+            Other, 0x1113c8140, {{0.0, 0.0}, {1032.0, 1376.0}}
+              Other, 0x1113c8000, {{0.0, 0.0}, {1032.0, 1376.0}}
+                Other, 0x1113cb840, {{0.0, 0.0}, {1032.0, 1376.0}}
+                  Other, 0x1113cb480, {{0.0, 0.0}, {1032.0, 1376.0}}
+                    Other, 0x1113caf80, {{0.0, 0.0}, {1032.0, 1376.0}}
+                      Other, 0x1113ca6c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                        Other, 0x1113c9400, {{0.0, 0.0}, {1032.0, 1376.0}}
+                          Other, 0x1113c9540, {{0.0, 0.0}, {1032.0, 1376.0}}
+                            NavigationBar, 0x1113ca800, {{0.0, 32.0}, {1032.0, 108.0}}, identifier: 'Search'
+                              Other, 0x1113c9680, {{10.0, 32.0}, {104.0, 44.0}}
+                                Other, 0x1113c8b40, {{10.0, 32.0}, {104.0, 44.0}}
+                                  Other, 0x1113c8c80, {{10.0, 30.5}, {104.0, 47.0}}
+                                  StaticText, 0x1113c8f00, {{20.0, 30.5}, {103.0, 47.0}}, identifier: 'browseBar.title', label: 'Search'
+                              Button, 0x1113c9040, {{982.0, 36.0}, {36.0, 36.0}}, identifier: 'search.voice', label: 'Search by Voice'
+                              SearchField, 0x1113c92c0, {{20.0, 86.0}, {992.0, 44.0}}, label: 'Title, author or genre', placeholderValue: 'Title, author or genre', value: lantern
+                                Image, 0x1113ca940, {{32.0, 98.0}, {20.5, 19.5}}, identifier: 'magnifyingglass', label: 'Search'
+                                Button, 0x1113cb700, {{977.5, 97.5}, {20.5, 20.5}}, label: 'Clear text'
+                            Other, 0x1113cb980, {{0.0, 0.0}, {1032.0, 1376.0}}
+                              Other, 0x1113c9180, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                Other, 0x1113cbe80, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                  Other, 0x1113cbac0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                    ScrollView, 0x1113cbd40, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                      Other, 0x1113c9cc0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                        Other, 0x1113cb0c0, {{0.0, 0.0}, {1032.0, 180.0}}
+                                      Other, 0x1113cb200, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                      Other, 0x1113cb340, {{0.0, 140.0}, {1012.0, 733.0}}
+                                        Other, 0x1113cb5c0, {{0.0, 140.0}, {1032.0, 709.0}}
+                                          Other, 0x1113cad00, {{0.0, 140.0}, {1032.0, 342.5}}, identifier: 'shelfRow.search.Demo Kavita'
+                                            StaticText, 0x1113cae40, {{20.0, 140.0}, {132.0, 20.5}}, identifier: 'shelf.search.Demo Kavita', label: 'Demo Kavita (11)'
+                                            ScrollView, 0x1113c9b80, {{0.0, 168.5}, {1032.0, 314.0}}
+                                              Other, 0x1113cbc00, {{20.0, 168.5}, {2045.0, 314.0}}
+                                                Other, 0x1113cabc0, {{20.0, 176.5}, {2045.0, 298.0}}
+                                                  Button, 0x1113c97c0, {{20.0, 176.5}, {175.0, 298.0}}, identifier: 'poster.3', label: 'Lantern Chronicles 3', value: 6 unread
+                                                    StaticText, 0x1113c9900, {{174.2, 186.8}, {7.5, 13.5}}, label: '6'
+                                                    StaticText, 0x1113c9a40, {{47.2, 299.8}, {120.5, 16.0}}, label: 'Lantern Chronicles 3'
+                                                    StaticText, 0x1113ca440, {{20.0, 443.0}, {120.5, 31.5}}, identifier: 'poster.title.3', label: 'Lantern Chronicles 3'
+                                                  Button, 0x1113ca580, {{207.0, 176.5}, {175.0, 298.0}}, identifier: 'poster.11', label: 'Lantern Chronicles 11', value: 14 unread
+                                                    StaticText, 0x1113ca300, {{355.0, 186.8}, {15.0, 13.5}}, label: '14'
+                                                    StaticText, 0x1113c9e00, {{232.5, 299.8}, {124.0, 16.0}}, label: 'Lantern Chronicles 11'
+                                                    StaticText, 0x1113c9f40, {{207.0, 443.0}, {124.0, 31.5}}, identifier: 'poster.title.11', label: 'Lantern Chronicles 11'
+                                                  Button, 0x1113ca1c0, {{394.0, 176.5}, {175.0, 298.0}}, identifier: 'poster.19', label: 'Lantern Chronicles 19', value: 10 unread
+                                                    StaticText, 0x1113ca080, {{542.0, 186.8}, {15.0, 13.5}}, label: '10'
+                                                    StaticText, 0x1113c8dc0, {{418.2, 299.8}, {126.5, 16.0}}, label: 'Lantern Chronicles 19'
+                                                    StaticText, 0x106df35c0, {{394.0, 443.0}, {126.5, 31.5}}, identifier: 'poster.title.19', label: 'Lantern Chronicles 19'
+                                                  Button, 0x106df1900, {{581.0, 176.5}, {175.0, 298.0}}, identifier: 'poster.27', label: 'Lantern Chronicles 27', value: 6 unread
+                                                    StaticText, 0x106df17c0, {{735.2, 186.8}, {7.5, 13.5}}, label: '6'
+                                                    StaticText, 0x106df3840, {{604.8, 299.8}, {127.5, 16.0}}, label: 'Lantern Chronicles 27'
+                                                    StaticText, 0x106df3ac0, {{581.0, 443.0}, {127.5, 31.5}}, identifier: 'poster.title.27', label: 'Lantern Chronicles 27'
+                                                  Button, 0x106df0140, {{768.0, 176.5}, {175.0, 298.0}}, identifier: 'poster.35', label: 'Lantern Chronicles 35', value: 14 unread
+                                                    StaticText, 0x106df3980, {{916.0, 186.8}, {15.0, 13.5}}, label: '14'
+                                                    StaticText, 0x106df2bc0, {{791.2, 299.8}, {128.5, 16.0}}, label: 'Lantern Chronicles 35'
+                                                    StaticText, 0x106df0500, {{768.0, 443.0}, {128.5, 31.5}}, identifier: 'poster.title.35', label: 'Lantern Chronicles 35'
+                                                  Button, 0x106df12c0, {{955.0, 176.5}, {175.0, 298.0}}, identifier: 'poster.43', label: 'Lantern Chronicles 43', value: 10 unread
+                                                    StaticText, 0x106df2300, {{1103.0, 186.8}, {15.0, 13.5}}, label: '10'
+                                                    StaticText, 0x106df3480, {{978.0, 299.8}, {129.0, 16.0}}, label: 'Lantern Chronicles 43'
+                                                    StaticText, 0x106df1cc0, {{955.0, 443.0}, {129.0, 31.5}}, identifier: 'poster.title.43', label: 'Lantern Chronicles 43'
+                                                  Button, 0x106df21c0, {{1142.0, 176.5}, {175.0, 298.0}}, identifier: 'poster.51', label: 'Lantern Chronicles 51', value: 6 unread
+                                                    StaticText, 0x106df1040, {{1296.2, 186.8}, {7.5, 13.5}}, label: '6'
+                                                    StaticText, 0x106df0a00, {{1166.5, 299.8}, {126.0, 16.0}}, label: 'Lantern Chronicles 51'
+                                                    StaticText, 0x106df1e00, {{1142.0, 443.0}, {126.0, 31.5}}, identifier: 'poster.title.51', label: 'Lantern Chronicles 51'
+                                                  Button, 0x106df0dc0, {{1329.0, 176.5}, {175.0, 298.0}}, identifier: 'poster.59', label: 'Lantern Chronicles 59', value: 14 unread
+                                                    StaticText, 0x106df2580, {{1477.0, 186.8}, {15.0, 13.5}}, label: '14'
+                                                    StaticText, 0x106df2080, {{1352.2, 299.8}, {128.5, 16.0}}, label: 'Lantern Chronicles 59'
+                                                    StaticText, 0x106df0b40, {{1329.0, 443.0}, {128.5, 31.5}}, identifier: 'poster.title.59', label: 'Lantern Chronicles 59'
+                                                  Button, 0x106df1680, {{1516.0, 176.5}, {175.0, 298.0}}, identifier: 'poster.67', label: 'Lantern Chronicles 67', value: 10 unread
+                                                    StaticText, 0x106df3700, {{1664.0, 186.8}, {15.0, 13.5}}, label: '10'
+                                                    StaticText, 0x106df1540, {{1539.5, 299.8}, {128.0, 16.0}}, label: 'Lantern Chronicles 67'
+                                                    StaticText, 0x106df08c0, {{1516.0, 443.0}, {128.0, 31.5}}, identifier: 'poster.title.67', label: 'Lantern Chronicles 67'
+                                                  Button, 0x106df0c80, {{1703.0, 176.5}, {175.0, 298.0}}, identifier: 'poster.75', label: 'Lantern Chronicles 75', value: 6 unread
+                                                    StaticText, 0x106df30c0, {{1857.2, 186.8}, {7.5, 13.5}}, label: '6'
+                                                    StaticText, 0x106df2a80, {{1726.8, 299.8}, {127.5, 16.0}}, label: 'Lantern Chronicles 75'
+                                                    StaticText, 0x106df3200, {{1703.0, 443.0}, {127.5, 31.5}}, identifier: 'poster.title.75', label: 'Lantern Chronicles 75'
+                                                  Button, 0x106df2800, {{1890.0, 176.5}, {175.0, 298.0}}, identifier: 'poster.83', label: 'Lantern Chronicles 83', value: 14 unread
+                                                    StaticText, 0x106df1180, {{2038.0, 186.8}, {15.0, 13.5}}, label: '14'
+                                                    StaticText, 0x106df1f40, {{1913.2, 299.8}, {128.5, 16.0}}, label: 'Lantern Chronicles 83'
+                                                    StaticText, 0x106df1400, {{1890.0, 443.0}, {128.5, 31.5}}, identifier: 'poster.title.83', label: 'Lantern Chronicles 83'
+                                          Other, 0x106df0640, {{0.0, 506.5}, {1032.0, 342.5}}, identifier: 'shelfRow.search.Demo Suwayomi'
+                                            StaticText, 0x106df2940, {{20.0, 506.5}, {163.5, 20.5}}, identifier: 'shelf.search.Demo Suwayomi', label: 'Demo Suwayomi (11)'
+                                            ScrollView, 0x106df3340, {{0.0, 535.0}, {1032.0, 314.0}}
+                                              Other, 0x106df0780, {{20.0, 535.0}, {2045.0, 314.0}}
+                                                Other, 0x106df3c00, {{20.0, 543.0}, {2045.0, 298.0}}
+                                                  Button, 0x106df1a40, {{20.0, 543.0}, {175.0, 298.0}}, identifier: 'poster.3', label: 'Lantern Chronicles 3', value: 6 unread
+                                                    StaticText, 0x106df26c0, {{174.2, 553.2}, {7.5, 13.5}}, label: '6'
+                                                    StaticText, 0x106df2f80, {{47.2, 666.2}, {120.5, 16.0}}, label: 'Lantern Chronicles 3'
+                                                    StaticText, 0x106df3d40, {{20.0, 809.5}, {120.5, 31.5}}, identifier: 'poster.title.3', label: 'Lantern Chronicles 3'
+                                                  Button, 0x106df0f00, {{207.0, 543.0}, {175.0, 298.0}}, identifier: 'poster.11', label: 'Lantern Chronicles 11', value: 14 unread
+                                                    StaticText, 0x106df2440, {{355.0, 553.2}, {15.0, 13.5}}, label: '14'
+                                                    StaticText, 0x106df0280, {{232.5, 666.2}, {124.0, 16.0}}, label: 'Lantern Chronicles 11'
+                                                    StaticText, 0x106df03c0, {{207.0, 809.5}, {124.0, 31.5}}, identifier: 'poster.title.11', label: 'Lantern Chronicles 11'
+                                                  Button, 0x102df75c0, {{394.0, 543.0}, {175.0, 298.0}}, identifier: 'poster.19', label: 'Lantern Chronicles 19', value: 10 unread
+                                                    StaticText, 0x105c317c0, {{542.0, 553.2}, {15.0, 13.5}}, label: '10'
+                                                    StaticText, 0x105c32300, {{418.2, 666.2}, {126.5, 16.0}}, label: 'Lantern Chronicles 19'
+                                                    StaticText, 0x105c33c00, {{394.0, 809.5}, {126.5, 31.5}}, identifier: 'poster.title.19', label: 'Lantern Chronicles 19'
+                                                  Button, 0x105c32580, {{581.0, 543.0}, {175.0, 298.0}}, identifier: 'poster.27', label: 'Lantern Chronicles 27', value: 6 unread
+                                                    StaticText, 0x105c32940, {{735.2, 553.2}, {7.5, 13.5}}, label: '6'
+                                                    StaticText, 0x105c31a40, {{604.8, 666.2}, {127.5, 16.0}}, label: 'Lantern Chronicles 27'
+                                                    StaticText, 0x105c33d40, {{581.0, 809.5}, {127.5, 31.5}}, identifier: 'poster.title.27', label: 'Lantern Chronicles 27'
+                                                  Button, 0x105c330c0, {{768.0, 543.0}, {175.0, 298.0}}, identifier: 'poster.35', label: 'Lantern Chronicles 35', value: 14 unread
+                                                    StaticText, 0x105c31e00, {{916.0, 553.2}, {15.0, 13.5}}, label: '14'
+                                                    StaticText, 0x105c31b80, {{791.2, 666.2}, {128.5, 16.0}}, label: 'Lantern Chronicles 35'
+                                                    StaticText, 0x105c326c0, {{768.0, 809.5}, {128.5, 31.5}}, identifier: 'poster.title.35', label: 'Lantern Chronicles 35'
+                                                  Button, 0x105c32bc0, {{955.0, 543.0}, {175.0, 298.0}}, identifier: 'poster.43', label: 'Lantern Chronicles 43', value: 10 unread
+                                                    StaticText, 0x105c33200, {{1103.0, 553.2}, {15.0, 13.5}}, label: '10'
+                                                    StaticText, 0x105c33ac0, {{978.0, 666.2}, {129.0, 16.0}}, label: 'Lantern Chronicles 43'
+                                                    StaticText, 0x105c31f40, {{955.0, 809.5}, {129.0, 31.5}}, identifier: 'poster.title.43', label: 'Lantern Chronicles 43'
+                                                  Button, 0x105c31400, {{1142.0, 543.0}, {175.0, 298.0}}, identifier: 'poster.51', label: 'Lantern Chronicles 51', value: 6 unread
+                                                    StaticText, 0x105c32800, {{1296.2, 553.2}, {7.5, 13.5}}, label: '6'
+                                                    StaticText, 0x105c32080, {{1166.5, 666.2}, {126.0, 16.0}}, label: 'Lantern Chronicles 51'
+                                                    StaticText, 0x105c31900, {{1142.0, 809.5}, {126.0, 31.5}}, identifier: 'poster.title.51', label: 'Lantern Chronicles 51'
+                                                  Button, 0x105c335c0, {{1329.0, 543.0}, {175.0, 298.0}}, identifier: 'poster.59', label: 'Lantern Chronicles 59', value: 14 unread
+                                                    StaticText, 0x105c33e80, {{1477.0, 553.2}, {15.0, 13.5}}, label: '14'
+                                                    StaticText, 0x105c31040, {{1352.2, 666.2}, {128.5, 16.0}}, label: 'Lantern Chronicles 59'
+                                                    StaticText, 0x105c32a80, {{1329.0, 809.5}, {128.5, 31.5}}, identifier: 'poster.title.59', label: 'Lantern Chronicles 59'
+                                                  Button, 0x105c321c0, {{1516.0, 543.0}, {175.0, 298.0}}, identifier: 'poster.67', label: 'Lantern Chronicles 67', value: 10 unread
+                                                    StaticText, 0x105c33700, {{1664.0, 553.2}, {15.0, 13.5}}, label: '10'
+                                                    StaticText, 0x105c30b40, {{1539.5, 666.2}, {128.0, 16.0}}, label: 'Lantern Chronicles 67'
+                                                    StaticText, 0x105c33980, {{1516.0, 809.5}, {128.0, 31.5}}, identifier: 'poster.title.67', label: 'Lantern Chronicles 67'
+                                                  Button, 0x105c32f80, {{1703.0, 543.0}, {175.0, 298.0}}, identifier: 'poster.75', label: 'Lantern Chronicles 75', value: 6 unread
+                                                    StaticText, 0x105c31540, {{1857.2, 553.2}, {7.5, 13.5}}, label: '6'
+                                                    StaticText, 0x105c32d00, {{1726.8, 666.2}, {127.5, 16.0}}, label: 'Lantern Chronicles 75'
+                                                    StaticText, 0x105c31180, {{1703.0, 809.5}, {127.5, 31.5}}, identifier: 'poster.title.75', label: 'Lantern Chronicles 75'
+                                                  Button, 0x105c33840, {{1890.0, 543.0}, {175.0, 298.0}}, identifier: 'poster.83', label: 'Lantern Chronicles 83', value: 14 unread
+                                                    StaticText, 0x105c30f00, {{2038.0, 553.2}, {15.0, 13.5}}, label: '14'
+                                                    StaticText, 0x105c33340, {{1913.2, 666.2}, {128.5, 16.0}}, label: 'Lantern Chronicles 83'
+                                                    StaticText, 0x105c33480, {{1890.0, 809.5}, {128.5, 31.5}}, identifier: 'poster.title.83', label: 'Lantern Chronicles 83'
+                                    Other, 0x105c32440, {{0.0, 0.0}, {0.0, 0.0}}
+                                Other, 0x106dec000, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                  Other, 0x106dec140, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                    Other, 0x106dec280, {{0.0, 0.0}, {1032.0, 1376.0}}
+                            Toolbar, 0x106dec3c0, {{0.0, 0.0}, {1032.0, 1376.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x106dec500, {{0.0, 0.0}, {1032.0, 1376.0}}
+                Other, 0x106dec640, {{0.0, 0.0}, {1032.0, 1376.0}}
+                  Other, 0x106dec780, {{0.0, 1299.0}, {1032.0, 77.0}}
+                    Other, 0x106dec8c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                    Other, 0x106deca00, {{0.0, 1299.0}, {1032.0, 77.0}}
+              Other, 0x106decb40, {{0.0, 32.0}, {1032.0, 1324.0}}
+              Other, 0x106decc80, {{596.0, 1276.0}, {336.0, 56.0}}, identifier: 'ipadMenu.tabs'
+                Button, 0x106decdc0, {{596.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.home', label: 'Home'
+                  Image, 0x106decf00, {{627.0, 1285.0}, {22.0, 20.5}}, label: 'Home'
+                  StaticText, 0x106ded040, {{620.5, 1310.2}, {35.0, 14.5}}, label: 'Home'
+                Button, 0x106ded180, {{680.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.library', label: 'Library'
+                  Image, 0x106ded2c0, {{711.0, 1284.5}, {24.5, 22.0}}, label: 'Library'
+                  StaticText, 0x106ded400, {{701.0, 1310.2}, {42.0, 14.5}}, label: 'Library'
+                Button, 0x106ded540, {{764.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.collection', label: 'Collection'
+                  Image, 0x106ded680, {{797.0, 1286.0}, {18.5, 18.5}}, label: 'Collection'
+                  StaticText, 0x106ded7c0, {{776.0, 1310.2}, {60.0, 14.5}}, label: 'Collection'
+                Button, 0x106ded900, {{848.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.settings', label: 'Settings'
+                  Image, 0x106deda40, {{879.5, 1285.0}, {21.0, 21.0}}, label: 'Settings'
+                  StaticText, 0x106dedb80, {{865.2, 1310.2}, {49.5, 14.5}}, label: 'Settings'
+              Button, 0x106dedcc0, {{948.0, 1272.0}, {64.0, 64.0}}, identifier: 'ipadMenu.tab.search', label: 'Search', Selected
+    Window, 0x106dede00, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x106dedf40, {{0.0, 0.0}, {1032.0, 1376.0}}
+        Other, 0x106dee080, {{0.0, 0.0}, {1032.0, 1376.0}}
+Path to element:
+ →Application, 0x1113c8780, pid: 30967, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x106dee1c0, pid: 30967, label: 'Ato Reader'
+  }
+)

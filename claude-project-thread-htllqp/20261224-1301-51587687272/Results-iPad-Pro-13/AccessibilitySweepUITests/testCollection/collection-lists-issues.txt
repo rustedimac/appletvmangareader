@@ -1,0 +1,11 @@
+## collection-lists-top-std
+Hit area is too small | - | - | -
+Hit area is too small | - | - | -
+Dynamic Type font sizes are partially unsupported |  | Settings | (865.25, 1310.25, 49.5, 14.5)
+Dynamic Type font sizes are partially unsupported |  | Library | (701.0, 1310.25, 42.0, 14.5)
+Dynamic Type font sizes are partially unsupported |  | Home | (620.5, 1310.25, 35.0, 14.5)
+Dynamic Type font sizes are partially unsupported |  | Collection | (776.0, 1310.25, 60.0, 14.5)
+Contrast nearly passed |  | 3 series | (775.5, 170.25, 57.0, 19.5)
+Contrast nearly passed |  | 1 series | (778.5, 238.75, 54.0, 19.5)
+Contrast nearly passed |  | 3 series | (775.5, 307.25, 57.0, 19.5)
+## collection-lists-top-ax5

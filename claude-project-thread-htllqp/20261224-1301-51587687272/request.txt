@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: AccessibilitySweepUITests/testWelcomeAndProfiles AccessibilitySweepUITests/testHome AccessibilitySweepUITests/testSeries AccessibilitySweepUITests/testStats AccessibilitySweepUITests/testSettingsRoot AccessibilitySweepUITests/testCollection AccessibilitySweepUITests/testSearch
+Commit: 06506515ac3f1d83c77c2c95a0ee5cdbf8fe0274
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51587687272
+Tests passed: yes

@@ -1,0 +1,11 @@
+## collection-bookmarks-top-std
+Dynamic Type font sizes are partially unsupported |  | Library | (701.0, 1310.25, 42.0, 14.5)
+Dynamic Type font sizes are partially unsupported |  | Settings | (865.25, 1310.25, 49.5, 14.5)
+Dynamic Type font sizes are partially unsupported |  | Collection | (776.0, 1310.25, 60.0, 14.5)
+Dynamic Type font sizes are partially unsupported |  | Home | (620.5, 1310.25, 35.0, 14.5)
+Text clipped |  | Test note written on iPhone. It runs on well past two lines so the Apple TV row  | (166.0, 370.5, 637.0, 38.5)
+Contrast nearly passed |  | Demo Kavita | (206.0, 195.75, 73.5, 16.0)
+Contrast nearly passed |  | Demo Kavita | (206.0, 316.75, 73.5, 16.0)
+Contrast nearly passed |  | Test note written on iPhone. It runs on well past two lines so the Apple TV row  | (166.0, 370.5, 637.0, 38.5)
+## collection-bookmarks-top-ax5
+Text clipped |  | Test note written on iPhone. It runs on well past two lines so the Apple TV row  | (166.0, 561.0, 625.5, 110.0)

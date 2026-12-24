@@ -1,0 +1,16 @@
+## search-browse-std
+Dynamic Type font sizes are partially unsupported |  | Collection | (776.0, 1310.25, 60.0, 14.5)
+Dynamic Type font sizes are partially unsupported |  | Library | (701.0, 1310.25, 42.0, 14.5)
+Dynamic Type font sizes are partially unsupported | browseBar.title | Search | (20.0, 30.5, 103.0, 47.0)
+Dynamic Type font sizes are partially unsupported |  | Home | (620.5, 1310.25, 35.0, 14.5)
+Dynamic Type font sizes are partially unsupported |  | Settings | (865.25, 1310.25, 49.5, 14.5)
+Text clipped |  | Title, author or genre | (20.0, 86.0, 992.0, 44.0)
+Contrast nearly passed | search.hint | Type a title, author or genre, or tap the microphone at the top and say it. | (281.5, 514.0, 469.0, 41.0)
+Contrast nearly passed |  | BROWSE | (20.0, 140.0, 54.5, 16.0)
+Contrast nearly passed |  | IN YOUR LIBRARIES | (20.0, 232.0, 119.0, 16.0)
+Contrast failed | discover.chip.Demo | Demo | (327.0, 248.0, 54.5, 44.0)
+## search-results-std
+## search-browse-ax5
+Text clipped |  | Title, author or genre | (20.0, 86.0, 992.0, 44.0)
+Contrast failed |  | Library | (695.25, 1307.75, 53.5, 19.5)
+## search-results-ax5

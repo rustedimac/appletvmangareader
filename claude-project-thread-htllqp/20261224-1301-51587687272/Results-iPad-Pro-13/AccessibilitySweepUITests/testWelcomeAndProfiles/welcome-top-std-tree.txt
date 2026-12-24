@@ -1,0 +1,166 @@
+Optional(Attributes: Application, 0x106df12c0, pid: 47179, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x106df12c0, pid: 47179, label: 'Ato Reader'
+    Window (Main), 0x106df1180, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x106df0b40, {{0.0, 0.0}, {1032.0, 1376.0}}
+        Other, 0x106df2080, {{0.0, 0.0}, {1032.0, 1376.0}}
+          Other, 0x106df1f40, {{0.0, 0.0}, {1032.0, 1376.0}}
+            Other, 0x106df2800, {{0.0, 0.0}, {1032.0, 1376.0}}
+              Other, 0x106df1040, {{0.0, 0.0}, {1032.0, 1376.0}}
+                Other, 0x106df0a00, {{0.0, 0.0}, {1032.0, 1376.0}}
+                  Other, 0x106df17c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                    Other, 0x106df3980, {{0.0, 0.0}, {1032.0, 1376.0}}
+                      Other, 0x106df08c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                        CollectionView, 0x106df3700, {{0.0, 0.0}, {1032.0, 1376.0}}
+                          Other, 0x106df0140, {{-166.0, -2720.0}, {1364.0, 3067.0}}
+                          Other, 0x106df0500, {{0.0, 0.0}, {1032.0, 1376.0}}
+                            Other, 0x106df3480, {{0.0, 0.0}, {1032.0, 72.0}}
+                          Other, 0x106df0dc0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                          Cell, 0x106df2580, {{166.0, 67.0}, {700.0, 262.5}}
+                            Other, 0x106df21c0, {{166.0, 67.0}, {700.0, 262.5}}
+                              Other, 0x106df1e00, {{166.0, 67.0}, {700.0, 262.5}}
+                                Other, 0x106df2440, {{166.0, 67.0}, {700.0, 262.5}}
+                                  Other, 0x106df3c00, {{166.0, 67.0}, {700.0, 262.5}}
+                            Other, 0x106df0f00, {{166.0, 67.0}, {700.0, 262.5}}
+                              Other, 0x106df1900, {{166.0, 67.0}, {700.0, 262.5}}
+                                Other, 0x106df3840, {{166.0, 67.0}, {700.0, 262.5}}
+                                  Image, 0x106df1540, {{456.0, 131.0}, {120.0, 120.0}}, label: 'WelcomeLockup'
+                                  StaticText, 0x106df2f80, {{407.0, 265.0}, {218.0, 38.5}}, identifier: 'welcome.title', label: 'Welcome to Ato Reader'
+                                  StaticText, 0x106df2940, {{358.5, 311.5}, {315.0, 18.0}}, identifier: 'welcome.explanation', label: 'Start with free books, or bring your own server.'
+                          Other, 0x106df26c0, {{-166.0, 347.0}, {1364.0, 524.0}}
+                          Cell, 0x106df0280, {{166.0, 347.0}, {700.0, 36.0}}
+                            Other, 0x106df1cc0, {{166.0, 347.0}, {700.0, 36.0}}
+                            Other, 0x106df2a80, {{166.0, 347.0}, {700.0, 36.0}}
+                              Other, 0x106df0640, {{166.0, 347.0}, {700.0, 36.0}}
+                                Other, 0x106df1680, {{166.0, 347.0}, {700.0, 36.0}}
+                                  StaticText, 0x106df30c0, {{166.0, 347.0}, {700.0, 36.0}}, label: 'Free Library Collections'
+                          Cell, 0x106df3200, {{166.0, 383.0}, {700.0, 114.5}}
+                            Other, 0x106df1a40, {{166.0, 383.0}, {700.0, 114.5}}
+                              Other, 0x106df03c0, {{166.0, 383.0}, {700.0, 114.5}}
+                            Other, 0x106df3340, {{166.0, 383.0}, {700.0, 114.5}}
+                              Other, 0x106df3ac0, {{166.0, 383.0}, {700.0, 114.5}}
+                                Other, 0x106df0780, {{166.0, 383.0}, {700.0, 114.5}}
+                                  Button, 0x106df0c80, {{166.0, 383.0}, {700.0, 114.5}}, identifier: 'welcome.collection.comics', label: 'Classic Comics, Newspaper strips from 1904 to 1930: Winsor McCay's dreamlike Rarebit Fiend, Buster Brown, Foxy Grandpa and Bringing Up Father., 4 series', value: on, Selected
+                                    StaticText, 0x105c33d40, {{186.0, 402.0}, {115.5, 20.5}}, label: 'Classic Comics'
+                                    StaticText, 0x105c31540, {{186.0, 424.5}, {577.0, 36.0}}, label: 'Newspaper strips from 1904 to 1930: Winsor McCay's dreamlike Rarebit Fiend, Buster Brown, Foxy Grandpa and Bringing Up Father.'
+                                    Image, 0x105c32a80, {{827.5, 432.0}, {17.0, 17.0}}, identifier: 'checkmark.circle.fill', label: 'Selected', Selected
+                                    StaticText, 0x105c32bc0, {{186.0, 462.5}, {46.5, 16.0}}, label: '4 series'
+                          Cell, 0x105c330c0, {{166.0, 497.5}, {700.0, 114.5}}
+                            Other, 0x105c31e00, {{166.0, 497.5}, {700.0, 114.5}}
+                              Other, 0x105c33200, {{166.0, 497.5}, {700.0, 114.5}}
+                            Other, 0x105c31b80, {{166.0, 497.5}, {700.0, 114.5}}
+                              Other, 0x105c32d00, {{166.0, 497.5}, {700.0, 114.5}}
+                                Other, 0x105c32580, {{166.0, 497.5}, {700.0, 114.5}}
+                                  Button, 0x105c335c0, {{166.0, 497.5}, {700.0, 114.5}}, identifier: 'welcome.collection.books', label: 'Illustrated Books, Alice, Oz, Peter Pan and other classics in early illustrated printings, with their original plates., 7 series', value: off
+                                    StaticText, 0x105c33e80, {{186.0, 516.5}, {127.0, 20.5}}, label: 'Illustrated Books'
+                                    StaticText, 0x105c31400, {{186.0, 539.0}, {515.0, 36.0}}, label: 'Alice, Oz, Peter Pan and other classics in early illustrated printings, with their original plates.'
+                                    Image, 0x105c32940, {{827.5, 546.5}, {17.0, 17.0}}, identifier: 'circle', label: 'Circle'
+                                    StaticText, 0x105c33980, {{186.0, 577.0}, {45.5, 16.0}}, label: '7 series'
+                          Other, 0x105c33480, {{186.0, 496.5}, {660.0, 1.0}}
+                          Cell, 0x105c31900, {{166.0, 612.0}, {700.0, 114.5}}
+                            Other, 0x105c326c0, {{166.0, 612.0}, {700.0, 114.5}}
+                              Other, 0x105c31180, {{166.0, 612.0}, {700.0, 114.5}}
+                            Other, 0x105c30f00, {{166.0, 612.0}, {700.0, 114.5}}
+                              Other, 0x105c321c0, {{166.0, 612.0}, {700.0, 114.5}}
+                                Other, 0x105c32080, {{166.0, 612.0}, {700.0, 114.5}}
+                                  Button, 0x105c33700, {{166.0, 612.0}, {700.0, 114.5}}, identifier: 'welcome.collection.pulps', label: 'Pulp Magazines, Every issue of Weird Tales and Amazing Stories through 1930. Mostly prose, with period cover art., 2 series · 144 issues', value: off
+                                    StaticText, 0x105c33c00, {{186.0, 631.0}, {120.0, 20.5}}, label: 'Pulp Magazines'
+                                    StaticText, 0x105c32300, {{186.0, 653.5}, {591.5, 36.0}}, label: 'Every issue of Weird Tales and Amazing Stories through 1930. Mostly prose, with period cover art.'
+                                    Image, 0x105c33840, {{827.5, 661.0}, {17.0, 17.0}}, identifier: 'circle', label: 'Circle'
+                                    StaticText, 0x105c32f80, {{186.0, 691.5}, {117.5, 16.0}}, label: '2 series · 144 issues'
+                          Other, 0x105c317c0, {{186.0, 611.0}, {660.0, 1.0}}
+                          Cell, 0x105c31040, {{166.0, 726.5}, {700.0, 114.5}}
+                            Other, 0x105c32800, {{166.0, 726.5}, {700.0, 114.5}}
+                              Other, 0x12ecf8000, {{166.0, 726.5}, {700.0, 114.5}}
+                            Other, 0x12ecf8140, {{166.0, 726.5}, {700.0, 114.5}}
+                              Other, 0x12ecf8280, {{166.0, 726.5}, {700.0, 114.5}}
+                                Other, 0x12ecf83c0, {{166.0, 726.5}, {700.0, 114.5}}
+                                  Button, 0x12ecf8500, {{166.0, 726.5}, {700.0, 114.5}}, identifier: 'welcome.collection.webcomics', label: 'Webcomics, Pepper&Carrot, a free fantasy comic about a young witch and her cat, by David Revoy (CC BY 4.0)., 1 series · new episodes as they come out', value: on, Selected
+                                    StaticText, 0x12ecf8640, {{186.0, 745.5}, {88.5, 20.5}}, label: 'Webcomics'
+                                    StaticText, 0x12ecf8780, {{186.0, 768.0}, {604.0, 36.0}}, label: 'Pepper&Carrot, a free fantasy comic about a young witch and her cat, by David Revoy (CC BY 4.0).'
+                                    Image, 0x12ecf88c0, {{827.5, 775.5}, {17.0, 17.0}}, identifier: 'checkmark.circle.fill', label: 'Selected', Selected
+                                    StaticText, 0x12ecf8a00, {{186.0, 806.0}, {237.5, 16.0}}, label: '1 series · new episodes as they come out'
+                          Other, 0x12ecf8b40, {{186.0, 725.5}, {660.0, 1.0}}
+                          Cell, 0x12ecf8c80, {{166.0, 841.0}, {700.0, 30.0}}
+                            Other, 0x12ecf8dc0, {{166.0, 841.0}, {700.0, 30.0}}
+                            Other, 0x12ecf8f00, {{166.0, 841.0}, {700.0, 30.0}}
+                              Other, 0x12ecf9040, {{166.0, 841.0}, {700.0, 30.0}}
+                                Other, 0x12ecf9180, {{166.0, 841.0}, {700.0, 30.0}}
+                                  StaticText, 0x12ecf92c0, {{166.0, 841.0}, {700.0, 30.0}}, label: 'Change these any time in Settings → Servers → Free Library.'
+                          Other, 0x12ecf9400, {{-166.0, 871.0}, {1364.0, 87.0}}
+                          Cell, 0x12ecf9540, {{166.0, 888.5}, {700.0, 52.0}}
+                            Other, 0x12ecf9680, {{166.0, 888.5}, {700.0, 52.0}}
+                              Other, 0x12ecf97c0, {{166.0, 888.5}, {700.0, 52.0}}
+                                Other, 0x12ecf9900, {{166.0, 888.5}, {700.0, 52.0}}
+                                  Other, 0x12ecf9a40, {{166.0, 888.5}, {700.0, 52.0}}
+                            Other, 0x12ecf9b80, {{166.0, 888.5}, {700.0, 52.0}}
+                              Other, 0x12ecf9cc0, {{166.0, 888.5}, {700.0, 52.0}}
+                                Other, 0x12ecf9e00, {{166.0, 888.5}, {700.0, 52.0}}
+                                  Button, 0x12ecf9f40, {{166.0, 888.5}, {700.0, 52.0}}, identifier: 'welcome.start', label: 'Start Reading'
+                                    StaticText, 0x12ecfa080, {{166.0, 889.5}, {700.0, 50.5}}, label: 'Start Reading'
+                                    Image, 0x12ecfa1c0, {{445.0, 904.5}, {22.0, 20.5}}, label: 'Reader'
+                          Other, 0x12ecfa300, {{-166.0, 958.0}, {1364.0, 122.0}}
+                          Cell, 0x12ecfa440, {{166.0, 958.0}, {700.0, 36.0}}
+                            Other, 0x12ecfa580, {{166.0, 958.0}, {700.0, 36.0}}
+                            Other, 0x12ecfa6c0, {{166.0, 958.0}, {700.0, 36.0}}
+                              Other, 0x12ecfa800, {{166.0, 958.0}, {700.0, 36.0}}
+                                Other, 0x12ecfa940, {{166.0, 958.0}, {700.0, 36.0}}
+                                  StaticText, 0x12ecfaa80, {{166.0, 958.0}, {700.0, 36.0}}, label: 'Your Own Server'
+                          Cell, 0x12ecfabc0, {{166.0, 994.0}, {700.0, 68.5}}
+                            Other, 0x12ecfad00, {{166.0, 994.0}, {700.0, 68.5}}
+                              Other, 0x12ecfae40, {{166.0, 994.0}, {700.0, 68.5}}
+                            Other, 0x12ecfaf80, {{166.0, 994.0}, {700.0, 68.5}}
+                              Other, 0x12ecfb0c0, {{166.0, 994.0}, {700.0, 68.5}}
+                                Other, 0x12ecfb200, {{166.0, 994.0}, {700.0, 68.5}}
+                                  Button, 0x12ecfb340, {{166.0, 994.0}, {700.0, 68.5}}, identifier: 'welcome.addServer', label: 'Add Server, Kavita, Komga, Suwayomi or OPDS'
+                                    Image, 0x12ecfb480, {{185.5, 1016.5}, {25.0, 23.5}}, label: 'Server'
+                                    StaticText, 0x12ecfb5c0, {{226.0, 1009.0}, {85.5, 20.5}}, label: 'Add Server'
+                                    StaticText, 0x12ecfb700, {{226.0, 1031.5}, {201.5, 16.0}}, label: 'Kavita, Komga, Suwayomi or OPDS'
+                                    Image, 0x12ecfb840, {{836.5, 1022.5}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                          Other, 0x12ecfb980, {{-166.0, 1080.0}, {1364.0, 2912.0}}
+                          Cell, 0x12ecfbac0, {{166.0, 1080.0}, {700.0, 36.0}}
+                            Other, 0x12ecfbc00, {{166.0, 1080.0}, {700.0, 36.0}}
+                            Other, 0x12ecfbd40, {{166.0, 1080.0}, {700.0, 36.0}}
+                              Other, 0x12ecfbe80, {{166.0, 1080.0}, {700.0, 36.0}}
+                                Other, 0x106dec000, {{166.0, 1080.0}, {700.0, 36.0}}
+                                  StaticText, 0x106dec140, {{166.0, 1080.0}, {700.0, 36.0}}, label: 'On This Device'
+                          Cell, 0x106dec280, {{166.0, 1116.0}, {700.0, 52.0}}
+                            Other, 0x106dec3c0, {{166.0, 1116.0}, {700.0, 52.0}}
+                              Other, 0x106dec500, {{166.0, 1116.0}, {700.0, 52.0}}
+                            Other, 0x106dec640, {{166.0, 1116.0}, {700.0, 52.0}}
+                              Other, 0x106dec780, {{166.0, 1116.0}, {700.0, 52.0}}
+                                Other, 0x106dec8c0, {{166.0, 1116.0}, {700.0, 52.0}}
+                                  Button, 0x106deca00, {{166.0, 1116.0}, {700.0, 52.0}}, identifier: 'welcome.addFolder', label: 'Add a Folder of Books'
+                                    StaticText, 0x106decb40, {{187.0, 1131.8}, {206.5, 20.5}}, label: 'Add a Folder of Books'
+                                    Image, 0x106decc80, {{187.0, 1132.5}, {22.0, 19.5}}, label: 'Folder'
+                                    Image, 0x106decdc0, {{836.5, 1136.0}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                          Cell, 0x106decf00, {{166.0, 1168.0}, {700.0, 52.0}}
+                            Other, 0x106ded040, {{166.0, 1168.0}, {700.0, 52.0}}
+                              Other, 0x106ded180, {{166.0, 1168.0}, {700.0, 52.0}}
+                            Other, 0x106ded2c0, {{166.0, 1168.0}, {700.0, 52.0}}
+                              Other, 0x106ded400, {{166.0, 1168.0}, {700.0, 52.0}}
+                                Other, 0x106ded540, {{166.0, 1168.0}, {700.0, 52.0}}
+                                  Button, 0x106ded680, {{166.0, 1168.0}, {700.0, 52.0}}, identifier: 'welcome.restore', label: 'Restore from a Backup'
+                                    Image, 0x106ded7c0, {{187.5, 1183.0}, {21.0, 22.0}}, label: 'Download'
+                                    StaticText, 0x106ded900, {{187.5, 1183.0}, {211.0, 22.0}}, label: 'Restore from a Backup'
+                                    Image, 0x106deda40, {{836.5, 1188.0}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                          Other, 0x106dedb80, {{226.0, 1167.0}, {620.0, 1.0}}
+                          Other, 0x106dedcc0, {{999.0, 30.0}, {30.0, 1316.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                            Other, 0x106dede00, {{1026.0, 1340.5}, {3.0, 7.0}}
+                          Other, 0x106dedf40, {{999.0, 30.0}, {30.0, 1316.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                            Other, 0x106dee080, {{1026.0, 1340.5}, {3.0, 7.0}}
+                        Other, 0x106dee1c0, {{0.0, 0.0}, {0.0, 0.0}}
+                Toolbar, 0x106dee300, {{0.0, 0.0}, {1032.0, 1376.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                  Other, 0x106dee440, {{0.0, 0.0}, {1032.0, 1376.0}}
+              Other, 0x106dee580, {{0.0, 32.0}, {1032.0, 1324.0}}
+    Window, 0x106dee6c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x106dee800, {{0.0, 0.0}, {1032.0, 1376.0}}
+        Other, 0x106dee940, {{0.0, 0.0}, {1032.0, 1376.0}}
+Path to element:
+ →Application, 0x106df12c0, pid: 47179, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x106deea80, pid: 47179, label: 'Ato Reader'
+  }
+)
