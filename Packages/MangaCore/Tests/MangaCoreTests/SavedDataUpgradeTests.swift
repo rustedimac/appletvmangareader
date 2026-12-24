@@ -367,6 +367,9 @@ enum SavedFormats {
         // Adds `restDays` to the goals: days a week that don't end a streak.
         // Built on the release-rhythm fixture.
         "appstate-v1-2026-12-24-rest-days",
+        // Adds `japanesePages` to the goals: Japanese pages a day. Built on
+        // the rest-days fixture.
+        "appstate-v1-2026-12-24-japanese-goal",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -1027,6 +1030,8 @@ final class SavedDataUpgradeTests: XCTestCase {
             .map(\.every), [7])
         let (rested, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-24-rest-days"))
         XCTAssertEqual(rested.goals(profile: me).restDays, 2)
+        let (learner, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-24-japanese-goal"))
+        XCTAssertEqual(learner.goals(profile: me).japanesePages, 20)
     }
 
     /// A Stump server on its own API loads beside a catalog added as OPDS,

@@ -204,6 +204,7 @@ final class AppModel {
             if ProcessInfo.processInfo.arguments.contains("-demoGoals") {
                 model.readingGoals = ReadingGoals(dailyMinutes: 30, yearlyChapters: 500)
             }
+            if ProcessInfo.processInfo.arguments.contains("-demoJapaneseGoal") { model.readingGoals.japanesePages = 50 }
             if ProcessInfo.processInfo.arguments.contains("-demoPickUpAgain") { model.installDemoPickUpAgain() }
             if ProcessInfo.processInfo.arguments.contains("-demoHiddenStats") { model.installDemoHiddenStats() }
             if ProcessInfo.processInfo.arguments.contains("-demoLists") { model.installDemoLists() }

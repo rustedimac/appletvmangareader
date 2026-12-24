@@ -16,6 +16,28 @@ final class ICloudSyncUITests: XCTestCase {
         XCTAssertTrue(status(in: app, says: "Not set up").waitForExistence(timeout: 5), "status says sync isn't set up")
         XCTAssertTrue(app.element("icloud.explanation").exists)
         XCTAssertFalse(app.element("icloud.syncNow").exists)
+        XCTAssertFalse(app.element("googleDrive.footer").exists, "This build has no Google client ID")
+    }
+
+    /// Google Drive is there only in a build with a client ID, and its rows
+    /// can be reached. Signing out asks first.
+    func testGoogleDriveSignIn() {
+        for (seed, appearance) in [("out", "dark"), ("in", "light"), ("ended", "dark")] {
+            let app = XCUIApplication.launched(tab: "settings", extra: ["-googleDrive", seed, "-uiTestingAppearance", appearance])
+            select(app.element("settings.icloud"), maxPresses: 30)
+            XCTAssertTrue(app.element("googleDrive.footer").waitForExistence(timeout: 10))
+            XCTAssertEqual(app.element("googleDrive.signIn").exists, seed != "in")
+            if seed != "in" { focus(app.element("googleDrive.signIn")) }
+            shot("google-drive-\(seed)")
+            guard seed != "out" else { continue }
+            select(app.element("googleDrive.signOut"))
+            let confirm = app.buttons["googleDrive.confirmSignOut"]
+            XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+            shot("google-drive-sign-out-\(appearance)")
+            select(confirm, .right)
+            XCTAssertTrue(app.element("googleDrive.account").waitForNonExistence(timeout: 5))
+            focus(app.element("googleDrive.signIn"))
+        }
     }
 
     func testWiFiBackupShowsAnAddress() {
