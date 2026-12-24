@@ -12,7 +12,8 @@ docs/DESIGN_GUIDE.md, "Value rows outside a form". Rules for App/Sources:
    example). A setting in a menu or settings page uses `PanelValueRow`,
    `SettingsPicker` or a `Toggle`; sections use `SectionTabBar`.
 2. `PanelChoiceList` and `SettingsValueRow` (inside every
-   `PanelValueRow` and `SettingsPicker`) keep `lineLimit(1)` on their labels,
+   `PanelValueRow` and `SettingsPicker`) keep `lineLimit(1)` on their labels
+   (or `rowLines()`: one line except at iPhone's accessibility text sizes),
    so a label never wraps to a second
    line and grows its platter.
 
@@ -72,8 +73,8 @@ for rel, markers in ONE_LINE.items():
         body = body_of(text, marker)
         if not body:
             errors.append(f"App/Sources/{rel}: no {marker}")
-        elif "lineLimit(1)" not in body:
-            errors.append(f"App/Sources/{rel}: {marker} must keep lineLimit(1) on its labels so side-by-side "
+        elif "lineLimit(1)" not in body and "rowLines()" not in body:
+            errors.append(f"App/Sources/{rel}: {marker} must keep lineLimit(1) or rowLines() on its labels so side-by-side "
                           "platters share one height")
 
 if errors:

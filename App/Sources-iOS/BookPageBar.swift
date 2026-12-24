@@ -296,7 +296,7 @@ struct BookPanelHeader<Trailing: View>: View {
     @ViewBuilder var trailing: () -> Trailing
 
     var body: some View {
-        HStack(spacing: Space.s) {
+        ValueRowStack(spacing: Space.s) {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 // Shrinks before it breaks, on a narrow iPhone or in large text.
                 Text(title).font(AppFont.ui(.headline))
@@ -312,7 +312,9 @@ struct BookPanelHeader<Trailing: View>: View {
             Spacer(minLength: 0)
             // The buttons touch: gaps between Chapters' five left its title
             // too little room on iPhone.
+            // Their icons stop growing where they fill the 44 pt target.
             HStack(spacing: 0) { trailing() }
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
         .padding(.horizontal, Space.l)
         .padding(.top, Space.xs)
@@ -417,7 +419,8 @@ private struct BookChaptersList: View {
             HStack(spacing: Space.s) {
                 Text(entry.title)
                     .font(AppFont.ui(.body, weight: isCurrent ? .semibold : .regular))
-                    .lineLimit(1) // full-text: long-press menu
+                    .rowLines()
+                    .multilineTextAlignment(.leading)
                 Spacer(minLength: Space.s)
                 if isCurrent {
                     Text("Now")
@@ -488,6 +491,9 @@ private struct BookImageStrip: View {
     @Environment(\.displayScale) private var displayScale
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    /// The caption's line grows with the text size, so numbers stay whole.
+    @ScaledMetric(relativeTo: .caption) private var captionHeight = ReaderPageStripMetrics.captionHeight
+    @Environment(\.dynamicTypeSize) private var textSize
 
     private var thumbnailHeight: CGFloat {
         ReaderPageStripMetrics.thumbnailHeight(compactWidth: sizeClass == .compact,
@@ -511,7 +517,7 @@ private struct BookImageStrip: View {
                 }
                 .padding(.horizontal, Space.l)
             }
-            .frame(height: thumbnailHeight + ReaderPageStripMetrics.captionHeight + Space.xs)
+            .frame(height: thumbnailHeight + captionHeight + Space.xs)
             .overlay {
                 if images.isEmpty, session.galleryState == .loaded {
                     Text("This book has no pictures.")
@@ -549,13 +555,13 @@ private struct BookImageStrip: View {
                                 .strokeBorder(Color.accentColor, lineWidth: 3)
                         }
                     }
-                Text(isCurrent ? "\(number) · Now" : "\(number)")
+                Text(isCurrent && !textSize.stacksRows ? "\(number) · Now" : "\(number)")
                     .font(AppFont.ui(.caption))
                     .monospacedDigit()
                     .lineLimit(1) // full-text: fixed label
                     .fixedSize()
                     .foregroundStyle(isCurrent ? .primary : .secondary)
-                    .frame(height: ReaderPageStripMetrics.captionHeight)
+                    .frame(height: captionHeight)
             }
             .contentShape(Rectangle())
         }
