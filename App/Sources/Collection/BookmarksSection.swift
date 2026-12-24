@@ -362,9 +362,11 @@ struct BookmarkPane: View {
                 Text(errorMessage)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("bookmarkPane.error")
-                Button("Try Again") {
+                Button {
                     self.errorMessage = nil
                     Task { await load() }
+                } label: {
+                    Text("Try Again").frame(minHeight: Size.minTarget).contentShape(Rectangle())
                 }
             } else {
                 Button { reader = route } label: {

@@ -191,11 +191,19 @@ struct CollectionView: View {
         .fullScreenCover(item: $reader) { ReaderHost(route: $0) }
         // Folding keeps the list you're in: beside the lists held wide (also
         // when you come back to it from a series), over them otherwise.
-        .onChange(of: splitsAtFold && path.count == 1 && listIsOpen) { _, coversBothHalves in
-            if coversBothHalves { path = NavigationPath() }
+        .onChange(of: path.count == 1 && listIsOpen) { _, listOnTop in
+            guard listOnTop, splitsAtFold else { return }
+            // No second pop: it catches the list page halfway through Back.
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { path = NavigationPath() }
         }
+        // Apart from the one above: a turn without the animation leaves the
+        // title off its margin.
         .onChange(of: splitsAtFold) { _, splits in
-            if !splits, path.isEmpty, section == .lists, let list = pickedList.flatMap({ model.readingList($0) }) {
+            if splits, path.count == 1, listIsOpen {
+                path = NavigationPath()
+            } else if !splits, path.isEmpty, section == .lists, let list = pickedList.flatMap({ model.readingList($0) }) {
                 path.append(ReadingListRoute(id: list.id))
             }
         }
