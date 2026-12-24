@@ -1267,7 +1267,8 @@ options on iPhone, Filter & Display, share) behaves the same way, from
 Movement follows Reduce Motion (HIG "Motion"). Panels that slide in (reader
 options drawer, page scrubber, notices, setting choices) use
 `.transition(.panelSlide(from:reduceMotion:))`, which fades in place when
-Reduce Motion is on. Repeating animations (page timer ring) drop to a slow
+Reduce Motion is on. A scroll the app makes itself uses `withMotion`, which goes
+straight there. Repeating animations (page timer ring) drop to a slow
 step. Focus and press effects are the system's and need nothing.
 
 #### Chapter cards
