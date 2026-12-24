@@ -251,7 +251,7 @@ with a 1.5 pt ring in place of the tick and the bolder text, which would make
 it wider and move the chips after it. Never the accent fill of the chips
 below: those switch what a screen shows. A library with more than 12 genres
 has 12 as chips (known genres before a server's tags), any others that are
-picked, and an All Genres row. Only filters are chips: a setting is a value
+picked, and an All Genres link with no card. Only filters are chips: a setting is a value
 row, and a sort is the Sort panel's rows.
 
 **List layout.** The Display tab's Layout is List, Grid or Large Grid
@@ -1283,10 +1283,10 @@ options on iPhone, Filter & Display, share) behaves the same way, from
   no series opened). The content behind stays visible, not usable.
 - System sheets: `.slideUpSheet()` (half height and full height, grabber,
   background interaction off). Never `.presentationBackgroundInteraction(.enabled…)`.
-- Filter & Display on a regular-width window (iPad) opens at
-  `LibraryOptionsSheetMetrics.regularDetent` (600 pt) with large tabs
-  (`.controlSize(.large)`, at least 36 pt); half height showed only four
-  options on a 13-inch iPad. iPhones keep half height.
+- Filter & Display on a regular-width window (iPad) has one height,
+  `LibraryOptionsSheetMetrics.regularDetent` (600 pt): both tabs fit, and a
+  longer genre list scrolls. Full height was half empty. Its tabs are large
+  (`.controlSize(.large)`, at least 36 pt). iPhones keep half and full height.
 - Panels the app draws: `TapOutsideToClose(action:)` behind the panel, under
   the bars so their buttons still work.
 - Stepper rows in the reader options (Page Timer, Column Width, Brightness,
