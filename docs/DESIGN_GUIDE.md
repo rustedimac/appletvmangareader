@@ -756,10 +756,10 @@ the server editor and category picker) uses the tvOS Settings layout:
 - Row icons go through `Label`; `SettingsPage` applies `.settingsRow`, which
   puts the icon in a 52 pt column with 24 pt before the text, so icon rows
   and avatar rows line up.
-- Footers explain consequences in one or two short sentences, at most 180
-  characters (`check_tv_text_size.py`, `long-footer`). Say only what the
-  rows' names don't; never go through the rows one by one (John,
-  2026-12-21).
+- Footers follow "Short text" below. Say only what the rows' names don't;
+  never go through the rows one by one (John, 2026-12-21). The
+  `long-footer` check in `check_tv_text_size.py` still stops at 180
+  characters; it drops to 80 once the older long footers are rewritten.
 - On iPhone and iPad a pushed page ends above its bottom fade
   (`pushedPageEndFade`), so the last footer is fully readable when the page
   is scrolled to its end.
@@ -1145,7 +1145,7 @@ Every description, footer, note, dialog and error is as short as it can be
 (John, 2026-12-24). It applies to all text the app shows, on every platform,
 and to everything added from now on.
 
-- **One sentence, 80 characters or fewer.** The model is Hide Activity's
+- **One sentence of 80 characters or fewer (errors: two short ones at most).** The model is Hide Activity's
   popup: "Turns off History, Stats, Continue Reading, read marks and sync for
   this series."
 - **No text at all when the label already says it.** A footer explains only
@@ -1811,7 +1811,7 @@ fixed translucent fill for chrome; those ignore every one of those settings.
 - [ ] Nothing focusable shorter than 66 pt; text buttons 240–760 pt wide.
 - [ ] Every setting is a row (name left, value right); no side-by-side chips.
 - [ ] Labels on one line; items side by side share one height.
-- [ ] Every description, footer, dialog and error is one sentence of 80 characters or fewer, or gone (§7 "Short text").
+- [ ] Every description, footer, dialog and error is one sentence of 80 characters or fewer (errors: two short ones at most), or gone (§7 "Short text").
 - [ ] Nothing focusable that does nothing (legends and help are plain text).
 - [ ] Nothing that isn't a button looks like one: badges, counts and credits are flat text or plain tags.
 - [ ] Slide-in panels use `.panelSlide(from:reduceMotion:)`; nothing moves with Reduce Motion on.
