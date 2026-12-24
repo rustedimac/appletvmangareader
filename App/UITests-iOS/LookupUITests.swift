@@ -686,22 +686,25 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(wordsRow.waitForExistence(timeout: 15), "No Words row:\n\(app.debugDescription)")
         for _ in 0..<12 where !wordsRow.isHittable { app.swipeUp() }
         wordsRow.tap()
-        let count = element("stats.words.words")
-        XCTAssertTrue(count.waitForExistence(timeout: 8), "Words didn't open:\n\(app.debugDescription)")
-        XCTAssertFalse(count.label.hasSuffix(" 0"), "The saved word isn't counted: \(count.label)")
-        XCTAssertTrue(element("stats.lookups.lookedUp").exists, "The lookup isn't counted:\n\(app.debugDescription)")
+        XCTAssertTrue(element("stats.lookups.lookedUp").waitForExistence(timeout: 8), "Words didn't open or the lookup isn't counted:\n\(app.debugDescription)")
         XCTAssertTrue(element("stats.chart").exists, "No bars")
         // The demo page's words are N5.
         XCTAssertTrue(element("stats.jlpt").exists, "No JLPT levels:\n\(app.debugDescription)")
         attachScreenshot("stats-words")
         XCTAssertTrue(element("stats.topWords").exists, "The word looked up twice isn't listed:\n\(app.debugDescription)")
+        // The tiles further down are only made once they scroll into view.
+        let count = element("stats.words.words")
+        for _ in 0..<6 where !count.exists { app.swipeUp() }
+        XCTAssertTrue(count.exists, "No Words Saved:\n\(app.debugDescription)")
+        XCTAssertFalse(count.label.hasSuffix(" 0"), "The saved word isn't counted: \(count.label)")
+        attachScreenshot("stats-words-top")
         // Demo reading has a series in Japanese, two days ago: All, since
         // that is last month on the first two days of a month.
         for _ in 0..<6 where !app.buttons["stats.range.all"].isHittable { app.swipeDown() }
         app.buttons["stats.range.all"].tap()
-        XCTAssertTrue(element("stats.japanese.pages").waitForExistence(timeout: 5), "No pages in Japanese:\n\(app.debugDescription)")
-        app.swipeUp()
-        attachScreenshot("stats-words-top")
+        let pages = element("stats.japanese.pages")
+        for _ in 0..<8 where !pages.exists { app.swipeUp() }
+        XCTAssertTrue(pages.exists, "No pages in Japanese:\n\(app.debugDescription)")
         app.swipeUp()
         attachScreenshot("stats-words-japanese")
         app.terminate()
