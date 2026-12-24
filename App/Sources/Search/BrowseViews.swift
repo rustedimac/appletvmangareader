@@ -121,12 +121,13 @@ extension AppModel {
 /// link can't reach the NavigationStack.
 struct BrowseTiles: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var textSize
     let open: (BrowsePage) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
             SettingsHeader("Browse")
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: platformValue(tv: 360, touch: 150)),
+            LazyVGrid(columns: [GridItem(textSize.stacksRows ? .flexible() : .adaptive(minimum: platformValue(tv: 360, touch: 150)),
                                          spacing: platformValue(tv: 40, touch: Space.m))],
                       alignment: .leading, spacing: platformValue(tv: 40, touch: Space.m)) {
                 ForEach(model.browsePages) { page in
@@ -151,6 +152,7 @@ struct BrowseTiles: View {
 struct BrowseListView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openSeriesQuery) private var openQuery
+    @Environment(\.dynamicTypeSize) private var textSize
     let page: BrowsePage
 
     @State private var facets: [BrowseFacet]?
@@ -289,7 +291,7 @@ struct BrowseListView: View {
 
     private func tileGrid<Item: Hashable, Tile: View>(_ items: [Item],
                                                           @ViewBuilder tile: @escaping (Item) -> Tile) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: platformValue(tv: 300, touch: 140)),
+        LazyVGrid(columns: [GridItem(textSize.stacksRows ? .flexible() : .adaptive(minimum: platformValue(tv: 300, touch: 140)),
                                      spacing: platformValue(tv: 40, touch: Space.m))],
                   alignment: .leading, spacing: platformValue(tv: 40, touch: Space.m)) {
             ForEach(items, id: \.self, content: tile)

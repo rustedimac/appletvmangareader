@@ -113,7 +113,7 @@ struct PINPadView: View {
                 if metrics.sideBySide {
                     HStack(spacing: 24) {
                         VStack(spacing: metrics.blockSpacing) {
-                            heading(metrics)
+                            scrollingHeading(metrics)
                             dots(metrics)
                             errorLine
                         }
@@ -123,7 +123,7 @@ struct PINPadView: View {
                     }
                 } else {
                     VStack(spacing: metrics.blockSpacing) {
-                        heading(metrics)
+                        scrollingHeading(metrics)
                         dots(metrics)
                         errorLine
                         keypad(metrics: metrics)
@@ -136,6 +136,15 @@ struct PINPadView: View {
         #endif
     }
 
+    /// Scrolls only where it doesn't fit (large text), so the keys stay on
+    /// the screen.
+    private func scrollingHeading(_ metrics: PINPadMetrics) -> some View {
+        ViewThatFits(in: .vertical) {
+            heading(metrics)
+            ScrollView { heading(metrics).frame(maxWidth: .infinity) }
+        }
+    }
+
     private func heading(_ metrics: PINPadMetrics) -> some View {
         VStack(spacing: metrics.headingSpacing) {
             if metrics.showsLock {
@@ -146,6 +155,7 @@ struct PINPadView: View {
             Text(title)
                 .font(AppFont.ui(.title2, weight: .semibold))
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("pin.title")
             if let message {
                 Text(message)
