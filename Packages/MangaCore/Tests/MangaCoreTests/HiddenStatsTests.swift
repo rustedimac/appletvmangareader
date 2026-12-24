@@ -26,8 +26,8 @@ final class HiddenStatsTests: XCTestCase {
 
         let all = log.hiddenStats { $0 != "hidden" }
         XCTAssertEqual(all.map(\.stat), HiddenStat.allCases)
-        XCTAssertEqual(all.map(\.value), [5 * 3600, 3600, 3 * 3600, 21, 0, 0, 1, 0, 0] as [Double])
-        XCTAssertEqual(all.map(\.isUnlocked), [true, false, true, true, false, false, false, false, false])
+        XCTAssertEqual(all.map(\.value), [5 * 3600, 3600, 3 * 3600, 21, 0, 0, 1, 0, 0, 0] as [Double])
+        XCTAssertEqual(all.map(\.isUnlocked), [true, false, true, true, false, false, false, false, false, false])
 
         XCTAssertEqual(ReadingActivity(deviceID: "tv").hiddenStats { _ in true }.map(\.isUnlocked),
                        HiddenStat.allCases.map { _ in false })
@@ -84,6 +84,38 @@ final class HiddenStatsTests: XCTestCase {
         log.add(ReadingDay(seconds: 1800, pages: 1), series: "c", at: date(8, 12), calendar: calendar)
         XCTAssertEqual(polyglot(log).value, 3)
         XCTAssertTrue(polyglot(log).isUnlocked)
+    }
+
+    /// Time Traveler: a chapter finished of a series 50 years old that year;
+    /// a younger one, one only opened, one without a year or one that
+    /// doesn't count adds nothing.
+    func testTimeTravelerIsTheOldestSeriesRead() {
+        var log = ReadingActivity(deviceID: "phone")
+        let years = ["a": 1977, "opened": 1900, "hidden": 1900, "b": 1968]
+        for (series, chapters) in [("a", 1), ("opened", 0), ("hidden", 1), ("unknown", 1)] {
+            log.add(ReadingDay(seconds: 600, pages: 9, chapters: chapters), series: series, at: date(7, 12), calendar: calendar)
+        }
+        let traveler = { (log: ReadingActivity) in
+            log.hiddenStats(released: { years[$0] }, counts: { $0 != "hidden" }).first { $0.stat == .timeTraveler }!
+        }
+        XCTAssertEqual(traveler(log).value, 49)
+        XCTAssertFalse(traveler(log).isUnlocked)
+        log.add(ReadingDay(seconds: 600, pages: 9, chapters: 1), series: "b", at: date(8, 12), calendar: calendar)
+        XCTAssertEqual(traveler(log).value, 58)
+        XCTAssertTrue(traveler(log).isUnlocked)
+    }
+
+    /// The day keys count years as the device's calendar does (2569 on a
+    /// Buddhist one); a release year is always Gregorian.
+    func testTimeTravelerOnABuddhistCalendar() {
+        var buddhist = Calendar(identifier: .buddhist)
+        buddhist.timeZone = calendar.timeZone
+        var log = ReadingActivity(deviceID: "phone")
+        log.add(ReadingDay(seconds: 600, pages: 9, chapters: 1), series: "a", at: date(7, 12), calendar: buddhist)
+        let traveler = log.hiddenStats(calendar: buddhist, released: { _ in 1998 }, counts: { _ in true })
+            .first { $0.stat == .timeTraveler }!
+        XCTAssertEqual(traveler.value, 28)
+        XCTAssertFalse(traveler.isUnlocked)
     }
 
     /// Couch Time counts this Apple TV's own sittings, only on Apple TV.
