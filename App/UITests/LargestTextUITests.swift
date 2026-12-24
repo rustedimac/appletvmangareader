@@ -26,11 +26,11 @@ final class LargestTextUITests: XCTestCase {
         focus(app.element("welcome.start"))
         // The last rows aren't made until the list scrolls near them.
         let addServer = app.element("welcome.addServer")
-        for _ in 0..<12 where !(addServer.exists && addServer.hasFocus) {
+        for _ in 0..<12 where !(addServer.exists && isFocused(addServer)) {
             XCUIRemote.shared.press(.down)
             Thread.sleep(forTimeInterval: 0.4)
         }
-        XCTAssertTrue(addServer.exists && addServer.hasFocus, "Down never reached Add Server")
+        XCTAssertTrue(addServer.exists && isFocused(addServer), "Down never reached Add Server")
     }
 
     /// The section tabs widened all of Collection past both edges.
