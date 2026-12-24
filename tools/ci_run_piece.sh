@@ -82,6 +82,20 @@ for i in "${!SIMS[@]}"; do
   sim=${SIMS[$i]} tag=$(echo "${KINDS[$i]}" | tr ' ' '-')
   echo "Pass on ${KINDS[$i]}"
   xcrun simctl bootstatus "$sim" -b > /dev/null
+  # Accessibility audit, this branch only: never merge.
+  if [ "${CI_MAC:-}" != "1" ] && [[ "${ONLY[*]-}" == *testHelpful* ]]; then
+    keys="EnhancedTextLegibilityEnabled ReduceMotionEnabled EnhancedBackgroundContrastEnabled DarkenSystemColors"
+    [[ "${ONLY[*]-}" == *testHelpfulTransparency* ]] && keys=EnhancedBackgroundContrastEnabled
+    for key in $keys; do
+      xcrun simctl spawn "$sim" defaults write com.apple.Accessibility "$key" -bool true || true
+    done
+    [[ "${ONLY[*]-}" == *testHelpfulTransparency* ]] || xcrun simctl ui "$sim" increase_contrast enabled || true
+    xcrun simctl shutdown "$sim" || true
+    xcrun simctl bootstatus "$sim" -b > /dev/null
+    xcrun simctl spawn "$sim" defaults read com.apple.Accessibility || true
+  elif [ "${CI_MAC:-}" != "1" ] && [ "$platform" = "tvos" ]; then
+    echo "Text size on this Apple TV: $(xcrun simctl ui "$sim" content_size 2>&1)"
+  fi
   [ "$platform" = "ios" ] && [ "${CI_MAC:-}" != "1" ] && warm_up "$sim"
   # Stops a pass that prints nothing for 15 minutes (a hung test).
   python3 "$here/tools/hang_guard.py" -- xcodebuild test-without-building \
