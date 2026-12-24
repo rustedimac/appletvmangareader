@@ -490,6 +490,7 @@ final class BookmarksUITests: XCTestCase {
         remote.press(.select)
         XCTAssertTrue(element("goals.daily").waitForExistence(timeout: 10), "Reading Goals didn't open")
         XCTAssertTrue(element("goals.yearly").exists, "No Yearly Goal row")
+        XCTAssertTrue(element("goals.restDays").exists, "No Rest Days row")
         attachScreenshot("reading-goals")
     }
 

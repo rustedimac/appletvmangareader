@@ -159,7 +159,7 @@ public extension AppState {
             today: recent.last ?? .zero,
             lastSevenDays: recent.suffix(7).reduce(.zero, +),
             logged: activity.total,
-            streak: activity.streak(today: today, calendar: calendar),
+            streak: activity.streak(today: today, restDays: goals(profile: profile).restDays ?? 0, calendar: calendar),
             recentDays: recent,
             chaptersRead: entries.reduce(0) { $0 + $1.chaptersRead },
             seriesStarted: entries.count,

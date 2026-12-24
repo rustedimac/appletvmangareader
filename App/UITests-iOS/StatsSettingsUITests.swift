@@ -131,6 +131,30 @@ final class StatsSettingsUITests: XCTestCase {
         keep("goal-reminder")
     }
 
+    /// FAV-35: the demo's day without reading ends its streak at 3 days,
+    /// until Rest Days allows for it.
+    func testRestDaysKeepTheStreak() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-demoGoals", "-uiTestingTab", "stats"]
+        app.launch()
+        XCTAssertTrue(element("stats.streak").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+        let before = element("stats.streak").label
+        XCTAssertTrue(before.contains("3 days"), before)
+        show("stats.more.goals").tap()
+        show("stats.goals.change").tap()
+        XCTAssertTrue(element("goals.restDays").waitForExistence(slow: 8), "No Rest Days:\n\(app.debugDescription)")
+        show("goals.restDays").tap()
+        let choice = app.buttons["2 a Week"].firstMatch
+        XCTAssertTrue(choice.waitForExistence(slow: 5), "No choices:\n\(app.debugDescription)")
+        choice.tap()
+        keep("rest-days")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(element("stats.goals.change").waitForExistence(slow: 5), app.debugDescription)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertFalse(show("stats.streak").label.contains("3 days"), "The streak still ends at the day without reading")
+        keep("rest-days-streak")
+    }
+
     /// Turns the device and waits until the window has turned, so the
     /// screenshot isn't taken mid-rotation.
     private func turn(_ orientation: UIDeviceOrientation) {

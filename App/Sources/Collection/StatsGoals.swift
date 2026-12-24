@@ -188,8 +188,8 @@ struct StatsGoalCharts: View {
     }
 }
 
-/// Settings > History and Stats > Reading Goals: minutes a day and
-/// chapters a year, each Off until picked. A change applies as picked.
+/// Settings > History and Stats > Reading Goals: minutes a day, chapters a
+/// year and a streak's rest days, each Off until picked. A change applies as picked.
 struct ReadingGoalsView: View {
     @Environment(AppModel.self) private var model
 
@@ -211,6 +211,14 @@ struct ReadingGoalsView: View {
             #if os(iOS)
             if model.readingGoals.dailyMinutes != nil { GoalReminderSection() }
             #endif
+            Section {
+                SettingsPicker("Rest Days", selection: $model.readingGoals.restDays,
+                               options: [nil] + ReadingGoals.restChoices.map(Optional.some),
+                               systemImage: "moon.zzz") { $0.map { "\($0) a Week" } ?? "Off" }
+                    .accessibilityIdentifier("goals.restDays")
+            } footer: {
+                SettingsFooter("Days without reading that don't end your streak.")
+            }
         }
         .settingsPage("Reading Goals", systemImage: "target")
     }

@@ -1,30 +1,37 @@
 import Foundation
 
-/// A profile's reading goals (Collection > Stats). Both are off until the
-/// profile sets them; a goal is never set by the app.
+/// A profile's reading goals and rest days (Collection > Stats). All are off
+/// until the profile sets them; a goal is never set by the app.
 public struct ReadingGoals: Codable, Hashable, Sendable {
     /// Minutes to read a day; nil = no daily goal.
     public var dailyMinutes: Int?
     /// Chapters to read in a calendar year; nil = no yearly goal.
     public var yearlyChapters: Int?
+    /// Days a calendar week that may pass without reading before a streak
+    /// ends; nil = none.
+    public var restDays: Int?
 
     public static let dailyChoices = [5, 10, 15, 20, 30, 45, 60, 90, 120]
     public static let yearlyChoices = [50, 100, 200, 300, 500, 750, 1000, 1500, 2000]
+    public static let restChoices = [1, 2]
 
-    public init(dailyMinutes: Int? = nil, yearlyChapters: Int? = nil) {
+    public init(dailyMinutes: Int? = nil, yearlyChapters: Int? = nil, restDays: Int? = nil) {
         self.dailyMinutes = dailyMinutes
         self.yearlyChapters = yearlyChapters
+        self.restDays = restDays
     }
 
+    /// Whether neither goal is set.
     public var isEmpty: Bool { dailyMinutes == nil && yearlyChapters == nil }
 
-    private enum CodingKeys: String, CodingKey { case dailyMinutes, yearlyChapters }
+    private enum CodingKeys: String, CodingKey { case dailyMinutes, yearlyChapters, restDays }
 
-    // A value this build can't read, or one below 1, means no goal.
+    // A value this build can't read, or one out of range, means off.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         dailyMinutes = (c.tolerant(.dailyMinutes) as Int?).flatMap { $0 > 0 ? $0 : nil }
         yearlyChapters = (c.tolerant(.yearlyChapters) as Int?).flatMap { $0 > 0 ? $0 : nil }
+        restDays = (c.tolerant(.restDays) as Int?).flatMap { Self.restChoices.contains($0) ? $0 : nil }
     }
 }
 
@@ -62,7 +69,7 @@ public extension AppState {
     }
 
     mutating func setGoals(_ goals: ReadingGoals, profile: UUID) {
-        mutateData(profile) { $0.goals = goals.isEmpty ? nil : goals }
+        mutateData(profile) { $0.goals = goals == ReadingGoals() ? nil : goals }
     }
 
     /// Today's minutes against the daily goal; nil without one.
