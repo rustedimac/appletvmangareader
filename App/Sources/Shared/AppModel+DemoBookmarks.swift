@@ -108,7 +108,7 @@ extension AppModel {
 
     #if os(iOS)
     /// With `-demoServers -demoWords`, saves 悩む from "Demo Kavita" series 1
-    /// and 魚 from series 2 in the Word List.
+    /// and 魚 from series 2 in the Word List, and marks 悩む sent to Anki.
     func installDemoWords() {
         guard let server = servers.first(where: { $0.name == "Demo Kavita" }) else { return }
         WordListModel.shared.bind(self)
@@ -118,6 +118,9 @@ extension AppModel {
             WordListModel.shared.save(.word(entryID: n, text: text, reading: reading, meanings: [meaning], meaningLanguage: "eng"),
                                       at: WordAppearance(series: series, chapterID: "\(n)-2", chapterTitle: "Chapter 2",
                                                          page: 0, sentence: text))
+        }
+        if let id = WordListModel.shared.list.entries.first(where: { $0.text == "悩む" })?.id {
+            WordListModel.shared.markSentToAnki(id)
         }
     }
     #endif

@@ -92,6 +92,12 @@ public struct WordList: Codable, Hashable, Sendable {
         entries[index].note = blank ? nil : String(note.prefix(TextLimit.bookmarkNote.max))
     }
 
+    /// Send to Anki opened AnkiMobile with the entry. It keeps its place.
+    public mutating func markSentToAnki(_ id: String, at date: Date = Date()) {
+        guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
+        entries[index].sentToAnkiAt = date
+    }
+
     /// A backup's entries merged in: ones not here are added, and one saved
     /// in both keeps the copy changed last. Nothing is removed. Returns how
     /// many entries changed.
@@ -112,6 +118,7 @@ public struct WordList: Codable, Hashable, Sendable {
                     e.status = e.status ?? new.status
                     e.tags = e.tags ?? new.tags
                     e.removedTags = e.removedTags ?? new.removedTags
+                    e.sentToAnkiAt = e.sentToAnkiAt ?? new.sentToAnkiAt
                     if e != entries[index] { entries[index] = e; changed += 1 }
                     continue
                 }
@@ -181,6 +188,8 @@ public struct WordListEntry: Codable, Hashable, Identifiable, Sendable {
     /// The file name of a small picture of the bubble it was first saved
     /// from (`FileWordListStore.cropURL`); kept on the device only.
     public var crop: String?
+    /// When Send to Anki last opened AnkiMobile with it, for Stats.
+    public var sentToAnkiAt: Date?
     /// A phrase's translation, when Translate Sentence was used before saving.
     public var translation: String?
     /// The pages it was seen on, newest first, at most `maxAppearances`.
