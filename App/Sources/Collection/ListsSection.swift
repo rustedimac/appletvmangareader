@@ -349,7 +349,7 @@ struct ListPage: View {
                         .actionButtonSizing()
                 }
                 .accessibilityIdentifier("list.start")
-                .uiTestValue(first.ref.seriesID)
+                .accessibilityValue(first.ref.seriesID)
             }
             .padding(.top, Space.m)
         }
@@ -491,7 +491,7 @@ struct ListPage: View {
                 .buttonStyle(PressDimButtonStyle())
                 .accessibilityLabel("Start Reading")
                 .accessibilityIdentifier("list.start")
-                .uiTestValue(queue.first.ref.seriesID)
+                .accessibilityValue(queue.first.ref.seriesID)
             }
         }
         .frame(minHeight: Size.minTarget)
@@ -651,7 +651,7 @@ struct ListBarActions<More: View>: View {
         }
         .help("Shuffle")
         .accessibilityIdentifier("list.shuffle")
-        .uiTestValue(sort.seed.map(String.init) ?? "")
+        .accessibilityValue(sort.seed.map(String.init) ?? "")
         ListSortControl(id: id)
         Menu {
             more()

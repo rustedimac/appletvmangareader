@@ -393,7 +393,7 @@ private struct BookChaptersList: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .onAppear { if let current { proxy.scrollTo(current, anchor: .center) } }
                 .onChange(of: current) { _, now in
-                    if let now { withMotion(.easeOut(duration: 0.2)) { proxy.scrollTo(now, anchor: .center) } }
+                    if let now { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(now, anchor: .center) } }
                 }
             }
             .padding(.bottom, Space.s)

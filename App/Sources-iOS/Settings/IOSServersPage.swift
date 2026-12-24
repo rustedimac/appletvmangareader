@@ -193,7 +193,8 @@ struct ServersSummaryValue: View {
             Text(model.serversSummary)
                 .font(TextStyle.value)
                 .foregroundStyle(.secondary)
-                .rowLines()
+                // full-text: the Servers page lists each server's status
+                .lineLimit(1)
         }
     }
 }

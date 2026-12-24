@@ -609,7 +609,6 @@ struct RowCardHeader: View {
     var body: some View {
         #if os(tvOS)
         Text(title).font(AppFont.ui(.headline)).foregroundStyle(.secondary)
-            .accessibilityAddTraits(.isHeader)
         #else
         Text(title)
             .font(AppFont.ui(.callout, weight: .semibold))
