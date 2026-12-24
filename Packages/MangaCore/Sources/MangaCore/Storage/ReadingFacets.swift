@@ -53,8 +53,8 @@ public struct SeriesRelease: Codable, Hashable, Sendable {
     /// Either may be missing or unreadable.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        status = try? c.decodeIfPresent(String.self, forKey: .status)
-        year = try? c.decodeIfPresent(Int.self, forKey: .year)
+        status = c.tolerant(.status)
+        year = c.tolerant(.year)
     }
 
     private enum CodingKeys: String, CodingKey { case status, year }
