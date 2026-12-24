@@ -130,7 +130,7 @@ struct StatsSeriesRow: View {
                     .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Space.xs) {
-                    ValueRowStack {
+                    HStack(spacing: Space.m) {
                         VStack(alignment: .leading, spacing: Space.xxs) {
                             Text(title)
                                 .foregroundStyle(hidesTitle ? Color.secondary : Color.primary)

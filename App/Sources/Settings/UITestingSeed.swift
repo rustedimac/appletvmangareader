@@ -1,4 +1,4 @@
-import SwiftUI
+import Foundation
 import MangaCore
 
 /// Launch arguments that set up state for XCUITests (only read with
@@ -282,13 +282,5 @@ extension AppModel {
                 }
             }
         }
-    }
-}
-
-extension View {
-    /// A value only UI tests read (an id, a sort key). VoiceOver would say
-    /// it after the button's name.
-    func uiTestValue(_ value: String) -> some View {
-        accessibilityValue(UITestingSeed.isUITesting ? value : "")
     }
 }

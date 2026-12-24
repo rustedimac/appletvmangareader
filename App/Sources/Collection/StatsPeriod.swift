@@ -118,8 +118,7 @@ struct StatsPeriodBar: View {
         let text = Text(title)
             .font(AppFont.ui(.body, weight: .semibold))
             .monospacedDigit()
-            .rowLines()
-            .multilineTextAlignment(.center)
+            .lineLimit(1) // full-text: a date
         if range == .month {
             Button {
                 withAnimation(.snappy) { showsMonths.toggle() }

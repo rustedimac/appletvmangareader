@@ -73,7 +73,7 @@ struct ReaderDirectionCue: View {
                 .transition(.opacity)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(cue.label)
-                .uiTestValue(cue.rawValue)
+                .accessibilityValue(cue.rawValue)
                 .accessibilityIdentifier("reader.directionCue")
                 .onAppear {
                     nudged = false

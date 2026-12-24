@@ -164,7 +164,7 @@ struct IOSSettingsRoot: View {
             SettingsRootLink {
                 IOSServersPage()
             } label: {
-                ValueRowStack(spacing: Space.s) {
+                HStack {
                     Label("Servers", panelImage: "server.rack")
                     Spacer(minLength: Space.m)
                     ServersSummaryValue()
@@ -458,13 +458,14 @@ struct SettingsValueLabel: View {
     }
 
     var body: some View {
-        ValueRowStack(spacing: Space.s) {
+        HStack {
             Label(title, panelImage: panelImage)
             Spacer(minLength: Space.m)
             Text(value)
                 .font(TextStyle.value)
                 .foregroundStyle(.secondary)
-                .rowLines()
+                // full-text: the page it opens shows the whole setting
+                .lineLimit(1)
         }
     }
 }

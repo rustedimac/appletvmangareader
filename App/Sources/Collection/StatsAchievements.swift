@@ -39,7 +39,7 @@ struct StatsAchievements: View {
                 Text(ladder.achievement.title)
                     .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
-                    .rowLines()
+                    .lineLimit(1) // full-text: fixed label
             }
             if let next = ladder.next {
                 TitleProgressBar(fraction: ladder.value / next)
@@ -47,7 +47,7 @@ struct StatsAchievements: View {
                 Text("Next: \(Self.step(next, of: ladder.achievement))")
                     .font(AppFont.ui(.footnote))
                     .foregroundStyle(.secondary)
-                    .rowLines()
+                    .lineLimit(1) // full-text: fixed label
             } else {
                 Text("Every step reached")
                     .font(AppFont.ui(.footnote))
@@ -71,7 +71,7 @@ struct StatsAchievements: View {
                 Text("First day with each")
                     .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
-                    .rowLines()
+                    .lineLimit(1) // full-text: fixed label
             }
             ForEach(firsts.reversed()) { row($0.name, day: $0.date) }
         }
@@ -86,16 +86,14 @@ struct StatsAchievements: View {
             Image(panelName: "checkmark.circle.fill")
                 .foregroundStyle(.tint)
                 .accessibilityHidden(true)
-            ValueRowStack(spacing: Space.xs) {
-                Text(name)
-                    .rowLines()
-                Spacer(minLength: Space.xs)
-                if let day {
-                    Text(day.formatted(.dateTime.month(.abbreviated).day().year()))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1) // full-text: fixed label
-                        .fixedSize()
-                }
+            Text(name)
+                .lineLimit(1) // full-text: fixed label
+            Spacer(minLength: Space.xs)
+            if let day {
+                Text(day.formatted(.dateTime.month(.abbreviated).day().year()))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1) // full-text: fixed label
+                    .fixedSize()
             }
         }
         .font(AppFont.ui(.footnote))
