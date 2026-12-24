@@ -65,6 +65,8 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: "ato。Reader"
+        # The system's "Wants to Use … to Sign In" prompt shows this one.
+        CFBundleName: "ato。Reader"
         # VoiceOver reads the Home Screen name as "Ato Reader", and Siri
         # takes "Ato Reader" or "Ato" in App Shortcut phrases (John 2026-12-07).
         CFBundleSpokenName: Ato Reader
@@ -187,6 +189,8 @@ targets:
       path: App/iOS-Info.plist
       properties:
         CFBundleDisplayName: "ato。Reader$(MR_NAME_SUFFIX)"
+        # The system's "Wants to Use … to Sign In" prompt shows this one.
+        CFBundleName: "ato。Reader$(MR_NAME_SUFFIX)"
         # VoiceOver reads the Home Screen name as "Ato Reader", and Siri
         # takes "Ato Reader" or "Ato" in App Shortcut phrases (John 2026-12-07).
         CFBundleSpokenName: Ato Reader

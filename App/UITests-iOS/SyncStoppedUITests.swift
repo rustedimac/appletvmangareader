@@ -88,6 +88,12 @@ final class SyncStoppedUITests: XCTestCase {
         XCTAssertTrue(element("googleDrive.signIn").exists)
         XCTAssertFalse(element("icloud.syncNow").exists)
         shots("sync-google-drive-signed-out")
+        open("googleDrive.signIn")
+        let prompt = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        XCTAssertTrue(prompt.waitForExistence(slow: 10), "The system didn't ask about signing in")
+        shot("google-drive-sign-in-prompt")
+        XCTAssertTrue(prompt.label.contains("ato。Reader"), prompt.label)
+        prompt.buttons["Cancel"].tap()
         pick("iCloud")
         XCTAssertTrue(upToDate.waitForExistence(slow: 15))
         XCTAssertFalse(element("googleDrive.signIn").exists)
