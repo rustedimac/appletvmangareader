@@ -80,7 +80,7 @@ final class UntrackedCategoryTests: XCTestCase {
         state.setHidesActivity(true, of: hidden.ref, profile: me)
         XCTAssertEqual(state.filterContinueReading([hidden, other], profile: me).map(\.ref.seriesID), ["2"])
         XCTAssertEqual(state.pickUpAgain(profile: me, gates: [:]).map(\.ref.seriesID), ["2"])
-        XCTAssertEqual(TopShelfSnapshot.make(from: state).sections.flatMap(\.items).map(\.title), ["Series 2"])
+        XCTAssertEqual(TopShelfSnapshot.make(from: state, hidden: [server.id: []]).sections.flatMap(\.items).map(\.title), ["Series 2"])
         XCTAssertEqual(state.progress(hidden.ref, profile: me)?.page, 3, "the place is kept")
         state.setHidesActivity(false, of: hidden.ref, profile: me)
         XCTAssertEqual(state.filterContinueReading([hidden, other], profile: me).count, 2)
