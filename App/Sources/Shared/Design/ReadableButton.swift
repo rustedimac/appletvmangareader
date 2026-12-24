@@ -39,10 +39,14 @@ struct ContrastButtonStyle: ButtonStyle {
         let configuration: ButtonStyleConfiguration
         @Environment(\.isFocused) private var isFocused
         @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.colorScheme) private var colorScheme
 
         var body: some View {
             configuration.label
-                .foregroundStyle(isFocused ? Color.black : Color.primary)
+                .foregroundStyle(Color.primary)
+                // Like the system's focused platter: the label's own primary
+                // and secondary colours turn dark on the white.
+                .environment(\.colorScheme, isFocused ? .light : colorScheme)
                 .padding(.horizontal, Space.l)
                 .padding(.vertical, Space.s)
                 .frame(minHeight: Size.minTarget)
@@ -65,10 +69,14 @@ extension View {
         #endif
     }
 
-    #if os(tvOS)
-    /// The same for buttons that set no style, on a page or a row of them.
+    /// The same for every button in a page's content that sets no style.
+    /// iPhone and iPad: nothing.
+    @ViewBuilder
     func readableButtons() -> some View {
+        #if os(tvOS)
         buttonStyle(ReadableButtonStyle(normal: .automatic))
+        #else
+        self
+        #endif
     }
-    #endif
 }

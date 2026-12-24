@@ -225,9 +225,6 @@ private struct SeriesDetailContent: View {
 
     var body: some View {
         page
-        #if os(tvOS)
-        .readableButtons()
-        #endif
         // iPad: the whole page on the reading column, centered; iPhone and
         // compact iPad windows: the screen margins.
         .iPadReadingScrollColumn()
@@ -489,6 +486,7 @@ private struct SeriesDetailContent: View {
             .background(ScrollViewFinder(tracker: scrollTop))
             .modifier(BackToItem(focus: $focus, item: hasContinue ? .primary : nil, action: backToContinue))
             .backScrollsToTop(enabled: !hasContinue)
+            .readableButtons()
             #endif
         }
     }

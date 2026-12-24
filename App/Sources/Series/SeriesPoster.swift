@@ -1090,6 +1090,7 @@ struct BrowseMessage: View {
             }
         }
         .padding(Space.xl)
+        .readableButtons()
         // Try Again is reachable from anywhere in the rows above or below.
         .centeredFocusRow()
     }

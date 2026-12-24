@@ -251,6 +251,7 @@ struct CollectionView: View {
             }
             // Apple TV: Back scrolls up before it goes to the tab bar.
             .backScrollsToTop()
+            .readableButtons()
         }
     }
     #else

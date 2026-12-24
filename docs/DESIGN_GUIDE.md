@@ -1669,8 +1669,8 @@ Transparency, Increase Contrast and Reduce Motion.
     tint itself fails in Dark, so never fill with the tint; a selected chip
     uses the same pair.
   - **A bordered button** on a shared or Apple TV page uses
-    `borderedButtonStyle()`, and Apple TV buttons with no style of their own
-    sit in `readableButtons()` (`ReadableButton.swift`): with Increase
+    `borderedButtonStyle()`, and an Apple TV page's content carries
+    `readableButtons()` (`ReadableButton.swift`): with Increase
     Contrast the Apple TV system plate turns light grey under white text.
     Form rows need neither.
   - **Orange** is `AppColor.progress` on covers, the reader slider and the

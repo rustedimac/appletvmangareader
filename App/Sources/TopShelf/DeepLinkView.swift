@@ -133,6 +133,7 @@ struct DeepLinkSwitchConfirm: View {
                 .borderedButtonStyle()
                 .accessibilityIdentifier("deepLink.switch.cancel")
             }
+            .readableButtons()
             .padding(.top, Space.s)
             .touchTargetHeight()
         }

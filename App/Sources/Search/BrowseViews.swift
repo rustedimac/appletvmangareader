@@ -285,6 +285,7 @@ struct BrowseListView: View {
             }
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
             .backScrollsToTop()
+            .readableButtons()
         }
         .screenMargins()
     }

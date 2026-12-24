@@ -1141,6 +1141,7 @@ struct StatsPageView: View {
                 .padding(.top, Space.l)
             StatsSection(path: $path, page: page)
                 .backScrollsToTop()
+                .readableButtons()
             #else
             StatsSection(path: $path, page: page, monthsOpened: monthsOpened)
                 .backScrollsToTop()

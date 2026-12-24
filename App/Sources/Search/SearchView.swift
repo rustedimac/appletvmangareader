@@ -187,6 +187,7 @@ struct SearchView: View {
             // Apple TV: Back scrolls the results up before it goes
             // back to the search field.
             .backScrollsToTop()
+            .readableButtons()
         }
         .screenMargins()
     }

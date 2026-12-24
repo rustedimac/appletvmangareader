@@ -206,7 +206,6 @@ extension SortControl {
             self
             Spacer(minLength: 0)
         }
-        .readableButtons()
         .font(AppFont.ui(.callout))
         .padding(.vertical, 20)
         .tvFocusSection()
