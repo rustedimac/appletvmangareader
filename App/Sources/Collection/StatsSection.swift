@@ -563,7 +563,7 @@ struct StatsSection: View {
     #if os(tvOS)
     private var hideTitlesButton: some View {
         Button(action: toggleTitles) { hideTitlesLabel }
-            .buttonStyle(.bordered)
+            .borderedButtonStyle()
             .accessibilityIdentifier("stats.hideTitles")
             .focused($focus, equals: "hideTitles")
     }
@@ -605,7 +605,7 @@ struct StatsSection: View {
         } label: {
             Label(route.title, panelImage: "calendar")
         }
-        .buttonStyle(.bordered)
+        .borderedButtonStyle()
         .accessibilityIdentifier("stats.\(id)")
         .focused($focus, equals: id)
         .tvFocusSection()
@@ -957,7 +957,7 @@ struct StatTile: View {
                 .rowLines()
             Text(value)
                 .font(AppFont.numbers(.title2, weight: .semibold))
-                .lineLimit(1) // full-text: fixed label
+                .rowLines()
                 .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
             if let week {
                 WeekDots(days: week).padding(.top, Space.xs)

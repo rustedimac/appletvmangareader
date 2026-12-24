@@ -122,7 +122,7 @@ struct BlindPINPadView: View {
             Image(panelName: symbol)
                 .frame(width: Size.minTarget, height: Size.minTarget)
         }
-        .buttonStyle(.bordered)
+        .borderedButtonStyle()
         .buttonBorderShape(.roundedRectangle(radius: Radius.inner))
         .accessibilityLabel(name)
         .accessibilityIdentifier("pin.blind.\(button.rawValue)")

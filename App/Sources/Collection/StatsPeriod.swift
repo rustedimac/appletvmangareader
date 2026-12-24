@@ -70,7 +70,7 @@ struct StatsPeriodBar: View {
                     Image(panelName: "chevron.right").foregroundStyle(isCurrent ? .tertiary : .primary) // row-ok: the next-period arrow, not a row
                 }
             }
-            .buttonStyle(.bordered)
+            .borderedButtonStyle()
             .onMoveCommand { direction in
                 if direction == .left, canGoBack { step(-1) }
                 if direction == .right, !isCurrent { step(1) }
