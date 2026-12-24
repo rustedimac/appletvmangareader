@@ -34,7 +34,7 @@ struct FilesBackupView: View {
                 }
                 .accessibilityIdentifier("backup.import")
             } footer: {
-                Text("Saves your profiles, servers, progress, bookmarks and settings, not logins, downloads or servers with a login or key in their address. Restoring deletes nothing: the furthest reading position wins, and settings come from the backup.")
+                Text("Saves your profiles, servers, progress, bookmarks, ratings and settings, not logins, downloads or servers with a login or key in their address. Restoring deletes nothing: the furthest reading position wins, and settings come from the backup.")
                     .font(TextStyle.fineDetail)
             }
             if let result {

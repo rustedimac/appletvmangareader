@@ -23,6 +23,12 @@ public struct SeriesRating: Codable, Hashable, Sendable {
                   ratedAt: c.tolerant(.ratedAt, default: .distantPast))
     }
 
+    /// One rating a series: the last one given.
+    static func newest(_ ratings: [SeriesRating]) -> [SeriesRating] {
+        var seen = Set<SeriesRef>()
+        return ratings.sorted { $0.ratedAt > $1.ratedAt }.filter { seen.insert($0.series.ref).inserted }
+    }
+
     /// "4 Stars".
     public static func title(_ stars: Int) -> String { stars == 1 ? "1 Star" : "\(stars) Stars" }
 }

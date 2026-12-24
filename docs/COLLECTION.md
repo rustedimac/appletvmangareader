@@ -574,8 +574,8 @@ never saved, so guests leave no history or stats behind.
     many series got each number of stars, five first, once one has any,
     with the same series left out as in the next card. Stars are given
     under Rate in the series page's "…" menu (`SeriesRating`,
-    `ProfileData.ratings`, one a series, on this device only; not for a
-    guest). Then New Chapters in Favorites
+    `ProfileData.ratings`, one a series, in backups and iCloud sync; not
+    for a guest). Then New Chapters in Favorites
     (`AppState.newChaptersByWeek`): how many chapters arrived in each of the
     last 8 calendar weeks, this one first, back to the first week with any,
     counted from the day each series was favorited, read or not, without

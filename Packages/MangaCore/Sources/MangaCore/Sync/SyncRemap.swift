@@ -151,8 +151,7 @@ public struct SyncRemap: Sendable, Equatable {
                 d.ratings[i].series.ref.serverID = server(d.ratings[i].series.ref.serverID)
             }
             // Two servers that became one may both have held the series.
-            var rated = Set<SeriesRef>()
-            d.ratings = d.ratings.filter { rated.insert($0.series.ref).inserted }
+            d.ratings = SeriesRating.newest(d.ratings)
             d.progress = Dictionary(d.progress.map { (k, v) in
                 var v = v
                 if let old = v.series?.ref.serverID { v.series?.ref.serverID = server(old) }
@@ -221,9 +220,7 @@ public struct SyncRemap: Sendable, Equatable {
                 for h in d.bookHighlights where !existing.bookHighlights.contains(where: { $0.id == h.id }) {
                     existing.bookHighlights.append(h)
                 }
-                for r in d.ratings where !existing.ratings.contains(where: { $0.series.ref == r.series.ref }) {
-                    existing.ratings.append(r)
-                }
+                existing.ratings = SeriesRating.newest(existing.ratings + d.ratings)
                 for p in d.picturePresets where !existing.picturePresets.contains(where: { $0.id == p.id }) {
                     existing.picturePresets.append(p)
                 }
