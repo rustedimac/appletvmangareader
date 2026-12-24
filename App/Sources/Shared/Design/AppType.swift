@@ -20,6 +20,9 @@ import SwiftUI
 /// stay in the system font: `numbers(_:weight:)` gives SF with
 /// monospaced digits. On Apple TV each style takes the system's own size
 /// and weight for that style (29 pt Medium body and so on).
+///
+/// Bold Text: the system thickens only its own font, so the two UI
+/// families draw two weights heavier while it is on (`BoldText`).
 enum AppFont {
     /// A bundled family.
     enum Family {
@@ -101,7 +104,7 @@ enum AppFont {
     /// family doesn't bundle draw the nearest heavier face (CSS's rule for
     /// weights above 500), and nothing lighter than Regular is bundled.
     static func faceName(_ family: Family, _ weight: Font.Weight) -> String {
-        let step = weightStep(weight)
+        let step = weightStep(weight) + (BoldText.shared.isOn ? 200 : 0)
         switch family {
         case .pretendard:
             switch step {
@@ -226,6 +229,20 @@ enum AppFont {
         default: 17
         }
         #endif
+    }
+}
+
+/// Settings > Accessibility > Bold Text. Observed, so a view that asks for
+/// a font redraws when the switch changes.
+@Observable final class BoldText {
+    static let shared = BoldText()
+    private(set) var isOn = UIAccessibility.isBoldTextEnabled
+
+    private init() {
+        NotificationCenter.default.addObserver(forName: UIAccessibility.boldTextStatusDidChangeNotification,
+                                               object: nil, queue: .main) { [weak self] _ in
+            self?.isOn = UIAccessibility.isBoldTextEnabled
+        }
     }
 }
 
