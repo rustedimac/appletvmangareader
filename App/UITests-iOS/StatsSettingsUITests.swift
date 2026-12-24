@@ -101,6 +101,23 @@ final class StatsSettingsUITests: XCTestCase {
         }
     }
 
+    /// FAV-15: with a daily goal, Reading Goals offers its reminder, and
+    /// the time shows once it's on.
+    func testTheDailyGoalOffersAReminder() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-demoGoals", "-uiTestingTab", "stats"]
+        app.launch()
+        XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+        show("stats.more.goals").tap()
+        show("stats.goals.change").tap()
+        let reminder = app.switches["goals.reminder"].firstMatch
+        XCTAssertTrue(reminder.waitForExistence(slow: 8), "No Daily Goal Reminder:\n\(app.debugDescription)")
+        XCTAssertFalse(element("goals.reminder.time").exists, "The time shows while the reminder is off")
+        (reminder.switches.firstMatch.exists ? reminder.switches.firstMatch : reminder).tap()
+        XCTAssertTrue(element("goals.reminder.time").waitForExistence(slow: 5), "No time to pick:\n\(app.debugDescription)")
+        keep("goal-reminder")
+    }
+
     /// Turns the device and waits until the window has turned, so the
     /// screenshot isn't taken mid-rotation.
     private func turn(_ orientation: UIDeviceOrientation) {

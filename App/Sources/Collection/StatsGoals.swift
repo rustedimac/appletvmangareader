@@ -208,6 +208,9 @@ struct ReadingGoalsView: View {
             } footer: {
                 SettingsFooter("Goals show in Collection > Stats, for this profile only.")
             }
+            #if os(iOS)
+            if model.readingGoals.dailyMinutes != nil { GoalReminderSection() }
+            #endif
         }
         .settingsPage("Reading Goals", systemImage: "target")
     }

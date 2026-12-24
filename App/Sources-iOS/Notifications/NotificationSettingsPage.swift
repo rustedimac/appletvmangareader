@@ -7,8 +7,6 @@ import SwiftUI
 struct NotificationSettingsPage: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.openURL) private var openURL
-    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var notifier = ChapterNotifier.shared
 
     var body: some View {
@@ -17,7 +15,7 @@ struct NotificationSettingsPage: View {
                 Toggle("New Chapters of Favorites", isOn: $notifier.settings.isOn)
                     .accessibilityIdentifier("settings.notifications.on")
                 if notifier.settings.isOn { // rows-above-ok: the day toggles are inside a menu
-                    if notifier.isBlocked { blockedRow }
+                    if notifier.isBlocked { AllowNotificationsRow(identifier: "settings.notifications.allow") }
                     rows
                 }
             } header: {
@@ -38,13 +36,6 @@ struct NotificationSettingsPage: View {
         }
     }
 
-    private var blockedRow: some View {
-        Button("Allow in iOS Settings") {
-            if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
-        }
-        .accessibilityIdentifier("settings.notifications.allow")
-    }
-
     @ViewBuilder
     private var rows: some View {
         SettingsPicker("Send", selection: $notifier.settings.mode, options: ChapterNotificationSettings.Mode.allCases) { $0.title }
@@ -63,8 +54,8 @@ struct NotificationSettingsPage: View {
             SettingsPicker("Every", selection: $notifier.settings.everyHours,
                            options: ChapterNotificationSettings.hourChoices) { "\($0) Hours" }
                 .accessibilityIdentifier("settings.notifications.every")
-            timePicker("From", minutes: $notifier.settings.from)
-            timePicker("Until", minutes: $notifier.settings.until)
+            TimeOfDayRow(title: "From", minutes: $notifier.settings.from)
+            TimeOfDayRow(title: "Until", minutes: $notifier.settings.until)
         }
     }
 
@@ -112,7 +103,7 @@ struct NotificationSettingsPage: View {
         let minutes = Binding(get: { notifier.settings.times.indices.contains(index) ? notifier.settings.times[index] : 0 },
                               set: { notifier.settings.times[index] = $0 })
         return HStack(spacing: Space.m) {
-            timePicker(index == 0 ? "Time" : "Time \(index + 1)", minutes: minutes)
+            TimeOfDayRow(title: index == 0 ? "Time" : "Time \(index + 1)", minutes: minutes)
             if index > 0 {
                 Button {
                     notifier.settings.times.remove(at: index)
@@ -121,31 +112,6 @@ struct NotificationSettingsPage: View {
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel("Remove Time \(index + 1)")
-            }
-        }
-    }
-
-    private func timePicker(_ title: String, minutes: Binding<Int>) -> some View {
-        let start = Calendar.current.startOfDay(for: Date())
-        let date = Binding(
-            get: {
-                Calendar.current.date(bySettingHour: minutes.wrappedValue / 60, minute: minutes.wrappedValue % 60,
-                                      second: 0, of: start) ?? start
-            },
-            set: {
-                let parts = Calendar.current.dateComponents([.hour, .minute], from: $0)
-                minutes.wrappedValue = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
-            }
-        )
-        let picker = DatePicker(title, selection: date, displayedComponents: .hourAndMinute)
-        // The name sets the row's height: the picker's capsule made its rows
-        // 66 pt beside 52 pt ones. At the largest text sizes the picker may
-        // go under the name, so there it takes the height it needs.
-        return Group {
-            if typeSize.isAccessibilitySize {
-                picker
-            } else {
-                Text(title).frame(maxWidth: .infinity, alignment: .leading).hidden().overlay { picker }
             }
         }
     }

@@ -69,7 +69,7 @@ final class ChapterNotifier: NSObject {
         updateCount += 1 // an older one still loading covers stops, also when they were just turned off
         let center = UNUserNotificationCenter.current()
         guard settings.isOn else {
-            center.removeAllPendingNotificationRequests()
+            center.removePendingNotificationRequests(withIdentifiers: model.state.profiles.map { Self.identifier($0.id) })
             _ = ledger.plan([], settings: settings, profile: model.activeProfile.id)
             return nil
         }
@@ -276,11 +276,12 @@ extension ChapterNotificationList {
 extension ChapterNotifier: UNUserNotificationCenterDelegate {
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                             withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) {
-        done([.banner, .list])
+        // With the app open the goal shows in it.
+        done(notification.request.identifier.hasPrefix(GoalNotifier.prefix) ? [] : [.banner, .list])
     }
 
-    /// A tap opens the series, or Updates for several; Download All New
-    /// works without opening the app.
+    /// A tap opens the series, or Updates for several, and Home from the
+    /// goal's reminder; Download All New works without opening the app.
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                             withCompletionHandler done: @escaping () -> Void) {
         let info = response.notification.request.content.userInfo
@@ -293,8 +294,9 @@ extension ChapterNotifier: UNUserNotificationCenterDelegate {
             return
         }
         let link = (info["link"] as? String).flatMap(URL.init(string:)).flatMap(DeepLink.init(url:))
+        let isGoal = response.notification.request.identifier.hasPrefix(GoalNotifier.prefix)
         MainActor.assumeIsolated {
-            ShortcutRouter.shared.send(link.map { .link($0) } ?? .open(.updates))
+            ShortcutRouter.shared.send(link.map { .link($0) } ?? .open(isGoal ? .home : .updates))
         }
         done()
     }
