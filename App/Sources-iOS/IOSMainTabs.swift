@@ -57,9 +57,9 @@ struct IOSMainTabs: View {
     /// actions, as the tab bar does (`SelectionChrome`).
     @State private var selectionChrome = SelectionChrome()
 
-    /// iPad in a regular-width window: the floating menu instead of a tab bar.
+    /// iPad (or Mac) in a regular-width window: the floating menu instead of a tab bar.
     private var usesMenu: Bool {
-        UIDevice.current.userInterfaceIdiom == .pad && sizeClass == .regular
+        Platform.isPadOrMac && sizeClass == .regular
     }
 
     var body: some View {

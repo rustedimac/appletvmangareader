@@ -78,7 +78,7 @@ extension Layout {
     /// applies. So it does on an iPhone's folding screen, open and held tall.
     /// Other iPhones and compact iPad windows keep the iPhone rules.
     static func usesIPadShell(sizeClass: UserInterfaceSizeClass?) -> Bool {
-        sizeClass == .regular && (Platform.isPad || FoldLine.current?.isVertical == false)
+        sizeClass == .regular && (Platform.isPadOrMac || FoldLine.current?.isVertical == false)
     }
 
     /// The width of the app's key window (0 before it has one).
@@ -716,7 +716,7 @@ private extension View {
     /// (`readableFormColumn()`) use content margins instead, so their
     /// indicator stays at the window edge, clear of the cards, and is kept.
     func pageScrollIndicatorHidden() -> some View {
-        scrollIndicators(.hidden, axes: .vertical)
+        scrollIndicators(.never, axes: .vertical)
     }
 }
 
@@ -727,7 +727,7 @@ private struct EdgeToEdgeStrip: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
             .contentMargins(.horizontal, margin, for: .scrollContent)
             .padding(.horizontal, -margin)
     }

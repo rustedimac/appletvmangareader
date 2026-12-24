@@ -661,7 +661,7 @@ struct SeriesShelf: View {
                 .environment(\.posterWidth, width)
                 .padding(.vertical, platformValue(tv: 30, touch: Space.s))
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
             .scrollClipDisabled()
             #if os(iOS)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { shelfWidth = $0 }

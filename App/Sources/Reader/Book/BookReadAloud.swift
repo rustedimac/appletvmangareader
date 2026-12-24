@@ -4,7 +4,9 @@ import os
 import UIKit
 import MangaCore
 #if os(iOS)
+#if !targetEnvironment(macCatalyst)
 import ActivityKit
+#endif
 import MediaPlayer
 #endif
 
@@ -103,12 +105,14 @@ final class BookReadAloud {
     #if os(iOS)
     /// iPhone/iPad app start: Read Aloud plugs into On Deck.
     static func install(model: AppModel) {
+        #if !targetEnvironment(macCatalyst)
         // Left from a run that ended without stopping (the app was closed).
         if shared.book == nil {
             for activity in Activity<ReadAloudActivityAttributes>.activities {
                 Task { await activity.end(nil, dismissalPolicy: .immediate) }
             }
         }
+        #endif
         let first = shared.model == nil
         shared.model = model
         if first { observeAppLife() }
@@ -117,6 +121,7 @@ final class BookReadAloud {
     }
 
     private static func observeAppLife() {
+        #if !targetEnvironment(macCatalyst)
         // Force-quit: a Live Activity outlives the app unless it's ended.
         // Best effort, as a suspended app isn't told.
         NotificationCenter.default.addObserver(forName: UIApplication.willTerminateNotification, object: nil,
@@ -130,6 +135,7 @@ final class BookReadAloud {
             }
             _ = done.wait(timeout: .now() + 1)
         }
+        #endif
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil,
                                                queue: .main) { _ in
             MainActor.assumeIsolated { BookReadAloud.shared.stopIfPausedLong() }
@@ -589,7 +595,9 @@ final class BookReadAloud {
     /// then the activity's own state.
     func togglePlayPause() async {
         if speaking { pause() } else { _ = resume() }
+        #if !targetEnvironment(macCatalyst)
         await activityUpdate?.value
+        #endif
     }
     #endif
 
@@ -804,6 +812,11 @@ final class BookReadAloud {
 
     // MARK: Live Activity (Lock Screen, Dynamic Island)
 
+    #if targetEnvironment(macCatalyst)
+    // Mac Catalyst has Live Activities only from macOS 27.3.
+    private func updateActivity(_ book: Book, _ card: ReadAloudCard) {}
+    private func endActivity() {}
+    #else
     @ObservationIgnored private var activity: Activity<ReadAloudActivityAttributes>?
     @ObservationIgnored private var shownState: ReadAloudActivityAttributes.ContentState?
     @ObservationIgnored private var activityUpdate: Task<Void, Never>?
@@ -847,6 +860,7 @@ final class BookReadAloud {
         shownState = nil
         Task { await current.end(nil, dismissalPolicy: .immediate) }
     }
+    #endif
 
     /// The cover for the Dynamic Island: tiny, because a Live Activity's
     /// whole state must stay under 4 KB.

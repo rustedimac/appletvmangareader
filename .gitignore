@@ -3,6 +3,7 @@
 App/Info.plist
 App/TopShelf-Info.plist
 App/*.entitlements
+!App/MangaReaderMac.entitlements
 # Build products
 .build/
 DerivedData/

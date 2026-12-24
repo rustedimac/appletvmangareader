@@ -1,3 +1,5 @@
+// Not on the Mac: Mac Catalyst has Live Activities only from macOS 27.3.
+#if !targetEnvironment(macCatalyst)
 import ActivityKit
 import AppIntents
 
@@ -60,3 +62,4 @@ struct ReadAloudForwardIntent: LiveActivityIntent {
         return .result()
     }
 }
+#endif

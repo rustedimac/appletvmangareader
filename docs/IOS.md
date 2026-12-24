@@ -8,7 +8,7 @@ instead of the Siri Remote. Status of each step is in section 9.
 
 | | Decision | Why |
 | --- | --- | --- |
-| Targets | A second app target, `MangaReaderiOS` (iPhone + iPad, `TARGETED_DEVICE_FAMILY 1,2`), next to the tvOS `MangaReader`. Same scheme layout: scheme `MangaReaderiOS` with its own UI test target `MangaReaderiOSUITests`. | One Xcode project, one MangaCore, no fork. A Mac Catalyst / macOS build can follow later on the same seam. |
+| Targets | A second app target, `MangaReaderiOS` (iPhone + iPad, `TARGETED_DEVICE_FAMILY 1,2,6`; 6 is the Mac), next to the tvOS `MangaReader`. Same scheme layout: scheme `MangaReaderiOS` with its own UI test target `MangaReaderiOSUITests`. | One Xcode project, one MangaCore, no fork. The Mac app is this target too ([MAC.md](MAC.md)). |
 | Bundle id | `com.rustedimac.MangaReader` for both apps. | Universal Purchase on the App Store later: one listing, one purchase, one iCloud container. |
 | Minimum OS | iOS / iPadOS 26.0 (tvOS 26.0 for the Apple TV app; John 2026-12-06, ADR-73). | Liquid Glass everywhere with no material fallback, vertical text recognition and the on-device model for Look Up, and one OS family to test: CI runs 27.2 only, so 26 itself is untested. Every iPhone that runs iOS 26 is supported. |
 | Shared code | Every file under `App/Sources` compiles for both platforms unless it is in the iOS target's `excludes` list. Platform-only code goes in `App/Sources-iOS/` (iOS only) or stays tvOS-only behind `#if os(tvOS)`. | Screens, models, readers' sessions and settings are the same features; only input and layout differ. |
