@@ -82,9 +82,9 @@ extension AppModel {
 
     /// With `-demoServers -demoHistory -demoHiddenStats`, one sitting of
     /// 2 hours 10 minutes and 1.2 km scrolled on "Demo Kavita" series 1,
-    /// 45 days ago (outside the Week and Month ranges): Marathon and
-    /// Webtoon Distance are unlocked on Stats, the other hidden stats stay
-    /// locked. Series 6 is finished, for Finished by Library.
+    /// 45 days ago (outside the Week and Month ranges), and the series is
+    /// from 1960: Marathon, Webtoon Distance and Time Traveler are unlocked
+    /// on Stats, the other hidden stats stay locked. Series 6 is finished, for Finished by Library.
     func installDemoHiddenStats() {
         guard let server = servers.first(where: { $0.name == "Demo Kavita" }) else { return }
         let profile = activeProfile.id
@@ -93,6 +93,8 @@ extension AppModel {
             s.recordReading(ReadingDay(seconds: 130 * 60, pages: 300, chapters: 4),
                             series: SeriesRef(serverID: server.id, seriesID: "1"), profile: profile, at: when,
                             metres: 1200)
+            s.noteRelease(status: SampleLibraryServer.status(for: 1).title, year: 1960,
+                          for: SeriesRef(serverID: server.id, seriesID: "1"))
             var done = SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: "6"),
                                      title: SampleLibraryServer.title(for: 6), coverURL: nil, unreadCount: 0,
                                      libraryID: "all", categoryIDs: ["all", "short"])

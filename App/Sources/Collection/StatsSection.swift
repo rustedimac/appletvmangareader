@@ -614,6 +614,7 @@ struct StatsSection: View {
         switch p.stat {
         case .bingeDay, .polyglot, .kanjiHunter: value = Int(p.value).formatted()
         case .comeback: value = "\(Int(p.value).formatted()) days"
+        case .timeTraveler: value = "\(Int(p.value).formatted()) years"
         case .webtoonDistance:
             value = Measurement(value: p.value, unit: UnitLength.meters)
                 .formatted(.measurement(width: .abbreviated, usage: .road, numberFormatStyle: .number.precision(.fractionLength(0...1))))
