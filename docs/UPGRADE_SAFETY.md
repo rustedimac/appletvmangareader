@@ -17,6 +17,7 @@ app saves, the rules for changing it, and the tests that enforce them.
 | Tracker accounts, series links, queued tracker pushes (docs/TRACKERS.md) | UserDefaults `mangareader.trackers.v1` | `[String: TrackerProfileData]` | `trackers-v1.json`, `trackers-v2.json` (books queued for Hardcover) |
 | Tracker sign-ins, per profile and service | keychain (`com.rustedimac.MangaReader.trackers`, this device only) | `TrackerToken` | none (rebuilt by signing in again) |
 | iCloud offline queue | UserDefaults `mangareader.sync.journal.v1` | `SyncJournal` | `sync-journal-v1.json` |
+| The list of downloads on iPhone and iPad (docs/DOWNLOADS.md §3) | file `Application Support/Downloads/index.json` | `DownloadIndex` | none (chapters it loses are found again on disk, `DownloadTests`) |
 | This device's Google Drive sync file (its ID, account and whether it was deleted) and the files it read before it had one | UserDefaults `mangareader.sync.drive.v1` | `GoogleDriveSyncStore.Saved` | `sync-drive-file-v1.json` |
 | Backup files people export | a file | `MangaBackup` | `backup-v1.json`, `backup-v2.json` (adds Home's Continue Reading style), `backup-v3.json` (adds a sparse series override) |
 

@@ -140,6 +140,9 @@ final class LookAheadCacheTests: XCTestCase {
         let d = detail(read: 0)
         index.cacheForLookAhead([d.chapters[0], d.chapters[1]], seriesTitle: "Lantern", profile: alice, now: now)
         index.setState(.failed, for: DownloadKey(d.chapters[0]), error: "timeout")
+        // Not by every top-up while the cache holds it, only once it's
+        // asked for anew.
+        XCTAssertEqual(LookAheadCache.plan(d, count: 2, index: index, profile: alice).toCache, [])
         XCTAssertEqual(index.cacheForLookAhead([d.chapters[0]], seriesTitle: "Lantern", profile: alice, now: now), [])
         XCTAssertEqual(index[DownloadKey(d.chapters[0])]?.state, .queued)
         XCTAssertEqual(index.order.map(\.chapterID), ["12-c2", "12-c1"])
@@ -189,5 +192,7 @@ final class LookAheadCacheTests: XCTestCase {
         XCTAssertFalse(LookAheadCache.shouldClear(awaySince: now.addingTimeInterval(-3600), now: now))
         XCTAssertTrue(LookAheadCache.shouldClear(awaySince: now.addingTimeInterval(-2 * 3600), now: now))
         XCTAssertFalse(LookAheadCache.shouldClear(awaySince: nil, now: now), "foreground when it stopped")
+        XCTAssertFalse(LookAheadCache.shouldClear(awaySince: now.addingTimeInterval(-3 * 3600), whileReading: true, now: now),
+                       "a reader may be showing a cached chapter")
     }
 }
