@@ -47,6 +47,7 @@ struct MacSettingsWindow: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismissWindow) private var dismissWindow
     @State private var page: MacSettingsPage? = .reader
+    @State private var pinLocks = 0
 
     var body: some View {
         NavigationSplitView {
@@ -64,7 +65,8 @@ struct MacSettingsWindow: View {
                     .navigationDestination(for: SettingsRootPage.self) { $0.view() }
             }
             // A lock also closes what the parental PIN had opened.
-            .id("\(page?.rawValue ?? "")|\(model.lockGeneration)")
+            .id("\(page?.rawValue ?? "")|\(pinLocks)")
+            .onChange(of: model.lockGeneration) { if model.hasParentalPIN { pinLocks += 1 } }
             // A form keeps its own margins here, never the reading column's.
             .environment(\.pageWidth, .infinity)
         }

@@ -57,15 +57,22 @@ struct MacMainView<Page: View>: View {
         }
         .navigationSplitViewStyle(.balanced)
         .onAppear { follow(tab) }
-        .onChange(of: place) { _, new in if let new { tab = new.tab } }
+        .onChange(of: place) { _, new in
+            guard let new else { return }
+            tab = new.tab
+            // Done with: Word List shows every series again next time.
+            if let request = ShortcutRouter.shared.collectionRequest, new != .collection(request.section) {
+                ShortcutRouter.shared.collectionRequest = nil
+            }
+        }
         .onChange(of: tab) { _, new in if new != place?.tab { follow(new) } }
         // Siri's "Open Stats" and the like, also while Collection is open.
         .onChange(of: ShortcutRouter.shared.collectionRequest) { _, request in
-            if let request { place = .collection(request.section) }
+            if let request { open(request.section) }
         }
         // A server removed, or a section turned off, while it's open.
-        .onChange(of: rows) { _, rows in
-            if let place, place != .search, !rows.contains(place) { self.place = .home }
+        .onChange(of: rows) {
+            if let place, !shows(place) { self.place = .home }
         }
     }
 
@@ -75,6 +82,20 @@ struct MacMainView<Page: View>: View {
 
     private var rows: [MacPlace] {
         [.home] + model.servers.map(\.macPlace) + sections.map(\.macPlace)
+    }
+
+    /// Stats has no row, but opens unless Show Stats is off.
+    private func shows(_ place: MacPlace) -> Bool {
+        switch place {
+        case .search: true
+        case .collection(.stats): !model.statsPreferences.hidesSection
+        default: rows.contains(place)
+        }
+    }
+
+    /// A section asked for, or Favorites when this profile doesn't show it.
+    private func open(_ section: CollectionSection) {
+        place = shows(.collection(section)) ? .collection(section) : .collection(.favorites)
     }
 
     private var sidebar: some View {
@@ -135,9 +156,12 @@ struct MacMainView<Page: View>: View {
     /// a tab.
     private func follow(_ tab: String) {
         switch tab {
-        case "library": place = model.servers.first.map { .server($0.id) } ?? .home
+        case "library":
+            // The slow-servers note means the server that didn't answer.
+            let server = model.servers.first { model.serverIssue(for: $0) != nil } ?? model.servers.first
+            place = server?.macPlace ?? .home
         case CollectionSection.tab:
-            place = .collection(ShortcutRouter.shared.collectionRequest?.section ?? model.collectionSection)
+            open(ShortcutRouter.shared.collectionRequest?.section ?? model.collectionSection)
         case "search": place = .search
         case "settings":
             openWindow(id: MacWindow.settings, value: MacWindow.settings)
