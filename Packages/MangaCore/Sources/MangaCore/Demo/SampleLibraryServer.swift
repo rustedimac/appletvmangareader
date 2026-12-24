@@ -43,6 +43,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         var longText = false
         var volumes = false
         var newChapters = false
+        var weeklyChapters = false
         var pageBase: URL?
     }
 
@@ -79,6 +80,14 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     public var hasNewChapters: Bool {
         get { store.lock.withLock { store.newChapters } }
         set { store.lock.withLock { store.newChapters = newValue } }
+    }
+
+    /// A chapter a week (`-demoUpcoming`): each series' newest came out as
+    /// many days before launch as its number, its first one years ago.
+    /// Shared by every scoped copy.
+    public var hasWeeklyChapters: Bool {
+        get { store.lock.withLock { store.weeklyChapters } }
+        set { store.lock.withLock { store.weeklyChapters = newValue } }
     }
     private static let launch = Date()
 
@@ -290,14 +299,16 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
             }
         }
         let count = Self.chapterCount(for: n)
-        let volumes = groupsVolumes
+        let volumes = groupsVolumes, weekly = hasWeeklyChapters
         let new = hasNewChapters && n <= 4 ? n % 3 + 1 : 0
         return (1...count).map { c in
             let id = "\(n)-\(c)"
             let p = store.lock.withLock { store.progress[id] }
             return Chapter(id: id, seriesRef: ref, title: "Chapter \(c)", number: Double(c), pageCount: 20,
                            lastPageRead: p?.page ?? 0, isRead: p?.completed ?? false,
-                           updatedAt: base.addingTimeInterval(Double(n * 1000 + c)), format: servesBooks ? .epub : nil,
+                           updatedAt: weekly && c > 1 ? Self.launch.addingTimeInterval(Double((c - count) * 7 - n) * 86_400)
+                               : base.addingTimeInterval(Double(n * 1000 + c)),
+                           format: servesBooks ? .epub : nil,
                            chapterNumber: new > 0 ? Double(c) : nil,
                            volume: volumes && c < count ? Double((c + 1) / 2) : nil,
                            addedAt: c > count - new ? Self.launch.addingTimeInterval(Double(c - count - n * 3) * 3600) : nil)

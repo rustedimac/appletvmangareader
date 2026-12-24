@@ -23,4 +23,16 @@ final class UpdatesTVUITests: XCTestCase {
             XCTAssertTrue(app.element("reader.paged").waitForExistence(timeout: 20), app.debugDescription)
         }
     }
+
+    /// FAV-34: Down goes on from the new chapters to Likely Next.
+    func testLikelyNextTakesFocus() {
+        let app = XCUIApplication.launched(tab: "updates", extra: ["-demoServers", "-demoFavorites", "-demoUpdates",
+                                                                    "-demoUpcoming", "-demoLongSeries", "12"])
+        XCTAssertTrue(app.element("updates.count").waitForExistence(timeout: 30), app.debugDescription)
+        focus(app.buttons["updates.upcoming.4"], .down)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "tv-updates-likely-next"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
 }
