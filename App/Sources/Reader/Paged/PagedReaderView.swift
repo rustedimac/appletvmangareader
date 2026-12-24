@@ -142,13 +142,18 @@ struct PagedReaderView: View {
                         // Where the slot's picture is drawn, for layout UI
                         // tests (`PageSwipeUITests` checks the pictures touch).
                         .background(alignment: .topLeading) {
-                            let span = drawnSpan(slot.item, viewport: slot.viewport)
-                            Color.clear
-                                .frame(width: CGFloat(span.upperBound - span.lowerBound), height: geo.size.height)
-                                .offset(x: CGFloat(span.lowerBound))
-                                .accessibilityElement()
-                                .accessibilityIdentifier(slot.item == currentItem ? "reader.slot.current" : "reader.slot.neighbor")
+                            if UITestingSeed.isUITesting {
+                                let span = drawnSpan(slot.item, viewport: slot.viewport)
+                                Color.clear
+                                    .frame(width: CGFloat(span.upperBound - span.lowerBound), height: geo.size.height)
+                                    .offset(x: CGFloat(span.lowerBound))
+                                    .accessibilityElement()
+                                    .accessibilityIdentifier(slot.item == currentItem ? "reader.slot.current" : "reader.slot.neighbor")
+                            }
                         }
+                        // The pages waiting beside the screen aren't for
+                        // VoiceOver; the same tests do read them.
+                        .accessibilityHidden(slot.item != currentItem && !UITestingSeed.isUITesting)
                         #endif
                         // Nothing a slot draws reaches into the one beside it.
                         .clipped()
@@ -252,7 +257,12 @@ struct PagedReaderView: View {
         .focusEffectDisabled()
         .focused($focused)
         .accessibilityElement(children: .contain)
+        #if os(tvOS)
+        // What has focus while reading: without a name VoiceOver is silent.
+        .accessibilityLabel(session.spokenPage ?? "Loading")
+        #endif
         .accessibilityIdentifier("reader.paged")
+        .speaksPageTurns(session)
         .onRemoteMove(perform: handleMove)
         #if os(iOS)
         .gesture(touchDrag)
@@ -2048,13 +2058,16 @@ private struct PageImageView: View {
 
     private var failure: String? { loaded == nil ? session.pageFailures[index] : nil }
 
-    /// Label, value ("loaded" or "cropped", "failed", "loading", with
-    /// ", adjusted" when picture controls change the page) and hint for
-    /// VoiceOver and UI tests.
+    /// Label, value ("failed", "loading") and hint for VoiceOver. UI tests
+    /// also read "loaded" or "cropped", with ", adjusted" when picture
+    /// controls change the page.
     private var accessibilityText: (label: String, value: String, hint: String) {
         let name = half.map { "Page \(index + 1), \($0.rawValue) half" } ?? "Page \(index + 1)"
-        let adjusted = session.shownPicture.onThisDevice.isDefault ? "" : ", adjusted"
-        if loaded != nil { return (name, (crop.isZero ? "loaded" : "cropped") + adjusted, "") }
+        if loaded != nil {
+            guard UITestingSeed.isUITesting else { return (name, "", "") }
+            let adjusted = session.shownPicture.onThisDevice.isDefault ? "" : ", adjusted"
+            return (name, (crop.isZero ? "loaded" : "cropped") + adjusted, "")
+        }
         if failure != nil { return ("Page \(index + 1) didn't load", "failed", Platform.retryHint) }
         return (name, "loading", "")
     }
@@ -2071,6 +2084,7 @@ private struct PageImageView: View {
             .accessibilityValue(accessibilityText.value)
             .accessibilityHint(accessibilityText.hint)
             .accessibilityIdentifier(half.map { "reader.page.\(index).\($0.rawValue)" } ?? "reader.page.\(index)")
+            .pageTurnActions(session)
             // On touch screens a failed page's Try Again is a real button,
             // so VoiceOver reaches it; otherwise the page element speaks.
             .overlay(alignment: .topLeading) { content.accessibilityHidden(failure == nil || Platform.isTV) }
@@ -2462,7 +2476,8 @@ private struct PageIndicator: View {
                             .accessibilityIdentifier("reader.pageIndicator")
                             .accessibilityLabel(text)
                             // Read by UI tests: zoom and pan position.
-                            .accessibilityValue(String(format: "zoom %.2f x %.2f y %.2f", viewport.zoom, viewport.x, viewport.y))
+                            .accessibilityValue(UITestingSeed.isUITesting
+                                ? String(format: "zoom %.2f x %.2f y %.2f", viewport.zoom, viewport.x, viewport.y) : "")
                         ReaderTimeLeft(session: session)
                     }
                 }

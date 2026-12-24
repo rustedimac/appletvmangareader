@@ -188,6 +188,10 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             return String(format: "zoom=%.2f", self.zoom)
         }
         #endif
+        sv.spokenPage = { [weak self] in self?.session.spokenPage }
+        #if os(iOS)
+        sv.onAccessibilityStep = { [weak self] forward in self?.accessibilityMove { $0.scrollStep(forward: forward) } }
+        #endif
         sv.isFinished = { [weak self] in self?.session.navigator.isChapterComplete ?? false }
         #if os(tvOS)
         sv.onPress = { [weak self] type, began in self?.handlePress(type, began: began) ?? false }
@@ -515,10 +519,28 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         let view = WebtoonPageView()
         #if os(iOS)
         view.lookupSession = session
+        view.accessibilityCustomActions = [
+            UIAccessibilityCustomAction(name: "Next Page") { [weak self] _ in self?.accessibilityMove { $0.jumpPage(forward: true) } ?? false },
+            UIAccessibilityCustomAction(name: "Previous Page") { [weak self] _ in self?.accessibilityMove { $0.jumpPage(forward: false) } ?? false },
+        ]
         #endif
         scrollView.addSubview(view)
         return view
     }
+
+    #if os(iOS)
+    /// Moves the strip for VoiceOver, Switch Control or Voice Control, then
+    /// says the page once it is there, also when it's still the same one.
+    @discardableResult
+    private func accessibilityMove(_ move: (WebtoonStripController) -> Void) -> Bool {
+        guard session.loadState == .loaded else { return false }
+        move(self)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            UIAccessibility.post(notification: .pageScrolled, argument: self?.session.spokenPage)
+        }
+        return true
+    }
+    #endif
 
     // MARK: Images and sizes
 

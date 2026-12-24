@@ -204,6 +204,13 @@ are; Read All turns the pages itself. A double tap on text shows or hides
 the bars. The two-finger double tap starts or pauses Read Aloud
 (BOOKS-AND-PDF.md, "VoiceOver").
 
+**VoiceOver in the manga readers.** The reader says its page after a turn
+("Page 3 of 20"). On iPhone and iPad a three-finger swipe turns the page (up
+and down in the vertical reader, by a scroll step), and Next Page and
+Previous Page are in the page's actions, also for Switch Control and Voice
+Control. On Apple TV the remote turns it as usual
+(`ReaderPageAccessibility.swift`).
+
 **PDFs with chapters.** When a PDF has an outline (its own chapter list),
 the reader options' Chapters tab lists them first ("In This Book"), and on
 iPhone and iPad the Pages panel shows the chapter you're in (tap it for
