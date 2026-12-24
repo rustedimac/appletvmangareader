@@ -1,0 +1,36 @@
+## collection-downloads-top-std
+Hit area is too small | downloads.pauseAll | Pause All | (320.66666666666663, 279.33333333333337, 65.33333333333331, 19.33333333333337)
+Hit area is too small | - | - | -
+Hit area is too small | - | - | -
+Hit area is too small |  | Orbit Chronicles 5 · Failed: Couldn't reach the server. | (8.0, 462.6666666666667, 281.66666666666663, 14.333333333333314)
+Hit area is too small | downloads.edit | Edit | (358.3333333333333, 516.0, 27.666666666666686, 19.333333333333258)
+Contrast failed |  | Word List | (172.99999999999997, 74.33333333333333, 70.0, 19.333333333333343)
+Contrast failed |  | History | (220.99999999999997, 74.33333333333333, 54.00000000000003, 19.333333333333343)
+Contrast nearly passed |  | QUEUE | (8.0, 282.33333333333337, 44.0, 15.666666666666629)
+Contrast nearly passed |  | DOWNLOADED | (8.0, 519.0, 91.66666666666667, 15.666666666666742)
+Contrast nearly passed |  | 41 GB free | (306.6666666666667, 181.0, 79.33333333333331, 20.333333333333343)
+Contrast nearly passed |  | Downloads 250 MB | (20.0, 225.33333333333334, 105.0, 14.333333333333314)
+Contrast nearly passed |  | Other App Data 0 KB | (153.0, 225.33333333333334, 111.66666666666663, 14.333333333333314)
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Dynamic Type font sizes are partially unsupported |  | DOWNLOADED | (8.0, 519.0, 91.66666666666667, 15.666666666666742)
+Dynamic Type font sizes are partially unsupported |  | Other App Data 0 KB | (153.0, 225.33333333333334, 111.66666666666663, 14.333333333333314)
+Dynamic Type font sizes are unsupported |  | Downloads | (268.66666666666663, 74.33333333333333, 82.66666666666669, 19.333333333333343)
+Dynamic Type font sizes are unsupported |  | Bookmarks | (124.66666666666667, 74.33333333333333, 83.33333333333333, 19.333333333333343)
+Dynamic Type font sizes are unsupported |  | Word List | (172.99999999999997, 74.33333333333333, 70.0, 19.333333333333343)
+Dynamic Type font sizes are unsupported |  | Lists | (76.99999999999997, 74.33333333333333, 34.999999999999986, 19.333333333333343)
+Dynamic Type font sizes are partially unsupported |  | Downloads 250 MB | (20.0, 225.33333333333334, 105.0, 14.333333333333314)
+Dynamic Type font sizes are unsupported |  | Updates | (29.99999999999997, 74.33333333333333, 62.66666666666666, 19.333333333333343)
+Dynamic Type font sizes are unsupported |  | History | (220.99999999999997, 74.33333333333333, 54.00000000000003, 19.333333333333343)
+Dynamic Type font sizes are unsupported |  | Favorites | (-19.0, 74.33333333333333, 68.33333333333331, 19.33333333333333)
+Dynamic Type font sizes are unsupported | browseBar.title | Collection | (16.0, 60.666666666666664, 152.33333333333331, 46.666666666666664)
+Dynamic Type font sizes are partially unsupported | downloads.edit | Edit | (358.3333333333333, 516.0, 27.666666666666686, 19.333333333333258)
+Text clipped |  | Other App Data 0 KB | (153.0, 225.33333333333334, 111.66666666666663, 14.333333333333314)
+Text clipped |  | Orbit Chronicles 5 · Failed: Couldn't reach the server. | (8.0, 462.6666666666667, 281.66666666666663, 14.333333333333314)
+## collection-downloads-top-ax5
+Contrast failed |  | Word List | (172.99999999999997, 74.33333333333333, 70.0, 19.333333333333343)
+Contrast failed |  | History | (220.99999999999997, 74.33333333333333, 54.00000000000003, 19.333333333333343)
+Contrast failed |  | Chapter 5 | (8.0, 860.3333333333334, 214.0, 57.33333333333326)

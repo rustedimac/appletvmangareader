@@ -1,0 +1,261 @@
+Optional(Attributes: Application, 0x10a1e66c0, pid: 31936, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10a1e66c0, pid: 31936, label: 'Ato Reader'
+    Window (Main), 0x10a1e5180, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10a1e6440, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10a1e7700, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10a1e5a40, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10a1e5b80, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10a1e5cc0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10a1e5e00, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10a1e7480, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x10a1e5f40, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x10a1e6580, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x10a1e6e40, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x10a1e7340, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x10a1e7200, {{0.0, 0.0}, {402.0, 874.0}}
+                            NavigationBar, 0x10a1e7ac0, {{0.0, 62.0}, {402.0, 54.0}}, identifier: 'Demo Kavita'
+                              Button, 0x10a1e7c00, {{16.0, 62.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Library'
+                              Other, 0x10a1e7d40, {{72.0, 72.0}, {120.0, 24.0}}
+                                Other, 0x10a1e7e80, {{72.0, 72.0}, {120.0, 24.0}}
+                                  Other, 0x10a1e4b40, {{72.0, 72.0}, {120.0, 24.0}}
+                                  StaticText, 0x10a1e4c80, {{72.0, 72.0}, {118.7, 24.0}}, identifier: 'browseBar.title', label: 'Demo Kavita'
+                              Other, 0x10a1e6940, {{250.0, 66.0}, {132.0, 36.0}}
+                                Other, 0x10a1e7980, {{250.0, 66.0}, {132.0, 36.0}}
+                                  Button, 0x10a1e6800, {{250.0, 62.0}, {44.0, 44.0}}, identifier: 'library.sort.menu', label: 'Sort: Title', value: titleAscending
+                                  Button, 0x10a1e6d00, {{294.0, 62.0}, {44.0, 44.0}}, identifier: 'library.options', label: 'Filter & Display'
+                                  Button, 0x10a1e6bc0, {{338.0, 62.0}, {44.0, 44.0}}, identifier: 'library.more', label: 'More'
+                                    Button, 0x10a1e6a80, {{338.0, 62.0}, {44.0, 44.0}}
+                                      Image, 0x10a1e5040, {{338.0, 62.0}, {44.0, 44.0}}, label: 'More'
+                            Other, 0x10a1e6080, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x10a1e6300, {{0.0, 0.0}, {402.0, 874.0}}
+                                Other, 0x10a1e75c0, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x10a1e4140, {{0.0, 0.0}, {402.0, 874.0}}
+                                    ScrollView, 0x10a1e4280, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Other, 0x10a1e4500, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x10a1e4640, {{0.0, 0.0}, {402.0, 156.0}}
+                                        Other, 0x10a1e4780, {{0.0, 741.0}, {402.0, 133.0}}
+                                      Other, 0x10a1e48c0, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x10a1e4a00, {{0.0, 741.0}, {402.0, 133.0}}
+                                      Other, 0x10a1e7840, {{0.0, 116.0}, {386.0, 3924.0}}
+                                        ScrollView, 0x10a1e70c0, {{0.0, 116.0}, {402.0, 44.0}}
+                                          Other, 0x10a1e6f80, {{16.0, 116.0}, {254.7, 44.0}}
+                                            Button, 0x10a1e4dc0, {{16.0, 116.0}, {118.0, 44.0}}, identifier: 'category.all', label: 'All Series, 90 series', value: selected
+                                              StaticText, 0x10a1e4f00, {{30.0, 128.3}, {71.0, 19.3}}, label: 'All Series'
+                                              StaticText, 0x10a1e61c0, {{105.0, 132.3}, {15.0, 14.3}}, label: '90'
+                                            Button, 0x10a1e52c0, {{142.0, 116.0}, {128.7, 44.0}}, identifier: 'category.short', label: 'Every Third, 30 series'
+                                              StaticText, 0x10a1e5900, {{156.0, 128.3}, {81.7, 19.3}}, label: 'Every Third'
+                                              StaticText, 0x10a1e5400, {{241.7, 132.3}, {15.0, 14.3}}, label: '30'
+                                        Other, 0x10a1e5540, {{16.0, 180.0}, {370.0, 1423.3}}
+                                          Button, 0x10a1e57c0, {{16.0, 180.0}, {115.0, 220.7}}, identifier: 'poster.1', label: 'Ember Chronicles 1, Demo Author', value: 4 unread
+                                            StaticText, 0x10a1e5680, {{110.3, 190.3}, {7.3, 13.3}}, label: '4'
+                                            StaticText, 0x10a1e43c0, {{41.0, 251.9}, {65.0, 28.7}}, label: 'Ember Chronicles 1'
+                                            StaticText, 0x1151c0000, {{16.0, 356.5}, {103.0, 14.3}}, identifier: 'poster.title.1', label: 'Ember Chronicles 1'
+                                            StaticText, 0x1151c0140, {{16.0, 372.8}, {65.3, 13.3}}, identifier: 'poster.author.1', label: 'Demo Author'
+                                            Other, 0x1151c0280, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Button, 0x1151c03c0, {{143.7, 180.0}, {115.0, 220.7}}, identifier: 'poster.9', label: 'Ember Chronicles 9, Demo Author', value: 12 unread
+                                            StaticText, 0x1151c0500, {{232.0, 190.3}, {14.7, 13.3}}, label: '12'
+                                            StaticText, 0x1151c0640, {{167.5, 251.9}, {67.3, 28.7}}, label: 'Ember Chronicles 9'
+                                            StaticText, 0x1151c0780, {{143.7, 356.5}, {105.0, 14.3}}, identifier: 'poster.title.9', label: 'Ember Chronicles 9'
+                                            StaticText, 0x1151c08c0, {{143.7, 372.8}, {65.3, 13.3}}, identifier: 'poster.author.9', label: 'Demo Author'
+                                            Other, 0x1151c0a00, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Button, 0x1151c0b40, {{271.0, 180.0}, {115.0, 220.7}}, identifier: 'poster.17', label: 'Ember Chronicles 17, Demo Author', value: 8 unread
+                                            StaticText, 0x1151c0c80, {{365.3, 190.3}, {7.3, 13.3}}, label: '8'
+                                            StaticText, 0x1151c0dc0, {{292.7, 251.9}, {71.7, 28.7}}, label: 'Ember Chronicles 17'
+                                            StaticText, 0x1151c0f00, {{271.0, 356.5}, {109.7, 14.3}}, identifier: 'poster.title.17', label: 'Ember Chronicles 17'
+                                            StaticText, 0x1151c1040, {{271.0, 372.8}, {65.3, 13.3}}, identifier: 'poster.author.17', label: 'Demo Author'
+                                            Other, 0x1151c1180, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Button, 0x1151c12c0, {{16.0, 420.7}, {115.0, 220.7}}, identifier: 'poster.25', label: 'Ember Chronicles 25, Demo Author', value: 4 unread
+                                            StaticText, 0x1151c1400, {{110.3, 431.0}, {7.3, 13.3}}, label: '4'
+                                            StaticText, 0x1151c1540, {{36.5, 492.6}, {74.0, 28.7}}, label: 'Ember Chronicles 25'
+                                            StaticText, 0x1151c1680, {{16.0, 597.2}, {112.0, 14.3}}, identifier: 'poster.title.25', label: 'Ember Chronicles 25'
+                                            StaticText, 0x1151c17c0, {{16.0, 613.5}, {65.3, 13.3}}, identifier: 'poster.author.25', label: 'Demo Author'
+                                            Other, 0x1151c1900, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Button, 0x1151c1a40, {{143.7, 420.7}, {115.0, 220.7}}, identifier: 'poster.33', label: 'Ember Chronicles 33, Demo Author', value: 12 unread
+                                            StaticText, 0x1151c1b80, {{232.0, 431.0}, {14.7, 13.3}}, label: '12'
+                                            StaticText, 0x1151c1cc0, {{163.8, 492.6}, {74.7, 28.7}}, label: 'Ember Chronicles 33'
+                                            StaticText, 0x1151c1e00, {{143.7, 597.2}, {112.3, 14.3}}, identifier: 'poster.title.33', label: 'Ember Chronicles 33'
+                                            StaticText, 0x1151c1f40, {{143.7, 613.5}, {65.3, 13.3}}, identifier: 'poster.author.33', label: 'Demo Author'
+                                            Other, 0x1151c2080, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Button, 0x1151c21c0, {{271.0, 420.7}, {115.0, 220.7}}, identifier: 'poster.41', label: 'Ember Chronicles 41, Demo Author', value: 8 unread
+                                            StaticText, 0x1151c2300, {{365.3, 431.0}, {7.3, 13.3}}, label: '8'
+                                            StaticText, 0x1151c2440, {{292.2, 492.6}, {72.7, 28.7}}, label: 'Ember Chronicles 41'
+                                            StaticText, 0x1151c2580, {{271.0, 597.2}, {110.3, 14.3}}, identifier: 'poster.title.41', label: 'Ember Chronicles 41'
+                                            StaticText, 0x1151c26c0, {{271.0, 613.5}, {65.3, 13.3}}, identifier: 'poster.author.41', label: 'Demo Author'
+                                            Other, 0x1151c2800, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Button, 0x1151c2940, {{16.0, 661.0}, {115.0, 220.7}}, identifier: 'poster.49', label: 'Ember Chronicles 49, Demo Author', value: 4 unread
+                                            StaticText, 0x1151c2a80, {{110.3, 671.3}, {7.3, 13.3}}, label: '4'
+                                            StaticText, 0x1151c2bc0, {{36.2, 732.9}, {74.7, 28.7}}, label: 'Ember Chronicles 49'
+                                            StaticText, 0x1151c2d00, {{16.0, 837.5}, {112.3, 14.3}}, identifier: 'poster.title.49', label: 'Ember Chronicles 49'
+                                            StaticText, 0x1151c2e40, {{16.0, 853.8}, {65.3, 13.3}}, identifier: 'poster.author.49', label: 'Demo Author'
+                                            Other, 0x1151c2f80, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Button, 0x1151c30c0, {{143.7, 661.0}, {115.0, 220.7}}, identifier: 'poster.57', label: 'Ember Chronicles 57, Demo Author', value: 12 unread
+                                            StaticText, 0x1151c3200, {{232.0, 671.3}, {14.7, 13.3}}, label: '12'
+                                            StaticText, 0x1151c3340, {{164.3, 732.9}, {73.7, 28.7}}, label: 'Ember Chronicles 57'
+                                            StaticText, 0x1151c3480, {{143.7, 837.5}, {111.3, 14.3}}, identifier: 'poster.title.57', label: 'Ember Chronicles 57'
+                                            StaticText, 0x1151c35c0, {{143.7, 853.8}, {65.3, 13.3}}, identifier: 'poster.author.57', label: 'Demo Author'
+                                            Other, 0x1151c3700, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Button, 0x1151c3840, {{271.0, 661.0}, {115.0, 220.7}}, identifier: 'poster.65', label: 'Ember Chronicles 65, Demo Author', value: 8 unread
+                                            StaticText, 0x1151c3980, {{365.3, 671.3}, {7.3, 13.3}}, label: '8'
+                                            StaticText, 0x1151c3ac0, {{291.3, 732.9}, {74.3, 28.7}}, label: 'Ember Chronicles 65'
+                                            StaticText, 0x1151c3c00, {{271.0, 837.5}, {112.0, 14.3}}, identifier: 'poster.title.65', label: 'Ember Chronicles 65'
+                                            StaticText, 0x1151c3d40, {{271.0, 853.8}, {65.3, 13.3}}, identifier: 'poster.author.65', label: 'Demo Author'
+                                            Other, 0x1151c3e80, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Button, 0x113a90000, {{16.0, 901.7}, {115.0, 220.7}}, identifier: 'poster.73', label: 'Ember Chronicles 73, Demo Author', value: 4 unread
+                                            StaticText, 0x113a90140, {{110.3, 912.0}, {7.3, 13.3}}, label: '4'
+                                            StaticText, 0x113a90280, {{36.7, 973.6}, {73.7, 28.7}}, label: 'Ember Chronicles 73'
+                                            StaticText, 0x113a903c0, {{16.0, 1078.2}, {111.3, 14.3}}, identifier: 'poster.title.73', label: 'Ember Chronicles 73'
+                                            StaticText, 0x113a90500, {{16.0, 1094.5}, {65.3, 13.3}}, identifier: 'poster.author.73', label: 'Demo Author'
+                                            Other, 0x113a90640, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Button, 0x113a90780, {{143.7, 901.7}, {115.0, 220.7}}, identifier: 'poster.81', label: 'Ember Chronicles 81, Demo Author', value: 12 unread
+                                            StaticText, 0x113a908c0, {{232.0, 912.0}, {14.7, 13.3}}, label: '12'
+                                            StaticText, 0x113a90a00, {{165.0, 973.6}, {72.3, 28.7}}, label: 'Ember Chronicles 81'
+                                            StaticText, 0x113a90b40, {{143.7, 1078.2}, {110.3, 14.3}}, identifier: 'poster.title.81', label: 'Ember Chronicles 81'
+                                            StaticText, 0x113a90c80, {{143.7, 1094.5}, {65.3, 13.3}}, identifier: 'poster.author.81', label: 'Demo Author'
+                                            Other, 0x113a90dc0, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Button, 0x113a90f00, {{271.0, 901.7}, {115.0, 220.7}}, identifier: 'poster.89', label: 'Ember Chronicles 89, Demo Author', value: 8 unread
+                                            StaticText, 0x113a91040, {{365.3, 912.0}, {7.3, 13.3}}, label: '8'
+                                            StaticText, 0x113a91180, {{291.2, 973.6}, {74.7, 28.7}}, label: 'Ember Chronicles 89'
+                                            StaticText, 0x113a912c0, {{271.0, 1078.2}, {112.3, 14.3}}, identifier: 'poster.title.89', label: 'Ember Chronicles 89'
+                                            StaticText, 0x113a91400, {{271.0, 1094.5}, {65.3, 13.3}}, identifier: 'poster.author.89', label: 'Demo Author'
+                                            Other, 0x113a91540, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Button, 0x113a91680, {{16.0, 1142.0}, {115.0, 220.7}}, identifier: 'poster.2', label: 'Harbor Chronicles 2, Demo Author', value: 5 unread
+                                            StaticText, 0x113a917c0, {{110.3, 1152.3}, {7.3, 13.3}}, label: '5'
+                                            StaticText, 0x113a91900, {{40.0, 1213.9}, {67.0, 28.7}}, label: 'Harbor Chronicles 2'
+                                            StaticText, 0x113a91a40, {{16.0, 1318.5}, {107.0, 14.3}}, identifier: 'poster.title.2', label: 'Harbor Chronicles 2'
+                                            StaticText, 0x113a91b80, {{16.0, 1334.8}, {65.3, 13.3}}, identifier: 'poster.author.2', label: 'Demo Author'
+                                            Other, 0x113a91cc0, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Button, 0x113a91e00, {{143.7, 1142.0}, {115.0, 220.7}}, identifier: 'poster.10', label: 'Harbor Chronicles 10, Demo Author', value: 13 unread
+                                            StaticText, 0x113a91f40, {{232.0, 1152.3}, {14.7, 13.3}}, label: '13'
+                                            StaticText, 0x113a92080, {{165.0, 1213.9}, {72.3, 28.7}}, label: 'Harbor Chronicles 10'
+                                            StaticText, 0x113a921c0, {{143.7, 1318.5}, {112.3, 14.3}}, identifier: 'poster.title.10', label: 'Harbor Chronicles 10'
+                                            StaticText, 0x113a92300, {{143.7, 1334.8}, {65.3, 13.3}}, identifier: 'poster.author.10', label: 'Demo Author'
+                                            Other, 0x113a92440, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Button, 0x113a92580, {{271.0, 1142.0}, {115.0, 220.7}}, identifier: 'poster.18', label: 'Harbor Chronicles 18, Demo Author', value: 9 unread
+                                            StaticText, 0x113a926c0, {{365.3, 1152.3}, {7.3, 13.3}}, label: '9'
+                                            StaticText, 0x113a92800, {{292.3, 1213.9}, {72.3, 28.7}}, label: 'Harbor Chronicles 18'
+                                            StaticText, 0x113a92940, {{271.0, 1318.5}, {112.7, 14.3}}, identifier: 'poster.title.18', label: 'Harbor Chronicles 18'
+                                            StaticText, 0x113a92a80, {{271.0, 1334.8}, {65.3, 13.3}}, identifier: 'poster.author.18', label: 'Demo Author'
+                                            Other, 0x113a92bc0, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Button, 0x113a92d00, {{16.0, 1382.7}, {115.0, 220.7}}, identifier: 'poster.26', label: 'Harbor Chronicles 26, Demo Author', value: 5 unread
+                                            StaticText, 0x113a92e40, {{110.3, 1393.0}, {7.3, 13.3}}, label: '5'
+                                            StaticText, 0x113a92f80, {{36.3, 1454.6}, {74.3, 28.7}}, label: 'Harbor Chronicles 26'
+                                            StaticText, 0x113a930c0, {{16.0, 1559.2}, {114.3, 14.3}}, identifier: 'poster.title.26', label: 'Harbor Chronicles 26'
+                                            StaticText, 0x113a93200, {{16.0, 1575.5}, {65.3, 13.3}}, identifier: 'poster.author.26', label: 'Demo Author'
+                                            Other, 0x113a93340, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Button, 0x113a93480, {{143.7, 1382.7}, {115.0, 220.7}}, identifier: 'poster.34', label: 'Harbor Chronicles 34, Demo Author', value: 13 unread
+                                            StaticText, 0x113a935c0, {{232.0, 1393.0}, {14.7, 13.3}}, label: '13'
+                                            StaticText, 0x113a93700, {{163.8, 1454.6}, {74.7, 28.7}}, label: 'Harbor Chronicles 34'
+                                            StaticText, 0x113a93840, {{143.7, 1559.2}, {115.0, 14.3}}, identifier: 'poster.title.34', label: 'Harbor Chronicles 34'
+                                            StaticText, 0x113a93980, {{143.7, 1575.5}, {65.3, 13.3}}, identifier: 'poster.author.34', label: 'Demo Author'
+                                            Other, 0x113a93ac0, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Button, 0x113a93c00, {{271.0, 1382.7}, {115.0, 220.7}}, identifier: 'poster.42', label: 'Harbor Chronicles 42, Demo Author', value: 9 unread
+                                            StaticText, 0x113a93d40, {{365.3, 1393.0}, {7.3, 13.3}}, label: '9'
+                                            StaticText, 0x113a93e80, {{291.3, 1454.6}, {74.3, 28.7}}, label: 'Harbor Chronicles 42'
+                                            StaticText, 0x1151b4000, {{271.0, 1559.2}, {114.7, 14.3}}, identifier: 'poster.title.42', label: 'Harbor Chronicles 42'
+                                            StaticText, 0x1151b4140, {{271.0, 1575.5}, {65.3, 13.3}}, identifier: 'poster.author.42', label: 'Demo Author'
+                                            Other, 0x1151b4280, {{0.0, 0.0}, {0.0, 0.0}}
+                                    Other, 0x1151b43c0, {{16.0, 116.0}, {370.0, 675.0}}
+                                    Other, 0x1151b4500, {{386.0, 255.7}, {16.0, 440.0}}, identifier: 'library.jump'
+                                      Button, 0x1151b4640, {{390.3, 261.0}, {7.3, 13.3}}, identifier: 'library.jump.#', label: 'Numbers and symbols'
+                                        StaticText, 0x1151b4780, {{390.3, 261.0}, {7.3, 13.3}}, label: '#'
+                                      Button, 0x1151b48c0, {{390.0, 277.0}, {8.0, 13.3}}, identifier: 'library.jump.A', label: 'A'
+                                        StaticText, 0x1151b4a00, {{390.0, 277.0}, {8.0, 13.3}}, label: 'A'
+                                      Button, 0x1151b4b40, {{390.3, 293.0}, {7.7, 13.3}}, identifier: 'library.jump.B', label: 'B'
+                                        StaticText, 0x1151b4c80, {{390.3, 293.0}, {7.7, 13.3}}, label: 'B'
+                                      Button, 0x1151b4dc0, {{390.0, 309.0}, {8.3, 13.3}}, identifier: 'library.jump.C', label: 'C'
+                                        StaticText, 0x1151b4f00, {{390.0, 309.0}, {8.3, 13.3}}, label: 'C'
+                                      Button, 0x1151b5040, {{390.0, 325.0}, {8.3, 13.3}}, identifier: 'library.jump.D', label: 'D'
+                                        StaticText, 0x1151b5180, {{390.0, 325.0}, {8.3, 13.3}}, label: 'D'
+                                      Button, 0x1151b52c0, {{390.7, 341.0}, {7.0, 13.3}}, identifier: 'library.jump.E', label: 'E'
+                                        StaticText, 0x1151b5400, {{390.7, 341.0}, {7.0, 13.3}}, label: 'E'
+                                      Button, 0x1151b5540, {{390.7, 357.0}, {6.7, 13.3}}, identifier: 'library.jump.F', label: 'F'
+                                        StaticText, 0x1151b5680, {{390.7, 357.0}, {6.7, 13.3}}, label: 'F'
+                                      Button, 0x1151b57c0, {{389.7, 373.0}, {8.7, 13.3}}, identifier: 'library.jump.G', label: 'G'
+                                        StaticText, 0x1151b5900, {{389.7, 373.0}, {8.7, 13.3}}, label: 'G'
+                                      Button, 0x1151b5a40, {{389.7, 389.0}, {8.7, 13.3}}, identifier: 'library.jump.H', label: 'H'
+                                        StaticText, 0x1151b5b80, {{389.7, 389.0}, {8.7, 13.3}}, label: 'H'
+                                      Button, 0x1151b5cc0, {{392.3, 405.0}, {3.7, 13.3}}, identifier: 'library.jump.I', label: 'I'
+                                        StaticText, 0x1151b5e00, {{392.3, 405.0}, {3.7, 13.3}}, label: 'I'
+                                      Button, 0x1151b5f40, {{390.7, 421.0}, {6.7, 13.3}}, identifier: 'library.jump.J', label: 'J'
+                                        StaticText, 0x1151b6080, {{390.7, 421.0}, {6.7, 13.3}}, label: 'J'
+                                      Button, 0x1151b61c0, {{390.3, 437.0}, {7.7, 13.3}}, identifier: 'library.jump.K', label: 'K'
+                                        StaticText, 0x1151b6300, {{390.3, 437.0}, {7.7, 13.3}}, label: 'K'
+                                      Button, 0x1151b6440, {{390.7, 453.0}, {6.7, 13.3}}, identifier: 'library.jump.L', label: 'L'
+                                        StaticText, 0x1151b6580, {{390.7, 453.0}, {6.7, 13.3}}, label: 'L'
+                                      Button, 0x1151b66c0, {{389.0, 469.0}, {10.0, 13.3}}, identifier: 'library.jump.M', label: 'M'
+                                        StaticText, 0x1151b6800, {{389.0, 469.0}, {10.0, 13.3}}, label: 'M'
+                                      Button, 0x1151b6940, {{389.7, 485.0}, {8.7, 13.3}}, identifier: 'library.jump.N', label: 'N'
+                                        StaticText, 0x1151b6a80, {{389.7, 485.0}, {8.7, 13.3}}, label: 'N'
+                                      Button, 0x1151b6bc0, {{389.7, 501.0}, {8.7, 13.0}}, identifier: 'library.jump.O', label: 'O'
+                                        StaticText, 0x1151b6d00, {{389.7, 501.0}, {8.7, 13.0}}, label: 'O'
+                                      Button, 0x1151b6e40, {{390.3, 517.0}, {7.3, 13.3}}, identifier: 'library.jump.P', label: 'P'
+                                        StaticText, 0x1151b6f80, {{390.3, 517.0}, {7.3, 13.3}}, label: 'P'
+                                      Button, 0x1151b70c0, {{389.7, 533.0}, {8.7, 13.3}}, identifier: 'library.jump.Q', label: 'Q'
+                                        StaticText, 0x1151b7200, {{389.7, 533.0}, {8.7, 13.3}}, label: 'Q'
+                                      Button, 0x1151b7340, {{390.3, 549.0}, {7.7, 13.3}}, identifier: 'library.jump.R', label: 'R'
+                                        StaticText, 0x1151b7480, {{390.3, 549.0}, {7.7, 13.3}}, label: 'R'
+                                      Button, 0x1151b75c0, {{390.3, 565.0}, {7.7, 13.3}}, identifier: 'library.jump.S', label: 'S'
+                                        StaticText, 0x1151b7700, {{390.3, 565.0}, {7.7, 13.3}}, label: 'S'
+                                      Button, 0x1151b7840, {{390.3, 581.0}, {7.3, 13.3}}, identifier: 'library.jump.T', label: 'T'
+                                        StaticText, 0x1151b7980, {{390.3, 581.0}, {7.3, 13.3}}, label: 'T'
+                                      Button, 0x1151b7ac0, {{389.7, 597.0}, {8.7, 13.3}}, identifier: 'library.jump.U', label: 'U'
+                                        StaticText, 0x1151b7c00, {{389.7, 597.0}, {8.7, 13.3}}, label: 'U'
+                                      Button, 0x1151b7d40, {{390.0, 613.0}, {8.0, 13.3}}, identifier: 'library.jump.V', label: 'V'
+                                        StaticText, 0x1151b7e80, {{390.0, 613.0}, {8.0, 13.3}}, label: 'V'
+                                      Button, 0x1139cc000, {{388.7, 629.0}, {11.0, 13.3}}, identifier: 'library.jump.W', label: 'W'
+                                        StaticText, 0x1139cc140, {{388.7, 629.0}, {11.0, 13.3}}, label: 'W'
+                                      Button, 0x1139cc280, {{390.0, 645.0}, {8.0, 13.3}}, identifier: 'library.jump.X', label: 'X'
+                                        StaticText, 0x1139cc3c0, {{390.0, 645.0}, {8.0, 13.3}}, label: 'X'
+                                      Button, 0x1139cc500, {{390.3, 661.0}, {7.7, 13.3}}, identifier: 'library.jump.Y', label: 'Y'
+                                        StaticText, 0x1139cc640, {{390.3, 661.0}, {7.7, 13.3}}, label: 'Y'
+                                      Button, 0x1139cc780, {{390.3, 677.0}, {7.7, 13.3}}, identifier: 'library.jump.Z', label: 'Z'
+                                        StaticText, 0x1139cc8c0, {{390.3, 677.0}, {7.7, 13.3}}, label: 'Z'
+                                    Other, 0x1139cca00, {{0.0, 0.0}, {0.0, 0.0}}
+                            Toolbar, 0x1139ccb40, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x1139ccc80, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1139ccdc0, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x1139ccf00, {{0.0, 791.0}, {402.0, 83.0}}
+                    Other, 0x1139cd040, {{0.0, 0.0}, {402.0, 874.0}}
+                      TabBar, 0x1139cd180, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar'
+                        Other, 0x1139cd2c0, {{21.0, 791.0}, {360.0, 62.0}}
+                          Other, 0x1139cd400, {{21.0, 791.0}, {84.5, 54.0}}
+                          Other, 0x1139cd540, {{21.0, 791.0}, {360.0, 62.0}}
+                            Button, 0x1139cd680, {{25.0, 795.0}, {84.5, 54.0}}, label: 'Home'
+                              Image, 0x1139cd7c0, {{54.0, 801.0}, {26.7, 27.7}}, identifier: 'panel.home'
+                            Button, 0x1139cd900, {{89.5, 795.0}, {84.5, 54.0}}, label: 'Library', Selected
+                              Image, 0x1139cda40, {{115.8, 800.7}, {32.0, 29.3}}, identifier: 'panel.library'
+                            Button, 0x1139cdb80, {{154.0, 795.0}, {94.0, 54.0}}, label: 'Collection'
+                              Image, 0x1139cdcc0, {{187.6, 802.3}, {26.7, 25.3}}, identifier: 'panel.collection'
+                            Button, 0x1139cde00, {{228.0, 795.0}, {84.5, 54.0}}, label: 'Settings'
+                              Image, 0x1139cdf40, {{257.0, 801.0}, {26.7, 28.0}}, identifier: 'panel.settings'
+                            Button, 0x1139ce080, {{292.5, 795.0}, {84.5, 54.0}}, label: 'Search'
+                              Image, 0x1139ce1c0, {{321.5, 802.0}, {26.3, 27.7}}, identifier: 'panel.search'
+                          Other, 0x1139ce300, {{21.0, 791.0}, {360.0, 62.0}}
+                          Other, 0x1139ce440, {{89.5, 795.0}, {84.5, 54.0}}
+                            Other, 0x1139ce580, {{89.5, 795.0}, {84.3, 54.0}}
+                              Other, 0x1139ce6c0, {{89.5, 795.0}, {84.3, 54.0}}
+                              Other, 0x1139ce800, {{89.5, 795.0}, {84.3, 54.0}}
+                                Other, 0x1139ce940, {{89.5, 795.0}, {84.3, 54.0}}
+                                  Other, 0x1139cea80, {{89.5, 795.0}, {84.3, 54.0}}
+                                    Other, 0x1139cebc0, {{89.5, 795.0}, {84.3, 54.0}}
+                                  Other, 0x1139ced00, {{89.5, 795.0}, {84.3, 54.0}}
+                                Other, 0x1139cee40, {{89.5, 795.0}, {84.3, 54.0}}
+                        Other, 0x1139cef80, {{326.0, 798.0}, {48.0, 48.0}}
+                    Other, 0x1139cf0c0, {{0.0, 791.0}, {402.0, 83.0}}
+                      Other, 0x1139cf200, {{0.0, 791.0}, {402.0, 83.0}}
+                        Other, 0x1139cf340, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x1139cf480, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x1139cf5c0, {{0.0, 791.0}, {402.0, 83.0}}
+                              Other, 0x1139cf700, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x1139cf840, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x1139cf980, {{0.0, 791.0}, {402.0, 83.0}}
+              Other, 0x1139cfac0, {{0.0, 62.0}, {402.0, 778.0}}
+Path to element:
+ →Application, 0x10a1e66c0, pid: 31936, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x1139cfc00, pid: 31936, label: 'Ato Reader'
+  }
+)

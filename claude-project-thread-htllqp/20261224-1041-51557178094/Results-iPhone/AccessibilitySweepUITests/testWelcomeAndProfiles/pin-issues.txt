@@ -1,0 +1,5 @@
+## pin-pad-std
+Hit area is too small | pin.dots | PIN | (135.0, 347.3333435058594, 132.0, 18.0)
+Contrast nearly passed |  | Me asks for the parental PIN to open. | (74.33333333333334, 305.16666666666663, 253.3333333333333, 18.0)
+## pin-pad-ax5
+Hit area is too small | pin.dots | PIN | (135.0, 456.0, 132.0, 18.0)

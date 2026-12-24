@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: LargestTextUITests AccessibilitySweepUITests/testHome AccessibilitySweepUITests/testCollection AccessibilitySweepUITests/testLibrary AccessibilitySweepUITests/testSearch AccessibilitySweepUITests/testWelcomeAndProfiles AccessibilitySweepUITests/testWordList AccessibilitySweepUITests/testBook
+Commit: b8c9ac7e744390bbfd9360231aa4ef007c6a053f
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51557178094
+Tests passed: yes

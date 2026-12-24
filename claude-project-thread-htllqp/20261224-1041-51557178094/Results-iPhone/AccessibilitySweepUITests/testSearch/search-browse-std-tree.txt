@@ -1,0 +1,118 @@
+Optional(Attributes: Application, 0x10803a6c0, pid: 41299, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10803a6c0, pid: 41299, label: 'Ato Reader'
+    Window (Main), 0x108039540, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10803a580, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10803a940, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x108038c80, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10803b0c0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x108039cc0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x1080397c0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10803a1c0, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x1080383c0, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x108039f40, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x10803a080, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x10803ad00, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x10803b480, {{0.0, 0.0}, {402.0, 874.0}}
+                            NavigationBar, 0x108038280, {{0.0, 62.0}, {402.0, 108.0}}, identifier: 'Search'
+                              Other, 0x10803a440, {{16.0, 62.0}, {104.0, 44.0}}
+                                Other, 0x10803bac0, {{16.0, 62.0}, {104.0, 44.0}}
+                                  Other, 0x10803b340, {{16.0, 60.7}, {104.0, 46.7}}
+                                  StaticText, 0x108038a00, {{16.0, 60.7}, {102.7, 46.7}}, identifier: 'browseBar.title', label: 'Search'
+                              Button, 0x10803b980, {{346.0, 66.0}, {36.0, 36.0}}, identifier: 'search.voice', label: 'Search by Voice'
+                              SearchField, 0x108039040, {{16.0, 116.0}, {370.0, 44.0}}, label: 'Title, author or genre', placeholderValue: 'Title, author or genre'
+                                Image, 0x10803be80, {{28.0, 128.0}, {20.3, 19.3}}, identifier: 'magnifyingglass', label: 'Search'
+                            Other, 0x10803aa80, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x10803af80, {{0.0, 0.0}, {402.0, 874.0}}
+                                Other, 0x10803abc0, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x108038f00, {{0.0, 0.0}, {402.0, 874.0}}
+                                    ScrollView, 0x1139cc000, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Other, 0x1139cc140, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x1139cc280, {{0.0, 0.0}, {402.0, 210.0}}
+                                        Other, 0x1139cc3c0, {{0.0, 741.0}, {402.0, 133.0}}
+                                      Other, 0x1139cc500, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Other, 0x1139cc640, {{0.0, 170.0}, {386.0, 608.0}}
+                                        Other, 0x1139cc780, {{16.0, 170.0}, {370.0, 560.0}}
+                                          Other, 0x1139cc8c0, {{16.0, 170.0}, {370.0, 177.0}}, identifier: 'browse.tiles'
+                                            StaticText, 0x1139cca00, {{16.0, 170.0}, {54.3, 15.7}}, label: 'Browse'
+                                            Other, 0x1139ccb40, {{16.0, 193.7}, {370.0, 153.3}}
+                                              Button, 0x1139ccc80, {{16.0, 194.0}, {179.0, 42.3}}, identifier: 'browse.tile.genres', label: 'Genres'
+                                                StaticText, 0x1139ccdc0, {{16.0, 194.0}, {179.0, 42.3}}, label: 'Genres'
+                                                Image, 0x1139ccf00, {{29.0, 206.7}, {17.3, 17.3}}, label: 'Grid'
+                                              Button, 0x1139cd040, {{207.0, 193.7}, {179.0, 43.0}}, identifier: 'browse.tile.tags', label: 'Tags'
+                                                StaticText, 0x1139cd180, {{207.0, 193.7}, {179.0, 43.0}}, label: 'Tags'
+                                                Image, 0x1139cd2c0, {{219.3, 206.0}, {19.7, 18.3}}, label: 'Server'
+                                              Button, 0x1139cd400, {{16.0, 248.7}, {179.0, 44.0}}, identifier: 'browse.tile.people', label: 'People'
+                                                StaticText, 0x1139cd540, {{16.0, 248.7}, {179.0, 44.0}}, label: 'People'
+                                                Image, 0x1139cd680, {{28.3, 263.7}, {21.7, 16.7}}, label: 'Profiles'
+                                              Button, 0x1139cd7c0, {{207.0, 249.3}, {179.0, 42.3}}, identifier: 'browse.tile.status', label: 'Status'
+                                                StaticText, 0x1139cd900, {{207.0, 249.3}, {179.0, 42.3}}, label: 'Status'
+                                                Image, 0x1139cda40, {{220.0, 262.0}, {17.3, 17.3}}, label: 'History'
+                                              Button, 0x1139cdb80, {{16.0, 304.7}, {179.0, 42.3}}, identifier: 'browse.tile.year', label: 'Year'
+                                                StaticText, 0x1139cdcc0, {{16.0, 304.7}, {179.0, 42.3}}, label: 'Year'
+                                                Image, 0x1139cde00, {{30.0, 318.3}, {16.7, 15.3}}, identifier: 'calendar', label: 'Calendar'
+                                              Button, 0x1139cdf40, {{207.0, 304.7}, {179.0, 42.3}}, identifier: 'browse.tile.language', label: 'Language'
+                                                StaticText, 0x1139ce080, {{207.0, 304.7}, {179.0, 42.3}}, label: 'Language'
+                                                Image, 0x1139ce1c0, {{220.0, 317.3}, {17.3, 17.3}}, label: 'Globe'
+                                          Other, 0x1139ce300, {{16.0, 371.7}, {361.0, 95.7}}, identifier: 'discover.chips'
+                                            StaticText, 0x1139ce440, {{16.0, 371.7}, {118.7, 15.7}}, label: 'In Your Libraries'
+                                            Button, 0x1139ce580, {{16.0, 387.3}, {80.3, 44.0}}, identifier: 'discover.chip.Adventure', label: 'Adventure'
+                                            Button, 0x1139ce6c0, {{104.3, 387.3}, {69.0, 44.0}}, identifier: 'discover.chip.Comedy', label: 'Comedy'
+                                            Button, 0x1139ce800, {{181.3, 387.3}, {57.7, 44.0}}, identifier: 'discover.chip.Horror', label: 'Horror'
+                                            Button, 0x1139ce940, {{247.0, 387.3}, {67.7, 44.0}}, identifier: 'discover.chip.Mystery', label: 'Mystery'
+                                            Button, 0x1139cea80, {{322.7, 387.3}, {54.3, 44.0}}, identifier: 'discover.chip.Demo', label: 'Demo'
+                                            Button, 0x1139cebc0, {{16.0, 423.3}, {84.3, 44.0}}, identifier: 'discover.chip.Cliffhanger', label: 'Cliffhanger'
+                                          Button, 0x1139ced00, {{16.0, 483.3}, {142.7, 34.3}}, identifier: 'discover.surprise', label: 'Surprise Me'
+                                            StaticText, 0x1139cee40, {{16.0, 483.3}, {142.7, 34.3}}, label: 'Surprise Me'
+                                            Image, 0x1139cef80, {{29.0, 492.7}, {17.3, 16.0}}, label: 'Shuffle'
+                                          Image, 0x1139cf0c0, {{176.0, 571.3}, {50.3, 64.3}}, identifier: 'search.hint', label: 'Mic'
+                                          StaticText, 0x1139cf200, {{111.7, 653.3}, {178.7, 24.0}}, identifier: 'search.hint', label: 'Search your servers'
+                                          StaticText, 0x1139cf340, {{52.7, 689.3}, {296.7, 40.7}}, identifier: 'search.hint', label: 'Type a title, author or genre, or tap the microphone at the top and say it.'
+                                    Other, 0x1139cf480, {{0.0, 0.0}, {0.0, 0.0}}
+                            Toolbar, 0x1139cf5c0, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x1139cf700, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1139cf840, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x1139cf980, {{0.0, 791.0}, {402.0, 83.0}}
+                    Other, 0x1139cfac0, {{0.0, 0.0}, {402.0, 874.0}}
+                      TabBar, 0x1139cfc00, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar'
+                        Other, 0x1139cfd40, {{21.0, 791.0}, {360.0, 62.0}}
+                          Other, 0x1139cfe80, {{21.0, 791.0}, {84.5, 54.0}}
+                          Other, 0x10a1e4000, {{21.0, 791.0}, {360.0, 62.0}}
+                            Button, 0x10a1e4140, {{25.0, 795.0}, {84.5, 54.0}}, label: 'Home'
+                              Image, 0x10a1e4280, {{54.0, 801.0}, {26.7, 27.7}}, identifier: 'panel.home'
+                            Button, 0x10a1e43c0, {{89.5, 795.0}, {84.5, 54.0}}, label: 'Library'
+                              Image, 0x10a1e4500, {{115.8, 800.7}, {32.0, 29.3}}, identifier: 'panel.library'
+                            Button, 0x10a1e4640, {{154.0, 795.0}, {94.0, 54.0}}, label: 'Collection'
+                              Image, 0x10a1e4780, {{187.6, 802.3}, {26.7, 25.3}}, identifier: 'panel.collection'
+                            Button, 0x10a1e48c0, {{228.0, 795.0}, {84.5, 54.0}}, label: 'Settings'
+                              Image, 0x10a1e4a00, {{257.0, 801.0}, {26.7, 28.0}}, identifier: 'panel.settings'
+                            Button, 0x10a1e4b40, {{292.5, 795.0}, {84.5, 54.0}}, label: 'Search', Selected
+                              Image, 0x10a1e4c80, {{321.5, 802.0}, {26.3, 27.7}}, identifier: 'panel.search'
+                          Other, 0x10a1e4dc0, {{21.0, 791.0}, {360.0, 62.0}}
+                          Other, 0x10a1e4f00, {{292.5, 795.0}, {84.5, 54.0}}
+                            Other, 0x10a1e5040, {{292.5, 795.0}, {84.3, 54.0}}
+                              Other, 0x10a1e5180, {{292.5, 795.0}, {84.3, 54.0}}
+                              Other, 0x10a1e52c0, {{292.5, 795.0}, {84.3, 54.0}}
+                                Other, 0x10a1e5400, {{292.5, 795.0}, {84.3, 54.0}}
+                                  Other, 0x10a1e5540, {{292.5, 795.0}, {84.3, 54.0}}
+                                    Other, 0x10a1e5680, {{292.5, 795.0}, {84.3, 54.0}}
+                                  Other, 0x10a1e57c0, {{292.5, 795.0}, {84.3, 54.0}}
+                                Other, 0x10a1e5900, {{292.5, 795.0}, {84.3, 54.0}}
+                        Other, 0x10a1e5a40, {{326.0, 798.0}, {48.0, 48.0}}
+                    Other, 0x10a1e5b80, {{0.0, 791.0}, {402.0, 83.0}}
+                      Other, 0x10a1e5cc0, {{0.0, 791.0}, {402.0, 83.0}}
+                        Other, 0x10a1e5e00, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x10a1e5f40, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x10a1e6080, {{0.0, 791.0}, {402.0, 83.0}}
+                              Other, 0x10a1e61c0, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x10a1e6300, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x10a1e6440, {{0.0, 791.0}, {402.0, 83.0}}
+              Other, 0x10a1e6580, {{0.0, 62.0}, {402.0, 778.0}}
+Path to element:
+ →Application, 0x10803a6c0, pid: 41299, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x10a1e66c0, pid: 41299, label: 'Ato Reader'
+  }
+)

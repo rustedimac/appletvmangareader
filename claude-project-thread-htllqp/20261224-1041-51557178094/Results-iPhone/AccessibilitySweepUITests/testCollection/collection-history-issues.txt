@@ -1,0 +1,39 @@
+## collection-history-top-std
+Contrast failed |  | Bookmarks | (200.99999999999997, 74.33333333333333, 83.33333333333334, 19.333333333333343)
+Contrast failed |  | Downloads | (345.0, 74.33333333333333, 82.66666666666669, 19.333333333333343)
+Contrast nearly passed | history.group.today | Today | (16.0, 218.0, 45.333333333333485, 19.333333333333343)
+Contrast nearly passed | history.group.yesterday | Yesterday | (16.0, 341.3333333333333, 74.33333333333348, 19.33333333333337)
+Contrast nearly passed | history.group.week | Last 7 Days | (16.0, 464.6666666666667, 85.33333333333348, 19.333333333333258)
+Contrast nearly passed | history.group.earlier | Earlier | (16.0, 656.3333333333333, 47.333333333333485, 19.33333333333337)
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Dynamic Type font sizes are unsupported |  | Bookmarks | (200.99999999999997, 74.33333333333333, 83.33333333333334, 19.333333333333343)
+Dynamic Type font sizes are unsupported | browseBar.title | Collection | (16.0, 60.666666666666664, 152.33333333333331, 46.666666666666664)
+Dynamic Type font sizes are partially unsupported |  | Orbit Chronicles 5 | (16.0, 692.0, 40.0, 60.0)
+Dynamic Type font sizes are partially unsupported | history.group.earlier | Earlier | (16.0, 656.3333333333333, 47.333333333333485, 19.33333333333337)
+Dynamic Type font sizes are unsupported |  | Favorites | (57.333333333333286, 74.33333333333333, 68.33333333333334, 19.333333333333343)
+Dynamic Type font sizes are unsupported |  | Lists | (153.33333333333331, 74.33333333333333, 35.00000000000003, 19.333333333333343)
+Dynamic Type font sizes are unsupported |  | History | (297.3333333333333, 74.33333333333333, 53.99999999999994, 19.333333333333343)
+Dynamic Type font sizes are unsupported |  | Word List | (249.3333333333333, 74.33333333333333, 70.00000000000003, 19.333333333333343)
+Dynamic Type font sizes are unsupported |  | Updates | (106.3333333333333, 74.33333333333333, 62.66666666666664, 19.333333333333343)
+Text clipped |  | Lantern Chronicles 3 | (16.0, 500.0, 40.0, 60.0)
+Text clipped |  | Harbor Chronicles 2 | (16.0, 376.6666666666667, 40.0, 60.0)
+Text clipped |  | Orbit Chronicles 5 | (16.0, 692.0, 40.0, 60.0)
+Text clipped | history.search |  | (47.333333333333485, 161.0, 330.6666666666665, 22.0)
+Text clipped |  | Meadow Chronicles 4 | (16.0, 568.3333333333333, 40.0, 60.0)
+Text clipped |  | Ember Chronicles 1 | (16.0, 253.33333333333334, 40.0, 59.99999999999997)
+## collection-history-top-ax5
+Contrast failed |  | Bookmarks | (200.99999999999997, 74.33333333333333, 83.33333333333334, 19.333333333333343)
+Contrast failed |  | Downloads | (345.0, 74.33333333333333, 82.66666666666669, 19.333333333333343)
+Contrast failed | - | - | -
+Contrast failed |  | Harbor Chronicles 2 | (16.0, 858.6666666666666, 40.0, 77.66666666666674)
+Text clipped |  | Ember Chronicles 1 | (16.0, 442.6666666666667, 40.0, 77.66666666666657)
+Text clipped | history.search |  | (82.33333333333348, 150.0, 295.6666666666665, 64.0)
