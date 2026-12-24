@@ -1,0 +1,9 @@
+## help-series-page-std
+Hit area is too small | series.location | Demo Kavita | (153.3333282470703, 203.7623748779297, 100.66667175292969, 15.666671752929688)
+Hit area is too small | series.synopsis.more | Show More | (12.0, 415.6666666666667, 378.0, 17.66666666666663)
+Dynamic Type font sizes are partially unsupported |  | Chapter 5 | (56.0, 746.6666666666666, 69.33333333333333, 18.0)
+Dynamic Type font sizes are partially unsupported |  | Nov 15, 2023 · 20 pages | (56.0, 766.6666666666666, 167.33333333333334, 18.0)
+Dynamic Type font sizes are partially unsupported |  | Nov 15, 2023 · 20 pages | (56.0, 642.0, 167.33333333333334, 18.0)
+Dynamic Type font sizes are partially unsupported |  | Chapter 4 | (56.0, 684.3333333333334, 69.66666666666667, 18.0)
+Dynamic Type font sizes are partially unsupported |  | Chapter 3 | (56.0, 622.0, 69.33333333333333, 18.0)
+Dynamic Type font sizes are partially unsupported |  | Nov 15, 2023 · 20 pages | (56.0, 704.3333333333334, 167.33333333333334, 18.0)

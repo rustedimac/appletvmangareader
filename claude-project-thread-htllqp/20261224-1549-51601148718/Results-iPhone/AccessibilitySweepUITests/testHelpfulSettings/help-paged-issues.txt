@@ -1,0 +1,25 @@
+## help-paged-bars-std
+Dynamic Type font sizes are partially unsupported | reader.chrome.subtitle | Chapter 1 | (90.0, 92.33333333333333, 49.0, 13.333333333333343)
+Dynamic Type font sizes are partially unsupported | reader.chrome.pageNumber | 1 / 6 | (319.3333333333333, 821.1666666666666, 24.666666666666686, 15.666666666666742)
+Dynamic Type font sizes are partially unsupported |  | Demo Series | (90.0, 74.33333333333333, 89.33333333333334, 18.0)
+Element has no description |  |  | (0.0, 135.66666666666666, 402.0, 603.0)
+Element has no description | reader.slot.current |  | (0.0, 0.0, 402.0, 874.0)
+## help-paged-options-std
+Text clipped | - | - | -
+Text clipped | reader.menu.title | Demo Series | (27.203980099502488, 449.59369817578767, 96.98009950248758, 19.524046434494153)
+Text clipped | - | - | -
+Text clipped | - | - | -
+Text clipped | reader.menu.section.reading | Reading | (27.203980099502488, 579.8606965174129, 62.73300165837479, 19.524046434494267)
+Text clipped | - | - | -
+Text clipped | - | - | -
+Text clipped | - | - | -
+Text clipped | - | - | -
+Text clipped | - | - | -
+Text clipped | - | - | -
+Text clipped | - | - | -
+Text clipped | - | - | -
+Contrast nearly passed |  | Chapter 1 | (27.203980099502488, 476.7993366500829, 68.49419568822555, 18.563847429519)
+Contrast nearly passed |  | · | (111.06135986733004, 476.7993366500829, 4.480928689883882, 18.563847429519)
+Contrast nearly passed | reader.menu.position | Page 1 of 6 | (130.90547263681594, 476.7993366500829, 78.09618573797675, 18.563847429519)
+Contrast failed |  | Single Page | (267.5737976782753, 656.9966832504145, 107.22222222222229, 42.24875621890544)
+Contrast failed |  | Right to Left | (263.7330016583748, 706.9270315091211, 111.06301824212278, 42.24875621890544)

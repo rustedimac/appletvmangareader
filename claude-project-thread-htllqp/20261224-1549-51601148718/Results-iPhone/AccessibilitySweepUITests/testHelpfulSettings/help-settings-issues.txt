@@ -1,0 +1,11 @@
+## help-settings-root-std
+Dynamic Type font sizes are partially unsupported | browseBar.title | Settings | (16.0, 60.666666666666664, 121.66666666666666, 46.666666666666664)
+Dynamic Type font sizes are unsupported | - | - | -
+Text clipped | - | - | -
+Contrast failed |  | SYNC AND BACKUP | (16.0, 858.0, 370.0, 35.66666666666663)
+Contrast nearly passed |  | 2 servers | (92.0, 177.16666666666666, 65.0, 18.0)
+Contrast nearly passed |  | None | (301.66666666666663, 438.8333333333333, 41.666666666666686, 20.33333333333337)
+Contrast nearly passed |  | 1 needs attention | (207.66666666666666, 544.1666666666665, 135.66666666666666, 20.333333333333485)
+Contrast nearly passed |  | None | (301.66666666666663, 596.1666666666665, 41.666666666666686, 20.333333333333485)
+Contrast nearly passed |  | 0 KB | (310.66666666666663, 649.3333333333334, 32.666666666666686, 18.0)
+Contrast nearly passed |  | Off | (318.3333333333333, 700.1666666666666, 25.0, 20.33333333333337)
