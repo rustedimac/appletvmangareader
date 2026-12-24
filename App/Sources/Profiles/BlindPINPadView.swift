@@ -137,7 +137,6 @@ struct BlindPINPadView: View {
         entry.clear()
         if case .reject(let message) = onComplete(pin) {
             error = message
-            AccessibilityNotification.Announcement(message).post()
         }
     }
 

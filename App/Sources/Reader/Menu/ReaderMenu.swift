@@ -564,19 +564,17 @@ struct ReaderMenu: View {
                     .tvLargestText(.accessibility1)
                     .frame(width: Self.groupIconWidth)
                     .accessibilityHidden(true)
-                ValueRowStack(spacing: Space.s) {
-                    Text(title)
-                        // The rows' size on Apple TV: weight, icon and band set
-                        // it apart, never size (John, 2026-12-21).
-                        .font(Platform.isTV ? AppFont.ui(.body, weight: .semibold) : AppFont.ui(.headline))
-                        .rowLines()
-                    Spacer(minLength: 0)
-                    if marked {
-                        Text("This Series")
-                            .font(TextStyle.detail)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1) // full-text: fixed label
-                    }
+                Text(title)
+                    // The rows' size on Apple TV: weight, icon and band set
+                    // it apart, never size (John, 2026-12-21).
+                    .font(Platform.isTV ? AppFont.ui(.body, weight: .semibold) : AppFont.ui(.headline))
+                    .lineLimit(1) // full-text: fixed label
+                Spacer(minLength: 0)
+                if marked {
+                    Text("This Series")
+                        .font(TextStyle.detail)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1) // full-text: fixed label
                 }
                 Image(panelName: isOpen ? "chevron.up" : "chevron.down")
                     .font(AppFont.ui(.body, weight: .semibold))
@@ -975,9 +973,9 @@ struct ReaderMenu: View {
     /// reaches it and it takes one row (John, 2026-11-30). Apple TV opens a
     /// list instead (`steps`).
     private func stepperSection<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        ValueRowStack {
+        HStack(spacing: Space.m) {
             Text(title)
-                .rowLines()
+                .lineLimit(1) // full-text: fixed label
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
             content()
@@ -1112,7 +1110,7 @@ struct ReaderMenu: View {
                 .padding(.leading, MenuMetrics.captionLeading)
                 .accessibilityIdentifier("reader.menu.defaultSaved")
             } else {
-                ValueRowStack(spacing: 20) {
+                HStack(spacing: 20) {
                     Button { makeDefault() } label: {
                         Text("Set as Default").lineLimit(1).padding(.vertical, RowMetrics.textInset) // full-text: fixed label
                             .frame(minHeight: Size.minTarget)

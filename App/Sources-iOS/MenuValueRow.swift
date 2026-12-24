@@ -48,7 +48,6 @@ struct MenuValueRow<ID: Hashable>: View {
     var identifier: String? = nil
     var formRow = false
     @Environment(\.menuValueStyle) private var valueStyle
-    @Environment(\.dynamicTypeSize) private var textSize
 
     private var value: String {
         let match: MenuChoice<ID>? = choices.first { $0.id == selected }
@@ -66,7 +65,7 @@ struct MenuValueRow<ID: Hashable>: View {
                 }
             }
         } else {
-            ValueRowStack {
+            HStack(spacing: Space.m) {
                 titleText
                 Spacer(minLength: Space.s)
                 // The value takes its own text height in the row; the menu
@@ -83,18 +82,17 @@ struct MenuValueRow<ID: Hashable>: View {
     }
 
     /// The name stays whole; a long value gives way instead ("Default:
-    /// Left to…"), since the menu lists every choice in full. At the
-    /// accessibility text sizes the value is under the name and both wrap.
+    /// Left to…"), since the menu lists every choice in full.
     private var titleText: some View {
         Text(title)
-            .rowLines()
-            .fixedSize(horizontal: !textSize.stacksRows, vertical: true)
+            .lineLimit(1) // full-text: fixed label
+            .fixedSize()
     }
 
     /// Name, value and chevron of a form row. The name keeps the label
     /// color inside the menu's label (a menu tints its label).
     private var row: some View {
-        ValueRowStack {
+        HStack(spacing: Space.m) {
             titleText
                 .foregroundStyle(Color.primary)
             Spacer(minLength: Space.s)
@@ -127,8 +125,7 @@ struct MenuValueRow<ID: Hashable>: View {
     private var valueLabel: some View {
         HStack(spacing: Space.xs) {
             Text(value)
-                .rowLines()
-                .multilineTextAlignment(.leading)
+                .lineLimit(1) // full-text: menu lists it
                 .contentTransition(.identity)
             Image(panelName: "chevron.up.chevron.down")
                 .font(AppFont.ui(.footnote, weight: .semibold))

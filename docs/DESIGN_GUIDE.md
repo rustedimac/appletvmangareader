@@ -501,9 +501,6 @@ at least body size (29 pt); only artwork labels and badges go smaller.
   of buttons and details stack at `dynamicTypeSize.isAccessibilitySize`,
   and an icon in a place of a fixed size stops growing at
   `tvLargestText(_:)`.
-- iPhone and iPad at the accessibility text sizes: a row's value or
-  control goes under its name and both wrap (`ValueRowStack`,
-  `rowLines()`), so no row is wider than the screen.
 - Enforced by `tools/check_tv_text_size.py` (CI ui-lint: no raw
   `.caption`/`.caption2`/`.footnote`, footers, fixed sizes under 23 pt,
   shrinking) and by `DesignLayoutUITests` on the drawn screens (every
@@ -1802,7 +1799,7 @@ fixed translucent fill for chrome; those ignore every one of those settings.
 - [ ] A switch or picker that shows or hides rows changes only what's below it: nothing above it moves (§7 "Switches add rows below themselves").
 - [ ] Scrolling to the first item shows the title again.
 - [ ] Any text that can be cut short has a way to all of it: long press on iPhone and iPad, focus on Apple TV (§7 "Cut-off text"); `tools/check_full_text.py` passes.
-- [ ] Looks right with the largest Dynamic Type size and with Bold Text on (`AppFont` picks the heavier face; a font made any other way has to do it itself).
+- [ ] Looks right with the largest Dynamic Type size and with Bold Text on.
 - [ ] Looks right in both Light and Dark, on every platform ("Light and dark").
 - [ ] Floating chrome uses the Glass.swift helpers; reads with Reduce Transparency on and off.
 
