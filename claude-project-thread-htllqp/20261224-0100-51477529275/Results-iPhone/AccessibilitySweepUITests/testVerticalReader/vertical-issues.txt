@@ -1,0 +1,12 @@
+## vertical-page-std
+Contrast failed | reader.chrome.pageNumber | 1 / 6 | (320.3333333333333, 821.1666666666666, 23.666666666666686, 15.666666666666742)
+Dynamic Type font sizes are partially unsupported | reader.chrome.pageNumber | 1 / 6 | (320.3333333333333, 821.1666666666666, 23.666666666666686, 15.666666666666742)
+Dynamic Type font sizes are partially unsupported | reader.chrome.subtitle | Chapter 1 | (90.0, 92.33333333333333, 47.333333333333314, 13.333333333333343)
+Dynamic Type font sizes are partially unsupported |  | Demo Series | (90.0, 74.33333333333333, 88.0, 18.0)
+## vertical-bars-std
+Contrast failed | reader.chrome.pageNumber | 1 / 6 | (320.3333333333333, 821.1666666666666, 23.666666666666686, 15.666666666666742)
+Dynamic Type font sizes are partially unsupported | reader.chrome.pageNumber | 1 / 6 | (320.3333333333333, 821.1666666666666, 23.666666666666686, 15.666666666666742)
+Dynamic Type font sizes are partially unsupported | reader.chrome.subtitle | Chapter 1 | (90.0, 92.33333333333333, 47.333333333333314, 13.333333333333343)
+Dynamic Type font sizes are partially unsupported |  | Demo Series | (90.0, 74.33333333333333, 88.0, 18.0)
+## vertical-page-ax5
+## vertical-bars-ax5

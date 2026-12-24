@@ -1,0 +1,28 @@
+## series-page-std
+Hit area is too small | series.location | Demo Kavita | (153.6666717529297, 203.4290313720703, 97.99998474121094, 15.666671752929688)
+Hit area is too small | series.synopsis.more | Show More | (12.0, 415.6666666666667, 378.0, 17.66666666666663)
+Contrast nearly passed |  | Chapters | (16.0, 445.6666666666667, 68.66666666666666, 19.333333333333258)
+Contrast nearly passed |  | Nov 15, 2023 · 20 pages | (56.0, 517.3333333333333, 163.33333333333334, 18.0)
+Contrast nearly passed |  | Nov 15, 2023 · 20 pages | (56.0, 579.6666666666666, 163.33333333333334, 18.0)
+Contrast nearly passed |  | Nov 15, 2023 · 20 pages | (56.0, 642.0, 163.33333333333334, 18.0)
+Contrast nearly passed |  | Nov 15, 2023 · 20 pages | (56.0, 704.3333333333334, 163.33333333333334, 18.0)
+Contrast nearly passed |  | Nov 15, 2023 · 20 pages | (56.0, 766.6666666666666, 163.33333333333334, 18.0)
+Contrast nearly passed |  | Nov 15, 2023 · 20 pages | (56.0, 829.0, 163.33333333333334, 18.0)
+Dynamic Type font sizes are partially unsupported | series.tag.Demo | Demo | (229.0, 219.33333333333334, 54.333333333333314, 43.99999999999997)
+Dynamic Type font sizes are partially unsupported | series.tag.Comedy | Comedy | (152.0, 219.33333333333334, 69.0, 43.99999999999997)
+Dynamic Type font sizes are partially unsupported |  | Chapter 5 | (56.0, 746.6666666666666, 67.0, 18.0)
+Dynamic Type font sizes are partially unsupported |  | Nov 15, 2023 · 20 pages | (56.0, 704.3333333333334, 163.33333333333334, 18.0)
+Dynamic Type font sizes are partially unsupported |  | Chapter 4 | (56.0, 684.3333333333334, 67.33333333333333, 18.0)
+Dynamic Type font sizes are partially unsupported |  | Nov 15, 2023 · 20 pages | (56.0, 766.6666666666666, 163.33333333333334, 18.0)
+Text clipped | series.tag.Demo | Demo | (229.0, 219.33333333333334, 54.333333333333314, 43.99999999999997)
+Text clipped |  | Nov 15, 2023 · 20 pages | (56.0, 704.3333333333334, 163.33333333333334, 18.0)
+Text clipped | series.tag.Comedy | Comedy | (152.0, 219.33333333333334, 69.0, 43.99999999999997)
+Text clipped |  | Nov 15, 2023 · 20 pages | (56.0, 579.6666666666666, 163.33333333333334, 18.0)
+Text clipped |  | Nov 15, 2023 · 20 pages | (56.0, 642.0, 163.33333333333334, 18.0)
+Text clipped |  | Nov 15, 2023 · 20 pages | (56.0, 766.6666666666666, 163.33333333333334, 18.0)
+Text clipped |  | Nov 15, 2023 · 20 pages | (56.0, 517.3333333333333, 163.33333333333334, 18.0)
+Text clipped |  | Start Reading | (16.0, 312.0, 314.0, 44.0)
+## series-more-std
+audit failed: Error Domain=com.apple.xcode.xctest.accessibilityAudit Code=-56 "Audit failed to complete in time" UserInfo={NSLocalizedDescription=Audit failed to complete in time}
+## series-page-ax5
+## series-more-ax5

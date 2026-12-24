@@ -1,0 +1,33 @@
+## settings-root-std
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast failed | - | - | -
+Contrast nearly passed |  | 2 servers | (92.0, 177.16666666666666, 62.66666666666666, 18.0)
+Contrast nearly passed |  | None | (303.0, 438.8333333333333, 41.0, 20.33333333333337)
+Contrast nearly passed | - | - | -
+Contrast nearly passed |  | None | (303.0, 596.1666666666665, 41.0, 20.333333333333485)
+Contrast nearly passed |  | 0 KB | (312.6666666666667, 649.3333333333334, 31.333333333333314, 18.0)
+Contrast nearly passed |  | Off | (320.0, 700.1666666666666, 24.0, 20.33333333333337)
+Contrast failed |  | Lists | (38.33333206176758, 804.1666870117188, 73.0, 20.33331298828125)
+Dynamic Type font sizes are unsupported | - | - | -
+Dynamic Type font sizes are partially unsupported | browseBar.title | Settings | (16.0, 60.666666666666664, 121.66666666666666, 46.666666666666664)
+Dynamic Type font sizes are unsupported | - | - | -
+Dynamic Type font sizes are partially unsupported |  | Folders | (37.0, 596.1666870117188, 95.0, 20.33331298828125)
+Dynamic Type font sizes are partially unsupported |  | Notifications | (38.0, 699.3333129882812, 134.0, 22.0)
+Dynamic Type font sizes are partially unsupported |  | None | (303.0, 596.1666666666665, 41.0, 20.333333333333485)
+Dynamic Type font sizes are partially unsupported |  | Search | (37.66666793823242, 751.3333129882812, 91.66665649414062, 22.0)
+Dynamic Type font sizes are partially unsupported |  | 0 KB | (312.6666666666667, 649.3333333333334, 31.333333333333314, 18.0)
+Dynamic Type font sizes are partially unsupported |  | Off | (320.0, 700.1666666666666, 24.0, 20.33333333333337)
+Dynamic Type font sizes are partially unsupported |  | Downloads | (37.66666793823242, 647.3333129882812, 122.99998474121094, 22.0)
+Text clipped |  | Default Reader Settings | (37.0, 283.1666564941406, 219.0, 20.500030517578125)
+Text clipped |  | Notifications | (38.0, 699.3333129882812, 134.0, 22.0)
+Text clipped |  | Downloads | (37.66666793823242, 647.3333129882812, 122.99998474121094, 22.0)
+Text clipped |  | Library Defaults | (37.0, 386.3333435058594, 159.33334350585938, 22.0)
+Text clipped |  | Folders | (37.0, 596.1666870117188, 95.0, 20.33331298828125)
+Text clipped |  | Content Filters | (33.66666793823242, 438.8333435058594, 154.3333282470703, 20.333343505859375)
+Text clipped |  | Customize Home | (36.33333206176758, 334.3333435058594, 170.0, 22.0)
+Text clipped | - | - | -
+## settings-root-ax5
+Text clipped |  | Customize Home | (49.0, 582.3333129882812, 248.33334350585938, 114.66668701171875)
+Text clipped |  | Default Reader Settings | (50.66666793823242, 380.3333435058594, 234.99998474121094, 172.00003051757812)
+Text clipped |  | Library Defaults | (50.66666793823242, 726.6666870117188, 230.99998474121094, 114.66668701171875)

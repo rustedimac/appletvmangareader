@@ -1,0 +1,51 @@
+Optional(Attributes: Application, 0x105c48f00, pid: 19620, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x105c48f00, pid: 19620, label: 'Ato Reader'
+    Window (Main), 0x105c4b700, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x105c4b340, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x105c4bac0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x105c48dc0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x110ce4000, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x110ce4140, {{-1000.0, -938.0}, {2402.0, 2778.0}}
+              Other, 0x110ce4280, {{0.0, 0.0}, {402.0, 871.0}}, identifier: 'reader.paged'
+                Other, 0x110ce43c0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x110ce4500, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'reader.slot.current'
+                Other, 0x110ce4640, {{0.0, 0.0}, {402.0, 874.0}}
+                  ScrollView, 0x110ce4780, {{0.0, 135.7}, {402.0, 603.0}}
+                Other, 0x110ce48c0, {{134.0, 0.0}, {134.0, 874.0}}
+                Other, 0x110ce4a00, {{0.0, 135.7}, {402.0, 603.0}}, identifier: 'reader.page.0', label: 'Page 1', value: loaded
+                Image, 0x110ce4b40, {{0.0, 135.7}, {402.0, 603.0}}
+              Other, 0x110ce4c80, {{0.0, 62.0}, {402.0, 778.0}}
+              Other, 0x110ce4dc0, {{0.0, 62.0}, {402.0, 778.0}}
+              Other, 0x110ce4f00, {{0.0, 62.0}, {402.0, 778.0}}
+              Other, 0x110ce5040, {{16.0, 66.0}, {370.0, 48.0}}, identifier: 'reader.chrome'
+                Button, 0x110ce5180, {{18.0, 68.0}, {44.0, 44.0}}, identifier: 'reader.chrome.close', label: 'Close'
+                Other, 0x110ce52c0, {{90.0, 74.3}, {186.0, 31.3}}, identifier: 'reader.chrome.title'
+                  Button, 0x110ce5400, {{90.0, 61.3}, {88.0, 44.0}}, identifier: 'reader.chrome.titleButton', label: 'Demo Series'
+                  StaticText, 0x110ce5540, {{90.0, 74.3}, {88.0, 18.0}}, label: 'Demo Series'
+                  StaticText, 0x110ce5680, {{90.0, 92.3}, {47.3, 13.3}}, identifier: 'reader.chrome.subtitle', label: 'Chapter 1'
+                Button, 0x110ce57c0, {{308.0, 68.0}, {36.0, 44.0}}, identifier: 'reader.chrome.bookmark', label: 'Bookmark This Page'
+                Button, 0x110ce5900, {{344.0, 68.0}, {36.0, 44.0}}, identifier: 'reader.chrome.annotate', label: 'Annotate'
+              Other, 0x110ce5a40, {{200.7, 450.7}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 0, active n...
+              Other, 0x110ce5b80, {{201.0, 451.0}, {0.0, 0.0}}
+              Other, 0x110ce5cc0, {{201.0, 451.0}, {0.0, 0.0}}
+              Other, 0x110ce5e00, {{201.0, 451.0}, {0.0, 0.0}}
+              Other, 0x110ce5f40, {{201.0, 451.0}, {0.0, 0.0}}
+              Other, 0x110ce6080, {{201.0, 451.0}, {0.0, 0.0}}
+              Other, 0x110ce61c0, {{201.0, 451.0}, {0.0, 0.0}}
+              Button, 0x110ce6300, {{22.0, 807.0}, {36.0, 44.0}}, identifier: 'reader.chrome.play', label: 'Page Timer'
+              Button, 0x110ce6440, {{58.0, 807.0}, {36.0, 44.0}}, identifier: 'reader.chrome.pages', label: 'Pages'
+              Button, 0x110ce6580, {{344.0, 807.0}, {36.0, 44.0}}, identifier: 'reader.chrome.options', label: 'Reader Options'
+              Slider, 0x110ce66c0, {{94.0, 807.0}, {222.3, 44.0}}, identifier: 'reader.chrome.slider', value: Page 1 of 6
+              StaticText, 0x110ce6800, {{320.3, 821.2}, {23.7, 15.7}}, identifier: 'reader.chrome.pageNumber', label: '1 / 6'
+    Window, 0x110ce6940, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x110ce6a80, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x110ce6bc0, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x105c48f00, pid: 19620, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x110ce6d00, pid: 19620, label: 'Ato Reader'
+  }
+)
