@@ -47,6 +47,9 @@ public struct BookManifest: Hashable, Sendable {
     /// Each section's fixed-layout page, nil for a reflowable section;
     /// empty when the book has no fixed pages (`BookFixedLayout`).
     public var fixedPages: [BookFixedLayout.Page?] = []
+    /// What the package file says, for its landmarks and print pages;
+    /// empty for plain text and on Kavita, which sends no package file.
+    public var details = EPUBDetails()
 
     public init(title: String, sectionCount: Int, toc: [BookTOCEntry] = [], isImageOnly: Bool = false,
                 language: String? = nil, pageProgression: ReadingDirection? = nil) {
@@ -56,6 +59,20 @@ public struct BookManifest: Hashable, Sendable {
         self.isImageOnly = isImageOnly
         self.language = language
         self.pageProgression = pageProgression
+    }
+
+    /// Cover and Start of Text, for the top of the Contents list, from the
+    /// book's landmarks. No Cover when Contents already lists its page.
+    public var landmarkEntries: [BookTOCEntry] {
+        let cover = details.landmarks.first { $0.type.split(separator: " ").contains("cover") }
+        var entries: [BookTOCEntry] = []
+        if let cover, !BookTOCEntry.flatten(toc).contains(where: { $0.entry.section == cover.section }) {
+            entries.append(BookTOCEntry(title: "Cover", section: cover.section, anchor: cover.anchor))
+        }
+        if let start = details.startOfText {
+            entries.append(BookTOCEntry(title: "Start of Text", section: start.section, anchor: start.anchor))
+        }
+        return entries
     }
 }
 

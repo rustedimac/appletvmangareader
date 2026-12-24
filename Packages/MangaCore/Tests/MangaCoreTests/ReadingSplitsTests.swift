@@ -85,6 +85,25 @@ final class ReadingSplitsTests: XCTestCase {
         XCTAssertNil(state.seriesReleases, "a removed server's releases go with it")
     }
 
+    /// Stats > Words: pages per day in series in Japanese only, from the
+    /// first such day when the range has no start.
+    func testJapanesePagesPerDay() {
+        let ja = series("1"), ko = series("2"), unknown = series("3")
+        read(ko, minutes: 5, daysAgo: 4)
+        read(ja, minutes: 5, daysAgo: 2)
+        read(ja, minutes: 5)
+        read(ja, minutes: 5)
+        read(ko, minutes: 5)
+        read(unknown, minutes: 5)
+        state.noteLanguage("ja-JP", for: ja.ref)
+        state.noteLanguage("ko", for: ko.ref)
+        let all = state.japanesePages(profile: me, gates: [:], from: nil, through: now)
+        XCTAssertEqual(all.days.map(\.count), [10, 0, 20])
+        XCTAssertEqual(all.words, 30)
+        XCTAssertEqual(state.japanesePages(profile: me, gates: [:], from: now, through: now).words, 20)
+        XCTAssertTrue(AppState.initial().japanesePages(profile: me, gates: [:], from: nil, through: now).isEmpty)
+    }
+
     /// Kavita libraries and Suwayomi categories by name; a library whose
     /// name isn't loaded counts in no bar, and with more than one server
     /// each bar names its server.

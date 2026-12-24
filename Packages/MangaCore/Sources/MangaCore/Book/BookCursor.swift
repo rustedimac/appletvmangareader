@@ -182,6 +182,12 @@ public final class BookPositionStore: @unchecked Sendable {
         return raw.compactMapValues(\.value)
     }
 
+    /// Nothing says this book was opened before, here or on the server: it
+    /// opens at the start of its text, past the front matter.
+    public static func isFirstOpen(chapter: Chapter, saved: BookPosition?) -> Bool {
+        saved == nil && !chapter.isRead && chapter.lastPageRead == 0
+    }
+
     /// The place saved for a finished book: its last section, also when it
     /// ended before that (a spread, a blank or picture-only last page).
     public static func end(sectionCount: Int) -> BookPosition { BookPosition(section: max(0, sectionCount - 1), fraction: 1) }

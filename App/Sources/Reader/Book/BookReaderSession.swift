@@ -525,6 +525,26 @@ final class BookReaderSession {
         return forward ? BookChapterNav.next(in: stops, at: cursor) : BookChapterNav.previous(in: stops, at: cursor)
     }
 
+    /// The printed book's page the screen is on ("123", "xiv"): the last
+    /// one that starts on it or before. Nil when the book lists none, and
+    /// before the first.
+    var printPage: String? {
+        guard let details = manifest?.details, !details.pageList.isEmpty else { return nil }
+        let section = lastShownSection
+        let seen = details.pageList.filter { $0.section == section }.compactMap(\.anchor)
+            .filter { anchor in page(forAnchor: anchor, inSection: section).map { $0 <= cursor.page } ?? false }
+        return details.printPage(section: section, anchorsSoFar: Set(seen))
+    }
+
+    /// Go to Page: opens a printed page, with the way back a link leaves.
+    func goToPrintPage(_ typed: String) async {
+        guard let place = manifest?.details.pageNumber(typed) else {
+            show(ReaderNotice(text: "No page \(typed) in this book", systemImage: "text.page.slash"))
+            return
+        }
+        await go(toSection: place.section, anchor: place.anchor)
+    }
+
     /// Opens the start of the next or previous chapter in this book.
     func goToChapter(forward: Bool) async {
         guard loadState == .loaded, turning == nil, let stop = chapterStop(forward: forward) else { return }
@@ -665,16 +685,22 @@ final class BookReaderSession {
             var section = 0
             var fraction = 0.0
             var saved: BookPosition?
+            // A first open's place: the start of the text.
+            var startAnchor: String?
             switch start {
-            case .beginning:
-                break
             case .end:
                 section = manifest.sectionCount - 1
                 fraction = 1
             case .text(let place):
                 section = min(max(0, place.section), manifest.sectionCount - 1)
-            case nil:
+            case .beginning, nil:
                 saved = model.bookPositionStore.position(profile: profile, chapter: chapter)
+                if BookPositionStore.isFirstOpen(chapter: chapter, saved: saved), let text = manifest.details.startOfText {
+                    section = text.section
+                    startAnchor = text.anchor
+                    break
+                }
+                if start == .beginning { break }
                 let resume = BookPositionStore.resume(chapter: chapter, saved: saved,
                                                       sectionCount: manifest.sectionCount)
                 section = resume.section
@@ -700,6 +726,7 @@ final class BookReaderSession {
                 textPage = await page(forTextOffset: place.offset, inSection: section)
                 guard self.chapter.id == chapter.id else { return }
             }
+            if let startAnchor { textPage = page(forAnchor: startAnchor, inSection: section) }
             loadState = .loaded
             if let count = layouts[section]?.pageCount {
                 cursor = BookCursor(section: section,
