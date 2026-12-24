@@ -121,6 +121,23 @@ final class UpdatesUITests: XCTestCase {
         shot("stats-new-chapters")
     }
 
+    /// FAV-34: with a chapter a week, the ongoing favorites (2 and 4) have a
+    /// likely day under the new chapters, 4's first; a row opens the series.
+    func testLikelyNextListsSteadyFavorites() {
+        for appearance in ["light", "dark"] {
+            launch(appearance: appearance, extra: ["-demoUpcoming", "-demoLongSeries", "12"])
+            XCTAssertTrue(element("updates.count").waitForExistence(slow: 20), app.debugDescription)
+            let first = element("updates.upcoming.4"), second = element("updates.upcoming.2")
+            for _ in 0..<6 where !(second.exists && second.isHittable) { app.swipeUp() }
+            XCTAssertTrue(first.exists && second.exists, "No Likely Next:\n\(app.debugDescription)")
+            XCTAssertLessThan(first.frame.minY, second.frame.minY, "The soonest should be first")
+            XCTAssertFalse(element("updates.upcoming.1").exists, "A finished series is listed")
+            shot("updates-likely-next-\(appearance)")
+        }
+        element("updates.upcoming.2").tap()
+        XCTAssertTrue(app.buttons["series.more"].waitForExistence(slow: 10), "The series didn't open:\n\(app.debugDescription)")
+    }
+
     private func openTab(_ name: String) {
         let menuTab = app.buttons["ipadMenu.tab.\(name.lowercased())"]
         (menuTab.exists ? menuTab : app.tabBars.buttons[name]).tap()

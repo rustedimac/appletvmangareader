@@ -17,10 +17,13 @@ public struct Favorite: Codable, Hashable, Identifiable, Sendable {
     public var facts: SeriesFacts?
     /// New chapters as of the last refresh. Nil while there are none.
     public var updates: FavoriteUpdates?
+    /// How often it gets a chapter, as of the last refresh. Nil without a
+    /// steady pace.
+    public var rhythm: ReleaseRhythm?
 
     public var id: SeriesRef { series.ref }
 
-    private enum CodingKeys: String, CodingKey { case series, addedAt, latestChapterAt, unreadChapters, refreshedAt, facts, updates }
+    private enum CodingKeys: String, CodingKey { case series, addedAt, latestChapterAt, unreadChapters, refreshedAt, facts, updates, rhythm }
 
     /// A favorite saved without a date (or with one this build can't read)
     /// is kept and sorts as the oldest.
@@ -33,6 +36,7 @@ public struct Favorite: Codable, Hashable, Identifiable, Sendable {
         refreshedAt = c.tolerant(.refreshedAt)
         facts = c.tolerant(.facts)
         updates = c.tolerant(.updates)
+        rhythm = c.tolerant(.rhythm)
     }
 
     public init(series: SeriesSummary, addedAt: Date = Date(), latestChapterAt: Date? = nil,

@@ -11,6 +11,11 @@ extension AppModel {
         return state.favoriteUpdates(profile: activeProfile.id).filter { shown.contains($0.series.ref) }
     }
 
+    /// The favorites whose next chapter is likely soonest, by the same rules.
+    var upcomingChapters: [UpcomingChapter] {
+        isGuest ? [] : Array(state.upcomingChapters(favorites).prefix(UpdatesMetrics.upcoming))
+    }
+
     /// Marks the new chapters of `updates` read, with one Undo for all of
     /// them on iPhone and iPad. Older unread chapters stay unread.
     func markNewChaptersRead(_ updates: [FavoriteUpdate]) async throws {
@@ -78,7 +83,8 @@ extension [FavoriteUpdate] {
 
 /// Collection > Updates (docs/COLLECTION.md, "New chapters of favorites"):
 /// one row per favorite with new chapters, under Today, Yesterday, Last 7
-/// Days and Earlier. Picking a row opens the chapter Continue opens, so
+/// Days and Earlier, then the favorites whose next chapter is likely soon
+/// (`ReleaseRhythm`). Picking a row opens the chapter Continue opens, so
 /// nobody skips ahead; holding it is the shared series menu. iPhone and iPad
 /// have one download mark per row, for all of its new chapters.
 struct UpdatesSection: View {
@@ -97,10 +103,16 @@ struct UpdatesSection: View {
             if model.favorites.isEmpty {
                 BrowseMessage(title: "No favorites yet",
                               message: "Favorite a series, and its new chapters show up here.", systemImage: "heart")
-            } else if updates.isEmpty {
-                BrowseMessage(title: "You're up to date", message: checkedLine, systemImage: "checkmark.circle")
             } else {
-                list(updates)
+                VStack(alignment: .leading, spacing: 0) {
+                    if updates.isEmpty {
+                        BrowseMessage(title: "You're up to date", message: checkedLine, systemImage: "checkmark.circle")
+                            .frame(maxWidth: .infinity)
+                    } else {
+                        list(updates)
+                    }
+                    upcoming(model.upcomingChapters)
+                }
             }
         }
         .task(id: model.contentKey) { await check(maxAge: 3600) }
@@ -143,7 +155,47 @@ struct UpdatesSection: View {
             }
         }
         .padding(.top, platformValue(tv: 30, touch: Space.s))
-        .padding(.bottom, platformValue(tv: 30, touch: Space.l))
+        .padding(.bottom, platformValue(tv: 40, touch: Space.l))
+    }
+
+    // MARK: Likely Next
+
+    @ViewBuilder private func upcoming(_ chapters: [UpcomingChapter]) -> some View {
+        if !chapters.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                RowCardHeader("Likely Next")
+                    .accessibilityIdentifier("updates.upcoming")
+                #if os(tvOS)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 40), count: 2), spacing: 24) {
+                    ForEach(chapters) { upcomingRow($0) }
+                }
+                #else
+                RowCard(tvSpacing: 0, separatorLeading: UpdatesMetrics.coverWidth + Space.m) {
+                    ForEach(chapters) { upcomingRow($0) }
+                }
+                #endif
+            }
+            .tvFocusSection()
+            .padding(.bottom, platformValue(tv: 30, touch: Space.l))
+        }
+    }
+
+    private func upcomingRow(_ chapter: UpcomingChapter) -> some View {
+        let series = chapter.series, calendar = Calendar.current
+        let day = calendar.isDateInToday(chapter.day) ? "Today" : calendar.isDateInTomorrow(chapter.day) ? "Tomorrow"
+            : chapter.day.formatted(.dateTime.weekday(.wide).month().day())
+        let pace = "About every \(chapter.every) days"
+        return Button {
+            path.append(series)
+        } label: {
+            label(series, headline: day, detail: pace)
+        }
+        .listRowButtonStyle()
+        .accessibilityIdentifier("updates.upcoming.\(series.ref.seriesID)")
+        .playOpensReader(series)
+        .seriesMenu(series, title: [series.title, day, pace]) {
+            Button("Go to Series") { path.append(series) }
+        }
     }
 
     // MARK: Header
@@ -224,26 +276,7 @@ struct UpdatesSection: View {
         return Button {
             reading = PlayRequest(series: series)
         } label: {
-            HStack(spacing: Space.m) {
-                PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: series.title,
-                            blurred: model.isBlurred(series))
-                    .frame(width: UpdatesMetrics.coverWidth, height: UpdatesMetrics.coverWidth * 1.5)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text(series.title).fullTextOnFocus(HistoryMetrics.textLines)
-                    Text(update.summaryLine)
-                        .font(AppFont.ui(.callout, weight: .semibold))
-                        .fullTextOnFocus(HistoryMetrics.textLines)
-                    Text(detail.text)
-                        .font(AppFont.ui(.callout))
-                        .foregroundStyle(detail.isError ? AppColor.errorText : Color.secondary)
-                        .fullTextOnFocus(HistoryMetrics.textLines)
-                }
-                Spacer(minLength: 0)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, platformValue(tv: 0, touch: Space.s))
+            label(series, headline: update.summaryLine, detail: detail.text, isError: detail.isError)
         }
         .listRowButtonStyle()
         .accessibilityIdentifier("updates.\(series.ref.seriesID)")
@@ -252,6 +285,30 @@ struct UpdatesSection: View {
         .seriesMenu(series, title: [series.title, update.summaryLine, detail.text]) {
             Button("Go to Series") { path.append(series) }
         }
+    }
+
+    /// A row's cover, title, bold line and quiet line.
+    private func label(_ series: SeriesSummary, headline: String, detail: String, isError: Bool = false) -> some View {
+        HStack(spacing: Space.m) {
+            PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: series.title,
+                        blurred: model.isBlurred(series))
+                .frame(width: UpdatesMetrics.coverWidth, height: UpdatesMetrics.coverWidth * 1.5)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text(series.title).fullTextOnFocus(HistoryMetrics.textLines)
+                Text(headline)
+                    .font(AppFont.ui(.callout, weight: .semibold))
+                    .fullTextOnFocus(HistoryMetrics.textLines)
+                Text(detail)
+                    .font(AppFont.ui(.callout))
+                    .foregroundStyle(isError ? AppColor.errorText : Color.secondary)
+                    .fullTextOnFocus(HistoryMetrics.textLines)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, platformValue(tv: 0, touch: Space.s))
     }
 
     /// The row's last line: what its downloads need or do, then the chapter
@@ -311,4 +368,6 @@ struct UpdatesSection: View {
 enum UpdatesMetrics {
     /// Cover thumbnail width (2:3 covers), as tall as the row's three lines.
     static let coverWidth: CGFloat = platformValue(tv: 90, touch: 52)
+    /// Rows under Likely Next.
+    static let upcoming = 10
 }

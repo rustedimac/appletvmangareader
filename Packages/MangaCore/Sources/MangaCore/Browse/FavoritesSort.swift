@@ -242,6 +242,7 @@ public extension AppState {
             f.series.authors = detail.authors
             f.facts = detail.facts
             f.updates = updates(f)
+            if !detail.chapters.isEmpty { f.rhythm = ReleaseRhythm(followed.chapters, status: detail.status) }
             f.refreshedAt = now
             data.favorites[i] = f
         }
