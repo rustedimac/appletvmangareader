@@ -76,7 +76,8 @@ final class BookDownloadsUITests: XCTestCase {
     private func playFromTheLockScreenAfterClosing(turnedTo chapter: String, _ turn: (XCUIElement) -> Void) {
         app.terminate()
         app.launchArguments = ["-uiTesting", "-demoServers", "-downloadsDemoBooks", "-downloadsDemoLongBook",
-                               "-uiTestingShortcut", "readAloud", "-uiTestingShortcutWhenReading", "\(30 * ciSlow)"]
+                               "-uiTestingShortcut", "readAloud", "-uiTestingShortcutWhenReading", "\(30 * ciSlow)",
+                               "-uiTestingDefaultVoice"]
         app.launch()
         XCTAssertTrue(posters.firstMatch.waitForExistence(slow: 15), "No posters on Home")
         posters.firstMatch.tap()
@@ -94,11 +95,9 @@ final class BookDownloadsUITests: XCTestCase {
         speaker.tap()
         expectLabel(speaker, "Pause Read Aloud", timeout: 8)
         // Pause shows while the book loads too, and pausing then leaves the
-        // Lock Screen nothing to play. On GitHub's machines a new simulator
-        // can take minutes to list its voices the first time, and
-        // closing the app starts that over, so this first wait is long there.
+        // Lock Screen nothing to play.
         let speaks = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != 'Loading'"), object: speaker)
-        XCTAssertEqual(XCTWaiter().wait(for: [speaks], timeout: ciSlow > 1 ? 400 : 20), .completed, "Read Aloud never spoke")
+        XCTAssertEqual(XCTWaiter().wait(for: [speaks], timeout: 20 * ciSlow), .completed, "Read Aloud never spoke")
         speaker.tap()
         expectLabel(speaker, "Read Aloud", timeout: 8)
         turn(page)

@@ -212,5 +212,7 @@ MangaCore; iOS `ReadAloudUITests` reads the
 demo book, and with `-readerBookNarration` plays narration to the end card
 and opens the page's audio in the player (TESTING_GUIDE IOS-85);
 `BookDownloadsUITests` plays a downloaded book from On Deck with the server
-gone. Apple TV: `ReadAloudTVUITests` (TESTING_GUIDE BOK-39). PDFs: `PDFReadAloudTextTests` in MangaCore, and `ReadAloudUITests`
+gone. Its two Lock Screen tests check the place in the book, not the voice:
+`-uiTestingDefaultVoice` leaves the voice to the system, since a simulator on
+GitHub can take minutes to list its voices. Apple TV: `ReadAloudTVUITests` (TESTING_GUIDE BOK-39). PDFs: `PDFReadAloudTextTests` in MangaCore, and `ReadAloudUITests`
 reads the demo PDF over a page turn.

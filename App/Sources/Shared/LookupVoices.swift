@@ -100,9 +100,16 @@ enum LookupVoices {
     /// Waits until the installed voices are read, off the main thread, so
     /// `voice(for:)` after it doesn't wait for the speech service.
     static func ready() async {
-        guard installedIfLoaded == nil else { return }
+        guard installedIfLoaded == nil, !usesDefaultVoice else { return }
         await Task.detached(priority: .userInitiated) { _ = LookupVoices.installed }.value
     }
+
+    /// `-uiTestingDefaultVoice`: Read Aloud speaks with whatever voice the
+    /// system picks and never asks for one, for the tests about its place
+    /// in the book. On GitHub's machines the simulator's answer to which
+    /// voices there are can take longer than the test.
+    private static let usesDefaultVoice = UITestingSeed.isUITesting
+        && UITestingSeed.arguments.contains("-uiTestingDefaultVoice")
 
     private static var installed: [AVSpeechSynthesisVoice] {
         if let cached = installedIfLoaded { return cached }
@@ -140,6 +147,7 @@ enum LookupVoices {
     /// the best installed one. Nil when the language has no usable voice
     /// (Speak then offers to get one, `LookupVoiceSettingsView`).
     static func voice(for language: String) -> AVSpeechSynthesisVoice? {
+        if usesDefaultVoice { return nil }
         if let id = UserDefaults.standard.string(forKey: voiceKey(for: language)), !id.isEmpty,
            let chosen = AVSpeechSynthesisVoice(identifier: id), !isSpecial(chosen) {
             return chosen
