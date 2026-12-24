@@ -289,6 +289,31 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertFalse(element("stats.reading").exists, "The Reading tile shows while locked")
     }
 
+    /// FAV-37: Rate in a series page's "…" menu, and Your Ratings at the end
+    /// of What You Read, which Down reaches.
+    func testRateASeriesAndSeeTheSpread() {
+        launchLibrary(tab: "stats", extra: ["-demoHistory", "-demoRatings"])
+        choose(element("stats.mostRead.1"))
+        choose(app.buttons["series.more"])
+        func item(_ title: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch
+        }
+        choose(app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == 'series.more.rate' OR label BEGINSWITH 'Rate'")).firstMatch)
+        XCTAssertTrue(item("3 Stars").waitForExistence(timeout: 5), "No stars to pick:\n\(app.debugDescription)")
+        attachScreenshot("series-stars")
+        choose(item("3 Stars"))
+        remote.press(.menu)
+        choose(element("stats.more.whatYouRead"))
+        let ratings = element("stats.ratings")
+        for _ in 0..<16 where !ratings.exists || ratings.frame.maxY > app.frame.height {
+            remote.press(.down)
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        XCTAssertTrue(ratings.exists, "Down didn't reach Your Ratings:\n\(app.debugDescription)")
+        attachScreenshot("stats-ratings")
+    }
+
     /// More Stats (FAV-26): each row opens its page. What You Read, this
     /// month: Mystery (series 2 and 5, 152 min) leads Comedy (series 1 and
     /// 4, 112 min), every series has the tag "Demo", with one server and

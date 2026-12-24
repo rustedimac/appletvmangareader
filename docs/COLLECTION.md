@@ -570,7 +570,12 @@ never saved, so guests leave no history or stats behind.
     (`AppState.finishedByLibrary`): "3 of 84" for each library or category
     with a finished series, the largest part first, out of the series counts
     the Library keeps (`AppModel.libraryStats`, loaded again when the page
-    opens; not for OPDS), then New Chapters in Favorites
+    opens; not for OPDS), then Your Ratings (`AppState.ratingSpread`): how
+    many series got each number of stars, five first, once one has any,
+    with the same series left out as in the next card. Stars are given
+    under Rate in the series page's "…" menu (`SeriesRating`,
+    `ProfileData.ratings`, one a series, on this device only; not for a
+    guest). Then New Chapters in Favorites
     (`AppState.newChaptersByWeek`): how many chapters arrived in each of the
     last 8 calendar weeks, this one first, back to the first week with any,
     counted from the day each series was favorited, read or not, without

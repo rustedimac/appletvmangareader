@@ -195,6 +195,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
     /// Picture Presets the profile saved (`PicturePreset`); the built-in
     /// starters aren't saved.
     public var picturePresets: [PicturePreset] = []
+    /// The stars the profile gave series (`SeriesRating`), one a series.
+    public var ratings: [SeriesRating] = []
 
     public init(serverSettings: [String: ProfileServerSettings] = [:],
                 favorites: [Favorite] = [],
@@ -225,7 +227,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case serverSettings, favorites, progress, defaultReaderSettings, readerOverrides, bookSettings, bookmarks, favoritesSort, webtoonAutoScrollLevel, recentSeries, browse, welcomeCompleted,
              contentFilter, requiresPINToOpen, downloads, activity, releases, search, readingLists, goals, stats,
-             bookHighlights, picturePresets, pdfReaderSettings
+             bookHighlights, picturePresets, pdfReaderSettings, ratings
     }
 
     // State saved by older versions lacks the newer fields.
@@ -265,6 +267,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
         bookHighlights = c.tolerantArray(.bookHighlights)
         // A preset this build can't read costs that preset only.
         picturePresets = c.tolerantArray(.picturePresets)
+        // A rating this build can't read costs that rating only.
+        ratings = c.tolerantArray(.ratings)
         // A shape this build can't read falls back to following the default.
         pdfReaderSettings = c.tolerant(.pdfReaderSettings)
     }
@@ -295,6 +299,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
         try c.encodeIfPresent(stats, forKey: .stats)
         if !bookHighlights.isEmpty { try c.encode(bookHighlights, forKey: .bookHighlights) }
         if !picturePresets.isEmpty { try c.encode(picturePresets, forKey: .picturePresets) }
+        if !ratings.isEmpty { try c.encode(ratings, forKey: .ratings) }
     }
 }
 
@@ -514,6 +519,7 @@ public struct AppState: Codable, Hashable, Sendable {
             data.favorites.removeAll { $0.series.ref.serverID == id }
             data.bookmarks.removeAll { $0.series.ref.serverID == id }
             data.bookHighlights.removeAll { $0.series.ref.serverID == id }
+            data.ratings.removeAll { $0.series.ref.serverID == id }
             data.search?.recents.removeAll { $0.series?.ref.serverID == id }
             data.progress = data.progress.filter { !$0.key.hasPrefix(prefix) }
             data.readerOverrides = data.readerOverrides.filter { !$0.key.hasPrefix(prefix) }

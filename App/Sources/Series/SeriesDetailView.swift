@@ -1147,6 +1147,7 @@ private struct SeriesDetailContent: View {
                 }
                 .disabled(!detail.hasProgress)
                 .accessibilityIdentifier("series.more.unread")
+                if !model.isGuest { rateMenu }
                 let hidesActivity = model.hidesActivity(of: series.ref)
                 // Not when nothing here is kept anyway: a guest, or a Not
                 // Tracked library.
@@ -1180,6 +1181,22 @@ private struct SeriesDetailContent: View {
             .accessibilityLabel("More")
             .accessibilityIdentifier("series.more")
         }
+    }
+
+    /// One to five stars, for Your Ratings on Stats.
+    private var rateMenu: some View {
+        let stars = model.rating(of: series.ref)
+        return Menu {
+            Picker("Rate", selection: Binding(get: { stars ?? 0 },
+                                              set: { model.setRating($0 == 0 ? nil : $0, of: summary) })) {
+                ForEach(SeriesRating.choices.reversed(), id: \.self) { Text(SeriesRating.title($0)).tag($0) }
+                Text("No Rating").tag(0)
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Label(stars.map { "Rated \(SeriesRating.title($0))" } ?? "Rate", panelImage: stars == nil ? "star" : "star.fill")
+        }
+        .accessibilityIdentifier("series.more.rate")
     }
 
     /// The detail as the page shows it: only the picked release's chapters

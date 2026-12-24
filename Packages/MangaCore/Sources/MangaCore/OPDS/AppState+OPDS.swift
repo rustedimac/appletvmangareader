@@ -45,7 +45,7 @@ extension AppState {
             .sorted { ($0.value.updatedAt, $0.key) > ($1.value.updatedAt, $1.key) }
         var series = data.favorites.map(\.series.ref)
         series += (data.readingLists?.lists ?? []).flatMap { $0.items.map(\.ref) }
-        series += data.bookmarks.map(\.series.ref) + data.bookHighlights.map(\.series.ref)
+        series += data.bookmarks.map(\.series.ref) + data.bookHighlights.map(\.series.ref) + data.ratings.map(\.series.ref)
 
         // An Adult section has its level through the profile's age limit.
         var sections = rules.levels(server: server, under: contentFilter(profile: profile, server: server))

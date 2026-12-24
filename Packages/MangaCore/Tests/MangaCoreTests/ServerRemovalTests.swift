@@ -61,6 +61,7 @@ final class ServerRemovalTests: XCTestCase {
                 let key = ref(server).storageKey, bookKey = BookSettings.seriesKey(ref(server))
                 data.bookHighlights.append(BookHighlight(series: series(server), chapterID: "c1", chapterTitle: "One",
                                                          section: 0, start: 0, end: 4, text: "tide"))
+                data.ratings.append(SeriesRating(series: series(server), stars: 4))
                 data.search?.recents.append(RecentSearch(kind: .series, text: "Tidewater", series: series(server)))
                 data.bookSettings?.seriesLanguages[bookKey] = "japanese"
                 data.bookSettings?.seriesDirections[bookKey] = "rightToLeft"
@@ -82,6 +83,7 @@ final class ServerRemovalTests: XCTestCase {
             let data = try XCTUnwrap(state.profileData[profile.uuidString])
             let key = ref(kept).storageKey, bookKey = BookSettings.seriesKey(ref(kept))
             XCTAssertEqual(data.bookHighlights.map(\.series.ref), [ref(kept)])
+            XCTAssertEqual(data.ratings.map(\.series.ref), [ref(kept)])
             XCTAssertEqual(data.search?.recents.map(\.series?.ref), [nil, ref(kept)], "what was typed stays")
             XCTAssertEqual(data.bookSettings?.seriesLanguages.map(\.key), [bookKey])
             XCTAssertEqual(data.bookSettings?.seriesDirections.map(\.key), [bookKey])
