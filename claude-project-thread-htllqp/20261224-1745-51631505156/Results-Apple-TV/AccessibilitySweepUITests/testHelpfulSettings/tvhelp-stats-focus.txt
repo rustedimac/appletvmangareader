@@ -1,0 +1,5 @@
+## tvhelp-stats-std
+start: [9] id= label=Collection value= frame=(874.2435233160622, 64.37823834196891, 138.51295336787564, 31.24352331606218)
+1 1: [9] id=collection.section.stats label=Stats value= frame=(968.0, 185.0, 125.0, 66.0)
+2 1: [9] id=stats.range.month label=Month value= frame=(227.0, 770.0, 143.0, 66.0)
+3 1: [9] id=stats.period label=December 2026 value= frame=(80.0, 833.0, 400.0, 67.0)

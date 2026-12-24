@@ -1,0 +1,80 @@
+Optional(Attributes: Application, 0x112f2e090, pid: 16612, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x112f2e090, pid: 16612, label: 'Ato Reader'
+    Window (Main), 0x107ff7f90, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x107ff8e20, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x107ff8f50, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x107ff6860, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x107ff2410, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x107ff9080, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x107ff91b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x107ff92e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x107ff9410, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x107ff9540, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x107ff9670, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x107ff97a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x107ff98d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x107ff9a00, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x107ff9b30, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x107ff9c60, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    ScrollView, 0x107ff9d90, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                      Other, 0x107ff9ec0, {{0.0, 157.0}, {1840.0, 671.0}}
+                                        Other, 0x107ff9ff0, {{80.0, 177.0}, {1021.0, 82.0}}, identifier: 'collection.sections'
+                                          Button, 0x107ffa120, {{88.0, 185.0}, {183.0, 66.0}}, identifier: 'collection.section.favorites', label: 'Favorites', Disabled
+                                          Button, 0x107ffa250, {{279.0, 185.0}, {171.0, 66.0}}, identifier: 'collection.section.updates', label: 'Updates', Disabled
+                                          Button, 0x107ffa380, {{458.0, 185.0}, {118.0, 66.0}}, identifier: 'collection.section.lists', label: 'Lists', Selected
+                                          Button, 0x107ffa4b0, {{584.0, 185.0}, {213.0, 66.0}}, identifier: 'collection.section.bookmarks', label: 'Bookmarks', Disabled
+                                          Button, 0x107ffa5e0, {{805.0, 185.0}, {155.0, 66.0}}, identifier: 'collection.section.history', label: 'History', Disabled
+                                          Button, 0x107ffa710, {{968.0, 185.0}, {125.0, 66.0}}, identifier: 'collection.section.stats', label: 'Stats', Disabled
+                                        Button, 0x107ffa840, {{80.0, 295.0}, {262.0, 69.0}}, identifier: 'lists.new', label: 'New List'
+                                          StaticText, 0x107ffa970, {{80.0, 295.0}, {262.0, 69.0}}, label: 'New List'
+                                          Image, 0x107ffaaa0, {{124.0, 316.0}, {28.0, 28.0}}, label: 'Plus'
+                                        Button, 0x107ffabd0, {{382.0, 295.0}, {356.0, 69.0}}, identifier: 'lists.newSmart', label: 'New Smart List'
+                                          StaticText, 0x107ffad00, {{382.0, 295.0}, {356.0, 69.0}}, label: 'New Smart List'
+                                          Image, 0x107ffae30, {{423.0, 315.0}, {32.0, 27.0}}, label: 'Smart Filter'
+                                        Other, 0x107ffaf60, {{80.0, 408.0}, {1760.0, 390.0}}, identifier: 'lists.rows'
+                                          Button, 0x107ffb090, {{80.0, 408.0}, {1760.0, 122.0}}, identifier: 'lists.list.Weekend Reads', label: 'Weekend Reads', value: 3 series
+                                            Other, 0x107ffb1c0, {{120.0, 424.0}, {60.0, 90.0}}
+                                            StaticText, 0x107ffb2f0, {{204.0, 452.0}, {219.0, 35.0}}, label: 'Weekend Reads'
+                                            StaticText, 0x107ffb420, {{1683.0, 451.0}, {117.0, 37.0}}, label: '3 series'
+                                          Button, 0x107ffb550, {{80.0, 542.0}, {1760.0, 122.0}}, identifier: 'lists.list.Try Next', label: 'Try Next', value: 1 series
+                                            Other, 0x107ffb680, {{120.0, 558.0}, {60.0, 90.0}}
+                                            StaticText, 0x107ffb7b0, {{204.0, 586.0}, {116.0, 35.0}}, label: 'Try Next'
+                                            StaticText, 0x107ffb8e0, {{1689.0, 585.0}, {111.0, 37.0}}, label: '1 series'
+                                          Button, 0x107ffba10, {{80.0, 676.0}, {1760.0, 122.0}}, identifier: 'lists.list.Long Unread', label: 'Long Unread, smart list', value: 0 series
+                                            Image, 0x107ffbb40, {{120.0, 692.0}, {60.0, 90.0}}, label: 'Smart Filter'
+                                            StaticText, 0x107ffbc70, {{204.0, 720.0}, {214.0, 35.0}}, label: 'Long Unread', value: Smart list
+                                            StaticText, 0x107ffbda0, {{1683.0, 719.0}, {117.0, 37.0}}, label: '0 series'
+                                        Other, 0x107ffbed0, {{80.0, 157.0}, {1760.0, 671.0}}
+                                        Other, 0x107ffc000, {{80.0, 259.0}, {1760.0, 569.0}}
+                                      Other, 0x107ffc130, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x107ffc260, {{1834.0, 352.0}, {3.0, 665.0}}
+                                      Other, 0x107ffc390, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x107ffc4c0, {{1834.0, 352.0}, {3.0, 665.0}}
+                Other, 0x107ffc5f0, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x107ffc720, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x107ffc850, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x107ffc980, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x107ffcab0, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x107ffcbe0, {{843.0, 50.5}, {201.0, 59.0}}
+                    Other, 0x107ffcd10, {{536.0, 46.0}, {848.0, 68.0}}
+                      ScrollView, 0x107ffce40, {{536.0, 46.0}, {848.0, 68.0}}
+                        Button, 0x107ffcf70, {{575.0, 65.0}, {78.0, 30.0}}, label: 'Home'
+                        Button, 0x107ffd0a0, {{718.0, 65.0}, {94.0, 30.0}}, label: 'Library'
+                        Button, 0x107ffd1d0, {{874.2, 64.4}, {138.5, 31.2}}, label: 'Collection', Focused
+                        Button, 0x107ffd300, {{1075.0, 65.0}, {93.0, 30.0}}, label: 'Search'
+                        Button, 0x107ffd430, {{1233.0, 65.0}, {112.0, 30.0}}, label: 'Settings'
+                    Other, 0x107ffd560, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x107ffd690, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x107ffd7c0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x107ffd8f0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x107ffda20, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x107ffdb50, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x112f2e090, pid: 16612, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x107ffdea0, pid: 16612, label: 'Ato Reader'
+  }
+)

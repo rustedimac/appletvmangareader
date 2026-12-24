@@ -1,0 +1,3 @@
+## tvhelp-collection-std
+start: [9] id= label=Collection value= frame=(874.2435233160622, 64.37823834196891, 138.51295336787564, 31.24352331606218)
+1 1: [9] id=collection.section.favorites label=Favorites value= frame=(88.0, 185.0, 183.0, 66.0)

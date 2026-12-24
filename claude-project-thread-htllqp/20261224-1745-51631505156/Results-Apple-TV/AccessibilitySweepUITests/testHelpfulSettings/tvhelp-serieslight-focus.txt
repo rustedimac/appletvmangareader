@@ -1,0 +1,4 @@
+## tvhelp-serieslight-std
+start: [9] id=series.continue label=Start Reading value= frame=(520.0, 655.0, 320.0, 67.0)
+1 1: [9] id=series.chapterLayout label=Show Chapters as Grid value=List frame=(1568.0, 776.0, 114.0, 68.0)
+2 1: [9] id=chapter.7-1 label=Chapter 1, Nov 15, 2023, 20 pages value=unread frame=(100.0, 831.0, 1602.0, 69.0)

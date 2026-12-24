@@ -1,0 +1,5 @@
+## tvhelp-grid-std
+start: [9] id=series.continue label=Start Reading value= frame=(520.0, 655.0, 320.0, 67.0)
+1 1: [9] id=series.chapterLayout label=Show Chapters as Grid value=List frame=(1568.0, 776.0, 114.0, 68.0)
+2 4: [9] id=series.chapterLayout label=Show Chapters as List value=Grid frame=(1568.0, 777.0, 114.0, 66.0)
+3 1: [9] id=chapter.7-6 label=Chapter 6 value=unread frame=(1576.6666666666667, 535.0, 256.6666666666665, 385.0)

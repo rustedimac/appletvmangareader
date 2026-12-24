@@ -1,0 +1,6 @@
+## tvhelp-search-std
+start: [9] id= label=Search value= frame=(1072.5686274509803, 64.2156862745098, 97.86274509803911, 31.568627450980387)
+1 1: [19] id= label=Keyboard value= frame=(80.0, 262.0, 1760.0, 66.0)
+2 1: [9] id=browse.tile.tags label=Tags value= frame=(530.0, 504.0, 410.0, 104.0)
+AUDIT Text clipped |  | Title, author or genre
+AUDIT Text clipped | - | -

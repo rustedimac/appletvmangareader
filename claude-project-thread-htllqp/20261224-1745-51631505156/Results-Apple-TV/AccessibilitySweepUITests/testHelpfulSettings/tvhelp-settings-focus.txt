@@ -1,0 +1,3 @@
+## tvhelp-settings-std
+start: [9] id= label=Settings value= frame=(1230.3953488372094, 64.30232558139535, 117.20930232558135, 31.395348837209312)
+1 1: [75] id= label=Me, Switch Profile value= frame=(800.0, 246.0, 1000.0, 86.0)

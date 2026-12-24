@@ -1,0 +1,30 @@
+## tvhelp-library-std
+start: [9] id= label=Library value= frame=(715.5584415584416, 64.22077922077922, 98.88311688311694, 31.558441558441558)
+1 1: [9] id=library.server.Demo Kavita label=Demo Kavita, Kavita · 90 series · 2 libraries value=Kavita · 90 series · 2 libraries frame=(420.0, 263.0, 1080.0, 106.0)
+2 4: [9] id=category.all label=All Series, 90 series value=selected frame=(80.0, 294.0, 254.0, 67.0)
+3 0: [9] id=library.random label=Random Order value= frame=(944.0, 172.0, 116.0, 68.0)
+AUDIT Hit area is too small | library.jump.# | Numbers and symbols
+AUDIT Hit area is too small | library.jump.A | A
+AUDIT Hit area is too small | library.jump.B | B
+AUDIT Hit area is too small | library.jump.C | C
+AUDIT Hit area is too small | library.jump.D | D
+AUDIT Hit area is too small | library.jump.E | E
+AUDIT Hit area is too small | library.jump.F | F
+AUDIT Hit area is too small | library.jump.G | G
+AUDIT Hit area is too small | library.jump.H | H
+AUDIT Hit area is too small | library.jump.I | I
+AUDIT Hit area is too small | library.jump.J | J
+AUDIT Hit area is too small | library.jump.K | K
+AUDIT Hit area is too small | library.jump.L | L
+AUDIT Hit area is too small | library.jump.N | N
+AUDIT Hit area is too small | library.jump.O | O
+AUDIT Hit area is too small | library.jump.P | P
+AUDIT Hit area is too small | library.jump.Q | Q
+AUDIT Hit area is too small | library.jump.R | R
+AUDIT Hit area is too small | library.jump.S | S
+AUDIT Hit area is too small | library.jump.T | T
+AUDIT Hit area is too small | library.jump.U | U
+AUDIT Hit area is too small | library.jump.V | V
+AUDIT Hit area is too small | library.jump.X | X
+AUDIT Hit area is too small | library.jump.Y | Y
+AUDIT Hit area is too small | library.jump.Z | Z
