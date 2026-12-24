@@ -131,6 +131,26 @@ final class StatsSettingsUITests: XCTestCase {
         keep("goal-reminder")
     }
 
+    /// FAV-36: Daily Japanese adds a ring of today's pages in Japanese, and
+    /// Reading Goals has its row.
+    func testTheJapaneseGoalShowsItsRing() {
+        for appearance in ["light", "dark"] {
+            app = XCUIApplication()
+            app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-demoGoals", "-demoJapaneseGoal",
+                                   "-uiTestingAppearance", appearance, "-uiTestingTab", "stats"]
+            app.launch()
+            let card = element("stats.goals.japanese")
+            XCTAssertTrue(card.waitForExistence(slow: 15), "No Japanese goal:\n\(app.debugDescription)")
+            XCTAssertTrue(card.label.contains("of 50"), card.label)
+            XCTAssertFalse(card.label.hasPrefix("0 of"), "Today's pages aren't counted: \(card.label)")
+            keep("japanese-goal-\(appearance)")
+        }
+        show("stats.more.goals").tap()
+        show("stats.goals.change").tap()
+        XCTAssertTrue(element("goals.japanese").waitForExistence(slow: 8), "No Daily Japanese:\n\(app.debugDescription)")
+        keep("japanese-goal-setting")
+    }
+
     /// FAV-35: the demo's day without reading ends its streak at 3 days,
     /// until Rest Days allows for it.
     func testRestDaysKeepTheStreak() {
