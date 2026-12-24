@@ -38,6 +38,7 @@ struct LibraryOptionsDrawer: View {
                 }
         }
         .ignoresSafeArea()
+        .readableButtons()
         .tvFocusSection()
         .defaultFocus($focus, tabKey(tab))
         .onAppear { setFocus(tabKey(tab)) }
