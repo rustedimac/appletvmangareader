@@ -14,9 +14,9 @@ enum MacSettingsPage: String, CaseIterable, Identifiable {
         case .servers: "Servers"
         case .reader: "Reader"
         case .display: "Display"
-        case .history: "History and Stats"
+        case .history: HistoryPrivacyPage.title
         case .content: "Content"
-        case .sync: "Sync and Backup"
+        case .sync: "Cloud Sync and Backup"
         case .files: "Files"
         case .about: "About"
         }
@@ -29,7 +29,7 @@ enum MacSettingsPage: String, CaseIterable, Identifiable {
         case .display: "sun.max"
         case .history: "clock"
         case .content: "lock"
-        case .sync: "arrow.triangle.2.circlepath"
+        case .sync: "icloud"
         case .files: "folder"
         case .about: "info.circle"
         }
@@ -46,6 +46,8 @@ enum MacSettingsPage: String, CaseIterable, Identifiable {
 struct MacSettingsWindow: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismissWindow) private var dismissWindow
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.scenePhase) private var scenePhase
     @State private var page: MacSettingsPage? = .reader
     @State private var pinLocks = 0
 
@@ -73,9 +75,12 @@ struct MacSettingsWindow: View {
         .id("\(model.activeProfile.id)|\(model.isGuest)")
         .frame(minWidth: MacWindowMetrics.settings.width, minHeight: 480)
         .closesOnEscape { dismissWindow(id: MacWindow.settings) }
-        // "Who's reading?" picks whose settings these are.
+        // "Who's reading?" picks whose settings these are. It's in the main
+        // window, which Switch Profile here may find closed.
         .onChange(of: model.isPickingProfile, initial: true) { _, picking in
-            if picking { dismissWindow(id: MacWindow.settings) }
+            guard picking else { return }
+            if scenePhase == .active { openWindow(id: MacWindow.main, value: MacWindow.main) }
+            dismissWindow(id: MacWindow.settings)
         }
     }
 }

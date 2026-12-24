@@ -47,7 +47,7 @@ struct IOSServersPage: View {
             } footer: {
                 if model.remoteServers.isEmpty {
                     SettingsFooter("Add a Kavita, Komga or Suwayomi server to start reading.")
-                } else {
+                } else if !Platform.isMac {
                     SettingsFooter("Pull down to check again.")
                 }
             }
