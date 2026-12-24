@@ -33,9 +33,13 @@ struct SectionTabBar<Tab: Hashable & Identifiable>: View {
             // sideways instead of widening the page past the screen.
             ViewThatFits(in: .horizontal) {
                 bar(focused: focused)
-                ScrollView(.horizontal) { bar(focused: focused) }
-                    .scrollIndicators(.hidden)
-                    .scrollClipDisabled()
+                ScrollViewReader { proxy in
+                    ScrollView(.horizontal) { bar(focused: focused) }
+                        .scrollIndicators(.hidden)
+                        .scrollClipDisabled()
+                        // Opens with the open tab in view.
+                        .onChange(of: selection.id, initial: true) { proxy.scrollTo(selection.id) }
+                }
             }
         }
     }

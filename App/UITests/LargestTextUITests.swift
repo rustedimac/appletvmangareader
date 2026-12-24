@@ -39,6 +39,12 @@ final class LargestTextUITests: XCTestCase {
         assertOnScreen(app.element("lists.list.Weekend Reads"), app)
     }
 
+    /// Tabs that scroll open with the open one in view.
+    func testLastSectionTabIsInView() {
+        let app = launch(["-demoServers", "-demoProgress", "-uiTestingTab", "stats"])
+        assertOnScreen(app.element("collection.section.stats"), app)
+    }
+
     /// The reader's options did the same inside their panel.
     func testReaderOptionsStayOnScreen() {
         let app = launch(["-readerDemo"])

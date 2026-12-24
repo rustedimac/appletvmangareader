@@ -26,6 +26,7 @@ struct ReaderMenu: View {
     let session: ReaderSession
 
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var tab: Tab = .settings
     @FocusState private var focus: String?
     /// iPhone and iPad: the default that Set as Default replaced, while its
@@ -373,9 +374,11 @@ struct ReaderMenu: View {
             // No note button: Apple TV shows notes written on iPhone or iPad
             // but doesn't add or edit them (John, 2026-12-08). One under
             // the other at the large text sizes.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Space.l) { bookmarkButton; browsePagesButton }
-                VStack(alignment: .leading, spacing: Space.s) { bookmarkButton; browsePagesButton }
+            let row = textSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.s)) : AnyLayout(HStackLayout(spacing: Space.l))
+            row {
+                bookmarkButton
+                browsePagesButton
             }
             .padding(.top, 12)
             #endif
