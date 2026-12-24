@@ -72,9 +72,11 @@ extension AppModel {
             // would have left them, for the Genres and Tags tally.
             // And their languages, for the Languages split: Japanese,
             // Korean and English. And their status and year, 1988 to 2020.
+            // `-demoJapaneseGoal`: series 1, read today, is in Japanese too.
+            let japanese = ProcessInfo.processInfo.arguments.contains("-demoJapaneseGoal")
             for n in 1...5 {
                 s.noteFacets(SampleLibraryServer.genres(for: n) + SampleLibraryServer.tags(for: n), for: summary(n).ref)
-                s.noteLanguage(["ja", "ko", "en"][n % 3], for: summary(n).ref)
+                s.noteLanguage(n == 1 && japanese ? "ja" : ["ja", "ko", "en"][n % 3], for: summary(n).ref)
                 s.noteRelease(status: SampleLibraryServer.status(for: n).title, year: 1980 + n * 8, for: summary(n).ref)
             }
         }

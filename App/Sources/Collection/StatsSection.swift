@@ -190,7 +190,8 @@ struct StatsSection: View {
         tileGrid(Array(tiles(stats).prefix(2)), prefix: "stats")
         if featureAccess.isUnlocked(.statsGoals) {
             StatsGoals(daily: model.state.dailyGoalProgress(profile: model.activeProfile.id),
-                       yearly: model.state.yearlyGoalPace(profile: model.activeProfile.id))
+                       yearly: model.state.yearlyGoalPace(profile: model.activeProfile.id),
+                       japanese: model.japaneseGoal)
         }
         rangeTabs
         tileGrid(tiles(summary), prefix: "stats.range")
@@ -301,7 +302,8 @@ struct StatsSection: View {
         case .goals:
             let profile = model.activeProfile.id
             StatsGoals(daily: model.state.dailyGoalProgress(profile: profile),
-                       yearly: model.state.yearlyGoalPace(profile: profile))
+                       yearly: model.state.yearlyGoalPace(profile: profile),
+                       japanese: model.japaneseGoal)
             StatsGoalCharts(path: model.state.yearlyGoalPath(profile: profile),
                             weeks: model.state.dailyGoalWeeks(profile: profile))
             if model.readingGoals.isEmpty {

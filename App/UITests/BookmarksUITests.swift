@@ -466,10 +466,11 @@ final class BookmarksUITests: XCTestCase {
     /// Reading goals (FAV-15): with goals set, today's ring and the year's
     /// bar sit side by side under the first tiles; locked, neither shows.
     func testStatsGoalsShowWhenSet() {
-        launchLibrary(tab: "stats", extra: ["-demoHistory", "-demoGoals"])
+        launchLibrary(tab: "stats", extra: ["-demoHistory", "-demoGoals", "-demoJapaneseGoal"])
         let daily = element("stats.goals.daily"), yearly = element("stats.goals.yearly")
         XCTAssertTrue(daily.waitForExistence(timeout: 15), "No daily goal card on Stats")
         XCTAssertTrue(yearly.exists, "No yearly goal card on Stats")
+        XCTAssertTrue(element("stats.goals.japanese").exists, "No Japanese goal card on Stats")
         XCTAssertEqual(daily.frame.minY, yearly.frame.minY, accuracy: 1, "The goal cards should sit side by side")
         XCTAssertLessThan(daily.frame.maxY, element("stats.range.week").frame.minY, "Goals should be above the range tabs")
         attachScreenshot("stats-goals")
@@ -491,6 +492,7 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(element("goals.daily").waitForExistence(timeout: 10), "Reading Goals didn't open")
         XCTAssertTrue(element("goals.yearly").exists, "No Yearly Goal row")
         XCTAssertTrue(element("goals.restDays").exists, "No Rest Days row")
+        XCTAssertTrue(element("goals.japanese").exists, "No Daily Japanese row")
         attachScreenshot("reading-goals")
     }
 

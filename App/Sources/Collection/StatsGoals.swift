@@ -11,16 +11,25 @@ extension AppModel {
             update { $0.setGoals(newValue, profile: profile) }
         }
     }
+
+    /// Today's Japanese pages (as on Stats > Words) and the goal for them;
+    /// nil without one.
+    var japaneseGoal: (pages: Int, goal: Int)? {
+        guard let goal = readingGoals.japanesePages else { return nil }
+        let now = Date()
+        return (state.japanesePages(profile: activeProfile.id, gates: contentGates, from: now, through: now).words, goal)
+    }
 }
 
-/// Reading goals on Collection > Stats: today's minutes as a ring and the
-/// year's chapters as a bar with a mark where an even pace would be. Each
-/// card shows only when its goal is set (Settings > History and Stats >
-/// Reading Goals); with neither there is nothing here. Plain: nothing
-/// takes focus on Apple TV.
+/// Reading goals on Collection > Stats: today's minutes and Japanese pages
+/// as rings and the year's chapters as a bar with a mark where an even pace
+/// would be. Each card shows only when its goal is set (Settings > History
+/// and Stats > Reading Goals); with none there is nothing here. Plain:
+/// nothing takes focus on Apple TV.
 struct StatsGoals: View {
     let daily: DailyGoalProgress?
     let yearly: YearlyGoalPace?
+    let japanese: (pages: Int, goal: Int)?
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
@@ -34,12 +43,18 @@ struct StatsGoals: View {
     }
 
     var body: some View {
-        if daily != nil || yearly != nil {
+        if daily != nil || yearly != nil || japanese != nil {
             // Side by side where there is room, one over the other on iPhone.
             let layout = sideBySide ? AnyLayout(HStackLayout(alignment: .top, spacing: StatsMetrics.gap))
                 : AnyLayout(VStackLayout(alignment: .leading, spacing: StatsMetrics.gap))
             layout {
-                if let daily { dailyCard(daily) }
+                if let daily {
+                    ringCard(daily.fraction, value: "\(daily.minutes) of \(daily.goal) min", label: "Today's Goal", id: "daily")
+                }
+                if let japanese {
+                    ringCard(min(1, Double(japanese.pages) / Double(japanese.goal)),
+                             value: "\(japanese.pages) of \(japanese.goal) pages", label: "Japanese Today", id: "japanese")
+                }
                 if let yearly { yearlyCard(yearly) }
             }
             .accessibilityElement(children: .contain)
@@ -47,13 +62,13 @@ struct StatsGoals: View {
         }
     }
 
-    private func dailyCard(_ day: DailyGoalProgress) -> some View {
+    private func ringCard(_ fraction: Double, value: String, label: String, id: String) -> some View {
         HStack(spacing: StatsMetrics.tilePadding) {
-            ProgressRing(fraction: day.fraction, diameter: GoalMetrics.ring,
+            ProgressRing(fraction: fraction, diameter: GoalMetrics.ring,
                          lineWidth: GoalMetrics.ringWidth, closesWithDot: true)
-            text(value: "\(day.minutes) of \(day.goal) min", label: day.isMet ? "Today's Goal, Reached" : "Today's Goal")
+            text(value: value, label: fraction >= 1 ? "\(label), Reached" : label)
         }
-        .card(identifier: "stats.goals.daily")
+        .card(identifier: "stats.goals.\(id)")
     }
 
     private func yearlyCard(_ year: YearlyGoalPace) -> some View {
@@ -189,7 +204,8 @@ struct StatsGoalCharts: View {
 }
 
 /// Settings > History and Stats > Reading Goals: minutes a day, chapters a
-/// year and a streak's rest days, each Off until picked. A change applies as picked.
+/// year, Japanese pages a day and a streak's rest days, each Off until
+/// picked. A change applies as picked.
 struct ReadingGoalsView: View {
     @Environment(AppModel.self) private var model
 
@@ -205,6 +221,10 @@ struct ReadingGoalsView: View {
                                options: [nil] + ReadingGoals.yearlyChoices.map(Optional.some),
                                systemImage: "calendar") { $0.map { "\($0.formatted()) Chapters" } ?? "Off" }
                     .accessibilityIdentifier("goals.yearly")
+                SettingsPicker("Daily Japanese", selection: $model.readingGoals.japanesePages,
+                               options: [nil] + ReadingGoals.japaneseChoices.map(Optional.some),
+                               systemImage: "character.book.closed") { $0.map { "\($0) Pages" } ?? "Off" }
+                    .accessibilityIdentifier("goals.japanese")
             } footer: {
                 SettingsFooter("Goals show in Collection > Stats, for this profile only.")
             }
