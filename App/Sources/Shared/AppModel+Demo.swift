@@ -27,6 +27,7 @@ extension AppModel {
         // `-demoVolumes`: Demo Kavita's chapters come in volumes of two.
         let volumes = ProcessInfo.processInfo.arguments.contains("-demoVolumes")
         let updates = ProcessInfo.processInfo.arguments.contains("-demoUpdates")
+        let weekly = ProcessInfo.processInfo.arguments.contains("-demoUpcoming")
         let latency = UITestingSeed.value(after: "-demoLatency").flatMap { Int($0) }.map { Duration.milliseconds($0) }
         // `-demoSeriesCount <n>` and `-demoCoverBase <url>`: a bigger library
         // with covers served from the Mac (GridScrollSpeedUITests).
@@ -52,6 +53,8 @@ extension AppModel {
                 if volumes && config.kind == .kavita { server.groupsVolumes = true }
                 // `-demoUpdates`: new chapters for `-demoFavorites`.
                 if updates && config.kind == .kavita { server.hasNewChapters = true }
+                // `-demoUpcoming`: a chapter a week.
+                if weekly && config.kind == .kavita { server.hasWeeklyChapters = true }
                 return server
             }()
             demos[account] = base

@@ -72,6 +72,19 @@ final class StatsSettingsUITests: XCTestCase {
         add(attachment)
     }
 
+    /// FAV-32: Words counts what Send to Anki sent (悩む in the demo).
+    func testWordsCountsWhatWasSentToAnki() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoWords", "-uiTestingTab", "stats"]
+        app.launch()
+        XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+        show("stats.more.words").tap()
+        let sent = element("stats.words.anki")
+        XCTAssertTrue(sent.waitForExistence(slow: 8), "No Sent to Anki tile:\n\(app.debugDescription)")
+        XCTAssertTrue(sent.label.hasSuffix("1"), "Not one word sent: \(sent.label)")
+        keep("stats-words-anki")
+    }
+
     /// The visual elements sheet's marks (John 2026-12-20), in Light and
     /// Dark: the orange goal ring and square bars, the streak's week of
     /// dots, and Continue Reading cards with the square bar.
