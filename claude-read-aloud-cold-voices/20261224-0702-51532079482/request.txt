@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: BookDownloadsUITests
+Commit: e9a557a621eda6c96773dc02ab4cdd811126e5ec
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51532079482
+Tests passed: no (exit 65)

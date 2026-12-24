@@ -1,0 +1,315 @@
+Attributes: Button, 0x1068da580, {{58.0, 807.0}, {36.0, 44.0}}, identifier: 'book.bar.readAloud', label: 'Pause Read Aloud', value: Loading
+Element subtree:
+ →Button, 0x1068da580, {{58.0, 807.0}, {36.0, 44.0}}, identifier: 'book.bar.readAloud', label: 'Pause Read Aloud', value: Loading
+Path to element:
+ →Application, 0x1068d9180, pid: 26255, label: 'Ato Reader'
+  ↳Window (Main), 0x1068d92c0, {{0.0, 0.0}, {402.0, 874.0}}
+   ↳Other, 0x1068d9400, {{0.0, 0.0}, {402.0, 874.0}}
+    ↳Other, 0x1068d9540, {{0.0, 0.0}, {402.0, 874.0}}
+     ↳Other, 0x1068d9680, {{0.0, 0.0}, {402.0, 874.0}}
+      ↳Other, 0x1068da440, {{22.0, 807.0}, {358.0, 44.0}}, identifier: 'book.bar'
+       ↳Button, 0x1068da580, {{58.0, 807.0}, {36.0, 44.0}}, identifier: 'book.bar.readAloud', label: 'Pause Read Aloud', value: Loading
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x1068d88c0, pid: 26255, label: 'Ato Reader'
+  }
+  ↪︎Find: Descendants matching type Any
+    Output: {
+      Window (Main), 0x106913c00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x106912e40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x106913d40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x106897340, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x106913ac0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x106895b80, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x106913340, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x106895540, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x106912080, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x106895a40, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'book.reader'
+      Other, 0x10686fc00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10686fe80, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'book.pictureViewer'
+      Other, 0x10686e940, {{0.0, 62.0}, {402.0, 778.0}}
+      Other, 0x10686ea80, {{16.0, 66.0}, {370.0, 48.0}}, identifier: 'reader.chrome'
+      Other, 0x10686ebc0, {{201.0, 451.0}, {0.0, 0.0}}
+      Other, 0x10686ed00, {{201.0, 451.0}, {0.0, 0.0}}
+      Other, 0x10686fd40, {{201.0, 451.0}, {0.0, 0.0}}
+      Other, 0x10686f5c0, {{22.0, 807.0}, {358.0, 44.0}}, identifier: 'book.bar'
+      Other, 0x106912940, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x106896580, {{0.0, 62.0}, {402.0, 778.0}}
+      Other, 0x106895900, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10686fac0, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'book.page', value: 1.1
+      Button, 0x10686d180, {{18.0, 68.0}, {44.0, 44.0}}, identifier: 'reader.chrome.close', label: 'Close'
+      Other, 0x10686d540, {{90.0, 74.3}, {222.0, 31.3}}, identifier: 'reader.chrome.title'
+      Button, 0x10686db80, {{344.0, 68.0}, {36.0, 44.0}}, identifier: 'reader.chrome.bookmark', label: 'Bookmark This Page'
+      Button, 0x10686f480, {{22.0, 807.0}, {36.0, 44.0}}, identifier: 'book.bar.chapters', label: 'Chapters'
+      Button, 0x10686f340, {{58.0, 807.0}, {36.0, 44.0}}, identifier: 'book.bar.readAloud', label: 'Pause Read Aloud', value: Loading
+      Button, 0x10686f200, {{94.0, 807.0}, {36.0, 44.0}}, identifier: 'book.bar.wordByWord', label: 'Word by Word'
+      Slider, 0x10686f700, {{130.0, 807.0}, {173.7, 44.0}}, identifier: 'book.bar.slider', value: 0 percent
+      Button, 0x10686ee40, {{344.0, 807.0}, {36.0, 44.0}}, identifier: 'reader.chrome.options', label: 'Reader Options'
+      StaticText, 0x10686de00, {{323.7, 821.2}, {20.3, 15.7}}, identifier: 'book.bar.percent', label: '0%'
+      Other, 0x106911f40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10691da40, {{0.0, 0.0}, {402.0, 874.0}}
+      WebView, 0x1068961c0, {{0.0, 0.0}, {402.0, 874.0}}
+      WebView, 0x1068c1180, {{0.0, 0.0}, {402.0, 874.0}}
+      Button, 0x10686d7c0, {{90.0, 61.3}, {148.7, 44.0}}, identifier: 'reader.chrome.titleButton', label: 'Harbor Chronicles 90'
+      StaticText, 0x10686d2c0, {{90.0, 74.3}, {148.7, 18.0}}, label: 'Harbor Chronicles 90'
+      StaticText, 0x10686d680, {{90.0, 92.3}, {108.7, 13.3}}, identifier: 'reader.chrome.subtitle', label: 'Down the Rabbit-Hole'
+      StaticText, 0x10686dcc0, {{198.7, 92.3}, {62.7, 13.3}}, identifier: 'reader.chrome.timeLeft', label: ' · Page 1 of 7'
+      Other, 0x106911e00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x112fa5400, {{0.0, 791.0}, {402.0, 83.0}}
+      WebView, 0x106895cc0, {{0.0, 0.0}, {402.0, 874.0}}
+      WebView, 0x1068c1900, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x106911cc0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x112fa5b80, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x112fa4780, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x106896800, {{0.0, 0.0}, {0.0, 0.0}}
+      Other, 0x106896d00, {{0.0, 0.0}, {402.0, 874.0}}
+      WebView, 0x106896f80, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1068c2300, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1068c1400, {{0.0, 0.0}, {402.0, 874.0}}
+      WebView, 0x1068c1680, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10686f980, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x106911900, {{0.0, 0.0}, {402.0, 874.0}}
+      TabBar, 0x112fa4a00, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar'
+      Other, 0x112fa5540, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x106897700, {{0.0, 0.0}, {402.0, 102.0}}
+      Other, 0x106896300, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1068c1540, {{0.0, 0.0}, {402.0, 102.0}}
+      Other, 0x1068c2440, {{0.0, 0.0}, {402.0, 102.0}}
+      Other, 0x1068c2080, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10686f840, {{0.0, 0.0}, {402.0, 102.0}}
+      Other, 0x106911540, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x112fa4b40, {{21.0, 791.0}, {360.0, 62.0}}
+      Other, 0x112fa6440, {{326.0, 798.0}, {48.0, 48.0}}
+      Other, 0x112fa4280, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x1068970c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1068c17c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x106911a40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x112fa48c0, {{21.0, 791.0}, {84.5, 54.0}}
+      Other, 0x112fa5680, {{21.0, 791.0}, {360.0, 62.0}}
+      Other, 0x112fa6580, {{21.0, 791.0}, {360.0, 62.0}}
+      Other, 0x112fa5040, {{25.0, 795.0}, {84.5, 54.0}}
+      Other, 0x112fa57c0, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x1068966c0, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x106896e40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1068c1cc0, {{0.0, 0.0}, {402.0, 874.0}}
+      NavigationBar, 0x106911680, {{0.0, 62.0}, {402.0, 54.0}}, identifier: '_TtGC7SwiftUI29PresentationHosting'
+      Other, 0x106911b80, {{0.0, 0.0}, {402.0, 874.0}}
+      Toolbar, 0x10691ed00, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar'
+      Button, 0x112fa4640, {{25.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.home', label: 'Home', Selected
+      Button, 0x112fa4c80, {{89.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.library', label: 'Library'
+      Button, 0x112fa61c0, {{154.0, 795.0}, {94.0, 54.0}}, identifier: 'tab.collection', label: 'Collection'
+      Button, 0x112fa6080, {{228.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.settings', label: 'Settings'
+      Button, 0x112fa52c0, {{292.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.search', label: 'Search'
+      Other, 0x112fa4f00, {{25.0, 795.0}, {84.3, 54.0}}
+      Other, 0x1068975c0, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x106896440, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x106897ac0, {{0.0, 0.0}, {1608.0, 874.0}}, label: 'Chapter II. The Pool of Tears', Focused
+      Other, 0x1068c1f40, {{0.0, 0.0}, {2814.0, 874.0}}, label: 'Chapter I. Down the Rabbit-Hole', Focused
+      Button, 0x1069112c0, {{16.0, 62.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Home'
+      Button, 0x1069117c0, {{288.7, 66.0}, {38.7, 36.0}}, identifier: 'series.favorite', label: 'Favorite'
+      Button, 0x106911180, {{343.3, 66.0}, {38.7, 36.0}}, identifier: 'series.more', label: 'More'
+      Other, 0x106912800, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10691ee40, {{0.0, 0.0}, {402.0, 874.0}}
+      Image, 0x112fa43c0, {{54.0, 801.0}, {26.7, 27.7}}, identifier: 'panel.home'
+      Image, 0x112fa5900, {{115.8, 800.7}, {32.0, 29.3}}, identifier: 'panel.library'
+      Image, 0x112fa6300, {{187.6, 802.3}, {26.7, 25.3}}, identifier: 'panel.collection'
+      Image, 0x112fa4500, {{257.0, 801.0}, {26.7, 28.0}}, identifier: 'panel.settings'
+      Image, 0x112fa5a40, {{321.5, 802.0}, {26.3, 27.7}}, identifier: 'panel.search'
+      Other, 0x112fa5180, {{25.0, 795.0}, {84.3, 54.0}}
+      Other, 0x112fa4dc0, {{25.0, 795.0}, {84.3, 54.0}}
+      Other, 0x106895400, {{0.0, 791.0}, {402.0, 83.0}}
+      Other, 0x106897840, {{36.0, 146.0}, {330.0, 93.0}}, label: 'Chapter II. The Pool of Tears', value: 1, Focused
+      Other, 0x106897d40, {{36.0, 261.0}, {330.0, 92.0}}, Focused
+      Other, 0x106897980, {{36.0, 370.0}, {330.0, 115.0}}, Focused
+      Other, 0x106897480, {{36.0, 501.0}, {330.0, 93.0}}, Focused
+      Other, 0x106896080, {{36.0, 610.0}, {330.0, 116.0}}, Focused
+      Other, 0x106896bc0, {{36.0, 92.0}, {732.0, 673.0}}, Focused
+      Other, 0x106896940, {{438.0, 209.0}, {330.0, 116.0}}, Focused
+      Other, 0x1068952c0, {{438.0, 341.0}, {330.0, 93.0}}, Focused
+      Other, 0x106895e00, {{438.0, 450.0}, {330.0, 115.0}}, Focused
+      Other, 0x10688c000, {{438.0, 581.0}, {330.0, 93.0}}, Focused
+      Other, 0x10688c140, {{438.0, 124.0}, {732.0, 697.0}}, Focused
+      Other, 0x10688c3c0, {{840.0, 186.0}, {330.0, 93.0}}, Focused
+      Other, 0x10688ca00, {{840.0, 295.0}, {330.0, 116.0}}, Focused
+      Other, 0x10688c780, {{840.0, 427.0}, {330.0, 92.0}}, Focused
+      Other, 0x10688cb40, {{840.0, 536.0}, {330.0, 115.0}}, Focused
+      Other, 0x10688cdc0, {{840.0, 667.0}, {330.0, 93.0}}, Focused
+      Other, 0x1068c2580, {{1242.0, 124.0}, {330.0, 115.0}}, Focused
+      Other, 0x1068c1a40, {{36.0, 146.0}, {330.0, 93.0}}, label: 'Chapter I. Down the Rabbit-Hole', value: 1, Focused
+      Other, 0x1068c2800, {{36.0, 261.0}, {330.0, 184.0}}, Focused
+      Other, 0x1068c3e80, {{36.0, 461.0}, {330.0, 185.0}}, Focused
+      Other, 0x1068c2a80, {{36.0, 662.0}, {330.0, 69.0}}, Focused
+      Other, 0x1068c3d40, {{36.0, 98.0}, {732.0, 673.0}}, Focused
+      Other, 0x1068c3ac0, {{438.0, 301.0}, {330.0, 185.0}}, Focused
+      Other, 0x1068c3840, {{438.0, 502.0}, {330.0, 69.0}}, Focused
+      Other, 0x1068c35c0, {{438.0, 587.0}, {330.0, 185.0}}, Focused
+      Other, 0x1068c3480, {{840.0, 124.0}, {330.0, 184.0}}, Focused
+      Other, 0x1068c2d00, {{840.0, 324.0}, {330.0, 70.0}}, Focused
+      Other, 0x1068c30c0, {{840.0, 410.0}, {330.0, 184.0}}, Focused
+      Other, 0x1068c2bc0, {{840.0, 124.0}, {432.0, 673.0}}, Focused
+      Other, 0x106928140, {{1242.0, 163.0}, {330.0, 70.0}}, Focused
+      Other, 0x1069283c0, {{1242.0, 249.0}, {330.0, 185.0}}, Focused
+      Other, 0x106928a00, {{1242.0, 450.0}, {330.0, 184.0}}, Focused
+      Other, 0x106928780, {{1242.0, 650.0}, {330.0, 70.0}}, Focused
+      Other, 0x106928b40, {{1242.0, 86.0}, {732.0, 673.0}}, Focused
+      Other, 0x106928dc0, {{1644.0, 301.0}, {330.0, 185.0}}, Focused
+      Other, 0x1069288c0, {{1644.0, 502.0}, {330.0, 69.0}}, Focused
+      Other, 0x10686da40, {{1644.0, 587.0}, {330.0, 185.0}}, Focused
+      Other, 0x10686e080, {{2046.0, 124.0}, {330.0, 184.0}}, Focused
+      Other, 0x10686e800, {{2046.0, 324.0}, {330.0, 70.0}}, Focused
+      Other, 0x10686e580, {{2046.0, 410.0}, {330.0, 184.0}}, Focused
+      Other, 0x10686e300, {{2046.0, 124.0}, {432.0, 673.0}}, Focused
+      Other, 0x10686f0c0, {{2448.0, 163.0}, {330.0, 70.0}}, Focused
+      Other, 0x106912bc0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x112fa4140, {{25.0, 795.0}, {84.3, 54.0}}
+      Other, 0x112fa4000, {{25.0, 795.0}, {84.3, 54.0}}
+      StaticText, 0x106897e80, {{36.0, 148.0}, {330.0, 89.0}}, label: 'Chapter II. The Pool of Tears', value: Chapter II. The Po..., Focused
+      StaticText, 0x106897c00, {{36.0, 261.0}, {330.0, 92.0}}, label: '“Curiouser and curiouser!” cried Alice (she was so much surprised, that for the moment she quite forgot how to speak good English).', value: “Curiouser and cur..., Focused
+      StaticText, 0x106897200, {{36.0, 370.0}, {330.0, 115.0}}, label: 'Just then her head struck against the roof of the hall: in fact she was now more than nine feet high, and she at once took up the little golden key and hurried off to the garden door.', value: Just then her head..., Focused
+      StaticText, 0x106896a80, {{36.0, 502.0}, {330.0, 92.0}}, label: '“Curiouser and curiouser!” cried Alice (she was so much surprised, that for the moment she quite forgot how to speak good English).', value: “Curiouser and cur..., Focused
+      StaticText, 0x106895f40, {{36.0, 610.0}, {330.0, 115.0}}, label: 'Just then her head struck against the roof of the hall: in fact she was now more than nine feet high, and she at once took up the little golden key and hurried off to the garden door.', value: Just then her head..., Focused
+      StaticText, 0x106895180, {{36.0, 124.0}, {732.0, 641.0}}, label: '“Curiouser and curiouser!” cried Alice (she was so much surprised, that for the moment she quite forgot how to speak good English).', value: “Curiouser and cur..., Focused
+      StaticText, 0x1068957c0, {{438.0, 210.0}, {330.0, 115.0}}, label: 'Just then her head struck against the roof of the hall: in fact she was now more than nine feet high, and she at once took up the little golden key and hurried off to the garden door.', value: Just then her head..., Focused
+      StaticText, 0x106895680, {{438.0, 341.0}, {330.0, 92.0}}, label: '“Curiouser and curiouser!” cried Alice (she was so much surprised, that for the moment she quite forgot how to speak good English).', value: “Curiouser and cur..., Focused
+      StaticText, 0x10688c500, {{438.0, 450.0}, {330.0, 115.0}}, label: 'Just then her head struck against the roof of the hall: in fact she was now more than nine feet high, and she at once took up the little golden key and hurried off to the garden door.', value: Just then her head..., Focused
+      StaticText, 0x10688c640, {{438.0, 582.0}, {330.0, 92.0}}, label: '“Curiouser and curiouser!” cried Alice (she was so much surprised, that for the moment she quite forgot how to speak good English).', value: “Curiouser and cur..., Focused
+      StaticText, 0x10688c280, {{438.0, 124.0}, {732.0, 636.0}}, label: 'Just then her head struck against the roof of the hall: in fact she was now more than nine feet high, and she at once took up the little golden key and hurried off to the garden door.', value: Just then her head..., Focused
+      StaticText, 0x10688cf00, {{840.0, 187.0}, {330.0, 92.0}}, label: '“Curiouser and curiouser!” cried Alice (she was so much surprised, that for the moment she quite forgot how to speak good English).', value: “Curiouser and cur..., Focused
+      StaticText, 0x10688d040, {{840.0, 296.0}, {330.0, 114.0}}, label: 'Just then her head struck against the roof of the hall: in fact she was now more than nine feet high, and she at once took up the little golden key and hurried off to the garden door.', value: Just then her head..., Focused
+      StaticText, 0x10688cc80, {{840.0, 427.0}, {330.0, 92.0}}, label: '“Curiouser and curiouser!” cried Alice (she was so much surprised, that for the moment she quite forgot how to speak good English).', value: “Curiouser and cur..., Focused
+      StaticText, 0x10688c8c0, {{840.0, 536.0}, {330.0, 115.0}}, label: 'Just then her head struck against the roof of the hall: in fact she was now more than nine feet high, and she at once took up the little golden key and hurried off to the garden door.', value: Just then her head..., Focused
+      StaticText, 0x1068c12c0, {{840.0, 668.0}, {330.0, 92.0}}, label: '“Curiouser and curiouser!” cried Alice (she was so much surprised, that for the moment she quite forgot how to speak good English).', value: “Curiouser and cur..., Focused
+      StaticText, 0x1068c1e00, {{1242.0, 124.0}, {330.0, 115.0}}, label: 'Just then her head struck against the roof of the hall: in fact she was now more than nine feet high, and she at once took up the little golden key and hurried off to the garden door.', value: Just then her head..., Focused
+      StaticText, 0x1068c21c0, {{36.0, 148.0}, {330.0, 89.0}}, label: 'Chapter I. Down the Rabbit-Hole', value: Chapter I. Down th..., Focused
+      StaticText, 0x1068c1b80, {{36.0, 261.0}, {330.0, 184.0}}, label: 'Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”', value: Alice was beginnin..., Focused
+      StaticText, 0x1068c26c0, {{36.0, 462.0}, {330.0, 183.0}}, label: 'So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her.', value: So she was conside..., Focused
+      StaticText, 0x1068c2940, {{36.0, 662.0}, {330.0, 69.0}}, label: 'In another moment down went Alice after it, never once considering how in the world she was to get out again.', value: In another moment ..., Focused
+      StaticText, 0x1068c3c00, {{36.0, 124.0}, {732.0, 647.0}}, label: 'Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”', value: Alice was beginnin..., Focused
+      StaticText, 0x1068c3980, {{438.0, 302.0}, {330.0, 183.0}}, label: 'So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her.', value: So she was conside..., Focused
+      StaticText, 0x1068c2e40, {{438.0, 502.0}, {330.0, 69.0}}, label: 'In another moment down went Alice after it, never once considering how in the world she was to get out again.', value: In another moment ..., Focused
+      StaticText, 0x1068c3700, {{438.0, 588.0}, {330.0, 183.0}}, label: 'Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”', value: Alice was beginnin..., Focused
+      StaticText, 0x1068c3340, {{840.0, 124.0}, {330.0, 184.0}}, label: 'So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her.', value: So she was conside..., Focused
+      StaticText, 0x1068c2f80, {{840.0, 324.0}, {330.0, 69.0}}, label: 'In another moment down went Alice after it, never once considering how in the world she was to get out again.', value: In another moment ..., Focused
+      StaticText, 0x1068c3200, {{840.0, 410.0}, {330.0, 184.0}}, label: 'Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”', value: Alice was beginnin..., Focused
+      StaticText, 0x106928000, {{840.0, 124.0}, {432.0, 647.0}}, label: 'So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her.', value: So she was conside..., Focused
+      StaticText, 0x106928500, {{1242.0, 164.0}, {330.0, 69.0}}, label: 'In another moment down went Alice after it, never once considering how in the world she was to get out again.', value: In another moment ..., Focused
+      StaticText, 0x106928280, {{1242.0, 250.0}, {330.0, 183.0}}, label: 'Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”', value: Alice was beginnin..., Focused
+      StaticText, 0x106928640, {{1242.0, 450.0}, {330.0, 184.0}}, label: 'So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her.', value: So she was conside..., Focused
+      StaticText, 0x106928f00, {{1242.0, 651.0}, {330.0, 69.0}}, label: 'In another moment down went Alice after it, never once considering how in the world she was to get out again.', value: In another moment ..., Focused
+      StaticText, 0x106928c80, {{1242.0, 124.0}, {732.0, 636.0}}, label: 'Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”', value: Alice was beginnin..., Focused
+      StaticText, 0x106929040, {{1644.0, 302.0}, {330.0, 183.0}}, label: 'So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her.', value: So she was conside..., Focused
+      StaticText, 0x10686d900, {{1644.0, 502.0}, {330.0, 69.0}}, label: 'In another moment down went Alice after it, never once considering how in the world she was to get out again.', value: In another moment ..., Focused
+      StaticText, 0x10686df40, {{1644.0, 588.0}, {330.0, 183.0}}, label: 'Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”', value: Alice was beginnin..., Focused
+      StaticText, 0x10686e1c0, {{2046.0, 124.0}, {330.0, 184.0}}, label: 'So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her.', value: So she was conside..., Focused
+      StaticText, 0x10686d400, {{2046.0, 324.0}, {330.0, 69.0}}, label: 'In another moment down went Alice after it, never once considering how in the world she was to get out again.', value: In another moment ..., Focused
+      StaticText, 0x10686e440, {{2046.0, 410.0}, {330.0, 184.0}}, label: 'Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”', value: Alice was beginnin..., Focused
+      StaticText, 0x10686e6c0, {{2046.0, 124.0}, {432.0, 647.0}}, label: 'So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her.', value: So she was conside..., Focused
+      StaticText, 0x10686ef80, {{2448.0, 164.0}, {330.0, 69.0}}, label: 'In another moment down went Alice after it, never once considering how in the world she was to get out again.', value: In another moment ..., Focused
+      Other, 0x106912a80, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x112fa5cc0, {{25.0, 795.0}, {84.3, 54.0}}
+      Other, 0x112fa5f40, {{25.0, 795.0}, {84.3, 54.0}}
+      ScrollView, 0x106912d00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10691fd40, {{16.0, 116.0}, {370.0, 675.0}}
+      Other, 0x10691f340, {{0.0, 0.0}, {0.0, 0.0}}
+      Other, 0x112fa5e00, {{25.0, 795.0}, {84.3, 54.0}}
+      Other, 0x106913480, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x106912300, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x106912580, {{0.0, 116.0}, {386.0, 950.0}}
+      Other, 0x1069130c0, {{0.0, 0.0}, {402.0, 156.0}}
+      Other, 0x106912f80, {{0.0, 741.0}, {402.0, 133.0}}
+      Other, 0x1069126c0, {{0.0, 741.0}, {402.0, 133.0}}
+      Other, 0x106912440, {{12.0, 116.0}, {378.0, 949.7}}
+      Button, 0x106913200, {{16.0, 116.0}, {120.0, 180.0}}, identifier: 'series.cover', label: 'Cover'
+      Button, 0x106911400, {{152.0, 116.0}, {206.0, 30.3}}, identifier: 'series.title', label: 'Harbor Chronicles 90'
+      Other, 0x106913840, {{164.0, 145.3}, {1.0, 1.0}}, identifier: 'series.title'
+      StaticText, 0x106913700, {{152.0, 154.3}, {201.0, 40.7}}, identifier: 'series.meta', label: 'Demo Author · On Hiatus · 0 of 9 read'
+      Other, 0x106913980, {{164.0, 174.7}, {1.0, 1.0}}, identifier: 'series.meta'
+      Button, 0x1069135c0, {{153.7, 203.4}, {98.0, 15.7}}, identifier: 'series.location', label: 'Demo Kavita'
+      Other, 0x10689d040, {{152.0, 219.3}, {208.3, 44.0}}, identifier: 'series.tags'
+      Button, 0x10689cf00, {{16.0, 312.0}, {314.0, 44.0}}, identifier: 'series.continue', label: 'Start Reading'
+      Button, 0x10689c3c0, {{342.0, 312.0}, {44.0, 44.0}}, identifier: 'series.download', label: 'Download', value: not downloaded
+      Other, 0x10689c500, {{16.0, 338.6}, {370.0, 114.7}}
+      StaticText, 0x10689c000, {{16.0, 372.0}, {370.0, 47.8}}, identifier: 'series.synopsis', label: 'A generated demo series used to try out the app without a server. Number 90 of 90. Each one has a few short chapters of drawn test pages, so the paged and vertical readers, bookmarks, reading progress and the library's sort and filter options can all be tried before a real server is set up.', value: collapsed
+      TextView, 0x1068b4dc0, {{16.0, 372.0}, {370.0, 114.7}}, value: A generated demo s...
+      Button, 0x1068b48c0, {{12.0, 415.7}, {378.0, 17.7}}, identifier: 'series.synopsis.more', label: 'Show More'
+      Button, 0x1068b4500, {{318.0, 433.3}, {28.0, 44.0}}, identifier: 'series.chapterLayout', label: 'Show Chapters as Grid', value: List
+      Button, 0x1068b4140, {{358.0, 433.3}, {28.0, 44.0}}, identifier: 'series.sort', label: 'Chapter Order', value: Oldest First
+      StaticText, 0x1068b4000, {{16.0, 445.7}, {68.7, 19.3}}, label: 'Chapters'
+      StaticText, 0x112fa3d40, {{16.0, 481.3}, {169.7, 15.7}}, identifier: 'series.downloads', label: '1 chapter downloaded · 11 KB'
+      Button, 0x112fa3c00, {{16.0, 505.0}, {306.0, 62.0}}, identifier: 'chapter.90-1', label: 'Chapter 1, Nov 15, 2023, EPUB', value: unread
+      Other, 0x111b7cf00, {{322.0, 505.0}, {64.0, 62.0}}, identifier: 'chapterDownload.90-1', label: 'Downloaded', value: downloaded
+      Button, 0x111b7cb40, {{16.0, 567.3}, {306.0, 62.0}}, identifier: 'chapter.90-2', label: 'Chapter 2, Nov 15, 2023, EPUB', value: unread
+      Button, 0x111b7c8c0, {{322.0, 567.3}, {64.0, 62.0}}, identifier: 'chapterDownload.90-2', label: 'Download Chapter 2', value: not downloaded
+      Button, 0x111b7cc80, {{16.0, 629.7}, {306.0, 62.0}}, identifier: 'chapter.90-3', label: 'Chapter 3, Nov 15, 2023, EPUB', value: unread
+      Button, 0x111b7c500, {{322.0, 629.7}, {64.0, 62.0}}, identifier: 'chapterDownload.90-3', label: 'Download Chapter 3', value: not downloaded
+      Button, 0x111b7c780, {{16.0, 692.0}, {306.0, 62.0}}, identifier: 'chapter.90-4', label: 'Chapter 4, Nov 15, 2023, EPUB', value: unread
+      Button, 0x111b7db80, {{322.0, 692.0}, {64.0, 62.0}}, identifier: 'chapterDownload.90-4', label: 'Download Chapter 4', value: not downloaded
+      Button, 0x111b7d7c0, {{16.0, 754.3}, {306.0, 62.0}}, identifier: 'chapter.90-5', label: 'Chapter 5, Nov 15, 2023, EPUB', value: unread
+      Button, 0x10691d7c0, {{322.0, 754.3}, {64.0, 62.0}}, identifier: 'chapterDownload.90-5', label: 'Download Chapter 5', value: not downloaded
+      Button, 0x10691ea80, {{16.0, 816.7}, {306.0, 62.0}}, identifier: 'chapter.90-6', label: 'Chapter 6, Nov 15, 2023, EPUB', value: unread
+      Button, 0x10691f840, {{322.0, 816.7}, {64.0, 62.0}}, identifier: 'chapterDownload.90-6', label: 'Download Chapter 6', value: not downloaded
+      Button, 0x10691e580, {{16.0, 879.0}, {306.0, 62.0}}, identifier: 'chapter.90-7', label: 'Chapter 7, Nov 15, 2023, EPUB', value: unread
+      Button, 0x10691db80, {{322.0, 879.0}, {64.0, 62.0}}, identifier: 'chapterDownload.90-7', label: 'Download Chapter 7', value: not downloaded
+      Button, 0x10691dcc0, {{16.0, 941.3}, {306.0, 62.0}}, identifier: 'chapter.90-8', label: 'Chapter 8, Nov 15, 2023, EPUB', value: unread
+      Button, 0x10691f0c0, {{322.0, 941.3}, {64.0, 62.0}}, identifier: 'chapterDownload.90-8', label: 'Download Chapter 8', value: not downloaded
+      Button, 0x10691f200, {{16.0, 1003.7}, {306.0, 62.0}}, identifier: 'chapter.90-9', label: 'Chapter 9, Nov 15, 2023, EPUB', value: unread
+      Button, 0x10691f480, {{322.0, 1003.7}, {64.0, 62.0}}, identifier: 'chapterDownload.90-9', label: 'Download Chapter 9', value: not downloaded
+      Link, 0x106913e80, {{152.0, 154.3}, {100.6, 20.3}}, identifier: 'atoreader-lookup://search?q=Demo%20Author', label: 'Demo Author'
+      Image, 0x10689c8c0, {{153.7, 204.0}, {16.0, 14.3}}, label: 'Library'
+      StaticText, 0x10689cdc0, {{153.7, 203.4}, {98.0, 15.7}}, label: 'Demo Kavita'
+      Button, 0x10689cb40, {{152.0, 219.3}, {80.3, 44.0}}, identifier: 'series.tag.Adventure', label: 'Adventure'
+      Button, 0x10689cc80, {{240.3, 219.3}, {54.3, 44.0}}, identifier: 'series.tag.Demo', label: 'Demo'
+      Button, 0x10689c780, {{302.7, 219.3}, {57.7, 44.0}}, identifier: 'series.tag.Horror', label: 'Horror'
+      StaticText, 0x10689ca00, {{16.0, 312.0}, {314.0, 44.0}}, label: 'Start Reading'
+      Image, 0x10689c640, {{110.3, 326.7}, {12.3, 15.0}}, label: 'Play'
+      Button, 0x10689c280, {{342.0, 312.0}, {44.0, 44.0}}
+      Other, 0x1068b4780, {{16.0, 372.0}, {0.0, 0.0}}
+      Other, 0x1068b4c80, {{16.0, 372.0}, {370.0, 114.7}}
+      Other, 0x1068b4a00, {{16.0, 453.7}, {370.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+      StaticText, 0x112fa3e80, {{56.0, 517.0}, {64.7, 18.0}}, label: 'Chapter 1'
+      StaticText, 0x111b7ca00, {{289.7, 527.3}, {32.3, 17.3}}, identifier: 'format.badge', label: 'EPUB'
+      StaticText, 0x111b7d040, {{56.0, 537.0}, {89.3, 18.0}}, label: 'Nov 15, 2023'
+      Image, 0x111b7c3c0, {{322.0, 505.0}, {64.0, 62.0}}, identifier: 'checkmark', label: 'Selected', Selected
+      StaticText, 0x111b7c640, {{56.0, 579.3}, {67.0, 18.0}}, label: 'Chapter 2'
+      StaticText, 0x111b7d180, {{289.7, 589.7}, {32.3, 17.3}}, identifier: 'format.badge', label: 'EPUB'
+      StaticText, 0x111b7cdc0, {{56.0, 599.3}, {89.3, 18.0}}, label: 'Nov 15, 2023'
+      Image, 0x111b7d400, {{322.0, 567.3}, {64.0, 62.0}}, identifier: 'arrow.down', label: 'Down'
+      StaticText, 0x111b7c000, {{56.0, 641.7}, {67.3, 18.0}}, label: 'Chapter 3'
+      StaticText, 0x111b7c280, {{289.7, 652.0}, {32.3, 17.3}}, identifier: 'format.badge', label: 'EPUB'
+      StaticText, 0x111b7c140, {{56.0, 661.7}, {89.3, 18.0}}, label: 'Nov 15, 2023'
+      Image, 0x111b7d680, {{322.0, 629.7}, {64.0, 62.0}}, identifier: 'arrow.down', label: 'Down'
+      StaticText, 0x111b7d2c0, {{56.0, 704.0}, {67.3, 18.0}}, label: 'Chapter 4'
+      StaticText, 0x111b7d540, {{289.7, 714.3}, {32.3, 17.3}}, identifier: 'format.badge', label: 'EPUB'
+      StaticText, 0x111b7da40, {{56.0, 724.0}, {89.3, 18.0}}, label: 'Nov 15, 2023'
+      Image, 0x111b7dcc0, {{322.0, 692.0}, {64.0, 62.0}}, identifier: 'arrow.down', label: 'Down'
+      StaticText, 0x111b7d900, {{56.0, 766.3}, {67.0, 18.0}}, label: 'Chapter 5'
+      StaticText, 0x111b7de00, {{289.7, 776.7}, {32.3, 17.3}}, identifier: 'format.badge', label: 'EPUB'
+      StaticText, 0x10691d900, {{56.0, 786.3}, {89.3, 18.0}}, label: 'Nov 15, 2023'
+      Image, 0x10691f980, {{322.0, 754.3}, {64.0, 62.0}}, identifier: 'arrow.down', label: 'Down'
+      StaticText, 0x10691fac0, {{56.0, 828.7}, {67.3, 18.0}}, label: 'Chapter 6'
+      StaticText, 0x10691f5c0, {{289.7, 839.0}, {32.3, 17.3}}, identifier: 'format.badge', label: 'EPUB'
+      StaticText, 0x10691e940, {{56.0, 848.7}, {89.3, 18.0}}, label: 'Nov 15, 2023'
+      Image, 0x10691f700, {{322.0, 816.7}, {64.0, 62.0}}, identifier: 'arrow.down', label: 'Down'
+      StaticText, 0x10691df40, {{56.0, 891.0}, {66.3, 18.0}}, label: 'Chapter 7'
+      StaticText, 0x10691e080, {{289.7, 901.3}, {32.3, 17.3}}, identifier: 'format.badge', label: 'EPUB'
+      StaticText, 0x10691ebc0, {{56.0, 911.0}, {89.3, 18.0}}, label: 'Nov 15, 2023'
+      Image, 0x10691e800, {{322.0, 879.0}, {64.0, 62.0}}, identifier: 'arrow.down', label: 'Down'
+      StaticText, 0x10691e1c0, {{56.0, 953.3}, {67.0, 18.0}}, label: 'Chapter 8'
+      StaticText, 0x10691ef80, {{289.7, 963.7}, {32.3, 17.3}}, identifier: 'format.badge', label: 'EPUB'
+      StaticText, 0x10691de00, {{56.0, 973.3}, {89.3, 18.0}}, label: 'Nov 15, 2023'
+      Image, 0x10691e440, {{322.0, 941.3}, {64.0, 62.0}}, identifier: 'arrow.down', label: 'Down'
+      StaticText, 0x10691e300, {{56.0, 1015.7}, {67.3, 18.0}}, label: 'Chapter 9'
+      StaticText, 0x10691fc00, {{289.7, 1026.0}, {32.3, 17.3}}, identifier: 'format.badge', label: 'EPUB'
+      StaticText, 0x10691fe80, {{56.0, 1035.7}, {89.3, 18.0}}, label: 'Nov 15, 2023'
+      Image, 0x10691e6c0, {{322.0, 1003.7}, {64.0, 62.0}}, identifier: 'arrow.down', label: 'Down'
+      Image, 0x10689c140, {{342.0, 312.0}, {44.0, 44.0}}, identifier: 'arrow.down', label: 'Down'
+      Other, 0x1068b5040, {{16.0, 372.0}, {370.0, 114.7}}
+      Other, 0x1068b4640, {{19.0, 480.7}, {364.0, 3.0}}
+      Other, 0x1068b4b40, {{4.0, 370.0}, {427.0, 118.0}}
+      Other, 0x1068b4f00, {{16.0, 372.0}, {370.0, 114.7}}
+    }
+    ↪︎Find: Elements matching predicate '"book.bar.readAloud" IN identifiers'
+      Output: {
+        Button, 0x106910b40, {{58.0, 807.0}, {36.0, 44.0}}, identifier: 'book.bar.readAloud', label: 'Pause Read Aloud', value: Loading
+      }

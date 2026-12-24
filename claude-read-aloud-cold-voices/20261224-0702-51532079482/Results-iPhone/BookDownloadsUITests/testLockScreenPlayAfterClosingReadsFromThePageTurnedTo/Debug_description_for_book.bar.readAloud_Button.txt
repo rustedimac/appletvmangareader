@@ -1,0 +1,15 @@
+Attributes: Button, 0x111b78b40, {{inf, inf}, {0.0, 0.0}}, identifier: 'book.bar.readAloud', label: 'Pause Read Aloud', value: Loading
+Element subtree:
+ →Button, 0x111b78b40, {{inf, inf}, {0.0, 0.0}}, identifier: 'book.bar.readAloud', label: 'Pause Read Aloud', value: Loading
+Path to element:
+ →Application, 0x1119d6f80, pid: 12154, label: 'Ato Reader'
+  ↳Window (Main), 0x1119d70c0, {{inf, inf}, {0.0, 0.0}}
+   ↳Other, 0x1119d7840, {{inf, inf}, {0.0, 0.0}}
+    ↳Other, 0x1119d7480, {{inf, inf}, {0.0, 0.0}}
+     ↳Other, 0x1119d5cc0, {{inf, inf}, {0.0, 0.0}}
+      ↳Other, 0x111b792c0, {{inf, inf}, {0.0, 0.0}}, identifier: 'book.bar'
+       ↳Button, 0x111b78b40, {{inf, inf}, {0.0, 0.0}}, identifier: 'book.bar.readAloud', label: 'Pause Read Aloud', value: Loading
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  ↪︎Find: Descendants matching type Any
+    ↪︎Find: Elements matching predicate '"book.bar.readAloud" IN identifiers'
