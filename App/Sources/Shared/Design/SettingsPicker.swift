@@ -108,6 +108,8 @@ struct ValueRowStack<Content: View>: View {
     var body: some View {
         if textSize.stacksRows {
             VStack(alignment: .leading, spacing: 0) { content }
+                // A row's Spacer would stretch it down outside a scroll view.
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             HStack(spacing: spacing) { content }
