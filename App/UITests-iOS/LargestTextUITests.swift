@@ -2,7 +2,8 @@ import XCTest
 
 /// iPhone and iPad at the largest accessibility text size: the readers'
 /// options stay inside the screen (one long row name used to widen the whole
-/// sheet past both edges), and a series' chapter buttons stay apart.
+/// sheet past both edges), a series' chapter buttons stay apart and the PIN
+/// keys stay on the screen.
 final class LargestTextUITests: XCTestCase {
     /// Opens the demo reader at the largest size and taps a button on its bars.
     private func openReader(_ args: [String], button: String) -> XCUIApplication {
@@ -44,6 +45,20 @@ final class LargestTextUITests: XCTestCase {
         XCTAssertTrue(layout.exists && sort.exists)
         XCTAssertLessThanOrEqual(layout.frame.maxX, sort.frame.minX, "the icons overlap")
         XCTAssertLessThanOrEqual(sort.frame.maxX, app.windows.firstMatch.frame.maxX)
+    }
+
+    /// The words above the keys pushed the last row off the bottom.
+    func testPINKeysStayOnScreen() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-sharedDevice", "-uiTestingSeed", "pins",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        let me = app.descendants(matching: .any)["profilePicker.Me"].firstMatch
+        XCTAssertTrue(me.waitForExistence(timeout: 15))
+        me.tap()
+        let key = app.descendants(matching: .any)["pin.delete"].firstMatch
+        XCTAssertTrue(key.waitForExistence(timeout: 10))
+        XCTAssertLessThanOrEqual(key.frame.maxY, app.windows.firstMatch.frame.maxY - 8)
     }
 
     func testMangaOptions() {
