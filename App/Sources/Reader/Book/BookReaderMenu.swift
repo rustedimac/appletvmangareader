@@ -42,7 +42,6 @@ struct BookReaderMenu: View {
         nonmutating set { session.menuPicker = newValue }
     }
     @FocusState private var focus: String?
-    @Environment(\.dynamicTypeSize) private var textSize
     // Read Aloud's settings are the whole app's, not the book's.
     @AppStorage(LookupVoices.rateKey) private var speechRate = 1.0
     @AppStorage(ReadAloudHighlight.key) private var highlight = ReadAloudHighlight.sentences.rawValue
@@ -116,7 +115,7 @@ struct BookReaderMenu: View {
 
     private var panel: some View {
         VStack(alignment: .leading, spacing: ReaderMenu.MenuMetrics.sectionSpacing) {
-            if !textSize.stacksRows { header }
+            header
             #if os(tvOS)
             SectionTabBar(tabs: Tab.allCases, selection: Binding(get: { tab }, set: { tab = $0 }), title: \.title,
                           identifier: { "book.menu.tab.\($0.rawValue)" },
@@ -167,8 +166,6 @@ struct BookReaderMenu: View {
     private var settingsPane: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.s) {
-                // Held above, it would leave the settings a line or two.
-                if textSize.stacksRows { header }
                 #if os(tvOS)
                 // iPhone and iPad have these on the page's bar.
                 PanelValueRow(title: session.isReadingAloud ? "Pause Read Aloud" : "Read Aloud", value: "") {

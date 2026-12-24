@@ -121,10 +121,10 @@ private struct ServerListView: View {
         HStack(spacing: Space.m) {
             Image(panelName: server.kind.symbolName)
                 .foregroundStyle(Color.accentColor)
-                .frame(minWidth: Size.icon)
+                .frame(width: Size.icon)
             VStack(alignment: .leading, spacing: Space.xxs) {
                 HStack(spacing: Space.s) {
-                    Text(server.name).font(AppFont.ui(.body)).rowLines()
+                    Text(server.name).font(AppFont.ui(.body)).lineLimit(1) // full-text: long-press menu
                     ServerScopeBadge(server: server)
                 }
                 Text(model.serverCaption(server))
@@ -1115,7 +1115,7 @@ private struct CategoryGridView: View {
         // Posters from a page that just arrived aren't laid out yet; give
         // the grid a moment, then scroll again once they are.
         try? await Task.sleep(for: .milliseconds(150))
-        withMotion { proxy.scrollTo(ref, anchor: .top) }
+        withAnimation { proxy.scrollTo(ref, anchor: .top) }
         try? await Task.sleep(for: .milliseconds(350))
         proxy.scrollTo(ref, anchor: .top)
         try? await Task.sleep(for: .milliseconds(150))

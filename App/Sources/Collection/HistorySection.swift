@@ -100,22 +100,20 @@ struct HistorySection: View {
                     .accessibilityHidden(true)
                 // Title and detail wrap on narrow phones rather than lose
                 // the series name or server to the date column.
-                ValueRowStack {
-                    VStack(alignment: .leading, spacing: Space.xxs) {
-                        Text(entry.series.title).fullTextOnFocus(HistoryMetrics.textLines)
-                        Text(detail(entry))
-                            .font(AppFont.ui(.callout))
-                            .foregroundStyle(.secondary)
-                            .fullTextOnFocus(HistoryMetrics.textLines)
-                    }
-                    .layoutPriority(1)
-                    Spacer(minLength: Space.s)
-                    Text(DayGroup<HistoryEntry>.when(entry.readAt))
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text(entry.series.title).fullTextOnFocus(HistoryMetrics.textLines)
+                    Text(detail(entry))
                         .font(AppFont.ui(.callout))
                         .foregroundStyle(.secondary)
-                        .lineLimit(1) // full-text: fixed label
-                        .fixedSize()
+                        .fullTextOnFocus(HistoryMetrics.textLines)
                 }
+                .layoutPriority(1)
+                Spacer(minLength: Space.s)
+                Text(DayGroup<HistoryEntry>.when(entry.readAt))
+                    .font(AppFont.ui(.callout))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1) // full-text: fixed label
+                    .fixedSize()
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, platformValue(tv: 0, touch: Space.xs))

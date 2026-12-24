@@ -63,13 +63,13 @@ struct ListsSection: View {
     }
 
     private var newListButton: some View {
-        ValueRowStack(spacing: Space.l) {
+        HStack(spacing: Space.l) {
             Button {
                 prompt = .new(adding: nil)
             } label: {
                 Label("New List", panelImage: "plus")
                     .font(AppFont.ui(.callout))
-                    .rowLines()
+                    .lineLimit(1) // full-text: fixed label
             }
             .accessibilityIdentifier("lists.new")
             // Behind the smartLists gate: when locked, smart lists already
@@ -81,7 +81,7 @@ struct ListsSection: View {
                 } label: {
                     Label("New Smart List", panelImage: "line.3.horizontal.decrease.circle")
                         .font(AppFont.ui(.callout))
-                        .rowLines()
+                        .lineLimit(1) // full-text: fixed label
                 }
                 .accessibilityIdentifier("lists.newSmart")
             }
@@ -110,17 +110,15 @@ struct ListsSection: View {
         } label: {
             HStack(spacing: Space.m) {
                 ListCover(series: cover, smart: list.isSmart)
-                ValueRowStack {
-                    SmartListName(name: list.name, smart: list.isSmart)
-                        .fullTextOnFocus(ListRowMetrics.nameLines)
-                        .layoutPriority(1)
-                    Spacer(minLength: Space.s)
-                    Text(label)
-                        .font(AppFont.ui(.callout))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1) // full-text: fixed label
-                        .fixedSize()
-                }
+                SmartListName(name: list.name, smart: list.isSmart)
+                    .fullTextOnFocus(ListRowMetrics.nameLines)
+                    .layoutPriority(1)
+                Spacer(minLength: Space.s)
+                Text(label)
+                    .font(AppFont.ui(.callout))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1) // full-text: fixed label
+                    .fixedSize()
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, platformValue(tv: 0, touch: Space.xs))

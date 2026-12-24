@@ -709,13 +709,9 @@ struct ShelfHeader: View {
     let title: String
     let identifier: String
     var onSeeAll: (() -> Void)? = nil
-    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        let row = textSize.stacksRows
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Space.m))
-        row {
+        HStack(alignment: .firstTextBaseline, spacing: Space.m) {
             Text(title)
                 .font(AppFont.ui(.headline)).foregroundStyle(.secondary)
                 .accessibilityAddTraits(.isHeader)
@@ -744,7 +740,7 @@ struct ShelfHeader: View {
             .foregroundStyle(.tint)
             // A 44 pt tap target without making the header taller.
             .padding(.vertical, Self.touchSlop)
-            .padding(.leading, textSize.stacksRows ? 0 : Space.m)
+            .padding(.leading, Space.m)
             .contentShape(Rectangle())
             .padding(.vertical, -Self.touchSlop)
         }

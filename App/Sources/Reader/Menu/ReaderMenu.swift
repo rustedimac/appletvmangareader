@@ -287,7 +287,7 @@ struct ReaderMenu: View {
                         // Focus moving up onto the tabs only scrolls them
                         // into view; bring the title back too.
                         guard key?.hasPrefix("tab.") == true else { return }
-                        withMotion { proxy.scrollTo(Self.topID, anchor: .top) }
+                        withAnimation { proxy.scrollTo(Self.topID, anchor: .top) }
                     }
                 }
             }
@@ -356,12 +356,12 @@ struct ReaderMenu: View {
                 .font(AppFont.ui(.headline))
                 .fullTextWraps(1)
                 .accessibilityIdentifier("reader.menu.title")
-            ValueRowStack(spacing: 16) {
+            HStack(spacing: 16) {
                 Text(session.chapter.title)
                 let position = ReaderMenuOptions.positionLabel(visiblePages: session.visiblePages,
                                                                pageCount: session.pageCount)
                 if !position.isEmpty {
-                    if !textSize.stacksRows { Text("·") }
+                    Text("·")
                     Text(position).accessibilityIdentifier("reader.menu.position")
                 }
             }
@@ -562,7 +562,7 @@ struct ReaderMenu: View {
                 Image(panelName: group.icon)
                     .font(AppFont.ui(.body))
                     .tvLargestText(.accessibility1)
-                    .frame(width: textSize.stacksRows ? nil : Self.groupIconWidth)
+                    .frame(width: Self.groupIconWidth)
                     .accessibilityHidden(true)
                 ValueRowStack(spacing: Space.s) {
                     Text(title)
