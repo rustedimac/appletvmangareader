@@ -714,6 +714,7 @@ struct ShelfHeader: View {
         HStack(alignment: .firstTextBaseline, spacing: Space.m) {
             Text(title)
                 .font(AppFont.ui(.headline)).foregroundStyle(.secondary)
+                .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("shelf.\(identifier)")
             #if !os(tvOS)
             if let onSeeAll {
