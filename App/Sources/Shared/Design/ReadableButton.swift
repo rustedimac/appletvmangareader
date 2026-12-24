@@ -1,7 +1,17 @@
 import SwiftUI
 
 #if os(tvOS)
-/// The system's button, except with Increase Contrast on: there the system
+/// True with Increase Contrast or Reduce Transparency on, when the system's
+/// button plates are hard to read.
+@propertyWrapper
+struct NeedsReadablePlates: DynamicProperty {
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var wrappedValue: Bool { contrast == .increased || reduceTransparency }
+}
+
+/// The system's button, except with `NeedsReadablePlates`: there the system
 /// draws a light grey plate under white text (Dark) or a near-black one
 /// under black text (Light), so the button gets a quiet plate and the
 /// white focus of the app's own chips (`TagChipStyle`) instead.
@@ -16,10 +26,10 @@ private struct ReadableButtonStyle<Normal: PrimitiveButtonStyle>: PrimitiveButto
     private struct Chooser: View {
         let configuration: PrimitiveButtonStyleConfiguration
         let normal: Normal
-        @Environment(\.colorSchemeContrast) private var contrast
+        @NeedsReadablePlates private var readable
 
         var body: some View {
-            if contrast == .increased {
+            if readable {
                 Button(configuration).buttonStyle(ContrastButtonStyle())
             } else {
                 Button(configuration).buttonStyle(normal)
@@ -37,10 +47,10 @@ private struct ReadableMenuStyle: MenuStyle {
 
     private struct Chooser: View {
         let configuration: MenuStyleConfiguration
-        @Environment(\.colorSchemeContrast) private var contrast
+        @NeedsReadablePlates private var readable
 
         var body: some View {
-            if contrast == .increased {
+            if readable {
                 Menu(configuration).menuStyle(.button).buttonStyle(ContrastButtonStyle())
             } else {
                 Menu(configuration).menuStyle(.automatic)
@@ -86,7 +96,7 @@ struct ContrastButtonStyle: ButtonStyle {
 #endif
 
 extension View {
-    /// `.bordered`, readable with Increase Contrast on Apple TV.
+    /// `.bordered`, readable with `NeedsReadablePlates` on Apple TV.
     @ViewBuilder
     func borderedButtonStyle() -> some View {
         #if os(tvOS)

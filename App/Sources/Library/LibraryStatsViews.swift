@@ -38,7 +38,7 @@ struct CategoryButtonLabel: View {
     #if os(tvOS)
     /// The chip button's focus (the nearest focusable ancestor).
     @Environment(\.isFocused) private var isFocused
-    @Environment(\.colorSchemeContrast) private var contrast
+    @NeedsReadablePlates private var readable
     #endif
 
     var body: some View {
@@ -90,7 +90,7 @@ struct CategoryButtonLabel: View {
     /// the accent fill.
     private var countStyle: HierarchicalShapeStyle {
         #if os(tvOS)
-        isSelected && contrast == .increased ? .primary : .secondary
+        isSelected && readable ? .primary : .secondary
         #else
         isSelected ? .primary : .secondary
         #endif
