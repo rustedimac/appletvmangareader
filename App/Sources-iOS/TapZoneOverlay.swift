@@ -6,8 +6,8 @@ import MangaCore
 /// it shows or hides the controls, each area labeled. It draws MangaCore's
 /// `TapZoneGrid`, the same grid the reader hit-tests taps with, so it
 /// already follows the reading direction and Invert Tap Zones. A tap
-/// on the page while it shows only puts it away (the reader's catcher
-/// under the bars; John, 2026-11-30): no page turn, no bars.
+/// on the page while it shows only puts it away (`ReaderView.handleTap`;
+/// John, 2026-11-30): no page turn, no bars. Swipes work as ever.
 struct TapZoneOverlay: View {
     let grid: TapZoneGrid
 
@@ -77,11 +77,10 @@ struct TapZoneOverlayModifier: ViewModifier {
         content
             .overlay {
                 if visible, let session {
-                    // Drawn under the bars and takes no touches: the
-                    // reader's catcher under the bars (`tapZonesShowing`)
-                    // takes a tap on the page and puts the zones away, so a
-                    // bar button still works. Left alone, they go after
-                    // `duration`.
+                    // Drawn under the bars and takes no touches: the page's
+                    // own tap puts it away (`tapZonesShowing`), so a swipe
+                    // or a bar button still works. Left alone, it goes
+                    // after `duration`.
                     TapZoneOverlay(grid: Self.grid(session.settings))
                         .transition(.opacity)
                 }
