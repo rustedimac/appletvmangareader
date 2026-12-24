@@ -505,6 +505,9 @@ at least body size (29 pt); only artwork labels and badges go smaller.
   of buttons and details stack at `dynamicTypeSize.isAccessibilitySize`,
   and an icon in a place of a fixed size stops growing at
   `tvLargestText(_:)`.
+- iPhone and iPad at the accessibility text sizes: a row's value or
+  control goes under its name and both wrap (`ValueRowStack`,
+  `rowLines()`), so no row is wider than the screen.
 - Enforced by `tools/check_tv_text_size.py` (CI ui-lint: no raw
   `.caption`/`.caption2`/`.footnote`, footers, fixed sizes under 23 pt,
   shrinking) and by `DesignLayoutUITests` on the drawn screens (every

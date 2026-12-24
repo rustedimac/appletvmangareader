@@ -97,6 +97,45 @@ struct SettingsPicker<Value: Hashable>: View {
     }
 }
 
+/// A row's name beside its value or control; one under the other at the
+/// accessibility text sizes on iPhone and iPad, where a line has no room
+/// for both. Names and values in it use `rowLines()`.
+struct ValueRowStack<Content: View>: View {
+    var spacing: CGFloat = Space.m
+    @ViewBuilder let content: Content
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        if textSize.stacksRows {
+            VStack(alignment: .leading, spacing: 0) { content }
+                // A row's Spacer would stretch it down outside a scroll view.
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack(spacing: spacing) { content }
+        }
+    }
+}
+
+extension DynamicTypeSize {
+    /// Rows put the value under the name. Apple TV's rows have the room at
+    /// its largest size.
+    var stacksRows: Bool { !Platform.isTV && isAccessibilitySize }
+}
+
+private struct RowLines: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    func body(content: Content) -> some View {
+        content.lineLimit(textSize.stacksRows ? nil : 1) // full-text: fixed label
+    }
+}
+
+extension View {
+    /// One line, or as many as it takes where rows stack (`ValueRowStack`).
+    func rowLines() -> some View { modifier(RowLines()) }
+}
+
 /// The inside of a row that shows a value and opens another page: title,
 /// then value and chevron pinned to the trailing edge, `Space.s` apart, the
 /// same whether or not the row has focus. The value never truncates before
@@ -128,7 +167,7 @@ struct SettingsValueRow: View {
     }
 
     var body: some View {
-        HStack(spacing: Space.m) {
+        ValueRowStack {
             Group {
                 if let systemImage {
                     Label(title, panelImage: systemImage)
@@ -136,11 +175,11 @@ struct SettingsValueRow: View {
                     Text(title)
                 }
             }
-            .lineLimit(1) // full-text: fixed label
+            .rowLines()
             Spacer(minLength: 0)
             HStack(spacing: Space.s) {
                 Text(value)
-                    .lineLimit(1) // full-text: opens the choices, which list it
+                    .rowLines()
                     .foregroundStyle(valueColor)
                 if showsChevron {
                     SettingsChevron()
