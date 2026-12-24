@@ -141,7 +141,7 @@ final class StatsSettingsUITests: XCTestCase {
             app.launch()
             let card = element("stats.goals.japanese")
             XCTAssertTrue(card.waitForExistence(slow: 15), "No Japanese goal:\n\(app.debugDescription)")
-            XCTAssertTrue(card.label.contains("of 50 pages"), card.label)
+            XCTAssertTrue(card.label.contains("of 50"), card.label)
             XCTAssertFalse(card.label.hasPrefix("0 of"), "Today's pages aren't counted: \(card.label)")
             keep("japanese-goal-\(appearance)")
         }

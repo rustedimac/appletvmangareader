@@ -53,7 +53,7 @@ struct StatsGoals: View {
                 }
                 if let japanese {
                     ringCard(min(1, Double(japanese.pages) / Double(japanese.goal)),
-                             value: "\(japanese.pages) of \(japanese.goal) pages", label: "Japanese Today", id: "japanese")
+                             value: "\(japanese.pages) of \(japanese.goal)", label: "Japanese Pages Today", id: "japanese")
                 }
                 if let yearly { yearlyCard(yearly) }
             }
@@ -221,16 +221,20 @@ struct ReadingGoalsView: View {
                                options: [nil] + ReadingGoals.yearlyChoices.map(Optional.some),
                                systemImage: "calendar") { $0.map { "\($0.formatted()) Chapters" } ?? "Off" }
                     .accessibilityIdentifier("goals.yearly")
-                SettingsPicker("Daily Japanese", selection: $model.readingGoals.japanesePages,
-                               options: [nil] + ReadingGoals.japaneseChoices.map(Optional.some),
-                               systemImage: "character.book.closed") { $0.map { "\($0) Pages" } ?? "Off" }
-                    .accessibilityIdentifier("goals.japanese")
             } footer: {
                 SettingsFooter("Goals show in Collection > Stats, for this profile only.")
             }
             #if os(iOS)
             if model.readingGoals.dailyMinutes != nil { GoalReminderSection() }
             #endif
+            Section {
+                SettingsPicker("Daily Japanese", selection: $model.readingGoals.japanesePages,
+                               options: [nil] + ReadingGoals.japaneseChoices.map(Optional.some),
+                               systemImage: "character.book.closed") { $0.map { "\($0) Pages" } ?? "Off" }
+                    .accessibilityIdentifier("goals.japanese")
+            } footer: {
+                SettingsFooter("Counts series your server marks as Japanese.")
+            }
             Section {
                 SettingsPicker("Rest Days", selection: $model.readingGoals.restDays,
                                options: [nil] + ReadingGoals.restChoices.map(Optional.some),
