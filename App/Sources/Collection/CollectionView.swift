@@ -83,8 +83,10 @@ struct CollectionView: View {
     /// Camera Look Up (docs/LOOKUP.md): the Word List's floating button.
     @State private var showsCameraLookUp = false
     @Environment(\.featureAccess) private var featureAccess
-    /// The page the section pager rests on (iPhone and iPad).
-    @State private var page: CollectionSection?
+    /// Turns the pager to a picked section, by offset. By the page's id iOS
+    /// went to that page again at the next redraw, halfway through a swipe,
+    /// and the swipe stuck between two pages (2026-12-24).
+    @State private var pagerScroll = ScrollPosition()
     /// What the pager is doing: a tapped section scrolls it only while idle,
     /// and a swipe picks the section only while the finger (or the fling
     /// after it) moves the pages.
@@ -200,10 +202,8 @@ struct CollectionView: View {
             model.setCollectionSection(new)
             #if os(iOS)
             // A tapped tab (or a command) turns the pages; a swipe already has.
-            if page == nil {
-                page = new
-            } else if !isSwiping, page != new {
-                withAnimation(.snappy) { page = new }
+            if !isSwiping {
+                withAnimation(.snappy) { turnPages(to: new, width: pagerWidth) }
             }
             #endif
             // Picking another section ends a command's request.
@@ -255,59 +255,63 @@ struct CollectionView: View {
             if !sectionsInBar {
                 CollectionPageDots(count: sections.count, position: pagerPosition)
             }
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal) {
-                    LazyHStack(spacing: 0) {
-                        ForEach(sections) { s in
-                            page(s)
-                            // The pager runs under the side safe areas, so each
-                            // page gets them back: its margin rule sees them
-                            // and lines up with the title.
-                            .safeAreaPadding(.leading, sideInsets.leading)
-                            .safeAreaPadding(.trailing, sideInsets.trailing)
-                            .containerRelativeFrame(.horizontal)
-                            .id(s)
-                        }
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 0) {
+                    ForEach(sections) { s in
+                        page(s)
+                        // The pager runs under the side safe areas, so each
+                        // page gets them back: its margin rule sees them
+                        // and lines up with the title.
+                        .safeAreaPadding(.leading, sideInsets.leading)
+                        .safeAreaPadding(.trailing, sideInsets.trailing)
+                        .containerRelativeFrame(.horizontal)
                     }
-                    .scrollTargetLayout()
-                }
-                .ignoresSafeArea(.container, edges: .horizontal)
-                .scrollTargetBehavior(.paging)
-                .scrollPosition(id: $page)
-                .scrollIndicators(.hidden)
-                .accessibilityIdentifier("collection.pages")
-                .onScrollPhaseChange { _, phase in
-                    pagerPhase = phase
-                    // Settled: the page in view wins, also over a tapped tab's
-                    // scroll that a swipe cut short.
-                    guard phase == .idle, sections.indices.contains(pagerIndex) else { return }
-                    let settled = sections[pagerIndex]
-                    if page != settled { page = settled }
-                    if section != settled { section = settled }
-                }
-                .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                    (geometry.contentOffset.x + geometry.contentInsets.leading) / max(geometry.containerSize.width, 1)
-                } action: { _, pages in
-                    pagerPosition.value = pages
-                }
-                .onScrollGeometryChange(for: Int.self) { geometry in
-                    let width = max(geometry.containerSize.width, 1)
-                    return Int(((geometry.contentOffset.x + geometry.contentInsets.leading) / width).rounded())
-                } action: { _, index in
-                    pagerIndex = index
-                    guard isSwiping, sections.indices.contains(index) else { return }
-                    section = sections[index]
-                }
-                // A new width (a rotation, or a launch in landscape) keeps
-                // the old offset, which can settle on the page before.
-                .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.width } action: { _, _ in
-                    if !isSwiping { proxy.scrollTo(section) }
                 }
             }
+            .ignoresSafeArea(.container, edges: .horizontal)
+            .scrollTargetBehavior(.paging)
+            .scrollPosition($pagerScroll)
+            .scrollIndicators(.hidden)
+            .accessibilityIdentifier("collection.pages")
+            .onScrollPhaseChange { _, phase in
+                pagerPhase = phase
+                // Settled: the page in view wins, also over a tapped tab's
+                // scroll that a swipe cut short.
+                guard phase == .idle, sections.indices.contains(pagerIndex) else { return }
+                let settled = sections[pagerIndex]
+                if section != settled { section = settled }
+            }
+            .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                (geometry.contentOffset.x + geometry.contentInsets.leading) / max(geometry.containerSize.width, 1)
+            } action: { _, pages in
+                pagerPosition.value = pages
+            }
+            .onScrollGeometryChange(for: Int.self) { geometry in
+                let width = max(geometry.containerSize.width, 1)
+                return Int(((geometry.contentOffset.x + geometry.contentInsets.leading) / width).rounded())
+            } action: { _, index in
+                pagerIndex = index
+                guard isSwiping, sections.indices.contains(index) else { return }
+                section = sections[index]
+            }
+            // A new width (a rotation, or a launch in landscape) keeps
+            // the old offset, which can settle on the page before.
+            .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.width } action: { _, width in
+                if !isSwiping { turnPages(to: section, width: width) }
+            }
+            // A section that comes or goes moves the pages after it.
+            .onChange(of: sections) { _, _ in turnPages(to: section, width: pagerWidth) }
         }
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { sideInsets = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { windowWidth = $0 }
-        .onAppear { if page == nil { page = section } }
+    }
+
+    /// The pager runs under the side safe areas.
+    private var pagerWidth: CGFloat { windowWidth + sideInsets.leading + sideInsets.trailing }
+
+    private func turnPages(to section: CollectionSection, width: CGFloat) {
+        guard let index = sections.firstIndex(of: section) else { return }
+        pagerScroll.scrollTo(x: CGFloat(index) * width)
     }
 
     /// One section's page. Downloads is a `List` (Edit picks its rows),
