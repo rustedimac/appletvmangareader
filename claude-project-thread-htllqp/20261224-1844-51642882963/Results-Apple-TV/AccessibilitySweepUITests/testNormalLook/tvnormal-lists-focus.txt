@@ -1,0 +1,5 @@
+## tvnormal-lists-std
+start: [9] id= label=Collection value= frame=(881.811475409836, 64.34426229508196, 128.37704918032784, 31.311475409836063)
+1 1: [9] id=collection.section.lists label=Lists value= frame=(450.0, 185.0, 116.0, 66.0)
+2 1: [9] id=lists.newSmart label=New Smart List value= frame=(347.0, 291.0, 330.0, 75.0)
+3 1: [9] id=lists.list.Weekend Reads label=Weekend Reads value=3 series frame=(76.0, 402.0, 1768.0, 128.0)
