@@ -63,6 +63,27 @@ extension AppModel {
         state.seriesStates(profile: activeProfile.id, gates: contentGates)
     }
 
+    /// How much of each library is finished (`AppState.finishedByLibrary`),
+    /// from the Library's saved series counts.
+    var finishedByLibrary: [PatternBar] {
+        state.finishedByLibrary(profile: activeProfile.id, gates: contentGates,
+                                libraryName: { self.libraryNames.name(server: $0, library: $1) },
+                                seriesCount: { id, library in
+                                    self.state.server(id).flatMap { self.libraryStats(for: $0) }?.seriesCount(in: library)
+                                })
+    }
+
+    /// Asks the servers with a finished series for their library names and
+    /// series counts; the saved counts show until the answer.
+    func loadFinishedByLibrary() {
+        let finished = state.seriesByState(profile: activeProfile.id, gates: contentGates)[.finished] ?? []
+        for id in Set(finished.map(\.series.ref.serverID)) {
+            guard let server = state.server(id), server.kind != .opds else { continue }
+            libraryNames.request(server: id, client: client(for: server))
+            refreshLibraryStats(for: server)
+        }
+    }
+
     /// Pause Stats and Show Stats (Settings > History and Stats).
     var statsPreferences: StatsPreferences {
         get { state.statsPreferences(profile: activeProfile.id) }
@@ -134,6 +155,7 @@ struct StatsSection: View {
             #if os(iOS)
             words.bind(model)
             #endif
+            if page == .whatYouRead, featureAccess.isUnlocked(.statsBreakdowns) { model.loadFinishedByLibrary() }
         }
         .onChange(of: anchor) { _, picked in Self.periodAnchor = picked }
         .task(id: "\(range.rawValue) \(anchor?.timeIntervalSinceReferenceDate ?? 0)") {
@@ -265,6 +287,8 @@ struct StatsSection: View {
             }
             if featureAccess.isUnlocked(.statsBreakdowns) {
                 stateTiles(model.seriesStates)
+                StatsBarList(title: "Finished by Library", bars: model.finishedByLibrary, identifier: "stats.finishedByLibrary",
+                             rowPrefix: "stats.split", isCount: true)
             }
         case .goals:
             let profile = model.activeProfile.id

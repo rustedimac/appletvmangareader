@@ -514,7 +514,11 @@ never saved, so guests leave no history or stats behind.
     series that still publishes counts until a new chapter arrives) tiles
     at the end under All Your Series, as they don't follow the range, each only when it counts a series and each opening its
     series last read first (`StatsStateView`, `AppState.seriesByState`;
-    they take focus on Apple TV); Reading and Paused show how much of each
+    they take focus on Apple TV), and under them Finished by Library
+    (`AppState.finishedByLibrary`): "3 of 84" for each library or category
+    with a finished series, the largest part first, out of the series counts
+    the Library keeps (`AppModel.libraryStats`, loaded again when the page
+    opens; not for OPDS); Reading and Paused show how much of each
     series is read as a bar and a percentage (`HistoryEntry.readFraction`,
     the poster's share, or the profile's own read chapters when the saved
     listing is behind; none when the length isn't known) and have Last Read

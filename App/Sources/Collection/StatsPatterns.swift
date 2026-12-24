@@ -140,7 +140,8 @@ struct StatsHourGrid: View {
     }
 }
 
-/// One titled card of bars, each against the longest. Draws nothing
+/// One titled card of bars, each against the longest, or against its own
+/// `total` when it has one. Draws nothing
 /// when no bar has time. Shared by Reading Patterns, What You Read and Words.
 struct StatsBarList: View {
     let title: String
@@ -162,7 +163,8 @@ struct StatsBarList: View {
                 TVFocusLift {
                     VStack(alignment: .leading, spacing: StatsMetrics.facetRowGap) {
                         ForEach(bars) { bar in
-                            StatsBarRow(name: bar.name, seconds: bar.seconds, isCount: isCount, share: bar.seconds / longest,
+                            StatsBarRow(name: bar.name, seconds: bar.seconds, isCount: isCount, total: bar.total,
+                                        share: bar.seconds / (bar.total.map(Double.init) ?? longest),
                                         identifier: "\(rowPrefix).\(bar.id)")
                         }
                     }

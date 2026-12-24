@@ -127,6 +127,36 @@ public extension AppState {
         return lists.mapValues { $0.sorted { $0.readAt > $1.readAt } }
     }
 
+    /// The finished series (`seriesByState`) of each library or category
+    /// out of the `seriesCount(server, library id)` it holds, the largest
+    /// part first. A series in several categories counts in each. A library
+    /// with nothing finished, or whose name or count isn't known, is left
+    /// out, and so is OPDS, whose sections count folders and books too.
+    func finishedByLibrary(profile: UUID, gates: [UUID: SeriesGate], now: Date = Date(),
+                           calendar: Calendar = .current, libraryName: (UUID, String) -> String?,
+                           seriesCount: (UUID, String) -> Int?) -> [PatternBar] {
+        var finished: [UUID: [String: Int]] = [:]
+        for entry in seriesByState(profile: profile, gates: gates, now: now, calendar: calendar)[.finished] ?? [] {
+            for id in Set(entry.series.memberCategoryIDs ?? []) {
+                finished[entry.series.ref.serverID, default: [:]][id, default: 0] += 1
+            }
+        }
+        var bars: [PatternBar] = []
+        for (serverID, counts) in finished {
+            guard let server = server(serverID), server.kind != .opds else { continue }
+            let suffix = finished.count > 1 ? " · \(server.name)" : ""
+            for (id, count) in counts {
+                guard let name = libraryName(serverID, id), !name.isEmpty,
+                      let total = seriesCount(serverID, id), total > 0 else { continue }
+                // The count can be older than the last series finished.
+                bars.append(PatternBar(id: "finished.\(serverID.uuidString).\(id)", name: name + suffix,
+                                       seconds: Double(count), total: max(total, count)))
+            }
+        }
+        func part(_ bar: PatternBar) -> Double { bar.seconds / Double(bar.total ?? 1) }
+        return bars.sorted { (part($0), $1.name) > (part($1), $0.name) }
+    }
+
     /// The reading from `first` through `last` (local days; nil = no
     /// bound) by format, by server, by author, by language, by library
     /// (named by `libraryName(server, library id)`, which the app answers
