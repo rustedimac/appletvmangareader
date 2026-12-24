@@ -253,6 +253,12 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(ReaderSettings.self, from: saved).layout, .automatic)
     }
 
+    func testOnlyTheDuoStartsOnAutomatic() {
+        XCTAssertEqual(PageLayout.touchDefault(model: "iPhone19,4"), .automatic)
+        XCTAssertEqual(PageLayout.touchDefault(model: "iPhone18,1"), .single)
+        XCTAssertEqual(PageLayout.touchDefault(model: "iPad16,6"), .single)
+    }
+
     func testReplacingSavedTwoPageLayouts() {
         var state = AppState.initial()
         let profile = state.profiles[0].id

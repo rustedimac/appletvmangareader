@@ -588,7 +588,8 @@ final class BookWebSection: NSObject, BookPages {
     /// `bookScrollId`), or nil when the path finds nothing here.
     func page(forPath path: String) async -> Int? {
         guard viewport.width > 0,
-              let along = try? await webView.callAsyncJavaScript(Self.pathScript, arguments: ["path": path],
+              let along = try? await webView.callAsyncJavaScript(Self.pathScript,
+                                                                 arguments: ["path": path, "wrapped": isWrapped],
                                                                  in: nil, contentWorld: .defaultClient) as? Double,
               along >= 0 else { return nil }
         return page(along: along)
@@ -600,6 +601,7 @@ final class BookWebSection: NSObject, BookPages {
     func scrollPath(page: Int) async -> String? {
         guard viewport.width > 0,
               let found = try? await webView.callAsyncJavaScript(Self.placeScript, arguments: [
+                  "wrapped": isWrapped,
                   "x": Double(max(0, page)) * Double(step), "width": Double(step),
               ], in: nil, contentWorld: .defaultClient) as? [String: Any],
               let steps = found["steps"] as? [[Any]] else { return nil }
@@ -611,7 +613,15 @@ final class BookWebSection: NSObject, BookPages {
         return BookScrollMark.kavitaPath(id: found["id"] as? String, steps: pairs)
     }
 
+    /// A server's page (Kavita's): one `div` around what the book file has
+    /// in its `body`.
+    private var isWrapped: Bool {
+        if case .server = resources.origin { return true }
+        return false
+    }
+
     private static let placeScript = alongScript + """
+    const root = wrapped ? document.querySelector('body > div') : document.body;
     const left = x, right = x + width;
     const blocks = document.body ? document.body.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li, blockquote, pre, figure, img, table, dt, dd') : [];
     let el = null;
@@ -625,7 +635,7 @@ final class BookWebSection: NSObject, BookPages {
     if (!el) return null;
     const steps = [];
     let node = el;
-    while (node && node !== document.body && !node.id) {
+    while (node && node !== root && !node.id) {
         const parent = node.parentElement;
         if (!parent) return null;
         let index = 1;
@@ -636,13 +646,19 @@ final class BookWebSection: NSObject, BookPages {
         node = parent;
     }
     if (!node) return null;
-    return { id: node.id || null, steps: steps };
+    return { id: node === root ? null : node.id, steps: steps };
     """
 
+    /// Steps down from the id or the book's `body`; `local-name()` because a
+    /// book file's XHTML has a namespace.
     private static let pathScript = alongScript + """
     let el = null;
-    try {
-        el = document.evaluate(path, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
+    const root = wrapped ? document.querySelector('body > div') : document.body;
+    const parts = path.match(/^(?:id\\((["'])(.*?)\\1\\)|\\/\\/body(?:\\[1\\])?)(.*)$/i);
+    const start = parts ? (parts[2] ? document.getElementById(parts[2]) : root) : null;
+    if (start) try {
+        const steps = parts[3].replace(/\\/([a-z][\\w-]*)/gi, (m, tag) => '/*[local-name()="' + tag.toLowerCase() + '"]');
+        el = document.evaluate('.' + steps, start, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
     } catch (e) {}
     if (el && el.nodeType !== 1) el = el.parentElement;
     if (!el) return -1;
