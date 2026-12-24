@@ -121,10 +121,10 @@ private struct ServerListView: View {
         HStack(spacing: Space.m) {
             Image(panelName: server.kind.symbolName)
                 .foregroundStyle(Color.accentColor)
-                .frame(width: Size.icon)
+                .frame(minWidth: Size.icon)
             VStack(alignment: .leading, spacing: Space.xxs) {
                 HStack(spacing: Space.s) {
-                    Text(server.name).font(AppFont.ui(.body)).lineLimit(1) // full-text: long-press menu
+                    Text(server.name).font(AppFont.ui(.body)).rowLines()
                     ServerScopeBadge(server: server)
                 }
                 Text(model.serverCaption(server))

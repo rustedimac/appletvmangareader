@@ -100,7 +100,7 @@ struct BookmarksSection: View {
                 .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(group.series.title).font(AppFont.ui(.headline)).lineLimit(1) // full-text: series page
+                Text(group.series.title).font(AppFont.ui(.headline)).rowLines()
                 if let server { Text(server).font(AppFont.ui(.footnote)).foregroundStyle(.secondary) }
             }
         }
@@ -211,9 +211,9 @@ struct BookmarksSection: View {
                     .accessibilityLabel("\(highlight.color.title) highlight")
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text("\u{201C}\(highlight.text)\u{201D}")
-                        .lineLimit(2) // full-text: long-press menu
+                        .rowLines(2)
                     Text(chapter).font(AppFont.ui(.callout)).foregroundStyle(.secondary)
-                        .lineLimit(1) // full-text: long-press menu
+                        .rowLines()
                     BookmarkNoteLine(note: highlight.note)
                 }
                 .layoutPriority(1)
