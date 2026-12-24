@@ -349,6 +349,9 @@ enum SavedFormats {
         // Adds `seriesReleases`: the status and year of series that were
         // read, for Stats. Built on the smart-list-rules fixture.
         "appstate-v1-2026-12-23-series-releases",
+        // Adds `markedUnread` to queued progress: a series marked unread
+        // offline, then read on. Built on the series-releases fixture.
+        "appstate-v1-2026-12-24-unread-queue",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
