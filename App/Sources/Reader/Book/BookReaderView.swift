@@ -678,7 +678,7 @@ private struct BookReaderSurface: View {
                         .accessibilityElement()
                         .accessibilityIdentifier("book.page")
                         .accessibilityLabel(layout.text(onPage: page))
-                        .accessibilityValue("\(layout.section + 1).\(page + 1)")
+                        .uiTestValue("\(layout.section + 1).\(page + 1)")
                 }
                 VStack {
                     Spacer()

@@ -40,6 +40,7 @@ struct WordByWordView: View {
         #endif
         .onDisappear { player.close() }
         .accessibilityElement(children: .contain)
+        .accessibilityAction(.escape) { player.close() }
         .accessibilityIdentifier("wordByWord")
     }
 
