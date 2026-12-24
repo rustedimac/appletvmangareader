@@ -62,7 +62,8 @@ public extension AppState {
         let last = min(periodEnd, calendar.startOfDay(for: today))
         guard first <= last else { return nil }
         let summary = ReadingActivity.summary(month == nil ? .year : .month,
-                                              days: activity.days(from: first, through: last, calendar: calendar))
+                                              days: activity.days(from: first, through: last, calendar: calendar),
+                                              restDays: goals(profile: profile).restDays ?? 0, calendar: calendar)
         guard summary.activeDays > 0 else { return nil }
         return YearInReview(
             year: year,

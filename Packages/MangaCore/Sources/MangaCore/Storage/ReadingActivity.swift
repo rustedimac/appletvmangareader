@@ -393,20 +393,34 @@ public struct ReadingActivity: Codable, Hashable, Sendable {
     }
 
     /// Days in a row with any reading, ending today (or yesterday, so a
-    /// streak isn't broken until a whole day passes without reading).
-    public func streak(today: Date = Date(), calendar: Calendar = .current) -> Int {
+    /// streak isn't broken until a whole day passes without reading). Up to
+    /// `restDays` days a calendar week without reading don't end it, and
+    /// don't count.
+    public func streak(today: Date = Date(), restDays: Int = 0, calendar: Calendar = .current) -> Int {
         var date = calendar.startOfDay(for: today)
         if day(Self.dayKey(for: date, calendar: calendar)).isEmpty {
             guard let yesterday = calendar.date(byAdding: .day, value: -1, to: date) else { return 0 }
             date = yesterday
         }
         var count = 0
-        while !day(Self.dayKey(for: date, calendar: calendar)).isEmpty {
-            count += 1
+        var rested: [Date] = []
+        while true {
+            if !day(Self.dayKey(for: date, calendar: calendar)).isEmpty {
+                count += 1
+            } else {
+                rested.append(date)
+                if Self.lastWeek(of: rested, upTo: restDays + 1, calendar: calendar).count > restDays { break }
+            }
             guard let previous = calendar.date(byAdding: .day, value: -1, to: date) else { break }
             date = previous
         }
         return count
+    }
+
+    /// Of the last `limit` of `days`, those in the last one's calendar week.
+    static func lastWeek(of days: [Date], upTo limit: Int, calendar: Calendar) -> [Date] {
+        guard let last = days.last else { return [] }
+        return days.suffix(limit).filter { calendar.isDate($0, equalTo: last, toGranularity: .weekOfYear) }
     }
 
     /// The last `count` days ending with `today`, oldest first, with what was

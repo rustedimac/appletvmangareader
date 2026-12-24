@@ -99,6 +99,11 @@ final class ReadingGoalsTests: XCTestCase {
             .init(start: date(7, 4, hour: 0), minutes: 0, goal: 30, streak: 0),
         ])
         XCTAssertNil(state.statsWidget(profile: profile, includesGoal: false, now: date(7, 2), calendar: calendar).days.first?.goal)
+        // With rest days the snapshot goes on until the streak is gone.
+        state.setGoals(ReadingGoals(restDays: 1), profile: profile)
+        let rested = state.statsWidget(profile: profile, includesGoal: true, now: date(7, 2, hour: 23), calendar: calendar).days
+        XCTAssertEqual(rested.map(\.streak).last, 0)
+        XCTAssertGreaterThan(rested[2].streak, 0)
     }
 
     /// The nudge (HOM-16): the ladder closest to its next step, once within
