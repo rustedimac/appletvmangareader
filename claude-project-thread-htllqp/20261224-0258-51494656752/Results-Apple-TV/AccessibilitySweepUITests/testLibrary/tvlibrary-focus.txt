@@ -1,0 +1,39 @@
+## tvlibrary-std
+start: [9] id= label=Library value= frame=(730.1326530612245, 64.18367346938776, 91.73469387755108, 31.632653061224488)
+1 1: [9] id=library.server.Demo Kavita label=Demo Kavita, Kavita · 90 series · 2 libraries value=Kavita · 90 series · 2 libraries frame=(426.0, 259.0, 1068.0, 112.0)
+2 4: [9] id=category.all label=All Series, 90 series value=selected frame=(76.0, 290.0, 241.0, 74.0)
+3 1: [9] id=poster.1 label=Ember Chronicles 1 value=4 unread frame=(66.66666666666666, 410.0, 256.66666666666674, 385.0)
+4 1: [9] id=poster.49 label=Ember Chronicles 49 value=4 unread frame=(66.66666666666666, 344.0, 256.66666666666674, 385.0)
+5 3: [9] id=poster.57 label=Ember Chronicles 57 value=12 unread frame=(372.66666666666663, 344.0, 256.66666666666674, 385.0)
+AUDIT Hit area is too small | library.jump.# | Numbers and symbols
+AUDIT Hit area is too small | library.jump.A | A
+AUDIT Hit area is too small | library.jump.B | B
+AUDIT Hit area is too small | library.jump.C | C
+AUDIT Hit area is too small | library.jump.D | D
+AUDIT Hit area is too small | library.jump.E | E
+AUDIT Hit area is too small | library.jump.F | F
+AUDIT Hit area is too small | library.jump.G | G
+AUDIT Hit area is too small | library.jump.H | H
+AUDIT Hit area is too small | library.jump.I | I
+AUDIT Hit area is too small | library.jump.J | J
+AUDIT Hit area is too small | library.jump.K | K
+AUDIT Hit area is too small | library.jump.L | L
+AUDIT Hit area is too small | library.jump.N | N
+AUDIT Hit area is too small | library.jump.O | O
+AUDIT Hit area is too small | library.jump.P | P
+AUDIT Hit area is too small | library.jump.Q | Q
+AUDIT Hit area is too small | library.jump.R | R
+AUDIT Hit area is too small | library.jump.S | S
+AUDIT Hit area is too small | library.jump.T | T
+AUDIT Hit area is too small | library.jump.U | U
+AUDIT Hit area is too small | library.jump.V | V
+AUDIT Hit area is too small | library.jump.X | X
+AUDIT Hit area is too small | library.jump.Y | Y
+AUDIT Hit area is too small | library.jump.Z | Z
+## tvlibrary-ax5
+start: [9] id= label=Library value= frame=(607.6374407582939, 51.976303317535546, 156.7251184834123, 56.0473933649289)
+1 1: [9] id=library.server.Demo Kavita label=Demo Kavita, Kavita · 90 series · 2 libraries value=Kavita · 90 series · 2 libraries frame=(426.0, 284.0, 1068.0, 162.0)
+2 4: [9] id=category.all label=All Series, 90 series value=selected frame=(76.0, 347.0, 358.0, 98.0)
+3 1: [9] id=poster.1 label=Ember Chronicles 1 value=4 unread frame=(66.66666666666666, 491.0, 256.66666666666674, 385.0)
+4 1: [9] id=poster.1 label=Ember Chronicles 1 value=4 unread frame=(66.66666666666666, 491.0, 256.66666666666674, 385.0)
+5 3: [9] id=poster.9 label=Ember Chronicles 9 value=12 unread frame=(372.66666666666663, 491.0, 256.66666666666674, 385.0)

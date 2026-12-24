@@ -1,0 +1,96 @@
+78 attachments
+
+
+## AccessibilitySweepUITests/testHome
+- [tvhome-ax5-0.jpeg](AccessibilitySweepUITests/testHome/tvhome-ax5-0.jpeg)
+- [tvhome-ax5-1.jpeg](AccessibilitySweepUITests/testHome/tvhome-ax5-1.jpeg)
+- [tvhome-ax5-3.jpeg](AccessibilitySweepUITests/testHome/tvhome-ax5-3.jpeg)
+- [tvhome-ax5-end.jpeg](AccessibilitySweepUITests/testHome/tvhome-ax5-end.jpeg)
+- [tvhome-focus.txt](AccessibilitySweepUITests/testHome/tvhome-focus.txt)
+- [tvhome-std-0.jpeg](AccessibilitySweepUITests/testHome/tvhome-std-0.jpeg)
+- [tvhome-std-1.jpeg](AccessibilitySweepUITests/testHome/tvhome-std-1.jpeg)
+- [tvhome-std-3.jpeg](AccessibilitySweepUITests/testHome/tvhome-std-3.jpeg)
+- [tvhome-std-end.jpeg](AccessibilitySweepUITests/testHome/tvhome-std-end.jpeg)
+- [tvhome-std-tree.txt](AccessibilitySweepUITests/testHome/tvhome-std-tree.txt)
+
+## AccessibilitySweepUITests/testLibrary
+- [tvlibrary-ax5-0.jpeg](AccessibilitySweepUITests/testLibrary/tvlibrary-ax5-0.jpeg)
+- [tvlibrary-ax5-2.jpeg](AccessibilitySweepUITests/testLibrary/tvlibrary-ax5-2.jpeg)
+- [tvlibrary-ax5-4.jpeg](AccessibilitySweepUITests/testLibrary/tvlibrary-ax5-4.jpeg)
+- [tvlibrary-ax5-end.jpeg](AccessibilitySweepUITests/testLibrary/tvlibrary-ax5-end.jpeg)
+- [tvlibrary-focus.txt](AccessibilitySweepUITests/testLibrary/tvlibrary-focus.txt)
+- [tvlibrary-std-0.jpeg](AccessibilitySweepUITests/testLibrary/tvlibrary-std-0.jpeg)
+- [tvlibrary-std-2.jpeg](AccessibilitySweepUITests/testLibrary/tvlibrary-std-2.jpeg)
+- [tvlibrary-std-4.jpeg](AccessibilitySweepUITests/testLibrary/tvlibrary-std-4.jpeg)
+- [tvlibrary-std-end.jpeg](AccessibilitySweepUITests/testLibrary/tvlibrary-std-end.jpeg)
+- [tvlibrary-std-tree.txt](AccessibilitySweepUITests/testLibrary/tvlibrary-std-tree.txt)
+
+## AccessibilitySweepUITests/testReaderOptions
+- [tvoptions-ax5-0.jpeg](AccessibilitySweepUITests/testReaderOptions/tvoptions-ax5-0.jpeg)
+- [tvoptions-ax5-6.jpeg](AccessibilitySweepUITests/testReaderOptions/tvoptions-ax5-6.jpeg)
+- [tvoptions-focus.txt](AccessibilitySweepUITests/testReaderOptions/tvoptions-focus.txt)
+- [tvoptions-std-0.jpeg](AccessibilitySweepUITests/testReaderOptions/tvoptions-std-0.jpeg)
+- [tvoptions-std-6.jpeg](AccessibilitySweepUITests/testReaderOptions/tvoptions-std-6.jpeg)
+
+## AccessibilitySweepUITests/testReaders
+- [tvbook-ax5-0.jpeg](AccessibilitySweepUITests/testReaders/tvbook-ax5-0.jpeg)
+- [tvbook-ax5-1.jpeg](AccessibilitySweepUITests/testReaders/tvbook-ax5-1.jpeg)
+- [tvbook-ax5-end.jpeg](AccessibilitySweepUITests/testReaders/tvbook-ax5-end.jpeg)
+- [tvbook-focus.txt](AccessibilitySweepUITests/testReaders/tvbook-focus.txt)
+- [tvbook-std-0.jpeg](AccessibilitySweepUITests/testReaders/tvbook-std-0.jpeg)
+- [tvbook-std-1.jpeg](AccessibilitySweepUITests/testReaders/tvbook-std-1.jpeg)
+- [tvbook-std-end.jpeg](AccessibilitySweepUITests/testReaders/tvbook-std-end.jpeg)
+- [tvbook-std-tree.txt](AccessibilitySweepUITests/testReaders/tvbook-std-tree.txt)
+- [tvpaged-ax5-0.jpeg](AccessibilitySweepUITests/testReaders/tvpaged-ax5-0.jpeg)
+- [tvpaged-ax5-1.jpeg](AccessibilitySweepUITests/testReaders/tvpaged-ax5-1.jpeg)
+- [tvpaged-ax5-end.jpeg](AccessibilitySweepUITests/testReaders/tvpaged-ax5-end.jpeg)
+- [tvpaged-focus.txt](AccessibilitySweepUITests/testReaders/tvpaged-focus.txt)
+- [tvpaged-std-0.jpeg](AccessibilitySweepUITests/testReaders/tvpaged-std-0.jpeg)
+- [tvpaged-std-1.jpeg](AccessibilitySweepUITests/testReaders/tvpaged-std-1.jpeg)
+- [tvpaged-std-end.jpeg](AccessibilitySweepUITests/testReaders/tvpaged-std-end.jpeg)
+- [tvpaged-std-tree.txt](AccessibilitySweepUITests/testReaders/tvpaged-std-tree.txt)
+- [tvvertical-ax5-0.jpeg](AccessibilitySweepUITests/testReaders/tvvertical-ax5-0.jpeg)
+- [tvvertical-ax5-1.jpeg](AccessibilitySweepUITests/testReaders/tvvertical-ax5-1.jpeg)
+- [tvvertical-ax5-end.jpeg](AccessibilitySweepUITests/testReaders/tvvertical-ax5-end.jpeg)
+- [tvvertical-focus.txt](AccessibilitySweepUITests/testReaders/tvvertical-focus.txt)
+- [tvvertical-std-0.jpeg](AccessibilitySweepUITests/testReaders/tvvertical-std-0.jpeg)
+- [tvvertical-std-1.jpeg](AccessibilitySweepUITests/testReaders/tvvertical-std-1.jpeg)
+- [tvvertical-std-end.jpeg](AccessibilitySweepUITests/testReaders/tvvertical-std-end.jpeg)
+- [tvvertical-std-tree.txt](AccessibilitySweepUITests/testReaders/tvvertical-std-tree.txt)
+
+## AccessibilitySweepUITests/testWelcomeAndProfiles
+- [tvpin-ax5-0.jpeg](AccessibilitySweepUITests/testWelcomeAndProfiles/tvpin-ax5-0.jpeg)
+- [tvpin-ax5-end.jpeg](AccessibilitySweepUITests/testWelcomeAndProfiles/tvpin-ax5-end.jpeg)
+- [tvpin-focus.txt](AccessibilitySweepUITests/testWelcomeAndProfiles/tvpin-focus.txt)
+- [tvpin-std-0.jpeg](AccessibilitySweepUITests/testWelcomeAndProfiles/tvpin-std-0.jpeg)
+- [tvpin-std-end.jpeg](AccessibilitySweepUITests/testWelcomeAndProfiles/tvpin-std-end.jpeg)
+- [tvpin-std-tree.txt](AccessibilitySweepUITests/testWelcomeAndProfiles/tvpin-std-tree.txt)
+- [tvprofiles-ax5-0.jpeg](AccessibilitySweepUITests/testWelcomeAndProfiles/tvprofiles-ax5-0.jpeg)
+- [tvprofiles-ax5-end.jpeg](AccessibilitySweepUITests/testWelcomeAndProfiles/tvprofiles-ax5-end.jpeg)
+- [tvprofiles-focus.txt](AccessibilitySweepUITests/testWelcomeAndProfiles/tvprofiles-focus.txt)
+- [tvprofiles-std-0.jpeg](AccessibilitySweepUITests/testWelcomeAndProfiles/tvprofiles-std-0.jpeg)
+- [tvprofiles-std-end.jpeg](AccessibilitySweepUITests/testWelcomeAndProfiles/tvprofiles-std-end.jpeg)
+- [tvprofiles-std-tree.txt](AccessibilitySweepUITests/testWelcomeAndProfiles/tvprofiles-std-tree.txt)
+- [tvwelcome-ax5-0.jpeg](AccessibilitySweepUITests/testWelcomeAndProfiles/tvwelcome-ax5-0.jpeg)
+- [tvwelcome-ax5-1.jpeg](AccessibilitySweepUITests/testWelcomeAndProfiles/tvwelcome-ax5-1.jpeg)
+- [tvwelcome-ax5-3.jpeg](AccessibilitySweepUITests/testWelcomeAndProfiles/tvwelcome-ax5-3.jpeg)
+- [tvwelcome-ax5-end.jpeg](AccessibilitySweepUITests/testWelcomeAndProfiles/tvwelcome-ax5-end.jpeg)
+- [tvwelcome-focus.txt](AccessibilitySweepUITests/testWelcomeAndProfiles/tvwelcome-focus.txt)
+- [tvwelcome-std-0.jpeg](AccessibilitySweepUITests/testWelcomeAndProfiles/tvwelcome-std-0.jpeg)
+- [tvwelcome-std-1.jpeg](AccessibilitySweepUITests/testWelcomeAndProfiles/tvwelcome-std-1.jpeg)
+- [tvwelcome-std-3.jpeg](AccessibilitySweepUITests/testWelcomeAndProfiles/tvwelcome-std-3.jpeg)
+- [tvwelcome-std-end.jpeg](AccessibilitySweepUITests/testWelcomeAndProfiles/tvwelcome-std-end.jpeg)
+- [tvwelcome-std-tree.txt](AccessibilitySweepUITests/testWelcomeAndProfiles/tvwelcome-std-tree.txt)
+
+## PagedReaderUITests/testFinishedCardsShowTheRing
+- [tv-chapter-finished.png](PagedReaderUITests/testFinishedCardsShowTheRing/tv-chapter-finished.png)
+- [tv-series-finished.png](PagedReaderUITests/testFinishedCardsShowTheRing/tv-series-finished.png)
+
+## ReaderMenuUITests/testPDFHasASearchTab
+- [pdf-search-tab.png](ReaderMenuUITests/testPDFHasASearchTab/pdf-search-tab.png)
+
+## ReaderMenuUITests/testSettingsTabLeadingLines
+- [reader-options-cards-dark.png](ReaderMenuUITests/testSettingsTabLeadingLines/reader-options-cards-dark.png)
+- [reader-options-cards-light.png](ReaderMenuUITests/testSettingsTabLeadingLines/reader-options-cards-light.png)
+- [reader-options-page-display-dark.png](ReaderMenuUITests/testSettingsTabLeadingLines/reader-options-page-display-dark.png)
+- [reader-options-page-display-light.png](ReaderMenuUITests/testSettingsTabLeadingLines/reader-options-page-display-light.png)
