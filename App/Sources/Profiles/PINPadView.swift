@@ -237,6 +237,7 @@ struct PINPadView: View {
         entry.clear()
         if case .reject(let message) = onComplete(pin) {
             error = message
+            AccessibilityNotification.Announcement(message).post()
         }
     }
 }
@@ -348,8 +349,10 @@ struct PINSetupView: View {
             PINEntryView(kind: kind, length: length, title: "Enter it again",
                          message: "Confirm the new parental PIN.") { pin in
                 guard pin == first else {
-                    notice = kind == .buttons ? "The two didn't match. Press your sequence again."
-                                              : "The PINs didn't match. Choose a PIN again."
+                    let message = kind == .buttons ? "The two didn't match. Press your sequence again."
+                                                   : "The PINs didn't match. Choose a PIN again."
+                    notice = message
+                    AccessibilityNotification.Announcement(message).post()
                     stage = .enter
                     return .accept
                 }

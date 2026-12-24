@@ -466,7 +466,7 @@ struct FacetOptionsBar: View {
         }
         .help("Filter")
         .accessibilityIdentifier("facet.filter")
-        .accessibilityValue(filter.key)
+        .uiTestValue(filter.key)
     }
 
     private var isChanged: Bool {

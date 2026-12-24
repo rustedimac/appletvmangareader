@@ -6,12 +6,14 @@ import MangaCore
 
 extension ReaderSession {
     /// Where the reader is, as VoiceOver says it: "Page 3 of 20", "Pages 2
-    /// and 3 of 20", or the chapter card's side. Nil while a chapter loads.
+    /// and 3 of 20", "Page 3 of 20, right half" on a split wide page, or
+    /// the chapter card's side. Nil while a chapter loads.
     var spokenPage: String? {
         guard loadState == .loaded, pageCount > 0 else { return nil }
         if let edge { return edge == .end ? "End of chapter" : "Start of chapter" }
         let pages = visiblePages.map { String($0 + 1) }
-        return "\(pages.count > 1 ? "Pages" : "Page") \(pages.formatted(.list(type: .and))) of \(pageCount)"
+        let half = currentSpread?.half.map { ", \($0.rawValue) half" } ?? ""
+        return "\(pages.count > 1 ? "Pages" : "Page") \(pages.formatted(.list(type: .and))) of \(pageCount)\(half)"
     }
 }
 

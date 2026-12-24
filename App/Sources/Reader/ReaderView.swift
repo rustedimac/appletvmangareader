@@ -44,6 +44,7 @@ struct ReaderView: View {
     @Environment(\.imagePipeline) private var pipeline
     @Environment(\.displayScale) private var displayScale
     @Environment(\.appIsDark) private var appIsDark
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var session: ReaderSession?
     /// When this reader was asked for (the tap): "Chapter open" times from here.
     @State private var requestedAt = CACurrentMediaTime()
@@ -158,7 +159,7 @@ struct ReaderView: View {
                 ReaderNoticeBanner(notice: notice, belowTopBar: chromeVisible || session.isMenuPresented)
                     .onFoldHalf(FoldLine.controlsHalf)
                     .zIndex(11)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .transition(.panelSlide(from: .top, reduceMotion: reduceMotion))
             }
             if let session, !chromeVisible {
                 // While the bars are up it sits above the page bar.
@@ -251,6 +252,9 @@ struct ReaderView: View {
         // The page's swipe down (or the vertical reader's swipe right)
         // takes everything here along as one card.
         .readerCloseDragEffect(closeDrag)
+        // VoiceOver's two-finger Z. What's open over the page has its own.
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(.escape, closeReader)
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         // The bars coming back bring Return to page back for its few
         // seconds, when there is a page to go back to.
