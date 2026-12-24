@@ -56,6 +56,9 @@ struct IOSServersPage: View {
             if let away = model.remoteServers.first(where: { model.connectionStatus(for: $0).cantConnect }) {
                 AwayFromHomeNote(serverName: away.name)
             }
+            #if targetEnvironment(macCatalyst)
+            Section { TrackersSettingsRow() }
+            #endif
         }
         .refreshable { await model.reloadHome() }
         .settingsPage("Servers", systemImage: "server.rack")

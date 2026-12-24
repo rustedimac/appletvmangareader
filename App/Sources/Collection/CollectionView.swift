@@ -73,6 +73,8 @@ enum CollectionSection: String, CaseIterable, Identifiable {
 /// The open section is remembered per profile on this device
 /// (`AppModel.collectionSection`).
 struct CollectionView: View {
+    /// The one section shown, for the Mac sidebar.
+    var only: CollectionSection? = nil
     @Environment(AppModel.self) private var model
     @State private var path = NavigationPath()
     @State private var section: CollectionSection = .favorites
@@ -120,7 +122,7 @@ struct CollectionView: View {
             #if os(iOS)
             // Before `browseBar`, so the bar puts it after Sort, at the edge.
             .toolbar {
-                if !sectionsInBar {
+                if !sectionsInBar, only == nil {
                     // Its own glass, apart from Sort's.
                     ToolbarSpacer(.fixed, placement: .topBarTrailing)
                     ToolbarItem(placement: .topBarTrailing) {
@@ -132,7 +134,7 @@ struct CollectionView: View {
                     }
                 }
             }
-            .browseBar("Collection", center: sectionsInBar ? barSections : nil,
+            .browseBar(only?.title ?? "Collection", center: sectionsInBar ? barSections : nil,
                        actionCount: (sortsFavorites ? 1 : 0) + (showsStats && sectionsInBar ? 1 : 0)) {
                 // Primary like the bar's other icons, also when it's alone.
                 if sortsFavorites { FavoritesSortControl().tint(.primary) }
@@ -180,7 +182,7 @@ struct CollectionView: View {
         .onAppear {
             if !restored {
                 restored = true
-                open(UITestingSeed.initialCollectionSection ?? model.collectionSection)
+                open(only ?? UITestingSeed.initialCollectionSection ?? model.collectionSection)
             }
             showRequestedSection()
             leaveHiddenSection()
@@ -264,7 +266,7 @@ struct CollectionView: View {
     /// sideways drag, so the swipe takes nothing away.
     private var pages: some View {
         VStack(spacing: 0) {
-            if !sectionsInBar {
+            if !sectionsInBar, only == nil {
                 CollectionPageDots(count: sections.count, position: pagerPosition)
             }
             ScrollViewReader { proxy in
@@ -507,7 +509,9 @@ struct CollectionView: View {
     /// The sections shown: without Stats when the profile turned Show Stats
     /// off (Settings > History and Stats), without Updates and Downloads for
     /// a guest.
-    private var sections: [CollectionSection] {
+    private var sections: [CollectionSection] { only.map { [$0] } ?? Self.sections(model) }
+
+    static func sections(_ model: AppModel) -> [CollectionSection] {
         CollectionSection.available.filter { s in
             if s == .stats { return !model.statsPreferences.hidesSection }
             if s == .updates { return !model.isGuest }

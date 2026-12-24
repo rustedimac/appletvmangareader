@@ -267,6 +267,9 @@ extension View {
 private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
     @Environment(\.horizontalSizeClass) private var sizeClass
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.openMacSearch) private var openMacSearch
+    #endif
     let title: String
     let alwaysTitled: Bool
     let actionCount: Int
@@ -330,6 +333,9 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                     if showsActions {
                         ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions, isSingle: actionCount <= 1) }
                     }
+                    #if targetEnvironment(macCatalyst)
+                    MacSearchItem(open: openMacSearch)
+                    #endif
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
         }

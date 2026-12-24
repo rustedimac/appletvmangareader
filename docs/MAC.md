@@ -23,6 +23,22 @@ code; this page lists only what differs.
   `Platform.isPad` is for Apple Pencil only.
 - `Platform.deviceName` says "Mac" in text such as "kept on this Mac".
 
+## Windows
+
+- **Main window** (`MacMainView`): a sidebar with Home, each server and each
+  Collection section, and the page beside it, instead of the iPad's floating
+  menu. Pages use the iPad's regular-width layout at every size (1280 × 820 to
+  start, 800 × 600 at the smallest). On Deck floats at the page's bottom
+  leading corner, and Search ends every page's bar.
+- The **series page** shows the chapters beside the details once the page is
+  900 pt wide.
+- **Settings** (⌘, `MacSettingsWindow`) is its own window with a sidebar. Each
+  part shows the iPad's own pages and rows (`IOSSettingsRoot.macPage`), so a new
+  setting goes in the iPad's row and shows here too.
+- `pageWidth` tells the margin rules how wide a page is beside the sidebar.
+- `UIApplicationSupportsMultipleScenes` is on for the Mac only: a build script
+  sets it (`project.yml`), so the iPad keeps one window.
+
 ## What the Mac leaves out
 
 - The reader's Orientation setting: a window has no orientation.

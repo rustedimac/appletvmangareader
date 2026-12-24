@@ -1,0 +1,166 @@
+#if targetEnvironment(macCatalyst)
+import SwiftUI
+import MangaCore
+
+/// What a row of the main window's sidebar opens (docs/MAC.md).
+enum MacPlace: Hashable {
+    case home
+    case server(ServerConfig.ID)
+    case collection(CollectionSection)
+    /// Not a row: the toolbar's Search button.
+    case search
+
+    /// The place's tab in `RootView`.
+    var tab: String {
+        switch self {
+        case .home: "home"
+        case .server: "library"
+        case .collection: CollectionSection.tab
+        case .search: "search"
+        }
+    }
+}
+
+/// The main window: every server and Collection section one click away in
+/// the sidebar, the page beside it. `page` is how `IOSMainTabs` dresses a
+/// tab's page (On Deck, Undo, the room at its end).
+struct MacMainView<Page: View>: View {
+    @Binding var tab: String
+    @ViewBuilder let page: (MacPlace, AnyView) -> Page
+    @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
+    @State private var place: MacPlace? = .home
+    /// The page's width, sidebar's safe area included (`pageWidth`).
+    @State private var pageWidth: CGFloat = 0
+
+    var body: some View {
+        NavigationSplitView {
+            sidebar
+                .navigationSplitViewColumnWidth(MacWindowMetrics.sidebar)
+        } detail: {
+            let shown = place ?? .home
+            page(shown, AnyView(view(shown)))
+                .id(shown)
+                .environment(\.pageWidth, pageWidth)
+                .environment(\.openMacSearch, shown == .search ? nil : { place = .search })
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.width + $0.safeAreaInsets.leading + $0.safeAreaInsets.trailing
+                } action: { pageWidth = $0 }
+        }
+        .navigationSplitViewStyle(.balanced)
+        .onAppear { follow(tab) }
+        .onChange(of: place) { _, new in if let new { tab = new.tab } }
+        .onChange(of: tab) { _, new in if new != place?.tab { follow(new) } }
+        // Siri's "Open Stats" and the like, also while Collection is open.
+        .onChange(of: ShortcutRouter.shared.collectionRequest) { _, request in
+            if let request { place = .collection(request.section) }
+        }
+        // A server removed, or a section turned off, while it's open.
+        .onChange(of: rows) { _, rows in
+            if let place, place != .search, !rows.contains(place) { self.place = .home }
+        }
+    }
+
+    // MARK: Sidebar
+
+    private var sections: [CollectionSection] { CollectionView.sections(model) }
+
+    private var rows: [MacPlace] {
+        [.home] + model.servers.map { .server($0.id) } + sections.map { .collection($0) }
+    }
+
+    private var sidebar: some View {
+        List(selection: $place) {
+            row(.home, "Home", "house")
+            Section {
+                ForEach(model.servers) { server in
+                    row(.server(server.id), server.name, server.kind.symbolName)
+                        .badge(badge(server))
+                        .task(id: model.libraryStatsTaskID(for: server)) { model.refreshLibraryStats(for: server) }
+                }
+            } header: {
+                Text("Library") // design-ok: the system sidebar header
+            }
+            Section {
+                ForEach(sections) { section in
+                    row(.collection(section), section.title, section.symbolName)
+                        .badge(section == .updates ? model.newChapters.chapterCount : 0)
+                }
+            } header: {
+                Text("Collection") // design-ok: the system sidebar header
+            }
+        }
+        .listStyle(.sidebar)
+        .accessibilityIdentifier("mac.sidebar")
+    }
+
+    private func row(_ place: MacPlace, _ title: String, _ image: String) -> some View {
+        Label(title, panelImage: image)
+            .lineLimit(1) // full-text: tooltip
+            .help(title)
+            .tag(place)
+            .accessibilityIdentifier("mac.sidebar.\(title)")
+    }
+
+    /// "!" while the server can't load (Home leaves it out), else its series.
+    private func badge(_ server: ServerConfig) -> Text? {
+        if model.serverIssue(for: server) != nil {
+            return Text("!").foregroundStyle(.red).accessibilityLabel("Needs attention")
+        }
+        return model.libraryStats(for: server)?.totalSeries.map { Text($0, format: .number) }
+    }
+
+    // MARK: Pages
+
+    @ViewBuilder
+    private func view(_ place: MacPlace) -> some View {
+        switch place {
+        case .home: HomeView()
+        case .server(let id): LibraryView(serverID: id)
+        case .collection(let section): CollectionView(only: section)
+        case .search: SearchView()
+        }
+    }
+
+    /// Another part of the app (Siri, a link, the slow-servers note) picked
+    /// a tab.
+    private func follow(_ tab: String) {
+        switch tab {
+        case "library": place = model.servers.first.map { .server($0.id) } ?? .home
+        case CollectionSection.tab:
+            place = .collection(ShortcutRouter.shared.collectionRequest?.section ?? model.collectionSection)
+        case "search": place = .search
+        case "settings":
+            openWindow(id: MacWindow.settings, value: MacWindow.settings)
+            self.tab = place?.tab ?? "home"
+        default: place = .home
+        }
+    }
+}
+
+/// The Search button at the end of every page's bar.
+struct MacSearchItem: ToolbarContent {
+    let open: (() -> Void)?
+
+    var body: some ToolbarContent {
+        if let open {
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(action: open) {
+                    Label("Search", panelImage: "magnifyingglass").labelStyle(.titleAndIcon)
+                }
+                .help("Search all servers")
+                .accessibilityIdentifier("mac.search")
+            }
+        }
+    }
+}
+
+enum MacWindowMetrics {
+    static let sidebar: CGFloat = 216
+    static let main = CGSize(width: 1280, height: 820)
+    static let mainMinimum = CGSize(width: 800, height: 600)
+    static let settingsSidebar: CGFloat = 200
+    static let settings = CGSize(width: 720, height: 640)
+}
+#endif

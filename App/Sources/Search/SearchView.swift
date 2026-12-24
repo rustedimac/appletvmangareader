@@ -49,6 +49,8 @@ struct SearchView: View {
     @State private var listDraft: SmartListDraft?
     @State private var listNote: String?
     @State private var isDraftingList = false
+    /// Mac: the field is ready to type in once Search opens.
+    @FocusState private var fieldFocused: Bool
     @State private var voice = VoiceSearch()
     #endif
 
@@ -97,6 +99,8 @@ struct SearchView: View {
             // has nothing to pull (John, 2026-11-28).
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Self.prompt)
             .searchPresentationToolbarBehavior(Self.toolbarBehavior)
+            .searchFocused($fieldFocused)
+            .onAppear { if Platform.isMac { fieldFocused = true } }
             .onSubmit(of: .search) { submit(query) }
         #endif
     }

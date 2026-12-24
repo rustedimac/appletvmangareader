@@ -57,9 +57,9 @@ struct IOSMainTabs: View {
     /// actions, as the tab bar does (`SelectionChrome`).
     @State private var selectionChrome = SelectionChrome()
 
-    /// iPad (or Mac) in a regular-width window: the floating menu instead of a tab bar.
+    /// iPad in a regular-width window: the floating menu instead of a tab bar.
     private var usesMenu: Bool {
-        Platform.isPadOrMac && sizeClass == .regular
+        Platform.isPad && sizeClass == .regular
     }
 
     var body: some View {
@@ -95,11 +95,11 @@ struct IOSMainTabs: View {
                 }
             }
             .overlay {
-                if usesMenu, !selectionChrome.isSelecting, let entry = onDeckShown {
-                    padOnDeck(entry)
-                }
+                if usesMenu { floatingOnDeck }
             }
+            #if !targetEnvironment(macCatalyst)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bottom.window = $0 }
+            #endif
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { note in
                 // Turning an open iPhone Duo, iOS announces one that never comes.
                 let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect ?? .zero
@@ -132,7 +132,7 @@ struct IOSMainTabs: View {
             .onChange(of: ShortcutRouter.shared.collectionRequest) { _, request in
                 if request?.wordTag != nil { onDeckRoute = nil }
             }
-            .onChange(of: usesMenu ? bottom.padFrame : nil, initial: true) { OnDeckZoom.padFrame = $1 }
+            .onChange(of: usesMenu || Platform.isMac ? bottom.padFrame : nil, initial: true) { OnDeckZoom.padFrame = $1 }
     }
 
     // MARK: On Deck
@@ -147,7 +147,7 @@ struct IOSMainTabs: View {
     /// actions take the tab bar's place, and hiding the tab bar leaves its
     /// accessory.
     private var phoneOnDeckEntry: OnDeckEntry? {
-        usesMenu || selectionChrome.isSelecting ? nil : onDeckShown
+        usesMenu || Platform.isMac || selectionChrome.isSelecting ? nil : onDeckShown
     }
 
     /// Opens the reader at the bar's chapter: it grows out of the bar as
@@ -169,6 +169,10 @@ struct IOSMainTabs: View {
         var route = DeepLinkRoute(link: .series(entry.series, profile: nil))
         route.seriesZoomSource = OnDeckZoom.source
         onDeckRoute = route
+    }
+
+    @ViewBuilder private var floatingOnDeck: some View {
+        if !selectionChrome.isSelecting, let entry = onDeckShown { padOnDeck(entry) }
     }
 
     /// iPad: on the menu's row at the leading edge, as tall as the menu,
@@ -215,6 +219,19 @@ struct IOSMainTabs: View {
         IPadTabItem(value: "search", title: "Search", systemImage: "magnifyingglass")
     }
 
+    #if targetEnvironment(macCatalyst)
+    /// The sidebar and the page beside it, On Deck at the page's bottom
+    /// leading corner.
+    private var tabs: some View {
+        MacMainView(tab: $tab) { place, view in
+            screen(place.tab) { view.overlay(alignment: .bottom) { if place == .home { slowServersNote } } }
+                .overlay { floatingOnDeck }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bottom.fill($0) }
+        }
+        // `body` tells a tab view it's compact.
+        .environment(\.horizontalSizeClass, .regular)
+    }
+    #else
     private var tabs: some View {
         // A tap on Collection's own button while it's open goes back to
         // Favorites; other tabs leave the reselect to the system's own pop
@@ -268,6 +285,7 @@ struct IOSMainTabs: View {
             if let entry = phoneOnDeckEntry { phoneOnDeck(entry) }
         }
     }
+    #endif
 
     @ViewBuilder
     private var slowServersNote: some View {
@@ -290,6 +308,7 @@ struct IOSMainTabs: View {
     /// bar's, which its safe area leaves out while the tabs are folded.
     private var clearance: CGFloat {
         if usesMenu { return IPadTabMenuMetrics.clearance }
+        if Platform.isMac { return onDeckShown == nil ? 0 : IPadTabMenuMetrics.clearance }
         return phoneOnDeckEntry == nil ? 0 : OnDeckMetrics.phoneHeight + OnDeckMetrics.phoneGapAboveTabBar
     }
 
@@ -300,7 +319,7 @@ struct IOSMainTabs: View {
     private func screen<Content: View>(_ value: String, @ViewBuilder _ content: () -> Content) -> some View {
         content()
             .navigationResetTab(value)
-            .environment(\.horizontalSizeClass, sizeClass)
+            .environment(\.horizontalSizeClass, Platform.isMac ? .regular : sizeClass)
             .environment(\.ipadTabMenuClearance, clearance)
             // No system tab bar with the iPad menu, nor while a page
             // selects: its action bar takes the bar's place (iPhone). Said
@@ -311,7 +330,7 @@ struct IOSMainTabs: View {
             // 6 s). On iPad the menu row (and On Deck beside it) floats over
             // the safe area, so the notice stacks above it with the menu's
             // own gap, like the slow-servers note.
-            .undoBar(clearance: usesMenu ? IPadTabMenuMetrics.searchSize + IPadTabMenuMetrics.groupGap : 0)
+            .undoBar(clearance: usesMenu || (Platform.isMac && onDeckShown != nil) ? IPadTabMenuMetrics.searchSize + IPadTabMenuMetrics.groupGap : 0)
     }
 }
 
@@ -323,6 +342,14 @@ final class BottomChrome {
     var window: CGRect = .zero
     var menuFrame: CGRect = .zero
     var keyboardShown = false
+
+    /// Mac: no menu, so the On Deck bar has the whole row of the page.
+    func fill(_ page: CGRect) {
+        window = page
+        menuFrame = CGRect(x: page.maxX - IPadTabMenuMetrics.edge + IPadTabMenuMetrics.groupGap,
+                           y: page.maxY - IPadTabMenuMetrics.edge - IPadTabMenuMetrics.searchSize,
+                           width: 1, height: IPadTabMenuMetrics.searchSize)
+    }
 
     /// iPad: the bar's width, on the menu's row from the leading edge up to
     /// the menu (John, 2026-12-05: always the left of the bottom row, sized

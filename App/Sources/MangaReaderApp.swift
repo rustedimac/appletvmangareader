@@ -21,8 +21,16 @@ struct MangaReaderApp: App {
 
     var body: some Scene {
         WindowGroup {
-            LaunchRoot(launch: launch)
+            LaunchRoot(launch: launch) { RootView() }
+                #if targetEnvironment(macCatalyst)
+                .frame(minWidth: MacWindowMetrics.mainMinimum.width, minHeight: MacWindowMetrics.mainMinimum.height)
+                #endif
         }
+        #if targetEnvironment(macCatalyst)
+        .defaultSize(MacWindowMetrics.main)
+        .windowResizability(.contentMinSize)
+        .commands { MacCommands(launch: launch) }
+        #endif
         .onChange(of: scenePhase) { _, phase in
             guard let model = launch.model, let cloudSync = launch.cloudSync else { return }
             if phase == .active { cloudSync.syncNow() }
@@ -40,13 +48,17 @@ struct MangaReaderApp: App {
             }
             #endif
         }
+        #if targetEnvironment(macCatalyst)
+        MacScenes(launch: launch)
+        #endif
     }
 }
 
 /// The app once its model is made. A view of its own, so SwiftUI redraws it
 /// when that happens after the first frame.
-private struct LaunchRoot: View {
+struct LaunchRoot<Content: View>: View {
     let launch: AppLaunch
+    @ViewBuilder let content: () -> Content
 
     var body: some View {
         if let model = launch.model, let cloudSync = launch.cloudSync {
@@ -55,13 +67,13 @@ private struct LaunchRoot: View {
                 if BookBench.isEnabled {
                     BookBench.RootView().ignoresSafeArea()
                 } else {
-                    RootView()
+                    content()
                 }
                 #else
                 if ReaderDemo.isEnabled {
                     ReaderDemo.RootView()
                 } else {
-                    RootView()
+                    content()
                 }
                 #endif
             }
@@ -76,7 +88,7 @@ private struct LaunchRoot: View {
             .buttonStyle(.borderless)
             #endif
         } else {
-            // The launch screen's picture, which RootView's splash then takes over.
+            // The launch screen's picture, which `RootView`'s splash then takes over.
             #if os(iOS)
             LaunchMotionSplash()
             #else
