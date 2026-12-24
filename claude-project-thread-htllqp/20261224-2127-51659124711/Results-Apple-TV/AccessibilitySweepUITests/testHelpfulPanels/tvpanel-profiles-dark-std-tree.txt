@@ -1,0 +1,35 @@
+Optional(Attributes: Application, 0x105f50670, pid: 10231, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x105f50670, pid: 10231, label: 'Ato Reader'
+    Window (Main), 0x105f4e330, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x105f4e970, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x105d47100, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x105d60570, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x105d606a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x105d354e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x105d379e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x105d81340, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x105d81470, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x105d80570, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        StaticText, 0x105f49e40, {{684.0, 207.0}, {553.0, 91.0}}, label: 'Who's reading?'
+                        Button, 0x105f4ed90, {{519.0, 393.5}, {242.0, 319.0}}, identifier: 'profilePicker.Me', label: 'Me', Focused
+                          Image, 0x105f4ca10, {{594.9, 466.1}, {91.3, 97.9}}, identifier: 'person.fill', label: 'Person Silhouette, Filled'
+                          StaticText, 0x105f4fe10, {{609.2, 661.9}, {61.6, 50.6}}, label: 'Me'
+                        Button, 0x105d806a0, {{850.0, 408.0}, {220.0, 290.0}}, identifier: 'profilePicker.Kid', label: 'Kid'
+                          Image, 0x105d15d00, {{902.0, 463.0}, {116.0, 110.0}}, identifier: 'star.fill', label: 'Favorite'
+                          StaticText, 0x105f40310, {{930.0, 652.0}, {60.0, 46.0}}, label: 'Kid'
+                        Button, 0x105f536f0, {{1170.0, 408.0}, {220.0, 290.0}}, identifier: 'profilePicker.guest', label: 'Guest'
+                          Image, 0x105f53820, {{1228.0, 466.0}, {104.0, 104.0}}, identifier: 'person.crop.circle.dashed', label: 'Person Cropped In A Dashed Circle'
+                          StaticText, 0x105f53950, {{1227.0, 652.0}, {107.0, 46.0}}, label: 'Guest'
+                        Button, 0x105f53a80, {{797.0, 808.0}, {326.0, 66.0}}, identifier: 'profilePicker.manage', label: 'Manage Profiles'
+                          StaticText, 0x105f53bb0, {{797.0, 808.0}, {326.0, 66.0}}, label: 'Manage Profiles'
+                          Image, 0x10577d130, {{831.0, 827.0}, {26.0, 26.0}}, label: 'Pencil'
+              Other, 0x10577ec00, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x105f50670, pid: 10231, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x105d15e30, pid: 10231, label: 'Ato Reader'
+  }
+)
