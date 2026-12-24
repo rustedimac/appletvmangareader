@@ -119,11 +119,19 @@ struct StatsBarRow: View {
     let seconds: Double
     /// `seconds` is a number of things, not a time.
     var isCount = false
+    /// What a count is out of: "3 of 84".
+    var total: Int?
     /// Its time against the list's longest, 0...1.
     let share: Double
     /// Said after the time by VoiceOver, if anything.
     var spokenDetail: String?
     let identifier: String
+
+    private var count: String? {
+        guard isCount else { return nil }
+        let number = Int(seconds).formatted()
+        return total.map { "\(number) of \($0.formatted())" } ?? number
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
@@ -133,7 +141,7 @@ struct StatsBarRow: View {
                     .fullTextWraps(1)
                     .fullTextMenu(name)
                 Spacer(minLength: Space.s)
-                Text(isCount ? Int(seconds).formatted() : StatsSection.duration(seconds))
+                Text(count ?? StatsSection.duration(seconds))
                     .font(AppFont.ui(.callout))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
@@ -153,7 +161,7 @@ struct StatsBarRow: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(name)
-        .accessibilityValue([isCount ? Int(seconds).formatted() : StatsSection.spokenDuration(seconds), spokenDetail].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityValue([count ?? StatsSection.spokenDuration(seconds), spokenDetail].compactMap { $0 }.joined(separator: ", "))
         .accessibilityIdentifier(identifier)
     }
 }

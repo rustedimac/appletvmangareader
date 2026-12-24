@@ -32,6 +32,8 @@ public struct PatternBar: Hashable, Identifiable, Sendable {
     public var id: String
     public var name: String
     public var seconds: Double
+    /// What a number of things is out of ("3 of 84"); nil for a time.
+    public var total: Int? = nil
 }
 
 /// When and how the profile reads over a stretch of days (Collection >

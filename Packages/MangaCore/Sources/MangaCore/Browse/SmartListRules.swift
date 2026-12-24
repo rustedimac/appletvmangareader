@@ -65,7 +65,8 @@ public struct SeriesFacts: Codable, Hashable, Sendable {
 /// What a rule can ask about a series beyond `SeriesFacts`: how much is
 /// read, its size, format, server and dates. Nil where nothing is known.
 public struct SmartListContext: Sendable {
-    /// Percent read, as the poster measures it.
+    /// Percent read, as the poster measures it, in whole percents: 0 is
+    /// not started and 100 is all read, so a first page counts as 1.
     public var progress: Double?
     public var chapters: Int?
     public var format: ContentFormat?
@@ -81,6 +82,7 @@ public struct SmartListContext: Sendable {
 
     public init(_ series: SeriesSummary, count: SeriesCount? = nil, server: String?, lastRead: Date?) {
         progress = SearchQuery.NumberField.progress.value(series, count)
+            .map { $0 <= 0 ? 0 : $0 >= 100 ? 100 : min(99, max(1, $0.rounded())) }
         chapters = SearchQuery.NumberField.chapters.value(series, count).map { Int($0) }
         // No format means page images, but a listing of books that doesn't
         // say (Komga) could hold any.
@@ -322,7 +324,10 @@ public struct SmartListRule: Codable, Hashable, Sendable, Identifiable {
             default: return false
             }
         }
-        let have = Set(Self.names(of: field, in: facts, context: context).map(folded))
+        // Some servers have only genres, or keep one name among their tags:
+        // both are looked at, as Search and whole-library lists do.
+        let names = [.genre, .tag].contains(field) ? facts.genres + facts.tags : Self.names(of: field, in: facts, context: context)
+        let have = Set(names.map(folded))
         let hit = values.contains { have.contains(folded($0)) }
         switch comparison {
         case .isAny: return hit

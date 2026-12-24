@@ -179,7 +179,7 @@ another Apple TV user removed.
 - Reading time stays in Stats, without the series' names.
 - Covers, pages, unpacked books and page text kept to load faster go for every
   server, since their files are named by hashes. They load again when they're
-  needed.
+  needed. A book that is still arriving stays until the cache is full.
 - Nothing changes on the server or on a tracker.
 
 Anything new that is kept per server or series is cleared in

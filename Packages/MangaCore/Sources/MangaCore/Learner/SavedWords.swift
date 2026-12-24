@@ -3,6 +3,7 @@ import Foundation
 /// Words over a stretch of days (Collection > Stats > More Stats > Words):
 /// what was saved to the Word List in it and is still there, or what was
 /// looked up. It names no word and no series, so it needs no content rules.
+/// Also the pages read in Japanese (`AppState.japanesePages`), as `words`.
 public struct SavedWords: Hashable, Sendable {
     public struct Day: Hashable, Identifiable, Sendable {
         /// The start of the day (or, from `months`, of the month).
@@ -54,12 +55,14 @@ public extension WordList {
         }
     }
 
-    /// One more lookup on the day of `date`, of a word with JLPT level
+    /// One more lookup on the day of `date`, of `word`, with JLPT level
     /// `jlpt` when it has one.
-    mutating func countLookup(jlpt: Int? = nil, at date: Date = Date(), calendar: Calendar = .current) {
+    mutating func countLookup(of word: String, jlpt: Int? = nil, at date: Date = Date(), calendar: Calendar = .current) {
         let day = ReadingActivity.dayKey(for: date, calendar: calendar)
         lookupDays = lookupDays ?? [:]
         lookupDays?[day, default: 0] += 1
+        lookupWords = lookupWords ?? [:]
+        lookupWords?[day, default: [:]][word, default: 0] += 1
         guard let jlpt else { return }
         lookupLevels = lookupLevels ?? [:]
         lookupLevels?[day, default: [:]][jlpt, default: 0] += 1
@@ -88,6 +91,48 @@ public extension WordList {
         guard !days.isEmpty else { return [] }
         return (1...5).reversed().map { level in
             PatternBar(id: "n\(level)", name: "N\(level)", seconds: Double(days.reduce(0) { $0 + ($1[level] ?? 0) }))
+        }
+    }
+
+    /// The words looked up most from `first` through `last`, and the kanji
+    /// in the looked-up words, at most `limit` each, most first. Only what
+    /// came up more than once.
+    func mostLookedUp(from first: Date, through last: Date, limit: Int,
+                      calendar: Calendar = .current) -> (words: [PatternBar], kanji: [PatternBar]) {
+        let from = ReadingActivity.dayKey(for: first, calendar: calendar)
+        let through = ReadingActivity.dayKey(for: last, calendar: calendar)
+        var words: [String: Int] = [:], kanji: [String: Int] = [:]
+        for (day, counts) in lookupWords ?? [:] where day >= from && day <= through {
+            words.merge(counts, uniquingKeysWith: +)
+        }
+        for (word, count) in words {
+            for character in Set(word) where JapaneseText.isKanji(character) { kanji[String(character), default: 0] += count }
+        }
+        func top(_ counts: [String: Int]) -> [PatternBar] {
+            counts.filter { $0.value > 1 }.sorted { ($1.value, $0.key) < ($0.value, $1.key) }.prefix(limit)
+                .map { PatternBar(id: $0.key, name: $0.key, seconds: Double($0.value)) }
+        }
+        return (top(words), top(kanji))
+    }
+}
+
+public extension AppState {
+    /// The pages read on each day from `first` (nil: the first day with any)
+    /// through `last` in series their server says are in Japanese; only
+    /// series the profile can be shown by name.
+    func japanesePages(profile: UUID, gates: [UUID: SeriesGate], from first: Date?, through last: Date,
+                       calendar: Calendar = .current) -> SavedWords {
+        let activity = profileData[profile.uuidString]?.activity ?? ReadingActivity(deviceID: "")
+        let japanese = nameableSeries(profile: profile, gates: gates).keys.filter {
+            seriesLanguages?[$0].flatMap(SeriesFacts.languageName) == "Japanese"
+        }
+        let keys = Set(japanese)
+        let pages = activity.sessions.mapValues { devices in
+            devices.values.joined().filter { activity.seriesKey(of: $0).map(keys.contains) ?? false }.reduce(0) { $0 + $1.pages }
+        }.filter { $0.value > 0 }
+        let start = first ?? pages.keys.min().flatMap { ReadingActivity.date(fromDayKey: $0, calendar: calendar) } ?? last
+        return SavedWords(from: start, through: last, calendar: calendar) { day in
+            (pages[ReadingActivity.dayKey(for: day, calendar: calendar)] ?? 0, 0)
         }
     }
 }
