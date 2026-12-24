@@ -108,6 +108,7 @@ private struct ServerListView: View {
                 Text(model.serverCaption(server))
                     .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
                 if let issue = model.serverIssue(for: server) { ServerIssueLabel(issue: issue) }
             }
             Spacer()

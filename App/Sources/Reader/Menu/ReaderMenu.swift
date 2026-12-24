@@ -370,15 +370,12 @@ struct ReaderMenu: View {
             // iPhone/iPad: the top bar has Bookmark and the page bar has
             // Pages (John, 2026-11-29), so the options don't repeat them.
             #if os(tvOS)
-            HStack(spacing: Space.l) {
-                #if os(tvOS)
-                bookmarkButton
-                // No note button: Apple TV shows notes written on iPhone or
-                // iPad but doesn't add or edit them (John, 2026-12-08).
-                #endif
-                // iPhone/iPad: the top bar's bookmark button already does
-                // this; one more in the options was noise (John, 2026-11-29).
-                browsePagesButton
+            // No note button: Apple TV shows notes written on iPhone or iPad
+            // but doesn't add or edit them (John, 2026-12-08). One under
+            // the other at the large text sizes.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Space.l) { bookmarkButton; browsePagesButton }
+                VStack(alignment: .leading, spacing: Space.s) { bookmarkButton; browsePagesButton }
             }
             .padding(.top, 12)
             #endif

@@ -87,10 +87,6 @@ struct WelcomeView: View {
             .toolbar(.hidden, for: .navigationBar)
             #else
             .settingsPage(Self.title) { WelcomeEmblem() }
-            // At the largest text size the explanation filled the screen,
-            // and a Form won't move focus to a row below the screen's
-            // edge, so nothing on the page could be picked.
-            .tvLargestText(.accessibility2)
             #endif
             // Apple TV: Back on this first page does nothing, so it never
             // leaves the app (John 2026-12-09); the remote's Home Screen
