@@ -1120,7 +1120,7 @@ struct StatsPageView: View {
         ScrollViewReader { proxy in
             scroll {
                 guard verticalSizeClass == .compact else { return }
-                withAnimation(.snappy) { proxy.scrollTo(StatsSection.periodBarID, anchor: .top) }
+                withMotion(.snappy) { proxy.scrollTo(StatsSection.periodBarID, anchor: .top) }
             }
         }
     }
