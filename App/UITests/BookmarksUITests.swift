@@ -303,6 +303,10 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(item("3 Stars").waitForExistence(timeout: 5), "No stars to pick:\n\(app.debugDescription)")
         attachScreenshot("series-stars")
         choose(item("3 Stars"))
+        // Back while the menu still closes, with nothing focused, leaves the app.
+        let button = app.buttons["series.more"]
+        for _ in 0..<25 where !isFocused(button) { Thread.sleep(forTimeInterval: 0.2) }
+        XCTAssertTrue(isFocused(button), "Focus didn't come back to More:\n\(app.debugDescription)")
         // Back puts focus on Continue first when it's elsewhere on the page.
         remote.press(.menu)
         let more = element("stats.more.whatYouRead")
@@ -314,6 +318,7 @@ final class BookmarksUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.6)
         }
         XCTAssertTrue(ratings.exists, "Down didn't reach Your Ratings:\n\(app.debugDescription)")
+        XCTAssertEqual(element("stats.split.stars.3").value as? String, "3", "The rating picked isn't counted")
         attachScreenshot("stats-ratings")
     }
 
