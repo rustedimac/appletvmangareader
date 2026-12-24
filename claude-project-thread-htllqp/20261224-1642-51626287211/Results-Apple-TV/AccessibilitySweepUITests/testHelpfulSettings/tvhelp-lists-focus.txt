@@ -1,0 +1,4 @@
+## tvhelp-lists-std
+start: [9] id= label=Collection value= frame=(874.2435233160622, 64.37823834196891, 138.51295336787564, 31.24352331606218)
+1 1: [9] id=collection.section.lists label=Lists value= frame=(458.0, 185.0, 118.0, 66.0)
+2 1: [9] id=lists.newSmart label=New Smart List value= frame=(376.6600036621094, 293.9649963378906, 366.6800231933594, 71.07000732421875)
