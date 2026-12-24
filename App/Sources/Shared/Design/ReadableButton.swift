@@ -49,21 +49,6 @@ private struct ReadableMenuStyle: MenuStyle {
     }
 }
 
-struct ContrastMenuLabel<Content: View>: View {
-    @ViewBuilder let content: Content
-    @Environment(\.isFocused) private var isFocused
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        if contrast == .increased {
-            content.foregroundStyle(isFocused || scheme == .dark ? Color.black : Color.white)
-        } else {
-            content
-        }
-    }
-}
-
 struct ContrastButtonStyle: ButtonStyle {
     static let plate = Color.primary.opacity(0.18)
 
