@@ -271,7 +271,7 @@ struct CollectionView: View {
             .ignoresSafeArea(.container, edges: .horizontal)
             .scrollTargetBehavior(.paging)
             .scrollPosition($pagerScroll)
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
             .accessibilityIdentifier("collection.pages")
             .onScrollPhaseChange { _, phase in
                 pagerPhase = phase

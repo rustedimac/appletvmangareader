@@ -75,10 +75,10 @@ enum Platform {
     static let isTV = false
     #endif
 
-    /// "Apple TV", "iPhone" or "iPad", for text like "kept on this iPhone".
+    /// "Apple TV", "iPhone", "iPad" or "Mac", for text like "kept on this iPhone".
     static var deviceName: String { DeviceName.current }
 
-    /// iPad (Apple Pencil settings). False on iPhone and Apple TV.
+    /// iPad (Apple Pencil settings). False on iPhone, Mac and Apple TV.
     static var isPad: Bool {
         #if os(iOS)
         UIDevice.current.userInterfaceIdiom == .pad
@@ -86,6 +86,15 @@ enum Platform {
         false
         #endif
     }
+
+    #if targetEnvironment(macCatalyst)
+    static let isMac = true
+    #else
+    static let isMac = false
+    #endif
+
+    /// iPad-size layout: covers, menus and columns. The Mac shares it.
+    static var isPadOrMac: Bool { isPad || isMac }
 
     /// iPhone only: an iPad app that supports Split View can't lock its
     /// orientation, so the reader's Orientation setting isn't offered there,
@@ -142,7 +151,7 @@ extension GridDensity {
         CGFloat(posterWidth)
         #else
         // An iPhone's open folding screen has room for the iPad's sizes.
-        let pad = Platform.isPad || FoldLine.current != nil
+        let pad = Platform.isPadOrMac || FoldLine.current != nil
         switch self {
         // The list has no grid; shelves on Home keep the standard size.
         case .list, .standard: return pad ? 150 : 100

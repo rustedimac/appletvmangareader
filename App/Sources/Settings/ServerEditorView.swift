@@ -525,9 +525,10 @@ struct ServerEditorView: View {
                     .accessibilityIdentifier("serverEditor.folderName")
                     .fullTextMenu(folderName)
             }
-            Button(draft.isLocalFolder ? "Choose Another Folder…" : "Choose a Folder in Files…") { pickingFolder = true }
+            Button(draft.isLocalFolder ? "Choose Another Folder…" : Platform.isMac ? "Choose a Folder…" : "Choose a Folder in Files…") { pickingFolder = true }
                 .accessibilityIdentifier("serverEditor.chooseFolder")
-            if draft.resolvedURL != LocalFolderAccess.onThisDeviceURL {
+            // On the Mac that folder is inside the app's sandbox, out of reach in Finder.
+            if !Platform.isMac, draft.resolvedURL != LocalFolderAccess.onThisDeviceURL {
                 Button("Use the App's Own Folder") {
                     draft.address = LocalFolderAccess.onThisDeviceURL.absoluteString
                     if draft.name.isEmpty { draft.name = onThisDeviceName }
@@ -569,7 +570,7 @@ struct ServerEditorView: View {
         if draft.isLocalFolder {
             return "Each folder in it becomes a library or a series. Progress is kept on this \(Platform.deviceName)."
         }
-        return "Pick a folder in Files, a USB drive or a connected NAS. Or type an smb:// or WebDAV address below."
+        return "Pick a folder\(Platform.isMac ? "" : " in Files"), a USB drive or a connected NAS. Or type an smb:// or WebDAV address below."
     }
     #endif
 

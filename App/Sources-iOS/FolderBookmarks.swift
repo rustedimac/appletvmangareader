@@ -11,6 +11,15 @@ import MangaCore
 enum FolderBookmarks {
     static let defaultsKey = "mangareader.folderBookmarks"
 
+    #if targetEnvironment(macCatalyst)
+    // A plain bookmark on the Mac opens its folder only until a restart.
+    private static let createOptions: URL.BookmarkCreationOptions = .withSecurityScope
+    private static let resolveOptions: URL.BookmarkResolutionOptions = .withSecurityScope
+    #else
+    private static let createOptions: URL.BookmarkCreationOptions = []
+    private static let resolveOptions: URL.BookmarkResolutionOptions = []
+    #endif
+
     /// Folders already opened this launch, kept accessed until the app quits.
     private static let lock = NSLock()
     private static var opened: [UUID: URL] = [:]
@@ -25,7 +34,7 @@ enum FolderBookmarks {
     static func save(_ folder: URL, for server: UUID) -> Bool {
         let scoped = folder.startAccessingSecurityScopedResource()
         defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
-        guard let data = try? folder.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) else {
+        guard let data = try? folder.bookmarkData(options: createOptions, includingResourceValuesForKeys: nil, relativeTo: nil) else {
             return false
         }
         var all = stored()
@@ -54,9 +63,9 @@ enum FolderBookmarks {
         if let known = opened[server] { return known }
         guard let data = stored()[server.uuidString] else { return nil }
         var stale = false
-        guard let url = try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &stale),
+        guard let url = try? URL(resolvingBookmarkData: data, options: resolveOptions, relativeTo: nil, bookmarkDataIsStale: &stale),
               url.startAccessingSecurityScopedResource() else { return nil }
-        if stale, let fresh = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) {
+        if stale, let fresh = try? url.bookmarkData(options: createOptions, includingResourceValuesForKeys: nil, relativeTo: nil) {
             var all = stored()
             all[server.uuidString] = fresh
             UserDefaults.standard.set(all, forKey: defaultsKey)

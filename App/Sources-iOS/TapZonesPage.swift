@@ -143,7 +143,7 @@ struct TapZonesPage: View {
                 }
                 .padding(.vertical, Space.xxs)
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
 
             if layout != .disabled {
                 SettingsHeader("Invert").padding(.top, Space.m)

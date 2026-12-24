@@ -93,7 +93,7 @@ struct ContinueReadingCards: View {
                 .id(width)
                 .padding(.vertical, platformValue(tv: 30, touch: Space.s))
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
             .scrollClipDisabled()
         }
         // minWidth 0: takes the width it's offered, never the cards' own.
