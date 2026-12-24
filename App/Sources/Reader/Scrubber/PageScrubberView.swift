@@ -195,7 +195,7 @@ struct PageScrubberView: View {
         guard target != from else { return false }
         shownPage = target
         hopTarget = target
-        withAnimation { proxy.scrollTo(target, anchor: .center) }
+        withMotion { proxy.scrollTo(target, anchor: .center) }
         focus(target, proxy: proxy)
         return true
     }
