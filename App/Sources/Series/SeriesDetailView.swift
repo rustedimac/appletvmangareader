@@ -324,7 +324,7 @@ private struct SeriesDetailContent: View {
                 .accessibilityIdentifier("series.hideActivity.confirm")
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("It won't show in History, Stats or Continue Reading. Chapters you finish won't be marked as read, and your progress won't be sent to the server or to trackers.\n\nYour page is still kept on this device. You can turn this off at any time.")
+            Text("It won't show in History, Stats or Continue Reading. From now on, chapters you finish won't be marked as read, and your progress won't be sent to the server or to trackers.\n\nYour page is still kept on this device. You can turn this off at any time.")
         }
         // Apple TV only: iPhone and iPad offer Undo instead of asking.
         .alert(confirmBulk?.question ?? "", isPresented: Binding(get: { confirmBulk != nil }, set: { if !$0 { confirmBulk = nil } }),

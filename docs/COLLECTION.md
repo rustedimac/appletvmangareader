@@ -428,7 +428,7 @@ never saved, so guests leave no history or stats behind.
     (docs/ARCHITECTURE.md) for one series. Turning it on asks first, in a
     popup that says what stops. While it's on, reading the series isn't
     logged, marked read or sent to the server, only its page is kept on
-    the device; it is out of History, Continue Reading, Pick Up Again, Up
+    the device (what already waited for the server still goes); it is out of History, Continue Reading, Pick Up Again, Up
     to Date and the Top Shelf; what was read before doesn't count in
     Stats, streaks, goals, achievements, At a Glance, the widget or the
     exported reading log either (`AppState.statsActivity`); and its
