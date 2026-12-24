@@ -28,6 +28,14 @@ code; this page lists only what differs.
 - The reader's Orientation setting: a window has no orientation.
 - The app's own folder as a Folder server: it sits inside the sandbox, where
   Finder doesn't show it. Any other folder can be picked.
+- Read Aloud's Live Activity: Mac Catalyst has them only from macOS 27.3.
+
+## Full-screen covers
+
+Mac Catalyst runs a cover's content once before it has the environment, so a
+screen that needs `AppModel` there crashed. `App/Sources-iOS/Mac/MacCovers.swift`
+passes the model to every `fullScreenCover`; call it as on iPhone and iPad. A
+cover that needs another required environment object must set it itself.
 
 ## Run it
 
