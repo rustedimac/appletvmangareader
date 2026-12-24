@@ -230,9 +230,9 @@ enum AppFont {
 }
 
 extension View {
-    /// Apple TV (tvOS 27 has Larger Text): text and icons in a place of a
-    /// fixed size (a poster's column, a row's icon column) grow with the
-    /// person's text size up to `largest`, so whole words still fit.
+    /// Apple TV (tvOS 27 has Larger Text): an icon in a place of a fixed
+    /// size (a row's icon column) grows with the person's text size up to
+    /// `largest`, so it stays inside it.
     /// Nothing on iPhone and iPad.
     @ViewBuilder func tvLargestText(_ largest: DynamicTypeSize) -> some View {
         #if os(tvOS)
