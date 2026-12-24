@@ -46,13 +46,22 @@ public enum PageLayout: String, Codable, CaseIterable, Sendable, Identifiable {
     }
 
     /// What a new profile starts with: one page on iPhone and iPad (a
-    /// phone held upright has no room for two), two pages on Apple TV.
-    public static var platformDefault: PageLayout {
+    /// phone held upright has no room for two), two pages on Apple TV. An
+    /// iPhone Duo starts on Automatic: closed it shows one page, held open
+    /// wide a page on each half.
+    public static let platformDefault: PageLayout = {
         #if os(iOS)
-        return .single
+        var system = utsname()
+        uname(&system)
+        let machine = withUnsafeBytes(of: &system.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+        return touchDefault(model: ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? machine)
         #else
         return .double
         #endif
+    }()
+
+    static func touchDefault(model: String) -> PageLayout {
+        model == "iPhone19,4" ? .automatic : .single // iPhone Duo
     }
 
     /// The choices a picker offers, in order. `touch` (iPhone, iPad) adds

@@ -337,7 +337,9 @@ Apple's "Designing for iPhone Duo" HIG page.
   apart at the fold, the picked row on the selected-row ground
   (`pickedRow`). A list shows its name, its icons and its series; a bookmark
   its page and Open. A series, Edit Rules and Reorder open over both halves.
-  Turned or closed, the picked list is over the lists.
+  Turned or closed, the picked list is over the lists; under a series, Edit
+  Rules or Reorder opened from the right half it isn't, so Back shows the
+  lists.
 - **System bars move to the side** on the closed screen and on the open
   screen held wide. Don't override this. Toolbar items need an icon and a
   title, because a vertical bar drops title-only items and custom views.
