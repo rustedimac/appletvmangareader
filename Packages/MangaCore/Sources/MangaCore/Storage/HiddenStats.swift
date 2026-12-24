@@ -87,6 +87,9 @@ public extension ReadingActivity {
                      counts: (String) -> Bool) -> [HiddenStatProgress] {
         var night = 0.0, early = 0.0, longest = 0.0, mostChapters = 0, couch = 0.0, metres = 0.0, age = 0
         var languages: [String: Double] = [:]
+        // The day keys' years are the device calendar's, release years aren't.
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
         for day in sessions.keys {
             var chapters = 0
             if onTV {
@@ -98,7 +101,9 @@ public extension ReadingActivity {
             for sitting in sessions(on: day) {
                 guard let key = seriesKey(of: sitting), counts(key) else { continue }
                 if let name = language(key) { languages[name, default: 0] += sitting.seconds }
-                if sitting.chapters > 0, let year = Int(day.prefix(4)), let out = released(key) { age = max(age, year - out) }
+                if sitting.chapters > 0, let out = released(key), let date = Self.date(fromDayKey: day, calendar: calendar) {
+                    age = max(age, gregorian.component(.year, from: date) - out)
+                }
                 chapters += sitting.chapters
                 metres += sitting.metres
                 longest = max(longest, sitting.seconds)

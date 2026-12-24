@@ -105,6 +105,19 @@ final class HiddenStatsTests: XCTestCase {
         XCTAssertTrue(traveler(log).isUnlocked)
     }
 
+    /// The day keys count years as the device's calendar does (2569 on a
+    /// Buddhist one); a release year is always Gregorian.
+    func testTimeTravelerOnABuddhistCalendar() {
+        var buddhist = Calendar(identifier: .buddhist)
+        buddhist.timeZone = calendar.timeZone
+        var log = ReadingActivity(deviceID: "phone")
+        log.add(ReadingDay(seconds: 600, pages: 9, chapters: 1), series: "a", at: date(7, 12), calendar: buddhist)
+        let traveler = log.hiddenStats(calendar: buddhist, released: { _ in 1998 }, counts: { _ in true })
+            .first { $0.stat == .timeTraveler }!
+        XCTAssertEqual(traveler.value, 28)
+        XCTAssertFalse(traveler.isUnlocked)
+    }
+
     /// Couch Time counts this Apple TV's own sittings, only on Apple TV.
     func testCouchTimeCountsThisAppleTVsSittings() {
         var log = ReadingActivity(deviceID: "tv")
