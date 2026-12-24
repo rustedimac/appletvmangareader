@@ -56,7 +56,8 @@ struct ProfileEditorView: View {
                                 .opacity(s == symbol ? 1 : 0.5)
                         }
                         .buttonStyle(ProfileTileButtonStyle())
-                        .accessibilityLabel(s)
+                        .accessibilityLabel(ProfileAvatars.name(s))
+                        .accessibilityAddTraits(s == symbol ? .isSelected : [])
                     }
                 }
                 }
@@ -77,7 +78,8 @@ struct ProfileEditorView: View {
                                 }
                         }
                         .buttonStyle(ProfileTileButtonStyle())
-                        .accessibilityLabel("Color \(i + 1)")
+                        .accessibilityLabel(ProfileColors.names[i])
+                        .accessibilityAddTraits(i == colorIndex ? .isSelected : [])
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -130,7 +132,7 @@ struct ProfileEditorView: View {
                                 .opacity(s == symbol ? 1 : 0.5)
                         }
                         .buttonStyle(ProfileTileButtonStyle())
-                        .accessibilityLabel(s)
+                        .accessibilityLabel(ProfileAvatars.name(s))
                         .accessibilityAddTraits(s == symbol ? .isSelected : [])
                     }
                 }
@@ -151,7 +153,7 @@ struct ProfileEditorView: View {
                                 }
                         }
                         .buttonStyle(ProfileTileButtonStyle())
-                        .accessibilityLabel("Color \(i + 1)")
+                        .accessibilityLabel(ProfileColors.names[i])
                         .accessibilityAddTraits(i == colorIndex ? .isSelected : [])
                     }
                 }

@@ -39,7 +39,7 @@ struct SortControl<Field: Hashable & RawRepresentable>: View where Field.RawValu
         }
         .focused($focused)
         .accessibilityIdentifier("\(identifier).menu")
-        .accessibilityValue(selected.rawValue)
+        .uiTestValue(selected.rawValue)
         .settingsNavigation(navigator)
         if let order { orderButton(order) }
         if let random { shuffleButton(random) }
@@ -74,7 +74,7 @@ struct SortControl<Field: Hashable & RawRepresentable>: View where Field.RawValu
         }
         .help("Sort")
         .accessibilityIdentifier("\(identifier).menu")
-        .accessibilityValue(selected.rawValue)
+        .uiTestValue(selected.rawValue)
         .popover(isPresented: $isOpen, arrowEdge: .top) {
             // Scrolls only where it doesn't fit (a sideways iPhone, large text).
             ViewThatFits(in: .vertical) {
@@ -175,7 +175,7 @@ struct SortControl<Field: Hashable & RawRepresentable>: View where Field.RawValu
                 .lineLimit(1) // full-text: fixed label
         }
         .accessibilityIdentifier("\(identifier).shuffle")
-        .accessibilityValue(seed.map(String.init) ?? "")
+        .uiTestValue(seed.map(String.init) ?? "")
     }
 }
 
