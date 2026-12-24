@@ -113,6 +113,17 @@ final class GoogleDriveAccountTests: XCTestCase {
         XCTAssertEqual(account.current?.needsSignIn, false)
     }
 
+    /// Drive refuses a token before its time: the access may have been removed.
+    func testARefusedTokenIsCheckedWithGoogle() async throws {
+        let account = try XCTUnwrap(account())
+        try await signIn(account)
+        await account.checkSignIn()
+        XCTAssertEqual(account.current?.token.accessToken, "access2")
+        google.refusal = (400, #"{"error": "invalid_grant"}"#)
+        await account.checkSignIn()
+        XCTAssertEqual(account.current?.needsSignIn, true)
+    }
+
     func testSigningOutDuringARenewalStaysSignedOut() async throws {
         google.lasts = 30
         let account = try XCTUnwrap(account())

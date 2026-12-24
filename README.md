@@ -123,11 +123,12 @@ settings: once it has one, the PIN is asked every time Content & PIN (or
 any other PIN-protected setting) opens. Optionally ask for the PIN to open
 the profile too.
 
-## iCloud sync and backup
+## Cloud sync and backup
 
 Profiles, servers (without logins), favorites, progress and reader settings
-can sync through iCloud once the app is signed with iCloud turned on; until
-then Settings → iCloud Sync and Backup offers a Wi‑Fi backup page you open
+can sync through iCloud in a build signed with iCloud turned on, or through your
+own Google Drive in a build made with a Google client ID. Without either,
+Settings → Cloud Sync and Backup offers a Wi‑Fi backup page you open
 from a phone or computer. See [docs/ICLOUD.md](docs/ICLOUD.md).
 
 Every remote and controller button is listed in [docs/CONTROLS.md](docs/CONTROLS.md) (and in the app under Settings > Remote and Controller).

@@ -5,45 +5,63 @@ final class ICloudSyncUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// CI builds have no iCloud container, so the screen explains why sync
-    /// is off and the toggle can't be turned on.
-    func testSyncIsOffWithAnExplanationWithoutICloud() {
+    /// CI builds have no iCloud container and no Google client ID, so the
+    /// screen explains why sync is off and there's nothing to pick.
+    func testSyncIsOffWithAnExplanationWithoutAService() {
         let app = XCUIApplication.launched(tab: "settings")
         select(app.element("settings.icloud"), maxPresses: 30)
-        let toggle = app.element("icloud.toggle")
-        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
-        XCTAssertFalse(toggle.isEnabled)
+        let service = app.element("sync.service")
+        XCTAssertTrue(service.waitForExistence(timeout: 10))
+        XCTAssertFalse(service.isEnabled)
         XCTAssertTrue(status(in: app, says: "Not set up").waitForExistence(timeout: 5), "status says sync isn't set up")
         XCTAssertTrue(app.element("icloud.explanation").exists)
         XCTAssertFalse(app.element("icloud.syncNow").exists)
-        XCTAssertFalse(app.element("googleDrive.footer").exists, "This build has no Google client ID")
     }
 
-    /// Google Drive is there only in a build with a client ID, and its rows
-    /// can be reached. Signing out asks first.
+    /// iCloud, Google Drive or Off, one at a time. Google Drive asks to sign
+    /// in, and says an iPhone is needed.
+    func testSyncServiceIsPicked() {
+        let app = XCUIApplication.launched(seed: "sync", tab: "settings", extra: ["-uiTestingSync", "off", "-googleDrive", "out"])
+        select(app.element("settings.icloud"), maxPresses: 30)
+        focus(app.element("sync.service"))
+        XCTAssertFalse(app.element("icloud.status").exists)
+        shot("sync-off")
+        for (service, says) in [("Google Drive", "Not signed in"), ("iCloud", "Up to date")] {
+            select(app.element("sync.service"), .up)
+            let choice = app.buttons["settingsPicker.option.\(service)"]
+            XCTAssertTrue(choice.waitForExistence(timeout: 5), "No \(service) among the choices")
+            select(choice)
+            XCTAssertTrue(status(in: app, says: says).waitForExistence(timeout: 15))
+            XCTAssertEqual(app.element("googleDrive.signIn").exists, service == "Google Drive")
+            shot("sync-\(service)")
+        }
+    }
+
+    /// Signing out asks first and stops sync; a sign-in that Google ended can
+    /// be renewed.
     func testGoogleDriveSignIn() {
-        for (seed, appearance) in [("out", "dark"), ("in", "light"), ("ended", "dark")] {
-            let app = XCUIApplication.launched(tab: "settings", extra: ["-googleDrive", seed, "-uiTestingAppearance", appearance])
+        for (seed, appearance) in [("in", "light"), ("ended", "dark")] {
+            let app = XCUIApplication.launched(tab: "settings", extra: ["-googleDrive", seed, "-uiTestingSync", "googleDrive",
+                                                                        "-uiTestingAppearance", appearance])
             select(app.element("settings.icloud"), maxPresses: 30)
-            XCTAssertTrue(app.element("googleDrive.footer").waitForExistence(timeout: 10))
-            XCTAssertEqual(app.element("googleDrive.signIn").exists, seed != "in")
-            if seed != "in" { focus(app.element("googleDrive.signIn")) }
+            XCTAssertTrue(status(in: app, says: seed == "in" ? "Up to date" : "Signed out by Google").waitForExistence(timeout: 15))
+            XCTAssertEqual(app.element("googleDrive.signIn").exists, seed == "ended")
+            focus(app.element("googleDrive.signOut"))
             shot("google-drive-\(seed)")
-            guard seed != "out" else { continue }
             select(app.element("googleDrive.signOut"))
             let confirm = app.buttons["googleDrive.confirmSignOut"]
             XCTAssertTrue(confirm.waitForExistence(timeout: 5))
             shot("google-drive-sign-out-\(appearance)")
             select(confirm, .right)
-            XCTAssertTrue(app.element("googleDrive.account").waitForNonExistence(timeout: 5))
-            focus(app.element("googleDrive.signIn"))
+            XCTAssertTrue(status(in: app, says: "Not signed in").waitForExistence(timeout: 5))
+            focus(app.element("googleDrive.signIn"), .up)
         }
     }
 
     func testWiFiBackupShowsAnAddress() {
         let app = XCUIApplication.launched(tab: "settings")
         select(app.element("settings.icloud"), maxPresses: 30)
-        XCTAssertTrue(app.element("icloud.toggle").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.element("sync.service").waitForExistence(timeout: 10))
         select(app.element("icloud.backup"))
         let address = app.element("backup.address")
         let problem = app.element("backup.problem")

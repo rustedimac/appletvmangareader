@@ -1,9 +1,11 @@
-# iCloud sync and backup
+# Cloud sync and backup
 
-The app is ready to sync through iCloud, but sync stays **off** until the app
-is signed by a paid Apple Developer Program team with iCloud turned on. Until
-then everything works as before, CI and sideloaded builds included, and
-people can move their data with **Back Up and Restore over Wi‑Fi**.
+Settings → Cloud Sync and Backup → **Sync With** is Off, iCloud or Google Drive,
+one at a time, and Off until the person picks. A build offers only what it can
+use: iCloud needs a paid Apple Developer Program team with iCloud turned on,
+Google Drive needs a Google client ID. With neither (CI, sideloaded builds) the
+row is greyed out, everything else works as usual, and people can move their
+data with **Back Up and Restore over Wi‑Fi**.
 
 ## What syncs
 
@@ -85,7 +87,7 @@ Code: `Packages/MangaCore/Sources/MangaCore/Sync`, app side in
   and Pick Up Again go by, and `placeAt` then keeps the time of the place.
 - Before a device's first sync changes anything, it saves a backup
   (`BeforeFirstSync.json` in Application Support; in Caches on Apple TV,
-  which may empty it). If that fails, nothing syncs. Settings → iCloud Sync
+  which may empty it). If that fails, nothing syncs. Settings → Cloud Sync
   and Backup → Restore from Before the First Sync merges it back in, like any
   backup. A lost ledger doesn't replace it; signing in to another account
   does.
@@ -120,7 +122,13 @@ Code: `Packages/MangaCore/Sources/MangaCore/Sync`, app side in
   silent pushes. `LocalOnlySyncStore` is used when the build has no iCloud;
   `InMemoryCloudStore` is a fake iCloud for tests.
 - `CloudSyncController` (app) syncs on launch, when the app becomes active,
-  5 seconds after local changes, and on a silent push.
+  after local changes (5 seconds with iCloud, a minute with Google Drive, which
+  gets the whole file each time), when the app is left with changes waiting, and
+  on a silent push (iCloud only).
+- The service picked is `mangareader.sync.service` in UserDefaults. Both use the
+  one ledger and journal: the account ID in the ledger isn't the other service's,
+  so changing the service makes the next sync a first sync, with a new backup.
+  What is in the service left behind stays there.
 - `CloudSyncAvailability` decides whether CloudKit may be touched at all
   (CloudKit stops an app that uses it without the entitlement): the
   Info.plist key `MRCloudKitContainer` must hold an `iCloud.` container id,
@@ -129,23 +137,24 @@ Code: `Packages/MangaCore/Sources/MangaCore/Sync`, app side in
 ### Google Drive
 
 `GoogleDriveSyncStore` is a `SyncStore` on the hidden app folder
-(`appDataFolder`) of the person's own Google Drive. The app doesn't sync with
-it: a person can only sign in. It calls the Drive API over HTTPS, without
-Google's SDK, with the access token that `GoogleDriveAccount` gives it.
+(`appDataFolder`) of the person's own Google Drive. It calls the Drive API over
+HTTPS, without Google's SDK, with the access token that `GoogleDriveAccount`
+gives it.
 
-- **Signing in:** `GoogleDriveSection`, on the iCloud Sync and Backup page.
+- **Signing in:** on the Cloud Sync and Backup page, once Google Drive is picked.
   Google's own page opens in the system's sign-in sheet, on Apple TV on an
-  iPhone or iPad nearby, and asks for the `drive.appdata` permission only (OAuth
+  iPhone nearby, and asks for the `drive.appdata` permission only (OAuth
   for iOS apps with S256 PKCE; there is no secret). A sign-in without that
   permission is refused.
 - **The sign-in is one per device**, for all its profiles. It is in the Keychain,
   this device only, so never in iCloud Keychain, a backup or `AppState`. The
   access token is renewed when it has run out. When Google answers
   `invalid_grant`, the page says Signed out by Google and offers Sign In Again,
-  and nothing is deleted. No connection ends nothing.
+  and nothing is deleted. No connection ends nothing. When Drive refuses a token
+  that hasn't run out, the app renews it to find out which of the two it is.
 - **The client ID** isn't in this repo. `xcodebuild ... GOOGLE_CLIENT_ID=<id>`
   puts it in Info.plist; it is the ID of an iOS client in Google Cloud with this
-  app's bundle ID. Without one, Google Drive isn't on the page.
+  app's bundle ID. Without one, Google Drive isn't among the choices.
 - **One file per device**, `ato-sync-<device id>.json.gz`: gzipped JSON in the
   format of `Fixtures/AtoSync/README.md`. A device writes only its own file and
   reads everyone's. Its file holds everything it has merged, so there are no
@@ -161,7 +170,8 @@ Google's SDK, with the access token that `GoogleDriveAccount` gives it.
   through, so that file is updated.
 - **Deleted data:** when Drive answers 404 for this device's own file, asked for
   by its ID, sync turns off on this device (`SyncStoreError.syncedDataDeleted`)
-  and nothing is uploaded, until `SyncEngine.resetLedger()` or the next sign-in.
+  and nothing is uploaded. The page says Data deleted and offers Upload from This
+  Device (`SyncEngine.resetLedger()`); the next sign-in uploads too.
   A device that never uploaded has no file. It remembers the IDs of the files it
   read (UserDefaults): all of them gone means the data was deleted, none ever
   read means the folder was always empty. With iCloud, a missing zone is made
@@ -183,7 +193,7 @@ Google's SDK, with the access token that `GoogleDriveAccount` gives it.
 
 ### Backup over Wi‑Fi
 
-tvOS has no Files app or AirDrop, so Settings → iCloud Sync and Backup →
+tvOS has no Files app or AirDrop, so Settings → Cloud Sync and Backup →
 Back Up and Restore over Wi‑Fi starts a small web page on the Apple TV while
 the screen is open. It shows an address like `http://192.168.1.20:8790/482913/`
 and a QR code. From a phone or computer on the same network you can download
@@ -237,7 +247,8 @@ so it applies without asking.
    free build.
 4. **Test on two devices** signed in to the same iCloud account (Apple TV
    plus the tvOS simulator works: sign the simulator in to iCloud in its
-   Settings app). Settings → iCloud Sync and Backup should say "Up to date".
+   Settings app). Settings → Cloud Sync and Backup → Sync With → iCloud should
+   say "Up to date".
    Add a favorite on one, wait a few seconds (or press Sync Now on the other)
    and it appears on the other.
 5. **Deploy the schema before release.** The first sync from a development
@@ -265,13 +276,12 @@ To turn sync back off, build from `project.yml` (`xcodegen generate`).
       device, so nothing from older builds carries over: save a backup with
       the current build, delete the app from all of them, and if the
       container already has a `MangaReaderSync` zone, delete it in the
-      CloudKit Console (Development, private database). The new build syncs
-      as soon as it opens.
+      CloudKit Console (Development, private database).
 - [ ] `tools/paid_project.sh <TEAM_ID>`; install on the Apple TV
       (`PAID=1 tools/tvos_device_install.sh <TEAM_ID>`) and the iPhone
       (`PAID=1 tools/ios_device_install.sh <TEAM_ID>`).
-- [ ] Both signed in to the same iCloud account. Settings → iCloud Sync and
-      Backup → turn on; both say "Up to date".
+- [ ] Both signed in to the same iCloud account. Settings → Cloud Sync and
+      Backup → Sync With → iCloud; both say "Up to date".
 - [ ] Add a favorite and a bookmark on the Apple TV; within a few seconds
       (or after Sync Now) both appear on the iPhone. Remove them on the
       iPhone; they go away on the Apple TV.

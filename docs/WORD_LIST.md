@@ -191,7 +191,7 @@ does the same.
 A guest's list lives in memory and ends with the guest session. UI tests use
 memory unless they pass `-wordListPersist`.
 
-The JSON backup (Settings > iCloud Sync and Backup > Back Up and Restore,
+The JSON backup (Settings > Cloud Sync and Backup > Back Up and Restore,
 docs/ICLOUD.md) holds every profile's list as `wordListEntry` records, one
 per entry, keyed `<profile>/<entry id>`, and its playlists as
 `wordPlaylist` records (`<profile>/<playlist id>`). Restoring merges: an

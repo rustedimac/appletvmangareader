@@ -58,8 +58,8 @@ Not covered on purpose, because they are rebuilt: the iCloud sync ledger
 (Application Support on iPhone and iPad, Caches on Apple TV), the copies of
 Google Drive sync files (Caches), the Top Shelf snapshot (rewritten on every launch), image caches,
 the ComicInfo kept for folder servers (`FolderMetadataStore`).
-Small flags (`mangareader.icloud.enabled`, reader hint counts) are plain
-booleans and numbers.
+Small flags (`mangareader.sync.service`, reader hint counts) are plain
+texts, booleans and numbers.
 
 ## Rules
 

@@ -26,6 +26,7 @@ struct MangaReaderApp: App {
         .onChange(of: scenePhase) { _, phase in
             guard let model = launch.model, let cloudSync = launch.cloudSync else { return }
             if phase == .active { cloudSync.syncNow() }
+            if phase == .background { cloudSync.appWasLeft() }
             // Saves run in the background; finish them before the app can
             // be suspended or quit.
             if phase != .active { model.stateStore.flush() }
