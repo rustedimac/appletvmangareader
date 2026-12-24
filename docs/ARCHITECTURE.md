@@ -442,9 +442,13 @@ the image arrives.
   or the series ends, and waits at the bottom while the next chapter
   joins. The level is saved per profile (`ProfileData.autoScrollLevel`),
   not per series, and the menu has a speed row and a Start button.
-- **Screen.** `ScreenAwake` turns the idle timer off while a reader is open on
-  iPhone and iPad, books too, and on Apple TV while auto-scroll or the page
-  timer runs. It goes back on when the last reader that needs it closes.
+- **Screen.** `ScreenAwake` turns the idle timer off on iPhone and iPad for
+  Settings > Display > Keep Screen On's time (`ReaderScreenSleep`: Off, 5,
+  10 (the default) or 30 minutes, or While Reading) after the last touch, key
+  press or page turn in a reader, books too; then the screen dims and locks
+  as usual. While auto-scroll, the page timer, Read Aloud or Word by Word
+  plays it stays on, and on Apple TV only then. It goes back on when the last
+  reader that needs it closes.
 - Only views within a screen above and two below the top exist; the rest are
   recycled.
 
