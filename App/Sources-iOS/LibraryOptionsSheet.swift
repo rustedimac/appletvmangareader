@@ -54,7 +54,7 @@ struct LibraryOptionsSheet: View {
         // Half height, so the grid behind stays in view and changes live;
         // a tap on it (or anywhere outside the sheet) closes the sheet
         // (John, 2026-11-30), it doesn't open a series.
-        .slideUpSheet(isRegularWidth ? [LibraryOptionsSheetMetrics.regularDetent, .large] : [.medium, .large])
+        .slideUpSheet(isRegularWidth ? [LibraryOptionsSheetMetrics.regularDetent] : [.medium, .large])
         // Solid: the half-height sheet's default glass let the grid show
         // through the rows and made them hard to read.
         .presentationBackground(Color(uiColor: .systemGroupedBackground))
@@ -119,8 +119,16 @@ struct LibraryOptionsSheet: View {
                     })
                 }
                 if genres.isEmpty || genres.count > Self.genreLimit {
-                    NavigationLink("All Genres") { GenreFilterView(server: server, category: category) }
-                        .accessibilityIdentifier("libraryFilter.genres")
+                    // A plain link: as a card under the chips its top
+                    // corners were square.
+                    NavigationLink { GenreFilterView(server: server, category: category) } label: {
+                        Text("All Genres")
+                            .font(AppFont.ui(.footnote, weight: .semibold))
+                            .foregroundStyle(Color.accentColor)
+                    }
+                    .navigationLinkIndicatorVisibility(.hidden)
+                    .listRowBackground(Color.clear)
+                    .accessibilityIdentifier("libraryFilter.genres")
                 }
             } header: {
                 SettingsHeader("Genres")
@@ -245,12 +253,15 @@ struct LibraryOptionsSheet: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if scope.isOwn {
-                    Button("Reset to Default") {
+                    Button {
                         model.updateLibraryOptions(server, category, scope.reset)
+                    } label: {
+                        // As tall as the line, so nothing moves when it
+                        // appears; the touch area reaches the card below.
+                        Text("Reset to Default").contentShape(MinTargetShape())
                     }
                     .font(AppFont.ui(.footnote, weight: .semibold))
                     .buttonStyle(.borderless)
-                    .frame(minHeight: Size.minTarget)
                     .accessibilityIdentifier("libraryOptions.reset.\(scope.identifier)")
                 }
             }
@@ -260,18 +271,14 @@ struct LibraryOptionsSheet: View {
             // Last, so the header's capitals reach neither the text nor the
             // accessibility value (it read "OWN").
             .textCase(nil)
-        } footer: {
-            Text("What every library without its own settings uses.")
-                .font(TextStyle.fineDetail)
         }
     }
 }
 
 enum LibraryOptionsSheetMetrics {
     static let tabsMaxWidth: CGFloat = 320
-    /// iPad: the sheet's first height, tall enough for a tab's first options
-    /// (half height showed four on a 13-inch iPad, 2026-12-02); the large
-    /// detent stays for the longer Filter tab.
+    /// iPad: the sheet's only height. Both tabs fit it, and a longer genre
+    /// list scrolls; full height was half empty (John, 2026-12-24).
     static let regularDetent: PresentationDetent = .height(600)
 }
 
