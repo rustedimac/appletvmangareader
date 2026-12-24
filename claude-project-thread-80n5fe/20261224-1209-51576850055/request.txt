@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: ICloudSyncUITests/testGoogleDriveSignIn
+Commit: 67729bb7367802d463a2498784bfb0aafacdd7c7
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51576850055
+Tests passed: no (exit 65)
