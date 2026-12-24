@@ -16,6 +16,8 @@ import MangaCore
 /// - The **slider** runs over the whole book (`BookScrubber`). While a
 ///   finger is on it a label shows the chapter and percent it would open;
 ///   the book jumps on release.
+/// - A book with print page numbers shows its page ("p. 123") in place of
+///   the percent; a tap on it is Go to Page.
 ///
 /// The bar is clear while the book loads and on the start and end cards,
 /// as the image readers' page bar is.
@@ -25,6 +27,8 @@ struct BookPageBar: View {
     var options: AnyView? = nil
     /// The slider's value while a finger is on it; the book jumps on release.
     @State private var dragging: Double?
+    @State private var asksPage = false
+    @State private var typedPage = ""
 
     /// Slider steps: a tenth of a percent of the book.
     static let steps: Double = 1000
@@ -63,7 +67,7 @@ struct BookPageBar: View {
             .environment(\.layoutDirection, session.readingDirection == .rightToLeft ? .rightToLeft : .leftToRight)
             .accessibilityIdentifier("book.bar.slider")
             .accessibilityValue("\(BookScrubber.percent(position)) percent")
-            BookPercentCounter(percent: BookScrubber.percent(position))
+            counter(percent: BookScrubber.percent(position))
                 .padding(mirrored ? .trailing : .leading, Space.xs)
             if let options {
                 options
@@ -87,6 +91,41 @@ struct BookPageBar: View {
         .opacity(Self.shows(session) ? 1 : 0)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("book.bar")
+    }
+
+    /// The percent, or the print page with Go to Page behind it.
+    @ViewBuilder
+    private func counter(percent: Int) -> some View {
+        let pages = session.manifest?.details.pageList ?? []
+        if let first = pages.first, let last = pages.last {
+            Button {
+                typedPage = ""
+                asksPage = true
+            } label: {
+                BookBarCounter(text: session.printPage.map { "p. \($0)" } ?? "\(percent)%",
+                               widest: "p. " + (pages.map(\.label).max { $0.count < $1.count } ?? ""))
+                    .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityHint("Go to Page")
+            .accessibilityIdentifier("book.bar.page")
+            .alert("Go to Page", isPresented: $asksPage) {
+                TextField("Page", text: $typedPage)
+                    .font(SettingsFieldFont.text)
+                    // Front matter has pages like "xiv".
+                    .keyboardType(.numbersAndPunctuation)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button("Cancel", role: .cancel) {}
+                Button("Go") { if !typedPage.isEmpty { Task { await session.goToPrintPage(typedPage) } } }
+                    .keyboardShortcut(.defaultAction)
+            } message: {
+                Text("The printed book's pages, \(first.label) to \(last.label).")
+            }
+        } else {
+            BookBarCounter(text: "\(percent)%", widest: "")
+                .accessibilityIdentifier("book.bar.percent")
+        }
     }
 
     private var readAloud: BookReadAloud { .shared }
@@ -136,18 +175,19 @@ struct BookPageBar: View {
     }
 }
 
-/// "35%" at the end of the book bar, as wide as "100%" so the slider
-/// doesn't move as the number grows.
-struct BookPercentCounter: View {
-    let percent: Int
+/// "35%" or "p. 123" at the end of the book bar, as wide as "100%" and
+/// the book's longest page number, so the slider doesn't move.
+private struct BookBarCounter: View {
+    let text: String
+    let widest: String
 
     var body: some View {
         ZStack(alignment: .trailing) {
             Text(verbatim: "100%").hidden()
+            Text(verbatim: widest).hidden()
             // VoiceOver says "35%" as "35 percent" by itself; a longer
             // label of our own made the audit call the text clipped.
-            Text(verbatim: "\(percent)%")
-                .accessibilityIdentifier("book.bar.percent")
+            Text(verbatim: text)
         }
         .font(AppFont.numbers(.footnote))
         .lineLimit(1) // full-text: fixed label
@@ -257,7 +297,10 @@ struct BookPanelHeader<Trailing: View>: View {
     var body: some View {
         HStack(spacing: Space.s) {
             VStack(alignment: .leading, spacing: Space.xxs) {
+                // Shrinks before it breaks, on a narrow iPhone or in large text.
                 Text(title).font(AppFont.ui(.headline))
+                    .lineLimit(1) // full-text: fixed label
+                    .minimumScaleFactor(0.8)
                 Text(detail)
                     .font(AppFont.ui(.caption))
                     .monospacedDigit()
@@ -265,8 +308,10 @@ struct BookPanelHeader<Trailing: View>: View {
                     .lineLimit(1) // full-text: long-press menu
                     .accessibilityIdentifier(detailIdentifier)
             }
-            Spacer(minLength: Space.s)
-            trailing()
+            Spacer(minLength: 0)
+            // The buttons touch: gaps between Chapters' five left its title
+            // too little room on iPhone.
+            HStack(spacing: 0) { trailing() }
         }
         .padding(.horizontal, Space.l)
         .padding(.top, Space.xs)
@@ -331,8 +376,12 @@ private struct BookChaptersList: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(session.manifest?.landmarkEntries ?? []) { entry in
+                            row(entry, id: entry.title)
+                        }
                         ForEach(stops, id: \.index) { stop in
-                            row(stop, isCurrent: stop.index == current).id(stop.index)
+                            row(stop.entry, level: stop.level, isCurrent: stop.index == current, id: "\(stop.index)")
+                                .id(stop.index)
                         }
                     }
                     .padding(.horizontal, Space.l)
@@ -357,15 +406,15 @@ private struct BookChaptersList: View {
         return stops.count == 1 ? "1 chapter" : "\(stops.count) chapters"
     }
 
-    private func row(_ stop: BookChapterStop, isCurrent: Bool) -> some View {
+    private func row(_ entry: BookTOCEntry, level: Int = 0, isCurrent: Bool = false, id: String) -> some View {
         Button {
             Task {
-                await session.jump(to: stop.entry)
+                await session.jump(to: entry)
                 session.panel = nil
             }
         } label: {
             HStack(spacing: Space.s) {
-                Text(stop.entry.title)
+                Text(entry.title)
                     .font(AppFont.ui(.body, weight: isCurrent ? .semibold : .regular))
                     .lineLimit(1) // full-text: long-press menu
                 Spacer(minLength: Space.s)
@@ -376,16 +425,16 @@ private struct BookChaptersList: View {
                         .accessibilityHidden(true)
                 }
             }
-            .padding(.leading, CGFloat(stop.level) * Space.m)
+            .padding(.leading, CGFloat(level) * Space.m)
             .frame(minHeight: Size.minTarget)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-        .accessibilityLabel(stop.entry.title)
+        .accessibilityLabel(entry.title)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
-        .accessibilityIdentifier("book.toc.\(stop.index)")
-        .fullTextMenu(stop.entry.title)
+        .accessibilityIdentifier("book.toc.\(id)")
+        .fullTextMenu(entry.title)
     }
 
     private func arrow(forward: Bool) -> some View {

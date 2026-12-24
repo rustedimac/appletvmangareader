@@ -299,6 +299,58 @@ final class BookPageBarUITests: XCTestCase {
         wait(element("book.chaptersPanel"), "exists == false")
     }
 
+    /// A book with landmarks and a page list (`-readerBookPrintPages`)
+    /// opens at the start of its text and shows the printed page; Go to
+    /// Page takes one, with the way back, and Chapters starts with Cover
+    /// and Start of Text.
+    func testPrintPagesAndLandmarks() {
+        for look in ["light", "dark"] {
+            launch(["-readerBookPrintPages", "-uiTestingAppearance", look])
+            wait(page, "value == '2.1'")
+            let counter = element("book.bar.page")
+            wait(counter, "label == 'p. 7'")
+            for (name, side) in [("portrait", UIDeviceOrientation.portrait), ("landscape", .landscapeLeft)] {
+                XCUIDevice.shared.orientation = side
+                sleep(2)
+                shot("book-print-page-\(look)-\(name)")
+                element("book.bar.chapters").tap()
+                XCTAssertTrue(element("book.toc.Start of Text").waitForExistence(slow: 5), "No Start of Text in Chapters")
+                sleep(1)
+                shot("book-landmarks-\(look)-\(name)")
+                element("book.bar.chapters").tap()
+                wait(element("book.chaptersPanel"), "exists == false")
+            }
+            XCUIDevice.shared.orientation = .portrait
+            sleep(2)
+        }
+
+        element("book.bar.page").tap()
+        let field = app.alerts.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(slow: 5), "Go to Page didn't open")
+        field.typeText("123")
+        shot("book-go-to-page")
+        app.alerts.buttons["Go"].tap()
+        wait(page, "value == '3.1'")
+        wait(element("book.bar.page"), "label == 'p. 123'")
+        element("book.linkReturn").tap()
+        wait(page, "value == '2.1'")
+
+        // Page v starts partway through the first section.
+        element("book.bar.page").tap()
+        XCTAssertTrue(field.waitForExistence(slow: 5), "Go to Page didn't open")
+        field.typeText("v")
+        app.alerts.buttons["Go"].tap()
+        wait(page, "value BEGINSWITH '1.' AND value != '1.1'")
+        wait(element("book.bar.page"), "label == 'p. v'")
+
+        element("book.bar.chapters").tap()
+        let cover = element("book.toc.Cover")
+        XCTAssertTrue(cover.waitForExistence(slow: 5), "No Cover in Chapters")
+        cover.tap()
+        wait(page, "value == '1.1'")
+        wait(element("book.bar.page"), "label == 'p. iii'")
+    }
+
     /// The chapter list is not in the options any more: they are the
     /// settings alone, and Options sits at the bar's right end.
     func testOptionsHaveNoContentsTab() {

@@ -66,11 +66,7 @@ final class BookWordByWord {
 
     /// Starts from the first words on the page in view.
     private func start() async {
-        #if os(iOS)
-        if BookReadAloud.shared.isPlaying(chapter: session.chapter, series: session.series.ref) {
-            BookReadAloud.shared.pause()
-        }
-        #endif
+        if session.isReadingAloud { BookReadAloud.shared.pause() }
         let fraction = session.cursor.fraction(pageCount: session.pageCount)
         let start = await session.readAloudStart()
         let loaded = await load(section: start.section)

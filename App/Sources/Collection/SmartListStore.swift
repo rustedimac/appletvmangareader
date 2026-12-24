@@ -147,6 +147,8 @@ extension AppModel {
         case .author: names = await browsePeople().filter { $0.roles.isEmpty || $0.roles.contains(.writer) }.map(\.name)
         case .language: names = LibraryFilter.genreList(await browseLanguages().values.joined().compactMap(SeriesFacts.languageName))
         case .status: names = ["Ongoing", "Completed", "Hiatus", "Cancelled"]
+        case .format: names = ContentFormat.allCases.map(\.browseTitle)
+        case .server: names = servers.map(\.name)
         default: names = []
         }
         return names.map { SmartListSuggestion(value: $0, count: 0) }

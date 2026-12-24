@@ -40,6 +40,7 @@ extension BookReaderSession {
             show(ReaderNotice(text: "No text to highlight on this page", systemImage: "highlighter"))
             return
         }
+        BookReadAloud.shared.pause() // It would turn the page.
         highlightPick = BookHighlightPick(section: layout.section, page: page, sentences: sentences)
     }
 

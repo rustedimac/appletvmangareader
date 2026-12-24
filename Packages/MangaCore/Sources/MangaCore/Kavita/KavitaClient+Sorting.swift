@@ -22,6 +22,8 @@ extension KavitaClient {
                                    field: KavitaFilterV2.Field.libraries,
                                    value: category.id)]
         let wanted = libraryFilter.limited(to: libraryFilterSupport)
+        // Kavita has no plain text: a filter for only that matches nothing.
+        if !wanted.formats.isEmpty, wanted.formats.allSatisfy(\.kavitaValues.isEmpty) { return Paged(items: [], hasMore: false) }
         var genreIDs: [Int] = []
         var tagIDs: [Int] = []
         if !wanted.genres.isEmpty {

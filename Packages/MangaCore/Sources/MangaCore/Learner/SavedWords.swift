@@ -38,6 +38,12 @@ public extension WordList {
     /// The day the oldest entry still in the list was saved.
     var firstSaved: Date? { entries.map(\.createdAt).min() }
 
+    /// How many different kanji the words in the list are written with
+    /// (phrases don't count).
+    var kanjiSaved: Int {
+        Set(entries.lazy.filter { $0.kind == .word }.flatMap(\.text).filter(JapaneseText.isKanji)).count
+    }
+
     /// The words and phrases first saved on each day from `first` through
     /// `last`. Saving one again from another page doesn't count again.
     func saved(from first: Date, through last: Date, calendar: Calendar = .current) -> SavedWords {

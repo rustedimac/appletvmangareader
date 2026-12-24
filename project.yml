@@ -177,6 +177,8 @@ targets:
       - package: MangaCore
       # Read Aloud's Live Activity (docs/READ_ALOUD.md).
       - target: MangaReaderiOSWidgets
+      # The list in a held new-chapters notification (docs/COLLECTION.md).
+      - target: MangaReaderiOSNotification
     info:
       path: App/iOS-Info.plist
       properties:
@@ -368,6 +370,47 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rustedimac.MangaReader$(MR_BUNDLE_SUFFIX).Widgets
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) WIDGET_EXTENSION
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+  # A new-chapters notification, held: every series with its new chapters
+  # (docs/COLLECTION.md, "Notifications"). Only draws what the notification
+  # carries.
+  MangaReaderiOSNotification:
+    type: app-extension
+    platform: iOS
+    sources:
+      - App/Notification-iOS
+      - App/Sources-iOS/Notifications/ChapterNotificationList.swift
+      - path: App/Fonts/Pretendard-Regular.otf
+        buildPhase: resources
+      - path: App/Fonts/Pretendard-SemiBold.otf
+        buildPhase: resources
+      - path: App/Fonts/OFL-Pretendard.txt
+        buildPhase: resources
+    info:
+      path: App/Notification-iOS-Info.plist
+      properties:
+        CFBundleDisplayName: "ato。Reader"
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.content-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationViewController
+          NSExtensionAttributes:
+            # `ChapterNotificationList.category`.
+            UNNotificationExtensionCategory: newChapters
+            UNNotificationExtensionInitialContentSizeRatio: 1
+            # The list says it all; no title and text under it again.
+            UNNotificationExtensionDefaultContentHidden: true
+        UIAppFonts:
+          - Pretendard-Regular.otf
+          - Pretendard-SemiBold.otf
+    dependencies:
+      # Not linked by its import: without it the extension crashes as it opens.
+      - sdk: UserNotificationsUI.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rustedimac.MangaReader$(MR_BUNDLE_SUFFIX).Notification
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
   MangaReaderiOSUITests:

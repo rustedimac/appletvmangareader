@@ -334,13 +334,17 @@ struct BookReaderView: View {
         .background {
             #if os(tvOS)
             if let session {
+                // No screen saver while a book reads itself.
+                ScreenAwake { session.wordByWord?.playing == true || BookReadAloud.shared.speaking }
                 ReaderRemoteCatcher(onPlayPause: {
-                    // Plays and pauses Word by Word; else a press only
-                    // closes the drawer.
+                    // Closes the drawer, else plays and pauses: Word by Word
+                    // over the page, or Read Aloud on it.
                     if let player = session.wordByWord {
                         player.togglePlay()
                     } else if session.isMenuPresented {
                         session.isMenuPresented = false
+                    } else if session.pictureZoom == nil, session.highlightPick == nil, session.openHighlightID == nil {
+                        session.toggleReadAloud()
                     }
                 }, onPlayPauseHold: {
                     // Not over Word by Word, a zoomed picture or a highlight:
@@ -397,7 +401,9 @@ struct BookReaderView: View {
             let s = BookReaderSession(model: model, server: books, series: series, chapters: chapters, start: start,
                                       appIsDark: appIsDark)
             session = s
-            #if os(iOS)
+            #if os(tvOS)
+            LookupVoices.preload() // The options' Voice row lists them.
+            #else
             closeDrag.reader = .init(series: series, model: model, ground: { [weak s] in s?.settings.theme.backgroundColor ?? .black },
                                      goesOnDeck: { [weak s, model] in s?.goesOnDeckOnClose == true && model.showsOnDeck })
             #endif
@@ -419,7 +425,10 @@ struct BookReaderView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { session?.flushProgress(); session?.savePace() }
             #if os(tvOS)
-            if phase == .background { session?.wordByWord?.pause() }
+            if phase == .background {
+                session?.wordByWord?.pause()
+                BookReadAloud.shared.pause()
+            }
             #endif
         }
     }
@@ -566,6 +575,13 @@ private struct BookReaderContent: View {
             return
         }
         #endif
+        #if os(tvOS)
+        // While Read Aloud reads, a sentence back or on; paused, pages turn.
+        if session.isReadingAloud, direction == .left || direction == .right {
+            direction == .left ? BookReadAloud.shared.back() : BookReadAloud.shared.nextSentence()
+            return
+        }
+        #endif
         switch direction {
         case .left: Task { await session.turn(toward: .left) }
         case .right: Task { await session.turn(toward: .right) }
@@ -645,6 +661,7 @@ private struct BookReaderSurface: View {
                     BookPageCanvas(layout: layout, page: page, background: session.settings.theme.backgroundColor,
                                    highlights: session.shownHighlights(section: layout.section),
                                    dark: session.settings.theme.isDark,
+                                   spoken: spoken(on: layout),
                                    pick: pick(on: layout, page: page),
                                    pickColor: session.nextHighlightColor)
                         .accessibilityElement()
@@ -682,6 +699,18 @@ extension BookReaderSurface {
         #endif
     }
 
+    /// Apple TV: what Read Aloud marks in this section.
+    private func spoken(on layout: BookSectionLayout) -> [BookSpokenRun] {
+        #if os(tvOS)
+        guard let mark = session.spokenMark, mark.section == layout.section else { return [] }
+        let highlight = ReadAloudHighlight.current
+        return (highlight.marksSentences ? [BookSpokenRun(range: mark.sentence, isWord: false)] : [])
+            + (mark.word.map { [BookSpokenRun(range: $0, isWord: true)] } ?? [])
+        #else
+        return []
+        #endif
+    }
+
     /// Apple TV: the sentences marked for a highlight, on this page.
     private func pick(on layout: BookSectionLayout, page: Int) -> Range<Int>? {
         #if os(tvOS)
@@ -693,6 +722,18 @@ extension BookReaderSurface {
     }
 }
 
+/// A sentence or word Read Aloud says, on Apple TV's page.
+struct BookSpokenRun: Equatable {
+    var range: Range<Int>
+    var isWord: Bool
+
+    /// The brand violet, as strong as the web page's mark (`BookWebSection`).
+    func color(dark: Bool) -> UIColor? {
+        UIColor(named: "AccentColor")?.resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light))
+            .withAlphaComponent(dark ? (isWord ? 0.55 : 0.32) : (isWord ? 0.36 : 0.22))
+    }
+}
+
 /// Draws one screen page with the same TextKit objects that paginated it.
 private struct BookPageCanvas: UIViewRepresentable {
     let layout: BookSectionLayout
@@ -700,6 +741,7 @@ private struct BookPageCanvas: UIViewRepresentable {
     let background: UIColor
     let highlights: [BookHighlight]
     let dark: Bool
+    var spoken: [BookSpokenRun] = []
     /// Apple TV: the words marked for a highlight, drawn in its colour to be.
     var pick: Range<Int>? = nil
     var pickColor: BookHighlightColor = .yellow
@@ -714,12 +756,13 @@ private struct BookPageCanvas: UIViewRepresentable {
     func updateUIView(_ view: BookPageCanvasView, context: Context) {
         view.backgroundColor = background
         if view.layout !== layout || view.page != page || view.highlights != highlights || view.dark != dark
-            || view.pick != pick || view.pickColor != pickColor {
+            || view.spoken != spoken || view.pick != pick || view.pickColor != pickColor {
             layout.paint(highlights, dark: dark)
             view.layout = layout
             view.page = page
             view.highlights = highlights
             view.dark = dark
+            view.spoken = spoken
             view.pick = pick
             view.pickColor = pickColor
             view.setNeedsDisplay()
@@ -732,11 +775,16 @@ final class BookPageCanvasView: UIView {
     var page = 0
     var highlights: [BookHighlight] = []
     var dark = false
+    var spoken: [BookSpokenRun] = []
     var pick: Range<Int>?
     var pickColor: BookHighlightColor = .yellow
 
     override func draw(_ rect: CGRect) {
         guard let layout else { return }
+        for run in spoken {
+            run.color(dark: dark)?.setFill()
+            layout.rects(of: run.range, onPage: page).forEach { UIRectFillUsingBlendMode($0, .normal) }
+        }
         // The marked words: their colour to be, stronger than a highlight,
         // with a bar under each line, under the text.
         if let pick {
@@ -772,7 +820,9 @@ private struct BookPositionLine: View {
     private var label: String {
         let count = session.pageCount
         guard count > 0 else { return "\(session.percent)%" }
-        let line = "Page \(min(session.cursor.page, count - 1) + 1) of \(count) · \(session.percent)%"
+        // The printed book's page when it has them, else the screen's in its section.
+        let page = session.printPage.map { "p. \($0)" } ?? "Page \(min(session.cursor.page, count - 1) + 1) of \(count)"
+        let line = "\(page) · \(session.percent)%"
         return session.timeLeftLabel.map { "\(line) · \($0)" } ?? line
     }
 }

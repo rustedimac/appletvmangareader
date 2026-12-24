@@ -290,7 +290,10 @@ Suwayomi goes through the image readers; format labels don't apply.
     blue values.
   - Contents: on Apple TV the drawer's Contents tab lists the table of
     contents and jumps there. On iPhone and iPad the list is the bottom
-    bar's Chapters panel (below), not a tab of the options.
+    bar's Chapters panel (below), not a tab of the options. Both start
+    with Cover and Start of Text when the book names them (EPUB landmarks,
+    docs/EPUB3.md), and a book opened for the first time opens at the start
+    of its text.
   - Chapters inside a book (`BookChapterNav`): the Contents rows are the
     book's chapters (its sections when it has no table of contents).
     Previous and Next Chapter go to the start of the one before or after
@@ -301,7 +304,8 @@ Suwayomi goes through the image readers; format labels don't apply.
   - Bottom bar on iPhone and iPad (`BookPageBar`; John, 2026-12-04): the
     same bar as the image readers'. Left to right: **Chapters** (where
     they have Pages), **Read Aloud** (docs/READ_ALOUD.md), the position
-    slider, the percent read, Reader Options. Chapters slides a panel up
+    slider, the percent read (the printed page, "p. 123", in a book that
+    lists them; a tap on it is Go to Page), Reader Options. Chapters slides a panel up
     above the bar with the Contents list (current chapter in the middle and
     marked "Now"), "3 of 24", Search, Images and ⏮ / ⏭, which keep the
     panel open; a row opens its chapter and closes the panel. Images (in

@@ -612,7 +612,7 @@ public extension AppState {
         guard let data = profileData[profile.uuidString], let lists = data.readingLists,
               let list = lists.list(id) else { return [] }
         if let rules = list.rules {
-            return rules.onlyFavorites ? smartListEntries(rules, favorites: data.favorites) : library.map(ListedSeries.init(library:))
+            return rules.onlyFavorites ? smartListEntries(rules, favorites: data.favorites, profile: profile) : library.map(ListedSeries.init(library:))
         }
         let favorites = Dictionary(data.favorites.map { ($0.series.ref, $0) }, uniquingKeysWith: { a, _ in a })
         return list.items.compactMap { item in
@@ -661,15 +661,24 @@ public extension AppState {
     /// only its authors and unread count to go on, so it is left out of a
     /// list whose rules ask about anything else (otherwise it would pass
     /// every "is not" rule).
-    private func smartListEntries(_ rules: SmartListRules, favorites: [Favorite]) -> [ListedSeries] {
+    private func smartListEntries(_ rules: SmartListRules, favorites: [Favorite], profile: UUID) -> [ListedSeries] {
         favorites.compactMap { f in
             let unread = f.unreadChapters ?? f.series.unreadChapters ?? f.series.unreadCount
             guard f.facts != nil || !rules.needsDetails else { return nil }
             let facts = f.facts ?? SeriesFacts(authors: f.series.authors ?? [])
-            guard rules.matches(facts, unread: unread) else { return nil }
+            guard rules.matches(facts, unread: unread, context: smartListContext(f, profile: profile)) else { return nil }
             return ListedSeries(series: f.series, addedAt: f.addedAt, latestChapterAt: f.latestChapterAt,
                                 unreadChapters: unread)
         }
+    }
+
+    private func smartListContext(_ f: Favorite, profile: UUID) -> SmartListContext {
+        let read = progress(f.series.ref, profile: profile)?.updatedAt
+        var context = SmartListContext(f.series, server: server(f.series.ref.serverID)?.name,
+                                       lastRead: read == .distantPast ? nil : read)
+        context.updated = f.latestChapterAt ?? context.updated
+        context.chapters = context.chapters ?? f.facts?.chapterCount
+        return context
     }
 
     /// The names the rule editor's value picker offers for a field: what
@@ -679,16 +688,16 @@ public extension AppState {
     /// profile, so a picker never shows what the profile may not see.
     func smartListSuggestions(for field: SmartListField, profile: UUID) -> [SmartListSuggestion] {
         guard let data = profileData[profile.uuidString] else { return [] }
-        let facts: [SeriesFacts] = data.favorites.compactMap { f in
+        let names: [[String]] = data.favorites.compactMap { f in
             let server = f.series.ref.serverID
             guard !hidesServer(server, from: profile),
                   imports(f.series, profile: profile) else { return nil }
             let facts = f.facts ?? SeriesFacts(authors: f.series.authors ?? [])
             let filter = contentFilter(profile: profile, server: server)
             guard filter.level(genres: facts.genres, tags: facts.tags) < .hidden else { return nil }
-            return facts
+            return SmartListRule.names(of: field, in: facts, context: smartListContext(f, profile: profile))
         }
-        return SmartListSuggestions.values(for: field, in: facts)
+        return SmartListSuggestions.values(names)
     }
 
     /// `entries` (in list order) in the list's sort; a smart list's limit

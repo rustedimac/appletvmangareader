@@ -42,13 +42,11 @@ struct BookReaderMenu: View {
         nonmutating set { session.menuPicker = newValue }
     }
     @FocusState private var focus: String?
-    #if os(iOS)
     // Read Aloud's settings are the whole app's, not the book's.
     @AppStorage(LookupVoices.rateKey) private var speechRate = 1.0
     @AppStorage(ReadAloudHighlight.key) private var highlight = ReadAloudHighlight.sentences.rawValue
     /// The Voice row's value is kept per language, so no @AppStorage: a pick bumps this.
     @State private var voicePicks = 0
-    #endif
 
     typealias Tab = BookMenuTab
 
@@ -169,7 +167,13 @@ struct BookReaderMenu: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.s) {
                 #if os(tvOS)
-                // iPhone and iPad have it on the page's bar.
+                // iPhone and iPad have these on the page's bar.
+                PanelValueRow(title: session.isReadingAloud ? "Pause Read Aloud" : "Read Aloud", value: "") {
+                    session.isMenuPresented = false
+                    session.toggleReadAloud()
+                }
+                .focused($focus, equals: "readAloud")
+                .accessibilityIdentifier("book.menu.readAloud")
                 PanelValueRow(title: "Word by Word", value: "") {
                     session.isMenuPresented = false
                     BookWordByWord.open(over: session)
@@ -255,15 +259,12 @@ struct BookReaderMenu: View {
                 if !session.script.isCJK {
                     pickerRow("hyphenation")
                 }
-                #if os(iOS)
                 groupDivider
                 pickerRow("voice")
-                PanelFootnote("Read Aloud in \(languageName). Each language keeps its own voice; more in Settings > Accessibility > Read & Speak > Voices.",
-                              leading: ReaderMenu.MenuMetrics.footnoteLeading)
+                PanelFootnote(voiceFootnote, leading: ReaderMenu.MenuMetrics.footnoteLeading)
                     .accessibilityIdentifier("book.menu.voice.hint")
                 pickerRow("speechRate")
                 pickerRow("highlight")
-                #endif
             }
             .padding(.vertical, 20)
             .padding(.bottom, 40)
@@ -307,12 +308,18 @@ struct BookReaderMenu: View {
         session.updateSettings(s)
     }
 
-    #if os(iOS)
+    private var voiceFootnote: String {
+        #if os(tvOS)
+        "Read Aloud in \(languageName). Each language keeps its own voice."
+        #else
+        "Read Aloud in \(languageName). Each language keeps its own voice; more in Settings > Accessibility > Read & Speak > Voices."
+        #endif
+    }
+
     private var languageName: String {
         Locale.current.localizedString(forLanguageCode: LookupLanguage.normalized(session.speechLanguage))
             ?? session.speechLanguage
     }
-    #endif
 
     private func row<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: ReaderMenu.MenuMetrics.titleToControl) {
@@ -445,7 +452,6 @@ struct BookReaderMenu: View {
                             selected: settings.lightTheme) {
                 var s = saved; s.lightTheme = $0; set(s)
             }
-        #if os(iOS)
         case "voice":
             // Best (the best installed voice) or one of the book's
             // language's installed voices; listed once they're read.
@@ -461,7 +467,6 @@ struct BookReaderMenu: View {
         case "highlight":
             return makeSpec(key, "Highlight", ReadAloudHighlight.allCases.map { ($0.rawValue, $0.rawValue, $0.title) },
                             selected: highlight) { highlight = $0 }
-        #endif
         default:
             return makeSpec(key, "Columns", [(BookSettings.automaticColumns, "auto", "Automatic"), (1, "1", "One"), (2, "2", "Two")],
                             selected: settings.columnsChoice) {
@@ -505,27 +510,14 @@ private struct BookContentsPane: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 16) {
+                    ForEach(session.manifest?.landmarkEntries ?? []) { entry in
+                        row(entry).accessibilityIdentifier("book.toc.\(entry.title)")
+                    }
                     ForEach(stops, id: \.index) { stop in
-                        Button {
-                            Task {
-                                await session.jump(to: stop.entry)
-                                session.isMenuPresented = false
-                            }
-                        } label: {
-                            HStack(spacing: 16) {
-                                Image(panelName: stop.index == currentID ? "bookmark.fill" : "text.alignleft")
-                                    .frame(width: 36)
-                                Text(stop.entry.title).fullTextOnFocus(1)
-                                Spacer(minLength: 0)
-                            }
-                            .padding(.leading, CGFloat(stop.level) * 36)
-                            .font(AppFont.ui(.callout))
-                        }
-                        .id(stop.index)
-                        .focused($focused, equals: stop.index)
-                        .accessibilityIdentifier("book.toc.\(stop.index)")
-                        .fullTextMenu(stop.entry.title)
-                        .accessibilityAddTraits(stop.index == currentID ? .isSelected : [])
+                        row(stop.entry, level: stop.level, isCurrent: stop.index == currentID)
+                            .id(stop.index)
+                            .focused($focused, equals: stop.index)
+                            .accessibilityIdentifier("book.toc.\(stop.index)")
                     }
                 }
                 .padding(.vertical, 20)
@@ -538,6 +530,26 @@ private struct BookContentsPane: View {
                 #endif
             }
         }
+    }
+
+    private func row(_ entry: BookTOCEntry, level: Int = 0, isCurrent: Bool = false) -> some View {
+        Button {
+            Task {
+                await session.jump(to: entry)
+                session.isMenuPresented = false
+            }
+        } label: {
+            HStack(spacing: 16) {
+                Image(panelName: isCurrent ? "bookmark.fill" : "text.alignleft")
+                    .frame(width: 36)
+                Text(entry.title).fullTextOnFocus(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.leading, CGFloat(level) * 36)
+            .font(AppFont.ui(.callout))
+        }
+        .fullTextMenu(entry.title)
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
 }
 

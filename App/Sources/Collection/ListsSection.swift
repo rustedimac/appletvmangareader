@@ -214,8 +214,10 @@ struct ListPage: View {
     @State private var prompt: ListNamePrompt?
     @State private var confirmsDelete = false
     @State private var starting: PlayRequest?
-    @State private var reordering = false
-    @State private var editingRules = false
+    /// The tab's own path. Edit Rules and Reorder open through it: with
+    /// `navigationDestination(isPresented:)` here SwiftUI rebuilt the Rules
+    /// page without end on an iPad, and the app froze.
+    @Binding var path: NavigationPath
 
     var body: some View {
         ScrollView(.vertical) {
@@ -267,10 +269,6 @@ struct ListPage: View {
                 .background(Color.black.ignoresSafeArea())
                 .environment(\.colorScheme, .dark)
         }
-        #if os(iOS)
-        .navigationDestination(isPresented: $reordering) { ListReorderPage(id: id) }
-        #endif
-        .navigationDestination(isPresented: $editingRules) { SmartListEditor(id: id) }
         .alert("Delete \u{201C}\(model.readingList(id)?.name ?? "")\u{201D}?", isPresented: $confirmsDelete) {
             Button("Delete List", role: .destructive) {
                 dismiss()
@@ -395,7 +393,7 @@ struct ListPage: View {
             .accessibilityIdentifier("list.more.duplicate")
             if list.isSmart && featureAccess.isUnlocked(.smartLists) {
                 Button {
-                    editingRules = true
+                    path.append(SmartListEditorRoute(id: id))
                 } label: {
                     Label("Edit Rules", panelImage: "line.3.horizontal.decrease.circle")
                 }
@@ -407,7 +405,7 @@ struct ListPage: View {
             // Apple TV moves series from their hold menu.
             if !list.items.isEmpty {
                 Button {
-                    reordering = true
+                    path.append(ReadingListReorderRoute(id: id))
                 } label: {
                     Label("Reorder", panelImage: "arrow.up.arrow.down")
                 }

@@ -116,18 +116,6 @@ extension AppModel {
     }
 }
 
-extension ContentFormat {
-    /// Browse > Format's name for it.
-    var browseTitle: String {
-        switch self {
-        case .images: return "Comics and Manga"
-        case .epub: return "EPUB"
-        case .pdf: return "PDF"
-        case .text: return "Text"
-        }
-    }
-}
-
 /// The Browse tiles under the search field. Buttons, not links: on Apple
 /// TV the page sits in `TVSearchField`'s own hosting controller, where a
 /// link can't reach the NavigationStack.
