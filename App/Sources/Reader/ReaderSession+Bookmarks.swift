@@ -1,4 +1,4 @@
-import UIKit
+import Foundation
 import MangaCore
 
 /// A message shown briefly over the page.
@@ -75,7 +75,6 @@ extension ReaderSession {
 
     func show(_ notice: ReaderNotice) {
         self.notice = notice
-        UIAccessibility.post(notification: .announcement, argument: notice.text)
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(1.6))
             if self?.notice?.id == notice.id { self?.notice = nil }

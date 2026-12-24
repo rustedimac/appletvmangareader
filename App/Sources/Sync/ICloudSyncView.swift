@@ -23,7 +23,7 @@ extension View {
     func scrolls(_ proxy: ScrollViewProxy, to id: String, whenSet message: String?) -> some View {
         onChange(of: message) { _, new in
             guard new != nil else { return }
-            DispatchQueue.main.async { withMotion { proxy.scrollTo(id, anchor: .center) } }
+            DispatchQueue.main.async { withAnimation { proxy.scrollTo(id, anchor: .center) } }
         }
     }
 

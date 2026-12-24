@@ -148,13 +148,13 @@ extension ReaderSession: ReadAloudReader {
         Task {
             var hasText = false
             for page in pages where !hasText { hasText = await !pdf.section(page).sampleText().allSatisfy(\.isWhitespace) }
-            show(ReaderNotice(text: hasText ? "No more text in this PDF" : "This PDF has no text to read",
-                              systemImage: "text.page.slash"))
+            notice = ReaderNotice(text: hasText ? "No more text in this PDF" : "This PDF has no text to read",
+                                  systemImage: "text.page.slash")
         }
     }
 
     func showPartNotLoaded() {
-        show(ReaderNotice(text: "Couldn't load this part of the PDF", systemImage: "exclamationmark.triangle"))
+        notice = ReaderNotice(text: "Couldn't load this part of the PDF", systemImage: "exclamationmark.triangle")
     }
 
     /// The page timer and auto-scroll stop: Read Aloud turns the pages.

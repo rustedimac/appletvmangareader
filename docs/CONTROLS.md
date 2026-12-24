@@ -209,8 +209,7 @@ the bars. The two-finger double tap starts or pauses Read Aloud
 and down in the vertical reader, by a scroll step), and Next Page and
 Previous Page are in the page's actions, also for Switch Control and Voice
 Control. On Apple TV the remote turns it as usual
-(`ReaderPageAccessibility.swift`). In every reader the two-finger Z closes
-the reader, or what is open over the page, and notices are spoken.
+(`ReaderPageAccessibility.swift`).
 
 **PDFs with chapters.** When a PDF has an outline (its own chapter list),
 the reader options' Chapters tab lists them first ("In This Book"), and on

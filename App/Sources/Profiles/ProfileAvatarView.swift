@@ -14,20 +14,9 @@ enum ProfileColors {
         Color(red: 0.45, green: 0.48, blue: 0.53), // slate
     ]
 
-    /// What VoiceOver calls them, in the palette's order.
-    static let names = ["Red", "Blue", "Green", "Amber", "Purple", "Teal", "Pink", "Slate"]
-
     static func color(_ index: Int) -> Color {
         let n = palette.count
         return palette[((index % n) + n) % n]
-    }
-}
-
-extension ProfileAvatars {
-    /// What VoiceOver calls an avatar: "Star" for "star.fill".
-    static func name(_ symbol: String) -> String {
-        ["face.smiling": "Smiling Face", "pawprint.fill": "Paw Print", "gamecontroller.fill": "Game Controller"][symbol]
-            ?? symbol.prefix { $0 != "." }.capitalized
     }
 }
 

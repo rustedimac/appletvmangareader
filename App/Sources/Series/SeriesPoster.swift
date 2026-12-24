@@ -709,16 +709,11 @@ struct ShelfHeader: View {
     let title: String
     let identifier: String
     var onSeeAll: (() -> Void)? = nil
-    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        let row = textSize.stacksRows
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Space.m))
-        row {
+        HStack(alignment: .firstTextBaseline, spacing: Space.m) {
             Text(title)
                 .font(AppFont.ui(.headline)).foregroundStyle(.secondary)
-                .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("shelf.\(identifier)")
             #if !os(tvOS)
             if let onSeeAll {

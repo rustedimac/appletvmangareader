@@ -287,7 +287,7 @@ struct ReaderMenu: View {
                         // Focus moving up onto the tabs only scrolls them
                         // into view; bring the title back too.
                         guard key?.hasPrefix("tab.") == true else { return }
-                        withMotion { proxy.scrollTo(Self.topID, anchor: .top) }
+                        withAnimation { proxy.scrollTo(Self.topID, anchor: .top) }
                     }
                 }
             }
