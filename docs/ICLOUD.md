@@ -129,10 +129,23 @@ Code: `Packages/MangaCore/Sources/MangaCore/Sync`, app side in
 ### Google Drive
 
 `GoogleDriveSyncStore` is a `SyncStore` on the hidden app folder
-(`appDataFolder`) of the person's own Google Drive. No screen uses it. It calls
-the Drive API over HTTPS, without Google's SDK, and never signs in: the caller
-gives it an access token, which needs the `drive.appdata` permission only.
+(`appDataFolder`) of the person's own Google Drive. The app doesn't sync with
+it: a person can only sign in. It calls the Drive API over HTTPS, without
+Google's SDK, with the access token that `GoogleDriveAccount` gives it.
 
+- **Signing in:** `GoogleDriveSection`, on the iCloud Sync and Backup page.
+  Google's own page opens in the system's sign-in sheet, on Apple TV on an
+  iPhone or iPad nearby, and asks for the `drive.appdata` permission only (OAuth
+  for iOS apps with S256 PKCE; there is no secret). A sign-in without that
+  permission is refused.
+- **The sign-in is one per device**, for all its profiles. It is in the Keychain,
+  this device only, so never in iCloud Keychain, a backup or `AppState`. The
+  access token is renewed when it has run out. When Google answers
+  `invalid_grant`, the page says Signed out by Google and offers Sign In Again,
+  and nothing is deleted. No connection ends nothing.
+- **The client ID** isn't in this repo. `xcodebuild ... GOOGLE_CLIENT_ID=<id>`
+  puts it in Info.plist; it is the ID of an iOS client in Google Cloud with this
+  app's bundle ID. Without one, Google Drive isn't on the page.
 - **One file per device**, `ato-sync-<device id>.json.gz`: gzipped JSON in the
   format of `Fixtures/AtoSync/README.md`. A device writes only its own file and
   reads everyone's. Its file holds everything it has merged, so there are no
