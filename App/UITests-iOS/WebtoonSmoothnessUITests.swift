@@ -112,6 +112,21 @@ final class WebtoonSmoothnessUITests: XCTestCase {
         XCTAssertEqual(screen.value as? String, "on")
     }
 
+    /// Settings > Display > Keep Screen On set to Off leaves the screen to
+    /// Auto-Lock while the reader is open (HIG D8; John, 2026-12-24).
+    func testKeepScreenOnOffLetsTheScreenSleep() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerMode", "webtoon", "-screenAwakeProbe",
+                               "-mangareader.readerKeepScreenOn", "0"]
+        app.launch()
+        XCTAssertTrue(element("reader.webtoon.strip").waitForExistence(slow: 15),
+                      "Reader did not appear:\n\(app.debugDescription)")
+        let screen = element("reader.screenAwake")
+        XCTAssertTrue(screen.waitForExistence(slow: 5), "No probe")
+        sleep(2)
+        XCTAssertEqual(screen.value as? String, "off")
+    }
+
     /// A tap stops a coasting strip, like a scroll view (John, 2026-12-05:
     /// "I have to tap AND slide a bit"), and that tap neither turns nor
     /// shows or hides the bars.
