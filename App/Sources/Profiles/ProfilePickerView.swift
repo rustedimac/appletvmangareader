@@ -106,6 +106,7 @@ struct ProfilePickerView: View {
                             .font(AppFont.ui(.headline))
                             .fullTextOnFocus(1)
                             .frame(maxWidth: ProfileTileMetrics.nameWidth)
+                            .dynamicTypeSize(...ProfileTileMetrics.nameTextSize)
                     }
                 }
                 .buttonStyle(ProfileTileButtonStyle())
@@ -125,6 +126,7 @@ struct ProfilePickerView: View {
                             .font(AppFont.ui(.headline))
                             .lineLimit(1) // full-text: fixed label
                             .frame(maxWidth: ProfileTileMetrics.nameWidth)
+                            .dynamicTypeSize(...ProfileTileMetrics.nameTextSize)
                     }
                 }
                 .buttonStyle(ProfileTileButtonStyle())
@@ -151,6 +153,8 @@ struct ProfilePickerView: View {
 enum ProfileTileMetrics {
     static let avatar: CGFloat = platformValue(tv: 220, touch: 96)
     static let nameWidth: CGFloat = platformValue(tv: 260, touch: 112)
+    /// Five letters ("Guest") still fit under the picture.
+    static let nameTextSize: DynamicTypeSize = Platform.isTV ? .accessibility5 : .accessibility2
     static let labelSpacing: CGFloat = platformValue(tv: 24, touch: Space.s)
     /// iPhone and iPad grid (mockup "Who's reading?"): 40 pt between the
     /// two columns, 28 pt between rows.

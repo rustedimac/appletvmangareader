@@ -146,6 +146,7 @@ struct PINPadView: View {
             Text(title)
                 .font(AppFont.ui(.title2, weight: .semibold))
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("pin.title")
             if let message {
                 Text(message)

@@ -32,7 +32,7 @@ struct DownloadSettingsRow: View {
             SettingsRootLink {
                 DownloadSettingsPage()
             } label: {
-                HStack {
+                ValueRowStack(spacing: Space.s) {
                     Label("Downloads", panelImage: "arrow.down.circle")
                     Spacer()
                     Text(DownloadSize.label(downloads.downloadedBytes))

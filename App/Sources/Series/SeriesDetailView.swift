@@ -188,9 +188,8 @@ private struct SeriesDetailContent: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
-    #else
-    @Environment(\.dynamicTypeSize) private var textSize
     #endif
+    @Environment(\.dynamicTypeSize) private var textSize
     /// Apple TV: the focused chapter row, by id; the chapter list's fast
     /// navigation (`ChapterHold`) moves it.
     @FocusState private var chapterFocus: String?
@@ -576,8 +575,13 @@ private struct SeriesDetailContent: View {
             // The tags sit beside the cover, under the progress line; the
             // synopsis comes after the buttons, so opening it never moves
             // them.
+            // At the accessibility text sizes the title goes under the
+            // cover: beside it, words break in the middle.
+            let head = textSize.stacksRows
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.l))
+                : AnyLayout(HStackLayout(alignment: .top, spacing: Space.l))
             VStack(alignment: .leading, spacing: Space.l) {
-                HStack(alignment: .top, spacing: Space.l) {
+                head {
                     cover(width: 120)
                     VStack(alignment: .leading, spacing: Space.s) {
                         titleBlock
@@ -1045,8 +1049,7 @@ private struct SeriesDetailContent: View {
                 open(action.chapter)
             } label: {
                 Label(action.label, panelImage: "play.fill")
-                    // full-text: the chapter's own row below shows its whole title
-                    .lineLimit(1)
+                    .rowLines()
                     #if os(iOS)
                     .frame(maxWidth: sizeClass == .compact || splitsAtFold ? .infinity : nil)
                     #endif
@@ -1104,7 +1107,7 @@ private struct SeriesDetailContent: View {
                 #else
                 Image(panelName: "arrow.up.arrow.down")
                     .font(AppFont.ui(.callout, weight: .semibold))
-                    .frame(width: Size.icon, height: Size.minTarget)
+                    .frame(minWidth: Size.icon, minHeight: Size.minTarget)
                     .contentShape(Rectangle())
                 #endif
             }
@@ -1269,7 +1272,7 @@ private struct SeriesDetailContent: View {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     // Release sits at the header's trailing end, its text
                     // on the page margin like the header's.
-                    HStack(alignment: .center, spacing: Space.m) {
+                    ValueRowStack {
                         RowCardHeader("Chapters")
                             // Room of its own, for text taller than the buttons.
                             .padding(.vertical, Space.m)
@@ -1279,7 +1282,7 @@ private struct SeriesDetailContent: View {
                             chapterLayoutSwitch
                             sortArrow
                         }
-                        .padding(.trailing, RowCardMetrics.inset)
+                        .padding(textSize.stacksRows ? .leading : .trailing, RowCardMetrics.inset)
                     }
                     if let downloads = model.downloads {
                         SeriesDownloadsLine(summary: downloads.summaryLine(for: series.ref),
@@ -1439,7 +1442,7 @@ private struct SeriesDetailContent: View {
             #else
             Image(panelName: next.symbolName)
                 .font(AppFont.ui(.callout, weight: .semibold))
-                .frame(width: Size.icon, height: Size.minTarget)
+                .frame(minWidth: Size.icon, minHeight: Size.minTarget)
                 .contentShape(Rectangle())
             #endif
         }
@@ -2013,12 +2016,15 @@ struct SeriesPrimaryButtonStyle: ButtonStyle {
     private struct ButtonBody: View {
         let configuration: ButtonStyleConfiguration
         @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.dynamicTypeSize) private var textSize
 
         var body: some View {
             configuration.label
                 .font(AppFont.ui(.body, weight: .semibold))
                 .foregroundStyle(AppColor.onTintFill)
                 .padding(.horizontal, Space.xl)
+                // Two lines at the largest sizes: clear of the round ends.
+                .padding(.vertical, textSize.stacksRows ? Space.m : 0)
                 .frame(minWidth: Size.buttonMinWidth, minHeight: Size.minTarget)
                 .background(AppColor.tintFill, in: Capsule())
                 .contentShape(Capsule())
@@ -2154,7 +2160,7 @@ private struct ChapterRow: View {
                         // chapter you are in is semibold.
                         Text(chapter.title)
                             .font(AppFont.ui(.subheadline, weight: isHere ? .semibold : nil))
-                            .lineLimit(2) // full-text: long-press menu
+                            .rowLines(2)
                             .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
                         if let failure = downloadFailure {
                             // A failed download says why, where the
@@ -2169,7 +2175,7 @@ private struct ChapterRow: View {
                             Text(touchDetail)
                                 .font(TextStyle.detail)
                                 .foregroundStyle(.secondary)
-                                .lineLimit(1) // full-text: long-press menu
+                                .rowLines()
                         }
                     }
                     Spacer(minLength: 0)
