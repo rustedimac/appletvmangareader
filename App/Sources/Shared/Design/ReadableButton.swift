@@ -40,17 +40,22 @@ struct ContrastButtonStyle: ButtonStyle {
         @Environment(\.isFocused) private var isFocused
         @Environment(\.isEnabled) private var isEnabled
         @Environment(\.colorScheme) private var colorScheme
+        @Environment(\.isControlSelected) private var isSelected
+
+        private var plate: Color {
+            isFocused ? .white : isSelected ? AppColor.tintFill : ContrastButtonStyle.plate
+        }
 
         var body: some View {
             configuration.label
-                .foregroundStyle(Color.primary)
+                .foregroundStyle(isSelected && !isFocused ? AppColor.onTintFill : Color.primary)
                 // Like the system's focused platter: the label's own primary
                 // and secondary colours turn dark on the white.
                 .environment(\.colorScheme, isFocused ? .light : colorScheme)
                 .padding(.horizontal, Space.l)
                 .padding(.vertical, Space.s)
                 .frame(minHeight: Size.minTarget)
-                .background(Capsule().fill(isFocused ? Color.white : ContrastButtonStyle.plate))
+                .background(Capsule().fill(plate))
                 .opacity(isEnabled ? 1 : 0.5)
                 .animation(.easeOut(duration: 0.15)) { $0.scaleEffect(configuration.isPressed ? 0.97 : (isFocused ? 1.03 : 1)) }
         }
