@@ -293,7 +293,9 @@ press never reaches the views. Open choices inside the options are part of
 `back()` too (`menuPicker`). The book reader does the same with
 `BookReaderSession.back()`. Covered by `ReaderBackUITests` (TESTING_GUIDE
 CTL-05). With nothing open, Menu goes to the views as before (page number,
-zoom, play, then close).
+zoom, play, then close). The catcher also takes Menu while focus is outside
+the reader: for a moment as it opens, focus is still on the series page behind,
+whose navigation went back a page and took the reader with it.
 
 ---
 

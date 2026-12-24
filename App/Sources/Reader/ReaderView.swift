@@ -317,25 +317,19 @@ struct ReaderView: View {
                 ReaderInputWatcher(onInput: { session.hideDirectionCue() })
             }
             #if os(tvOS)
-            if let session {
-                // While the tutorial or its question is over this reader,
-                // the remote belongs to them.
-                ReaderRemoteCatcher(onPlayPause: { if remoteIsOurs { session.playPausePressed() } },
-                                    onPlayPauseHold: { if remoteIsOurs { session.playPauseHeld() } },
-                                    onTap: { if remoteIsOurs { session.selectPressed() } },
-                                    // Menu with the options or scrubber open
-                                    // closes them, never the reader, even
-                                    // when focus has dropped out of them.
-                                    takesMenu: { remoteIsOurs && session.menuTakesBack },
-                                    onMenu: { _ = session.back() })
-            }
+            // While the tutorial or its question is over this reader,
+            // the remote belongs to them.
+            ReaderRemoteCatcher(onPlayPause: { if remoteIsOurs { session?.playPausePressed() } },
+                                onPlayPauseHold: { if remoteIsOurs { session?.playPauseHeld() } },
+                                onTap: { if remoteIsOurs { session?.selectPressed() } },
+                                // Menu with the options or scrubber open
+                                // closes them, never the reader, even
+                                // when focus has dropped out of them.
+                                takesMenu: { remoteIsOurs && session?.menuTakesBack == true },
+                                onMenu: goBack)
             #endif
         }
-        .onRemoteExit {
-            if let session, session.back() { return }
-            session?.close()
-            dismiss()
-        }
+        .onRemoteExit(perform: goBack)
         .task {
             guard session == nil, model.isReading(openedBy) else { return }
             let taskAt = CACurrentMediaTime()
@@ -457,6 +451,13 @@ struct ReaderView: View {
         .fullScreenCover(item: $tutorialMode) { mode in
             ReaderTutorialView(mode: mode)
         }
+    }
+
+    /// Menu: closes the top layer, or the reader.
+    private func goBack() {
+        if let session, session.back() { return }
+        session?.close()
+        dismiss()
     }
 
     private var remoteIsOurs: Bool { !offeringTutorial && tutorialMode == nil }
