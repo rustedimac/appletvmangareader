@@ -320,10 +320,20 @@ struct ReaderView: View {
         .background {
             // Reading shouldn't dim and lock the screen; on Apple TV only
             // while pages move on their own.
-            ScreenAwake { !Platform.isTV || session?.isAutoScrolling == true || session?.isAutoTurning == true }
+            // On iPhone and iPad also for Keep Screen On's time after the
+            // last touch or page turn (`ReaderScreenSleep`).
+            ScreenAwake(whileReading: !Platform.isTV) {
+                session?.isAutoScrolling == true || session?.isAutoTurning == true || BookReadAloud.shared.speaking
+            }
             if let session {
-                // Any press or touch takes the reading-direction arrow away.
-                ReaderInputWatcher(onInput: { session.hideDirectionCue() })
+                // Any press or touch takes the reading-direction arrow away,
+                // and keeps the screen on.
+                ReaderInputWatcher(onInput: {
+                    session.hideDirectionCue()
+                    ScreenAwake.noteInput()
+                })
+                // A page turned with a controller or a page-turner pedal.
+                ReaderChangeWatcher(value: { session.visiblePages }) { _ in ScreenAwake.noteInput() }
             }
             #if os(tvOS)
             if let session {
@@ -981,23 +991,115 @@ struct ReaderChangeWatcher<Value: Equatable>: View {
     }
 }
 
-/// Keeps the screen on while `isNeeded` and this view is up. It may sleep
-/// again after the last of these goes: a reader can close just after the
-/// next one opened.
+/// Settings > Display > Keep Screen On (iPhone and iPad): how long an open
+/// reader keeps the screen from dimming and locking after the last touch,
+/// key press or page turn. A setting of this device, like Appearance. Off
+/// leaves the screen to Auto-Lock; While Reading keeps it on until the
+/// reader closes. Apple's guidelines ask to keep the idle timer off only
+/// while it is needed (docs/HIG_AUDIT.md D8; John chose 10 minutes,
+/// 2026-12-24, as a Settings choice, not a reader option).
+enum ReaderScreenSleep: Int, CaseIterable, Identifiable {
+    case off = 0
+    case fiveMinutes = 5
+    case tenMinutes = 10
+    case thirtyMinutes = 30
+    case whileReading = -1
+
+    static let storageKey = "mangareader.readerKeepScreenOn"
+    static let standard = ReaderScreenSleep.tenMinutes
+
+    var id: Int { rawValue }
+
+    var title: String {
+        switch self {
+        case .off: "Off"
+        case .fiveMinutes: "5 Minutes"
+        case .tenMinutes: "10 Minutes"
+        case .thirtyMinutes: "30 Minutes"
+        case .whileReading: "While Reading"
+        }
+    }
+
+    /// How long after the last input the screen stays on; nil: until the
+    /// reader closes.
+    var limit: TimeInterval? {
+        self == .whileReading ? nil : TimeInterval(rawValue * 60)
+    }
+
+    static var current: ReaderScreenSleep {
+        let saved = UserDefaults.standard.object(forKey: storageKey) as? Int
+        return saved.flatMap(ReaderScreenSleep.init(rawValue:)) ?? standard
+    }
+
+    /// Whether the screen is kept on `elapsed` seconds after the last input.
+    func keepsOn(afterIdle elapsed: TimeInterval) -> Bool {
+        guard let limit else { return true }
+        return elapsed < limit
+    }
+}
+
+/// Keeps the screen on while `isNeeded` (auto-scroll, the page timer, Read
+/// Aloud: pages move or a voice reads with no touch) and this view is up.
+/// With `whileReading`, also for `ReaderScreenSleep.current` after the last
+/// input (`noteInput()`, from `ReaderInputWatcher` and page turns), then
+/// the screen dims and locks as usual. It may sleep again after the last of
+/// these goes: a reader can close just after the next one opened.
 struct ScreenAwake: View {
+    var whileReading = false
     let isNeeded: () -> Bool
     @State private var id = UUID()
     @MainActor private static var holders: Set<UUID> = []
+    @MainActor private static var readers: Set<UUID> = []
+    @MainActor private static var lastInput = Date()
+    @MainActor private static var timer: Timer?
+
+    init(whileReading: Bool = false, isNeeded: @escaping () -> Bool) {
+        self.whileReading = whileReading
+        self.isNeeded = isNeeded
+    }
 
     var body: some View {
         ReaderChangeWatcher(value: isNeeded) { hold($0) }
-            .onAppear { hold(isNeeded()) }
-            .onDisappear { hold(false) }
+            .onAppear {
+                if whileReading { Self.readers.insert(id); Self.lastInput = Date() }
+                hold(isNeeded())
+            }
+            .onDisappear {
+                Self.readers.remove(id)
+                hold(false)
+            }
+    }
+
+    /// A touch, key press or page turn: the screen stays on for the
+    /// setting's time from now.
+    @MainActor
+    static func noteInput() {
+        lastInput = Date()
+        refresh()
     }
 
     private func hold(_ on: Bool) {
         if on { Self.holders.insert(id) } else { Self.holders.remove(id) }
-        UIApplication.shared.isIdleTimerDisabled = !Self.holders.isEmpty
+        Self.refresh()
+    }
+
+    @MainActor
+    private static func refresh() {
+        timer?.invalidate()
+        timer = nil
+        var awake = !holders.isEmpty
+        if !awake, !readers.isEmpty {
+            let setting = ReaderScreenSleep.current
+            let elapsed = Date().timeIntervalSince(lastInput)
+            awake = setting.keepsOn(afterIdle: elapsed)
+            if awake, let limit = setting.limit {
+                // Looks again when the time is up, unless input comes first.
+                timer = Timer.scheduledTimer(withTimeInterval: limit - elapsed + 0.5, repeats: false) { _ in
+                    Task { @MainActor in refresh() }
+                }
+            }
+        }
+        UIApplication.shared.isIdleTimerDisabled = awake
     }
 }
 

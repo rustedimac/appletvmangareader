@@ -363,7 +363,12 @@ struct BookReaderView: View {
                 onMenu: { _ = session.back() })
             }
             #else
-            ScreenAwake { true }
+            // Keep Screen On's time after the last touch, and while Word by
+            // Word or Read Aloud plays (`ReaderScreenSleep`).
+            ScreenAwake(whileReading: true) {
+                session?.wordByWord?.playing == true || BookReadAloud.shared.speaking
+            }
+            ReaderInputWatcher(onInput: { ScreenAwake.noteInput() })
             #endif
         }
         .onRemoteExit {
