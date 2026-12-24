@@ -495,6 +495,12 @@ at least body size (29 pt); only artwork labels and badges go smaller.
 - Never shrink Apple TV text: `minimumScaleFactor` is 1 there
   (`platformValue(tv: 1, touch: x)`).
 - Text fields keep `SettingsFieldFont.text` (38 pt, see below).
+- These are the sizes at the default text size. tvOS 27 has Larger Text,
+  about 1.75 times as large at the top, so nothing may assume one size:
+  section tabs scroll sideways when they don't fit (`SectionTabBar`), rows
+  of buttons and details stack at `dynamicTypeSize.isAccessibilitySize`,
+  and an icon in a place of a fixed size stops growing at
+  `tvLargestText(_:)`.
 - Enforced by `tools/check_tv_text_size.py` (CI ui-lint: no raw
   `.caption`/`.caption2`/`.footnote`, footers, fixed sizes under 23 pt,
   shrinking) and by `DesignLayoutUITests` on the drawn screens (every

@@ -166,7 +166,9 @@ enum AppFont {
     /// asking UIKit for a font and its traits is slow on an Apple TV.
     private static let tvSystem: [Font.TextStyle: (size: CGFloat, weight: Font.Weight)] = {
         Dictionary(uniqueKeysWithValues: Font.TextStyle.allCases.map { style in
-            let font = UIFont.preferredFont(forTextStyle: tvStyle(style))
+            // At the default text size: `relativeTo:` scales it from there.
+            let font = UIFont.preferredFont(forTextStyle: tvStyle(style),
+                                            compatibleWith: UITraitCollection(preferredContentSizeCategory: .large))
             let traits = font.fontDescriptor.object(forKey: .traits) as? [UIFontDescriptor.TraitKey: Any]
             let raw = traits?[.weight] as? CGFloat ?? 0
             let weight: Font.Weight = raw >= UIFont.Weight.bold.rawValue ? .bold
@@ -204,8 +206,8 @@ enum AppFont {
     }
 
     /// The system's point size for `style` at the default (Large) text
-    /// size on iPhone and iPad; `relativeTo:` scales it from there. Apple
-    /// TV has one size per style, read from the system.
+    /// size; `relativeTo:` scales it from there. Apple TV's are read from
+    /// the system.
     static func pointSize(_ style: Font.TextStyle) -> CGFloat {
         #if os(tvOS)
         tvSystem[style]?.size ?? 29
@@ -223,6 +225,20 @@ enum AppFont {
         case .caption2: 11
         default: 17
         }
+        #endif
+    }
+}
+
+extension View {
+    /// Apple TV (tvOS 27 has Larger Text): an icon in a place of a fixed
+    /// size (a row's icon column) grows with the person's text size up to
+    /// `largest`, so it stays inside it.
+    /// Nothing on iPhone and iPad.
+    @ViewBuilder func tvLargestText(_ largest: DynamicTypeSize) -> some View {
+        #if os(tvOS)
+        dynamicTypeSize(...largest)
+        #else
+        self
         #endif
     }
 }

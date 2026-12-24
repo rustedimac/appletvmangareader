@@ -26,6 +26,7 @@ struct ReaderMenu: View {
     let session: ReaderSession
 
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var tab: Tab = .settings
     @FocusState private var focus: String?
     /// iPhone and iPad: the default that Set as Default replaced, while its
@@ -370,14 +371,13 @@ struct ReaderMenu: View {
             // iPhone/iPad: the top bar has Bookmark and the page bar has
             // Pages (John, 2026-11-29), so the options don't repeat them.
             #if os(tvOS)
-            HStack(spacing: Space.l) {
-                #if os(tvOS)
+            // No note button: Apple TV shows notes written on iPhone or iPad
+            // but doesn't add or edit them (John, 2026-12-08). One under
+            // the other at the large text sizes.
+            let row = textSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.s)) : AnyLayout(HStackLayout(spacing: Space.l))
+            row {
                 bookmarkButton
-                // No note button: Apple TV shows notes written on iPhone or
-                // iPad but doesn't add or edit them (John, 2026-12-08).
-                #endif
-                // iPhone/iPad: the top bar's bookmark button already does
-                // this; one more in the options was noise (John, 2026-11-29).
                 browsePagesButton
             }
             .padding(.top, 12)
@@ -561,6 +561,7 @@ struct ReaderMenu: View {
                 // The title sits on the rows' text line.
                 Image(panelName: group.icon)
                     .font(AppFont.ui(.body))
+                    .tvLargestText(.accessibility1)
                     .frame(width: Self.groupIconWidth)
                     .accessibilityHidden(true)
                 Text(title)
