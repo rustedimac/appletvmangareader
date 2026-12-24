@@ -25,6 +25,8 @@ struct LibraryOptionsSheet: View {
     }
 
     @State private var tab: Tab = .filter
+    /// The library's genres; empty until the server lists them.
+    @State private var genres: [String] = []
 
     var body: some View {
         NavigationStack {
@@ -57,6 +59,11 @@ struct LibraryOptionsSheet: View {
         // through the rows and made them hard to read.
         .presentationBackground(Color(uiColor: .systemGroupedBackground))
         .accessibilityIdentifier("libraryOptions.sheet")
+        .task {
+            let client = model.client(for: server)
+            guard client.libraryFilterSupport.contains(.genres) else { return }
+            genres = (try? await client.filterGenres(in: category)) ?? []
+        }
     }
 
     /// The tabs, centered. No Done button (John, 2026-12-01): drag the
@@ -96,58 +103,40 @@ struct LibraryOptionsSheet: View {
                     .foregroundStyle(.secondary)
             }
         }
-        if support.contains(.status) {
-            Section {
-                OptionRow(title: "Any Status", isOn: filter.statuses.isEmpty, style: .checkbox,
-                          identifier: "libraryFilter.status.any") {
-                    changeFilter { $0.statuses.removeAll() }
-                }
-                ForEach(PublicationStatus.allCases) { status in
-                    OptionRow(title: status.title, isOn: filter.statuses.contains(status), style: .checkbox,
-                              identifier: "libraryFilter.status.\(status.rawValue)") {
-                        changeFilter { f in
-                            if f.statuses.contains(status) { f.statuses.remove(status) } else { f.statuses.insert(status) }
-                        }
-                    }
-                }
-            } header: {
-                SettingsHeader("Status")
-            } footer: {
-                Text(filter.statuses.isEmpty ? "Tick one or more to show only those."
-                                             : "Series without a status are hidden.")
-                    .font(TextStyle.fineDetail)
-            }
-        }
-        if support.contains(.readProgress) {
-            Section {
-                ForEach(ReadProgressFilter.allCases) { read in
-                    OptionRow(title: read.title, isOn: filter.readProgress == read, style: .radio,
-                              identifier: "libraryFilter.read.\(read.rawValue)") {
-                        changeFilter { $0.readProgress = read }
-                    }
-                }
-            } header: {
-                SettingsHeader("Read Progress")
-            }
-        }
+        LibraryFilterSections(filter: filter, support: support, change: changeFilter)
         if support.contains(.genres) {
+            let shown = genreChips(filter)
             Section {
-                NavigationLink {
-                    GenreFilterView(server: server, category: category)
-                } label: {
-                    HStack {
-                        Text("Genres")
-                        Spacer()
-                        Text(filter.genres.isEmpty ? "Any" : LibraryFilter.genreList(filter.genres).joined(separator: ", "))
-                            .lineLimit(1) // full-text: opens the genre list
-                            .foregroundStyle(.secondary)
-                    }
+                if !shown.isEmpty {
+                    FilterChips(choices: [FilterChoice(title: "Any", isOn: filter.genres.isEmpty,
+                                                       identifier: "libraryFilter.genre.any") {
+                        changeFilter { $0.genres = [] }
+                    }] + shown.map { genre in
+                        FilterChoice(title: genre, isOn: filter.includes(genre: genre),
+                                     identifier: "libraryFilter.genre.\(genre)") {
+                            changeFilter { $0.toggle(genre: genre) }
+                        }
+                    })
                 }
-                .accessibilityIdentifier("libraryFilter.genres")
+                if genres.isEmpty || genres.count > Self.genreLimit {
+                    NavigationLink("All Genres") { GenreFilterView(server: server, category: category) }
+                        .accessibilityIdentifier("libraryFilter.genres")
+                }
             } header: {
                 SettingsHeader("Genres")
             }
         }
+    }
+
+    /// How many genres are chips; more are on the All Genres page.
+    private static let genreLimit = 12
+
+    /// The library's genres as chips, known genres before a server's tags,
+    /// then any others picked on the All Genres page.
+    private func genreChips(_ filter: LibraryFilter) -> [String] {
+        let first = Array(GenreVocabulary.chipOrder(genres).prefix(Self.genreLimit))
+        let folded = Set(first.map(LibraryFilter.fold))
+        return first + LibraryFilter.genreList(filter.genres.filter { !folded.contains(LibraryFilter.fold($0)) })
     }
 
     private func changeFilter(_ change: (inout LibraryFilter) -> Void) {
@@ -300,49 +289,5 @@ private struct SheetHeaderBar<Header: View>: ViewModifier {
             .safeAreaBar(edge: .top, spacing: 0) {
                 header.background(Color(uiColor: .systemGroupedBackground))
             }
-    }
-}
-
-/// A row that turns an option on: a checkbox for options that combine
-/// (filters you can tick several of), a radio mark for one-of choices.
-/// The label stays in the primary color; it's a setting, not a link.
-struct OptionRow: View {
-    enum Style { case checkbox, radio }
-
-    let title: String
-    let isOn: Bool
-    let style: Style
-    let identifier: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            // The form gives the row its height, the same as the toggle and
-            // link rows of the sheet; the target reaches into its padding.
-            HStack(spacing: Space.m) {
-                Image(panelName: symbol)
-                    .font(AppFont.ui(.title3))
-                    .foregroundStyle(isOn ? Color.accentColor : Color.secondary)
-                    // No height of its own: the title sets the row's height
-                    // (the larger symbol made these rows 53 pt beside 52).
-                    .frame(width: Size.icon, height: 0)
-                    .accessibilityHidden(true)
-                Text(title)
-                    .foregroundStyle(.primary)
-                Spacer(minLength: 0)
-            }
-            .formRowTouchTarget()
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(identifier)
-        .accessibilityValue(isOn ? "selected" : "")
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-    }
-
-    private var symbol: String {
-        switch style {
-        case .checkbox: return isOn ? "checkmark.square.fill" : "square"
-        case .radio: return isOn ? "checkmark.circle.fill" : "circle"
-        }
     }
 }

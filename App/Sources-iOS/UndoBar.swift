@@ -52,7 +52,7 @@ struct UndoBar: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: center.notice)
+        .animation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0), value: center.notice)
     }
 }
 

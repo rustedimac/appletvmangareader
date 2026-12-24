@@ -160,6 +160,12 @@ struct ServerLibraryView: View {
     /// middle of the page.
     @State private var touchedLetter: String?
     #endif
+    /// The grid on screen. After a new sort, filter or shuffle it stays there
+    /// until the one for `gridLoad` is ready (`grids(for:)`).
+    @State private var shownGrid: GridLoad?
+    /// The next grid has loaded unseen for a second: its spinner shows, over
+    /// the old one dimmed.
+    @State private var nextIsSlow = false
     /// The index's letters for the selected category: only those its
     /// titles start with where that's known; nil until its grid knows.
     @State private var indexLetters: [String]?
@@ -481,27 +487,41 @@ struct ServerLibraryView: View {
                     categoryBar
                     if let selected {
                         let options = model.resolvedLibraryOptions(server, selected)
-                        let filter = options.activeFilter.limited(to: model.client(for: server).libraryFilterSupport)
-                        let sort = options.sort ?? .default
-                        let seed = sort == .random ? model.shuffleSeed(server, selected) : 0
-                        CategoryGridView(server: server, category: selected, options: options, filter: filter,
-                                         display: model.libraryDisplay(server, selected), seed: seed,
-                                         jump: jump, indexLetters: $indexLetters, proxy: proxy)
-                            #if os(iOS)
-                            // List rows reach the margin, where the A–Z
-                            // letters sit: the trailing counts keep clear.
-                            .padding(.trailing, showsList && showsJumpBar && FoldLine.current?.isVertical != true ? Space.l : 0) // margin-ok: room for the A–Z index over the margin
-                            #endif
-                            // A new login, selection, sort, filter or shuffle
-                            // reloads the grid from page 1.
-                            // Apple TV: Back from anywhere in the grid goes to
-                            // the open library's chip first (John, 2026-12-07).
-                            .backFocusesSectionRow(focusSelectedCategory)
-                            .id("\(selected.id)|\(sort.rawValue)|\(seed)|\(filter.key)|\(loadedKey ?? "")")
+                        let loads = grids(for: gridLoad(selected, options))
+                        ZStack(alignment: .topLeading) {
+                            ForEach(loads) { load in
+                                let waits = load.id != loads[0].id
+                                CategoryGridView(server: server, category: selected, options: load.applied(to: options),
+                                                 filter: load.filter, display: model.libraryDisplay(server, selected),
+                                                 seed: load.seed, jump: waits ? nil : jump, indexLetters: $indexLetters,
+                                                 proxy: proxy, waits: waits) { show(load, proxy) }
+                                    .opacity(waits ? (nextIsSlow ? 1 : 0) : (nextIsSlow && loads.count > 1 ? 0.2 : 1))
+                                    .task(id: waits) {
+                                        guard waits else { return }
+                                        try? await Task.sleep(for: .seconds(1))
+                                        guard !Task.isCancelled else { return }
+                                        withAnimation(.easeOut(duration: 0.2)) { nextIsSlow = true }
+                                    }
+                            }
+                        }
+                        .onChange(of: loads.count) { nextIsSlow = false }
+                        // While two are here neither is the library to tap
+                        // or read out.
+                        .allowsHitTesting(loads.count == 1)
+                        .accessibilityHidden(loads.count > 1)
+                        #if os(iOS)
+                        // List rows reach the margin, where the A–Z
+                        // letters sit: the trailing counts keep clear.
+                        .padding(.trailing, showsList && showsJumpBar && FoldLine.current?.isVertical != true ? Space.l : 0) // margin-ok: room for the A–Z index over the margin
+                        #endif
+                        // Apple TV: Back from anywhere in the grid goes to
+                        // the open library's chip first (John, 2026-12-07).
+                        .backFocusesSectionRow(focusSelectedCategory)
                     }
                 }
             }
             .padding(.bottom, endRoom)
+            .id(LibraryLayout.page)
             // Apple TV: Back scrolls up before it goes to the tab bar or
             // back to the server list, onto the open library's chip.
             .backScrollsToTop(focusTop: focusSelectedCategory)
@@ -510,6 +530,35 @@ struct ServerLibraryView: View {
             // 2026-12-09: "it's all jumbled").
             .hidesSystemScrollIndex(showsJumpBar)
         }
+    }
+
+    /// What the open library's grid is loaded for. A new login, library,
+    /// sort, filter or shuffle loads a new grid from page 1.
+    private func gridLoad(_ category: MangaCategory, _ options: LibraryOptions) -> GridLoad {
+        let sort = options.sort ?? .default
+        return GridLoad(place: "\(category.id)|\(loadedKey ?? "")", sort: sort,
+                        filter: options.activeFilter.limited(to: model.client(for: server).libraryFilterSupport),
+                        seed: sort == .random ? model.shuffleSeed(server, category) : 0)
+    }
+
+    /// The grid to show, then the one loading unseen behind it. iPhone and
+    /// iPad: after a new sort or filter the old grid stays until the new one
+    /// has its first page, so the library doesn't blink to a spinner at each
+    /// pick (John, 2026-12-24). Another library starts empty.
+    private func grids(for load: GridLoad) -> [GridLoad] {
+        guard let shownGrid, shownGrid.place == load.place, shownGrid.id != load.id else { return [load] }
+        return [shownGrid, load]
+    }
+
+    /// `load` has its first page: it fades in over the grid before it, from
+    /// the top. Without the fade from further down, where the old grid's top
+    /// would flash by.
+    private func show(_ load: GridLoad, _ proxy: ScrollViewProxy) {
+        guard !Platform.isTV, shownGrid?.id != load.id else { return }
+        guard shownGrid?.place == load.place else { shownGrid = load; return }
+        jump = nil
+        proxy.scrollTo(LibraryLayout.page, anchor: .top)
+        withAnimation(stripBottom > 0 ? .easeOut(duration: 0.2) : nil) { shownGrid = load }
     }
 
     /// The A–Z bar only makes sense when the grid is sorted by title.
@@ -716,6 +765,26 @@ struct LetterJump: Equatable {
     let id = UUID()
 }
 
+/// What a library's grid is loaded for (`ServerLibraryView.gridLoad`).
+private struct GridLoad: Identifiable {
+    /// The library and the login.
+    let place: String
+    let sort: LibrarySort
+    /// Limited to what the server supports.
+    let filter: LibraryFilter
+    /// The Random order's seed; 0 otherwise.
+    let seed: UInt64
+
+    var id: String { "\(place)|\(sort.rawValue)|\(seed)|\(filter.key)" }
+
+    /// The library's options now, in this grid's order.
+    func applied(to options: LibraryOptions) -> LibraryOptions {
+        var options = options
+        options.sort = sort
+        return options
+    }
+}
+
 /// A category's series in the library's sort order, loaded a page at a
 /// time as the user scrolls. Fills right to left for right-to-left
 /// libraries.
@@ -742,6 +811,10 @@ private struct CategoryGridView: View {
     /// Fallback: the scripts seen so far.
     @State private var seenGroups: Set<AlphabetIndex.Group> = []
     let proxy: ScrollViewProxy
+    /// Loading unseen behind the grid it replaces (`grids(for:)`).
+    let waits: Bool
+    /// The first page came, or failed.
+    let onReady: () -> Void
 
     @State private var pager = LibraryPager<SeriesSummary>()
     /// iPhone and iPad: the page's selection, which picks from these series.
@@ -843,12 +916,17 @@ private struct CategoryGridView: View {
             }
         }
         .task {
-            indexLetters = nil
+            // The letters stay with the grid on screen.
+            if !waits { indexLetters = nil }
             await loadMore()
             await findIndexLetters()
         }
+        .onChange(of: pager.isInitialLoad) { _, loading in
+            if !loading { onReady() }
+        }
         // The series a slide or Select All can pick, in the grid's order.
-        .onChange(of: pager.items.map(\.id), initial: true) {
+        .onChange(of: waits ? nil : pager.items.map(\.id), initial: true) {
+            guard !waits else { return }
             selection?.items = pager.items
             selection?.keepOnly(pager.items)
         }

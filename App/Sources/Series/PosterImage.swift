@@ -30,7 +30,8 @@ struct PosterImage: View {
                     .padding(16)
             }
             if url != nil {
-                RemoteImage(url: url, server: server, contentMode: contentMode)
+                RemoteImage(url: url, server: server, contentMode: contentMode,
+                            fades: contentMode == .fill && !Platform.isTV)
                     .blur(radius: blurred ? BlurredPoster.radius : 0, opaque: true)
             }
         }
