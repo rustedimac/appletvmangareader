@@ -439,9 +439,11 @@ struct CollectionView: View {
 
     /// A section a Siri or Shortcuts command asked for, at its top screen.
     /// Each request is carried out once per screen; a screen built later
-    /// (or again) opens on it too.
+    /// (or again) opens on it too. A Mac page has one section, and leaves
+    /// a request for another to the sidebar.
     private func showRequestedSection() {
-        guard let request = ShortcutRouter.shared.collectionRequest, request.id != handledRequest else { return }
+        guard let request = ShortcutRouter.shared.collectionRequest, request.id != handledRequest,
+              only == nil || request.section == only else { return }
         handledRequest = request.id
         // A command's section wins over the remembered one: on Apple TV the
         // request can land before onAppear's restore, which would undo it.

@@ -63,7 +63,8 @@ struct MacSettingsWindow: View {
                 IOSSettingsRoot(macPage: page ?? .reader)
                     .navigationDestination(for: SettingsRootPage.self) { $0.view() }
             }
-            .id(page)
+            // A lock also closes what the parental PIN had opened.
+            .id("\(page?.rawValue ?? "")|\(model.lockGeneration)")
             // A form keeps its own margins here, never the reading column's.
             .environment(\.pageWidth, .infinity)
         }

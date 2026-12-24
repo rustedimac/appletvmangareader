@@ -52,6 +52,7 @@ code; this page lists only what differs.
 - The app's own folder as a Folder server: it sits inside the sandbox, where
   Finder doesn't show it. Any other folder can be picked.
 - Read Aloud's Live Activity: Mac Catalyst has them only from macOS 27.3.
+- A sidebar row for Stats: it opens from Home's At a Glance, Siri and Shortcuts.
 
 ## Buttons and scroll bars
 
