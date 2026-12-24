@@ -47,7 +47,7 @@ screens opens, on any profile (entering it once doesn't unlock the next visit):
 | Choosing libraries and categories (Content & PIN → a server, and Library's picker) | Library and category levels, and what each profile imports |
 | Settings → a server, Add Server | Servers are shared, and a different login could see more |
 | Settings → Manage Profiles → a profile, Add Profile | A new or edited profile could undo the limits |
-| Settings → iCloud Sync and Backup | Restoring a backup rewrites library choices and settings |
+| Settings → Cloud Sync and Backup | Restoring a backup rewrites library choices and settings |
 
 Other behavior:
 

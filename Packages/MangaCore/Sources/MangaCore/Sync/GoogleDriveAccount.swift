@@ -133,6 +133,13 @@ public final class GoogleDriveAccount {
         return account.token.accessToken
     }
 
+    /// Drive refused an access token that hadn't run out: asks Google whether
+    /// the sign-in ended.
+    public func checkSignIn() async {
+        current?.token.expiresAt = .distantPast
+        _ = try? await accessToken()
+    }
+
     private var saved: GoogleAccount? {
         store.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(GoogleAccount.self, from: $0) }
     }
