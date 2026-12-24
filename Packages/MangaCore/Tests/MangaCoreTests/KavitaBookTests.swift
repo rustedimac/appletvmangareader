@@ -111,6 +111,17 @@ final class KavitaBookTests: XCTestCase {
         XCTAssertTrue(mark.wins(resumeSection: 9, saved: BookPosition(section: 9, fraction: 0.5, updatedAt: savedAt - 60)))
         XCTAssertFalse(mark.wins(resumeSection: 9, saved: BookPosition(section: 9, fraction: 0.5, updatedAt: savedAt + 60)))
 
+        // The paragraph this device sent as the book closed isn't newer.
+        let store = BookPositionStore(backing: InMemoryKeyValueStore())
+        let me = UUID()
+        store.setPosition(BookPosition(section: 9, fraction: 0.5, updatedAt: savedAt - 60), profile: me, chapter: chapter)
+        store.noteSent(mark.path, section: 9, profile: me, chapter: chapter)
+        XCTAssertFalse(mark.wins(resumeSection: 9, saved: store.position(profile: me, chapter: chapter)))
+        store.setPosition(BookPosition(section: 9, fraction: 0.7, updatedAt: savedAt - 30), profile: me, chapter: chapter)
+        XCTAssertFalse(mark.wins(resumeSection: 9, saved: store.position(profile: me, chapter: chapter)))
+        let elsewhere = BookScrollMark(section: 9, path: #"id("wrap")/p[4]"#, savedAt: savedAt)
+        XCTAssertTrue(elsewhere.wins(resumeSection: 9, saved: store.position(profile: me, chapter: chapter)))
+
         mock.on("GET", "get-progress?chapterId=2666", body: #"{"chapterId":2666,"pageNum":3,"bookScrollId":null}"#)
         let unmarked = Chapter(id: "2666", seriesRef: ref, title: "Volume 2", number: 2, pageCount: 27, format: .epub)
         let none = await client.bookScrollMark(for: unmarked)

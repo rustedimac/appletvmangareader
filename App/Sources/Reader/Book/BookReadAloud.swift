@@ -310,6 +310,9 @@ final class BookReadAloud {
 
     private func speak() {
         guard let book, sentences.indices.contains(index) else { return }
+        #if os(iOS)
+        if reader == nil { ReaderCard.forgetPicture() }
+        #endif
         activateAudio()
         if clips.indices.contains(index), let audio = clips[index].audioURL {
             stopSpeech()

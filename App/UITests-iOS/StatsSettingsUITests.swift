@@ -239,9 +239,9 @@ final class StatsSettingsUITests: XCTestCase {
         XCTAssertFalse(show("stats.mostRead.1").label.contains("Title hidden"), "Show Titles didn't bring them back")
     }
 
-    /// FAV-17: Count in Stats off in a series page's "…" menu takes the
-    /// series out of Most Read.
-    func testASeriesLeftOutOfStats() {
+    /// FAV-17: Hide Activity in a series page's "…" menu takes the series
+    /// out of Most Read.
+    func testHideActivityTakesASeriesOutOfStats() {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "stats"]
         app.launch()
@@ -251,14 +251,23 @@ final class StatsSettingsUITests: XCTestCase {
         let more = app.buttons["series.more"]
         XCTAssertTrue(more.waitForExistence(slow: 8), "The series page didn't open:\n\(app.debugDescription)")
         more.tap()
-        let count = menuItem("series.more.countInStats", "Count in Stats")
-        XCTAssertTrue(count.exists, "No Count in Stats in the … menu:\n\(app.debugDescription)")
-        keep("series-count-in-stats")
-        count.tap()
+        let hide = menuItem("series.more.hideActivity", "Hide Activity")
+        XCTAssertTrue(hide.exists, "No Hide Activity in the … menu:\n\(app.debugDescription)")
+        hide.tap()
+        // It asks first, and says what it stops.
+        let confirm = app.alerts.buttons["Hide Activity"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(slow: 5), "Hide Activity didn't ask first:\n\(app.debugDescription)")
+        keep("series-hide-activity-asks")
+        confirm.tap()
+        // Opened again for the picture: the checkmark is on.
+        more.tap()
+        XCTAssertTrue(menuItem("series.more.hideActivity", "Hide Activity").exists)
+        keep("series-hide-activity")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
         app.backButton().tap()
         XCTAssertTrue(show("stats.mostRead.2").exists)
-        XCTAssertFalse(element("stats.mostRead.1").exists, "A series left out is still in Most Read")
-        keep("stats-series-left-out")
+        XCTAssertFalse(element("stats.mostRead.1").exists, "A series with Hide Activity on is still in Most Read")
+        keep("stats-hide-activity")
     }
 
     /// FAV-23: "2026 in Review" opens the year's numbers and Most Read.

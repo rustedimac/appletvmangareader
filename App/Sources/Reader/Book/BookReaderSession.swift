@@ -670,9 +670,10 @@ final class BookReaderSession {
         // Kavita's highlights for this book, beside the manifest.
         Task { await syncHighlights() }
         do {
-            // Asked beside the manifest so it costs no extra wait.
+            // Asked beside the manifest so it costs no extra wait. Not of a
+            // server that isn't answering: a downloaded book opens at once.
             let server = self.server
-            let markTask = start == nil ? Task { await server.bookScrollMark(for: chapter) } : nil
+            let markTask = start == nil && !model.serverHealth.hasFailures(chapter.seriesRef.serverID) ? Task { await server.bookScrollMark(for: chapter) } : nil
             let manifest = try await server.bookManifest(for: chapter)
             BookOpenTiming.mark("manifest")
             guard self.chapter.id == chapter.id else { return }

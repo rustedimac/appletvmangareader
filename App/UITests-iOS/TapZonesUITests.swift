@@ -20,11 +20,12 @@ final class TapZonesUITests: XCTestCase {
     }
 
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
-    /// Drags the options panel until `target` is on screen (iOS 27.2 can
-    /// refuse `swipeUp()` on the options: "visible frame is empty").
+    /// Drags the options panel until all of `target` is on screen (iOS 27.2 can
+    /// refuse `swipeUp()` on the options: "visible frame is empty"). A sliver
+    /// at the bottom counts as hittable, but a tap there closes the sheet.
     private func revealInOptions(_ target: XCUIElement, tries: Int = 10) {
         let panel = element("reader.options.panel").firstMatch
-        for _ in 0..<tries where !(target.exists && target.isHittable) {
+        for _ in 0..<tries where !(target.exists && target.isHittable && target.frame.maxY < window.frame.maxY - 34) {
             let from = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
             let to = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
             from.press(forDuration: 0.05, thenDragTo: to)
@@ -321,6 +322,15 @@ final class TapZonesUITests: XCTestCase {
         sleep(1)
         point(0.5, 0.78).tap()
         expectPage("2 / 6")
+    }
+
+    /// The zones don't hold a swipe back: down still closes the reader
+    /// (John, 2026-12-23).
+    func testSwipeDownClosesWhileTheOverlayShows() {
+        launch(["-tapZoneOverlay", "-readerDemoCover"])
+        XCTAssertTrue(element("reader.tapZones.overlay").waitForExistence(slow: 5), "No tap zone overlay at first open")
+        point(0.5, 0.35).press(forDuration: 0.05, thenDragTo: point(0.5, 0.85))
+        XCTAssertTrue(element("reader.paged").waitForNonExistence(timeout: 5 * ciSlow), "The swipe down didn't close the reader")
     }
 
     /// The zones show at the first reader open after each launch, not

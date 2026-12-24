@@ -80,14 +80,16 @@ public struct DaySession: Hashable, Sendable {
 public extension AppState {
     /// The profile's History: series it has read, newest first, without
     /// the ones removed from History (until read again), those read before
-    /// the last clear, anything in a Not Tracked library or category, and
-    /// anything its servers, library choices or content filter hides or
-    /// blurs (a Home-style list, like Continue Reading and Bookmarks). Marking a series unread without ever reading it doesn't
-    /// count as reading.
+    /// the last clear, series with Hide Activity on, anything in a Not
+    /// Tracked library or category, and anything its servers, library
+    /// choices or content filter hides or blurs (a Home-style list, like
+    /// Continue Reading and Bookmarks). Marking a series unread without
+    /// ever reading it doesn't count as reading.
     func history(profile: UUID, gates: [UUID: SeriesGate], calendar: Calendar = .current) -> [HistoryEntry] {
         let activity = profileData[profile.uuidString]?.activity
+        let hidden = statsPreferences(profile: profile).activityHiddenSeries
         let entries: [HistoryEntry] = (profileData[profile.uuidString]?.progress ?? [:]).compactMap { key, p in
-            guard let series = p.series, series.ref.storageKey == key, p.updatedAt != .distantPast,
+            guard let series = p.series, series.ref.storageKey == key, !hidden.contains(key), p.updatedAt != .distantPast,
                   !p.chapterID.isEmpty || !p.readChapterIDs.isEmpty else { return nil }
             if let cleared = activity?.historyClearedAt, p.updatedAt <= cleared { return nil }
             if let hidden = activity?.hiddenFromHistory[key], p.updatedAt <= hidden { return nil }
@@ -134,17 +136,15 @@ public extension AppState {
         }
     }
 
-    /// Every series the profile has read, can see and counts in Stats:
-    /// `history` without History's own hides and clear.
+    /// Every series the profile has read and can see: `history` without
+    /// History's own hides and clear.
     func readSeries(profile: UUID, gates: [UUID: SeriesGate], calendar: Calendar = .current) -> [HistoryEntry] {
         var visible = self
         visible.mutateData(profile) { data in
             data.activity?.hiddenFromHistory = [:]
             data.activity?.historyClearedAt = nil
         }
-        let leftOut = statsPreferences(profile: profile).leftOutSeries
         return visible.history(profile: profile, gates: gates, calendar: calendar)
-            .filter { !leftOut.contains($0.series.ref.storageKey) }
     }
 
     /// Collection > Stats for the profile. Read-state counts cover what the

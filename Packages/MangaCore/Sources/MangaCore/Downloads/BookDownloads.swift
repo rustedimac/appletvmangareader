@@ -145,9 +145,10 @@ public final class OfflineBookServer: OfflineServer, BookProviding, @unchecked S
         return try await online?.bookDocument(index, of: chapter)
     }
 
-    /// Downloaded books aren't Kavita's pages, so its path may not fit them.
+    /// The path counts from the book file's own `body`, so it fits a
+    /// downloaded copy too.
     public func bookScrollMark(for chapter: Chapter) async -> BookScrollMark? {
-        book(chapter) == nil ? await online?.bookScrollMark(for: chapter) : nil
+        await online?.bookScrollMark(for: chapter)
     }
 }
 

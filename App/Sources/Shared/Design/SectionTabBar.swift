@@ -28,7 +28,20 @@ struct SectionTabBar<Tab: Hashable & Identifiable>: View {
     let trackIdentifier: String
 
     var body: some View {
-        FocusReader(focus) { bar(focused: $0) }
+        FocusReader(focus) { focused in
+            // Tabs too wide for the page (a large text size) scroll
+            // sideways instead of widening the page past the screen.
+            ViewThatFits(in: .horizontal) {
+                bar(focused: focused)
+                ScrollViewReader { proxy in
+                    ScrollView(.horizontal) { bar(focused: focused) }
+                        .scrollIndicators(.hidden)
+                        .scrollClipDisabled()
+                        // Opens with the open tab in view.
+                        .onChange(of: selection.id, initial: true) { proxy.scrollTo(selection.id) }
+                }
+            }
+        }
     }
 
     private func bar(focused: String?) -> some View {

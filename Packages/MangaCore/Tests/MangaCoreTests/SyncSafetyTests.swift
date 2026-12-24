@@ -440,8 +440,8 @@ class SyncSafetyTests: XCTestCase {
         XCTAssertEqual(again.uploaded + again.downloaded, 0)
     }
 
-    /// Count in Stats off on this device doesn't take time from the others.
-    func testLeavingASeriesOutOfStatsSendsTheSameDays() {
+    /// Hide Activity on this device doesn't take time from the others.
+    func testHideActivitySendsTheSameDays() {
         var state = AppState.initial()
         let p = state.activeProfile!.id
         let shelf = ServerConfig(kind: .opds, name: "Shelf", baseURL: URL(string: "http://shelf.example/api/opds/some-key")!)
@@ -451,7 +451,7 @@ class SyncSafetyTests: XCTestCase {
         XCTAssertEqual(state.serversKeptOnThisDevice, [shelf.id])
         let days = state.toSync(alreadyIn: [:]).profileData[p.uuidString]?.activity?.days
         XCTAssertEqual(days?.count, 1)
-        state.setCountsInStats(false, ref, profile: p)
+        state.setHidesActivity(true, of: ref, profile: p)
         XCTAssertEqual(state.toSync(alreadyIn: [:]).profileData[p.uuidString]?.activity?.days, days)
     }
 

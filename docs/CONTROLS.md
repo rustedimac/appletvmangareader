@@ -204,6 +204,13 @@ are; Read All turns the pages itself. A double tap on text shows or hides
 the bars. The two-finger double tap starts or pauses Read Aloud
 (BOOKS-AND-PDF.md, "VoiceOver").
 
+**VoiceOver in the manga readers.** The reader says its page after a turn
+("Page 3 of 20"). On iPhone and iPad a three-finger swipe turns the page (up
+and down in the vertical reader, by a scroll step), and Next Page and
+Previous Page are in the page's actions, also for Switch Control and Voice
+Control. On Apple TV the remote turns it as usual
+(`ReaderPageAccessibility.swift`).
+
 **PDFs with chapters.** When a PDF has an outline (its own chapter list),
 the reader options' Chapters tab lists them first ("In This Book"), and on
 iPhone and iPad the Pages panel shows the chapter you're in (tap it for
@@ -605,8 +612,9 @@ bar) shows the same menu, built once in `App/Sources/Series/SeriesMenu.swift`
 The series page's "…" menu keeps the same order for what it shares (Add to
 List, Mark Series as Read, Mark Series as Unread); Favorite and Download have
 their own buttons there. On iPhone and iPad it also has Words from This
-Series when the series has saved words (docs/WORD_LIST.md). Count in Stats
-(docs/COLLECTION.md) is only in this menu. Chapter menus never offer whole-series marks.
+Series when the series has saved words (docs/WORD_LIST.md). Hide Activity
+(docs/COLLECTION.md) is only in this menu, above Tracking, which it takes
+away. Chapter menus never offer whole-series marks.
 `tools/check_series_menu.py` (CI) fails when a series menu is built anywhere
 else. Menu copy items say "Copy Text" (or "Copy Word"), never plain "Copy":
 on iOS 27 a plain Copy makes iOS add an Ask Siri item to the menu.

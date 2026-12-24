@@ -843,7 +843,7 @@
       "stats": {
         "pausesRecording": false,
         "hidesSection": true,
-        "leftOutSeries": [
+        "activityHiddenSeries": [
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|7"
         ]
       },
@@ -1033,7 +1033,8 @@
               "chapterID": "70",
               "completed": false,
               "page": 4,
-              "markedUnread": false
+              "markedUnread": false,
+              "path": "//body/div[2]/p[5]"
             }
           ],
           "readChapterIDs": [],

@@ -128,7 +128,8 @@ and `startRecordingProgress` then keep only the page: no reading log, no
 read mark from finishing, no server push (so no tracker update either).
 History (`AppState.history`), the local Continue Reading, the Top Shelf's
 and the server's Continue Reading (`HomeSource.untrackedCategoryIDs`, the
-server keeps its own list) leave those series out.
+server keeps its own list) leave those series out. Hide Activity on the
+series page does the same for one series (docs/COLLECTION.md).
 
 - **Where it applies.** `AppModel.client(for:)` wraps every client in
   `ContentFilteredServer` when the filter is on. The wrapper asks the
@@ -215,6 +216,7 @@ Komga (verified against 1.30.2)
 - Login: `X-API-Key` header, or basic auth with the email and password. Images need it too (`authorize`).
 - `POST api/v1/series/list` and `api/v1/books/list` take `{"condition": …, "fullTextSearch": …}`; `GET api/v1/series` is deprecated since 1.19.
 - Pages are one-based everywhere (`books/{id}/pages/{n}`, read progress `page`). `books/{id}/pages` gives every page's width/height.
+- Text EPUBs (checked against 1.30.3): `read-progress` with a page answers 400, `completed` and DELETE work; `readProgress.page` is a share of the book's length, not a section. `books/{id}/positions` and `books/{id}/progression` answer 406 to `Accept: application/json`; a `progression` that isn't newer than the last answers 409.
 - `series/new` and `series/updated` take `library_id` as a comma-separated list. Genres come back lower-case.
 
 OPDS (verified against Komga 1.30.2 and Stump)

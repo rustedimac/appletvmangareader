@@ -72,6 +72,7 @@ private struct SeriesDetailContent: View {
     @State private var showsCover = false
     /// The Tracking sheet (AniList / MyAnimeList links).
     @State private var showsTracking = false
+    @State private var asksHideActivity = false
     /// Asks for a new list's name (More > Add to List > New List).
     @State private var listPrompt: ListNamePrompt?
     #if os(iOS)
@@ -187,6 +188,8 @@ private struct SeriesDetailContent: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    #else
+    @Environment(\.dynamicTypeSize) private var textSize
     #endif
     /// Apple TV: the focused chapter row, by id; the chapter list's fast
     /// navigation (`ChapterHold`) moves it.
@@ -315,6 +318,13 @@ private struct SeriesDetailContent: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(markError?.message ?? "")
+        }
+        .alert("Hide activity for this series?", isPresented: $asksHideActivity) {
+            Button("Hide Activity") { model.setHidesActivity(true, of: series.ref) }
+                .accessibilityIdentifier("series.hideActivity.confirm")
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("It won't show in History, Stats or Continue Reading. Chapters you finish won't be marked as read, and your progress won't be sent to the server or to trackers.\n\nYour page is still kept on this device. You can turn this off at any time.")
         }
         // Apple TV only: iPhone and iPad offer Undo instead of asking.
         .alert(confirmBulk?.question ?? "", isPresented: Binding(get: { confirmBulk != nil }, set: { if !$0 { confirmBulk = nil } }),
@@ -1005,7 +1015,10 @@ private struct SeriesDetailContent: View {
     @ViewBuilder
     private var actions: some View {
         #if os(tvOS)
-        HStack(spacing: 30) {
+        // One under the other at the large text sizes, so no name is cut.
+        let row = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 30)) : AnyLayout(HStackLayout(spacing: 30))
+        row {
             continueButton
             favoriteButton
             moreMenu
@@ -1129,8 +1142,18 @@ private struct SeriesDetailContent: View {
                 }
                 .disabled(!detail.hasProgress)
                 .accessibilityIdentifier("series.more.unread")
+                let hidesActivity = model.hidesActivity(of: series.ref)
+                // Not when nothing here is kept anyway: a guest, or a Not
+                // Tracked library.
+                if !model.isGuest, !model.state.isUntracked(summary) {
+                    // Turning it on says first what it stops.
+                    Toggle("Hide Activity", isOn: Binding(get: { hidesActivity }, set: { hides in
+                        if hides { asksHideActivity = true } else { model.setHidesActivity(false, of: series.ref) }
+                    }))
+                    .accessibilityIdentifier("series.more.hideActivity")
+                }
                 // Only with a tracker signed in (docs/TRACKERS.md).
-                if model.showsTrackers && model.hasActiveTracker {
+                if model.showsTrackers && model.hasActiveTracker && !hidesActivity {
                     Button {
                         showsTracking = true
                     } label: {
@@ -1141,17 +1164,6 @@ private struct SeriesDetailContent: View {
                 #if os(iOS)
                 SeriesWordsMenuItem(series: series.ref)
                 #endif
-                // Not when nothing here counts anyway: a guest, Show Stats
-                // off, or a Not Tracked library.
-                if !model.isGuest, !model.statsPreferences.hidesSection, !model.isUntracked(summary) {
-                    Toggle("Count in Stats", isOn: Binding(
-                        get: { model.state.countsInStats(series.ref, profile: model.activeProfile.id) },
-                        set: { counts in
-                            let profile = model.activeProfile.id
-                            model.update { $0.setCountsInStats(counts, series.ref, profile: profile) }
-                        }))
-                        .accessibilityIdentifier("series.more.countInStats")
-                }
                 groupByVolumeSection(detail)
             } label: {
                 Label("More", panelImage: "ellipsis")
@@ -1159,6 +1171,8 @@ private struct SeriesDetailContent: View {
             #if os(tvOS)
             .focused($focus, equals: .more)
             #endif
+            // Apple TV: a menu's own label doesn't reach VoiceOver.
+            .accessibilityLabel("More")
             .accessibilityIdentifier("series.more")
         }
     }
@@ -2030,7 +2044,9 @@ private struct ChapterRow: View {
     var listFocus: FocusState<String?>.Binding? = nil
     /// The series page's selection (iPhone and iPad; nil on Apple TV).
     @Environment(\.chapterSelection) private var selection
-    #if os(iOS)
+    #if os(tvOS)
+    @Environment(\.dynamicTypeSize) private var textSize
+    #else
     @Environment(\.chapterDownload) private var download
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
@@ -2061,6 +2077,41 @@ private struct ChapterRow: View {
         #endif
     }
 
+    #if os(tvOS)
+    private var tvTitle: some View {
+        Text(chapter.title)
+            .fullTextOnFocus(1)
+            .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
+    }
+
+    @ViewBuilder private var tvDetails: some View {
+        if let badge = chapter.format?.badge {
+            FormatBadge(text: badge)
+        }
+        // Date, pages, then the release group (John,
+        // 2026-12-08): the group is the one that gives way.
+        if let date = chapter.updatedAt {
+            Text(date, format: .dateTime.year().month().day())
+                .font(AppFont.ui(.callout))
+                .foregroundStyle(.secondary)
+                .fixedSize()
+                .layoutPriority(2)
+        }
+        Text(chapter.rowDetail)
+            .font(AppFont.ui(.callout))
+            .foregroundStyle(.secondary)
+            .fixedSize()
+            .layoutPriority(2)
+        if let group {
+            Text(group)
+                .font(AppFont.ui(.callout))
+                .foregroundStyle(.secondary)
+                .fullTextOnFocus(1)
+                .accessibilityIdentifier("chapter.group")
+        }
+    }
+    #endif
+
     private var openButton: some View {
         Group {
             Button(action: open) {
@@ -2068,33 +2119,18 @@ private struct ChapterRow: View {
                 HStack(spacing: 24) {
                     readMark
                         .frame(width: 40)
-                    Text(chapter.title)
-                        .fullTextOnFocus(1)
-                        .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
-                    Spacer()
-                    if let badge = chapter.format?.badge {
-                        FormatBadge(text: badge)
-                    }
-                    // Date, pages, then the release group (John,
-                    // 2026-12-08): the group is the one that gives way.
-                    if let date = chapter.updatedAt {
-                        Text(date, format: .dateTime.year().month().day())
-                            .font(AppFont.ui(.callout))
-                            .foregroundStyle(.secondary)
-                            .fixedSize()
-                            .layoutPriority(2)
-                    }
-                    Text(chapter.rowDetail)
-                        .font(AppFont.ui(.callout))
-                        .foregroundStyle(.secondary)
-                        .fixedSize()
-                        .layoutPriority(2)
-                    if let group {
-                        Text(group)
-                            .font(AppFont.ui(.callout))
-                            .foregroundStyle(.secondary)
-                            .fullTextOnFocus(1)
-                            .accessibilityIdentifier("chapter.group")
+                    // Under the title at the large text sizes: beside it
+                    // they cut "Chapter 1" to "Chapte…".
+                    if textSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            tvTitle
+                            HStack(spacing: 24) { tvDetails }
+                        }
+                        Spacer(minLength: 0)
+                    } else {
+                        tvTitle
+                        Spacer()
+                        tvDetails
                     }
                 }
                 .frame(maxWidth: .infinity)

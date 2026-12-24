@@ -69,6 +69,24 @@ final class UntrackedCategoryTests: XCTestCase {
         XCTAssertEqual(state.localContinueReading(server: server.id, profile: me).map(\.ref.seriesID), ["2"])
     }
 
+    /// Hide Activity (the series page's "…" menu) does the same for one
+    /// series: gone from every Home row of what was read and from the Top
+    /// Shelf, the place kept, and back when it's turned off.
+    func testHideActivityTakesOneSeriesOffHomesReadingRows() {
+        let hidden = series("1", library: "2"), other = series("2", library: "2")
+        read(hidden, at: 100)
+        read(other, at: 200)
+        for s in [hidden, other] { state.noteRecentSeries(s, profile: me) }
+        state.setHidesActivity(true, of: hidden.ref, profile: me)
+        XCTAssertEqual(state.filterContinueReading([hidden, other], profile: me).map(\.ref.seriesID), ["2"])
+        XCTAssertEqual(state.pickUpAgain(profile: me, gates: [:]).map(\.ref.seriesID), ["2"])
+        XCTAssertEqual(TopShelfSnapshot.make(from: state).sections.flatMap(\.items).map(\.title), ["Series 2"])
+        XCTAssertEqual(state.progress(hidden.ref, profile: me)?.page, 3, "the place is kept")
+        state.setHidesActivity(false, of: hidden.ref, profile: me)
+        XCTAssertEqual(state.filterContinueReading([hidden, other], profile: me).count, 2)
+        XCTAssertEqual(state.pickUpAgain(profile: me, gates: [:]).count, 2)
+    }
+
     func testUntrackedSeriesStayOutOfTheServersContinueReading() async {
         let feed = [series("1", library: "2"), series("2", library: "3"), series("3", library: "2")]
         let stub = FeedServer(config: server, continueReading: feed, newlyAdded: feed)

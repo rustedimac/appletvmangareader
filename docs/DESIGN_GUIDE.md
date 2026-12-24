@@ -337,7 +337,9 @@ Apple's "Designing for iPhone Duo" HIG page.
   apart at the fold, the picked row on the selected-row ground
   (`pickedRow`). A list shows its name, its icons and its series; a bookmark
   its page and Open. A series, Edit Rules and Reorder open over both halves.
-  Turned or closed, the picked list is over the lists.
+  Turned or closed, the picked list is over the lists; under a series, Edit
+  Rules or Reorder opened from the right half it isn't, so Back shows the
+  lists.
 - **System bars move to the side** on the closed screen and on the open
   screen held wide. Don't override this. Toolbar items need an icon and a
   title, because a vertical bar drops title-only items and custom views.
@@ -350,7 +352,9 @@ Apple's "Designing for iPhone Duo" HIG page.
   even number of columns (`PosterGridMetrics.fit`), four at both poster
   sizes, with the fold in the gap between the middle two.
 - **On Deck, Undo and the slow-servers note** sit at the safe area's bottom
-  when the tab bar is at the side, on the left half held wide.
+  when the tab bar is at the side, on the left half while the phone is held
+  wide and bent. iOS places On Deck (`docs/ON_DECK.md`), so flat it runs
+  across the fold.
 - **Folding keeps your place.** Closing, opening, bending or turning the
   phone never changes the page, and resets zoom to fit. A spread folded
   closed shows its first page in reading order.
@@ -495,6 +499,12 @@ at least body size (29 pt); only artwork labels and badges go smaller.
 - Never shrink Apple TV text: `minimumScaleFactor` is 1 there
   (`platformValue(tv: 1, touch: x)`).
 - Text fields keep `SettingsFieldFont.text` (38 pt, see below).
+- These are the sizes at the default text size. tvOS 27 has Larger Text,
+  about 1.75 times as large at the top, so nothing may assume one size:
+  section tabs scroll sideways when they don't fit (`SectionTabBar`), rows
+  of buttons and details stack at `dynamicTypeSize.isAccessibilitySize`,
+  and an icon in a place of a fixed size stops growing at
+  `tvLargestText(_:)`.
 - Enforced by `tools/check_tv_text_size.py` (CI ui-lint: no raw
   `.caption`/`.caption2`/`.footnote`, footers, fixed sizes under 23 pt,
   shrinking) and by `DesignLayoutUITests` on the drawn screens (every

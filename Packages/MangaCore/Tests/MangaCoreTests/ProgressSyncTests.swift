@@ -71,6 +71,22 @@ final class ProgressSyncTests: XCTestCase {
         return (target.saved, queue.map { "\($0.chapterID):\($0.page)" }, answered)
     }
 
+    /// A book's paragraph that waited goes out with its section.
+    @MainActor
+    func testAQueuedBookPlaceKeepsItsParagraph() async throws {
+        let mock = MockTransport()
+        mock.on("POST", "api/Reader/progress", body: "")
+        let config = ServerConfig(id: server, kind: .kavita, name: "K", baseURL: URL(string: "http://k.test")!)
+        let client = KavitaClient(config: config, apiKey: "KEY", transport: mock)
+        let change = PendingProgress(chapterID: "1", page: 4, completed: false, at: t0, path: "//body/p[5]")
+        var sent: [PendingProgress] = []
+        _ = await ProgressSync.push([change], of: detail([chapter(1)]), to: client, isQueued: { _ in true }) { sent.append($0) }
+        XCTAssertEqual(sent, [change])
+        let body = jsonBody(mock.lastRequest(containing: "api/Reader/progress"))
+        XCTAssertEqual(body["bookScrollId"] as? String, "//body/p[5]")
+        XCTAssertEqual(body["pageNum"] as? Int, 4)
+    }
+
     /// A change the server turns down waits by itself; the others go out.
     @MainActor
     func testARefusedChangeDoesNotHoldUpTheRest() async {
@@ -435,6 +451,9 @@ final class ProgressSyncTests: XCTestCase {
         s.recordProgress(SeriesRef(serverID: server, seriesID: "9"), chapterID: "1", page: 1, completed: false, profile: p)
         s.recordProgress(SeriesRef(serverID: UUID(), seriesID: "1"), chapterID: "1", page: 1, completed: false, profile: p,
                          series: SeriesSummary(ref: SeriesRef(serverID: UUID(), seriesID: "1"), title: "Elsewhere", coverURL: nil))
+
+        // A mark made by hand isn't reading.
+        s.markRead(ref, chapterIDs: ["0"], profile: p, now: t0.addingTimeInterval(20))
 
         let row = s.localContinueReading(server: server, profile: p)
         XCTAssertEqual(row.map(\.title), ["Eight", "Seven"])

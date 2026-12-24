@@ -352,9 +352,12 @@ enum SavedFormats {
         // Adds `markedUnread` to queued progress: a series marked unread
         // offline, then read on. Built on the series-releases fixture.
         "appstate-v1-2026-12-24-unread-queue",
-        // Adds `stats.leftOutSeries`: series that don't count in Stats.
+        // Adds the paragraph of a queued book place (`PendingProgress.path`).
         // Built on the unread-queue fixture.
-        "appstate-v1-2026-12-24-left-out-of-stats",
+        "appstate-v1-2026-12-24-place-path",
+        // Adds `stats.activityHiddenSeries`: series with Hide Activity on.
+        // Built on the place-path fixture.
+        "appstate-v1-2026-12-24-hide-activity",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -757,9 +760,9 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(old.statsPreferences(profile: me), StatsPreferences())
         let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-15-stats-preferences"))
         XCTAssertEqual(new.statsPreferences(profile: me), StatsPreferences(hidesSection: true))
-        let (leftOut, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-24-left-out-of-stats"))
-        XCTAssertEqual(leftOut.statsPreferences(profile: me),
-                       StatsPreferences(hidesSection: true, leftOutSeries: ["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|7"]))
+        let (hidden, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-24-hide-activity"))
+        XCTAssertEqual(hidden.statsPreferences(profile: me),
+                       StatsPreferences(hidesSection: true, activityHiddenSeries: ["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|7"]))
     }
 
     /// A saved Favorites sort stays after the default became Newly Updated
@@ -1124,8 +1127,12 @@ final class SavedDataUpgradeTests: XCTestCase {
 
     /// Where each book was left inside a section.
     func testBookPositions() throws {
-        try checkFormat("book-positions-v1", as: [String: BookPosition].self,
-                        required: ["*.section"], unknownLosses: [], via: BookPositionStore.decode)
+        // v2 adds the paragraph sent to the server (`sentPath`).
+        for name in ["book-positions-v1", "book-positions-v2"] {
+            try checkFormat(name, as: [String: BookPosition].self,
+                            required: ["*.section"], unknownLosses: [], coversEveryField: name == "book-positions-v2",
+                            via: BookPositionStore.decode)
+        }
         let backing = InMemoryKeyValueStore()
         backing.set(try SavedJSON.load("book-positions-v1"), forKey: BookPositionStore.key)
         let store = BookPositionStore(backing: backing)

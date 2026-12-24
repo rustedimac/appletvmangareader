@@ -299,6 +299,11 @@ public extension TrackerProfileData {
     /// Queues a push, replacing any older one for the same series and
     /// service (the newer target is at least as far along, or the person
     /// relinked). Books are one by one, so the older push's stay on it.
+    /// Hide Activity: what waits for `ref` isn't sent any more. Its links stay.
+    mutating func forgetPending(for ref: SeriesRef) {
+        pending.removeAll { $0.seriesKey == ref.storageKey }
+    }
+
     mutating func queue(_ push: TrackerPush) {
         var push = push
         for old in pending where old.service == push.service && old.seriesKey == push.seriesKey && old.mediaID == push.mediaID {

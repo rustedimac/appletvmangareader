@@ -9,34 +9,34 @@ public struct StatsPreferences: Codable, Hashable, Sendable {
     /// Show Stats turned off: Collection has no Stats section. Nothing is
     /// deleted, and reading is still logged unless it is paused too.
     public var hidesSection = false
-    /// Series that don't count in Stats (`SeriesRef.storageKey`), the
-    /// series page's Count in Stats. Their reading stays in the log, so
-    /// counting one again brings it back.
-    public var leftOutSeries: Set<String> = []
+    /// Series kept out of History and Stats (`SeriesRef.storageKey`), the
+    /// series page's Hide Activity. Their reading stays in the log, so
+    /// turning it off brings them back.
+    public var activityHiddenSeries: Set<String> = []
 
-    public init(pausesRecording: Bool = false, hidesSection: Bool = false, leftOutSeries: Set<String> = []) {
+    public init(pausesRecording: Bool = false, hidesSection: Bool = false, activityHiddenSeries: Set<String> = []) {
         self.pausesRecording = pausesRecording
         self.hidesSection = hidesSection
-        self.leftOutSeries = leftOutSeries
+        self.activityHiddenSeries = activityHiddenSeries
     }
 
     public var isDefault: Bool { self == StatsPreferences() }
 
-    private enum CodingKeys: String, CodingKey { case pausesRecording, hidesSection, leftOutSeries }
+    private enum CodingKeys: String, CodingKey { case pausesRecording, hidesSection, activityHiddenSeries }
 
     // A value this build can't read means off.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         pausesRecording = c.tolerant(.pausesRecording, default: false)
         hidesSection = c.tolerant(.hidesSection, default: false)
-        leftOutSeries = Set(c.tolerantArray(.leftOutSeries) as [String])
+        activityHiddenSeries = Set(c.tolerantArray(.activityHiddenSeries) as [String])
     }
 
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(pausesRecording, forKey: .pausesRecording)
         try c.encode(hidesSection, forKey: .hidesSection)
-        if !leftOutSeries.isEmpty { try c.encode(leftOutSeries.sorted(), forKey: .leftOutSeries) }
+        if !activityHiddenSeries.isEmpty { try c.encode(activityHiddenSeries.sorted(), forKey: .activityHiddenSeries) }
     }
 }
 
@@ -49,23 +49,26 @@ public extension AppState {
         mutateData(profile) { $0.stats = preferences.isDefault ? nil : preferences }
     }
 
-    func countsInStats(_ ref: SeriesRef, profile: UUID) -> Bool {
-        !statsPreferences(profile: profile).leftOutSeries.contains(ref.storageKey)
+    /// Hide Activity on the series page: Not Tracked for one series. Out of
+    /// History, Stats, trackers, Continue Reading and Home's other rows of
+    /// what was read.
+    func hidesActivity(of ref: SeriesRef, profile: UUID) -> Bool {
+        statsPreferences(profile: profile).activityHiddenSeries.contains(ref.storageKey)
     }
 
-    mutating func setCountsInStats(_ counts: Bool, _ ref: SeriesRef, profile: UUID) {
+    mutating func setHidesActivity(_ hides: Bool, of ref: SeriesRef, profile: UUID) {
         var preferences = statsPreferences(profile: profile)
-        if counts { preferences.leftOutSeries.remove(ref.storageKey) } else { preferences.leftOutSeries.insert(ref.storageKey) }
+        if hides { preferences.activityHiddenSeries.insert(ref.storageKey) } else { preferences.activityHiddenSeries.remove(ref.storageKey) }
         setStatsPreferences(preferences, profile: profile)
     }
 
-    /// The profile's reading log as Stats counts it: without the series
-    /// left out. Everything Stats, Home's At a Glance, the widget and the
-    /// goals show reads this, not `ProfileData.activity`.
+    /// The profile's reading log as Stats counts it: without the
+    /// series that hide their activity. Everything Stats, Home's At a
+    /// Glance, the widget and the goals show reads this, not `ProfileData.activity`.
     func statsActivity(profile: UUID) -> ReadingActivity? {
         let data = profileData[profile.uuidString]
-        guard let leftOut = data?.stats?.leftOutSeries, !leftOut.isEmpty else { return data?.activity }
-        return data?.activity?.leavingOut(leftOut)
+        guard let excluded = data?.stats?.activityHiddenSeries, !excluded.isEmpty else { return data?.activity }
+        return data?.activity?.leavingOut(excluded)
     }
 }
 
