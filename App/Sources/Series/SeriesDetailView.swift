@@ -1023,9 +1023,9 @@ private struct SeriesDetailContent: View {
         let row = textSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 30)) : AnyLayout(HStackLayout(spacing: 30))
         row {
-            continueButton.tint(Color(white: 0.3))
-            favoriteButton.buttonStyle(.bordered).tint(Color(white: 0.3))
-            moreMenu.buttonStyle(.borderedProminent).tint(Color(white: 0.3))
+            continueButton
+            favoriteButton
+            moreMenu
         }
         #else
         // Touch: Continue, with the round download button beside it, like
@@ -1113,7 +1113,6 @@ private struct SeriesDetailContent: View {
                 #endif
             }
             #if os(tvOS)
-            .foregroundStyle(.black)
             .focused($focus, equals: .sort)
             .onMoveCommand { chapterLineMove($0, from: .sort) }
             #else
@@ -1489,7 +1488,7 @@ private struct SeriesDetailContent: View {
             // and download glyph sit inside it, not on its edge.
             .background((picked ? AppColor.selection : Color.clear).padding(.horizontal, -Space.s))
         #else
-        return row.tint(.black)
+        return row
         #endif
     }
 
