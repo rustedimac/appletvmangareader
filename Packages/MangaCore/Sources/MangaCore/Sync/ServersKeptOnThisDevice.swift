@@ -40,6 +40,7 @@ extension AppState {
                     + book.seriesStyles.keys
             }
             if let log = data.activity { keys += log.seriesKeys + log.hiddenFromHistory.keys }
+            keys += data.stats?.activityHiddenSeries ?? []
             return keys.contains { $0.hasPrefix(server.uuidString) && namesAKey(String($0.dropFirst(server.uuidString.count + 1))) }
         }
     }
@@ -68,6 +69,8 @@ extension AppState {
         let whole: Set<SyncKind> = [.readingList, .browse, .bookSettings, .readingSessions]
         let before = kept.isEmpty ? [] : synced.values.filter { whole.contains($0.kind) && !$0.isDeleted }
         var out = self
+        // The day totals of other devices keep what Hide Activity takes out here.
+        for profile in out.profileData.keys { out.profileData[profile]?.stats?.activityHiddenSeries = [] }
         for id in kept { out.removeServer(id) }
         // Nothing but what stays here: not a change for the others.
         for profile in kept.isEmpty ? [] : Array(out.profileData.keys) {

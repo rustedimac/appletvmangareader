@@ -169,6 +169,10 @@ public final class TrackerSync: @unchecked Sendable {
         store.update(profile: profile) { $0.setLink(nil, service: service, for: ref) }
     }
 
+    public func forgetPending(for ref: SeriesRef, profile: UUID) {
+        store.update(profile: profile) { $0.forgetPending(for: ref) }
+    }
+
     /// Links a series by the tracker pages its server names
     /// (Kavita and Komga web links), for each signed-in tracker it isn't
     /// linked to yet. The entry's title and totals are filled in from the

@@ -208,7 +208,7 @@ public extension AppState {
         // out of both bars. shortcut: a vertical sitting that never
         // scrolled (one screen read) has no metres and counts as Paged.
         var modes: [String: Double] = [:]
-        if let activity = profileData[profile.uuidString]?.activity {
+        if let activity = statsActivity(profile: profile) {
             let names = nameableSeries(profile: profile, gates: gates)
             let firstKey = first.map { ReadingActivity.dayKey(for: $0, calendar: calendar) }
             let lastKey = last.map { ReadingActivity.dayKey(for: $0, calendar: calendar) }

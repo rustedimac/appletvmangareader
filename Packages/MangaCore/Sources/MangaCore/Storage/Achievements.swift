@@ -108,7 +108,7 @@ public extension AppState {
     /// The profile's achievement ladders. `seriesFinished` comes from
     /// `seriesStates`, which counts only series it can see by name.
     func achievements(profile: UUID, seriesFinished: Int, calendar: Calendar = .current) -> [AchievementProgress] {
-        (profileData[profile.uuidString]?.activity ?? ReadingActivity(deviceID: ""))
+        (statsActivity(profile: profile) ?? ReadingActivity(deviceID: ""))
             .achievements(seriesFinished: seriesFinished, calendar: calendar)
     }
 
@@ -116,7 +116,7 @@ public extension AppState {
     /// (`seriesLanguages`), oldest first; only from series the profile can
     /// be shown by name.
     func firsts(profile: UUID, gates: [UUID: SeriesGate], calendar: Calendar = .current) -> [ReadingFirst] {
-        guard let activity = profileData[profile.uuidString]?.activity else { return [] }
+        guard let activity = statsActivity(profile: profile) else { return [] }
         let named = nameableSeries(profile: profile, gates: gates)
         var seen: Set<String> = []
         var firsts: [ReadingFirst] = []

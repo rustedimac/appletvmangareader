@@ -72,6 +72,7 @@ private struct SeriesDetailContent: View {
     @State private var showsCover = false
     /// The Tracking sheet (AniList / MyAnimeList links).
     @State private var showsTracking = false
+    @State private var asksHideActivity = false
     /// Asks for a new list's name (More > Add to List > New List).
     @State private var listPrompt: ListNamePrompt?
     #if os(iOS)
@@ -317,6 +318,13 @@ private struct SeriesDetailContent: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(markError?.message ?? "")
+        }
+        .alert("Hide Activity?", isPresented: $asksHideActivity) {
+            Button("Hide Activity") { model.setHidesActivity(true, of: series.ref) }
+                .accessibilityIdentifier("series.hideActivity.confirm")
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Turns off History, Stats, Continue Reading, read marks and sync for this series.")
         }
         // Apple TV only: iPhone and iPad offer Undo instead of asking.
         .alert(confirmBulk?.question ?? "", isPresented: Binding(get: { confirmBulk != nil }, set: { if !$0 { confirmBulk = nil } }),
@@ -1134,8 +1142,18 @@ private struct SeriesDetailContent: View {
                 }
                 .disabled(!detail.hasProgress)
                 .accessibilityIdentifier("series.more.unread")
+                let hidesActivity = model.hidesActivity(of: series.ref)
+                // Not when nothing here is kept anyway: a guest, or a Not
+                // Tracked library.
+                if !model.isGuest, !model.state.isUntracked(summary) {
+                    // Turning it on says first what it stops.
+                    Toggle("Hide Activity", isOn: Binding(get: { hidesActivity }, set: { hides in
+                        if hides { asksHideActivity = true } else { model.setHidesActivity(false, of: series.ref) }
+                    }))
+                    .accessibilityIdentifier("series.more.hideActivity")
+                }
                 // Only with a tracker signed in (docs/TRACKERS.md).
-                if model.showsTrackers && model.hasActiveTracker {
+                if model.showsTrackers && model.hasActiveTracker && !hidesActivity {
                     Button {
                         showsTracking = true
                     } label: {

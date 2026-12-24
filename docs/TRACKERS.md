@@ -170,6 +170,9 @@ number of 100,000 or more isn't a chapter and is left out.
 - A failed push is queued per profile (one per series and service, newest
   number wins) and retried with the same backoff as server progress.
 - Marking chapters unread never lowers the tracker.
+- A series with Hide Activity on (docs/COLLECTION.md) sends nothing, drops
+  what was still queued, and has no Tracking item. Its links stay
+  for when it's turned off.
 - An expired or revoked token marks the account "Sign in again" and stops
   pushes for it; nothing is lost from the queue.
 

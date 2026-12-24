@@ -423,6 +423,20 @@ never saved, so guests leave no history or stats behind.
     in streaks and goals; progress is saved as always, History still
     lists what was read, and Stats' footnote says it is paused. On iPhone
     and iPad the section is on Settings > History and Privacy.
+  - Hide Activity, a switch in the series page's "…" menu, off until
+    turned on (`StatsPreferences.activityHiddenSeries`): Not Tracked
+    (docs/ARCHITECTURE.md) for one series. Turning it on asks first, in a
+    popup that says what stops. While it's on, reading the series isn't
+    logged, marked read or sent to the server, only its page is kept on
+    the device (what already waited for the server still goes); it is out of History, Continue Reading, Pick Up Again, Up
+    to Date and the Top Shelf; what was read before doesn't count in
+    Stats, streaks, goals, achievements, At a Glance, the widget or the
+    exported reading log either (`AppState.statsActivity`); and its
+    Tracking item goes and nothing more is sent to a tracker
+    (docs/TRACKERS.md). Turning it off brings back what was read before
+    it, not what was read meanwhile. Reading from before sittings were kept names no series and stays in the day
+    totals. Removing its server takes the series' reading out of the log
+    for good. Not offered to a guest or in a Not Tracked library.
   - Tiles (`StatTile`): the label on top, the number under it, so a
     longer translated label still reads first. No info mark or note.
   - Share (iPhone and iPad; `StatsShareCard`, `statsShareSheet`): the

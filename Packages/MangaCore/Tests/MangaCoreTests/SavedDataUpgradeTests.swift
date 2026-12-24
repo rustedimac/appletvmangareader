@@ -355,6 +355,9 @@ enum SavedFormats {
         // Adds the paragraph of a queued book place (`PendingProgress.path`).
         // Built on the unread-queue fixture.
         "appstate-v1-2026-12-24-place-path",
+        // Adds `stats.activityHiddenSeries`: series with Hide Activity on.
+        // Built on the place-path fixture.
+        "appstate-v1-2026-12-24-hide-activity",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -757,6 +760,9 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(old.statsPreferences(profile: me), StatsPreferences())
         let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-15-stats-preferences"))
         XCTAssertEqual(new.statsPreferences(profile: me), StatsPreferences(hidesSection: true))
+        let (hidden, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-24-hide-activity"))
+        XCTAssertEqual(hidden.statsPreferences(profile: me),
+                       StatsPreferences(hidesSection: true, activityHiddenSeries: ["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|7"]))
     }
 
     /// A saved Favorites sort stays after the default became Newly Updated
