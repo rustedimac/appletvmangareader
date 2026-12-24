@@ -48,6 +48,8 @@ extension AppState {
     /// The state without those servers.
     var withoutServersKeptHere: AppState {
         var state = self
+        // The day totals of other devices keep what is left out of Stats here.
+        for profile in state.profileData.keys { state.profileData[profile]?.stats?.leftOutSeries = [] }
         for id in serversKeptOnThisDevice { state.removeServer(id) }
         return state
     }
