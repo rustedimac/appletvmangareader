@@ -79,6 +79,10 @@ struct WebtoonReaderView: View {
         .ignoresSafeArea()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("reader.webtoon")
+        #if os(tvOS)
+        // iPhone and iPad say it after VoiceOver's own steps only.
+        .speaksPageTurns(session)
+        #endif
     }
 
     @ViewBuilder
