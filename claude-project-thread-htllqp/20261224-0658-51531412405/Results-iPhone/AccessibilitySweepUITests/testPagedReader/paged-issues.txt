@@ -1,0 +1,57 @@
+## paged-page-std
+Dynamic Type font sizes are partially unsupported | reader.chrome.pageNumber | 1 / 6 | (320.3333333333333, 821.1666666666666, 23.666666666666686, 15.666666666666742)
+Dynamic Type font sizes are partially unsupported | reader.chrome.subtitle | Chapter 1 | (90.0, 92.33333333333333, 47.333333333333314, 13.333333333333343)
+Dynamic Type font sizes are partially unsupported |  | Demo Series | (90.0, 74.33333333333333, 88.0, 18.0)
+Element has no description |  |  | (0.0, 135.66666666666666, 402.0, 603.0)
+Element has no description | reader.slot.current |  | (0.0, 0.0, 402.0, 874.0)
+## paged-bars-std
+Dynamic Type font sizes are partially unsupported | reader.chrome.pageNumber | 1 / 6 | (320.3333333333333, 821.1666666666666, 23.666666666666686, 15.666666666666742)
+Dynamic Type font sizes are partially unsupported | reader.chrome.subtitle | Chapter 1 | (90.0, 92.33333333333333, 47.333333333333314, 13.333333333333343)
+Dynamic Type font sizes are partially unsupported |  | Demo Series | (90.0, 74.33333333333333, 88.0, 18.0)
+Element has no description |  |  | (0.0, 135.66666666666666, 402.0, 603.0)
+Element has no description | reader.slot.current |  | (0.0, 0.0, 402.0, 874.0)
+## paged-pages-std
+Contrast failed | reader.scrubber.label | Page 1 of 6 | (32.0, 588.6666666666666, 62.0, 14.333333333333371)
+Contrast failed |  | 3 | (100.16666666666669, 765.8333333333334, 7.666666666666686, 14.333333333333144)
+Contrast failed |  | 2 | (208.16666666666663, 765.8333333333334, 7.666666666666629, 14.333333333333144)
+Contrast failed |  | 1 · Now | (299.5, 765.8333333333334, 41.0, 14.333333333333144)
+Dynamic Type font sizes are partially unsupported | reader.chrome.pageNumber | 1 / 6 | (320.3333333333333, 821.1666666666666, 23.666666666666686, 15.666666666666742)
+Dynamic Type font sizes are partially unsupported | reader.chrome.subtitle | Chapter 1 | (90.0, 92.33333333333333, 47.333333333333314, 13.333333333333343)
+Dynamic Type font sizes are partially unsupported |  | Demo Series | (90.0, 74.33333333333333, 88.0, 18.0)
+Element has no description |  |  | (0.0, 135.66666666666666, 402.0, 603.0)
+Element has no description | reader.slot.current |  | (0.0, 0.0, 402.0, 874.0)
+## paged-options-std
+Contrast failed |  | Chapter 1 | (27.203980099502488, 476.7993366500829, 66.25373134328359, 18.563847429519)
+Contrast failed |  | · | (108.82089552238807, 476.7993366500829, 4.160862354892188, 18.563847429519)
+Contrast failed | reader.menu.position | Page 1 of 6 | (128.34494195688228, 476.7993366500829, 76.81592039800992, 18.563847429519)
+Contrast failed | - | - | -
+Contrast failed | - | - | -
+Contrast failed | - | - | -
+Contrast failed | - | - | -
+Text clipped | - | - | -
+Text clipped | - | - | -
+Text clipped | - | - | -
+Text clipped | - | - | -
+Text clipped | reader.menu.section.reading | Reading | (27.203980099502488, 579.8606965174129, 61.45273631840797, 19.524046434494267)
+Text clipped | - | - | -
+Text clipped | reader.menu.title | Demo Series | (27.203980099502488, 449.59369817578767, 95.69983416252073, 19.524046434494153)
+Text clipped | - | - | -
+Text clipped | - | - | -
+Text clipped | reader.menu.position | Page 1 of 6 | (128.34494195688228, 476.7993366500829, 76.81592039800992, 18.563847429519)
+Text clipped | - | - | -
+Text clipped |  | Chapter 1 | (27.203980099502488, 476.7993366500829, 66.25373134328359, 18.563847429519)
+Text clipped | - | - | -
+## paged-page-ax5
+## paged-bars-ax5
+## paged-pages-ax5
+Contrast failed | reader.scrubber.label | Page 1 of 6 | (32.0, 522.3333333333334, 196.0, 45.66666666666663)
+Contrast failed |  | 3 | (92.16666666666669, 732.6666666666666, 23.666666666666686, 45.66666666666674)
+Contrast failed |  | 2 | (200.16666666666663, 732.6666666666666, 23.66666666666663, 45.66666666666674)
+## paged-options-ax5
+Contrast failed |  | Chapter 1 | (27.203980099502488, 512.3266998341625, 119.70480928689885, 105.62189054726366)
+Contrast failed |  | · | (162.27197346600332, 538.7321724709784, 11.522388059701512, 52.81094527363189)
+Contrast failed | reader.menu.position | Page 1 of 6 | (189.1575456053068, 512.3266998341625, 111.70315091210617, 105.62189054726366)
+Text clipped | reader.menu.section.reading | Reading | (27.203980099502488, 713.0082918739635, 173.79601990049753, 55.05140961857387)
+Text clipped | reader.menu.title | Demo Series | (27.203980099502488, 449.59369817578767, 269.81592039801, 55.05140961857376)
+Text clipped |  | Chapter 1 | (27.203980099502488, 512.3266998341625, 119.70480928689885, 105.62189054726366)
+Text clipped | reader.menu.position | Page 1 of 6 | (189.1575456053068, 512.3266998341625, 111.70315091210617, 105.62189054726366)

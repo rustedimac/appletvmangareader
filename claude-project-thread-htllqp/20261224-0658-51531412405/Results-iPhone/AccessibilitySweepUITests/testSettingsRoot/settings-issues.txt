@@ -1,0 +1,18 @@
+## settings-root-std
+Dynamic Type font sizes are partially unsupported |  | 0 KB | (312.6666666666667, 649.3333333333334, 31.333333333333314, 18.0)
+Dynamic Type font sizes are partially unsupported |  | Downloads | (37.66666793823242, 647.3333129882812, 122.99998474121094, 22.0)
+Dynamic Type font sizes are partially unsupported | browseBar.title | Settings | (16.0, 60.666666666666664, 121.66666666666666, 46.666666666666664)
+Dynamic Type font sizes are unsupported | - | - | -
+Text clipped |  | Downloads | (37.66666793823242, 647.3333129882812, 122.99998474121094, 22.0)
+Text clipped | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast failed | - | - | -
+Contrast nearly passed |  | 2 servers | (92.0, 177.16666666666666, 62.66666666666666, 18.0)
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed | - | - | -
+Contrast nearly passed |  | 0 KB | (312.6666666666667, 649.3333333333334, 31.333333333333314, 18.0)
+Contrast nearly passed | - | - | -
+Contrast failed | - | - | -
+## settings-root-ax5
