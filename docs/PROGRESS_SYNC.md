@@ -139,7 +139,16 @@ username and password. `docs/SERVERS.md`, "Stump notes", has the details.
   server's page (`ProgressSync.reconcile`, `AppState.acceptServerProgress`).
   Saves made while reading online aren't compared: they follow the reader.
 - Mark as Unread beats reading done before it. In the app it drops the
-  chapter's queued changes. On a server it shows as page 0 with a
+  chapter's queued changes and is queued like reading
+  (`PendingProgress.unread`, of one chapter or the whole series), so
+  without a connection it shows at once, with no error, and goes out at the
+  next sync. It clears what was read on the server before it and leaves
+  what was read there after it. A page read after it is sent instead of it
+  for that chapter (Stump gets both, because it keeps a book's finished
+  record beside its page); both stay queued until then. Undo takes it out of the
+  queue. A mark the server refuses shows the error and isn't queued.
+  Mark as Read is queued too, as finished chapters.
+- Marked unread on a server, a chapter shows as page 0 with a
   `lastReadAt` newer than the queued change (Kavita, and Suwayomi when
   marked by this app); a chapter opened there and left on its first page
   looks the same. Komga deletes the record, and Suwayomi's web page keeps

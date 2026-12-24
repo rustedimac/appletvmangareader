@@ -254,6 +254,119 @@ final class ProgressSyncTests: XCTestCase {
                                                 serverReadAt: r.detail.chapters[0].lastReadAt), 12)
     }
 
+    // MARK: Mark as Unread made offline
+
+    /// One sync of `s`'s queue against `server`'s copy; returns what the
+    /// server was sent and what the series page shows.
+    @MainActor
+    private func sync(_ s: inout AppState, with server: SeriesDetail, kind: ServerKind = .kavita,
+                      failures: [String: Error] = [:]) async -> (sent: [String], shown: SeriesDetail) {
+        let p = s.profiles[0].id
+        let target = RecordingServer(config: ServerConfig(id: ref.serverID, kind: kind, name: "K", baseURL: URL(string: "http://stub")!))
+        target.failures = failures
+        let r = ProgressSync.reconcile(server, pending: s.pending(ref, profile: p))
+        s.acceptServerProgress(r, for: ref, profile: p)
+        var state = s
+        _ = await ProgressSync.push(r.push, unread: r.unread, of: r.detail, to: target,
+                                    isQueued: { state.pending(self.ref, profile: p).contains($0) },
+                                    sent: { state.clearPending(self.ref, chapterIDs: [$0.chapterID], through: $0.at, profile: p) })
+        s = state
+        return (target.saved, r.detail)
+    }
+
+    @MainActor
+    func testChaptersMarkedUnreadOfflineAreSent() async {
+        var s = AppState.initial()
+        let p = s.profiles[0].id
+        for id in ["1", "2", "3", "4"] { s.queuePending(.unread(id, at: t0), for: ref, profile: p) }
+        // 1 finished before the mark, 2 half read with no date, 3 read
+        // there after it, 4 unread there already.
+        let server = detail([chapter(1, read: true, at: t0.addingTimeInterval(-60)), chapter(2, page: 5),
+                             chapter(3, page: 8, at: t0.addingTimeInterval(60)), chapter(4), chapter(5, read: true)])
+        let result = await sync(&s, with: server)
+        XCTAssertEqual(result.sent, ["unread:1,2"])
+        XCTAssertEqual(result.shown.chapters.map(\.isRead), [false, false, false, false, true])
+        XCTAssertEqual(result.shown.chapters.map(\.lastPageRead), [0, 0, 8, 0, 0])
+        XCTAssertEqual(s.pending(ref, profile: p), [])
+    }
+
+    /// The whole series marked unread, then chapter 2 begun again and 3
+    /// finished: the server ends up with just those two.
+    @MainActor
+    func testSeriesMarkedUnreadOfflineThenReadAgain() async {
+        var s = AppState.initial()
+        let p = s.profiles[0].id
+        s.markSeriesUnread(ref, profile: p, now: t0)
+        s.queuePending(.unread(nil, at: t0), for: ref, profile: p)
+        let again = PendingProgress(chapterID: "2", page: 3, completed: false, at: t0.addingTimeInterval(60))
+        s.queuePending(again, for: ref, profile: p)
+        s.queuePending(PendingProgress(chapterID: "3", page: 19, completed: true, at: t0.addingTimeInterval(90)), for: ref, profile: p)
+        let server = detail((1...4).map { chapter($0, read: true, at: t0.addingTimeInterval(-60)) })
+
+        // The connection breaks at chapter 2: nothing is lost.
+        var broken = s
+        let first = await sync(&broken, with: server, failures: ["2": URLError(.notConnectedToInternet)])
+        XCTAssertEqual(first.sent, [])
+        XCTAssertEqual(broken.pending(ref, profile: p), s.pending(ref, profile: p))
+
+        // An error for chapter 2 alone: the rest goes out, and the mark
+        // waits with the page, or the server's finished mark would beat it.
+        var failed = s
+        let partly = await sync(&failed, with: server, failures: ["2": MangaError.http(status: 500, body: "")])
+        XCTAssertEqual(partly.sent, ["3:19", "unread:1,4"])
+        XCTAssertEqual(failed.pending(ref, profile: p), [.unread(nil, at: t0), again])
+        let next = await sync(&failed, with: detail([chapter(1), chapter(2, read: true, at: t0.addingTimeInterval(-60)),
+                                                     chapter(3, read: true, at: t0.addingTimeInterval(120)), chapter(4)]))
+        XCTAssertEqual(next.sent, ["2:3"])
+        XCTAssertEqual(next.shown.chapters.map(\.isRead), [false, false, true, false])
+        XCTAssertEqual(failed.pending(ref, profile: p), [])
+
+        let result = await sync(&s, with: server)
+        XCTAssertEqual(result.sent, ["2:3", "3:19", "unread:1,4"])
+        XCTAssertEqual(result.shown.chapters.map(\.isRead), [false, false, true, false])
+        XCTAssertEqual(result.shown.chapters[1].lastPageRead, 3)
+        XCTAssertEqual(s.pending(ref, profile: p), [])
+    }
+
+    /// Marked unread offline, then read to page 3: stays unfinished here
+    /// and on the server, whatever the reader's older copy said.
+    @MainActor
+    func testChapterMarkedUnreadOfflineThenReadAgain() async {
+        var s = AppState.initial()
+        let p = s.profiles[0].id
+        s.markUnread(ref, chapterIDs: ["1"], profile: p, now: t0)
+        s.queuePending(.unread("1", at: t0), for: ref, profile: p)
+        let at = t0.addingTimeInterval(60)
+        s.recordProgress(ref, chapterID: "1", page: 3, completed: false, profile: p, now: at)
+        XCTAssertFalse(s.keepsFinished(ref, chapterID: "1", completed: false, serverSaysRead: true, profile: p))
+        s.queuePending(PendingProgress(chapterID: "1", page: 3, completed: false, at: at), for: ref, profile: p)
+        let server = detail([chapter(1, read: true, at: t0.addingTimeInterval(-60))])
+        var onStump = s
+        let stump = await sync(&onStump, with: server, kind: .stump)
+        XCTAssertEqual(stump.sent, ["unread:1", "1:3"], "Stump keeps the finished record beside the page")
+        let result = await sync(&s, with: server)
+        XCTAssertEqual(result.sent, ["1:3"])
+        XCTAssertFalse(result.shown.chapters[0].isRead)
+        XCTAssertEqual(s.pending(ref, profile: p), [])
+    }
+
+    func testUnreadMarksDontCountTowardTheCapAndUndoDropsThem() {
+        var s = AppState.initial()
+        let p = s.profiles[0].id
+        s.recordProgress(ref, chapterID: "1", page: 4, completed: false, profile: p, now: t0)
+        let before = s.progress(ref, profile: p)
+        for n in 0..<50 { s.queuePending(.unread("\(n)", at: t0), for: ref, profile: p) }
+        XCTAssertEqual(s.pending(ref, profile: p).count, 50)
+        s.restoreProgress(ref, before, profile: p)
+        XCTAssertEqual(s.pending(ref, profile: p), [])
+    }
+
+    func testOnlyARefusalIsToldAboutAMark() {
+        XCTAssertTrue(ProgressSync.waits(after: URLError(.notConnectedToInternet)))
+        XCTAssertTrue(ProgressSync.waits(after: MangaError.http(status: 500, body: "")))
+        XCTAssertFalse(ProgressSync.waits(after: MangaError.http(status: 400, body: "")))
+    }
+
     // MARK: Queue in AppState
 
     func testQueueKeepsNewestPerChapterAndClears() {

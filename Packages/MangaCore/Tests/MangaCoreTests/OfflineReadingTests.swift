@@ -353,7 +353,10 @@ final class RecordingServer: MangaServer, @unchecked Sendable {
         if let failure = failures[chapter.id] { throw failure }
         lock.withLock { saved.append("\(chapter.id):\(page)") }
     }
-    func markUnread(chapters: [Chapter]) async throws {}
+    func markUnread(chapters: [Chapter]) async throws {
+        for chapter in chapters { if let failure = failures[chapter.id] { throw failure } }
+        lock.withLock { saved.append("unread:" + chapters.map(\.id).joined(separator: ",")) }
+    }
     func markSeriesUnread(_ seriesID: String) async throws {}
     func authorize(_ request: URLRequest) -> URLRequest { request }
 }

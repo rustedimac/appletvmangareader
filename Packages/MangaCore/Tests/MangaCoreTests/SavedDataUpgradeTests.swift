@@ -346,6 +346,9 @@ enum SavedFormats {
         // Adds `chapterCount` to a favorite's facts. Built on the
         // mark-times fixture.
         "appstate-v1-2026-12-23-smart-list-rules",
+        // Adds `markedUnread` to queued progress: a series marked unread
+        // offline, then read on. Built on the smart-list-rules fixture.
+        "appstate-v1-2026-12-24-unread-queue",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
