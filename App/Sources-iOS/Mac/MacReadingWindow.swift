@@ -123,6 +123,7 @@ final class MacReadingWindowModel {
     @ObservationIgnored private(set) var pointer = CGPoint.zero
     @ObservationIgnored var showBars: ((Bool) -> Void)?
     @ObservationIgnored private var rest: Task<Void, Never>?
+    @ObservationIgnored private var isPointedAt = false
 
     /// Settings > Reader > Hide Pointer While Reading.
     static let hidesPointerKey = "mac.hidesPointer"
@@ -219,18 +220,26 @@ final class MacReadingWindowModel {
     func barsChanged(_ shown: Bool) {
         bars += shown ? 1 : -1
         applyButtons()
+        // Put away with a click, and the pointer hasn't moved since.
+        if !shown { restPointer() }
     }
 
     /// In full screen the bars come with the pointer. Two seconds after it
     /// stops they go again, and so does the pointer unless bars are up.
     func pointerMoved(to point: CGPoint) {
         pointer = point
-        let isFullScreen = scene?.isFullScreen == true
-        if isFullScreen { showBars?(true) }
+        isPointedAt = true
+        if scene?.isFullScreen == true { showBars?(true) }
+        restPointer()
+    }
+
+    private func restPointer() {
         rest?.cancel()
+        guard isPointedAt else { return }
         rest = Task { [weak self] in
             try? await Task.sleep(for: .seconds(2))
             guard !Task.isCancelled, let self else { return }
+            let isFullScreen = scene?.isFullScreen == true
             if isFullScreen { showBars?(false) }
             guard bars <= 0 || isFullScreen, !space.isWords,
                   UserDefaults.standard.object(forKey: Self.hidesPointerKey) as? Bool != false else { return }
@@ -238,7 +247,10 @@ final class MacReadingWindowModel {
         }
     }
 
-    func pointerLeft() { rest?.cancel() }
+    func pointerLeft() {
+        isPointedAt = false
+        rest?.cancel()
+    }
 
     /// The window is gone: nothing here may keep its reader.
     func empty() {
