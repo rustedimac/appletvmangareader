@@ -151,9 +151,6 @@ struct PagedReaderView: View {
                                     .accessibilityIdentifier(slot.item == currentItem ? "reader.slot.current" : "reader.slot.neighbor")
                             }
                         }
-                        // The pages waiting beside the screen aren't for
-                        // VoiceOver; the same tests do read them.
-                        .accessibilityHidden(slot.item != currentItem && !UITestingSeed.isUITesting)
                         #endif
                         // Nothing a slot draws reaches into the one beside it.
                         .clipped()
