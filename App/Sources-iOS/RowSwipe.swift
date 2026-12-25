@@ -87,7 +87,7 @@ private struct RowSwipe: ViewModifier {
 
     private func settle(_ to: CGFloat) {
         if to > 0 { openRow = id } else if openRow == id { openRow = nil }
-        withAnimation(.snappy(duration: 0.25)) { offset = to }
+        withMotion(.snappy(duration: 0.25)) { offset = to }
     }
 }
 

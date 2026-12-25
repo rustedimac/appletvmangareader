@@ -97,7 +97,7 @@ struct MacCommands: Commands {
             return
         }
         guard let root = window.rootViewController, root.presentedViewController == nil else { return }
-        pages(root)?.popViewController(animated: true)
+        pages(root)?.popViewController(animated: !UIAccessibility.isReduceMotionEnabled)
     }
 
     private static func editedText(in view: UIView) -> UITextInput? {

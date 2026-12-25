@@ -841,7 +841,7 @@ struct PagedReaderView: View {
         switch PagedRemote.action(for: press, viewport: viewport, canvas: currentCanvas,
                                   screen: screen, direction: settings.direction) {
         case .pan(let next):
-            withAnimation(.easeInOut(duration: 0.25)) {
+            withMotion(.easeInOut(duration: 0.25)) {
                 viewport = next
                 komaIndex = nil
                 komaShift = .zero
@@ -928,7 +928,7 @@ struct PagedReaderView: View {
         let next = HalfPageZoom.viewport(for: halves[i], canvas: currentCanvas, screen: screen)
         halfIndex = i
         if animated {
-            withAnimation(.easeInOut(duration: 0.3)) { viewport = next }
+            withMotion(.easeInOut(duration: 0.3)) { viewport = next }
         } else {
             viewport = next
         }
@@ -1491,7 +1491,7 @@ struct PagedReaderView: View {
         // inside the page's edges.
         let settled = pinch.settled(drawn, x: Double(pinchLast.location.x), y: Double(pinchLast.location.y),
                                     canvas: currentCanvas, screen: screen)
-        withAnimation(.spring(duration: 0.35, bounce: 0)) {
+        withMotion(.spring(duration: 0.35, bounce: 0)) {
             pinchDrawn = nil
             viewport = settled
         }

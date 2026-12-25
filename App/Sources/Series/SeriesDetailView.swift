@@ -768,7 +768,7 @@ private struct SeriesDetailContent: View {
             #endif
             Button {
                 #if os(iOS)
-                if collapsed { withAnimation(.smooth(duration: 0.3)) { showsPlacement = true }; return }
+                if collapsed { withMotion(.smooth(duration: 0.3)) { showsPlacement = true }; return }
                 #endif
                 let route = ServerLibraryRoute(serverID: server.id, category: placement?.categories.first)
                 if let openServerLibrary { openServerLibrary(route) } else { libraryPage = route }

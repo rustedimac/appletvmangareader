@@ -60,7 +60,7 @@ struct TagChips: View {
     }
 
     private func toggle() {
-        withAnimation(.easeInOut(duration: 0.2)) { expanded.toggle() }
+        withMotion(.easeInOut(duration: 0.2)) { expanded.toggle() }
     }
 }
 

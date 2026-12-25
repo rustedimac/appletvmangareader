@@ -157,7 +157,7 @@ struct CoverViewer: View {
 
     private func pinchBegan(_ value: PinchRecognizer.Value) {
         guard coverSize != .zero, areaSize != .zero else { return }
-        if pull != 0 { withAnimation(.spring(duration: 0.25)) { pull = 0 } }
+        if pull != 0 { withMotion(.spring(duration: 0.25)) { pull = 0 } }
         dragStart = nil
         // Scale from the fingers' first spread, so a quick pinch isn't cut short.
         let pinch = PinchZoom(start: transform(zoom: zoom, offset: offset),
@@ -238,7 +238,7 @@ struct CoverViewer: View {
                                                height: Double(screenHeight)) {
                     close()
                 } else {
-                    withAnimation(.spring(duration: 0.25)) { pull = 0 }
+                    withMotion(.spring(duration: 0.25)) { pull = 0 }
                 }
             }
     }

@@ -157,7 +157,7 @@ struct DownloadsSection: View {
                 .accessibilityIdentifier("downloads.deleteSelected")
             }
             Button(editMode.isEditing ? "Done" : "Edit") { // save-button-ok: ends Edit (selection), not a sheet
-                withAnimation {
+                withMotion {
                     editMode = editMode.isEditing ? .inactive : .active
                     selection = []
                 }

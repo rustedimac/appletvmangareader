@@ -10,8 +10,8 @@ extension AnyTransition {
     }
 }
 
-/// `withAnimation`, or straight there with Reduce Motion on: for a scroll
-/// the app makes itself.
+/// `withAnimation`, or straight there with Reduce Motion on: for anything the
+/// app moves itself (a scroll, a zoom that settles, rows that open).
 @MainActor func withMotion(_ animation: Animation = .default, _ change: () -> Void) {
     withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : animation, change)
 }
