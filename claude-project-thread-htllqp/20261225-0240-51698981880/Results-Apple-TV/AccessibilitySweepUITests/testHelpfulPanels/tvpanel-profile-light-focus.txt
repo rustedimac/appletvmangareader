@@ -1,0 +1,12 @@
+## tvpanel-profile-light-std
+start: [9] id= label=Settings value= frame=(1230.3953488372094, 64.30232558139535, 117.20930232558135, 31.395348837209312)
+1 1: [75] id= label=Me, Switch Profile value= frame=(800.0, 246.0, 1000.0, 86.0)
+2 1: [75] id= label=Manage Profiles value= frame=(800.0, 346.0, 1000.0, 66.0)
+3 4: [75] id= label=Me, Current value= frame=(800.0, 192.0, 1000.0, 66.0)
+4 1: [75] id= label=Add Profile value= frame=(800.0, 375.0, 1000.0, 66.0)
+5 1: [75] id= label=Add Profile value= frame=(800.0, 375.0, 1000.0, 66.0)
+6 4: [49] id=profileEditor.name label= value=Profile 2 frame=(795.9999918937683, 196.71199941635132, 1008.0000162124634, 72.57600116729736)
+7 1: [9] id=heart.fill label=Heart value= frame=(1315.5999755859375, 374.6000061035156, 96.800048828125, 96.79998779296875)
+8 1: [9] id=cloud.fill label=Cloud value= frame=(1315.5999755859375, 502.6000061035156, 96.800048828125, 96.80001831054688)
+9 1: [9] id=gamecontroller.fill label=Game Controller value= frame=(1315.5999755859375, 630.5999755859375, 96.800048828125, 96.800048828125)
+10 1: [9] id= label=Purple value= frame=(1316.4, 824.4, 79.19999999999982, 79.20000000000005)
