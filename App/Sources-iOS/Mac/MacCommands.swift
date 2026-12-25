@@ -77,10 +77,11 @@ struct MacCommands: Commands {
         openWindow(id: MacWindow.settings, value: MacWindow.settings)
     }
 
-    /// The page before, in the window in front.
+    /// The main window's. Every scene's window says it's the key one.
+    static weak var mainScene: UIWindowScene?
+
+    /// The page before, in the main window.
     private static func goBack() {
-        let window = UIApplication.shared.connectedScenes
-            .compactMap { ($0 as? UIWindowScene)?.keyWindow }.first(where: \.isKeyWindow)
         func pages(_ controller: UIViewController) -> UINavigationController? {
             for child in controller.children.reversed() {
                 if let found = pages(child) { return found }
@@ -88,7 +89,7 @@ struct MacCommands: Commands {
             guard let own = controller as? UINavigationController, own.viewControllers.count > 1 else { return nil }
             return own
         }
-        guard let window else { return }
+        guard let window = mainScene?.keyWindow else { return }
         // While typing, the key is the text's: to the start of the line.
         if let text = editedText(in: window), let caret = text.selectedTextRange?.start {
             let start = text.tokenizer.position(from: caret, toBoundary: .line, inDirection: .storage(.backward)) ?? caret

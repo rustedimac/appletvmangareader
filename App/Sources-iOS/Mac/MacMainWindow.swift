@@ -58,6 +58,7 @@ struct MacMainView<Page: View>: View {
         .navigationSplitViewStyle(.balanced)
         .windowTitle(title)
         .focusedSceneValue(\.macTab, $tab)
+        .background { MacSceneReader { MacCommands.mainScene = $0 } }
         .onAppear { follow(tab) }
         .onChange(of: place) { _, new in
             guard let new else { return }
