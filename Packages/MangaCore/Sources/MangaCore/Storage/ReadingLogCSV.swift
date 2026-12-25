@@ -31,7 +31,7 @@ public extension AppState {
     /// alone in its series: only the series' title is kept here, so the
     /// volumes of a longer one couldn't be told apart.
     func finishedBooksCSV(profile: UUID, gates: [UUID: SeriesGate], now: Date = Date(),
-                          calendar: Calendar = .current) -> String {
+                          calendar: Calendar = Calendar(identifier: .gregorian)) -> String {
         var lines = ["Book Id,Title,Author,Author l-f,Additional Authors,ISBN,ISBN13,My Rating,Average Rating,Publisher,"
             + "Binding,Number of Pages,Year Published,Original Publication Year,Date Read,Date Added,Bookshelves,"
             + "Bookshelves with positions,Exclusive Shelf,My Review,Spoiler,Private Notes,Read Count,Owned Copies"]

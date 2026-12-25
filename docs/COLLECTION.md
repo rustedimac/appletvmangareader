@@ -517,7 +517,8 @@ never saved, so guests leave no history or stats behind.
     text book the profile can see by name, last read first, with its
     author ("Unknown" without one), stars (0 without) and the day it was
     last read. Only a book alone in its series: the app keeps the series'
-    title, not its volumes'. No manga or comics.
+    title, not its volumes'. No manga or comics. A Kavita book gets its
+    author and volume count when its series next loads.
   - Hidden Stats (`HiddenStat`, `AppState.hiddenStats`): Secret on the
     Achievements page (under More Stats on Stats while that gate is closed), up to ten tiles, each absent (no tile,
     lock or hint) until the whole reading log reaches its milestone,
