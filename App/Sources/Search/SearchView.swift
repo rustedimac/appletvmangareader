@@ -597,7 +597,7 @@ private struct SearchRecentsList: View {
                 }
             }
         }
-        .listStyle(searchListStyle)
+        .searchListStyle()
         .accessibilityIdentifier("search.recents")
     }
 }
@@ -671,7 +671,7 @@ private struct SearchSuggestionsList: View {
             }
             if !operators.isValue { operatorSection }
         }
-        .listStyle(searchListStyle)
+        .searchListStyle()
         .accessibilityIdentifier("search.suggestions")
     }
 
@@ -761,8 +761,17 @@ private extension GenreVocabulary.Kind {
     }
 }
 
-#if os(iOS)
-private let searchListStyle = PlainListStyle()
-#else
-private let searchListStyle = GroupedListStyle()
-#endif
+private extension View {
+    /// The recent and suggestion lists'.
+    func searchListStyle() -> some View {
+        #if targetEnvironment(macCatalyst)
+        // A plain list boxes its headers there, across the whole window.
+        // Inset lists start 4 pt outside the page's margins.
+        listStyle(.inset).safeAreaPadding(.horizontal, Space.xs)
+        #elseif os(iOS)
+        listStyle(.plain)
+        #else
+        listStyle(.grouped)
+        #endif
+    }
+}

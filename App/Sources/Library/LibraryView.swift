@@ -23,7 +23,7 @@ struct LibraryView: View {
                 } else if let server = model.servers.first(where: { $0.id == serverID }) ?? (model.servers.count == 1 ? model.servers.first : nil) {
                     // Has its own margins and its own bar, titled with the
                     // server's name (it's also pushed on its own).
-                    ServerLibraryView(server: server)
+                    ServerLibraryView(server: server, largeTitle: Platform.isMac)
                 } else {
                     // Margins from its readable column.
                     ServerListView(servers: model.servers)
@@ -150,6 +150,7 @@ struct ServerLibraryView: View {
     /// The library or category to open on, by name (the series page's
     /// location line); nil or unknown opens the first.
     var initialCategory: String? = nil
+    var largeTitle = false
 
     @State private var categories: [MangaCategory] = []
     @State private var selected: MangaCategory?
@@ -315,7 +316,8 @@ struct ServerLibraryView: View {
         // While selecting: Select All, how many are picked and Done in place
         // of the title and the library's icons, and the actions at the bottom.
         .browseBar(server.name, titled: true, actionCount: barActionCount,
-                   showsTitle: !selection.isActive, showsActions: !selection.isActive) {
+                   showsTitle: !selection.isActive, showsActions: !selection.isActive,
+                   largeTitle: largeTitle) {
             barActions
         }
         .selectionTopBar(selection)

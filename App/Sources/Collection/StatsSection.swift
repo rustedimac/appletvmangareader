@@ -1179,10 +1179,13 @@ struct StatsPageView: View {
                 .backScrollsToTop()
             #endif
         }
-        .screenMargins()
         #if targetEnvironment(macCatalyst)
+        // The column of the Stats page the sidebar shows.
+        .iPadReadingScrollColumn()
         // As in `CollectionView`: Stats adds Search after its own ⋯ menu.
         .environment(\.macSearch, macSearch)
+        #else
+        .screenMargins()
         #endif
         .browseBar(title, titled: true)
         #if targetEnvironment(macCatalyst)

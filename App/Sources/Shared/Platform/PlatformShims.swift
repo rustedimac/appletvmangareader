@@ -219,16 +219,18 @@ extension View {
     /// `showsMark` draws the ato。 mark in the title's place (Home: the
     /// mockup's tab rule, the top row never repeats the tab's name); tab
     /// roots only, it ignores `titled`'s small-title style.
+    /// `largeTitle` gives a `titled` page a tab root's title (a library the
+    /// Mac's sidebar opens).
     @ViewBuilder func browseBar<Actions: View>(_ title: String, titled: Bool = false, actionCount: Int = 0,
                                                showsTitle: Bool = true, showsActions: Bool = true,
-                                               showsMark: Bool = false,
+                                               showsMark: Bool = false, largeTitle: Bool = false,
                                                @ViewBuilder actions: () -> Actions) -> some View {
         #if os(tvOS)
         self
         #else
         modifier(BrowseBar(title: title, alwaysTitled: titled, actionCount: actionCount,
                            showsActions: showsActions, actions: actions(), center: Optional<EmptyView>.none,
-                           showsTitle: showsTitle, showsMark: showsMark))
+                           showsTitle: showsTitle, showsMark: showsMark, largeTitle: largeTitle))
         #endif
     }
 
@@ -270,8 +272,6 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     #if targetEnvironment(macCatalyst)
     @Environment(\.macSearch) private var macSearch
     #endif
-    /// False on a page the Mac's sidebar opens, true on a pushed one.
-    @Environment(\.isPresented) private var isPresented
     let title: String
     let alwaysTitled: Bool
     let actionCount: Int
@@ -283,6 +283,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     /// `selectionTopBar`) takes the title's place.
     var showsTitle = true
     var showsMark = false
+    var largeTitle = false
     var largestTitleSize: DynamicTypeSize = .accessibility5
     /// The screen's width, which the bar spans.
     @State private var barWidth: CGFloat = 0
@@ -336,7 +337,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                     // highlighted tab in the menu name it (the mockup's
                     // tab rule: the top row never repeats the tab's name).
                     if showsTitle, center == nil || !Layout.usesIPadShell(sizeClass: sizeClass) {
-                        BarTitle(title: title, isLarge: !alwaysTitled || (Platform.isMac && !isPresented), room: room, showsMark: showsMark,
+                        BarTitle(title: title, isLarge: !alwaysTitled || largeTitle, room: room, showsMark: showsMark,
                                  largestSize: largestTitleSize)
                     }
                     if let center {
