@@ -10,6 +10,9 @@ enum MacPlace: Hashable {
     /// Not a row: the toolbar's Search button.
     case search
 
+    /// The one open last, for a window made again.
+    @MainActor static var last: MacPlace?
+
     /// The place's tab in `RootView`.
     var tab: String {
         switch self {
@@ -62,9 +65,13 @@ struct MacMainView<Page: View>: View {
         .windowTitle(title)
         .focusedSceneValue(\.macTab, $tab)
         .background { MacSceneReader { MacCommands.mainScene = $0 } }
-        .onAppear { follow(tab) }
+        .onAppear {
+            // Made again after a lock or a profile: `tab` alone doesn't say which server.
+            if let last = MacPlace.last, last.tab == tab, shows(last) { place = last } else { follow(tab) }
+        }
         .onChange(of: place) { _, new in
             guard let new else { return }
+            MacPlace.last = new
             tab = new.tab
             // Done with: Word List shows every series again next time.
             if let request = ShortcutRouter.shared.collectionRequest, new != .collection(request.section) {
