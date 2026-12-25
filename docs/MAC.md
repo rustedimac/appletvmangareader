@@ -31,6 +31,9 @@ code; this page lists only what differs.
   start, 800 × 600 at the smallest). On Deck floats at the page's bottom
   leading corner, and Search ends every page's bar. There is one: File > Main
   Window brings it back after it was closed.
+  Links (a click on the widget) and opened files always go to it.
+- A window's smallest size comes from `windowMinimum`: `.defaultSize` alone
+  makes that size the largest one too.
 - The **series page** shows the chapters beside the details once the page is
   900 pt wide.
 - **Settings** (⌘, `MacSettingsWindow`) is its own window with a sidebar. Each
