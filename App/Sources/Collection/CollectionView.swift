@@ -73,6 +73,8 @@ enum CollectionSection: String, CaseIterable, Identifiable {
 /// The open section is remembered per profile on this device
 /// (`AppModel.collectionSection`).
 struct CollectionView: View {
+    /// The one section shown, for the Mac sidebar.
+    var only: CollectionSection? = nil
     @Environment(AppModel.self) private var model
     @State private var path = NavigationPath()
     @State private var section: CollectionSection = .favorites
@@ -120,7 +122,7 @@ struct CollectionView: View {
             #if os(iOS)
             // Before `browseBar`, so the bar puts it after Sort, at the edge.
             .toolbar {
-                if !sectionsInBar {
+                if !sectionsInBar, only == nil {
                     // Its own glass, apart from Sort's.
                     ToolbarSpacer(.fixed, placement: .topBarTrailing)
                     ToolbarItem(placement: .topBarTrailing) {
@@ -132,7 +134,7 @@ struct CollectionView: View {
                     }
                 }
             }
-            .browseBar("Collection", center: sectionsInBar ? barSections : nil,
+            .browseBar(only?.title ?? "Collection", center: sectionsInBar ? barSections : nil,
                        actionCount: (sortsFavorites ? 1 : 0) + (showsStats && sectionsInBar ? 1 : 0)) {
                 // Primary like the bar's other icons, also when it's alone.
                 if sortsFavorites { FavoritesSortControl().tint(.primary) }
@@ -147,6 +149,8 @@ struct CollectionView: View {
                     .accessibilityIdentifier("collection.stats")
                 }
             }
+            // Alone on its page, the title starts on the column's line.
+            .environment(\.titleOnReadingColumn, only != nil)
             .overlay(alignment: .bottomTrailing) { if offersCameraLookUp { cameraButton } }
             .fullScreenCover(isPresented: $showsCameraLookUp) {
                 CameraLookupView { showsCameraLookUp = false }
@@ -180,7 +184,8 @@ struct CollectionView: View {
         .onAppear {
             if !restored {
                 restored = true
-                open(UITestingSeed.initialCollectionSection ?? model.collectionSection)
+                open(only ?? UITestingSeed.initialCollectionSection ?? model.collectionSection)
+                if let only { model.setCollectionSection(only) }
             }
             showRequestedSection()
             leaveHiddenSection()
@@ -264,7 +269,7 @@ struct CollectionView: View {
     /// sideways drag, so the swipe takes nothing away.
     private var pages: some View {
         VStack(spacing: 0) {
-            if !sectionsInBar {
+            if !sectionsInBar, only == nil {
                 CollectionPageDots(count: sections.count, position: pagerPosition)
             }
             ScrollViewReader { proxy in
@@ -435,9 +440,11 @@ struct CollectionView: View {
 
     /// A section a Siri or Shortcuts command asked for, at its top screen.
     /// Each request is carried out once per screen; a screen built later
-    /// (or again) opens on it too.
+    /// (or again) opens on it too. A Mac page has one section, and leaves
+    /// a request for another to the sidebar.
     private func showRequestedSection() {
-        guard let request = ShortcutRouter.shared.collectionRequest, request.id != handledRequest else { return }
+        guard let request = ShortcutRouter.shared.collectionRequest, request.id != handledRequest,
+              only == nil || request.section == only else { return }
         handledRequest = request.id
         // A command's section wins over the remembered one: on Apple TV the
         // request can land before onAppear's restore, which would undo it.
@@ -449,9 +456,10 @@ struct CollectionView: View {
         }
     }
 
-    /// Shows a section; on iPhone and iPad Stats is a page over the one open.
+    /// Shows a section; on iPhone and iPad Stats is a page over the one
+    /// open, on the Mac a page of its own.
     private func open(_ s: CollectionSection) {
-        if CollectionSection.available.contains(s) {
+        if CollectionSection.available.contains(s) || s == only {
             section = s
             leaveHiddenSection()
         } else if s == .stats, !model.statsPreferences.hidesSection {
@@ -507,7 +515,9 @@ struct CollectionView: View {
     /// The sections shown: without Stats when the profile turned Show Stats
     /// off (Settings > History and Stats), without Updates and Downloads for
     /// a guest.
-    private var sections: [CollectionSection] {
+    private var sections: [CollectionSection] { only.map { [$0] } ?? Self.sections(model) }
+
+    static func sections(_ model: AppModel) -> [CollectionSection] {
         CollectionSection.available.filter { s in
             if s == .stats { return !model.statsPreferences.hidesSection }
             if s == .updates { return !model.isGuest }

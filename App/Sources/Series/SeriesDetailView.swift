@@ -187,6 +187,9 @@ private struct SeriesDetailContent: View {
     @FocusState private var focus: Field?
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.openMacSearch) private var openMacSearch
+    #endif
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
     @Environment(\.dynamicTypeSize) private var textSize
@@ -223,11 +226,17 @@ private struct SeriesDetailContent: View {
     @State private var coverReturn: Field?
     #endif
 
+    /// Mac: the window has room for the chapters beside the details.
+    @State private var isWide = false
+
     var body: some View {
         page
         // iPad: the whole page on the reading column, centered; iPhone and
         // compact iPad windows: the screen margins.
-        .iPadReadingScrollColumn()
+        .iPadReadingScrollColumn(columnMax: isWide ? MacSeriesMetrics.wide : IPadShellLayout.columnMax)
+        #if targetEnvironment(macCatalyst)
+        .onGeometryChange(for: Bool.self) { $0.size.width >= MacSeriesMetrics.splitsFrom } action: { isWide = $0 }
+        #endif
         .modifier(SeriesBackdrop(url: summary.coverURL, server: model.client(for: series.ref),
                                  isCovered: reader != nil || showsTracking))
         #if os(iOS)
@@ -254,6 +263,9 @@ private struct SeriesDetailContent: View {
                     favoriteButton
                     moreMenu
                 }
+                #if targetEnvironment(macCatalyst)
+                MacSearchItem(open: openMacSearch)
+                #endif
             }
         }
         .selectionTopBar(chapterSelection)
@@ -344,11 +356,11 @@ private struct SeriesDetailContent: View {
     /// and keep their full swipe to mark read (`rowSwipe`).
     private var page: some View {
         ScrollViewReader { proxy in
-            HStack(spacing: FoldLine.paneGap) {
-                if splitsAtFold { column { header } }
+            HStack(spacing: isWide ? MacSeriesMetrics.gap : FoldLine.paneGap) {
+                if isSplit { column { header }.frame(width: isWide ? MacSeriesMetrics.details : nil) }
                 column {
                     Color.clear.frame(height: 0).id(Self.pageTop)
-                    if !splitsAtFold { header }
+                    if !isSplit { header }
                     chapterPart
                 }
                 // Not as they change: the window turns before the fold does,
@@ -360,7 +372,7 @@ private struct SeriesDetailContent: View {
                     place = first == chapters.first ? Self.pageTop : first
                 }
             }
-            .onChange(of: splitsAtFold) {
+            .onChange(of: isSplit) {
                 // Once the new layout is there.
                 if let place { Task { proxy.scrollTo(place, anchor: .top) } }
             }
@@ -369,6 +381,10 @@ private struct SeriesDetailContent: View {
         // in the UI font (docs/DESIGN_GUIDE.md "Typefaces").
         .font(AppFont.ui(.body))
         .contentMargins(.bottom, Space.xl, for: .scrollContent)
+        #if targetEnvironment(macCatalyst)
+        // The cover starts clear of the bar.
+        .contentMargins(.top, Space.m, for: .scrollContent)
+        #endif
         // Text scrolled up fades out under the bar's buttons, as the List's
         // edge effect did.
         .scrollEdgeEffectStyle(.soft, for: .top)
@@ -382,8 +398,9 @@ private struct SeriesDetailContent: View {
     }
 
     /// An iPhone held open wide: what the series is on the left of the fold,
-    /// its bookmarks and chapters on the right, each scrolling by itself.
-    private var splitsAtFold: Bool { FoldLine.current?.isVertical == true }
+    /// its bookmarks and chapters on the right, each scrolling by itself. A
+    /// wide Mac window splits the same way.
+    private var isSplit: Bool { isWide || FoldLine.current?.isVertical == true }
 
     private func column<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         ScrollView(.vertical) {
@@ -401,7 +418,7 @@ private struct SeriesDetailContent: View {
                     SeriesBookmarksSection(series: series.ref, chapters: detail.chapters,
                                            focus: $focus, focusKey: { bookmarkField($0) },
                                            rightFromLast: rightFromLastBookmark(detail)) { open($0, page: $1.page, bookOffset: $1.bookOffset) }
-                        .padding(.top, splitsAtFold ? 0 : Space.l)
+                        .padding(.top, isSplit ? 0 : Space.l)
                         // Room for the header's 44 pt target, which
                         // reaches past the row when it's collapsed (the
                         // row's cell would cut it); the Chapters line
@@ -549,7 +566,17 @@ private struct SeriesDetailContent: View {
         // ending on the cover's bottom line, so the description sits above
         // the floating tab bar when the page opens (stacked, it started
         // 4 pt into the tab bar's band).
-        if verticalSizeClass == .compact, !splitsAtFold {
+        if isWide {
+            VStack(alignment: .leading, spacing: Space.l) {
+                cover(width: 220)
+                VStack(alignment: .leading, spacing: Space.s) {
+                    titleBlock
+                    tagLine
+                }
+                actions
+                synopsisBlock
+            }
+        } else if verticalSizeClass == .compact, !isSplit {
             let coverWidth: CGFloat = 120
             HStack(alignment: .top, spacing: Space.l) {
                 cover(width: coverWidth)
@@ -572,7 +599,7 @@ private struct SeriesDetailContent: View {
                 }
                 .frame(maxWidth: Size.readableText, alignment: .leading)
             }
-        } else if sizeClass == .compact || splitsAtFold {
+        } else if sizeClass == .compact || isSplit {
             // The tags sit beside the cover, under the progress line; the
             // synopsis comes after the buttons, so opening it never moves
             // them.
@@ -1052,7 +1079,7 @@ private struct SeriesDetailContent: View {
                 Label(action.label, panelImage: "play.fill")
                     .rowLines()
                     #if os(iOS)
-                    .frame(maxWidth: sizeClass == .compact || splitsAtFold ? .infinity : nil)
+                    .frame(maxWidth: sizeClass == .compact || isSplit ? .infinity : nil)
                     #endif
             }
             .focused($focus, equals: .primary)
@@ -1265,6 +1292,9 @@ private struct SeriesDetailContent: View {
             #if os(tvOS)
             .focused($focus, equals: .release)
             .onMoveCommand { chapterLineMove($0, from: .release) }
+            #elseif targetEnvironment(macCatalyst)
+            .buttonStyle(.plain) // As in `MenuValueRow`.
+            .foregroundStyle(.tint)
             #endif
             .accessibilityLabel("Release")
             .accessibilityValue(picked ?? "All Releases")
@@ -1311,7 +1341,7 @@ private struct SeriesDetailContent: View {
                 // With the title's own 12 pt it is `Space.l` under the
                 // header, as Bookmarks is. Beside the header, its title starts
                 // level with the cover, as Bookmarks does.
-                .padding(.top, !model.bookmarks(for: series.ref).isEmpty ? 0 : splitsAtFold ? -Space.m : Space.xs)
+                .padding(.top, !model.bookmarks(for: series.ref).isEmpty ? 0 : isSplit ? -Space.m : Space.xs)
                 .padding(.bottom, Space.s)
             }
             if let sections = volumeSections(chapters) {
@@ -2521,6 +2551,15 @@ private struct BackToItem<Field: Hashable>: ViewModifier {
     }
 }
 #endif
+
+/// The series page on a wide Mac window: details, then chapters.
+private enum MacSeriesMetrics {
+    static let details: CGFloat = 300
+    static let gap: CGFloat = 40
+    /// Details, gap and a 700 pt chapter column.
+    static let wide: CGFloat = 1040
+    static let splitsFrom: CGFloat = 900
+}
 
 #if os(iOS)
 /// A chapter row or tile keeps its id in `ids` while at least half of it is

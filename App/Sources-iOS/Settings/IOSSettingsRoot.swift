@@ -15,17 +15,61 @@ import MangaCore
 struct IOSSettingsRoot: View {
     @Environment(AppModel.self) private var model
     @AppStorage(FrameMeter.defaultsKey) private var showsFrameMeter = false
+    #if targetEnvironment(macCatalyst)
+    /// The part of Settings picked in the window's sidebar.
+    var macPage = MacSettingsPage.reader
+
+    @ViewBuilder var body: some View {
+        switch macPage {
+        case .servers: IOSServersPage()
+        case .reader: ReaderDefaultsView()
+        case .display:
+            form {
+                DisplaySection()
+                Section(settingsHeader: "Pages") {
+                    homeRow
+                    libraryDefaultsRow
+                    if !model.isGuest {
+                        searchRow
+                        listsRow
+                    }
+                }
+            }
+        case .history: HistoryPrivacyPage()
+        case .content:
+            form {
+                profileSection
+                if !model.isGuest {
+                    Section(settingsHeader: "Content") { contentRows }
+                    advancedSection
+                }
+            }
+        case .sync: syncPage
+        case .files:
+            form {
+                Section {
+                    foldersRow
+                    DownloadSettingsRow()
+                    NotificationSettingsRow()
+                }
+            }
+        case .about:
+            form {
+                helpSection
+                aboutSections
+            }
+        }
+    }
+
+    private func form<Rows: View>(@ViewBuilder _ rows: () -> Rows) -> some View {
+        Form(content: rows).settingsPage(macPage.title, systemImage: macPage.symbolName)
+    }
+    #else
 
     var body: some View {
         SettingsPanes {
             Form {
-                if model.isGuest {
-                    GuestSessionSection()
-                } else {
-                    Section {
-                        ProfileCardRow()
-                    }
-                }
+                profileSection
 
                 readingSection
 
@@ -43,71 +87,91 @@ struct IOSSettingsRoot: View {
                     advancedSection
                 }
 
-                // Every how-to in one place (John 2026-12-08): the
-                // annotation gestures and reading away from home.
-                Section(settingsHeader: "Help") {
-                    SettingsRootLink {
-                        GuidesPage()
-                    } label: {
-                        Label("Guides", panelImage: "questionmark.circle")
-                    }
-                    .accessibilityIdentifier("settings.guides")
-                }
-
-                // Measures scrolling smoothness on the device (docs/PERFORMANCE.md).
-                Section {
-                    // An icon like the row under it, so both labels start
-                    // on one line.
-                    // Not in App Store builds (`FrameMeter.isAvailable`).
-                    if FrameMeter.isAvailable {
-                        Toggle(isOn: $showsFrameMeter) {
-                            Label("Frame Rate Meter", panelImage: "gauge.with.dots.needle.50percent")
-                        }
-                        .accessibilityIdentifier("settings.frameMeter")
-                    }
-                    // Each step of loading Home, timed (`HomeLoadLogView`).
-                    SettingsRootLink {
-                        HomeLoadLogView()
-                    } label: {
-                        Label("Home Loading", panelImage: "list.bullet")
-                    }
-                    .accessibilityIdentifier("settings.homeLoading")
-                } header: {
-                    SettingsHeader("Diagnostics")
-                } footer: {
-                    SettingsFooter(FrameMeter.isAvailable
-                        ? "Frame Rate Meter shows at the top of the vertical reader. Home Loading lists how long each server and row took."
-                        : "Home Loading lists how long each server and row took to load.")
-                }
-
-                // Credits for everything the app uses from others
-                // (docs/CREDITS.md), for guests too.
-                Section(settingsHeader: "About") {
-                    SettingsRootLink {
-                        AcknowledgementsView()
-                    } label: {
-                        Label("Acknowledgements", panelImage: "info.circle")
-                    }
-                    .accessibilityIdentifier("settings.acknowledgements")
-                }
-
-                // Which build this is, last on the page (John, 2026-11-29).
-                Section {} footer: {
-                    SettingsFooter(AppVersionLabel.text(info: Bundle.main.infoDictionary))
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity)
-                        .textSelection(.enabled)
-                        .accessibilityIdentifier("settings.version")
-                }
+                helpSection
+                aboutSections
             }
             .settingsPage("Settings", systemImage: "gearshape")
             .tabRootTitle()
         }
         .resetsNavigationWhenLeft()
     }
+    #endif
 
     // MARK: Groups
+
+    @ViewBuilder
+    private var profileSection: some View {
+        if model.isGuest {
+            GuestSessionSection()
+        } else {
+            Section {
+                ProfileCardRow()
+            }
+        }
+    }
+
+    private var helpSection: some View {
+        // Every how-to in one place (John 2026-12-08): the
+        // annotation gestures and reading away from home.
+        Section(settingsHeader: "Help") {
+            SettingsRootLink {
+                GuidesPage()
+            } label: {
+                Label("Guides", panelImage: "questionmark.circle")
+            }
+            .accessibilityIdentifier("settings.guides")
+        }
+    }
+
+    @ViewBuilder
+    private var aboutSections: some View {
+        // Measures scrolling smoothness on the device (docs/PERFORMANCE.md).
+        Section {
+            // An icon like the row under it, so both labels start
+            // on one line.
+            // Not in App Store builds (`FrameMeter.isAvailable`).
+            if FrameMeter.isAvailable {
+                Toggle(isOn: $showsFrameMeter) {
+                    Label("Frame Rate Meter", panelImage: "gauge.with.dots.needle.50percent")
+                }
+                .accessibilityIdentifier("settings.frameMeter")
+            }
+            // Each step of loading Home, timed (`HomeLoadLogView`).
+            SettingsRootLink {
+                HomeLoadLogView()
+            } label: {
+                Label("Home Loading", panelImage: "list.bullet")
+            }
+            .accessibilityIdentifier("settings.homeLoading")
+        } header: {
+            SettingsHeader("Diagnostics")
+        } footer: {
+            SettingsFooter(FrameMeter.isAvailable
+                ? "Frame Rate Meter shows at the top of the vertical reader. Home Loading lists how long each server and row took."
+                : "Home Loading lists how long each server and row took to load.")
+        }
+
+        // Credits for everything the app uses from others
+        // (docs/CREDITS.md), for guests too.
+        Section(settingsHeader: "About") {
+            SettingsRootLink {
+                AcknowledgementsView()
+            } label: {
+                Label("Acknowledgements", panelImage: "info.circle")
+            }
+            .accessibilityIdentifier("settings.acknowledgements")
+        }
+
+        // Which build this is, last on the page (John, 2026-11-29).
+        Section {} footer: {
+            SettingsFooter(AppVersionLabel.text(info: Bundle.main.infoDictionary))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+                .textSelection(.enabled)
+                .accessibilityIdentifier("settings.version")
+        }
+    }
 
     private var readingSection: some View {
         Section(settingsHeader: "Reading") {
@@ -117,45 +181,52 @@ struct IOSSettingsRoot: View {
                 Label("Default Reader Settings", panelImage: "book")
             }
             .accessibilityIdentifier("settings.readerDefaults")
-
-            SettingsRootLink {
-                BrowseSettingsView()
-            } label: {
-                Label("Customize Home", panelImage: "house")
-            }
-            .accessibilityIdentifier("settings.customizeHome")
-
-            SettingsRootLink {
-                LibraryDefaultsView()
-            } label: {
-                Label("Library Defaults", panelImage: "square.grid.3x3")
-            }
-            .accessibilityIdentifier("settings.libraryDefaults")
-
+            homeRow
+            libraryDefaultsRow
             // A guest keeps the host's filter and can't change it.
-            if !model.isGuest {
-                SettingsRootLink {
-                    PINGate(reason: "Enter the parental PIN to change what this profile can see.") {
-                        ContentSettingsView()
-                    }
-                } label: {
-                    SettingsValueLabel(ContentSettingsView.title, panelImage: "eye",
-                                       value: model.hasContentFilter ? "Filtered" : "None")
-                }
-                .accessibilityIdentifier("settings.content")
+            if !model.isGuest { contentRows }
+        }
+    }
 
-                // No admin to unlock it: an administrator login for a
-                // Kavita or Komga server resets it (docs/PIN_AND_AGE_GATING.md).
-                if model.hasParentalPIN {
-                    SettingsRootLink {
-                        ResetParentalPINView()
-                    } label: {
-                        Label("Forgot Parental PIN?", panelImage: "questionmark.circle")
-                    }
-                    .accessibilityIdentifier("settings.forgotPIN")
-                }
+    private var homeRow: some View {
+        SettingsRootLink {
+            BrowseSettingsView()
+        } label: {
+            Label("Customize Home", panelImage: "house")
+        }
+        .accessibilityIdentifier("settings.customizeHome")
+    }
+
+    private var libraryDefaultsRow: some View {
+        SettingsRootLink {
+            LibraryDefaultsView()
+        } label: {
+            Label("Library Defaults", panelImage: "square.grid.3x3")
+        }
+        .accessibilityIdentifier("settings.libraryDefaults")
+    }
+
+    @ViewBuilder
+    private var contentRows: some View {
+        SettingsRootLink {
+            PINGate(reason: "Enter the parental PIN to change what this profile can see.") {
+                ContentSettingsView()
             }
+        } label: {
+            SettingsValueLabel(ContentSettingsView.title, panelImage: "eye",
+                               value: model.hasContentFilter ? "Filtered" : "None")
+        }
+        .accessibilityIdentifier("settings.content")
 
+        // No admin to unlock it: an administrator login for a
+        // Kavita or Komga server resets it (docs/PIN_AND_AGE_GATING.md).
+        if model.hasParentalPIN {
+            SettingsRootLink {
+                ResetParentalPINView()
+            } label: {
+                Label("Forgot Parental PIN?", panelImage: "questionmark.circle")
+            }
+            .accessibilityIdentifier("settings.forgotPIN")
         }
     }
 
@@ -172,12 +243,7 @@ struct IOSSettingsRoot: View {
             }
             .accessibilityIdentifier("settings.servers")
 
-            SettingsRootLink {
-                FoldersPage()
-            } label: {
-                SettingsValueLabel("Folders", panelImage: "folder", value: FoldersPage.summary(model.folderServers.count))
-            }
-            .accessibilityIdentifier("settings.folders")
+            foldersRow
 
             // Offline downloads, on their own page.
             DownloadSettingsRow()
@@ -187,45 +253,56 @@ struct IOSSettingsRoot: View {
 
             // Search results and recent searches, and the Lists defaults,
             // each on a page of its own so the root stays one row each.
-            SettingsRootLink {
-                Form { SearchSettingsSection() }
-                    .settingsPage("Search", systemImage: "magnifyingglass")
-            } label: {
-                Label("Search", panelImage: "magnifyingglass")
-            }
-            .accessibilityIdentifier("settings.search")
+            searchRow
+            listsRow
+        }
+    }
 
-            SettingsRootLink {
-                Form { ListsSettingsSection() }
-                    .settingsPage("Lists", systemImage: "list.bullet")
-            } label: {
-                Label("Lists", panelImage: "list.bullet")
-            }
-            .accessibilityIdentifier("settings.lists")
+    private var foldersRow: some View {
+        SettingsRootLink {
+            FoldersPage()
+        } label: {
+            SettingsValueLabel("Folders", panelImage: "folder", value: FoldersPage.summary(model.folderServers.count))
+        }
+        .accessibilityIdentifier("settings.folders")
+    }
+
+    private var searchRow: some View {
+        SettingsRootLink {
+            Form { SearchSettingsSection() }
+                .settingsPage("Search", systemImage: "magnifyingglass")
+        } label: {
+            Label("Search", panelImage: "magnifyingglass")
+        }
+        .accessibilityIdentifier("settings.search")
+    }
+
+    private var listsRow: some View {
+        SettingsRootLink {
+            Form { ListsSettingsSection() }
+                .settingsPage("Lists", systemImage: "list.bullet")
+        } label: {
+            Label("Lists", panelImage: "list.bullet")
+        }
+        .accessibilityIdentifier("settings.lists")
+    }
+
+    // Restoring a backup rewrites library choices and settings.
+    private var syncPage: some View {
+        PINGate(reason: "Enter the parental PIN to change sync or restore a backup.") {
+            ICloudSyncView()
         }
     }
 
     private var syncSection: some View {
         Section(settingsHeader: "Sync and Backup") {
             SettingsRootLink {
-                // Restoring a backup rewrites library choices and settings.
-                PINGate(reason: "Enter the parental PIN to change sync or restore a backup.") {
-                    ICloudSyncView()
-                }
+                syncPage
             } label: {
                 ICloudSyncLabel()
             }
             .accessibilityIdentifier("settings.icloud")
-            // AniList, MyAnimeList and MangaUpdates, per profile
-            // (docs/TRACKERS.md).
-            if model.showsTrackers {
-                SettingsRootLink {
-                    TrackersSettingsView()
-                } label: {
-                    Label(TrackersSettingsView.title, panelImage: "list.bullet")
-                }
-                .accessibilityIdentifier("settings.trackers")
-            }
+            TrackersSettingsRow()
         }
     }
 
@@ -352,6 +429,22 @@ struct SettingsRootLink<Page: View, Row: View>: View {
             .buttonStyle(.plain)
         } else {
             NavigationLink(value: SettingsRootPage(id: id) { AnyView(page()) }, label: label)
+        }
+    }
+}
+
+/// AniList, MyAnimeList and MangaUpdates, per profile (docs/TRACKERS.md).
+struct TrackersSettingsRow: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if model.showsTrackers {
+            SettingsRootLink {
+                TrackersSettingsView()
+            } label: {
+                Label(TrackersSettingsView.title, panelImage: "list.bullet")
+            }
+            .accessibilityIdentifier("settings.trackers")
         }
     }
 }

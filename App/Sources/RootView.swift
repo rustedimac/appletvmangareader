@@ -161,6 +161,11 @@ struct RootView: View {
                 }
                 launchConnecting = false
             }
+            #if targetEnvironment(macCatalyst)
+            // Locked, or Switch Profile in the Settings window: a linked
+            // page would hide "Who's reading?".
+            .onChange(of: model.isPickingProfile) { _, picking in if picking { link = nil } }
+            #endif
             .onChange(of: scenePhase) { _, phase in
                 // PINs are asked for again after the app has been away.
                 if phase == .background {
@@ -170,7 +175,8 @@ struct RootView: View {
                     model.publishStatsWidget(includesGoal: featureAccess.isUnlocked(.statsGoals))
                     GoalNotifier.shared.update(from: model, isUnlocked: featureAccess.isUnlocked(.statsGoals))
                     #endif
-                    model.lockAll()
+                    // The Mac waits until every window is away (`MangaReaderApp`).
+                    if !Platform.isMac { model.lockAll() }
                     // The Top Shelf cover sits above "Who's reading?": when
                     // the profile it shows now needs the PIN again, close it
                     // too, or coming back would show that profile's series

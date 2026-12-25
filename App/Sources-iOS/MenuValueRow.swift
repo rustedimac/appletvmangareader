@@ -116,6 +116,9 @@ struct MenuValueRow<ID: Hashable>: View {
                 .contentShape(Rectangle())
                 .transaction { $0.animation = nil }
         }
+        #if targetEnvironment(macCatalyst)
+        .buttonStyle(.plain) // Any system style draws only the label's first text.
+        #endif
         .accessibilityLabel(title)
         .accessibilityValue(value)
         .modifier(OptionalIdentifier(identifier: identifier))
