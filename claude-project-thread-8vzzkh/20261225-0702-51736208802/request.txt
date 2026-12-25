@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: StatsSettingsUITests TouchTextSizeUITests ScreenMarginsUITests
+Commit: bcff28ee05bb9f8c471bb225b94d6c77a0cbb22a
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51736208802
+Tests passed: yes
