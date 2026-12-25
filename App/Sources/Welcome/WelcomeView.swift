@@ -199,7 +199,7 @@ struct WelcomeView: View {
             .accessibilityIdentifier("welcome.addServer")
         }
 
-        Section(settingsHeader: "On This Device") {
+        Section(settingsHeader: Platform.isMac ? "On This Mac" : "On This Device") {
             NavigationLink(value: Route.addFolder) {
                 RowActionLabel("Add a Folder of Books", systemImage: "folder")
             }
@@ -265,6 +265,8 @@ struct WelcomeView: View {
                         .font(TextStyle.fineDetail)
                         .foregroundStyle(.secondary)
                 }
+                // The Mac centers a button's second line.
+                .multilineTextAlignment(.leading)
                 Spacer(minLength: Space.m)
                 Image(panelName: isOn ? "checkmark.circle.fill" : "circle") // option-chip-ok: full-width checklist row
                     .checkMarkStyle(isOn)
