@@ -79,6 +79,12 @@ extension AppModel {
                 s.noteLanguage(n == 1 && japanese ? "ja" : ["ja", "ko", "en"][n % 3], for: summary(n).ref)
                 s.noteRelease(status: SampleLibraryServer.status(for: n).title, year: 1980 + n * 8, for: summary(n).ref)
             }
+            // `-demoRatings`: series 2 to 12 have stars, for Your Ratings.
+            if ProcessInfo.processInfo.arguments.contains("-demoRatings") {
+                for (n, stars) in zip(2..., [5, 5, 4, 4, 4, 4, 3, 3, 2, 5, 1]) {
+                    s.setRating(stars, of: summary(n), profile: profile)
+                }
+            }
         }
     }
 

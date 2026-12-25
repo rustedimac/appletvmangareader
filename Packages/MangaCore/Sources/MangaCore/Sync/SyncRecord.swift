@@ -34,6 +34,8 @@ public struct SyncKind: RawRepresentable, Hashable, Codable, Sendable, CustomStr
     public static let welcome = SyncKind("welcome")
     /// One bookmarked page.
     public static let bookmark = SyncKind("bookmark")
+    /// The stars a profile gave a series.
+    public static let rating = SyncKind("rating")
     /// Book (EPUB/text) reader settings.
     public static let bookSettings = SyncKind("bookSettings")
     /// How the Favorites tab is sorted.

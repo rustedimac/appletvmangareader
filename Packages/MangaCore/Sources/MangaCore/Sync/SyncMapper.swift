@@ -9,7 +9,7 @@ import Foundation
 ///   toggle), favorites, reading progress, default reader settings and
 ///   per-series reader settings, and browse preferences (Home rows, poster
 ///   size, per-library sort and reading style), whether the profile
-///   finished the first-run welcome, bookmarks, book reader settings, the
+///   finished the first-run welcome, bookmarks, ratings, book reader settings, the
 ///   Favorites sort and the webtoon auto-scroll speed, the reading log
 ///   (day totals and per-series sittings) and History choices (Collection tab),
 ///   the profile's own lists of series (Collection > Lists) and their default sort,
@@ -348,6 +348,17 @@ public enum SyncMapper {
                        guard var value, value.id == key else { return }
                        value.needsUpload = local?.needsUpload ?? true
                        d.bookmarks.append(value)
+                   }
+               }),
+        domain(.rating, order: 24, SeriesRating.self, natural: { $0.ratedAt },
+               values: { perProfile($0) { d in
+                   Dictionary(d.ratings.map { ($0.series.ref.storageKey, $0) }, uniquingKeysWith: { a, _ in a })
+               } },
+               apply: { state, id, value, _ in
+                   guard let (profile, key) = split(id) else { return }
+                   data(&state, profile) { d in
+                       d.ratings.removeAll { $0.series.ref.storageKey == key }
+                       if let value { d.ratings.append(value) }
                    }
                }),
         domain(.bookSettings, order: 10, BookSettings.self,
