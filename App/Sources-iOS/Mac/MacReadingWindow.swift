@@ -377,6 +377,7 @@ struct MacReadingWindow: View {
             if was { openWindow(id: MacWindow.main, value: MacWindow.main) }
             close()
         }
+        .onChange(of: model.state.servers.contains { $0.id == reading.series.serverID }) { if !$1 { close() } }
         // A series behind the PIN asks for it again after a lock.
         .onChange(of: model.lockGeneration) { if model.asksPIN(toOpen: summary) { close() } }
         // AppKit's notification: UIKit has none for it.

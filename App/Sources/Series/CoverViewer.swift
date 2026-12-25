@@ -68,7 +68,7 @@ struct CoverViewer: View {
                     .accessibilityElement()
                     .accessibilityLabel("Cover of \(title)")
                     .accessibilityAddTraits(.isImage)
-                    .accessibilityHint("Tap outside the cover to close")
+                    .accessibilityHint(DeviceName.words("Tap outside the cover to close"))
                     .accessibilityIdentifier("series.coverViewer.image")
                     #if os(tvOS)
                     // Back closes it, and so does the center button (John,

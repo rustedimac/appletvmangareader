@@ -60,10 +60,8 @@ final class BookWordByWord {
     /// The sentence the current word is in.
     var sentence: String {
         let first = sentenceStart(before: index + 1)
-        let words = WordByWord.text(of: items[min(first, items.count)...].prefix(nextSentence.map { $0 - first } ?? items.count)
+        return WordByWord.text(of: items[min(first, items.count)...].prefix(nextSentence.map { $0 - first } ?? items.count)
             .compactMap { if case .word(let card, _) = $0 { card } else { nil } })
-        guard items.indices.contains(first), case .word(_, let offset) = items[first], offset > 0 else { return words }
-        return WordByWord.opened(words, after: (text as NSString).substring(with: NSRange(location: offset - 1, length: 1)))
     }
     #endif
 

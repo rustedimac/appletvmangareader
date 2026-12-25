@@ -560,6 +560,9 @@ final class BookReaderSession {
         // Word by Word, a zoomed picture or a highlight being picked takes
         // the remote's presses only; Back closes it.
         guard wordByWord == nil, pictureZoom == nil, highlightPick == nil, openHighlightID == nil else { return }
+        #elseif targetEnvironment(macCatalyst)
+        // One Word and One Sentence cover the page.
+        guard wordByWord == nil else { return }
         #endif
         guard let action = GamepadMapping.action(for: button, mode: .paged, menuOpen: isMenuPresented) else { return }
         switch action {

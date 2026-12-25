@@ -343,9 +343,10 @@ private struct ReaderPageMenu: ViewModifier {
     #if targetEnvironment(macCatalyst)
     /// Look Up in the menus: what the pointer is on.
     private func lookUpAtPointer() {
-        guard canHold, let window, let spot = lookupSpot(at: window.pointer) else { return }
+        guard canHold, let window else { return }
+        let spot = lookupSpot(at: window.pointer)
         Task {
-            guard let hit = await session.lookup.read(at: spot) else {
+            guard let spot, let hit = await session.lookup.read(at: spot) else {
                 return session.show(ReaderNotice(text: "No text found there", systemImage: "text.page.slash"))
             }
             session.lookup.select(hit)

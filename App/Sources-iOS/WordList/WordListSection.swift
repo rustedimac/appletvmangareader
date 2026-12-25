@@ -50,7 +50,7 @@ struct WordListSection: View {
         Group {
             if words.list.isEmpty, words.recent.isEmpty {
                 BrowseMessage(title: "No saved words yet",
-                              message: "While reading, hold a finger on Japanese text to look it up, then tap Save Word or Save Phrase.",
+                              message: DeviceName.words("While reading, hold a finger on Japanese text to look it up, then tap Save Word or Save Phrase."),
                               systemImage: "character.book.closed")
             } else {
                 let shown = shownEntries

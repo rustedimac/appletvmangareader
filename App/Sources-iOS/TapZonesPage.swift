@@ -198,7 +198,7 @@ struct TapZonesPage: View {
     private func seriesLine(_ defaults: ReaderSettings) -> some View {
         let own = zones != defaults.tapZones || invert != defaults.tapZoneInvert
         return HStack(spacing: Space.m) {
-            Text(own ? "This series uses its own tap zones." : "This series follows Default Reader Settings.")
+            Text(own ? DeviceName.words("This series uses its own tap zones.") : "This series follows Default Reader Settings.")
                 .font(AppFont.ui(.footnote))
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)

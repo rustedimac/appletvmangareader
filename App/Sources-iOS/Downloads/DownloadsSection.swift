@@ -75,7 +75,7 @@ struct DownloadsSection: View {
             if queue.isEmpty && series.isEmpty {
                 ScrollView(.vertical) {
                     BrowseMessage(title: "No downloads",
-                                  message: "Open a series and tap the download button next to a chapter, or choose Download at the top of the page. Downloaded chapters open with no network.",
+                                  message: DeviceName.words("Open a series and tap the download button next to a chapter, or choose Download at the top of the page. Downloaded chapters open with no network."),
                                   systemImage: "arrow.down.circle")
                         .accessibilityIdentifier("downloads.empty")
                 }

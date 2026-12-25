@@ -50,7 +50,7 @@ struct BrowseSettingsView: View {
             } header: {
                 SettingsHeader("Home Rows")
             } footer: {
-                SettingsFooter("Turn a row off to hide it. Tap Edit to change the order.")
+                SettingsFooter(DeviceName.words("Turn a row off to hide it. Tap Edit to change the order."))
             }
 
             // No footers that restate the rows (John 2026-12-06, "no repeats";

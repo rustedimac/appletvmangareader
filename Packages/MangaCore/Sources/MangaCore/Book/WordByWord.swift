@@ -45,7 +45,8 @@ public enum WordByWord {
         var pieces: [String] = []
         var starts: [String.Index] = []
         var glues: [Bool] = []
-        var carried = "" // opening quotes moving on to the next word
+        // Opening quotes moving on to the next word, from the block's start.
+        var carried = words.first.map { block[..<$0.lowerBound].filter(opening.contains) } ?? ""
         for (i, range) in words.enumerated() {
             let end = i + 1 < words.count ? words[i + 1].lowerBound : block.endIndex
             var piece = carried + block[range.lowerBound..<end].trimmingCharacters(in: .whitespacesAndNewlines)
@@ -85,15 +86,6 @@ public enum WordByWord {
             if !text.isEmpty, !card.joinsPrevious { text += " " }
             text += card.text
         }
-    }
-
-    /// `sentence` with the quote that opens its paragraph, which isn't on the
-    /// first card: `before` is what the text has ahead of it. Not a straight
-    /// quote, which may as well close the sentence before.
-    public static func opened(_ sentence: String, after before: String) -> String {
-        guard let quote = before.last, quote != "\"", opening.contains(quote),
-              sentence.first.map(opening.contains) != true else { return sentence }
-        return String(quote) + sentence
     }
 
     /// Whether `next` joins the chunk `current` with no space between: a
