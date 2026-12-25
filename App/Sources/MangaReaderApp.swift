@@ -6,6 +6,9 @@ import UserNotifications
 struct MangaReaderApp: App {
     @UIApplicationDelegateAdaptor(SyncAppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var scenePhase
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.featureAccess) private var featureAccess
+    #endif
     @State private var launch: AppLaunch
 
     init() {
@@ -46,6 +49,7 @@ struct MangaReaderApp: App {
             // The last window went, and it wasn't the main one (`RootView`).
             if phase == .background {
                 model.stopReadingClock()
+                GoalNotifier.shared.update(from: model, isUnlocked: featureAccess.isUnlocked(.statsGoals))
                 model.lockAll()
             }
             #endif

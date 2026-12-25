@@ -157,7 +157,8 @@ struct ContinueReadingCard: View {
             return nil
         }
         #endif
-        return ReaderRoute(series: series, chapters: detail.chapters, start: card.chapter, tags: detail.genres + (detail.tags ?? []))
+        return ReaderRoute(series: series, chapters: detail.chapters, start: card.chapter, tags: detail.genres + (detail.tags ?? []),
+                           continues: true)
     }
 
     var body: some View {

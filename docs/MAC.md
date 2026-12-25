@@ -43,12 +43,14 @@ code; this page lists only what differs.
   page for good.
 - A sidebar row with a badge is picked by its `ForEach` id, not its `tag`: use
   the `MacPlace` as the id.
-- **Reading windows** (`MacReadingWindow`): each series opens in a window of its
-  own, one per series and profile. A page opens one with `readerCover`, which
-  is a full-screen cover on iPhone, iPad and Apple TV. The windows close when
-  the profile changes. The window's own buttons close it, so the reader's bar
-  has no ✕, and swipes don't close it. They sit level with the reader's top bar,
-  which takes the title bar's place.
+- **Reading windows** (`MacReadingWindow`): each series opens in a window of
+  its own, one per series and profile. A page opens one with `readerCover`,
+  which is a full-screen cover on iPhone, iPad and Apple TV. The windows close
+  when the profile changes. Continue (`OpensReader.continues`) only brings an
+  open window forward; a chapter or bookmark somebody picks opens in it. The
+  window's own buttons close it, so the reader's bar has no ✕, and swipes don't
+  close it. They sit level with the reader's top bar, which takes the title
+  bar's place.
 - What closes a reader calls `ReaderDismiss`: SwiftUI's `dismiss` does nothing
   while that window is the app's only one. SwiftUI doesn't call `onDisappear`
   when a window closes, and keeps its views in memory, so a reading window

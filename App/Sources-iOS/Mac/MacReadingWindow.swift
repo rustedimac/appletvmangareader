@@ -23,10 +23,17 @@ final class MacReaders {
     private(set) var shown: [MacReading: Shown] = [:]
     /// Counts windows closed, for the pages that reload after reading.
     private(set) var closed = 0
+    /// Every window that's up, also one macOS reopened.
+    @ObservationIgnored private var open: Set<MacReading> = []
+
+    func isOpen(_ reading: MacReading) -> Bool { open.contains(reading) }
 
     func show(_ view: AnyView, in reading: MacReading) { shown[reading] = Shown(view: view) }
 
+    func windowOpened(_ reading: MacReading) { open.insert(reading) }
+
     func windowClosed(_ reading: MacReading) {
+        open.remove(reading)
         shown[reading] = nil
         closed += 1
     }
@@ -49,8 +56,10 @@ struct MacReaderOpener<Item: OpensReader, Reader: View>: ViewModifier {
                 guard let item, let series = item.readerSeries else { return }
                 self.item = nil
                 let reading = MacReading(profile: item.readerProfile ?? model.activeProfile.id, series: series)
-                if MacReaders.shared.shown[reading] == nil { MacBridge.shared?.hideNextWindow() }
-                MacReaders.shared.show(AnyView(reader(item)), in: reading)
+                let isOpen = MacReaders.shared.isOpen(reading)
+                if !isOpen { MacBridge.shared?.hideNextWindow() }
+                // The page behind may still offer where this window started.
+                if !(isOpen && item.continues) { MacReaders.shared.show(AnyView(reader(item)), in: reading) }
                 openWindow(id: MacWindow.reading, value: reading)
             }
             .onChange(of: MacReaders.shared.closed) { onDismiss?() }
@@ -209,7 +218,10 @@ struct MacReadingWindow: View {
         .environment(\.horizontalSizeClass, window.isSmall ? .compact : .regular)
         .focusedSceneValue(\.readingWindow, window)
         .background {
-            MacSceneReader { scene in Task { await window.attach(scene) } }
+            MacSceneReader { scene in
+                MacReaders.shared.windowOpened(reading)
+                Task { await window.attach(scene) }
+            }
         }
         // Someone else reads now, or will: the window goes with the tabs.
         .onChange(of: model.activeProfile.id, initial: isRestored) { _, id in if id != reading.profile { close() } }

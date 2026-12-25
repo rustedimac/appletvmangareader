@@ -17,6 +17,8 @@ struct DeepLinkRoute: Identifiable {
     /// iPhone/iPad: the On Deck bar a Go to Series page zooms out of, so a
     /// swipe down closes it (`IOSMainTabs`).
     var seriesZoomSource: String? = nil
+    /// The On Deck bar's own chapter (`OpensReader`).
+    var continues = false
 }
 
 extension DeepLinkRoute: OpensReader {

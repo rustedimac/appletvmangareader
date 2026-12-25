@@ -16,6 +16,7 @@ struct ReaderRoute: Identifiable {
     var startBookOffset: Int? = nil
     /// The series' genres and tags, when the caller has them (Panel by Panel).
     var tags: [String]? = nil
+    var continues = false
 }
 
 /// Something that opens a reader (`readerCover`).
@@ -24,6 +25,9 @@ protocol OpensReader: Identifiable {
     var readerSeries: SeriesRef? { get }
     /// Who it opens for, when that isn't who reads now.
     var readerProfile: UUID? { get }
+    /// Continues the series, not a chapter somebody picked: on the Mac a
+    /// window that has it open only comes forward, wherever it has got to.
+    var continues: Bool { get }
 }
 
 extension OpensReader {

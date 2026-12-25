@@ -129,8 +129,11 @@ import AppKit
 
     /// Off a window that sits exactly there already.
     private func stepAside(_ window: NSWindow) {
-        while NSApp.windows.contains(where: { $0 !== window && $0.isVisible && $0.frame.origin == window.frame.origin }) {
-            window.setFrameOrigin(NSPoint(x: window.frame.origin.x + 28, y: window.frame.origin.y - 28))
+        guard let screen = (window.screen ?? .main)?.visibleFrame else { return }
+        while window.frame.minX - 28 >= screen.minX,
+              NSApp.windows.contains(where: { $0 !== window && $0.isVisible && $0.frame.origin == window.frame.origin }) {
+            // Down too, as far as the screen goes.
+            window.setFrameOrigin(NSPoint(x: window.frame.minX - 28, y: max(min(screen.minY, window.frame.minY), window.frame.minY - 28)))
         }
     }
 

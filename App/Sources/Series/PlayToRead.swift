@@ -121,6 +121,8 @@ struct PlayRequest: Identifiable {
 
 extension PlayRequest: OpensReader {
     var readerSeries: SeriesRef? { series.ref }
+    // A list's Start Reading brings the list's order along.
+    var continues: Bool { queue == nil }
 }
 
 /// Loads the series, then shows the reader at its Continue chapter, asking
