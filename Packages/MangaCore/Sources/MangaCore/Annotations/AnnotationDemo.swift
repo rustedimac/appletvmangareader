@@ -36,9 +36,15 @@ public enum AnnotationDemo {
     }
 
     /// The steps for this device, in order. The Pencil's own double-tap
-    /// is iPad only; drawing is the Pencil on iPad and a finger on iPhone.
-    public static func steps(pad: Bool) -> [Step] {
-        var steps = [
+    /// is iPad only; drawing is the Pencil on iPad and a finger on iPhone. A
+    /// Mac has no taps with two or three fingers.
+    public static func steps(pad: Bool, mac: Bool = false) -> [Step] {
+        var steps = mac ? [
+            Step(id: "draw", symbol: "hand.draw", input: "Click and drag to draw",
+                 caption: "While Annotate is on, a drag draws. Turn Annotate off to turn pages again.", motion: .draw),
+            Step(id: "undo", symbol: "arrow.uturn.backward", input: "Undo and Redo on the top bar",
+                 caption: "Take back the last stroke, or put it back.", motion: .tap),
+        ] : [
             pad ? Step(id: "draw", symbol: "applepencil", input: "Draw with the Apple Pencil",
                        caption: "The Pencil draws on the page; your fingers still turn pages and zoom.", motion: .draw)
                 : Step(id: "draw", symbol: "hand.draw", input: "Draw with a finger",
@@ -48,8 +54,10 @@ public enum AnnotationDemo {
                  caption: "Undoes the last stroke. It never draws a dot or turns the page.", motion: .twoFingerTap),
             Step(id: "redo", symbol: "arrow.uturn.forward", input: "Three-finger tap",
                  caption: "Redoes what you undid.", motion: .threeFingerTap),
-            Step(id: "settings", symbol: "paintpalette", input: "Tap a tool again",
-                 caption: "These are Apple's own tools. Tap the tool you're using for its width and opacity, the eraser for pixel or whole-stroke erasing, and the color circle for every color.",
+        ]
+        steps += [
+            Step(id: "settings", symbol: "paintpalette", input: mac ? "Click a tool again" : "Tap a tool again",
+                 caption: "These are Apple's own tools. \(mac ? "Click" : "Tap") the tool you're using for its width and opacity, the eraser for pixel or whole-stroke erasing, and the color circle for every color.",
                  motion: .toolSettings),
             Step(id: "layers", symbol: "square.3.layers.3d", input: "Layers button on the top bar",
                  caption: "Pick the layer you draw on, add one, hide or show each, or hide the page itself to trace your drawing.", motion: .tap),
