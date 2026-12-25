@@ -64,7 +64,9 @@ struct BookReaderView: View {
     private func barsVisible(_ session: BookReaderSession) -> Bool {
         // One Word and One Sentence have controls of their own.
         !showsWords(session) && !session.isPictureZoomed
-            && (chromeVisible || session.isMenuPresented || session.panel != nil)
+            // Not over the picked text's menu: in full screen the bars come
+            // with the pointer on its way there.
+            && (chromeVisible && session.textSelection == nil || session.isMenuPresented || session.panel != nil)
     }
 
     /// A single tap: a turn or the bars, by the Tap Zones. A tap on a
