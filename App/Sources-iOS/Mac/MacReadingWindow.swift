@@ -225,7 +225,8 @@ final class MacReadingWindowModel {
     }
 
     /// In full screen the bars come with the pointer. Two seconds after it
-    /// stops they go again, and so does the pointer unless bars are up.
+    /// stops they go again, unless it's on one, and so does the pointer
+    /// unless bars are up.
     func pointerMoved(to point: CGPoint) {
         pointer = point
         isPointedAt = true
@@ -240,11 +241,18 @@ final class MacReadingWindowModel {
             try? await Task.sleep(for: .seconds(2))
             guard !Task.isCancelled, let self else { return }
             let isFullScreen = scene?.isFullScreen == true
+            // The slider may be held: its bar can't go.
+            if isFullScreen, isOnBar { return }
             if isFullScreen { showBars?(false) }
             guard bars <= 0 || isFullScreen, !space.isWords,
                   UserDefaults.standard.object(forKey: Self.hidesPointerKey) as? Bool != false else { return }
             MacBridge.shared?.hidePointer()
         }
+    }
+
+    private var isOnBar: Bool {
+        let height = scene?.keyWindow?.bounds.height ?? 0, edge = 2 * ReaderBarMetrics.height
+        return pointer.y < edge || pointer.y > height - edge
     }
 
     func pointerLeft() {
