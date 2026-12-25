@@ -66,7 +66,7 @@ final class WordByWordTests: XCTestCase {
         let straight = "\"Oh dear!\" he said."
         let cards = WordByWord.cards(in: straight, words: ranges(["Oh", "dear", "he", "said"], in: straight))
         XCTAssertEqual(cards.map(\.text), ["\"Oh", "dear!\"", "he", "said."])
-        XCTAssertEqual(cards[0].focus, 1)
+        XCTAssertEqual(cards[0].focus, 2, "The h of Oh, past the quote")
         XCTAssertEqual(WordByWord.text(of: cards), straight)
         let japanese = "「猫だ。」"
         XCTAssertEqual(WordByWord.text(of: WordByWord.cards(in: japanese, words: ranges(["猫", "だ"], in: japanese))), japanese)
