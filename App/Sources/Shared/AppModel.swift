@@ -878,6 +878,11 @@ final class AppModel {
         screenText = .zero
     }
 
+    /// A reader closed; on the Mac another may still be timed.
+    func stopReadingClock(for series: SeriesRef) {
+        if readingClockSeries == series { stopReadingClock() }
+    }
+
     /// The reader closed or the app left the foreground: counts the page
     /// that was showing and stops the clock until the next page change.
     func stopReadingClock() {

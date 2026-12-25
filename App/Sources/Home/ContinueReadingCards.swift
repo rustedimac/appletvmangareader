@@ -158,7 +158,7 @@ struct ContinueReadingCard: View {
         }
         #endif
         return ReaderRoute(series: series, chapters: detail.chapters, start: card.chapter, tags: detail.genres + (detail.tags ?? []),
-                           continues: true)
+                           continues: !card.chapter.isRead) // Read Again starts over
     }
 
     var body: some View {

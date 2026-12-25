@@ -1074,7 +1074,7 @@ private struct SeriesDetailContent: View {
     private var continueButton: some View {
         if let action = detail.map(shown)?.continueAction {
             Button {
-                open(action.chapter, continues: true)
+                open(action.chapter, continues: !action.chapter.isRead) // Read Again starts over
             } label: {
                 Label(action.label, panelImage: "play.fill")
                     .rowLines()

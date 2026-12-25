@@ -46,7 +46,7 @@ struct MangaReaderApp: App {
             if phase == .active { cloudSync.syncNow() }
             if phase == .background { cloudSync.appWasLeft() }
             #if targetEnvironment(macCatalyst)
-            // The last window went, and it wasn't the main one (`RootView`).
+            // Every window is away.
             if phase == .background {
                 model.stopReadingClock()
                 GoalNotifier.shared.update(from: model, isUnlocked: featureAccess.isUnlocked(.statsGoals))

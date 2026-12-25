@@ -1569,7 +1569,7 @@ final class ReaderSession {
         #if os(iOS)
         BookReadAloud.shared.readerClosed(self)
         #endif
-        if !isTutorial { model.stopReadingClock() }
+        if !isTutorial { model.stopReadingClock(for: chapter.seriesRef) }
         model.showQuietChanges()
         loadTask?.cancel()
         preloader?.stop()

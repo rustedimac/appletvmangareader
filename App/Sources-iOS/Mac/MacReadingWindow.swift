@@ -26,9 +26,20 @@ final class MacReaders {
     /// Every window that's up, also one macOS reopened.
     @ObservationIgnored private var open: Set<MacReading> = []
 
+    /// Windows whose list has gone on to another series.
+    @ObservationIgnored private var movedOn: Set<SeriesRef> = []
+
+    func movedOn(from series: SeriesRef) { movedOn.insert(series) }
+
+    /// Whether Continue finds `reading`'s own series in an open window.
+    func isShowing(_ reading: MacReading) -> Bool { isOpen(reading) && !movedOn.contains(reading.series) }
+
     func isOpen(_ reading: MacReading) -> Bool { open.contains(reading) }
 
-    func show(_ view: AnyView, in reading: MacReading) { shown[reading] = Shown(view: view) }
+    func show(_ view: AnyView, in reading: MacReading) {
+        shown[reading] = Shown(view: view)
+        movedOn.remove(reading.series)
+    }
 
     func windowOpened(_ reading: MacReading) { open.insert(reading) }
 
@@ -56,10 +67,11 @@ struct MacReaderOpener<Item: OpensReader, Reader: View>: ViewModifier {
                 guard let item, let series = item.readerSeries else { return }
                 self.item = nil
                 let reading = MacReading(profile: item.readerProfile ?? model.activeProfile.id, series: series)
-                let isOpen = MacReaders.shared.isOpen(reading)
-                if !isOpen { MacBridge.shared?.hideNextWindow() }
+                if !MacReaders.shared.isOpen(reading) { MacBridge.shared?.hideNextWindow() }
                 // The page behind may still offer where this window started.
-                if !(isOpen && item.continues) { MacReaders.shared.show(AnyView(reader(item)), in: reading) }
+                if !(item.continues && MacReaders.shared.isShowing(reading)) {
+                    MacReaders.shared.show(AnyView(reader(item)), in: reading)
+                }
                 openWindow(id: MacWindow.reading, value: reading)
             }
             .onChange(of: MacReaders.shared.closed) { onDismiss?() }
@@ -185,6 +197,7 @@ extension FocusedValues {
 struct MacReadingWindow: View {
     let reading: MacReading
     @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
     @State private var window: MacReadingWindowModel
     /// macOS reopened it: no page handed it a reader, so it continues the
     /// series.
@@ -225,7 +238,13 @@ struct MacReadingWindow: View {
         }
         // Someone else reads now, or will: the window goes with the tabs.
         .onChange(of: model.activeProfile.id, initial: isRestored) { _, id in if id != reading.profile { close() } }
-        .onChange(of: model.isPickingProfile, initial: isRestored) { _, picking in if picking { close() } }
+        .onChange(of: model.isPickingProfile, initial: isRestored) { was, picking in
+            guard picking else { return }
+            // "Who's reading?" is asked in the main window, which macOS may
+            // not have reopened with this one.
+            if was { openWindow(id: MacWindow.main, value: MacWindow.main) }
+            close()
+        }
         // Not `onDisappear`: SwiftUI doesn't call it when a window closes.
         .onReceive(NotificationCenter.default.publisher(for: UIScene.didDisconnectNotification)) { note in
             guard let scene = note.object as? UIWindowScene, window.isIn(scene) else { return }

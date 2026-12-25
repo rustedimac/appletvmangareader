@@ -167,9 +167,9 @@ struct RootView: View {
             .onChange(of: model.isPickingProfile) { _, picking in if picking { link = nil } }
             #endif
             .onChange(of: scenePhase) { _, phase in
-                // PINs are asked for again after the app has been away. On the
-                // Mac this is only the main window's; a book may be open.
-                if phase == .background, !Platform.hasOpenWindow {
+                // PINs are asked for again after the app has been away. The
+                // Mac waits until every window is away (`MangaReaderApp`).
+                if phase == .background, !Platform.isMac {
                     // Time away isn't reading time.
                     model.stopReadingClock()
                     #if os(iOS)

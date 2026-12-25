@@ -93,17 +93,6 @@ enum Platform {
     static let isMac = false
     #endif
 
-    /// The Mac: a window is still up, so the app hasn't been left.
-    @MainActor static var hasOpenWindow: Bool {
-        #if targetEnvironment(macCatalyst)
-        UIApplication.shared.connectedScenes.contains {
-            $0.activationState == .foregroundActive || $0.activationState == .foregroundInactive
-        }
-        #else
-        false
-        #endif
-    }
-
     /// iPad-size layout: covers, menus and columns. The Mac shares it.
     static var isPadOrMac: Bool { isPad || isMac }
 

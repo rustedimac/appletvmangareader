@@ -183,6 +183,9 @@ struct PlayReaderView: View {
                                 detail = nil
                                 errorMessage = nil
                                 playing = next
+                                #if targetEnvironment(macCatalyst)
+                                MacReaders.shared.movedOn(from: first.ref)
+                                #endif
                             },
                             moveOnAfter: model.listMoveOnAfter(queue.list))
     }
