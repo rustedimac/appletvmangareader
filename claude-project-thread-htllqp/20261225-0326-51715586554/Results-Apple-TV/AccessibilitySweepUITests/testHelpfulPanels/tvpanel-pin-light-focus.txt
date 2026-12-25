@@ -1,0 +1,4 @@
+## tvpanel-pin-light-std
+start: [9] id=profilePicker.Me label=Me value= frame=(679.0, 392.5, 242.0, 319.0)
+1 4: [9] id=pin.key.1 label=1 value= frame=(602.0, 505.0, 220.0, 93.0)
+2 1: [9] id=pin.key.4 label=4 value= frame=(602.0, 626.0, 220.0, 93.0)
