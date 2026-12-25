@@ -270,6 +270,8 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     #if targetEnvironment(macCatalyst)
     @Environment(\.macSearch) private var macSearch
     #endif
+    /// False on a page the Mac's sidebar opens, true on a pushed one.
+    @Environment(\.isPresented) private var isPresented
     let title: String
     let alwaysTitled: Bool
     let actionCount: Int
@@ -334,7 +336,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                     // highlighted tab in the menu name it (the mockup's
                     // tab rule: the top row never repeats the tab's name).
                     if showsTitle, center == nil || !Layout.usesIPadShell(sizeClass: sizeClass) {
-                        BarTitle(title: title, isLarge: !alwaysTitled, room: room, showsMark: showsMark,
+                        BarTitle(title: title, isLarge: !alwaysTitled || (Platform.isMac && !isPresented), room: room, showsMark: showsMark,
                                  largestSize: largestTitleSize)
                     }
                     if let center {

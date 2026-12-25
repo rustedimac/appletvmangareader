@@ -290,7 +290,8 @@ enum LargeCanvas {
     /// The text style `role` uses (Apple TV is never a large canvas).
     static func style(_ role: Role, large: Bool) -> Font.TextStyle {
         switch role {
-        case .caption: large ? .footnote : .caption
+        // On the Mac `.caption` is as small as `.badge`.
+        case .caption: large || Platform.isMac ? .footnote : .caption
         case .badge: large ? .caption : .caption2
         case .readerTitle: large ? .headline : .subheadline
         case .readerSubtitle: large ? .caption : .caption2

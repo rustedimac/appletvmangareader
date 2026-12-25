@@ -66,7 +66,12 @@ Mac by hand.
 11 pt is the smallest: the Mac's own footnotes are 10 pt, too small under a
 cover. The text of a book's page has its own size setting and isn't part of
 this. Rows follow the text: 30 pt in a sidebar, 38 pt in Settings
-(`MacWindowMetrics`).
+(`MacWindowMetrics`). A sidebar's headers are 11 pt semibold, smaller than its
+rows. Section tabs and filter chips are 28 pt tall.
+
+**Pages.** A page opened from the sidebar has the large title; one opened from
+another page has the small one beside Back. Pages of covers fill the window;
+pages of text and cards keep the iPad's 700 pt column.
 
 **Search** ends every page's bar as a 180 pt button shaped like the field it
 opens. On a page under 900 pt wide it is only the icon, round like the bar's

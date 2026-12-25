@@ -2211,7 +2211,7 @@ private struct ChapterRow: View {
                         // more often on one line (John, 2026-12-01). The
                         // chapter you are in is semibold.
                         Text(chapter.title)
-                            .font(AppFont.ui(.subheadline, weight: isHere ? .semibold : nil))
+                            .font(AppFont.ui(Platform.isMac ? .body : .subheadline, weight: isHere ? .semibold : nil))
                             .rowLines(2)
                             .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
                         if let failure = downloadFailure {

@@ -50,7 +50,6 @@ struct MacMainView<Page: View>: View {
             let shown = place ?? .home
             page(shown, AnyView(view(shown)))
                 .id(shown)
-                .environment(\.pageWidth, pageWidth)
                 .onGeometryChange(for: Bool.self) { $0.size.width >= MacWindowMetrics.widePage } action: { isWide = $0 }
                 .onGeometryChange(for: CGFloat.self) {
                     $0.size.width + $0.safeAreaInsets.leading + $0.safeAreaInsets.trailing
@@ -58,6 +57,7 @@ struct MacMainView<Page: View>: View {
         }
         .navigationSplitViewStyle(.balanced)
         // On the split view: a page pushed in the detail's stack gets its environment, not the detail's.
+        .environment(\.pageWidth, pageWidth)
         .environment(\.macSearch, place == .search ? nil : MacSearch(isField: isWide) { place = .search })
         .onAppear { follow(tab) }
         .onChange(of: place) { _, new in
@@ -112,7 +112,7 @@ struct MacMainView<Page: View>: View {
                         .task(id: model.libraryStatsTaskID(for: server)) { model.refreshLibraryStats(for: server) }
                 }
             } header: {
-                Text("Library") // design-ok: the system sidebar header
+                sidebarHeader("Library")
             }
             Section {
                 ForEach(sections, id: \.macPlace) { section in
@@ -121,12 +121,17 @@ struct MacMainView<Page: View>: View {
                                ? count(model.newChapters.chapterCount) : nil)
                 }
             } header: {
-                Text("Collection") // design-ok: the system sidebar header
+                sidebarHeader("Collection")
             }
         }
         .listStyle(.sidebar)
         .environment(\.defaultMinListRowHeight, MacWindowMetrics.sidebarRow)
         .accessibilityIdentifier("mac.sidebar")
+    }
+
+    /// Smaller and heavier than the rows, as in the Mac's own sidebars.
+    private func sidebarHeader(_ title: String) -> some View {
+        Text(title).font(AppFont.ui(.caption2, weight: .semibold)) // design-ok: a Mac sidebar's header
     }
 
     private func row(_ place: MacPlace, _ title: String, _ image: String) -> some View {

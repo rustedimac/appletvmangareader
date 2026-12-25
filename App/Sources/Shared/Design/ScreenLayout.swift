@@ -785,7 +785,7 @@ struct ChipButtonStyle: ButtonStyle {
 }
 
 enum ChipMetrics {
-    static let height: CGFloat = 36
+    static let height: CGFloat = Platform.isMac ? 28 : 36
 }
 
 extension View {

@@ -105,8 +105,7 @@ struct StatsGoals: View {
     private func text(value: String, label: String) -> some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
             Text(value)
-                .font(AppFont.ui(.title2, weight: .semibold))
-                .monospacedDigit()
+                .font(AppFont.numbers(.title2, weight: .semibold))
                 .lineLimit(1) // full-text: fixed label
                 .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
             Text(label)
@@ -173,7 +172,7 @@ struct StatsGoalCharts: View {
             .chartXAxis {
                 AxisMarks(values: .stride(by: .month, count: 2)) { _ in
                     AxisGridLine()
-                    AxisValueLabel(format: .dateTime.month(.abbreviated), anchor: .topLeading)
+                    AxisValueLabel(format: .dateTime.month(.abbreviated), anchor: .topLeading).font(TextStyle.badge)
                 }
             }
             .frame(height: StatsMetrics.chartHeight)
@@ -194,10 +193,15 @@ struct StatsGoalCharts: View {
                 BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("Days", week.daysMet))
             }
             .chartYScale(domain: 0...7)
-            .chartYAxis { AxisMarks(values: [0, 7]) }
+            .chartYAxis {
+                AxisMarks(values: [0, 7]) { _ in
+                    AxisGridLine()
+                    AxisValueLabel().font(TextStyle.badge)
+                }
+            }
             .chartXAxis {
                 AxisMarks(values: weeks.map(\.start)) { _ in
-                    AxisValueLabel(format: .dateTime.month(.abbreviated).day(), anchor: .topLeading)
+                    AxisValueLabel(format: .dateTime.month(.abbreviated).day(), anchor: .topLeading).font(TextStyle.badge)
                 }
             }
             .frame(height: StatsMetrics.chartHeight * 0.7)

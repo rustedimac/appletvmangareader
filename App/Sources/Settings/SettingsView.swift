@@ -607,7 +607,8 @@ struct DisplaySection: View {
                 .accessibilityIdentifier("settings.keepScreenOn")
             #endif
         } header: {
-            SettingsHeader("Display")
+            // The Mac's Settings window shows this page under the same title.
+            if !Platform.isMac { SettingsHeader("Display") }
         } footer: {
             #if os(iOS)
             SettingsFooter(Self.note + " " + Self.backdropNote + " " + Self.screenNote)

@@ -805,11 +805,16 @@ struct StatsSection: View {
                 // chart's trailing edge.
                 AxisMarks(values: ticks(points, range: range)) { _ in
                     AxisGridLine()
-                    AxisValueLabel(format: label, anchor: .topLeading)
+                    AxisValueLabel(format: label, anchor: .topLeading).font(TextStyle.badge)
                 }
             }
             // Whole numbers only: a range with one word saved has no "0.5".
-            .chartYAxis { AxisMarks(values: .automatic(minimumStride: 1)) }
+            .chartYAxis {
+                AxisMarks(values: .automatic(minimumStride: 1)) { _ in
+                    AxisGridLine()
+                    AxisValueLabel().font(TextStyle.badge)
+                }
+            }
             .frame(minHeight: StatsMetrics.chartHeight, idealHeight: StatsMetrics.chartHeight,
                    maxHeight: fills ? .infinity : StatsMetrics.chartHeight)
             // The marks' names run into each other above this.
@@ -1137,6 +1142,9 @@ struct StatsPageView: View {
 
     private var title: String { page?.title ?? "Stats" }
 
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.macSearch) private var macSearch
+    #endif
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
@@ -1172,7 +1180,14 @@ struct StatsPageView: View {
             #endif
         }
         .screenMargins()
+        #if targetEnvironment(macCatalyst)
+        // As in `CollectionView`: Stats adds Search after its own ⋯ menu.
+        .environment(\.macSearch, macSearch)
+        #endif
         .browseBar(title, titled: true)
+        #if targetEnvironment(macCatalyst)
+        .environment(\.macSearch, page == nil ? nil : macSearch)
+        #endif
         .accessibilityIdentifier("stats.page.\(page?.rawValue ?? "stats")")
     }
 }
