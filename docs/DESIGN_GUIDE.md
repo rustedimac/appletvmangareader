@@ -1433,7 +1433,8 @@ Menu simply goes back.
 
 - `BrowseMessage`: Panel icon at 64 pt, title in `.title3`, message in `.body`
   `.secondary` capped at `Size.messageText`, one "Try Again" button when it
-  can be retried.
+  can be retried. When trying again can't help (a missing login), a link to the
+  page that does instead.
 - Loading: a single `ProgressView()` centered in the space the content will
   take, not at the top edge.
 

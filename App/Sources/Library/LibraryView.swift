@@ -158,6 +158,8 @@ struct ServerLibraryView: View {
     @State private var categories: [MangaCategory] = []
     @State private var selected: MangaCategory?
     @State private var errorMessage: String?
+    /// The server wants a login: trying again can't help.
+    @State private var signInIssue: ServerIssue?
     @State private var loaded = false
     /// `model.contentKey(for:)` the categories were loaded for.
     @State private var loadedKey: String?
@@ -502,7 +504,11 @@ struct ServerLibraryView: View {
                         await load()
                     }
                 }
-                if let errorMessage {
+                if let signInIssue, errorMessage != nil {
+                    BrowseMessage(title: signInIssue.title, message: signInIssue.message,
+                                  systemImage: signInIssue.systemImage,
+                                  link: model.isGuest ? nil : AnyView(NavigationLink("Server Settings") { ServerSettingsGate(server: server) }))
+                } else if let errorMessage {
                     BrowseMessage(title: "Couldn't reach \(server.name)", message: errorMessage,
                                   systemImage: "wifi.exclamationmark") { Task { await load() } }
                 } else if !loaded {
@@ -794,6 +800,8 @@ struct ServerLibraryView: View {
         } catch {
             guard !Task.isCancelled else { return }
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            let issue = ServerIssue(error: error)
+            signInIssue = issue.kind == .signIn ? issue : nil
             loadedKey = key
         }
         loaded = true
