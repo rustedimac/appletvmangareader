@@ -98,8 +98,26 @@ from there. Each series remembers its space, and its size and place in it.
 - Window level, saved frames, the window's buttons and full screen go through
   `MacBridge.bundle` (`App/MacBridge`), because Mac Catalyst can't call AppKit.
 
+## Keys, trackpad and menus
+
+The keys are in [CONTROLS.md](CONTROLS.md), "Mac: trackpad, mouse and menu
+bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
+
+- `MacCommands` is the menu bar. The reader in a window hands itself over with
+  `macReader(_:bars:close:)`; the Reader menu and the right-click menu
+  (`MacPageMenu`) both act on that `MacReader`.
+- Plain keys (Space, the arrows, Escape) stay with `ReaderKeyCatcher`, not the
+  menus: a menu's key would not repeat and would win over a text field.
+- `MacPageScroll` turns scrolls into page turns, for the page and book readers.
+  A sideways one is handed on as the one-finger drag it stands for. The
+  vertical reader's own pan takes scrolls (`WebtoonStripController`).
+- The pointer hides two seconds after it stops while the bars are away
+  (Settings > Reader > Hide Pointer While Reading). In full screen the bars
+  come and go with it, and stay while it's on one.
+
 ## What the Mac leaves out
 
+- Slide for Brightness: an app can't dim a Mac's screen.
 - The reader's Orientation setting: a window has no orientation.
 - The app's own folder as a Folder server: it sits inside the sandbox, where
   Finder doesn't show it. Any other folder can be picked.

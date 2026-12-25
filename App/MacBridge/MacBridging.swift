@@ -30,4 +30,7 @@ import Foundation
     func drag(_ window: NSObject)
 
     func toggleFullScreen(_ window: NSObject)
+
+    /// Until it moves.
+    func hidePointer()
 }

@@ -21,6 +21,7 @@ struct MacWordSpaces: View {
                         return
                     }
                     // Paused: the window may have only just come up.
+                    session.panel = nil
                     let player = session.wordByWord ?? BookWordByWord.open(over: session, playing: false)
                     player.bySentence = new.space == .oneSentence
                 }

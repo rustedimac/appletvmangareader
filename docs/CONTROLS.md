@@ -422,6 +422,33 @@ closes the sheet: it never also turns the page, shows or hides the reader's
 bars, or opens a series. Dragging the grabber down still works too. On iPad
 the reader options are a popover, which a tap outside closes the same way.
 
+## Mac: trackpad, mouse and menu bar
+
+Everything in "Keyboards and page turners" works on the Mac too, and:
+
+| Input | Page and book readers | Vertical reader |
+| --- | --- | --- |
+| Click | The click zones (Tap Zones on iPad) | Same |
+| Two-finger swipe left or right | The page follows the fingers and turns, like a one-finger swipe on iPad | – |
+| Two-finger scroll up or down | One page a scroll, down is forward; pans a page bigger than the window | Scrolls, and coasts |
+| Mouse wheel | One page a notch | Scrolls, no coasting |
+| Pinch, double-click | Zoom (pages) | Zoom |
+| Right-click | Bookmark, Share Page or Copy Text, Look Up, zoom or Read Word by Word and Read Aloud from Here, Reader Options, Close Window | Same, without zoom |
+
+| Keys | Do |
+| --- | --- |
+| ⌘] ⌘[ | Next, previous chapter |
+| ⌘+ ⌘− ⌘0 | Zoom in, out, fit; in a book, bigger or smaller text |
+| ⌘D | Bookmark this page |
+| ⌃⌘D | Look Up at the pointer |
+| ⌘F | Find in the book or PDF; search all servers in the main window |
+| ⌥⌘1 to ⌥⌘6, ⌥⌘T, ⌃⌘F | Reading spaces, Keep on Top, full screen ([MAC.md](MAC.md)) |
+| ⌘1 ⌘2 ⌘3, ⌘← | Home, Library, Collection; back a page |
+| ⌘, ⌃⌘S | Settings; the sidebar |
+
+Two-finger swipes turning pages has a switch, Settings > Reader > Two-Finger
+Swipe Turns Pages.
+
 ## Closing and going back (every screen)
 
 One set of rules, the same on every screen (John, 2026-11-30: "every

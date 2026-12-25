@@ -132,6 +132,15 @@ struct BookReaderView: View {
         act(on: location, session: session)
     }
 
+    #if targetEnvironment(macCatalyst)
+    /// Where the pointer is on the page, in the picture viewer's coordinates.
+    private func atPointer(_ action: @escaping (CGPoint) async -> Void) {
+        guard let window else { return }
+        let point = pictureViewer.convert(window.pointer, from: nil)
+        Task { await action(point) }
+    }
+    #endif
+
     private func act(on location: TapLocation, session: BookReaderSession) {
         // The profile's reader Tap Zones apply, mirrored for a right-to-left book.
         let reader = model.defaultReaderSettings
@@ -214,6 +223,11 @@ struct BookReaderView: View {
                     // Under One Word and One Sentence the pages keep a page's
                     // size: the window is too small to lay one out.
                     .fixedPageSize(window?.space.isWords == true ? ReadingSpace.onePage.size : nil)
+                    .contextMenu { if let window { MacPageMenu(window: window) } }
+                    .onAppear {
+                        window?.lookUp = { atPointer { await session.lookUpText(at: $0, in: pictureViewer) } }
+                        window?.readAloud = { atPointer { await session.readAloud(from: $0, in: pictureViewer) } }
+                    }
                     #endif
                 #if os(iOS)
                 // A hold on text picks it (Copy, Look Up, Share).
@@ -363,6 +377,9 @@ struct BookReaderView: View {
             if phase == .active { ReaderScreenBrightness.shared.appReturned() }
         }
         .onChange(of: barCoversPosition, initial: true) { _, covered in session?.positionLineCovered = covered }
+        #if targetEnvironment(macCatalyst)
+        .macReader(session.map(MacReader.book), bars: $chromeVisible, close: closeBook)
+        #endif
         #else
         .ignoresSafeArea()
         #endif

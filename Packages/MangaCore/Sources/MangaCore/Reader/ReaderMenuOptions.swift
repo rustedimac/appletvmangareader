@@ -74,10 +74,10 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .autoScroll: return "Auto-Scroll"
         case .directionCue: return "Direction Arrow"
         case .progressStrip: return "Chapter Progress Bar"
-        case .tapZones: return "Tap Zones"
+        case .tapZones: return DeviceName.isMac ? "Click Zones" : "Tap Zones"
         case .brightnessSlide: return "Slide for Brightness"
         case .orientationLock: return "Orientation"
-        case .doubleTapZoom: return "Double Tap to Zoom"
+        case .doubleTapZoom: return DeviceName.isMac ? "Double-Click to Zoom" : "Double Tap to Zoom"
         case .lookUp: return "Hold Text to Look Up"
         case .lookUpPageLanguage: return "Page Language"
         case .pencilDraws: return "Apple Pencil Draws"
@@ -150,7 +150,7 @@ public enum ReaderMenuSection: String, CaseIterable, Sendable, Identifiable {
         case .reading: return "Reading"
         case .pages: return "Pages"
         case .display: return "Display"
-        case .touch: return "Taps and Zoom"
+        case .touch: return DeviceName.isMac ? "Trackpad and Mouse" : "Taps and Zoom"
         case .verticalScroll: return "Vertical Scroll"
         }
     }
@@ -179,7 +179,7 @@ public enum ReaderMenuGroup: String, CaseIterable, Sendable, Identifiable {
     public func title(touch: Bool) -> String {
         switch self {
         case .display: return "Page Display"
-        case .touch: return touch ? "Taps and Zoom" : "Zoom"
+        case .touch: return !touch ? "Zoom" : DeviceName.isMac ? "Trackpad and Mouse" : "Taps and Zoom"
         case .annotations: return "Annotations"
         case .picture: return "Picture"
         case .readAloud: return "Read Aloud"
@@ -282,7 +282,10 @@ public enum ReaderMenuOptions {
         var vertical: [ReaderMenuItem] = []
         // A slide up or down on a side edge sets the screen's brightness;
         // the vertical reader scrolls with that slide.
+        // A Mac's screen isn't an app's to dim.
+        #if !targetEnvironment(macCatalyst)
         if settings.mode == .paged { touch.append(.brightnessSlide) }
+        #endif
         // A tap on Japanese text opens Look Up instead of its zone.
         touch.append(.lookUp)
         // Which language a held page is read in: nothing to set with Look Up off.

@@ -109,6 +109,41 @@ public enum ReaderControls {
         }
     }
 
+    /// The Mac's shortcuts, by subject (Help > Keyboard Shortcuts).
+    public static let mac: [(title: String, entries: [Entry])] = [
+        ("Reading", [
+            Entry("Space / ⇧Space", "Next or previous page"),
+            Entry("← / →", "Turn the page on that side"),
+            Entry("⌘] / ⌘[", "Next or previous chapter"),
+            Entry("⌘+ / ⌘− / ⌘0", "Zoom in, out, fit; in a book, bigger or smaller text"),
+            Entry("⌘D", "Bookmark this page"),
+            Entry("⌃⌘D", "Look Up at the pointer"),
+            Entry("⌘F", "Find in a book or PDF"),
+            Entry("Esc", "Close what's open, then the reader"),
+        ]),
+        ("Reading window", [
+            Entry("⌥⌘1 / ⌥⌘2", "One Word or One Sentence, in books"),
+            Entry("⌥⌘3 / ⌥⌘4", "Mini or Tall"),
+            Entry("⌥⌘5 / ⌥⌘6", "One Page or Two Pages"),
+            Entry("⌥⌘T", "Keep on Top"),
+            Entry("⌃⌘F", "Full Screen"),
+            Entry("⌘W", "Close the window"),
+        ]),
+        ("Trackpad and mouse", [
+            Entry("Click", "The page's click zones: turn, or show the controls"),
+            Entry("Two-finger swipe, wheel", "Turn pages, or scroll a vertical series"),
+            Entry("Pinch, double-click", "Zoom"),
+            Entry("Right-click", "Page actions"),
+        ]),
+        ("Library", [
+            Entry("⌘1 / ⌘2 / ⌘3", "Home, Library or Collection"),
+            Entry("⌘←", "Back"),
+            Entry("⌘F", "Search all servers"),
+            Entry("⌃⌘S", "Show or hide the sidebar"),
+            Entry("⌘,", "Settings"),
+        ]),
+    ]
+
     /// Chapter list controls on a series page.
     public static let chapterList: [Entry] = [
         Entry("Click", "Read the chapter"),

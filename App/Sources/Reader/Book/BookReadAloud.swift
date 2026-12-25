@@ -155,15 +155,16 @@ final class BookReadAloud {
 
     // MARK: Starting
 
-    /// The reader's Read Aloud button: reads from the page in view.
-    func play(from reader: any ReadAloudReader) {
+    /// The reader's Read Aloud button: reads from the page in view, or from
+    /// `place`.
+    func play(from reader: any ReadAloudReader, at place: (section: Int, start: Start)? = nil) {
         guard let book = reader.readAloudBook else { return }
         self.reader = reader
         model = model ?? reader.model
-        if resumes(book.chapter) { return carryOn() }
+        if place == nil, resumes(book.chapter) { return carryOn() }
         let mine = run
         Task {
-            let start = await reader.readAloudStart()
+            let start = if let place { place } else { await reader.readAloudStart() }
             guard mine == run else { return }
             await begin(book, section: start.section, start: start.start)
         }

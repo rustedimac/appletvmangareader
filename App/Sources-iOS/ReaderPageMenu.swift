@@ -63,8 +63,18 @@ private struct ReaderPageMenu: ViewModifier {
     /// The hold's steps, for debugging Look Up (`log stream --predicate 'category == "LookUp"'`).
     static let log = Logger(subsystem: "com.rustedimac.MangaReader", category: "LookUp")
 
+    #if targetEnvironment(macCatalyst)
+    @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
+    #endif
+
     func body(content: Content) -> some View {
         content
+            #if targetEnvironment(macCatalyst)
+            .contextMenu { if let window { MacPageMenu(window: window) } }
+            .onAppear { window?.lookUp = lookUpAtPointer }
+            .modifier(PageSharing(session: session, asks: Binding(get: { window?.sharesPage == true },
+                                                                  set: { window?.sharesPage = $0 })))
+            #endif
             // Simultaneous, so it fires as soon as the hold passes with the
             // finger still down: as a plain long press it waited for the
             // page's tap gesture to fail, which only happens on release.
@@ -330,6 +340,19 @@ private struct ReaderPageMenu: ViewModifier {
         if session.lookup.drag(to: spot) { UISelectionFeedbackGenerator().selectionChanged() }
     }
 
+    #if targetEnvironment(macCatalyst)
+    /// Look Up in the menus: what the pointer is on.
+    private func lookUpAtPointer() {
+        guard canHold, let window, let spot = lookupSpot(at: window.pointer) else { return }
+        Task {
+            guard let hit = await session.lookup.read(at: spot) else {
+                return session.show(ReaderNotice(text: "No text found there", systemImage: "text.page.slash"))
+            }
+            session.lookup.select(hit)
+        }
+    }
+    #endif
+
     /// The finger moved or lifted: the read stops and Look Up doesn't open.
     private func cancelPress() {
         holdTask?.cancel()
@@ -362,12 +385,9 @@ private struct ReaderPageMenu: ViewModifier {
 /// the button opens a menu with both.
 struct ReaderShareButton: View {
     let session: ReaderSession
-    @Environment(\.imagePipeline) private var pipeline
     @Environment(AppModel.self) private var model
-    /// The open chapter's ink; nil in the book reader.
-    @Environment(ReaderAnnotations.self) private var annotations: ReaderAnnotations?
-    @State private var sharing: SharedPage?
     @State private var bookShare: BookShareRequest?
+    /// Set to share the page; off again once its picture is ready.
     @State private var loading = false
 
     private var pageUnavailable: Bool { loading || session.loadState != .loaded || session.pageCount == 0 }
@@ -377,7 +397,7 @@ struct ReaderShareButton: View {
             if session.chapter.format == .pdf, model.offersBookShare(session.chapter) {
                 Menu {
                     Button {
-                        Task { await share() }
+                        loading = true
                     } label: {
                         Label("Share Page", panelImage: "photo.on.rectangle")
                     }
@@ -395,7 +415,7 @@ struct ReaderShareButton: View {
                 .accessibilityLabel("Share")
             } else {
                 Button {
-                    Task { await share() }
+                    loading = true
                 } label: {
                     ReaderHeaderShareGlyph()
                 }
@@ -405,18 +425,33 @@ struct ReaderShareButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("reader.menu.share")
-        .sheet(item: $sharing) { page in
-            ActivitySheet(items: page.items)
-                .presentationDetents([.medium, .large]) // sheet-ok: the share sheet draws its own header; a tap outside still closes it
-        }
+        .modifier(PageSharing(session: session, asks: $loading))
         .bookShare($bookShare)
+    }
+}
+
+/// Shares the page on screen when `asks` turns on.
+private struct PageSharing: ViewModifier {
+    let session: ReaderSession
+    @Binding var asks: Bool
+    @Environment(\.imagePipeline) private var pipeline
+    /// The open chapter's ink; nil in the book reader.
+    @Environment(ReaderAnnotations.self) private var annotations: ReaderAnnotations?
+    @State private var sharing: SharedPage?
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: $sharing) { page in
+                ActivitySheet(items: page.items)
+                    .presentationDetents([.medium, .large]) // sheet-ok: the share sheet draws its own header; a tap outside still closes it
+            }
+            .onChange(of: asks) { _, asks in if asks { Task { await share() } } }
     }
 
     private func share() async {
+        defer { asks = false }
         let index = session.currentPage
-        guard !loading, let url = session.page(index)?.url else { return }
-        loading = true
-        defer { loading = false }
+        guard let url = session.page(index)?.url else { return }
         let images = PageImages(pipeline: pipeline, server: session.server,
                                 targetSize: CGSize(width: 2048, height: 2048))
         guard let loaded = try? await images.load(url) else {
