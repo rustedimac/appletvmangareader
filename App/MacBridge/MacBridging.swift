@@ -26,5 +26,8 @@ import Foundation
     /// top; 0 is AppKit's own place.
     func setButtons(_ window: NSObject, hidden: Bool, middle: CGFloat)
 
+    /// Moves the window with the pointer, from the press being handled now.
+    func drag(_ window: NSObject)
+
     func toggleFullScreen(_ window: NSObject)
 }

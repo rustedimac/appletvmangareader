@@ -37,6 +37,24 @@ final class BookWordByWord {
     @ObservationIgnored private var text = ""
     @ObservationIgnored private var timer: Task<Void, Never>?
     @ObservationIgnored private var followed: Int?
+    #if targetEnvironment(macCatalyst)
+    /// One Sentence (docs/MAC.md): a whole sentence stays up until the next
+    /// is asked for.
+    var bySentence = false {
+        didSet {
+            guard bySentence, !oldValue, item != nil else { return }
+            pause()
+            index = sentenceStart(before: index + 1)
+        }
+    }
+
+    /// The sentence the current word is in.
+    var sentence: String {
+        let first = sentenceStart(before: index + 1)
+        return WordByWord.text(of: items[min(first, items.count)...].prefix(nextSentence.map { $0 - first } ?? items.count)
+            .compactMap { if case .word(let card, _) = $0 { card } else { nil } })
+    }
+    #endif
 
     init(session: BookReaderSession) {
         self.session = session
@@ -58,14 +76,16 @@ final class BookWordByWord {
     // MARK: Starting and stopping
 
     /// Puts Word by Word up over the reader, from the page in view.
-    static func open(over session: BookReaderSession) {
+    @discardableResult
+    static func open(over session: BookReaderSession, playing: Bool = true) -> BookWordByWord {
         let player = BookWordByWord(session: session)
         session.wordByWord = player
-        Task { await player.start() }
+        Task { await player.start(playing: playing) }
+        return player
     }
 
     /// Starts from the first words on the page in view.
-    private func start() async {
+    private func start(playing: Bool) async {
         if session.isReadingAloud { BookReadAloud.shared.pause() }
         let fraction = session.cursor.fraction(pageCount: session.pageCount)
         let start = await session.readAloudStart()
@@ -84,7 +104,7 @@ final class BookWordByWord {
             index = min(items.count - 1, Int(Double(items.count) * fraction))
         }
         index = sentenceStart(before: index + 1)
-        play()
+        if playing { play() } else { show() }
     }
 
     func play() {
@@ -111,9 +131,29 @@ final class BookWordByWord {
     /// Apple TV's Right: to the start of the next sentence, if the section
     /// has one more.
     func forward() {
-        guard let next = items.indices.first(where: { $0 > index && sentenceStart(before: $0 + 1) == $0 }) else { return }
-        move(to: next)
+        if let nextSentence { move(to: nextSentence) }
     }
+
+    private var nextSentence: Int? {
+        items.indices.first { $0 > index && sentenceStart(before: $0 + 1) == $0 }
+    }
+
+    #if targetEnvironment(macCatalyst)
+    /// One Sentence: the next sentence, also into the next section.
+    func goOn() {
+        if nextSentence != nil { return forward() }
+        timer?.cancel()
+        timer = Task {
+            let next = await load(section: section + 1)
+            guard !Task.isCancelled, isUp else { return }
+            switch next {
+            case .found: show()
+            case .ended: finish()
+            case .failed: session.showPartNotLoaded()
+            }
+        }
+    }
+    #endif
 
     /// A picture stays up until Play, as when playing reaches it.
     private func move(to index: Int) {

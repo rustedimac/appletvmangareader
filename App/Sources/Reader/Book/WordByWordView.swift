@@ -51,7 +51,9 @@ struct WordByWordView: View {
         switch player.item {
         case .word(let card, _):
             GeometryReader { geo in
-                word(card, width: geo.size.width - 2 * Space.l)
+                // 44 pt on iPhone, 64 pt on iPad and 120 pt on Apple TV.
+                FocusWord(card: card, session: player.session, width: geo.size.width - 2 * Space.l,
+                          size: platformValue(tv: 120, touch: sizeClass == .regular ? 64 : 44))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .padding(.horizontal, Space.l)
@@ -77,48 +79,6 @@ struct WordByWordView: View {
         case nil:
             ProgressView()
         }
-    }
-
-    /// The word split around its focus letter: the focus sits on the
-    /// screen's middle, marked by a tick above and below it.
-    private func word(_ card: WordCard, width: CGFloat) -> some View {
-        let chars = Array(card.text)
-        let focus = min(card.focus, max(0, chars.count - 1))
-        let before = String(chars[..<focus]), letter = chars.isEmpty ? "" : String(chars[focus])
-        let after = chars.isEmpty ? "" : String(chars[(focus + 1)...])
-        let font = fittingFont(before: before, letter: letter, after: after, half: width / 2)
-        let ink = Color(uiColor: settings.pageTextColor)
-        let tick = Rectangle().fill(ink.opacity(0.35)).frame(width: 2, height: font.lineHeight * 0.35)
-        return VStack(spacing: font.lineHeight * 0.15) {
-            tick
-            HStack(spacing: 0) {
-                Text(before).frame(maxWidth: .infinity, alignment: .trailing)
-                // `Color.accentColor` is white on Apple TV.
-                Text(letter).foregroundStyle(Color("AccentColor"))
-                Text(after).frame(maxWidth: .infinity, alignment: .leading)
-            }
-            // Both sides get the same room, so the focus letter sits on
-            // the middle.
-            .font(Font(font))
-            .foregroundStyle(ink)
-            .lineLimit(1) // full-text: one word, sized to fit
-            .fixedSize(horizontal: false, vertical: true)
-            tick
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(card.text)
-        .accessibilityIdentifier("wordByWord.word")
-    }
-
-    /// The reader's font for the book's language, 44 pt on iPhone, 64 pt on
-    /// iPad and 120 pt on Apple TV, smaller for a word too long for its half of the screen.
-    private func fittingFont(before: String, letter: String, after: String, half: CGFloat) -> UIFont {
-        let base: CGFloat = platformValue(tv: 120, touch: sizeClass == .regular ? 64 : 44)
-        let font = BookFontLibrary.shared.font(for: player.session.script, settings: settings, size: base)
-        func width(_ s: String) -> CGFloat { (s as NSString).size(withAttributes: [.font: font]).width }
-        let side = max(width(before), width(after)) + width(letter) / 2
-        guard side > half, side > 0 else { return font }
-        return font.withSize(max(18, base * half / side))
     }
 
     // MARK: Controls
@@ -224,4 +184,55 @@ struct WordByWordView: View {
         .accessibilityIdentifier(id)
     }
     #endif
+}
+
+/// The word split around its focus letter: the focus sits on the middle of
+/// `width`, marked by a tick above and below it.
+struct FocusWord: View {
+    let card: WordCard
+    let session: BookReaderSession
+    let width: CGFloat
+    /// The type size, smaller for a word too long for its half of the width.
+    let size: CGFloat
+    /// The ticks' length and their distance from the word, in line heights.
+    var tick: CGFloat = 0.35
+    var gap: CGFloat = 0.15
+
+    var body: some View {
+        let chars = Array(card.text)
+        let focus = min(card.focus, max(0, chars.count - 1))
+        let before = String(chars[..<focus]), letter = chars.isEmpty ? "" : String(chars[focus])
+        let after = chars.isEmpty ? "" : String(chars[(focus + 1)...])
+        let font = fittingFont(before: before, letter: letter, after: after, half: width / 2)
+        let ink = Color(uiColor: session.settings.pageTextColor)
+        let mark = Rectangle().fill(ink.opacity(0.35)).frame(width: 2, height: font.lineHeight * tick)
+        VStack(spacing: font.lineHeight * gap) {
+            mark
+            HStack(spacing: 0) {
+                Text(before).frame(maxWidth: .infinity, alignment: .trailing)
+                // `Color.accentColor` is white on Apple TV.
+                Text(letter).foregroundStyle(Color("AccentColor"))
+                Text(after).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            // Both sides get the same room, so the focus letter sits on
+            // the middle.
+            .font(Font(font))
+            .foregroundStyle(ink)
+            .lineLimit(1) // full-text: one word, sized to fit
+            .fixedSize(horizontal: false, vertical: true)
+            mark
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(card.text)
+        .accessibilityIdentifier("wordByWord.word")
+    }
+
+    /// The reader's font for the book's language.
+    private func fittingFont(before: String, letter: String, after: String, half: CGFloat) -> UIFont {
+        let font = BookFontLibrary.shared.font(for: session.script, settings: session.settings, size: size)
+        func width(_ s: String) -> CGFloat { (s as NSString).size(withAttributes: [.font: font]).width }
+        let side = max(width(before), width(after)) + width(letter) / 2
+        guard side > half, side > 0 else { return font }
+        return font.withSize(max(min(18, size), size * half / side))
+    }
 }

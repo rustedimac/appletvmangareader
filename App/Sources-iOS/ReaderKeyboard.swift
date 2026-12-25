@@ -95,6 +95,10 @@ enum ReaderKeyboard {
     /// Carries out a key in the book reader.
     static func perform(_ key: ReaderKey, shift: Bool, book session: BookReaderSession,
                         chromeVisible: Binding<Bool>, onClose: () -> Void) -> ReaderKeyAction? {
+        if let player = session.wordByWord {
+            perform(key, shift: shift, words: player)
+            return nil
+        }
         guard let action = ReaderKeyMapping.action(for: key, shift: shift, mode: .paged,
                                                    direction: session.readingDirection,
                                                    menuOpen: session.isMenuPresented || session.panel != nil) else { return nil }
@@ -109,6 +113,25 @@ enum ReaderKeyboard {
             return nil
         }
         return action
+    }
+
+    /// Word by Word, over the page: Space plays, the arrows are Apple TV's.
+    /// In One Sentence (the Mac) every key that turns a page goes on or back.
+    private static func perform(_ key: ReaderKey, shift: Bool, words player: BookWordByWord) {
+        #if targetEnvironment(macCatalyst)
+        if player.bySentence, key != .escape {
+            let back = key == .left || key == .up || key == .pageUp || (key == .space && shift)
+            return back ? player.back() : player.goOn()
+        }
+        #endif
+        switch key {
+        case .space, .enter: player.togglePlay()
+        case .left, .pageUp: player.back()
+        case .right, .pageDown: player.forward()
+        case .up: player.step(1)
+        case .down: player.step(-1)
+        case .escape: player.close()
+        }
     }
 
     /// The reader key for a keyboard key, if it is one. Keys held with

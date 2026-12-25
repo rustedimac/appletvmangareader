@@ -86,10 +86,14 @@ final class MacReadingWindowModel {
 
     private(set) var space: ReadingSpace
     private(set) var isOnTop: Bool
-    /// A vertical strip has no second page to show.
-    var isStrip = false
     /// Too narrow or too short for two bars.
     var isSmall = false { didSet { applyButtons() } }
+    /// The space Back to the Page goes to from One Word and One Sentence.
+    @ObservationIgnored private var pageSpace = ReadingSpace.onePage
+    /// What it reads, which decides the spaces on offer.
+    var content = Content.pages
+
+    enum Content { case pages, strip, book }
 
     /// Counts the times this window came to the front. What goes to the reader
     /// opened last (a game controller, Siri's commands) follows.
@@ -127,7 +131,11 @@ final class MacReadingWindowModel {
         space.staysOnTop && UserDefaults.standard.object(forKey: keepsSmallOnTopKey) as? Bool != false
     }
 
-    var spaces: [ReadingSpace] { ReadingSpace.allCases.filter { !(isStrip && $0 == .twoPages) } }
+    var spaces: [ReadingSpace] {
+        ReadingSpace.allCases.filter { space in
+            content == .book || !space.isWords && !(content == .strip && space == .twoPages)
+        }
+    }
 
     /// Finds the AppKit window behind `scene`, by a title no other window
     /// has, and puts it in its space.
@@ -137,7 +145,7 @@ final class MacReadingWindowModel {
         scene.titlebar?.titleVisibility = .hidden
         scene.titlebar?.toolbar = nil
         // UIKit's own is 500 × 310. `place` sets each space's.
-        scene.sizeRestrictions?.minimumSize = ReadingSpace.mini.minimum
+        scene.sizeRestrictions?.minimumSize = ReadingSpace.oneWord.minimum
         let mark = UUID().uuidString
         scene.title = mark
         for _ in 0..<40 where window == nil {
@@ -153,6 +161,7 @@ final class MacReadingWindowModel {
     /// space's own size.
     func pick(_ new: ReadingSpace) {
         let again = new == space
+        if !space.isWords { pageSpace = space }
         space = new
         UserDefaults.standard.set(new.rawValue, forKey: spaceKey)
         if !again { isOnTop = Self.startsOnTop(new) }
@@ -165,6 +174,14 @@ final class MacReadingWindowModel {
     func closeWindow() {
         guard let scene else { return closesOnArrival = true }
         UIApplication.shared.requestSceneSessionDestruction(scene.session, options: nil)
+    }
+
+    func backToPage() { pick(pageSpace) }
+
+    /// Follows the pointer from the press being handled now: a small window
+    /// has no title bar to drag.
+    func drag() {
+        if let window { MacBridge.shared?.drag(window) }
     }
 
     func setOnTop(_ onTop: Bool) {
@@ -185,7 +202,8 @@ final class MacReadingWindowModel {
 
     private func applyButtons() {
         guard let window else { return }
-        MacBridge.shared?.setButtons(window, hidden: bars <= 0, middle: isSmall ? 0 : ReaderBarMetrics.windowBarMiddle)
+        MacBridge.shared?.setButtons(window, hidden: bars <= 0 || space.isWords,
+                                     middle: isSmall ? 0 : ReaderBarMetrics.windowBarMiddle)
     }
 
     private func place(usesSaved: Bool) {
@@ -194,6 +212,7 @@ final class MacReadingWindowModel {
         MacBridge.shared?.place(window, names: ["reading.\(space.rawValue).\(series)", "reading.\(space.rawValue)"],
                                 usesSaved: usesSaved, size: space.size, minimum: space.minimum, corner: space.corner)
         MacBridge.shared?.setOnTop(window, isOnTop)
+        applyButtons()
     }
 }
 

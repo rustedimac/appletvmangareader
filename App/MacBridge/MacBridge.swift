@@ -103,6 +103,10 @@ import AppKit
         }
     }
 
+    func drag(_ window: NSObject) {
+        if let event = NSApp.currentEvent { (window as? NSWindow)?.performDrag(with: event) }
+    }
+
     func toggleFullScreen(_ window: NSObject) {
         (window as? NSWindow)?.toggleFullScreen(nil)
     }

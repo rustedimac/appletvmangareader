@@ -17,13 +17,16 @@ public struct WordCard: Hashable, Sendable {
     /// Where the card starts in its block's text with the spaces left out
     /// (`ReadAloudText.compact`), in UTF-16 units.
     public var offset: Int
+    /// No space before it in the text ("well-" / "known", 吾輩は / 猫である).
+    public var joinsPrevious: Bool
 
-    public init(text: String, focus: Int, weight: Double, pause: Pause, offset: Int = 0) {
+    public init(text: String, focus: Int, weight: Double, pause: Pause, offset: Int = 0, joinsPrevious: Bool = false) {
         self.text = text
         self.focus = focus
         self.weight = weight
         self.pause = pause
         self.offset = offset
+        self.joinsPrevious = joinsPrevious
     }
 }
 
@@ -41,6 +44,7 @@ public enum WordByWord {
     public static func cards(in block: String, words: [Range<String.Index>]) -> [WordCard] {
         var pieces: [String] = []
         var starts: [String.Index] = []
+        var glues: [Bool] = []
         var carried = "" // opening quotes moving on to the next word
         for (i, range) in words.enumerated() {
             let end = i + 1 < words.count ? words[i + 1].lowerBound : block.endIndex
@@ -58,6 +62,7 @@ public enum WordByWord {
             } else {
                 pieces.append(piece)
                 starts.append(range.lowerBound)
+                glues.append(glued)
             }
         }
         var offset = 0
@@ -69,7 +74,16 @@ public enum WordByWord {
             guard text.contains(where: { $0.isLetter || $0.isNumber }) else { return nil }
             var pause = pauseAfter(text)
             if i == pieces.count - 1 { pause = .paragraph }
-            return WordCard(text: text, focus: focusIndex(text), weight: weight(text), pause: pause, offset: offset)
+            return WordCard(text: text, focus: focusIndex(text), weight: weight(text), pause: pause, offset: offset,
+                            joinsPrevious: glues[i])
+        }
+    }
+
+    /// Cards back as the text they were cut from.
+    public static func text(of cards: some Sequence<WordCard>) -> String {
+        cards.reduce(into: "") { text, card in
+            if !text.isEmpty, !card.joinsPrevious { text += " " }
+            text += card.text
         }
     }
 

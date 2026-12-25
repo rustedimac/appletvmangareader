@@ -205,6 +205,11 @@ struct BookReaderView: View {
                                                 && !session.isSelectingText)
                     .ignoresSafeArea()
                     #endif
+                    #if targetEnvironment(macCatalyst)
+                    // Under One Word and One Sentence the pages keep a page's
+                    // size: the window is too small to lay one out.
+                    .fixedPageSize(window?.space.isWords == true ? ReadingSpace.onePage.size : nil)
+                    #endif
                 #if os(iOS)
                 // A hold on text picks it (Copy, Look Up, Share).
                 BookTextHoldLayer(session: session,
@@ -271,8 +276,12 @@ struct BookReaderView: View {
                     .closesOnEscape(closeBook)
             }
             if let player = session?.wordByWord {
+                #if targetEnvironment(macCatalyst)
+                MacWordView(player: player)
+                #else
                 WordByWordView(player: player)
                     .transition(.opacity)
+                #endif
             }
             if let session, let notice = session.notice {
                 ReaderNoticeBanner(notice: notice, belowTopBar: barsVisible(session) && session.wordByWord == nil)
@@ -349,6 +358,9 @@ struct BookReaderView: View {
             if phase == .active { ReaderScreenBrightness.shared.appReturned() }
         }
         .onChange(of: barCoversPosition, initial: true) { _, covered in session?.positionLineCovered = covered }
+        #if targetEnvironment(macCatalyst)
+        .background { MacWordSpaces(session: session) }
+        #endif
         #else
         .ignoresSafeArea()
         #endif

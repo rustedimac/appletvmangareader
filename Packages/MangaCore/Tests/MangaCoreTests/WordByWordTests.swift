@@ -62,6 +62,15 @@ final class WordByWordTests: XCTestCase {
         XCTAssertEqual(WordByWord.cards(in: text, words: words).map(\.text), ["彼は", "「はい」と", "言った。"])
     }
 
+    func testCardsReadBackAsTheirSentence() {
+        let english = "He said, \"A well-known place.\""
+        let words = ranges(["He", "said", "A", "well-", "known", "place"], in: english)
+        XCTAssertEqual(WordByWord.text(of: WordByWord.cards(in: english, words: words)), english)
+        let japanese = "吾輩は猫である。"
+        let pieces = ranges(["吾輩", "は", "猫", "で", "ある"], in: japanese)
+        XCTAssertEqual(WordByWord.text(of: WordByWord.cards(in: japanese, words: pieces)), japanese)
+    }
+
     func testFocusLetterSitsAboutAThirdIn() {
         XCTAssertEqual(WordByWord.focusIndex("a"), 0)
         XCTAssertEqual(WordByWord.focusIndex("word"), 1)
