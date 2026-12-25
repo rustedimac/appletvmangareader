@@ -21,7 +21,6 @@ struct MacScenes: Scene {
         }
         .handlesExternalEvents(matching: [])
         .defaultSize(MacWindowMetrics.settings)
-        .windowResizability(.contentMinSize)
         WindowGroup(id: MacWindow.reading, for: MacReading.self) { $reading in
             if let reading {
                 LaunchRoot(launch: launch) { MacReadingWindow(reading: reading) }.leavesLinksToMain()
@@ -33,7 +32,25 @@ struct MacScenes: Scene {
         WindowGroup(id: MacWindow.shortcuts, for: String.self) { _ in MacShortcutsWindow().leavesLinksToMain() }
             .handlesExternalEvents(matching: [])
             .defaultSize(MacWindowMetrics.shortcuts)
-            .windowResizability(.contentMinSize)
+    }
+}
+
+extension View {
+    /// The smallest its window gets; it can be as large as the screen.
+    /// `.defaultSize` makes that size the largest one too, a moment after the
+    /// window is there, and `.windowResizability` doesn't change it.
+    func windowMinimum(_ size: CGSize) -> some View {
+        frame(minWidth: size.width, minHeight: size.height)
+            .background {
+                MacSceneReader { scene in
+                    Task {
+                        let endless = CGFloat.greatestFiniteMagnitude
+                        scene.sizeRestrictions?.maximumSize = CGSize(width: endless, height: endless)
+                        scene.sizeRestrictions?.minimumSize = CGSize(width: size.width,
+                                                                     height: size.height + MacWindowMetrics.titleBar)
+                    }
+                }
+            }
     }
 }
 

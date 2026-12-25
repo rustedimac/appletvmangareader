@@ -217,6 +217,7 @@ struct MacSearchItem: ToolbarContent {
 }
 
 enum MacWindowMetrics {
+    static let titleBar: CGFloat = 32
     static let sidebar: CGFloat = 216
     static let main = CGSize(width: 1280, height: 820)
     static let mainMinimum = CGSize(width: 800, height: 600)

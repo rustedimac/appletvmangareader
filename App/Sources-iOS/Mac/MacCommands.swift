@@ -330,7 +330,7 @@ struct MacShortcutsWindow: View {
             .navigationTitle("Keyboard Shortcuts")
             .navigationBarTitleDisplayMode(.inline)
         }
-        .frame(minWidth: MacWindowMetrics.shortcuts.width, minHeight: 360)
+        .windowMinimum(CGSize(width: MacWindowMetrics.shortcuts.width, height: 360))
         .followsAppAppearance()
     }
 }

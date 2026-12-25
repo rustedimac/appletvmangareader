@@ -28,12 +28,11 @@ struct MangaReaderApp: App {
         // forward, or a closed one back.
         WindowGroup(id: MacWindow.main, for: String.self) { _ in
             LaunchRoot(launch: launch) { RootView() }
-                .frame(minWidth: MacWindowMetrics.mainMinimum.width, minHeight: MacWindowMetrics.mainMinimum.height)
+                .windowMinimum(MacWindowMetrics.mainMinimum)
         } defaultValue: {
             MacWindow.main
         }
         .defaultSize(MacWindowMetrics.main)
-        .windowResizability(.contentMinSize)
         .commands { MacCommands(launch: launch) }
         #else
         WindowGroup { LaunchRoot(launch: launch) { RootView() } }
