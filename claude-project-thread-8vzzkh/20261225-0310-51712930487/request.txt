@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests:  PosterLayoutUITests
+Commit: 08577751bfb83269c3e506f77ad8c1210aabdd40
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51712930487
+Tests passed: yes
