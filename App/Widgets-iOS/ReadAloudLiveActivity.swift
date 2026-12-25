@@ -14,6 +14,7 @@ struct AtoWidgets: WidgetBundle {
     }
 }
 
+#if !targetEnvironment(macCatalyst)
 /// Read Aloud on the Lock Screen and in the Dynamic Island
 /// (docs/READ_ALOUD.md, "Live Activity"). The logo's ring (the 。 of
 /// "ato。") is the progress through the chapter: its orange gradient fills
@@ -166,6 +167,8 @@ private struct RingWithPercent: View {
         .accessibilityLabel("\(percent(progress)) percent of the chapter read aloud")
     }
 }
+
+#endif
 
 /// The 。 ring from the logo (radius 29, stroke 14 in its native units, so
 /// the stroke is 14/72 of the outside width), with its gradient top to bottom.
