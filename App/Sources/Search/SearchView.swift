@@ -49,6 +49,8 @@ struct SearchView: View {
     @State private var listDraft: SmartListDraft?
     @State private var listNote: String?
     @State private var isDraftingList = false
+    /// Mac: the field is ready to type in once Search opens.
+    @FocusState private var fieldFocused: Bool
     @State private var voice = VoiceSearch()
     #endif
 
@@ -66,6 +68,8 @@ struct SearchView: View {
                 .seriesNavigation(path: $path)
         }
         #if os(iOS)
+        // Once, not on Back from a page opened here.
+        .onAppear { if Platform.isMac { fieldFocused = true } }
         .onDisappear {
             voice.stop()
             recentsStay = false
@@ -97,6 +101,7 @@ struct SearchView: View {
             // has nothing to pull (John, 2026-11-28).
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Self.prompt)
             .searchPresentationToolbarBehavior(Self.toolbarBehavior)
+            .searchFocused($fieldFocused)
             .onSubmit(of: .search) { submit(query) }
         #endif
     }
@@ -124,7 +129,7 @@ struct SearchView: View {
     private func fieldSelectionChanged(_ selected: Bool) {
         if selected {
             recentsStay = false
-        } else if Platform.isPad, fieldSelected, step == .recents {
+        } else if Platform.isPadOrMac, fieldSelected, step == .recents {
             recentsStay = true
         }
         fieldSelected = selected
@@ -136,7 +141,7 @@ struct SearchView: View {
     /// when the search ends and move the page under the finger that ended
     /// it. iPhone keeps the system's behaviour.
     private static var toolbarBehavior: SearchPresentationToolbarBehavior {
-        Platform.isPad ? .avoidHidingContent : .automatic
+        Platform.isPadOrMac ? .avoidHidingContent : .automatic
     }
     #endif
 

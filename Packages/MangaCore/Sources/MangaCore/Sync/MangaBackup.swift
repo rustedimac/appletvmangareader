@@ -152,7 +152,7 @@ public enum MangaBackup {
         state.profiles.count == 1
             && state.servers.allSatisfy { [FreeLibrary.serverID, BooksLibrary.serverID].contains($0.id) }
             && state.profileData.values.allSatisfy {
-                $0.progress.isEmpty && $0.favorites.isEmpty && $0.bookmarks.isEmpty && $0.activity == nil
+                $0.progress.isEmpty && $0.favorites.isEmpty && $0.bookmarks.isEmpty && $0.ratings.isEmpty && $0.activity == nil
             }
     }
 
@@ -277,7 +277,7 @@ public enum MangaBackup {
             (.readerDefaults, "reader default", "reader defaults"),
             (.readerOverride, "series reader setting", "series reader settings"),
             (.serverSettings, "server setting", "server settings"),
-            (.bookmark, "bookmark", "bookmarks"),
+            (.bookmark, "bookmark", "bookmarks"), (.rating, "rating", "ratings"),
             (.readingList, "list", "lists"),
             (.wordListEntry, "Word List entry", "Word List entries"),
         ]

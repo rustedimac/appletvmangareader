@@ -78,7 +78,7 @@ extension Layout {
     /// applies. So it does on an iPhone's folding screen, open and held tall.
     /// Other iPhones and compact iPad windows keep the iPhone rules.
     static func usesIPadShell(sizeClass: UserInterfaceSizeClass?) -> Bool {
-        sizeClass == .regular && (Platform.isPad || FoldLine.current?.isVertical == false)
+        sizeClass == .regular && (Platform.isPadOrMac || FoldLine.current?.isVertical == false)
     }
 
     /// The width of the app's key window (0 before it has one).
@@ -90,8 +90,8 @@ extension Layout {
 
     /// The side inset that centers the iPad reading column
     /// (`IPadShell.columnWidth`) in `available` points.
-    static func iPadColumnInset(available: CGFloat) -> CGFloat {
-        CGFloat(IPadShellLayout.columnInset(available: Double(available)))
+    static func iPadColumnInset(available: CGFloat, columnMax: CGFloat = IPadShellLayout.columnMax) -> CGFloat {
+        CGFloat(IPadShellLayout.columnInset(available: Double(available), columnMax: Double(columnMax)))
     }
 
     /// Where the content of the screen (or sheet) that `container` spans
@@ -169,6 +169,13 @@ extension EnvironmentValues {
     /// The page is one of two side by side on an open folding iPhone
     /// (`SettingsPanes`).
     @Entry var isFoldHalf = false
+    /// Mac: the width a page beside the sidebar has. A narrower one is a
+    /// sheet. Nil: a page is as wide as the window.
+    @Entry var pageWidth: CGFloat?
+    #if targetEnvironment(macCatalyst)
+    /// Opens Search from a page's bar (`MacSearchItem`); nil on Search.
+    @Entry var openMacSearch: (() -> Void)?
+    #endif
 }
 
 #if os(iOS)
@@ -191,7 +198,8 @@ private struct MarginRule: ViewModifier {
         case readingForm
         /// The iPad reading column for a scroll view that isn't a form.
         /// Elsewhere `screen` (a browse page) or `column(Size.formColumn)`.
-        case readingScroll(elsewhere: ReadingFallback)
+        /// `columnMax`: the widest it gets.
+        case readingScroll(elsewhere: ReadingFallback, columnMax: CGFloat = IPadShellLayout.columnMax)
     }
 
     struct Room: Equatable {
@@ -209,6 +217,7 @@ private struct MarginRule: ViewModifier {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.ipadTabMenuClearance) private var menuClearance
     @Environment(\.isFoldHalf) private var isFoldHalf
+    @Environment(\.pageWidth) private var pageWidth
     @State private var room = Room()
 
     func body(content: Content) -> some View {
@@ -258,10 +267,10 @@ private struct MarginRule: ViewModifier {
             } else {
                 ruledForm(content, margin: margin)
             }
-        case .readingScroll(let elsewhere):
+        case .readingScroll(let elsewhere, let columnMax):
             // One view at every width: a branch would rebuild the page, back
             // at its top, when a phone unfolds or turns or a window resizes.
-            let side = onIPadColumn ? Layout.iPadColumnInset(available: room.available) : nil
+            let side = onIPadColumn ? Layout.iPadColumnInset(available: room.available, columnMax: columnMax) : nil
             content
                 .pageScrollIndicatorHidden()
                 .safeAreaPadding(.leading, side ?? margin + mirrored)
@@ -275,15 +284,17 @@ private struct MarginRule: ViewModifier {
     /// window, on a page that spans the window (a sheet keeps its own
     /// insets).
     private var onIPadColumn: Bool {
-        Layout.usesIPadShell(sizeClass: sizeClass) && room.width > 0 && room.width >= Layout.windowWidth - 1
+        Layout.usesIPadShell(sizeClass: sizeClass) && room.width > 0 && room.width >= (pageWidth ?? Layout.windowWidth) - 1
     }
 
     /// Where this page's content starts, from the safe area's leading
     /// edge: the iPad reading column's edge, or the content margin.
     private func leadingLine(margin: CGFloat) -> CGFloat {
         switch kind {
-        case .readingForm, .readingScroll:
+        case .readingForm:
             onIPadColumn ? Layout.iPadColumnInset(available: room.available) : margin + mirrored
+        case .readingScroll(_, let columnMax):
+            onIPadColumn ? Layout.iPadColumnInset(available: room.available, columnMax: columnMax) : margin + mirrored
         default:
             margin + mirrored
         }
@@ -436,11 +447,12 @@ extension View {
     /// isn't a form (the series page, Collection, Search). On iPhone and
     /// compact iPad windows it is `screenMargins()` (the default) or
     /// `readableScrollColumn()`. Use it instead of those, not with them.
-    @ViewBuilder func iPadReadingScrollColumn(elsewhere: ReadingFallback = .screenMargins) -> some View {
+    @ViewBuilder func iPadReadingScrollColumn(elsewhere: ReadingFallback = .screenMargins,
+                                              columnMax: CGFloat = IPadShellLayout.columnMax) -> some View {
         #if os(tvOS)
         self
         #else
-        modifier(MarginRule(kind: .readingScroll(elsewhere: elsewhere)))
+        modifier(MarginRule(kind: .readingScroll(elsewhere: elsewhere, columnMax: columnMax)))
         #endif
     }
 
@@ -716,7 +728,7 @@ private extension View {
     /// (`readableFormColumn()`) use content margins instead, so their
     /// indicator stays at the window edge, clear of the cards, and is kept.
     func pageScrollIndicatorHidden() -> some View {
-        scrollIndicators(.hidden, axes: .vertical)
+        scrollIndicators(.never, axes: .vertical)
     }
 }
 
@@ -727,7 +739,7 @@ private struct EdgeToEdgeStrip: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
             .contentMargins(.horizontal, margin, for: .scrollContent)
             .padding(.horizontal, -margin)
     }

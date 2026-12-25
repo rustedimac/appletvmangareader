@@ -35,7 +35,7 @@ struct SectionTabBar<Tab: Hashable & Identifiable>: View {
                 bar(focused: focused)
                 ScrollViewReader { proxy in
                     ScrollView(.horizontal) { bar(focused: focused) }
-                        .scrollIndicators(.hidden)
+                        .scrollIndicators(.never)
                         .scrollClipDisabled()
                         // Opens with the open tab in view.
                         .onChange(of: selection.id, initial: true) { proxy.scrollTo(selection.id) }

@@ -38,6 +38,7 @@ import MangaCore
 ///   chapters for the active profile.
 /// - `-demoHiddenStats`: with `-demoHistory`, one sitting over two hours
 ///   45 days ago, so Marathon is unlocked under Hidden Stats.
+/// - `-demoRatings`: with `-demoHistory`, stars on eleven demo series.
 /// - `-demoPickUpAgain`: two demo series left 70 and 100 days ago, for
 ///   Home's Pick Up Again row (`AppModel.installDemoPickUpAgain`).
 /// - `-uiTestingReaderMode webtoon`: every profile's default reading mode

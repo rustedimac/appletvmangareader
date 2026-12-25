@@ -19,14 +19,32 @@ struct MangaReaderApp: App {
         _launch = State(initialValue: AppLaunch())
     }
 
-    var body: some Scene {
-        WindowGroup {
-            LaunchRoot(launch: launch)
+    private var mainWindow: some Scene {
+        #if targetEnvironment(macCatalyst)
+        // Always the same value, so "Main Window" brings the open one
+        // forward, or a closed one back.
+        WindowGroup(id: MacWindow.main, for: String.self) { _ in
+            LaunchRoot(launch: launch) { RootView() }
+                .frame(minWidth: MacWindowMetrics.mainMinimum.width, minHeight: MacWindowMetrics.mainMinimum.height)
+        } defaultValue: {
+            MacWindow.main
         }
-        .onChange(of: scenePhase) { _, phase in
+        .defaultSize(MacWindowMetrics.main)
+        .windowResizability(.contentMinSize)
+        .commands { MacCommands(launch: launch) }
+        #else
+        WindowGroup { LaunchRoot(launch: launch) { RootView() } }
+        #endif
+    }
+
+    var body: some Scene {
+        mainWindow.onChange(of: scenePhase) { _, phase in
             guard let model = launch.model, let cloudSync = launch.cloudSync else { return }
             if phase == .active { cloudSync.syncNow() }
             if phase == .background { cloudSync.appWasLeft() }
+            // PINs are asked for again after the app has been away
+            // (`RootView`), also when only another window was open.
+            if phase == .background, Platform.isMac { model.lockAll() }
             // Saves run in the background; finish them before the app can
             // be suspended or quit.
             if phase != .active { model.stateStore.flush() }
@@ -40,13 +58,17 @@ struct MangaReaderApp: App {
             }
             #endif
         }
+        #if targetEnvironment(macCatalyst)
+        MacScenes(launch: launch)
+        #endif
     }
 }
 
 /// The app once its model is made. A view of its own, so SwiftUI redraws it
 /// when that happens after the first frame.
-private struct LaunchRoot: View {
+struct LaunchRoot<Content: View>: View {
     let launch: AppLaunch
+    @ViewBuilder let content: () -> Content
 
     var body: some View {
         if let model = launch.model, let cloudSync = launch.cloudSync {
@@ -55,13 +77,13 @@ private struct LaunchRoot: View {
                 if BookBench.isEnabled {
                     BookBench.RootView().ignoresSafeArea()
                 } else {
-                    RootView()
+                    content()
                 }
                 #else
                 if ReaderDemo.isEnabled {
                     ReaderDemo.RootView()
                 } else {
-                    RootView()
+                    content()
                 }
                 #endif
             }
@@ -71,8 +93,14 @@ private struct LaunchRoot: View {
             // or Dark setting), Light or Dark, on every platform.
             .followsAppAppearance()
             .tracksFoldLine()
+            #if targetEnvironment(macCatalyst)
+            // As on iPad: the Mac puts a grey box behind a plain `Button`.
+            .buttonStyle(.borderless)
+            // And a `Menu` an arrow beside its label.
+            .menuIndicator(.hidden)
+            #endif
         } else {
-            // The launch screen's picture, which RootView's splash then takes over.
+            // The launch screen's picture, which `RootView`'s splash then takes over.
             #if os(iOS)
             LaunchMotionSplash()
             #else

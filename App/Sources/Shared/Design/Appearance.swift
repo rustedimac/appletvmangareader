@@ -157,6 +157,11 @@ private struct WindowStyleSetter: UIViewRepresentable {
             // UIKit's menus, alerts and system sheets take the window's tint.
             window?.tintColor = UIColor(named: "AccentColor")
             #endif
+            #if targetEnvironment(macCatalyst)
+            // Every page names itself, so the title bar doesn't (docs/MAC.md).
+            window?.windowScene?.titlebar?.titleVisibility = .hidden
+            window?.windowScene?.titlebar?.toolbar = nil
+            #endif
             apply()
         }
 

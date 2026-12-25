@@ -75,10 +75,10 @@ enum Platform {
     static let isTV = false
     #endif
 
-    /// "Apple TV", "iPhone" or "iPad", for text like "kept on this iPhone".
+    /// "Apple TV", "iPhone", "iPad" or "Mac", for text like "kept on this iPhone".
     static var deviceName: String { DeviceName.current }
 
-    /// iPad (Apple Pencil settings). False on iPhone and Apple TV.
+    /// iPad (Apple Pencil settings). False on iPhone, Mac and Apple TV.
     static var isPad: Bool {
         #if os(iOS)
         UIDevice.current.userInterfaceIdiom == .pad
@@ -86,6 +86,15 @@ enum Platform {
         false
         #endif
     }
+
+    #if targetEnvironment(macCatalyst)
+    static let isMac = true
+    #else
+    static let isMac = false
+    #endif
+
+    /// iPad-size layout: covers, menus and columns. The Mac shares it.
+    static var isPadOrMac: Bool { isPad || isMac }
 
     /// iPhone only: an iPad app that supports Split View can't lock its
     /// orientation, so the reader's Orientation setting isn't offered there,
@@ -142,7 +151,7 @@ extension GridDensity {
         CGFloat(posterWidth)
         #else
         // An iPhone's open folding screen has room for the iPad's sizes.
-        let pad = Platform.isPad || FoldLine.current != nil
+        let pad = Platform.isPadOrMac || FoldLine.current != nil
         switch self {
         // The list has no grid; shelves on Home keep the standard size.
         case .list, .standard: return pad ? 150 : 100
@@ -258,6 +267,9 @@ extension View {
 private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
     @Environment(\.horizontalSizeClass) private var sizeClass
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.openMacSearch) private var openMacSearch
+    #endif
     let title: String
     let alwaysTitled: Bool
     let actionCount: Int
@@ -272,6 +284,17 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     var largestTitleSize: DynamicTypeSize = .accessibility5
     /// The screen's width, which the bar spans.
     @State private var barWidth: CGFloat = 0
+
+    /// Less room for the title beside the Mac's Search button, which drops
+    /// its name in a small window but not its icon.
+    private var titleBarWidth: CGFloat {
+        #if targetEnvironment(macCatalyst)
+        if openMacSearch != nil {
+            return max(0, barWidth - BrowseBarMetrics.actionWidth - 2 * BrowseBarMetrics.groupInset - Space.s)
+        }
+        #endif
+        return barWidth
+    }
 
     func body(content: Content) -> some View {
         if tabBarNamesScreen && !alwaysTitled {
@@ -297,7 +320,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
             // (content: 70 pt beside the Dynamic Island on iOS 27, 20 pt on an iPhone
             // SE) and 10 pt on an iPad mini in portrait (content: 20 pt).
             let room: CGFloat = alwaysTitled
-                ? BrowseBarMetrics.titleRoom(barWidth: barWidth, sizeClass: sizeClass,
+                ? BrowseBarMetrics.titleRoom(barWidth: titleBarWidth, sizeClass: sizeClass,
                                              actionCount: actionCount, besideTabBar: tabBarNamesScreen)
                 : .infinity
             content
@@ -321,6 +344,9 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                     if showsActions {
                         ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions, isSingle: actionCount <= 1) }
                     }
+                    #if targetEnvironment(macCatalyst)
+                    MacSearchItem(open: openMacSearch)
+                    #endif
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
         }
@@ -353,6 +379,9 @@ private struct BarActionGroup<Actions: View>: View {
         if isSingle {
             actions
                 .labelStyle(.iconOnly)
+                #if targetEnvironment(macCatalyst)
+                .tint(.primary) // iOS does this to a bar's buttons itself.
+                #endif
         } else {
             HStack(spacing: 0) { actions }
                 .labelStyle(.iconOnly)
@@ -537,8 +566,10 @@ private struct BarTitleLabel: View {
     /// (one server) the bar put it 10 pt from the edge, left of the posters
     /// below (John, 2026-12-01). After a back button it is already past the
     /// line and stays beside the button.
+    /// The Mac's bar puts a first item 4 pt past the line instead; a back
+    /// button puts it much farther.
     static func shift(needed: CGFloat, isLarge: Bool) -> CGFloat {
-        isLarge ? needed : max(0, needed)
+        isLarge || (Platform.isMac && needed > -Space.s) ? needed : max(0, needed)
     }
 
     /// A tab root's large title in the title face (DM Serif Display, or the

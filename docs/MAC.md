@@ -1,0 +1,84 @@
+# Mac
+
+The Mac app is the iPhone and iPad target (`MangaReaderiOS`, [IOS.md](IOS.md))
+built with Mac Catalyst. Screens, readers, settings and saved data are the same
+code; this page lists only what differs.
+
+## How it's built
+
+| | What | Why |
+| --- | --- | --- |
+| Approach | Mac Catalyst (`SUPPORTS_MACCATALYST`), not a native AppKit target. | The touch readers, the web-based book reader and the page views are UIKit. Catalyst runs them as they are. |
+| Interface | `TARGETED_DEVICE_FAMILY 1,2,6`: the Mac idiom (`.mac`), at its own text and control sizes. | The iPad idiom scales the whole app to 77 %, which blurs text and shrinks every control. |
+| Bundle id | `com.rustedimac.MangaReader`, the same as the other apps. | One App Store listing and purchase. |
+| Sandbox | `App/MangaReaderMac.entitlements`, set for the Mac only: network client, folders the user picks (kept with security-scoped bookmarks), the microphone (voice search) and the camera (Camera Look Up). | Data lives in `~/Library/Containers/com.rustedimac.MangaReader`. The App Store requires it. |
+| Signing | "Sign to Run Locally", no team. | Runs on the Mac that built it. Logins then go to the file fallback in the sandbox (`KeychainSecretStore`), because the Keychain needs a team. |
+| Extensions | The widget and notification extensions are embedded on iOS only (`platformFilter: iOS`). | |
+
+## Telling the Mac apart
+
+- `Platform.isMac` is the Mac. `Platform.isPadOrMac` is iPad-size layout:
+  covers, columns and menus.
+- Never test the idiom for `.pad` to pick a layout: on the Mac it is `.mac`.
+  `Platform.isPad` is for Apple Pencil only.
+- `Platform.deviceName` says "Mac" in text such as "kept on this Mac".
+
+## Windows
+
+- **Main window** (`MacMainView`): a sidebar with Home, each server and each
+  Collection section, and the page beside it, instead of the iPad's floating
+  menu. Pages use the iPad's regular-width layout at every size (1280 × 820 to
+  start, 800 × 600 at the smallest). On Deck floats at the page's bottom
+  leading corner, and Search ends every page's bar. There is one: File > Main
+  Window brings it back after it was closed.
+- The **series page** shows the chapters beside the details once the page is
+  900 pt wide.
+- **Settings** (⌘, `MacSettingsWindow`) is its own window with a sidebar. Each
+  part shows the iPad's own pages and rows (`IOSSettingsRoot.macPage`), so a new
+  setting goes in the iPad's row and shows here too.
+- Each page draws its **own bar**, as on iPad (`preferredBehavioralStyle = .pad`,
+  `PageTitleAppearance`), under a title bar with no text. In the window's
+  toolbar, titles can't find their content line, a linked page keeps the main
+  window's buttons, and a corner drag to a small window drops the bar into the
+  page for good.
+- A sidebar row with a badge is picked by its `ForEach` id, not its `tag`: use
+  the `MacPlace` as the id.
+- `pageWidth` tells the margin rules how wide a page is beside the sidebar.
+- `UIApplicationSupportsMultipleScenes` is on for the Mac only: a build script
+  sets it (`project.yml`), so the iPad keeps one window.
+
+## What the Mac leaves out
+
+- The reader's Orientation setting: a window has no orientation.
+- The app's own folder as a Folder server: it sits inside the sandbox, where
+  Finder doesn't show it. Any other folder can be picked.
+- Read Aloud's Live Activity: Mac Catalyst has them only from macOS 27.3.
+- A sidebar row for Stats: it opens from Home's At a Glance, Siri and Shortcuts.
+
+## Buttons and scroll bars
+
+- The Mac gives a `Button` with no style a grey box, so the app's root sets
+  `.borderless`, which is what iPad does by itself. A `Menu` then draws only
+  the first text or icon of its label: give one with more `.buttonStyle(.plain)`
+  (`MenuValueRow`).
+- With a mouse connected, `scrollIndicators(.hidden)` still shows them. Use
+  `.never`.
+
+## Full-screen covers
+
+Mac Catalyst runs a cover's content once before it has the environment, so a
+screen that needs `AppModel` there crashed. `App/Sources-iOS/Mac/MacCovers.swift`
+passes the model to every `fullScreenCover`; call it as on iPhone and iPad. A
+cover that needs another required environment object must set it itself.
+
+## Run it
+
+```
+xcodegen generate
+python3 ~/Developer/Agentic/_ci/mac_slot.py build -- xcodebuild build \
+  -project MangaReader.xcodeproj -scheme MangaReaderiOS \
+  -destination 'platform=macOS,variant=Mac Catalyst' -derivedDataPath <folder>
+open <folder>/Build/Products/Debug-maccatalyst/MangaReader.app
+```
+
+It needs no simulator. CI builds it in the iOS job ([CI.md](CI.md)).

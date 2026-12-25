@@ -395,7 +395,7 @@ private struct PageDefaultsPage: View {
                     SettingsPicker(ReaderMenuItem.fourKoma.title, selection: settings.fourKoma,
                                    options: FourKoma.allCases, systemImage: "rectangle.split.1x2") { $0.title }
                         .accessibilityIdentifier("readerDefaults.fourKoma")
-                    if Platform.isPad, settings.wrappedValue.fourKoma != .off {
+                    if Platform.isPadOrMac, settings.wrappedValue.fourKoma != .off {
                         SettingsPicker(ReaderMenuItem.komaView.title, selection: settings.komaView,
                                        options: KomaView.choices(tv: false), systemImage: "rectangle.split.2x1") { $0.title }
                             .accessibilityIdentifier("readerDefaults.komaView")

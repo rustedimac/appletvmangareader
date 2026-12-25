@@ -370,6 +370,9 @@ enum SavedFormats {
         // Adds `japanesePages` to the goals: Japanese pages a day. Built on
         // the rest-days fixture.
         "appstate-v1-2026-12-24-japanese-goal",
+        // Adds a profile's `ratings`: the stars it gave series. Built on the
+        // japanese-goal fixture.
+        "appstate-v1-2026-12-24-ratings",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -395,6 +398,10 @@ enum SavedFormats {
         "profileData.*.bookHighlights[].end",
         // A Picture Preset is its id; without it the preset is skipped.
         "profileData.*.picturePresets[].id",
+        // A rating is its series and stars; without them it is skipped.
+        "profileData.*.ratings[].series", "profileData.*.ratings[].series.ref",
+        "profileData.*.ratings[].series.ref.serverID", "profileData.*.ratings[].series.ref.seriesID",
+        "profileData.*.ratings[].stars",
         "profileData.*.browse.caughtUp[].series", "profileData.*.browse.caughtUp[].series.ref",
         "profileData.*.browse.caughtUp[].series.ref.serverID", "profileData.*.browse.caughtUp[].series.ref.seriesID",
         "profileData.*.progress.*.series.ref", "profileData.*.progress.*.series.ref.serverID",

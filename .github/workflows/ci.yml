@@ -530,6 +530,17 @@ jobs:
             | grep --line-buffered -E "error:|\*\* (BUILD|TEST)"
           status=${PIPESTATUS[0]}
           if [ $status -ne 0 ]; then tail -80 build/ios-build.log; exit $status; fi
+          # The Mac app is the same target (docs/MAC.md): build only.
+          "${BUILD[@]}" xcodebuild build \
+            -project MangaReader.xcodeproj \
+            -scheme MangaReaderiOS \
+            -destination 'generic/platform=macOS,variant=Mac Catalyst' \
+            -derivedDataPath "$DD" \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee build/mac-build.log \
+            | grep --line-buffered -E "error:|\*\* (BUILD|TEST)"
+          status=${PIPESTATUS[0]}
+          if [ $status -ne 0 ]; then tail -80 build/mac-build.log; exit $status; fi
           if [ "${{ steps.tests.outputs.build_only }}" = "true" ]; then
             echo "Merge to main: built; the daily full run tests it."
             exit 0

@@ -66,5 +66,11 @@ enum PageTitleAppearance {
         var attributes = bar.titleTextAttributes ?? [:]
         attributes[.font] = AppFont.uiFont(.headline, weight: .semibold, family: .pretendard)
         bar.titleTextAttributes = attributes
+        #if targetEnvironment(macCatalyst)
+        // In the page, as on iPad. In the window's toolbar, titles can't
+        // find their content line, and a corner drag to a small window
+        // drops the bar into the page for good (docs/MAC.md).
+        bar.preferredBehavioralStyle = .pad
+        #endif
     }
 }
