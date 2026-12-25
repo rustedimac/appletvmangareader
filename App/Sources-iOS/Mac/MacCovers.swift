@@ -40,13 +40,20 @@ extension View {
     }
 }
 
+private extension View {
+    /// The button looks aren't handed on either (`LaunchRoot`).
+    func macPresented(_ model: AppModel) -> some View {
+        environment(model).buttonStyle(.borderless).menuIndicator(.hidden)
+    }
+}
+
 private struct MacFlagSheet<Sheet: View>: ViewModifier {
     let isPresented: Binding<Bool>
     let sheet: () -> Sheet
     @Environment(AppModel.self) private var model
 
     func body(content: Content) -> some View {
-        content.sheet(isPresented: isPresented, onDismiss: nil) { sheet().environment(model) }
+        content.sheet(isPresented: isPresented, onDismiss: nil) { sheet().macPresented(model) }
     }
 }
 
@@ -57,7 +64,7 @@ private struct MacItemSheet<Item: Identifiable, Sheet: View>: ViewModifier {
     @Environment(AppModel.self) private var model
 
     func body(content: Content) -> some View {
-        content.sheet(item: item, onDismiss: onDismiss) { sheet($0).environment(model) }
+        content.sheet(item: item, onDismiss: onDismiss) { sheet($0).macPresented(model) }
     }
 }
 
@@ -67,7 +74,7 @@ private struct MacFlagCover<Cover: View>: ViewModifier {
     @Environment(AppModel.self) private var model
 
     func body(content: Content) -> some View {
-        content.fullScreenCover(isPresented: isPresented, onDismiss: nil) { cover().environment(model) }
+        content.fullScreenCover(isPresented: isPresented, onDismiss: nil) { cover().macPresented(model) }
     }
 }
 
@@ -78,7 +85,7 @@ private struct MacItemCover<Item: Identifiable, Cover: View>: ViewModifier {
     @Environment(AppModel.self) private var model
 
     func body(content: Content) -> some View {
-        content.fullScreenCover(item: item, onDismiss: onDismiss) { cover($0).environment(model) }
+        content.fullScreenCover(item: item, onDismiss: onDismiss) { cover($0).macPresented(model) }
     }
 }
 #endif
