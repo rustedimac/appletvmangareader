@@ -106,6 +106,7 @@ struct TapZonesPage: View {
         let window = ReadingSpace.onePage.size
         #else
         let window = OnDeckZoom.keyWindow?.bounds.size ?? .zero
+        #endif
         let aspect = window.width > 0 && window.height > 0 ? window.width / window.height : 0.5
         // The largest screen shape that fits, sized exactly: no empty band
         // over or under it.
@@ -330,6 +331,8 @@ private struct Segments<Value: Hashable>: View {
                         .font(AppFont.ui(.footnote, weight: on ? .semibold : .regular))
                         .lineLimit(1) // full-text: fixed label
                         .minimumScaleFactor(0.7)
+                        // "Left to Right" met "Right to Left" in the Settings window.
+                        .padding(.horizontal, Platform.isMac ? Space.xs : 0)
                         .frame(maxWidth: .infinity, minHeight: 32)
                         .background {
                             if on {

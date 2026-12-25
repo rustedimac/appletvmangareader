@@ -481,7 +481,7 @@ struct ServerEditorView: View {
     }
 
     private var kindSegments: some View {
-        #if os(tvOS)
+        #if os(tvOS) || targetEnvironment(macCatalyst)
         _ = Self.segmentsFitTheirNames
         #endif
         return Picker("Type", selection: Binding(get: { draft.kind },
@@ -493,7 +493,7 @@ struct ServerEditorView: View {
         .settingsSegmentedRow(ownSection: true)
     }
 
-    #if os(tvOS)
+    #if os(tvOS) || targetEnvironment(macCatalyst)
     /// Segments as wide as their names: seven of equal width cut off
     /// "Suwayomi". This is Apple TV's only segmented control. Set before it
     /// is first made, as in Collection's bar.
