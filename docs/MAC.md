@@ -88,9 +88,10 @@ frame, in UIKit's own layout.
 - No plain width in the environment or in a `@State` near the top of a window:
   every page, bar and text under it is made again. Keep the answer that's
   needed (a `Bool`), or an object only its readers follow (`LiveWidth`).
-- Work a layout out in the layout pass (`MarginRule`'s `GeometryReader`
-  for the reading column, adaptive grid columns, `MacShelfPoster`), not from `onGeometryChange`: that
-  lays the page out twice, first with the last width's numbers.
+- Work a layout out in the layout pass (`MarginRule`'s `GeometryReader` for
+  the reading column, adaptive grid columns, `MacShelfPoster`), not from
+  `onGeometryChange`: that lays the page out twice, first with the last
+  width's numbers.
 - Posters are as wide as their column (`posterWidth` is nil), so a new width
   moves them without drawing them again.
 - Pictures, the series page's backdrop and Stats' charts are made for the new
