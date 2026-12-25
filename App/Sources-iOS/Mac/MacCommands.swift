@@ -161,7 +161,8 @@ enum MacReader {
     case pages(ReaderSession)
     case book(BookReaderSession)
 
-    enum Zoom { case closer, away, fit }
+    /// `toggle`: a double-click, in or back out.
+    enum Zoom { case closer, away, fit, toggle }
 
     var isBook: Bool { if case .book = self { true } else { false } }
 
@@ -217,7 +218,7 @@ enum MacReader {
             switch zoom {
             case .closer: session.updateSettings(session.saved.larger())
             case .away: session.updateSettings(session.saved.smaller())
-            case .fit: break
+            case .fit, .toggle: break
             }
         }
     }

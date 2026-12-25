@@ -396,6 +396,7 @@ struct PagedReaderView: View {
                 case .closer: setZoom(ReaderTouch.steppedZoom(from: viewport.zoom, closer: true))
                 case .away: setZoom(ReaderTouch.steppedZoom(from: viewport.zoom, closer: false))
                 case .fit: setZoom(1)
+                case .toggle: doubleTapZoom()
                 }
             }
         }
