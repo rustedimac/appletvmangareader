@@ -2080,7 +2080,8 @@ struct SeriesPrimaryButtonStyle: ButtonStyle {
                 .frame(minWidth: Size.buttonMinWidth, minHeight: Size.minTarget)
                 .background(AppColor.tintFill, in: Capsule())
                 .contentShape(Capsule())
-                .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
+                .pressDim(isEnabled && configuration.isPressed, touch: 0.7)
+                .opacity(isEnabled ? 1 : 0.4)
         }
     }
 }

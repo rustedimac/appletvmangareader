@@ -124,13 +124,25 @@ extension View {
     }
 }
 
+extension View {
+    /// How a control answers a press: one dim that fades on the Mac; `touch`,
+    /// each control's own, at once where a finger covers it.
+    func pressDim(_ pressed: Bool, touch: Double = 0.6) -> some View {
+        #if targetEnvironment(macCatalyst)
+        animation(.easeOut(duration: 0.12)) { $0.opacity(pressed ? 0.6 : 1) }
+        #else
+        opacity(pressed ? touch : 1)
+        #endif
+    }
+}
+
 /// Touch feedback for tiles: dims and shrinks slightly while pressed. On
 /// iPad the pointer lifts the tile, as system buttons react to it (HIG
 /// "Pointing devices"; docs/HIG_AUDIT.md I3).
 struct PressDimButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .pressDim(configuration.isPressed, touch: 0.7)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
             #if os(iOS)
@@ -402,7 +414,7 @@ private struct BarIconButtonStyle: ButtonStyle {
             .foregroundStyle(.primary)
             .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
             .contentShape(Rectangle())
-            .opacity(configuration.isPressed ? 0.4 : 1)
+            .pressDim(configuration.isPressed, touch: 0.4)
     }
 }
 

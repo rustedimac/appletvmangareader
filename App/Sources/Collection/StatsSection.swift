@@ -1017,7 +1017,7 @@ struct StatsTileButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .opacity(configuration.isPressed ? 0.6 : 1)
+                .pressDim(configuration.isPressed, touch: 0.6)
                 .scaleEffect(isFocused ? 1.04 : 1)
                 .shadow(color: .black.opacity(isFocused ? 0.3 : 0), radius: 12, y: 6)
                 .animation(.easeOut(duration: 0.15), value: isFocused)

@@ -76,7 +76,7 @@ struct TagMoreStyle: ButtonStyle {
             .padding(.horizontal, Space.xs)
             .frame(minWidth: TagChipStyle.height, minHeight: TagChipStyle.height)
             .contentShape(Rectangle().inset(by: -Space.s))
-            .opacity(configuration.isPressed ? 0.6 : 1)
+            .pressDim(configuration.isPressed, touch: 0.6)
     }
 }
 
@@ -95,7 +95,7 @@ struct TagChipStyle: ButtonStyle {
             .frame(minHeight: Self.height)
             .background(Capsule().fill(Color(uiColor: .secondarySystemFill)))
             .contentShape(MinTargetShape(minWidth: Size.minTarget))
-            .opacity(configuration.isPressed ? 0.6 : 1)
+            .pressDim(configuration.isPressed, touch: 0.6)
     }
 }
 
