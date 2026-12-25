@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: AccessibilitySweepUITests/testSmallFinds
+Commit: 645882cc6fedeb227bb3a92c741ad2ecc0ef46a3
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51849326728
+Tests passed: yes
