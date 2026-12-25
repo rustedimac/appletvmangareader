@@ -259,12 +259,7 @@ private struct MarginRule: ViewModifier {
                 .contentMargins(.leading, side.map { $0 + room.leadingSafeArea }, for: .scrollContent)
                 .contentMargins(.trailing, side.map { $0 + room.trailingSafeArea }, for: .scrollContent)
         case .readingForm:
-            if onIPadColumn {
-                let side = Layout.iPadColumnInset(available: room.available)
-                content
-                    .contentMargins(.leading, side + room.leadingSafeArea, for: .scrollContent)
-                    .contentMargins(.trailing, side + room.trailingSafeArea, for: .scrollContent)
-            } else if let side = settingsInset {
+            if let side = onIPadColumn ? Layout.iPadColumnInset(available: room.available) : settingsInset {
                 content
                     .contentMargins(.leading, side + room.leadingSafeArea, for: .scrollContent)
                     .contentMargins(.trailing, side + room.trailingSafeArea, for: .scrollContent)
