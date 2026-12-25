@@ -119,6 +119,9 @@ final class BookWordByWord {
            let offset = Int(left.dropFirst(placeOnPage.count)) {
             index = items.lastIndex { if case .word(_, let at) = $0 { at <= offset } else { false } } ?? index
         }
+        // The page in view has this sentence, but it may start on the page
+        // before: turning there lost the page on the way back.
+        followed = sentenceStart(before: index + 1)
         #endif
         if playing { play() } else { show() }
     }
