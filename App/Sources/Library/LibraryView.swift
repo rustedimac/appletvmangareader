@@ -32,7 +32,7 @@ struct LibraryView: View {
             }
             // The pushed value is a snapshot; show the server as it is now,
             // so an edit in Settings (address, login) applies right away.
-            .navigationDestination(for: ServerConfig.self) { ServerLibraryView(server: model.state.server($0.id) ?? $0) }
+            .navigationDestination(for: ServerConfig.self) { ServerLibraryRoutePage(route: ServerLibraryRoute(serverID: $0.id)) }
             .seriesNavigation(path: $path)
         }
         .resetsNavigationWhenLeft(path: $path)
@@ -200,7 +200,12 @@ struct ServerLibraryView: View {
     /// The series picked after Select in a poster's menu (docs/IOS.md,
     /// "Selecting several").
     @State private var selection = SelectionSession<SeriesSummary>()
+    /// The list row a short swipe left open (`rowSwipe`); a scroll closes it.
+    @State private var openSwipeRow: String?
     #endif
+    /// Goes up with each Refresh (iPhone and iPad), which loads the open
+    /// library's grid again.
+    @State private var refreshes = 0
 
     /// Room under the grid's last row. Under the On Deck bar or the iPad
     /// menu, their own room (with its air) already clears the page's end,
@@ -241,6 +246,8 @@ struct ServerLibraryView: View {
             // 2026-11-28, and over the posters).
             scrollContent(proxy)
                 .environment(\.seriesSelection, selection)
+                .environment(\.openSeriesSwipe, $openSwipeRow)
+                .onScrollPhaseChange { _, phase in if phase == .interacting { openSwipeRow = nil } }
                 // While selecting, a sideways slide that starts on a series
                 // picks the series it passes; list rows may also start on
                 // their checkbox and go up or down. (A pan on the window,
@@ -347,6 +354,8 @@ struct ServerLibraryView: View {
                 PINGate(reason: "Enter the parental PIN to change libraries and filters.") {
                     CategorySelectionView(server: server)
                 }
+            case .settings:
+                ServerSettingsGate(server: server)
             }
         }
         #else
@@ -358,8 +367,9 @@ struct ServerLibraryView: View {
     /// Every library option as an icon in the bar, beside the title (John
     /// 2026-11-29): Sort and Filter & Display always; the server's lists and
     /// Choose Libraries too where they fit beside the whole name
-    /// (`showsListButtons`), otherwise in a "…" menu. A name too long even
-    /// beside three icons truncates instead of pushing icons out of the bar.
+    /// (`showsListButtons`), otherwise in the "…" menu, after Select. A name
+    /// too long even beside three icons truncates (a tap shows it whole)
+    /// instead of pushing icons out of the bar.
     @ViewBuilder
     private var barActions: some View {
         if loaded, errorMessage == nil, let selected {
@@ -389,16 +399,25 @@ struct ServerLibraryView: View {
             .accessibilityIdentifier("library.options")
             .accessibilityValue(filters == 0 ? "" : filters == 1 ? "1 filter" : "\(filters) filters")
         }
-        if showsListButtons {
-            listButtons
-        } else {
-            Menu {
-                listButtons
-            } label: {
-                Label("More", panelImage: "ellipsis")
+        if showsListButtons { listButtons }
+        Menu {
+            Button { selection.begin() } label: { Label("Select", panelImage: "checkmark.square") }
+                .disabled(selection.items.isEmpty)
+                .accessibilityIdentifier("library.select")
+            Button { Task { await refresh() } } label: { Label("Refresh", panelImage: "arrow.clockwise") }
+                .accessibilityIdentifier("library.refresh")
+            Divider()
+            if !showsListButtons { listButtons }
+            if !model.isGuest {
+                Button { menuRoute = .settings } label: {
+                    Label(server.kind == .folder ? "Folder Settings" : "Server Settings", panelImage: "gearshape")
+                }
+                .accessibilityIdentifier("library.serverSettings")
             }
-            .accessibilityIdentifier("library.more")
+        } label: {
+            Label("More", panelImage: "ellipsis")
         }
+        .accessibilityIdentifier("library.more")
     }
 
     /// The open library shows rows, not covers.
@@ -418,14 +437,14 @@ struct ServerLibraryView: View {
     private var showsListButtons: Bool {
         guard sizeClass == .regular, !tabBarNamesScreen else { return false }
         let room = BrowseBarMetrics.titleRoom(barWidth: barWidth, sizeClass: sizeClass,
-                                              actionCount: 2 + listButtonCount)
+                                              actionCount: 3 + listButtonCount)
         return room >= BrowseBarMetrics.textWidth(server.name)
     }
 
     /// The icons `barActions` puts in the bar.
     private var barActionCount: Int {
         let shared = loaded && errorMessage == nil && selected != nil ? 2 : 0
-        return shared + (showsListButtons ? listButtonCount : 1)
+        return shared + 1 + (showsListButtons ? listButtonCount : 0)
     }
 
     /// The server's reading lists, collections and smart filters, and the
@@ -542,7 +561,8 @@ struct ServerLibraryView: View {
         let sort = options.sort ?? .default
         return GridLoad(place: "\(category.id)|\(loadedKey ?? "")", sort: sort,
                         filter: options.activeFilter.limited(to: model.client(for: server).libraryFilterSupport),
-                        seed: sort == .random ? model.shuffleSeed(server, category) : 0)
+                        seed: sort == .random ? model.shuffleSeed(server, category) : 0,
+                        refreshes: refreshes)
     }
 
     /// The grid to show, then the one loading unseen behind it. iPhone and
@@ -741,14 +761,24 @@ struct ServerLibraryView: View {
     }
     #endif
 
-    private func load() async {
+    #if os(iOS)
+    /// Asks the server again for its libraries, counts and series. The grid
+    /// stays until the new one has its first page (`grids(for:)`).
+    private func refresh() async {
+        model.forgetLists(from: server)
+        refreshes += 1
+        await load(recounts: true)
+    }
+    #endif
+
+    private func load(recounts: Bool = false) async {
         let key = model.contentKey(for: server)
         do {
             let list = try await model.client(for: server).categories().sorted { ($0.order, $0.name) < ($1.order, $1.name) }
             guard !Task.isCancelled else { return }
             categories = list
             loadedKey = key
-            model.refreshLibraryStats(for: server, categories: list)
+            model.refreshLibraryStats(for: server, categories: list, force: recounts)
             if selected == nil || !list.contains(where: { $0.id == selected?.id }) {
                 selected = list.first(where: { $0.name == initialCategory }) ?? list.first
             }
@@ -778,8 +808,9 @@ private struct GridLoad: Identifiable {
     let filter: LibraryFilter
     /// The Random order's seed; 0 otherwise.
     let seed: UInt64
+    let refreshes: Int
 
-    var id: String { "\(place)|\(sort.rawValue)|\(seed)|\(filter.key)" }
+    var id: String { "\(place)|\(sort.rawValue)|\(seed)|\(filter.key)|\(refreshes)" }
 
     /// The library's options now, in this grid's order.
     func applied(to options: LibraryOptions) -> LibraryOptions {
@@ -1143,6 +1174,7 @@ enum LibraryOption: Hashable {
 enum LibraryMenuRoute: Hashable, Identifiable {
     case collections(ServerCollectionKind)
     case chooseCategories
+    case settings
 
     var id: Self { self }
 }

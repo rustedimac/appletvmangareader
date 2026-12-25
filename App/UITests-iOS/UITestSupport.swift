@@ -123,10 +123,9 @@ extension XCUIApplication {
         item.tap()
     }
 
-    /// Opens Stats from Collection: the section menu's last entry on iPhone,
-    /// the bar's button on iPad.
+    /// Opens Stats, Collection's last section.
     func openCollectionStats(file: StaticString = #filePath, line: UInt = #line) {
-        let item = collectionItem("collection.stats", "Stats", file: file, line: line)
+        let item = collectionItem("collection.section.stats", "Stats", file: file, line: line)
         XCTAssertTrue(item.waitForExistence(slow: 5), "No Stats in Collection", file: file, line: line)
         // On its side an iPhone is too short for the whole menu: Stats sits
         // right at its lower edge, where a tap closes the menu instead.

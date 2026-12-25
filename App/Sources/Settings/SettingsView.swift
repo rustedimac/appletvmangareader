@@ -286,13 +286,7 @@ struct ServersSection: View {
             // Every server this profile can use, turned off or not.
             ForEach(model.settingsServers) { server in
                 NavigationLink {
-                    PINGate(reason: "Enter the parental PIN to change servers.") {
-                        if server.kind == .freeLibrary {
-                            FreeLibrarySettingsView(server: server)
-                        } else {
-                            ServerEditorView(editing: server)
-                        }
-                    }
+                    ServerSettingsGate(server: server)
                 } label: {
                     ServerRow(server: server, issue: model.serverIssue(for: server), syncs: model.syncsProgress(to: server.id),
                               credential: model.credential(for: server),

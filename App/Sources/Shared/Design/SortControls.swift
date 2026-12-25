@@ -67,9 +67,7 @@ struct SortControl<Field: Hashable & RawRepresentable>: View where Field.RawValu
             Label("Sort: \(title(selected))", panelImage: "arrow.up.arrow.down")
                 .labelStyle(.iconOnly)
                 .imageScale(.large)
-                .foregroundStyle(isOpen ? AnyShapeStyle(AppColor.onTintSoft) : AnyShapeStyle(.foreground))
                 .frame(width: Size.minTarget, height: Size.minTarget)
-                .background(isOpen ? AppColor.tintSoft : .clear, in: Circle())
                 .contentShape(Rectangle())
         }
         .help("Sort")

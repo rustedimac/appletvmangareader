@@ -114,14 +114,18 @@ struct ServerLibraryRoute: Hashable {
     var category: String?
 }
 
-/// `ServerLibraryRoute`'s page: the server as it is now.
+/// `ServerLibraryRoute`'s page: the server as it is now. Once the server is
+/// removed (its library's "…" menu opens its settings) the page closes.
 struct ServerLibraryRoutePage: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
     let route: ServerLibraryRoute
 
     var body: some View {
         if let server = model.state.server(route.serverID) {
             ServerLibraryView(server: server, initialCategory: route.category)
+        } else {
+            Color.clear.onAppear { dismiss() }
         }
     }
 }

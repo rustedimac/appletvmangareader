@@ -89,7 +89,7 @@ struct MacMainView<Page: View>: View {
 
     // MARK: Sidebar
 
-    private var sections: [CollectionSection] { CollectionView.sections(model) }
+    private var sections: [CollectionSection] { CollectionView.sections(model).filter { $0 != .stats } }
 
     private var rows: [MacPlace] {
         [.home] + model.servers.map(\.macPlace) + sections.map(\.macPlace)

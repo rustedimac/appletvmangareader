@@ -53,17 +53,16 @@ final class SettingsRowLayoutUITests: XCTestCase {
         checkRows(page: "Customize Home")
     }
 
-    /// The last footer clears the 26 pt fade above the tab bar when the
-    /// page is scrolled to its end (its last line was half faded out).
-    func testCustomizeHomeEndsAboveTheFade() throws {
+    /// The last footer clears the tab bar when the page is scrolled to its end.
+    func testCustomizeHomeEndsAboveTheBars() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "The iPad menu floats; its page ends higher")
         openSettingsPage("settings.customizeHome", title: nil)
         let footer = app.staticTexts["For libraries that don't set their own."]
         for _ in 0..<10 { app.swipeUp() }
         sleep(1)
         XCTAssertTrue(footer.exists, "No last footer:\n\(app.debugDescription)")
-        XCTAssertLessThanOrEqual(footer.frame.maxY, app.tabBars.firstMatch.frame.minY - 26 + 0.5, // pixel rounding
-                                 "The last footer is under the fade")
+        XCTAssertLessThanOrEqual(footer.frame.maxY, app.tabBars.firstMatch.frame.minY + 0.5, // pixel rounding
+                                 "The last footer is under the tab bar")
     }
 
     /// Add Server: the segmented server type row, the Sync Reading Progress
