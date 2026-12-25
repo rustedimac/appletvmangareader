@@ -159,7 +159,10 @@ struct MacMainView<Page: View>: View {
         return model.libraryStats(for: server)?.totalSeries.map(count)
     }
 
-    private func count(_ number: Int) -> Text { Text(number, format: .number).font(TextStyle.badge) }
+    /// The system's own badge color is 1.4:1 on the selected row.
+    private func count(_ number: Int) -> Text {
+        Text(number, format: .number).font(TextStyle.badge).foregroundStyle(Color(uiColor: .secondaryLabel))
+    }
 
     // MARK: Pages
 
