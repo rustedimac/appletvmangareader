@@ -149,7 +149,7 @@ final class AuthorSortUITests: XCTestCase {
     /// Like BrowseBarUITests: drag the sheet down on iPhone, tap outside on
     /// iPad. In iPhone landscape the sheet fills the window from its top
     /// edge, where a drag at y 6 starts in the status bar strip and does
-    /// nothing: there Escape closes it (`EscapeDismisses`), else a drag
+    /// nothing: there Escape closes it (`SheetCloses`), else a drag
     /// from the grabber a little lower.
     private func closeOptions() {
         let tabs = app.segmentedControls["libraryOptions.tabs"]

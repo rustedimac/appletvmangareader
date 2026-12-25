@@ -19,7 +19,9 @@ import SwiftUI
 extension View {
     /// A slide-up sheet: opens at half height (or `detents`), shows its
     /// grabber, and closes on a tap outside it.
-    func slideUpSheet(_ detents: Set<PresentationDetent> = [.medium, .large]) -> some View {
+    /// `closeButton`: a ✕ on the Mac, unless it's a popover there or has its
+    /// own way out.
+    func slideUpSheet(_ detents: Set<PresentationDetent> = [.medium, .large], closeButton: Bool = true) -> some View {
         presentationDetents(detents)
             .presentationDragIndicator(.visible)
             // Off, so the dimming layer is there to take the outside tap.
@@ -31,16 +33,23 @@ extension View {
             .presentationContentInteraction(.scrolls)
             // Escape on a keyboard or the Mac, where there's no drag
             // (CloseGestures.swift).
-            .modifier(EscapeDismisses())
+            .modifier(SheetCloses(hasButton: closeButton))
     }
 }
 
-/// Escape closes the sheet or cover this is in.
-private struct EscapeDismisses: ViewModifier {
+/// Escape closes the sheet this is in, and on the Mac a ✕.
+private struct SheetCloses: ViewModifier {
+    let hasButton: Bool
     @Environment(\.dismiss) private var dismiss
 
     func body(content: Content) -> some View {
-        content.closesOnEscape { dismiss() }
+        content
+            #if targetEnvironment(macCatalyst)
+            // The grabber can't be dragged there, and a click beside the
+            // sheet does nothing.
+            .overlay(alignment: .topTrailing) { if hasButton { ModalCloseButton { dismiss() }.padding(Space.s) } }
+            #endif
+            .closesOnEscape { dismiss() }
     }
 }
 

@@ -147,7 +147,8 @@ private struct ReaderLookupPresentation: ViewModifier {
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: shift)
         .sheet(isPresented: Binding(get: { presented && !side && !bottom }, set: { if !$0 { lookup?.dismiss() } })) {
             if let lookup {
-                LookupPanel(lookup: lookup)
+                // The Mac's sheet can't be dragged down.
+                LookupPanel(lookup: lookup, onClose: Platform.isMac ? { lookup.dismiss() } : nil)
                     .presentationDetents([.fraction(LookupPanelMetrics.sheetFraction), .large], selection: $detent) // sheet-ok: Look Up, see below
                     // The page stays live above the sheet: tap another bubble, or
                     // swipe the page. Any other tap on the page closes the sheet
