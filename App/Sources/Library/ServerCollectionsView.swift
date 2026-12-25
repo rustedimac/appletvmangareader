@@ -141,7 +141,7 @@ private struct CollectionPoster: View {
     private var caption: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(collection.title)
-                .textStyle(width < PosterMetrics.width ? .badge : .caption)
+                .textStyle(PosterMetrics.titleRole(forWidth: width))
                 // Plain text color even inside the button (iPhone, iPad).
                 .foregroundStyle(.primary)
                 .lineLimit(2) // full-text: long-press menu; Apple TV: opens the collection page, whose header wraps
