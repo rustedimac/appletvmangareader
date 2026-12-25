@@ -503,7 +503,7 @@ never saved, so guests leave no history or stats behind.
     `statsMonthlyRecap` gate, open in every build. UI tests see it only
     with `-monthlyRecap`, for the running month.
   - Export Reading Log (iPhone and iPad, the same section;
-    `ReadingLogExportRow`, `AppState.readingLogCSV`): saves a CSV file
+    `CSVExportRow`, `AppState.readingLogCSV`): saves a CSV file
     through the system's export sheet, one line per sitting, oldest
     first: `Date,Start,End,Minutes,Pages,Chapters,Series,Server`. Only
     sittings of series the profile can see by name are written
@@ -511,6 +511,14 @@ never saved, so guests leave no history or stats behind.
     all. Days kept only as totals have none. A title that starts with
     `=`, `+`, `-` or `@` gets an apostrophe first, so a spreadsheet reads
     it as text.
+  - Export Finished Books (iPhone and iPad, the same section;
+    `AppState.finishedBooksCSV`): a CSV file in the Goodreads export's
+    columns, which StoryGraph imports. One line per finished EPUB, PDF or
+    text book the profile can see by name, last read first, with its
+    author ("Unknown" without one), stars (0 without) and the day it was
+    last read. Only a book alone in its series: the app keeps the series'
+    title, not its volumes'. No manga or comics. A Kavita book gets its
+    author and volume count when its series next loads.
   - Hidden Stats (`HiddenStat`, `AppState.hiddenStats`): Secret on the
     Achievements page (under More Stats on Stats while that gate is closed), up to ten tiles, each absent (no tile,
     lock or hint) until the whole reading log reaches its milestone,

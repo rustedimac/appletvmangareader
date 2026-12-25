@@ -443,6 +443,7 @@ final class StatsSettingsUITests: XCTestCase {
         XCTAssertTrue(element("settings.clearHistory").waitForExistence(slow: 8),
                       "History and Privacy didn't open:\n\(app.debugDescription)")
         XCTAssertTrue(element("settings.exportReadingLog").exists, "No Export Reading Log row (FAV-18)")
+        XCTAssertTrue(element("settings.exportFinishedBooks").exists, "No Export Finished Books row (FAV-38)")
         let shows = show("settings.showStats")
         XCTAssertEqual(shows.value as? String, "1", "Show Stats is on until turned off")
         XCTAssertEqual(element("settings.pauseStats").value as? String, "0", "Pause Stats is off until turned on")

@@ -2,26 +2,29 @@ import SwiftUI
 import UniformTypeIdentifiers
 import MangaCore
 
-/// Settings > History and Stats > Export Reading Log (iPhone and iPad):
-/// saves the profile's sittings as a CSV file through the system's export
-/// sheet (`AppState.readingLogCSV`: only series that may be shown by name).
-struct ReadingLogExportRow: View {
-    @Environment(AppModel.self) private var model
+/// Settings > History and Stats > Export Reading Log and Export Finished
+/// Books (iPhone and iPad): saves a CSV file through the system's export
+/// sheet (`AppState.readingLogCSV` and `finishedBooksCSV`: only series that
+/// may be shown by name).
+struct CSVExportRow: View {
+    /// "Reading Log", in the row's title and the file's name.
+    let name: String
+    let id: String
+    let text: () -> String
     @State private var exporting: CSVDocument?
     @State private var problem: String?
 
     var body: some View {
         Button {
             problem = nil
-            exporting = CSVDocument(text: model.state.readingLogCSV(profile: model.activeProfile.id,
-                                                                    gates: model.contentGates))
+            exporting = CSVDocument(text: text())
         } label: {
-            Label("Export Reading Log", panelImage: "square.and.arrow.up")
+            Label("Export \(name)", panelImage: "square.and.arrow.up")
         }
-        .accessibilityIdentifier("settings.exportReadingLog")
+        .accessibilityIdentifier(id)
         .fileExporter(isPresented: Binding(get: { exporting != nil }, set: { if !$0 { exporting = nil } }),
                       document: exporting, contentType: .commaSeparatedText,
-                      defaultFilename: "\(AppName.written) Reading Log \(Date().formatted(.iso8601.year().month().day()))") { outcome in
+                      defaultFilename: "\(AppName.written) \(name) \(Date().formatted(.iso8601.year().month().day()))") { outcome in
             if case .failure(let error) = outcome { problem = error.localizedDescription }
         }
         .failureAlert("Couldn't Export", $problem)
