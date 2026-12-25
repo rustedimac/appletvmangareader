@@ -67,8 +67,10 @@ struct MacMainView<Page: View>: View {
         .background { MacSceneReader { MacCommands.mainScene = $0 } }
         .onAppear {
             // Made again after a lock or a profile: `tab` alone doesn't say which server.
-            // A section asked for from another window comes first.
-            if ShortcutRouter.shared.collectionRequest == nil, let last = MacPlace.last, last.tab == tab, shows(last) {
+            // A section asked for from a reading window comes first.
+            if let request = ShortcutRouter.shared.collectionRequest {
+                open(request.section)
+            } else if let last = MacPlace.last, last.tab == tab, shows(last) {
                 place = last
             } else {
                 follow(tab)
