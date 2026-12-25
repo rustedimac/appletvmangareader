@@ -179,6 +179,9 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     }
 
     public static func title(for n: Int) -> String {
+        if n == 7, ProcessInfo.processInfo.arguments.contains("-demoLongTitle") {
+            return "The Lighthouse Keeper's Youngest Daughter and the Winter That Forgot to End, Collected Edition"
+        }
         if mixedScriptTitles {
             switch n % 3 {
             case 1: return "\(koreanWords[(n / 3) % koreanWords.count]) \(n)"

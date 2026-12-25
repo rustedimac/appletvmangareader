@@ -102,7 +102,7 @@ final class DesignAuditShotsUITests: XCTestCase {
             guard look == "light" else { return }
             sleep(1)
             if tap("library.more") { snap("library-7more-menu"); point(0.03, 0.6).tap() }
-            launch(demo + ["-demoLongText", "-demoMixedScripts", "-uiTestingTab", "library"], look)
+            launch(demo + ["-demoLongTitle", "-demoMixedScripts", "-uiTestingTab", "library"], look)
             if tap("library.server.Demo Suwayomi", wait: 15) { sleep(3); snap("library-8other-server") }
         }
     }
@@ -120,7 +120,7 @@ final class DesignAuditShotsUITests: XCTestCase {
             drag(0.75, 0.3); snap("series-2chapters")
             for _ in 0..<3 { drag(0.8, 0.25) }
             snap("series-3end")
-            launch(["-demoServers", "-demoProgress", "-demoManyTags", "-demoAuthors", "-demoLongText",
+            launch(["-demoServers", "-demoProgress", "-demoManyTags", "-demoAuthors", "-demoLongTitle",
                     "-uiTestingOpenLink", "series:Demo Suwayomi:7"], look)
             _ = el("series.title").waitForExistence(slow: 20); sleep(2)
             snap("series-4long-names")
@@ -182,49 +182,57 @@ final class DesignAuditShotsUITests: XCTestCase {
         _ = el("reader.options.panel").waitForExistence(slow: 6); sleep(1)
         return true
     }
+    /// Drags inside the part of the panel that shows, by fractions of it.
     private func pull(_ y1: CGFloat, _ y2: CGFloat) {
-        let f = el("reader.options.panel").frame, w = app.windows.firstMatch.frame
-        guard f.width > 1, w.width > 1 else { return }
-        let x = min(max((f.midX - w.minX) / w.width, 0.05), 0.95)
-        drag(y1, y2, x: x)
+        let panel = el("reader.options.panel"), w = app.windows.firstMatch.frame
+        guard panel.exists else { return note("panel closed") }
+        let f = panel.frame.intersection(w)
+        guard f.height > 60, w.width > 1 else { return note("panel frame \(f)") }
+        let x = f.midX / w.width
+        drag((f.minY + f.height * y1) / w.height, (f.minY + f.height * y2) / w.height, x: x)
+    }
+    private func reach(_ id: String) -> Bool {
+        let e = el(id)
+        for _ in 0..<12 where !(e.exists && e.isHittable && e.frame.maxY < app.windows.firstMatch.frame.maxY - 40) { pull(0.8, 0.45) }
+        if e.exists, e.isHittable { return true }
+        note("can't reach \(id)"); return false
     }
     private func grabUp() {
-        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
-        let f = el("reader.options.panel").frame, w = app.windows.firstMatch.frame
-        point(0.5, max(0.02, (f.minY - 6) / w.height)).press(forDuration: 0.1, thenDragTo: point(0.5, 0.05))
+        let grab = app.buttons["Sheet Grabber"].firstMatch
+        guard grab.exists else { return note("no grabber") }
+        let from = grab.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0.1, thenDragTo: point(0.5, 0.05))
     }
     private func options(_ sideways: Bool) {
         each(sideways) { look in
             guard openOptions([], look) else { return }
-            snap("options-1half")
-            grabUp(); snap("options-2full")
-            for group in ["display", "touch", "annotations", "picture"] {
-                let head = el("reader.menu.section.\(group)")
-                for _ in 0..<5 where !(head.exists && head.isHittable) { pull(0.75, 0.4) }
-                guard head.exists, head.isHittable else { note("no group \(group)"); continue }
-                head.tap(); sleep(1); pull(0.7, 0.35); snap("options-3\(group)")
-                if group == "touch", look == "light" {
-                    let zones = el("reader.menu.tapZones")
-                    for _ in 0..<4 where !(zones.exists && zones.isHittable) { pull(0.4, 0.6) }
-                }
-                for _ in 0..<4 where !(head.exists && head.isHittable) { pull(0.4, 0.75) }
-                if head.exists, head.isHittable { head.tap(); sleep(1) }
+            snap("options-1open")
+            grabUp(); snap("options-2grabber-pulled-up")
+            for (id, name) in [("reader.menu.section.display", "display"), ("reader.menu.section.touch", "touch"),
+                               ("reader.menu.annotations", "annotations"), ("reader.menu.picture", "picture")] {
+                guard openOptions([], look), reach(id) else { continue }
+                el(id).tap(); sleep(1); pull(0.8, 0.45); snap("options-3\(name)")
+                guard look == "light" else { continue }
+                pull(0.8, 0.3); snap("options-3\(name)-more")
             }
-            for _ in 0..<5 { pull(0.8, 0.3) }
-            snap("options-4end")
-            // Tap Zones as a person first meets it: from the half-height panel.
             if openOptions([], look) {
-                let touch = el("reader.menu.section.touch")
-                for _ in 0..<5 where !(touch.exists && touch.isHittable) { pull(0.85, 0.6) }
-                if touch.exists, touch.isHittable { touch.tap(); sleep(1) }
-                let zones = el("reader.menu.tapZones")
-                for _ in 0..<5 where !(zones.exists && zones.isHittable) { pull(0.85, 0.65) }
-                if zones.exists, zones.isHittable {
-                    zones.tap(); snap("options-5tap-zones"); pull(0.85, 0.55); snap("options-6tap-zones-more")
-                } else { note("no tap zones row") }
+                for _ in 0..<8 { pull(0.85, 0.25) }
+                snap("options-4end")
+            }
+            if openOptions([], look), reach("reader.menu.section.touch") {
+                el("reader.menu.section.touch").tap(); sleep(1)
+                if reach("reader.menu.tapZones") {
+                    el("reader.menu.tapZones").tap(); snap("options-5tap-zones"); pull(0.85, 0.6); snap("options-6tap-zones-more")
+                }
             }
             guard look == "light" else { return }
-            if openOptions(["-readerMode", "webtoon"], look) { snap("options-7vertical") }
+            if openOptions([], look) {
+                for tab in ["Chapters", "Bookmarks"] {
+                    let b = app.buttons[tab].firstMatch
+                    if b.exists { b.tap(); snap("options-7\(tab.lowercased())") } else { note("no \(tab)") }
+                }
+            }
+            if openOptions(["-readerMode", "webtoon"], look) { snap("options-8vertical") }
         }
     }
     func testOptionsUp() { options(false) }
