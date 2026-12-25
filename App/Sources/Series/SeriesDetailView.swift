@@ -1182,9 +1182,11 @@ private struct SeriesDetailContent: View {
                 // Tracked library.
                 if !model.isGuest, !model.state.isUntracked(summary) {
                     // Turning it on says first what it stops.
-                    Toggle("Hide Activity", isOn: Binding(get: { hidesActivity }, set: { hides in
+                    Toggle(isOn: Binding(get: { hidesActivity }, set: { hides in
                         if hides { asksHideActivity = true } else { model.setHidesActivity(false, of: series.ref) }
-                    }))
+                    })) {
+                        Label("Hide Activity", panelImage: "eye.slash")
+                    }
                     .accessibilityIdentifier("series.more.hideActivity")
                 }
                 // Only with a tracker signed in (docs/TRACKERS.md).

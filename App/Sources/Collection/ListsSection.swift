@@ -522,7 +522,7 @@ struct ListPage: View {
         .accessibilityIdentifier("list.more.startReading")
     }
 
-    /// More > Move to Next Series: after the series' last chapter, or after
+    /// More > Next Series After: after the series' last chapter, or after
     /// a number of chapters (the reader's Keep Reading stays), or Settings >
     /// Lists (Use Default, which says what the default is).
     private var moveOnPicker: some View {
@@ -536,7 +536,7 @@ struct ListPage: View {
                 Text(ListMoveOn.label($0)).tag(Int?.some($0))
             }
         } label: {
-            Label("Move to Next Series", panelImage: "forward.end")
+            Label("Next Series After", panelImage: "forward.end")
         }
         .pickerStyle(.menu)
         .accessibilityIdentifier("list.more.moveOnAfter")

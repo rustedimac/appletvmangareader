@@ -690,9 +690,7 @@ struct StatsSection: View {
     /// a page whose only other content can't (Achievements' Secret, Reading
     /// Patterns), so the page scrolls to them.
     private func tileGrid(_ tiles: [Tile], prefix: String, focusable: Bool = false) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: StatsMetrics.tileMinWidth), spacing: StatsMetrics.gap,
-                                     alignment: .leading)],
-                  alignment: .leading, spacing: StatsMetrics.gap) {
+        tileRow(count: tiles.count) {
             ForEach(tiles, id: \.id) { tile in
                 Group {
                     if focusable {
@@ -702,6 +700,27 @@ struct StatsSection: View {
                     }
                 }
                 .accessibilityIdentifier("\(prefix).\(tile.id)")
+            }
+        }
+    }
+
+    /// Tiles in columns. On iPhone and iPad, tiles that fit on one row
+    /// share its whole width.
+    @ViewBuilder
+    private func tileRow<Tiles: View>(count: Int, @ViewBuilder tiles: () -> Tiles) -> some View {
+        let content = tiles()
+        let grid = LazyVGrid(columns: [GridItem(.adaptive(minimum: StatsMetrics.tileMinWidth), spacing: StatsMetrics.gap,
+                                                alignment: .leading)],
+                             alignment: .leading, spacing: StatsMetrics.gap) { content }
+        if Platform.isTV || count < 2 {
+            grid
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: StatsMetrics.gap) {
+                    content.frame(minWidth: StatsMetrics.tileMinWidth, maxWidth: .infinity)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                grid
             }
         }
     }
@@ -718,9 +737,7 @@ struct StatsSection: View {
                     .font(AppFont.ui(.callout, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: StatsMetrics.tileMinWidth), spacing: StatsMetrics.gap,
-                                             alignment: .leading)],
-                          alignment: .leading, spacing: StatsMetrics.gap) {
+                tileRow(count: counts.count) {
                     ForEach(counts, id: \.0) { state, count in
                         Button { path.append(StatsStateRoute(state: state)) } label: {
                             StatTile(value: count.formatted(), label: state.title)
