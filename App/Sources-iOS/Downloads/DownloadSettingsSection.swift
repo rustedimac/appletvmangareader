@@ -54,13 +54,11 @@ struct DownloadSettingsSection: View {
     var body: some View {
         if let downloads = model.downloads {
             Section {
-                if !Platform.isMac {
-                    Toggle(isOn: Binding(get: { downloads.settings.allowsCellular },
-                                         set: { downloads.settings.allowsCellular = $0 })) {
-                        Text("Download over Cellular")
-                    }
-                    .accessibilityIdentifier("settings.downloads.cellular")
+                Toggle(isOn: Binding(get: { downloads.settings.allowsCellular },
+                                     set: { downloads.settings.allowsCellular = $0 })) {
+                    Text(Platform.isMac ? "Download over Personal Hotspot" : "Download over Cellular")
                 }
+                .accessibilityIdentifier("settings.downloads.cellular")
                 SettingsPicker("Storage Limit", selection: Binding(get: { downloads.settings.limitMB },
                                                                    set: { downloads.settings.limitMB = $0 }),
                                options: Self.limits(current: downloads.settings.limitMB), systemImage: "internaldrive") {
@@ -78,7 +76,7 @@ struct DownloadSettingsSection: View {
                 SettingsHeader(Platform.isMac ? "This Mac" : "This Device")
             } footer: {
                 SettingsFooter(Platform.isMac
-                    ? "Downloads wait in Low Data Mode, at the storage limit, or with under 500 MB free."
+                    ? "On an iPhone's Personal Hotspot, downloads wait unless this is on. They also wait in Low Data Mode, at the storage limit, or with under 500 MB free."
                     : "Downloads wait for Wi-Fi unless Download over Cellular is on. They also wait in Low Data Mode, at the storage limit, or with under 500 MB free.")
             }
             .onAppear { free = DownloadManager.freeBytes() }

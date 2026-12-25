@@ -158,7 +158,7 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - The app's own folder as a Folder server: it sits inside the sandbox, where
   Finder doesn't show it. Any other folder can be picked.
 - Read Aloud's Live Activity: Mac Catalyst has them only from macOS 27.3.
-- Download over Cellular, and Send to Anki (it needs AnkiMobile).
+- Send to Anki: it needs AnkiMobile.
 - Annotate's taps with two and three fingers: Undo and Redo are on the top bar.
 - PDFKit's `selectionForWord(at:)`: it stops the app, so `PDFTextSelection`
   finds the word in the page's text.

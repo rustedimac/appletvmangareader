@@ -259,12 +259,13 @@ private struct MarginRule: ViewModifier {
                 .contentMargins(.leading, side.map { $0 + room.leadingSafeArea }, for: .scrollContent)
                 .contentMargins(.trailing, side.map { $0 + room.trailingSafeArea }, for: .scrollContent)
         case .readingForm:
-            if let side = onIPadColumn ? Layout.iPadColumnInset(available: room.available) : settingsInset {
+            if onIPadColumn {
+                let side = Layout.iPadColumnInset(available: room.available)
                 content
                     .contentMargins(.leading, side + room.leadingSafeArea, for: .scrollContent)
                     .contentMargins(.trailing, side + room.trailingSafeArea, for: .scrollContent)
             } else {
-                ruledForm(content, margin: margin)
+                ruledForm(content, margin: margin, side: settingsInset)
             }
         case .readingScroll(let elsewhere, let columnMax):
             // One view at every width: a branch would rebuild the page, back
@@ -329,7 +330,7 @@ private struct MarginRule: ViewModifier {
     /// The leading side always keeps the form's own inset (it lines up
     /// with the title); on wide windows the spare width goes to the
     /// trailing side, narrow windows keep the trailing inset too (nil).
-    private func ruledForm(_ content: Content, margin: CGFloat) -> some View {
+    private func ruledForm(_ content: Content, margin: CGFloat, side: CGFloat? = nil) -> some View {
         let trailing = trailingInset(margin: margin)
         // The closed Duo held sideways has its side bar on the leading side,
         // where a form's own cards start right at the bar, not under the title.
@@ -337,11 +338,12 @@ private struct MarginRule: ViewModifier {
         // Two halves side by side: the inner margins make the gap at the fold,
         // and the same above starts both on one line.
         let half = isFoldHalf ? FoldLine.paneGap / 2 : nil
+        let side = half ?? side
         return content
             // No edge elsewhere: nil would undo a page's own top margin.
             .contentMargins(isFoldHalf ? .top : [], half, for: .scrollContent)
-            .contentMargins(.leading, half.map { $0 + room.leadingSafeArea } ?? (placesLeading ? margin + mirrored + room.leadingSafeArea : nil), for: .scrollContent)
-            .contentMargins(.trailing, half.map { $0 + room.trailingSafeArea }
+            .contentMargins(.leading, side.map { $0 + room.leadingSafeArea } ?? (placesLeading ? margin + mirrored + room.leadingSafeArea : nil), for: .scrollContent)
+            .contentMargins(.trailing, side.map { $0 + room.trailingSafeArea }
                                 ?? (trailing > margin || mirrored > 0 ? trailing + room.trailingSafeArea : nil),
                             for: .scrollContent)
     }
