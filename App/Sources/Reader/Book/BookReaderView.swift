@@ -35,6 +35,9 @@ struct BookReaderView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.appIsDark) private var appIsDark
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #if targetEnvironment(macCatalyst)
+    @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
+    #endif
     @State private var session: BookReaderSession?
     @State private var unsupported = false
     #if os(iOS)
@@ -156,6 +159,13 @@ struct BookReaderView: View {
         }
     }
     #endif
+
+    /// A game controller goes to this reader now.
+    private func takeControls(_ s: BookReaderSession) {
+        GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
+            s?.handleController(button)
+        }, onStick: { _, _ in })
+    }
 
     /// Menu: closes the top layer, or the reader.
     private func goBack() {
@@ -382,6 +392,11 @@ struct BookReaderView: View {
                 session?.wordByWord?.playing == true || BookReadAloud.shared.speaking
             }
             ReaderInputWatcher(onInput: { ScreenAwake.noteInput() })
+            #if targetEnvironment(macCatalyst)
+            ReaderChangeWatcher(value: { window?.timesInFront }, initial: false) { _ in
+                if let session { takeControls(session) }
+            }
+            #endif
             #endif
         }
         .onRemoteExit(perform: goBack)
@@ -418,9 +433,7 @@ struct BookReaderView: View {
             closeDrag.reader = .init(series: series, model: model, ground: { [weak s] in s?.settings.theme.backgroundColor ?? .black },
                                      goesOnDeck: { [weak s, model] in s?.goesOnDeckOnClose == true && model.showsOnDeck })
             #endif
-            GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
-                s?.handleController(button)
-            }, onStick: { _, _ in })
+            takeControls(s)
             await s.start(at: startText)
         }
         .onDisappear {

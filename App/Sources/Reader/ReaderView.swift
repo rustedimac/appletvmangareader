@@ -310,6 +310,7 @@ struct ReaderView: View {
             }
             ReaderChangeWatcher(value: { session?.settings.mode == .webtoon }, initial: true) { window?.isStrip = $0 }
         }
+        .onChange(of: window?.timesInFront) { if let session, tutorialMode == nil { takeControls(session) } }
         #endif
         .readerKeyboardShortcuts(session: session, isActive: remoteIsOurs, yieldsKeys: annotations.isAnnotating,
                                  chromeVisible: $chromeVisible, onClose: closeReader)
@@ -418,13 +419,6 @@ struct ReaderView: View {
                                      },
                                      goesOnDeck: { [weak s, model] in s?.goesOnDeckOnClose == true && model.showsOnDeck })
             #endif
-            if tutorial == nil {
-                // Siri and Shortcuts reader commands (docs/SHORTCUTS.md).
-                ShortcutRouter.shared.reader = s
-                #if os(iOS)
-                ShortcutRouter.shared.annotations = annotations
-                #endif
-            }
             if tutorial == nil, TutorialRecord.shouldOffer {
                 TutorialRecord.markOffered()
                 offeringTutorial = true
@@ -435,11 +429,7 @@ struct ReaderView: View {
             // keep every closed reader alive.
             s.toggleChrome = { [chrome = $chromeVisible] in chrome.wrappedValue.toggle() }
             #endif
-            GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
-                s?.handleController(button)
-            }, onStick: { [weak s] x, y in
-                s?.handleControllerStick(x: x, y: y)
-            })
+            takeControls(s)
             s.openTiming.mark("start")
             await s.start()
         }
@@ -487,6 +477,22 @@ struct ReaderView: View {
         if let session, session.back() { return }
         session?.close()
         dismiss()
+    }
+
+    /// Siri's commands and a game controller go to this reader now.
+    private func takeControls(_ s: ReaderSession) {
+        if tutorial == nil {
+            // Siri and Shortcuts reader commands (docs/SHORTCUTS.md).
+            ShortcutRouter.shared.reader = s
+            #if os(iOS)
+            ShortcutRouter.shared.annotations = annotations
+            #endif
+        }
+        GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
+            s?.handleController(button)
+        }, onStick: { [weak s] x, y in
+            s?.handleControllerStick(x: x, y: y)
+        })
     }
 
     private var remoteIsOurs: Bool { !offeringTutorial && tutorialMode == nil }

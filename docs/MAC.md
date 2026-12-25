@@ -55,6 +55,8 @@ code; this page lists only what differs.
   while that window is the app's only one. SwiftUI doesn't call `onDisappear`
   when a window closes, and keeps its views in memory, so a reading window
   empties itself when its scene disconnects.
+- A series behind the parental PIN closes its window when the app locks. A game
+  controller and Siri's reader commands go to the window in front.
 - A reading window has no `defaultSize`: SwiftUI sets it a moment after the
   window has taken its place. The window stays invisible until then.
 - `pageWidth` tells the margin rules how wide a page is beside the sidebar.

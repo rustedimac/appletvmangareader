@@ -91,6 +91,14 @@ final class MacReadingWindowModel {
     /// Too narrow or too short for two bars.
     var isSmall = false { didSet { applyButtons() } }
 
+    /// Counts the times this window came to the front. What goes to the reader
+    /// opened last (a game controller, Siri's commands) follows.
+    private(set) var timesInFront = 0
+
+    func becameKey(_ window: Any?) {
+        if let mine = self.window, mine === window as? NSObject { timesInFront += 1 }
+    }
+
     /// The two bars are one then, along the bottom.
     nonisolated static func isSmall(_ size: CGSize) -> Bool { size.width < 520 || size.height < 420 }
 
@@ -244,6 +252,12 @@ struct MacReadingWindow: View {
             // not have reopened with this one.
             if was { openWindow(id: MacWindow.main, value: MacWindow.main) }
             close()
+        }
+        // A series behind the PIN asks for it again after a lock.
+        .onChange(of: model.lockGeneration) { if model.asksPIN(toOpen: summary) { close() } }
+        // AppKit's notification: UIKit has none for it.
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("NSWindowDidBecomeKeyNotification"))) {
+            window.becameKey($0.object)
         }
         // Not `onDisappear`: SwiftUI doesn't call it when a window closes.
         .onReceive(NotificationCenter.default.publisher(for: UIScene.didDisconnectNotification)) { note in
