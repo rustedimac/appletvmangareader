@@ -264,6 +264,10 @@ private struct MarginRule: ViewModifier {
                 content
                     .contentMargins(.leading, side + room.leadingSafeArea, for: .scrollContent)
                     .contentMargins(.trailing, side + room.trailingSafeArea, for: .scrollContent)
+            } else if let side = settingsInset {
+                content
+                    .contentMargins(.leading, side + room.leadingSafeArea, for: .scrollContent)
+                    .contentMargins(.trailing, side + room.trailingSafeArea, for: .scrollContent)
             } else {
                 ruledForm(content, margin: margin)
             }
@@ -287,6 +291,12 @@ private struct MarginRule: ViewModifier {
         Layout.usesIPadShell(sizeClass: sizeClass) && room.width > 0 && room.width >= (pageWidth ?? wholeWindow) - 1
     }
 
+    /// A wide Settings window on the Mac: the cards sit in the middle, under
+    /// the page's title.
+    private var settingsInset: CGFloat? {
+        Platform.isMac ? Layout.centeredColumnInset(available: room.available, sizeClass: sizeClass) : nil
+    }
+
     /// On the Mac only a page beside the sidebar can span its window, and it
     /// has a `pageWidth`.
     private var wholeWindow: CGFloat { Platform.isMac ? .infinity : Layout.windowWidth }
@@ -296,7 +306,7 @@ private struct MarginRule: ViewModifier {
     private func leadingLine(margin: CGFloat) -> CGFloat {
         switch kind {
         case .readingForm:
-            onIPadColumn ? Layout.iPadColumnInset(available: room.available) : margin + mirrored
+            onIPadColumn ? Layout.iPadColumnInset(available: room.available) : settingsInset ?? margin + mirrored
         case .readingScroll(_, let columnMax):
             onIPadColumn ? Layout.iPadColumnInset(available: room.available, columnMax: columnMax) : margin + mirrored
         default:
