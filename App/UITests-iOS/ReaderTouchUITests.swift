@@ -510,7 +510,7 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 3 * ciSlow), .completed, "− didn't change the speed back")
     }
 
-    /// The options never cover the page (John, 2026-11-30): on an upright
+    /// The options open beside the page (John, 2026-11-30): on an upright
     /// iPhone a half-height sheet that scrolls in place instead of growing;
     /// sideways, a popover that leaves most of the page in view. The page
     /// above changes live.
