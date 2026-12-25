@@ -44,6 +44,9 @@ final class BookWordByWord {
         "\(session.chapter.id)|\(section)|\(session.cursor.page)|\(session.pageCount)|"
     }
 
+    /// `goOn` waits for the next section.
+    @ObservationIgnored private var isGoingOn = false
+
     /// One Sentence (docs/MAC.md): a whole sentence stays up until the next
     /// is asked for.
     var bySentence = false {
@@ -133,6 +136,9 @@ final class BookWordByWord {
         playing = false
         timer?.cancel()
         timer = nil
+        #if targetEnvironment(macCatalyst)
+        isGoingOn = false
+        #endif
     }
 
     func togglePlay() { playing ? pause() : play() }
@@ -156,12 +162,13 @@ final class BookWordByWord {
     #if targetEnvironment(macCatalyst)
     /// One Sentence: the next sentence, also into the next section.
     func goOn() {
-        guard item != nil else { return } // still loading
+        guard item != nil, !isGoingOn else { return } // still loading
         if nextSentence != nil { return forward() }
-        timer?.cancel()
+        isGoingOn = true
         timer = Task {
             let next = await load(section: section + 1)
             guard !Task.isCancelled, isUp else { return }
+            isGoingOn = false
             switch next {
             case .found: show()
             case .ended: finish()
@@ -174,6 +181,9 @@ final class BookWordByWord {
     /// A picture stays up until Play, as when playing reaches it.
     private func move(to index: Int) {
         timer?.cancel() // `goOn` may be loading the next section
+        #if targetEnvironment(macCatalyst)
+        isGoingOn = false
+        #endif
         self.index = index
         show()
         if case .picture = item { pause() } else if playing { play() }

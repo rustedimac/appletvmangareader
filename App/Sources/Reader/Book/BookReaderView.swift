@@ -55,12 +55,15 @@ struct BookReaderView: View {
         return barsVisible(session) && BookPageBar.shows(session)
     }
 
+    /// The Mac's One Word or One Sentence is over the page, which stays
+    /// there unseen.
+    private func showsWords(_ session: BookReaderSession) -> Bool { Platform.isMac && session.wordByWord != nil }
+
     /// The bars stay up while the options or a panel is open, and hide
     /// while a picture is out of the page.
     private func barsVisible(_ session: BookReaderSession) -> Bool {
         // One Word and One Sentence have controls of their own.
-        if Platform.isMac, session.wordByWord != nil { return false }
-        return !session.isPictureZoomed
+        !showsWords(session) && !session.isPictureZoomed
             && (chromeVisible || session.isMenuPresented || session.panel != nil)
     }
 
@@ -215,15 +218,15 @@ struct BookReaderView: View {
                 #if os(iOS)
                 // A hold on text picks it (Copy, Look Up, Share).
                 BookTextHoldLayer(session: session,
-                                  canStart: !session.isMenuPresented && session.panel == nil && session.note == nil
-                                      && session.openHighlightID == nil,
+                                  canStart: !showsWords(session) && !session.isMenuPresented && session.panel == nil
+                                      && session.note == nil && session.openHighlightID == nil,
                                   pictureAt: { point, view in session.picture(at: point, in: view) != nil })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .allowsHitTesting(false)
                     .ignoresSafeArea()
                 // Pictures lift out of the page over everything, bars too.
                 BookPictureViewerLayer(viewer: pictureViewer, session: session,
-                                       canStart: !session.isMenuPresented && session.panel == nil)
+                                       canStart: !showsWords(session) && !session.isMenuPresented && session.panel == nil)
                     .ignoresSafeArea()
                 #endif
             } else if unsupported {
