@@ -1436,7 +1436,8 @@ Menu simply goes back.
   can be retried. When trying again can't help (a missing login), a link to the
   page that does instead.
 - Loading: a single `ProgressView()` centered in the space the content will
-  take, not at the top edge.
+  take, not at the top edge. A library's waits 0.3 s on the Mac
+  (`showsLateOnMac`).
 
 ### Reader menu drawer
 

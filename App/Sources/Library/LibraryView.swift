@@ -512,7 +512,7 @@ struct ServerLibraryView: View {
                     BrowseMessage(title: "Couldn't reach \(server.name)", message: errorMessage,
                                   systemImage: "wifi.exclamationmark") { Task { await load() } }
                 } else if !loaded {
-                    ProgressView().frame(maxWidth: .infinity).padding(80)
+                    ProgressView().showsLateOnMac().frame(maxWidth: .infinity).padding(80)
                 } else if categories.isEmpty {
                     BrowseMessage(title: "Nothing to browse",
                                   message: model.selectedCategories(for: server) == nil
@@ -954,7 +954,7 @@ private struct CategoryGridView: View {
                 // which grew the grid's end each time a finger slid over
                 // the index and made it spring back (John 2026-12-03).
                 VStack(spacing: 16) {
-                    ProgressView()
+                    ProgressView().showsLateOnMac()
                     if let wholeProgress {
                         Text(wholeProgress)
                             .font(TextStyle.detail)
