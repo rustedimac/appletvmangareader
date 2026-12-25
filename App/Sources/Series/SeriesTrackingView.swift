@@ -133,7 +133,7 @@ struct TrackerSearchView: View {
                 }
                 ForEach(results) { media in
                     Button {
-                        model.linkTracker(media, to: series.ref)
+                        model.linkTracker(media, to: series)
                         done()
                     } label: {
                         TrackerMediaRow(media: media)

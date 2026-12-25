@@ -176,6 +176,26 @@ number of 100,000 or more isn't a chapter and is left out.
 - An expired or revoked token marks the account "Sign in again" and stops
   pushes for it; nothing is lost from the queue.
 
+## Ratings
+
+Stars given under Rate (docs/COLLECTION.md, "Your Ratings") go to the linked
+trackers with the same rules and the same queue as chapters (`TrackerRating`).
+
+- AniList gets 20 points of 100 a star, MyAnimeList and MangaUpdates 2 of 10.
+  Hardcover rates single books, so nothing goes there.
+- The score there is read first. One worth as many stars already (85 of 100
+  is four) is left alone.
+- No Rating sends nothing: a score there is never taken away.
+- When a series is linked, by hand or by its server's web links, its stars
+  are sent to that tracker only; without any here, its score becomes the stars.
+- A new rating, or No Rating, drops an older one still waiting, even where
+  the new one can't be sent (signed out, or automatic updates off).
+- AniList and MyAnimeList keep a score on a list entry, so rating a series
+  that is on no list there puts it on Reading.
+- MangaUpdates: `GET` and `PUT /series/{id}/rating` with `{"rating": n}`
+  (their API page doesn't give the range; 1 to 10 is what the site shows).
+  Not yet tried with a real account, like the rest of it.
+
 ## Settings
 
 Settings → Sync and Backup → **Trackers**: one row per service (signed in as

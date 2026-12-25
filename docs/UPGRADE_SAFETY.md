@@ -14,7 +14,7 @@ app saves, the rules for changing it, and the tests that enforce them.
 | Place inside a book chapter | UserDefaults `mangareader.bookpositions.v1` | `[String: BookPosition]` | `book-positions-v1.json`, `book-positions-v2.json` (the paragraph sent to the server) |
 | Annotation layers of a book (docs/ANNOTATIONS.md) | file `Application Support/Annotations/<profile>/<book>/book.json` | `AnnotationBook` | `annotation-book-v1.json` |
 | Annotation ink, one file per layer and page | file beside it, `<layer>/<page>.ink` | PencilKit drawing data, read only by PencilKit | none (Apple's format) |
-| Tracker accounts, series links, queued tracker pushes (docs/TRACKERS.md) | UserDefaults `mangareader.trackers.v1` | `[String: TrackerProfileData]` | `trackers-v1.json`, `trackers-v2.json` (books queued for Hardcover) |
+| Tracker accounts, series links, queued tracker pushes (docs/TRACKERS.md) | UserDefaults `mangareader.trackers.v1` | `[String: TrackerProfileData]` | `trackers-v1.json`, `trackers-v2.json` (books queued for Hardcover), `trackers-v3.json` (a rating waiting to be sent) |
 | Tracker sign-ins, per profile and service | keychain (`com.rustedimac.MangaReader.trackers`, this device only) | `TrackerToken` | none (rebuilt by signing in again) |
 | This device's Google Drive sign-in (docs/ICLOUD.md) | keychain (`com.rustedimac.MangaReader.googleDrive`, this device only) | `GoogleAccount` | none (rebuilt by signing in again) |
 | iCloud offline queue | UserDefaults `mangareader.sync.journal.v1` | `SyncJournal` | `sync-journal-v1.json` |
