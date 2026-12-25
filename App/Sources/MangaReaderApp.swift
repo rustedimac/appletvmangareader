@@ -28,12 +28,11 @@ struct MangaReaderApp: App {
         // forward, or a closed one back.
         WindowGroup(id: MacWindow.main, for: String.self) { _ in
             LaunchRoot(launch: launch) { RootView() }
-                .frame(minWidth: MacWindowMetrics.mainMinimum.width, minHeight: MacWindowMetrics.mainMinimum.height)
+                .windowMinimum(MacWindowMetrics.mainMinimum)
         } defaultValue: {
             MacWindow.main
         }
         .defaultSize(MacWindowMetrics.main)
-        .windowResizability(.contentMinSize)
         .commands { MacCommands(launch: launch) }
         #else
         WindowGroup { LaunchRoot(launch: launch) { RootView() } }
@@ -49,6 +48,7 @@ struct MangaReaderApp: App {
             // Every window is away.
             if phase == .background {
                 model.stopReadingClock()
+                model.publishStatsWidget(includesGoal: featureAccess.isUnlocked(.statsGoals))
                 GoalNotifier.shared.update(from: model, isUnlocked: featureAccess.isUnlocked(.statsGoals))
                 model.lockAll()
             }
@@ -106,6 +106,10 @@ struct LaunchRoot<Content: View>: View {
             .buttonStyle(.borderless)
             // And a `Menu` an arrow beside its label.
             .menuIndicator(.hidden)
+            // The desktop shows the widget while the windows stay open.
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+                model.publishStatsWidget(includesGoal: AppFeatureAccess.current.isUnlocked(.statsGoals))
+            }
             #endif
         } else {
             // The launch screen's picture, which `RootView`'s splash then takes over.

@@ -5,12 +5,14 @@ import SwiftUI
 /// is where a window starts: it can be dragged to any size from there, and
 /// full screen is a state of any of them.
 enum ReadingSpace: String, CaseIterable, Identifiable {
-    case mini, tall, onePage, twoPages
+    case oneWord, oneSentence, mini, tall, onePage, twoPages
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .oneWord: "One Word"
+        case .oneSentence: "One Sentence"
         case .mini: "Mini"
         case .tall: "Tall"
         case .onePage: "One Page"
@@ -20,6 +22,8 @@ enum ReadingSpace: String, CaseIterable, Identifiable {
 
     var symbolName: String {
         switch self {
+        case .oneWord: "text.word.spacing"
+        case .oneSentence: "text.alignleft"
         case .mini: "rectangle.inset.bottomright.filled"
         case .tall: "rectangle.righthalf.inset.filled"
         case .onePage: "rectangle.portrait"
@@ -30,6 +34,8 @@ enum ReadingSpace: String, CaseIterable, Identifiable {
     /// With ⌥⌘.
     var key: KeyEquivalent {
         switch self {
+        case .oneWord: "1"
+        case .oneSentence: "2"
         case .mini: "3"
         case .tall: "4"
         case .onePage: "5"
@@ -40,6 +46,8 @@ enum ReadingSpace: String, CaseIterable, Identifiable {
     /// A height of 0 is the screen's.
     var size: CGSize {
         switch self {
+        case .oneWord: CGSize(width: 380, height: 116)
+        case .oneSentence: CGSize(width: 540, height: 164)
         case .mini: CGSize(width: 300, height: 427)
         case .tall: CGSize(width: 380, height: 0)
         case .onePage: CGSize(width: 596, height: 848)
@@ -48,20 +56,28 @@ enum ReadingSpace: String, CaseIterable, Identifiable {
     }
 
     var minimum: CGSize {
-        self == .mini ? CGSize(width: 220, height: 300) : CGSize(width: 280, height: 300)
+        switch self {
+        case .oneWord: CGSize(width: 220, height: 84)
+        case .oneSentence: CGSize(width: 300, height: 120)
+        case .mini: CGSize(width: 220, height: 300)
+        case .tall, .onePage, .twoPages: CGSize(width: 280, height: 300)
+        }
     }
 
     /// Where it first opens: 0 the middle, 1 top right, 2 bottom right.
     var corner: Int {
         switch self {
         case .mini: 2
-        case .tall: 1
+        case .oneWord, .oneSentence, .tall: 1
         case .onePage, .twoPages: 0
         }
     }
 
     /// Small enough to read beside other work, so it starts above other
     /// apps' windows.
-    var staysOnTop: Bool { self == .mini }
+    var staysOnTop: Bool { isWords || self == .mini }
+
+    /// Books only: the text without its pages (`MacWordView`).
+    var isWords: Bool { self == .oneWord || self == .oneSentence }
 }
 #endif

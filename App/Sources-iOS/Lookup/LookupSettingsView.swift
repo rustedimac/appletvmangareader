@@ -12,7 +12,7 @@ struct LookupSettingsView: View {
     var body: some View {
         Form {
             Section(settingsHeader: "About") {
-                Text("Tap a speech bubble to see its words in the dictionary. It all happens on this \(Platform.deviceName); only the dictionary is downloaded.")
+                Text(DeviceName.words("Tap a speech bubble to see its words in the dictionary. It all happens on this \(Platform.deviceName); only the dictionary is downloaded."))
                     .settingsInfoText()
                     .accessibilityIdentifier("lookupSettings.about")
             }
@@ -285,7 +285,7 @@ struct LookupChipColorsPage: View {
                         .accessibilityAddTraits(chipColors == option ? .isSelected : [])
                 }
             } footer: {
-                SettingsFooter("Tap the ⓘ after the chips to see what each color means.")
+                SettingsFooter(DeviceName.words("Tap the ⓘ after the chips to see what each color means."))
             }
         }
         .settingsPage("Word Chip Colors", systemImage: "paintpalette")

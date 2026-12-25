@@ -204,7 +204,7 @@ final class StatsSettingsUITests: XCTestCase {
                                "-statsShareCardPreview"]
         app.launch()
         XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
-        // Share is in the Stats page's ⋯ menu (John, 2026-12-20).
+        // Share is in the ⋯ menu beside the range tabs.
         show("stats.menu").tap()
         menuItem("stats.share", "Share").tap()
         XCTAssertTrue(element("stats.shareCard").waitForExistence(slow: 8), "No card after Share:\n\(app.debugDescription)")
@@ -443,6 +443,7 @@ final class StatsSettingsUITests: XCTestCase {
         XCTAssertTrue(element("settings.clearHistory").waitForExistence(slow: 8),
                       "History and Privacy didn't open:\n\(app.debugDescription)")
         XCTAssertTrue(element("settings.exportReadingLog").exists, "No Export Reading Log row (FAV-18)")
+        XCTAssertTrue(element("settings.exportFinishedBooks").exists, "No Export Finished Books row (FAV-38)")
         let shows = show("settings.showStats")
         XCTAssertEqual(shows.value as? String, "1", "Show Stats is on until turned off")
         XCTAssertEqual(element("settings.pauseStats").value as? String, "0", "Pause Stats is off until turned on")
@@ -458,7 +459,7 @@ final class StatsSettingsUITests: XCTestCase {
         tab("Collection")
         XCTAssertTrue(app.collectionItem("collection.section.history", "History").waitForExistence(slow: 10),
                       "Collection never showed:\n\(app.debugDescription)")
-        let stats = NSPredicate(format: "identifier == 'collection.stats' OR label == 'Stats'")
+        let stats = NSPredicate(format: "identifier == 'collection.section.stats' OR label == 'Stats'")
         XCTAssertFalse(app.buttons.matching(stats).firstMatch.exists, "Collection still has Stats")
     }
 }

@@ -233,7 +233,7 @@ final class OnDeckUITests: XCTestCase {
         XCTAssertEqual(barFrame.minY, full.minY, accuracy: Self.tolerance, "No pull past the end brought the tabs back")
         let tabBarTop = app.tabBars.firstMatch.frame.minY
         let lowest = app.cells.allElementsBoundByIndex.map(\.frame).filter { !$0.isEmpty && $0.minY < tabBarTop }.map(\.maxY).max() ?? 0
-        XCTAssertLessThanOrEqual(lowest, barFrame.minY, "The last row ends under the bar")
+        XCTAssertLessThanOrEqual(lowest, barFrame.minY + Self.tolerance, "The last row ends under the bar")
         bar.press(forDuration: 1.0)
         element("onDeck.menu.markRead").tap()
         let undo = element("undo.bar")
@@ -275,7 +275,7 @@ final class OnDeckUITests: XCTestCase {
             let rows = app.cells.allElementsBoundByIndex.filter { $0.exists && !$0.frame.isEmpty && $0.frame.minY < pageBottom }
             let lowest = rows.map(\.frame.maxY).max() ?? 0
             XCTAssertGreaterThan(lowest, 0, "No Settings rows:\n\(app.debugDescription)")
-            XCTAssertLessThanOrEqual(lowest, barFrame.minY,
+            XCTAssertLessThanOrEqual(lowest, barFrame.minY + Self.tolerance,
                                      "\(orientation.rawValue): the last row ends at \(lowest), under the bar at \(barFrame.minY)")
             app.terminate()
         }

@@ -86,6 +86,10 @@ struct ReaderDefaultsView: View {
 /// `defaultReaderSettings`; PDFs read these from there too
 /// (`ReaderSettings.withPages(of:)`).
 private struct AllReadersDefaultsPage: View {
+    #if targetEnvironment(macCatalyst)
+    @AppStorage(MacPageScroll.turnsPagesKey) private var scrollTurnsPages = true
+    @AppStorage(MacReadingWindowModel.hidesPointerKey) private var hidesPointer = true
+    #endif
     @Environment(AppModel.self) private var model
     #if os(iOS)
     @AppStorage(LookupHold.key) private var lookupHold = LookupHold.standard
@@ -150,8 +154,15 @@ private struct AllReadersDefaultsPage: View {
                     }
                 }
                 .accessibilityIdentifier("readerDefaults.tapZones")
+                #if targetEnvironment(macCatalyst)
+                Toggle("Two-Finger Swipe Turns Pages", isOn: $scrollTurnsPages)
+                    .accessibilityIdentifier("readerDefaults.scrollTurnsPages")
+                Toggle("Hide Pointer While Reading", isOn: $hidesPointer)
+                    .accessibilityIdentifier("readerDefaults.hidesPointer")
+                #else
                 Toggle(ReaderMenuItem.brightnessSlide.title, isOn: settings.brightnessSlide)
                     .accessibilityIdentifier("readerDefaults.brightnessSlide")
+                #endif
                 SettingsPicker(ReaderMenuItem.doubleTapZoom.title, selection: settings.doubleTapZoom,
                                options: DoubleTapZoom.allCases, systemImage: "hand.tap") { $0.title }
                     .accessibilityIdentifier("readerDefaults.doubleTapZoom")
@@ -171,7 +182,8 @@ private struct AllReadersDefaultsPage: View {
             } header: {
                 SettingsHeader(ReaderMenuSection.touch.title)
             } footer: {
-                SettingsFooter("Slide for Brightness works along the page's side edges. For Double Tap to Zoom, Center Only keeps page turns instant."
+                SettingsFooter((Platform.isMac ? "For Double-Click to Zoom, Center Only keeps page turns instant."
+                    : "Slide for Brightness works along the page's side edges. For Double Tap to Zoom, Center Only keeps page turns instant.")
                     + (FoldLine.current == nil ? "" : " Left-handed: held open wide, the reader's controls sit on the left half instead of the right."))
             }
 
@@ -237,7 +249,7 @@ private struct AllReadersDefaultsPage: View {
             } header: {
                 SettingsHeader("Japanese Look Up")
             } footer: {
-                SettingsFooter("Hold a finger on Japanese or Korean text to see its words, readings and meanings. Page Language: Automatic tells Japanese from Korean. Each needs a dictionary, downloaded once." + (LookupModelPick.isEligibleDevice ? " Apple Intelligence puts the likeliest meaning first, on this device." : ""))
+                SettingsFooter(DeviceName.words("Hold a finger on Japanese or Korean text to see its words, readings and meanings. Page Language: Automatic tells Japanese from Korean. Each needs a dictionary, downloaded once.") + (LookupModelPick.isEligibleDevice ? " Apple Intelligence puts the likeliest meaning first, on this \(Platform.isMac ? "Mac" : "device")." : ""))
             }
 
             // Annotations (docs/ANNOTATIONS.md): the Pencil setting is for
@@ -404,7 +416,7 @@ private struct PageDefaultsPage: View {
             } header: {
                 SettingsHeader(ReaderMenuSection.pages.title)
             } footer: {
-                SettingsFooter("Automatic shows two pages side by side in landscape. Showing the first page alone keeps later spreads paired correctly."
+                SettingsFooter("Automatic shows two pages side by side in \(Platform.isMac ? "a wide window" : "landscape"). Showing the first page alone keeps later spreads paired correctly."
                                + (isPDF ? "" : "\n\nPanel by Panel: \(FourKoma.help)"))
             }
 
@@ -488,7 +500,7 @@ private struct PageDefaultsPage: View {
                            options: Self.options(Self.widths, current: settings.wrappedValue.webtoonWidth),
                            systemImage: "arrow.left.and.right") { Self.percent($0) }
                 .accessibilityIdentifier("readerDefaults.webtoonWidth")
-            SettingsPicker(Platform.isTV ? "Scroll per Click" : "Scroll per Tap", selection: settings.webtoonScrollStep,
+            SettingsPicker(Platform.isTV || Platform.isMac ? "Scroll per Click" : "Scroll per Tap", selection: settings.webtoonScrollStep,
                            options: Self.options(Self.steps, current: settings.wrappedValue.webtoonScrollStep),
                            systemImage: "arrow.down.to.line") { "\(Self.percent($0)) of the screen" }
                 .accessibilityIdentifier("readerDefaults.webtoonScrollStep")

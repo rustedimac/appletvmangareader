@@ -7,10 +7,12 @@ import UIKit
 /// Opens the app's page in iOS Settings, while it may not notify.
 struct AllowNotificationsRow: View {
     let identifier: String
+    /// The system's settings app.
+    static let settings = Platform.isMac ? "System Settings" : "iOS Settings"
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        Button("Allow in iOS Settings") {
+        Button("Allow in \(Self.settings)") {
             if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
         }
         .accessibilityIdentifier(identifier)

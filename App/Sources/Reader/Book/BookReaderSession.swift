@@ -242,6 +242,8 @@ final class BookReaderSession {
     var webLink: URL?
     /// Text picked by a hold (`BookTextSelection`), with the Copy menu.
     var textSelection: BookTextSelection?
+    /// The text its Look Up panel is open on.
+    var textLookUp: String?
     /// A finger is holding text now (no page turns, no menu yet).
     var isSelectingText = false
     /// When the hold that picked text let go: the lift is no tap.
@@ -383,7 +385,7 @@ final class BookReaderSession {
 
     /// The page reader's setting, shared: the series' own, else Settings >
     /// Default Reader Settings > Slide for Brightness.
-    var brightnessSlide: Bool { model.readerSettings(for: series).brightnessSlide }
+    var brightnessSlide: Bool { model.readerSettings(for: series).brightnessSlide && !Platform.isMac }
 
     /// Saved as the series' own, as the page reader's options save it.
     func setBrightnessSlide(_ on: Bool) {
@@ -558,6 +560,9 @@ final class BookReaderSession {
         // Word by Word, a zoomed picture or a highlight being picked takes
         // the remote's presses only; Back closes it.
         guard wordByWord == nil, pictureZoom == nil, highlightPick == nil, openHighlightID == nil else { return }
+        #elseif targetEnvironment(macCatalyst)
+        // One Word and One Sentence cover the page.
+        guard wordByWord == nil else { return }
         #endif
         guard let action = GamepadMapping.action(for: button, mode: .paged, menuOpen: isMenuPresented) else { return }
         switch action {
@@ -1657,6 +1662,27 @@ extension BookReaderSession {
               let found = await web.readAloudWords(at: view.convert(point, to: web.webView)) else { return false }
         return await BookReadAloud.shared.jump(section: web.section, words: found.words, ordinal: found.ordinal)
     }
+
+    #if targetEnvironment(macCatalyst)
+    /// Read Aloud from Here, else from the page.
+    func readAloud(from point: CGPoint, in view: UIView) async {
+        var place: (section: Int, start: BookReadAloud.Start)?
+        if let web = shownWebSections.first(where: { $0.webView.bounds.contains(view.convert(point, to: $0.webView)) }),
+           let found = await web.readAloudWords(at: view.convert(point, to: web.webView)) {
+            place = (web.section, .words(found.words, ordinal: found.ordinal))
+        }
+        BookReadAloud.shared.play(from: self, at: place)
+    }
+
+    /// Look Up on the picked text, else on the word at `point`.
+    func lookUpText(at point: CGPoint, in view: UIView) async {
+        if textSelection == nil { await holdText(at: point, in: view, extend: false) }
+        guard let picked = textSelection else {
+            return show(ReaderNotice(text: "No text found there", systemImage: "text.page.slash"))
+        }
+        textLookUp = picked.text
+    }
+    #endif
 
     /// Read Aloud started a sentence (or, with `word`, a word in it, in the
     /// sentence's spaceless text): it's marked on its page, and the reader

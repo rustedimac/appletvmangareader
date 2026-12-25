@@ -30,11 +30,20 @@ struct ReaderSeriesWordsRow: View {
     let series: SeriesRef
     let closeOptions: () -> Void
     @Environment(\.featureAccess) private var featureAccess
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.openWindow) private var openWindow
+    #endif
 
     var body: some View {
         if featureAccess.isUnlocked(.studyOrganize), let tag = WordListModel.shared.list.seriesTag(of: series) {
             PanelValueRow(title: "Words from This Series", value: "") {
+                #if targetEnvironment(macCatalyst)
+                // In the main window, open or not. The reader doesn't cover it and stays.
+                ShortcutRouter.shared.send(.words(tag: tag))
+                openWindow(id: MacWindow.main, value: MacWindow.main)
+                #else
                 ShortcutRouter.shared.wordsAfterReader = tag
+                #endif
                 closeOptions()
             }
             .accessibilityIdentifier("reader.menu.seriesWords")

@@ -10,42 +10,9 @@ import UIKit
 ///   the top: the iPhone tab bar does that itself; the iPad menu does it
 ///   through `NavigationReset.reselect` (PR #295).
 /// - A pushed page has the small title in the bar beside Back
-///   (`PageTitleAppearance`, John 2026-12-08) and ends in a soft
-///   fade above the tab bar (`pushedPageEndFade`).
-extension View {
-    /// The soft fade at the end of a pushed page: rows fade out over
-    /// `TabScreenMetrics.endFade` above the bottom bar instead of running
-    /// under it.
-    func pushedPageEndFade() -> some View {
-        modifier(PushedPageEndFade())
-    }
-}
-
-enum TabScreenMetrics {
-    /// The fade at the end of a pushed page (mockup: 26 pt).
-    static let endFade: CGFloat = 26
-}
-
-private struct PushedPageEndFade: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            // The page ends above the fade, so its last line (usually a
-            // footer) is never left half faded when scrolled to the end.
-            .safeAreaPadding(.bottom, TabScreenMetrics.endFade)
-            .overlay(alignment: .bottom) {
-                LinearGradient(colors: [PageGround.grouped.opacity(0), PageGround.grouped],
-                               startPoint: .top, endPoint: .bottom)
-                    .frame(height: TabScreenMetrics.endFade)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
-    }
-}
-
-/// The grouped page ground (Apple's, in Light and Dark).
-enum PageGround {
-    static let grouped = Color(uiColor: .systemGroupedBackground)
-}
+///   (`PageTitleAppearance`, John 2026-12-08). Its rows run under the glass
+///   tab bar; a fade of its own above the bar was a dark band across them
+///   (John, 2026-12-24).
 
 /// Large titles of pushed pages in the title face (DM Serif Display, from
 /// the Fonts PR), following Dynamic Type. Until that font is in the app the
@@ -71,6 +38,8 @@ enum PageTitleAppearance {
         // find their content line, and a corner drag to a small window
         // drops the bar into the page for good (docs/MAC.md).
         bar.preferredBehavioralStyle = .pad
+        // Seven server types of equal width cut off "Suwayomi" in Settings.
+        UISegmentedControl.appearance().apportionsSegmentWidthsByContent = true
         #endif
     }
 }

@@ -188,6 +188,8 @@ struct SearchView: View {
             LazyVStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
                 content()
             }
+            // Mac: results start as far under the field as Browse does.
+            .padding(.top, Platform.isMac && step == .results ? Space.s : 0)
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
             // Apple TV: Back scrolls the results up before it goes
             // back to the search field.
@@ -228,7 +230,8 @@ struct SearchView: View {
     /// under the tab bar); the field's prompt says the same.
     private var showsHint: Bool {
         #if os(iOS)
-        verticalSizeClass != .compact
+        // The Mac's page has its field at the top and nothing to tap.
+        verticalSizeClass != .compact && (!Platform.isMac || isListening)
         #else
         true
         #endif
@@ -238,7 +241,7 @@ struct SearchView: View {
         BrowseMessage(title: isListening ? "Listening…" : "Search your servers",
                       message: Platform.isTV ? "Type a title, author or genre, or hold the microphone button on the Siri Remote and say it."
                               : isListening ? "Say a title, author or genre."
-                              : "Type a title, author or genre, or tap the microphone at the top and say it.",
+                              : DeviceName.words("Type a title, author or genre, or tap the microphone at the top and say it."),
                       systemImage: "mic")
             .accessibilityIdentifier("search.hint")
     }
@@ -596,7 +599,7 @@ private struct SearchRecentsList: View {
                 }
             }
         }
-        .listStyle(searchListStyle)
+        .searchListStyle()
         .accessibilityIdentifier("search.recents")
     }
 }
@@ -670,7 +673,7 @@ private struct SearchSuggestionsList: View {
             }
             if !operators.isValue { operatorSection }
         }
-        .listStyle(searchListStyle)
+        .searchListStyle()
         .accessibilityIdentifier("search.suggestions")
     }
 
@@ -760,8 +763,17 @@ private extension GenreVocabulary.Kind {
     }
 }
 
-#if os(iOS)
-private let searchListStyle = PlainListStyle()
-#else
-private let searchListStyle = GroupedListStyle()
-#endif
+private extension View {
+    /// The recent and suggestion lists'.
+    func searchListStyle() -> some View {
+        #if targetEnvironment(macCatalyst)
+        // A plain list boxes its headers there, across the whole window.
+        // Inset lists start 4 pt outside the page's margins.
+        listStyle(.inset).safeAreaPadding(.horizontal, Space.xs)
+        #elseif os(iOS)
+        listStyle(.plain)
+        #else
+        listStyle(.grouped)
+        #endif
+    }
+}

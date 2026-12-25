@@ -55,11 +55,18 @@ struct BookReaderView: View {
         return barsVisible(session) && BookPageBar.shows(session)
     }
 
+    /// The Mac's One Word or One Sentence is over the page, which stays
+    /// there unseen.
+    private func showsWords(_ session: BookReaderSession) -> Bool { Platform.isMac && session.wordByWord != nil }
+
     /// The bars stay up while the options or a panel is open, and hide
     /// while a picture is out of the page.
     private func barsVisible(_ session: BookReaderSession) -> Bool {
-        !session.isPictureZoomed
-            && (chromeVisible || session.isMenuPresented || session.panel != nil)
+        // One Word and One Sentence have controls of their own.
+        !showsWords(session) && !session.isPictureZoomed
+            // Not over the picked text's menu: in full screen the bars come
+            // with the pointer on its way there.
+            && (chromeVisible && session.textSelection == nil || session.isMenuPresented || session.panel != nil)
     }
 
     /// A single tap: a turn or the bars, by the Tap Zones. A tap on a
@@ -127,6 +134,15 @@ struct BookReaderView: View {
         act(on: location, session: session)
     }
 
+    #if targetEnvironment(macCatalyst)
+    /// Where the pointer is on the page, in the picture viewer's coordinates.
+    private func atPointer(_ action: @escaping (CGPoint) async -> Void) {
+        guard let window else { return }
+        let point = pictureViewer.convert(window.pointer, from: nil)
+        Task { await action(point) }
+    }
+    #endif
+
     private func act(on location: TapLocation, session: BookReaderSession) {
         // The profile's reader Tap Zones apply, mirrored for a right-to-left book.
         let reader = model.defaultReaderSettings
@@ -162,6 +178,10 @@ struct BookReaderView: View {
 
     /// A game controller goes to this reader now.
     private func takeControls(_ s: BookReaderSession) {
+        #if targetEnvironment(macCatalyst)
+        // Siri's reader commands are for pages: not a window behind this one.
+        ShortcutRouter.shared.reader = nil
+        #endif
         GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
             s?.handleController(button)
         }, onStick: { _, _ in })
@@ -205,18 +225,28 @@ struct BookReaderView: View {
                                                 && !session.isSelectingText)
                     .ignoresSafeArea()
                     #endif
+                    #if targetEnvironment(macCatalyst)
+                    // Under One Word and One Sentence the pages keep a page's
+                    // size: the window is too small to lay one out.
+                    .fixedPageSize(window?.space.isWords == true ? ReadingSpace.onePage.size : nil)
+                    .contextMenu { if let window { MacPageMenu(window: window) } }
+                    .onAppear {
+                        window?.lookUp = { atPointer { await session.lookUpText(at: $0, in: pictureViewer) } }
+                        window?.readAloud = { atPointer { await session.readAloud(from: $0, in: pictureViewer) } }
+                    }
+                    #endif
                 #if os(iOS)
                 // A hold on text picks it (Copy, Look Up, Share).
                 BookTextHoldLayer(session: session,
-                                  canStart: !session.isMenuPresented && session.panel == nil && session.note == nil
-                                      && session.openHighlightID == nil,
+                                  canStart: !showsWords(session) && !session.isMenuPresented && session.panel == nil
+                                      && session.note == nil && session.openHighlightID == nil,
                                   pictureAt: { point, view in session.picture(at: point, in: view) != nil })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .allowsHitTesting(false)
                     .ignoresSafeArea()
                 // Pictures lift out of the page over everything, bars too.
                 BookPictureViewerLayer(viewer: pictureViewer, session: session,
-                                       canStart: !session.isMenuPresented && session.panel == nil)
+                                       canStart: !showsWords(session) && !session.isMenuPresented && session.panel == nil)
                     .ignoresSafeArea()
                 #endif
             } else if unsupported {
@@ -225,6 +255,8 @@ struct BookReaderView: View {
                     Text("\(start.format?.displayName ?? "This format") reading isn't available for this server.")
                         .foregroundStyle(.secondary)
                 }
+                // On the book's page colour, not the app's.
+                .foregroundStyle(Color(uiColor: model.bookSettings.resolved(for: series.ref, appIsDark: appIsDark).pageTextColor))
                 .accessibilityIdentifier("book.unsupported")
             } else {
                 ProgressView()
@@ -271,8 +303,12 @@ struct BookReaderView: View {
                     .closesOnEscape(closeBook)
             }
             if let player = session?.wordByWord {
+                #if targetEnvironment(macCatalyst)
+                MacWordView(player: player)
+                #else
                 WordByWordView(player: player)
                     .transition(.opacity)
+                #endif
             }
             if let session, let notice = session.notice {
                 ReaderNoticeBanner(notice: notice, belowTopBar: barsVisible(session) && session.wordByWord == nil)
@@ -349,6 +385,9 @@ struct BookReaderView: View {
             if phase == .active { ReaderScreenBrightness.shared.appReturned() }
         }
         .onChange(of: barCoversPosition, initial: true) { _, covered in session?.positionLineCovered = covered }
+        #if targetEnvironment(macCatalyst)
+        .macReader(session.map(MacReader.book), bars: $chromeVisible, close: closeBook)
+        #endif
         #else
         .ignoresSafeArea()
         #endif
@@ -393,6 +432,7 @@ struct BookReaderView: View {
             }
             ReaderInputWatcher(onInput: { ScreenAwake.noteInput() })
             #if targetEnvironment(macCatalyst)
+            MacWordSpaces(session: session)
             ReaderChangeWatcher(value: { window?.timesInFront }, initial: false) { _ in
                 if let session { takeControls(session) }
             }

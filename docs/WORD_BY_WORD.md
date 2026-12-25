@@ -20,6 +20,10 @@ set speed. It works in EPUB and text books on iPhone, iPad and Apple TV.
   centre line, the speed at the end (iPad adds − and + beside it). A tap
   on the word plays or pauses. The line above the bar shows how far through the
   chapter.
+- **Keyboard (iPad, Mac):** Space plays and pauses, Left and Right go by
+  sentence, Up and Down change the speed by 25, Escape closes.
+- **Mac:** One Word and One Sentence, reading spaces of the window
+  ([MAC.md](MAC.md)), take this screen's place.
 - **Apple TV remote:** Select or Play/Pause plays and pauses; Left goes
   back a sentence, Right on to the next one in the section; a press of Up
   or Down (not a swipe) makes it 25 words a minute faster or slower; Back

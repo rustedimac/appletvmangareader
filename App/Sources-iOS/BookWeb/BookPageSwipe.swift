@@ -38,6 +38,14 @@ private struct BookSwipeToTurn: ViewModifier {
         content
             .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
             .simultaneousGesture(drag, including: isEnabled ? .all : .subviews)
+            #if targetEnvironment(macCatalyst)
+            .modifier(MacPageScroll(isEnabled: isEnabled, drag: { value, ended in
+                guard ended else { return session.slidePage(by: value.translation.width) }
+                let turn = ReaderTouch.swipeTurn(dx: Double(value.translation.width), dy: Double(value.translation.height),
+                                                 velocity: Double(value.velocity.width), width: Double(width))
+                Task { await session.endSlide(value.isCancelled ? nil : turn) }
+            }, turn: { forward in Task { await session.turn(forward: forward) } }))
+            #endif
             .onChange(of: sideways) { old, new in
                 guard new == nil else { return }
                 // After this pass, `onEnded` has run if it's going to;

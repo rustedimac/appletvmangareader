@@ -86,10 +86,19 @@ final class MacReadingWindowModel {
 
     private(set) var space: ReadingSpace
     private(set) var isOnTop: Bool
-    /// A vertical strip has no second page to show.
-    var isStrip = false
     /// Too narrow or too short for two bars.
     var isSmall = false { didSet { applyButtons() } }
+    /// The space Back to the Page goes to from One Word and One Sentence.
+    @ObservationIgnored private var pageSpace: ReadingSpace {
+        didSet { UserDefaults.standard.set(pageSpace.rawValue, forKey: "mac.pageSpace.\(series)") }
+    }
+    /// What it reads, which decides the spaces on offer.
+    var content = Content.pages {
+        // The series was left in One Word, and this chapter has no text.
+        didSet { if content != .book, space.isWords { backToPage() } }
+    }
+
+    enum Content { case pages, strip, book }
 
     /// Counts the times this window came to the front. What goes to the reader
     /// opened last (a game controller, Siri's commands) follows.
@@ -101,6 +110,23 @@ final class MacReadingWindowModel {
 
     /// The two bars are one then, along the bottom.
     nonisolated static func isSmall(_ size: CGSize) -> Bool { size.width < 520 || size.height < 420 }
+
+    /// The reader inside, for the menus. Set by the reader (`macReader`).
+    var reader: MacReader?
+    /// Share Page was picked in the page's menu.
+    var sharesPage = false
+    @ObservationIgnored var close: (() -> Void)?
+    /// At the pointer: Look Up and Read Aloud from Here.
+    @ObservationIgnored var lookUp: (() -> Void)?
+    @ObservationIgnored var readAloud: (() -> Void)?
+    /// In the window's coordinates.
+    @ObservationIgnored private(set) var pointer = CGPoint.zero
+    @ObservationIgnored var showBars: ((Bool) -> Void)?
+    @ObservationIgnored private var rest: Task<Void, Never>?
+    @ObservationIgnored private var isPointedAt = false
+
+    /// Settings > Reader > Hide Pointer While Reading.
+    static let hidesPointerKey = "mac.hidesPointer"
 
     /// The series, for the Window menu and Mission Control.
     @ObservationIgnored var title = "" {
@@ -120,6 +146,7 @@ final class MacReadingWindowModel {
         series = "\(reading.series.serverID).\(reading.series.seriesID)"
         let space = UserDefaults.standard.string(forKey: "mac.space.\(series)").flatMap(ReadingSpace.init) ?? .onePage
         self.space = space
+        pageSpace = UserDefaults.standard.string(forKey: "mac.pageSpace.\(series)").flatMap(ReadingSpace.init) ?? .onePage
         isOnTop = Self.startsOnTop(space)
     }
 
@@ -127,7 +154,11 @@ final class MacReadingWindowModel {
         space.staysOnTop && UserDefaults.standard.object(forKey: keepsSmallOnTopKey) as? Bool != false
     }
 
-    var spaces: [ReadingSpace] { ReadingSpace.allCases.filter { !(isStrip && $0 == .twoPages) } }
+    var spaces: [ReadingSpace] {
+        ReadingSpace.allCases.filter { space in
+            content == .book || !space.isWords && !(content == .strip && space == .twoPages)
+        }
+    }
 
     /// Finds the AppKit window behind `scene`, by a title no other window
     /// has, and puts it in its space.
@@ -137,7 +168,7 @@ final class MacReadingWindowModel {
         scene.titlebar?.titleVisibility = .hidden
         scene.titlebar?.toolbar = nil
         // UIKit's own is 500 × 310. `place` sets each space's.
-        scene.sizeRestrictions?.minimumSize = ReadingSpace.mini.minimum
+        scene.sizeRestrictions?.minimumSize = ReadingSpace.oneWord.minimum
         let mark = UUID().uuidString
         scene.title = mark
         for _ in 0..<40 where window == nil {
@@ -146,13 +177,13 @@ final class MacReadingWindowModel {
         }
         scene.title = title
         place(usesSaved: true)
-        applyButtons()
     }
 
     /// Picking the space the window is in already puts it back to that
     /// space's own size.
     func pick(_ new: ReadingSpace) {
         let again = new == space
+        if !space.isWords { pageSpace = space }
         space = new
         UserDefaults.standard.set(new.rawValue, forKey: spaceKey)
         if !again { isOnTop = Self.startsOnTop(new) }
@@ -165,6 +196,14 @@ final class MacReadingWindowModel {
     func closeWindow() {
         guard let scene else { return closesOnArrival = true }
         UIApplication.shared.requestSceneSessionDestruction(scene.session, options: nil)
+    }
+
+    func backToPage() { pick(pageSpace) }
+
+    /// Follows the pointer from the press being handled now: a small window
+    /// has no title bar to drag.
+    func drag() {
+        if let window { MacBridge.shared?.drag(window) }
     }
 
     func setOnTop(_ onTop: Bool) {
@@ -181,11 +220,57 @@ final class MacReadingWindowModel {
     func barsChanged(_ shown: Bool) {
         bars += shown ? 1 : -1
         applyButtons()
+        // Put away with a click, and the pointer hasn't moved since.
+        if !shown { restPointer() }
+    }
+
+    /// In full screen the bars come with the pointer. Two seconds after it
+    /// stops they go again, unless it's on one, and so does the pointer
+    /// unless bars are up.
+    func pointerMoved(to point: CGPoint) {
+        pointer = point
+        isPointedAt = true
+        if scene?.isFullScreen == true { showBars?(true) }
+        restPointer()
+    }
+
+    private func restPointer() {
+        rest?.cancel()
+        guard isPointedAt else { return }
+        rest = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled, let self else { return }
+            let isFullScreen = scene?.isFullScreen == true
+            // The slider may be held: its bar can't go.
+            if isFullScreen, isOnBar { return }
+            if isFullScreen { showBars?(false) }
+            guard bars <= 0 || isFullScreen, !space.isWords,
+                  UserDefaults.standard.object(forKey: Self.hidesPointerKey) as? Bool != false else { return }
+            MacBridge.shared?.hidePointer()
+        }
+    }
+
+    private var isOnBar: Bool {
+        let height = scene?.keyWindow?.bounds.height ?? 0, edge = 2 * ReaderBarMetrics.height
+        return pointer.y < edge || pointer.y > height - edge
+    }
+
+    func pointerLeft() {
+        isPointedAt = false
+        rest?.cancel()
+    }
+
+    /// The window is gone: nothing here may keep its reader.
+    func empty() {
+        rest?.cancel()
+        reader = nil
+        (close, lookUp, readAloud, showBars) = (nil, nil, nil, nil)
     }
 
     private func applyButtons() {
         guard let window else { return }
-        MacBridge.shared?.setButtons(window, hidden: bars <= 0, middle: isSmall ? 0 : ReaderBarMetrics.windowBarMiddle)
+        MacBridge.shared?.setButtons(window, hidden: bars <= 0 || space.isWords,
+                                     middle: isSmall ? 0 : ReaderBarMetrics.windowBarMiddle)
     }
 
     private func place(usesSaved: Bool) {
@@ -194,6 +279,39 @@ final class MacReadingWindowModel {
         MacBridge.shared?.place(window, names: ["reading.\(space.rawValue).\(series)", "reading.\(space.rawValue)"],
                                 usesSaved: usesSaved, size: space.size, minimum: space.minimum, corner: space.corner)
         MacBridge.shared?.setOnTop(window, isOnTop)
+        applyButtons()
+    }
+}
+
+extension View {
+    /// Hands the window this reader, for the menu bar and the right-click
+    /// menu, and its bars, which follow the pointer in full screen.
+    func macReader(_ reader: MacReader?, bars: Binding<Bool>, close: @escaping () -> Void) -> some View {
+        modifier(MacReaderHandover(reader: reader, bars: bars, close: close))
+    }
+}
+
+private struct MacReaderHandover: ViewModifier {
+    let reader: MacReader?
+    let bars: Binding<Bool>
+    let close: () -> Void
+    @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: reader?.id, initial: true) {
+                window?.reader = reader
+                window?.showBars = { bars.wrappedValue = $0 }
+                window?.close = close
+            }
+            // The + key without Shift: the menu has only ⌘+.
+            .background {
+                Button("Zoom In") { if reader?.canZoom == true { reader?.zoom(.closer) } }
+                    .keyboardShortcut("=")
+                    .opacity(0)
+                    .frame(width: 0, height: 0)
+                    .accessibilityHidden(true)
+            }
     }
 }
 
@@ -238,6 +356,12 @@ struct MacReadingWindow: View {
         // A small window reads as an iPhone does, a larger one as an iPad.
         .environment(\.horizontalSizeClass, window.isSmall ? .compact : .regular)
         .focusedSceneValue(\.readingWindow, window)
+        .onContinuousHover(coordinateSpace: .global) { phase in
+            switch phase {
+            case .active(let point): window.pointerMoved(to: point)
+            case .ended: window.pointerLeft()
+            }
+        }
         .background {
             MacSceneReader { scene in
                 MacReaders.shared.windowOpened(reading)
@@ -253,6 +377,7 @@ struct MacReadingWindow: View {
             if was { openWindow(id: MacWindow.main, value: MacWindow.main) }
             close()
         }
+        .onChange(of: model.state.servers.contains { $0.id == reading.series.serverID }) { if !$1 { close() } }
         // A series behind the PIN asks for it again after a lock.
         .onChange(of: model.lockGeneration) { if model.asksPIN(toOpen: summary) { close() } }
         // AppKit's notification: UIKit has none for it.
@@ -264,6 +389,7 @@ struct MacReadingWindow: View {
             guard let scene = note.object as? UIWindowScene, window.isIn(scene) else { return }
             // Its views would stay in memory, reader and all.
             for window in scene.windows { window.rootViewController = nil }
+            self.window.empty()
             MacReaders.shared.windowClosed(reading)
         }
     }

@@ -103,7 +103,9 @@ struct TrackerSearchView: View {
         TVSearchField(text: $query, prompt: prompt, onSubmit: {}) { matches }
             .ignoresSafeArea()
         #else
-        matches.searchable(text: $query, prompt: prompt)
+        // On the Mac under the bar: in it, the sheet's ✕ covered its end.
+        matches.searchable(text: $query, placement: Platform.isMac ? .navigationBarDrawer(displayMode: .always) : .automatic,
+                           prompt: prompt)
         #endif
     }
 

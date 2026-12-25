@@ -219,16 +219,18 @@ extension View {
     /// `showsMark` draws the ato。 mark in the title's place (Home: the
     /// mockup's tab rule, the top row never repeats the tab's name); tab
     /// roots only, it ignores `titled`'s small-title style.
+    /// `largeTitle` gives a `titled` page a tab root's title (a library the
+    /// Mac's sidebar opens).
     @ViewBuilder func browseBar<Actions: View>(_ title: String, titled: Bool = false, actionCount: Int = 0,
                                                showsTitle: Bool = true, showsActions: Bool = true,
-                                               showsMark: Bool = false,
+                                               showsMark: Bool = false, largeTitle: Bool = false,
                                                @ViewBuilder actions: () -> Actions) -> some View {
         #if os(tvOS)
         self
         #else
         modifier(BrowseBar(title: title, alwaysTitled: titled, actionCount: actionCount,
                            showsActions: showsActions, actions: actions(), center: Optional<EmptyView>.none,
-                           showsTitle: showsTitle, showsMark: showsMark))
+                           showsTitle: showsTitle, showsMark: showsMark, largeTitle: largeTitle))
         #endif
     }
 
@@ -268,7 +270,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
     @Environment(\.horizontalSizeClass) private var sizeClass
     #if targetEnvironment(macCatalyst)
-    @Environment(\.openMacSearch) private var openMacSearch
+    @Environment(\.macSearch) private var macSearch
     #endif
     let title: String
     let alwaysTitled: Bool
@@ -281,16 +283,16 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     /// `selectionTopBar`) takes the title's place.
     var showsTitle = true
     var showsMark = false
+    var largeTitle = false
     var largestTitleSize: DynamicTypeSize = .accessibility5
     /// The screen's width, which the bar spans.
     @State private var barWidth: CGFloat = 0
 
-    /// Less room for the title beside the Mac's Search button, which drops
-    /// its name in a small window but not its icon.
+    /// Less room for the title beside the Mac's Search button.
     private var titleBarWidth: CGFloat {
         #if targetEnvironment(macCatalyst)
-        if openMacSearch != nil {
-            return max(0, barWidth - BrowseBarMetrics.actionWidth - 2 * BrowseBarMetrics.groupInset - Space.s)
+        if let macSearch {
+            return max(0, barWidth - macSearch.barRoom)
         }
         #endif
         return barWidth
@@ -335,7 +337,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                     // highlighted tab in the menu name it (the mockup's
                     // tab rule: the top row never repeats the tab's name).
                     if showsTitle, center == nil || !Layout.usesIPadShell(sizeClass: sizeClass) {
-                        BarTitle(title: title, isLarge: !alwaysTitled, room: room, showsMark: showsMark,
+                        BarTitle(title: title, isLarge: !alwaysTitled || largeTitle, room: room, showsMark: showsMark,
                                  largestSize: largestTitleSize)
                     }
                     if let center {
@@ -345,7 +347,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                         ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions, isSingle: actionCount <= 1) }
                     }
                     #if targetEnvironment(macCatalyst)
-                    MacSearchItem(open: openMacSearch)
+                    MacSearchItem(search: macSearch)
                     #endif
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
@@ -448,9 +450,10 @@ enum BrowseBarMetrics {
         return min(room, max(minBesideTabBar, besideBar))
     }
 
-    /// A title's width in the bar's font (bold `.title3`), rounded up.
-    static func textWidth(_ title: String) -> CGFloat {
-        BarTitleLabel.textWidth(title, style: .title3)
+    /// A title's width in the bar's font (bold `.title3`, or a tab root's
+    /// `large` one), rounded up.
+    static func textWidth(_ title: String, large: Bool = false) -> CGFloat {
+        BarTitleLabel.textWidth(title, style: large ? .largeTitle : .title3)
     }
 }
 
@@ -499,6 +502,7 @@ private struct BarTitleLabel: View {
     let room: CGFloat
     var showsMark = false
     @State private var shift: CGFloat = 0
+    @State private var showsWhole = false
     @Environment(\.titleOnReadingColumn) private var onReadingColumn
     @Environment(\.isFoldHalf) private var isFoldHalf
     @Environment(\.dynamicTypeSize) private var textSize
@@ -533,15 +537,30 @@ private struct BarTitleLabel: View {
 
     private var text: some View {
         let cap = room > 0 ? room : BrowseBarMetrics.minBesideTabBar
+        let width = Self.textWidth(title, style: isLarge ? .largeTitle : .title3, at: textSize)
         return Text(title)
             .font(Self.font(title, isLarge: isLarge))
-            .lineLimit(1) // full-text: long-press menu
-            .truncationMode(.tail) // full-text: long-press menu
+            .lineLimit(1) // full-text: a tap shows it whole
+            .truncationMode(.tail) // full-text: a tap shows it whole
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("browseBar.title")
-            .fullTextMenu(title)
-            .frame(width: min(Self.textWidth(title, style: isLarge ? .largeTitle : .title3, at: textSize), cap),
-                   alignment: .leading)
+            .frame(width: min(width, cap), alignment: .leading)
+            .frame(minHeight: Size.minTarget)
+            // As tall as its text also in a lower bar, like Home's mark.
+            .fixedSize(horizontal: false, vertical: true)
+            .contentShape(Rectangle())
+            // Cut short: a tap shows the whole title, and only that (John,
+            // 2026-12-24).
+            .onTapGesture { if width > cap { showsWhole = true } }
+            .popover(isPresented: $showsWhole, arrowEdge: .top) {
+                Text(title)
+                    .font(AppFont.ui(.headline))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 320, alignment: .leading)
+                    .padding(Space.l)
+                    .accessibilityIdentifier("browseBar.fullTitle")
+                    .presentationCompactAdaptation(.popover)
+            }
     }
 
     private func placed(_ label: some View) -> some View {

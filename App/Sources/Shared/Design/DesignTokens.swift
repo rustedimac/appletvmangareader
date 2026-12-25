@@ -239,7 +239,11 @@ enum TextStyle {
     /// at caption2 (11 pt on iPhone and iPad, never smaller; 23 pt on Apple
     /// TV), so the column keeps SF's even letter widths.
     static func indexLetter(weight: Font.Weight) -> Font {
+        #if targetEnvironment(macCatalyst)
+        Font.system(size: AppFont.pointSize(.caption2), weight: weight) // font-ok: the A-Z index stays SF
+        #else
         Font.caption2.weight(weight) // font-ok: the A-Z index stays SF
+        #endif
     }
 
     /// A page's title (Settings, Collection and the other pushed pages):
@@ -286,7 +290,8 @@ enum LargeCanvas {
     /// The text style `role` uses (Apple TV is never a large canvas).
     static func style(_ role: Role, large: Bool) -> Font.TextStyle {
         switch role {
-        case .caption: large ? .footnote : .caption
+        // On the Mac `.caption` is as small as `.badge`.
+        case .caption: large || Platform.isMac ? .footnote : .caption
         case .badge: large ? .caption : .caption2
         case .readerTitle: large ? .headline : .subheadline
         case .readerSubtitle: large ? .caption : .caption2

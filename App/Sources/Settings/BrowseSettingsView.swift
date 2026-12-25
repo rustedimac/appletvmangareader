@@ -50,7 +50,7 @@ struct BrowseSettingsView: View {
             } header: {
                 SettingsHeader("Home Rows")
             } footer: {
-                SettingsFooter("Turn a row off to hide it. Tap Edit to change the order.")
+                SettingsFooter(DeviceName.words("Turn a row off to hide it. Tap Edit to change the order."))
             }
 
             // No footers that restate the rows (John 2026-12-06, "no repeats";
@@ -71,7 +71,7 @@ struct BrowseSettingsView: View {
             } header: {
                 SettingsHeader("On Deck")
             } footer: {
-                SettingsFooter("Keeps the book you're reading in a small bar at the bottom. Swipe it sideways to put it away.")
+                SettingsFooter("Keeps the book you're reading in a small bar at the bottom. \(Platform.isMac ? "Drag" : "Swipe") it sideways to put it away.")
             }
 
             Section {
@@ -167,10 +167,12 @@ struct BrowseSettingsView: View {
         .formRowTrailingLine()
         .iPadReadingFormColumn()
         // The small bar title, like every page pushed from Settings
-        // (`SettingsTitleMode`, John 2026-12-08), and the same end fade.
+        // (`SettingsTitleMode`, John 2026-12-08).
+        #if targetEnvironment(macCatalyst)
+        .environment(\.defaultMinListRowHeight, MacWindowMetrics.settingsRow)
+        #endif
         .navigationTitle("Customize Home") // pinned-header-ok: iOS title lives in the bar
         .navigationBarTitleDisplayMode(.inline)
-        .pushedPageEndFade()
         .toolbar { EditButton() }
         .accessibilityIdentifier("settingsPage.form")
     }

@@ -126,7 +126,7 @@ struct ChapterTile: View {
     /// Two lines tall whatever the title, so every row of tiles lines up.
     private var title: some View {
         Text(chapter.title)
-            .textStyle(width < PosterMetrics.width ? .badge : .caption)
+            .textStyle(PosterMetrics.titleRole(forWidth: width))
             .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
             .lineLimit(2, reservesSpace: true) // full-text: long-press menu
             .fixedSize(horizontal: false, vertical: true)

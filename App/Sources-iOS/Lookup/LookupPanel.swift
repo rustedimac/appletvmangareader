@@ -32,8 +32,10 @@ struct LookupPanel: View {
             VStack(alignment: .leading, spacing: Space.l) {
                 if lookup.needsKoreanDictionary {
                     KoreanDictionaryPrompt(lookup: lookup)
+                        .padding(.trailing, closeRoom)
                 } else if lookup.needsDictionary {
                     LookupDictionaryPrompt(lookup: lookup)
+                        .padding(.trailing, closeRoom)
                 } else if let selection = lookup.selection {
                     sentence(selection)
                     words(selection)
@@ -122,6 +124,9 @@ struct LookupPanel: View {
     /// cards' trailing edge.
     private static let closeGlyph: CGFloat = 13.5
     @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Mac: the prompts' words end before the close button.
+    private var closeRoom: CGFloat { Platform.isMac && onClose != nil ? Size.minTarget - margin : 0 }
 
     /// The close button's top inset: its middle on the middle of the
     /// sentence's first line of kanji (`FuriganaText`).

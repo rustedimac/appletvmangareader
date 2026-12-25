@@ -1464,7 +1464,7 @@ private struct BookmarkListPane: View {
             }
             if all.isEmpty {
                 Text(Platform.isTV ? "No bookmarks in this series yet. Choose Bookmark This Page, or in the page reader press up on the remote."
-                                   : "No bookmarks in this series yet. Choose Bookmark This Page, or tap the bookmark at the top of the reader.")
+                                   : DeviceName.words("No bookmarks in this series yet. Choose Bookmark This Page, or tap the bookmark at the top of the reader."))
                     .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1719,7 +1719,7 @@ extension ReaderMenuItem {
                     : "Play/Pause starts and stops it. It stops at the end of the chapter."
             }
             return webtoon
-                ? "Start it with ▶ in the reader controls. While it runs, tap the sides to change speed."
+                ? DeviceName.words("Start it with ▶ in the reader controls. While it runs, tap the sides to change speed.")
                 : "Start it with ▶ in the reader controls. It stops at the end of the chapter."
         default:
             return nil

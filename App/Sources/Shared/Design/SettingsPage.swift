@@ -35,9 +35,8 @@ struct SettingsPage<Hero: View, Content: View>: View {
         tvBody
         #else
         // iOS: a plain inset-grouped form. A pushed page has its name as
-        // the small title in the bar beside Back (John 2026-12-08) and ends
-        // in the soft fade above the tab bar (the Look update's frames). A tab root has no title of
-        // its own (`SettingsTitleMode`). No hero column.
+        // the small title in the bar beside Back (John 2026-12-08). A tab
+        // root has no title of its own (`SettingsTitleMode`). No hero column.
         content
             // Pages pushed from this one are never tab roots.
             .environment(\.isTabRoot, false)
@@ -46,6 +45,8 @@ struct SettingsPage<Hero: View, Content: View>: View {
             #if targetEnvironment(macCatalyst)
             // The Mac's own style sets icons 4 pt from their names.
             .labelStyle(.settingsRow)
+            // On every page: a list resets it for the pages its rows open.
+            .environment(\.defaultMinListRowHeight, MacWindowMetrics.settingsRow)
             #endif
             .iPadReadingFormColumn()
             // Before the title mode: an identifier set after it also
@@ -546,7 +547,6 @@ private struct SettingsTitleMode: ViewModifier {
             // is cut short by the bar and VoiceOver reads it whole.
             content
                 .navigationBarTitleDisplayMode(.inline)
-                .pushedPageEndFade()
         }
     }
 }

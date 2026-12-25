@@ -535,6 +535,8 @@ final class BookPageBarUITests: XCTestCase {
         wait(element("reader.chrome.pageNumber"), "label == '1 / 6'")
         let pdfPage = element("reader.page.0")
         XCTAssertTrue(pdfPage.waitForExistence(slow: 10), "No page 0:\n\(app.debugDescription)")
+        // VoiceOver needs it too; hiding the slot from accessibility loses it.
+        XCTAssertGreaterThan(pdfPage.frame.width, 0, "The page has no place on screen")
         let start = pdfPage.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.09))
         start.press(forDuration: 0.9, thenDragTo: start.withOffset(CGVector(dx: 60, dy: 0)),
                     withVelocity: .slow, thenHoldForDuration: 0.2)

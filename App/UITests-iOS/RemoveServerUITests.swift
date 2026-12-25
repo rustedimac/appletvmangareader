@@ -71,6 +71,59 @@ final class RemoveServerUITests: XCTestCase {
         XCTAssertFalse(gone.exists, "The removed server's highlight is still listed")
     }
 
+    /// A library's "…" menu: Refresh keeps its series, Server Settings opens
+    /// the server's page, and removing it there leaves its library.
+    func testServerSettingsFromTheLibraryMenu() {
+        tab("Library").tap()
+        let server = element("library.server.Demo Kavita")
+        XCTAssertTrue(server.waitForExistence(slow: 10), "No Demo Kavita:\n\(app.debugDescription)")
+        server.tap()
+        let poster = app.buttons["poster.1"]
+        XCTAssertTrue(poster.waitForExistence(slow: 10), "No series:\n\(app.debugDescription)")
+        app.buttons["library.more"].tap()
+        let refresh = app.buttons["library.refresh"]
+        XCTAssertTrue(refresh.waitForExistence(slow: 5), "No Refresh in the menu:\n\(app.debugDescription)")
+        refresh.tap()
+        XCTAssertTrue(poster.waitForExistence(slow: 10), "Refresh lost the series:\n\(app.debugDescription)")
+
+        removeFromLibraryMenu()
+        let title = app.staticTexts["browseBar.title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(slow: 5), "No Library page:\n\(app.debugDescription)")
+        XCTAssertNotEqual(title.label, "Demo Kavita", "Still in the removed server's library")
+    }
+
+    /// The same from a library that a series page's library line opened:
+    /// back to the series page, never an empty page.
+    func testRemovingTheServerOfALibraryOpenedFromASeries() {
+        tab("Home").tap()
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home:\n\(app.debugDescription)")
+        poster.tap()
+        let location = app.buttons["series.location"]
+        XCTAssertTrue(location.waitForExistence(slow: 10), "No library line:\n\(app.debugDescription)")
+        // Once the app knows the series' library, the first tap only shows it.
+        location.tap()
+        let menu = app.buttons["library.more"]
+        if !menu.waitForExistence(slow: 3) { location.tap() }
+        XCTAssertTrue(menu.waitForExistence(slow: 10), "The library didn't open:\n\(app.debugDescription)")
+        removeFromLibraryMenu()
+        XCTAssertTrue(element("series.title").waitForExistence(slow: 10), "Not back on the series page:\n\(app.debugDescription)")
+        XCTAssertTrue(app.buttons["library.more"].waitForNonExistence(timeout: 5 * ciSlow), "The library stayed")
+    }
+
+    private func removeFromLibraryMenu() {
+        app.buttons["library.more"].tap()
+        let settings = app.buttons["library.serverSettings"]
+        XCTAssertTrue(settings.waitForExistence(slow: 5), "No Server Settings in the menu")
+        settings.tap()
+        XCTAssertTrue(element("serverEditor.name").waitForExistence(slow: 5), "Server Settings didn't open")
+        let remove = element("serverEditor.remove")
+        XCTAssertTrue(remove.scrolledIntoView(in: app, swipes: 12), "No Remove Server:\n\(app.debugDescription)")
+        remove.tap()
+        app.alerts.buttons["Remove"].firstMatch.tap()
+        XCTAssertTrue(remove.waitForNonExistence(timeout: 5 * ciSlow), "The removed server's settings stayed")
+    }
+
     /// Downloads stop while the unpacked books are emptied, then go on by
     /// themselves.
     func testAnotherServersDownloadsGoOn() {

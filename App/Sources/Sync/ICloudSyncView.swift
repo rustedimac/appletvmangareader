@@ -169,7 +169,8 @@ struct ICloudSyncView: View {
                 #if os(tvOS)
                 SettingsFooter("Back up to a phone or computer on the same network, or restore from one.")
                 #else
-                SettingsFooter("Save a backup to Files, or restore one, including from the Apple TV.")
+                SettingsFooter(Platform.isMac ? "Save a backup file, or restore one, including from the Apple TV."
+                    : "Save a backup to Files, or restore one, including from the Apple TV.")
                 #endif
             }
         }

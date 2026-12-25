@@ -14,13 +14,7 @@ struct IOSServersPage: View {
             Section {
                 ForEach(model.remoteServers) { server in
                     NavigationLink {
-                        PINGate(reason: "Enter the parental PIN to change servers.") {
-                            if server.kind == .freeLibrary {
-                                FreeLibrarySettingsView(server: server)
-                            } else {
-                                ServerEditorView(editing: server)
-                            }
-                        }
+                        ServerSettingsGate(server: server)
                     } label: {
                         IOSServerRow(server: server, status: model.connectionStatus(for: server),
                                      seriesCount: model.libraryStats(for: server)?.totalSeries,
@@ -87,6 +81,7 @@ private struct IOSServerRow: View {
                 statusLabel.padding(.leading, IOSServerRowMetrics.textIndent)
             }
         }
+        .padding(.vertical, Platform.isMac ? Space.xs : 0)
         .accessibilityElement(children: .combine)
     }
 

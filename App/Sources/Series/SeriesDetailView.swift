@@ -188,7 +188,7 @@ private struct SeriesDetailContent: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #if targetEnvironment(macCatalyst)
-    @Environment(\.openMacSearch) private var openMacSearch
+    @Environment(\.macSearch) private var macSearch
     #endif
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
@@ -235,7 +235,7 @@ private struct SeriesDetailContent: View {
         // compact iPad windows: the screen margins.
         .iPadReadingScrollColumn(columnMax: isWide ? MacSeriesMetrics.wide : IPadShellLayout.columnMax)
         #if targetEnvironment(macCatalyst)
-        .onGeometryChange(for: Bool.self) { $0.size.width >= MacSeriesMetrics.splitsFrom } action: { isWide = $0 }
+        .onGeometryChange(for: Bool.self) { $0.size.width >= MacWindowMetrics.widePage } action: { isWide = $0 }
         #endif
         .modifier(SeriesBackdrop(url: summary.coverURL, server: model.client(for: series.ref),
                                  isCovered: reader != nil || showsTracking))
@@ -259,12 +259,13 @@ private struct SeriesDetailContent: View {
         // Favorite and Tracking as buttons on the page were redundant).
         .toolbar {
             if !chapterSelection.isActive {
-                ToolbarItemGroup(placement: .primaryAction) {
+                // The Mac draws a primary action after Search.
+                ToolbarItemGroup(placement: Platform.isMac ? .topBarTrailing : .primaryAction) {
                     favoriteButton
                     moreMenu
                 }
                 #if targetEnvironment(macCatalyst)
-                MacSearchItem(open: openMacSearch)
+                MacSearchItem(search: macSearch)
                 #endif
             }
         }
@@ -692,13 +693,14 @@ private struct SeriesDetailContent: View {
             // DM Serif Display (the UI font, semibold, for a title it
             // can't draw), as the Look mockup's series page. title2, not
             // the mockup's 28 pt: beside a 120 pt cover on an iPhone the
-            // larger size cut "Ember Chronicles 1" to one line.
+            // larger size cut "Ember Chronicles 1" to one line. The Mac's
+            // title2 is only 17 pt, and its cover leaves more room.
             // A very long title stops at three lines with "…"; the tap's
             // choices show it whole (John, 2026-12-21: the other way round
             // before). Fixed vertically so a tight proposal can't cut it
             // shorter than that.
             Text(summary.title)
-                .font(AppFont.title(.title2, for: summary.title))
+                .font(AppFont.title(Platform.isMac ? .title : .title2, for: summary.title))
                 .multilineTextAlignment(.leading)
                 .lineLimit(3) // full-text: tap shows the whole title above Search in App
                 .fixedSize(horizontal: false, vertical: true)
@@ -2209,7 +2211,7 @@ private struct ChapterRow: View {
                         // more often on one line (John, 2026-12-01). The
                         // chapter you are in is semibold.
                         Text(chapter.title)
-                            .font(AppFont.ui(.subheadline, weight: isHere ? .semibold : nil))
+                            .font(AppFont.ui(Platform.isMac ? .body : .subheadline, weight: isHere ? .semibold : nil))
                             .rowLines(2)
                             .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
                         if let failure = downloadFailure {
@@ -2558,7 +2560,6 @@ private enum MacSeriesMetrics {
     static let gap: CGFloat = 40
     /// Details, gap and a 700 pt chapter column.
     static let wide: CGFloat = 1040
-    static let splitsFrom: CGFloat = 900
 }
 
 #if os(iOS)

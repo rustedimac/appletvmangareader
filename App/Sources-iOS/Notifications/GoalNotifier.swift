@@ -83,7 +83,7 @@ struct GoalReminderSection: View {
             }
         } footer: {
             SettingsFooter(notifier.isBlocked && time != nil
-                ? "iOS Settings doesn't allow notifications from this app."
+                ? "\(AllowNotificationsRow.settings) doesn't allow notifications from this app."
                 : "Reminds you only on days the goal isn't reached yet.")
         }
         // Again on return from iOS Settings.

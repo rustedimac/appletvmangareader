@@ -82,8 +82,22 @@ enum AppFont {
     /// system font with monospaced digits, so they don't jitter. Zen Kaku
     /// Gothic New has no tabular figures, so these stay SF on purpose.
     static func numbers(_ style: Font.TextStyle, weight: Font.Weight? = nil) -> Font {
+        #if targetEnvironment(macCatalyst)
+        // The Mac's own styles go down to 10 pt; these match the words beside them.
+        Font.system(size: pointSize(style), weight: weight ?? defaultWeight(style)).monospacedDigit()
+        #else
         Font.system(style, weight: weight).monospacedDigit()
+        #endif
     }
+
+    #if os(iOS)
+    /// Text of a picture made to share, which has one size on every device:
+    /// the iPhone's sizes on the Mac too. `digits` as in `numbers`.
+    static func shared(_ style: Font.TextStyle, weight: Font.Weight = .regular, digits: Bool = false) -> Font {
+        digits ? Font.system(size: touchSize(style), weight: weight).monospacedDigit()
+            : .custom(faceName(uiFamily, weight), size: touchSize(style), relativeTo: style)
+    }
+    #endif
 
     /// True when every letter in `text` is one DM Serif Display draws
     /// (Basic Latin through Latin Extended-B, and Latin Extended
@@ -210,11 +224,29 @@ enum AppFont {
 
     /// The system's point size for `style` at the default (Large) text
     /// size; `relativeTo:` scales it from there. Apple TV's are read from
-    /// the system.
+    /// the system. The Mac's body is its own 13 pt, not the iPhone's 17
+    /// (docs/MAC.md "Text sizes").
     static func pointSize(_ style: Font.TextStyle) -> CGFloat {
         #if os(tvOS)
         tvSystem[style]?.size ?? 29
+        #elseif targetEnvironment(macCatalyst)
+        switch style {
+        case .largeTitle: 26
+        case .title: 22
+        case .title2: 17
+        case .title3, .headline: 15
+        case .subheadline, .footnote: 12
+        case .caption, .caption2: 11
+        default: 13
+        }
         #else
+        touchSize(style)
+        #endif
+    }
+
+    #if !os(tvOS)
+    /// The iPhone's and iPad's sizes.
+    private static func touchSize(_ style: Font.TextStyle) -> CGFloat {
         switch style {
         case .largeTitle: 34
         case .title: 28
@@ -228,8 +260,8 @@ enum AppFont {
         case .caption2: 11
         default: 17
         }
-        #endif
     }
+    #endif
 }
 
 /// Settings > Accessibility > Bold Text. Observed, so a view that asks for

@@ -1,12 +1,11 @@
 # Collection: the reader's own things in one place
 
 The Collection tab holds everything that belongs to the reader rather than to
-a server: **Favorites**, **Updates** (not for guests), **Lists**, **Bookmarks**, **Word List** (iPhone and iPad), **History**, then **Downloads** on
-iPhone and iPad (not for guests, docs/DOWNLOADS.md) or **Stats** on Apple TV, as sections
+a server: **Favorites**, **Updates** (not for guests), **Lists**, **Bookmarks**, **Word List** (iPhone and iPad), **History**, **Downloads** (iPhone and
+iPad, not for guests, docs/DOWNLOADS.md) and **Stats**, as sections
 of one screen: tabs across the top on Apple TV (`SectionTabBar`, the reader
 menu's tabs), segments in the bar on iPad, the bar's section button on
-iPhone. On iPhone and iPad Stats is a page of its own (John, 2026-12-20),
-from the section menu on iPhone and the Stats button in the bar on iPad. It
+iPhone. It
 replaces the separate Favorites and Bookmarks tabs on Apple TV, and the
 Favorites tab (with its Bookmarks button) on iPhone and iPad.
 
@@ -24,13 +23,13 @@ Settings > History and Stats > Clear History & Stats.
   the screen): a section button at the trailing end of the bar
   (`CollectionSectionMenu`), the open section's icon and name with an arrow
   down. It opens the system menu: every section with its icon and a check on
-  the open one, then Stats after a line (not with Show Stats off). On
+  the open one (no Stats with Show Stats off). On
   Favorites, where Sort is left of it, the button shows its icon and name
   from 430 pt, its name from 390 pt and its icon on narrower iPhones (SE,
   mini); without the room the bar would fold the button into a "…" menu.
   The title and the button stay at the default text size at most. Under the bar a row of dots
   (`CollectionPageDots`), one per section, marks the open one.
-- Favorites sorts from an icon in the bar on iPhone and iPad (left of the section button or Stats, only on Favorites) and from a row under the pills on Apple TV (Sort, the order button, Shuffle; `FavoritesSortControl`, docs/DESIGN_GUIDE.md "Sort menus"); Random keeps its order until the next shuffle, as on a list's page (the seed syncs with the sort, so the profile's other devices show the same new order); Bookmarks its grouped row cards
+- Favorites sorts from an icon in the bar on iPhone and iPad (left of the section button, only on Favorites) and from a row under the pills on Apple TV (Sort, the order button, Shuffle; `FavoritesSortControl`, docs/DESIGN_GUIDE.md "Sort menus"); Random keeps its order until the next shuffle, as on a list's page (the seed syncs with the sort, so the profile's other devices show the same new order); Bookmarks its grouped row cards
   (iPhone/iPad: grouped background while Bookmarks is open).
 - iPhone and iPad: the sections are pages side by side. A swipe left or
   right on the content follows the finger to the next or previous section,
@@ -39,16 +38,13 @@ Settings > History and Stats > Clear History & Stats.
   slide with the finger (`CollectionPagerPosition`, the pager's offset; with
   Reduce Motion the name just changes at halfway); each page scrolls on its own, on its own
   background. No row or poster in a section reacts to a sideways drag, so
-  the swipe takes nothing away, except on Downloads: its rows swipe to
-  delete, so that page doesn't swipe and the section button (iPad: the
-  segments) leaves it. A rotation (or
+  the swipe takes nothing away: deleting a download is in its row's hold
+  menu (John, 2026-12-24). A rotation (or
   a launch in landscape) keeps the open section's page in view. Apple TV
   keeps one page and the tabs.
 - Tapping Collection's tab again (iPhone tab bar, iPad menu) goes back to
   Favorites from any section.
-- iPad: the bar's button is Stats (Panel stats glyph); it and the iPhone
-  menu's Stats push the Stats page (`StatsPageView` with no `StatsPage`;
-  hidden with Show Stats off). On Word List, Look Up a Photo is a floating
+- On Word List, Look Up a Photo is a floating
   56 pt violet button at the bottom trailing corner (`CameraButtonMetrics`):
   16 pt from the screen edge and 16 pt above the tab bar (or the On Deck
   bar) on iPhone; on iPad on the menu's trailing line, 16 pt above its
@@ -309,7 +305,7 @@ never saved, so guests leave no history or stats behind.
   out, like Continue Reading.
 - Stats, from the top (`StatsSection`): Today and Streak, the goal cards, the
   range tabs and the range's tiles, Hide Titles (Apple TV; on iPhone and
-  iPad Share and Hide Titles are in the page's ⋯ menu), the range's days
+  iPad Share and Hide Titles are in the ⋯ menu beside the range tabs), the range's days
   (calendar and bars), Most Read, Year in Review and Monthly Recap, More
   Stats, then the footnote (Hidden Stats sits above it only while the
   Achievements gate is closed).
@@ -376,7 +372,7 @@ never saved, so guests leave no history or stats behind.
     The range picked last opens again next time, on this device only
     (UserDefaults `mangareader.statsRange`; UI tests always start on Month).
   - Hide Titles / Show Titles (`StatsSection.hidesTitles`), a button under
-    the range's tiles on Apple TV, in the Stats page's ⋯ menu on iPhone and iPad: Most Read and the
+    the range's tiles on Apple TV, in the ⋯ menu beside the range tabs on iPhone and iPad: Most Read and the
     day pages keep their rows and numbers but show no cover and "Title
     hidden" instead of the title, for a screen other people can see. Kept
     per device (UserDefaults `mangareader.statsHidesTitles`); UI tests start
@@ -451,8 +447,7 @@ never saved, so guests leave no history or stats behind.
     doesn't, so a change here never takes a step away.
   - Show Stats and Pause Stats (`StatsPreferences`, Settings > History
     and Stats, saved per profile in `ProfileData.stats`, on the device they
-    were set on): with Show Stats off, Collection has no Stats section
-    (iPhone: no Stats in the section menu; iPad: no Stats button) and a profile that was on it lands on Favorites; nothing is deleted and
+    were set on): with Show Stats off, Collection has no Stats section and a profile that was on it lands on Favorites; nothing is deleted and
     reading is still logged. While Pause Stats is on,
     `AppState.recordReading` adds nothing to the reading log (no time,
     pages, sittings or chapters per day), so those days count as not read
@@ -476,7 +471,7 @@ never saved, so guests leave no history or stats behind.
   - Tiles (`StatTile`): the label on top, the number under it, so a
     longer translated label still reads first. No info mark or note.
   - Share (iPhone and iPad; `StatsShareCard`, `statsShareSheet`): the
-    Stats page's ⋯ menu item makes a picture of the open range (its
+    ⋯ menu's Share beside the range tabs makes a picture of the open range (its
     days, Time Read, and the range's other tiles) with the ato。 mark and
     opens the system share sheet. Numbers only: no series, covers or
     servers are on it. No item while the range has no reading. Drawn
@@ -503,7 +498,7 @@ never saved, so guests leave no history or stats behind.
     `statsMonthlyRecap` gate, open in every build. UI tests see it only
     with `-monthlyRecap`, for the running month.
   - Export Reading Log (iPhone and iPad, the same section;
-    `ReadingLogExportRow`, `AppState.readingLogCSV`): saves a CSV file
+    `CSVExportRow`, `AppState.readingLogCSV`): saves a CSV file
     through the system's export sheet, one line per sitting, oldest
     first: `Date,Start,End,Minutes,Pages,Chapters,Series,Server`. Only
     sittings of series the profile can see by name are written
@@ -511,6 +506,14 @@ never saved, so guests leave no history or stats behind.
     all. Days kept only as totals have none. A title that starts with
     `=`, `+`, `-` or `@` gets an apostrophe first, so a spreadsheet reads
     it as text.
+  - Export Finished Books (iPhone and iPad, the same section;
+    `AppState.finishedBooksCSV`): a CSV file in the Goodreads export's
+    columns, which StoryGraph imports. One line per finished EPUB, PDF or
+    text book the profile can see by name, last read first, with its
+    author ("Unknown" without one), stars (0 without) and the day it was
+    last read. Only a book alone in its series: the app keeps the series'
+    title, not its volumes'. No manga or comics. A Kavita book gets its
+    author and volume count when its series next loads.
   - Hidden Stats (`HiddenStat`, `AppState.hiddenStats`): Secret on the
     Achievements page (under More Stats on Stats while that gate is closed), up to ten tiles, each absent (no tile,
     lock or hint) until the whole reading log reaches its milestone,
@@ -650,7 +653,7 @@ never saved, so guests leave no history or stats behind.
 
 ### Reading Today widget
 
-iPhone and iPad: Reading Today, a small widget (`ReadingTodayWidget` in
+iPhone, iPad and Mac: Reading Today, a small widget (`ReadingTodayWidget` in
 App/Widgets-iOS) with today's minutes inside the 。 ring against the daily
 goal, or on their own without a goal, and the streak from two days. Numbers
 only: no series, no covers. A tap opens Stats (`atoreader://stats`). It comes
@@ -660,7 +663,8 @@ streak) and a line over the clock.
 
 - The app writes the numbers (`StatsWidgetSnapshot`) to the App Group when it
   leaves the screen, after the reading clock stops, and reloads the widget
-  only when they changed (`AppModel.publishStatsWidget`). The snapshot also
+  only when they changed (`AppModel.publishStatsWidget`). On the Mac it does so
+  when another app comes to the front. The snapshot also
   holds tomorrow and the days after until the streak is gone, so the widget turns over at midnight and
   drops a broken streak without the app.
 - It shows the profile that was active last. During a guest session, or while

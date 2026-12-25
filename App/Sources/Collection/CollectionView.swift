@@ -17,8 +17,7 @@ enum CollectionSection: String, CaseIterable, Identifiable {
     /// Offline downloads (docs/DOWNLOADS.md). iPhone and iPad only, not
     /// for guests.
     case downloads
-    /// Apple TV only: iPhone and iPad open Stats as a page from the bar
-    /// (John, 2026-12-20).
+    /// Last everywhere, also as a page to swipe to (John, 2026-12-24).
     case stats
 
     /// The tab's value in `RootView` / `IOSMainTabs`.
@@ -27,12 +26,12 @@ enum CollectionSection: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     /// The sections this device shows: Apple TV has no Look Up or
-    /// downloads; iPhone and iPad have Stats as a page instead.
+    /// downloads.
     static var available: [CollectionSection] {
         #if os(tvOS)
         allCases.filter { $0 != .wordList && $0 != .downloads }
         #else
-        allCases.filter { $0 != .stats }
+        allCases
         #endif
     }
 
@@ -64,9 +63,9 @@ enum CollectionSection: String, CaseIterable, Identifiable {
     }
 }
 
-/// The Collection tab: Favorites, Updates, Lists, Bookmarks, Word List, History and
-/// Downloads (Stats instead of the last two on Apple TV) as sections under
-/// one title, switched with the section tabs (`SectionTabBar`, as in the
+/// The Collection tab: Favorites, Updates, Lists, Bookmarks, Word List,
+/// History, Downloads and Stats (no Word List or Downloads on Apple TV) as
+/// sections under one title, switched with the section tabs (`SectionTabBar`, as in the
 /// reader menu) on Apple TV, the segments in the bar on iPad and the bar's
 /// section button on iPhone (`CollectionSectionMenu`).
 ///
@@ -83,11 +82,14 @@ struct CollectionView: View {
     @State private var handledRequest: UUID?
     @FocusState private var focus: String?
     #if os(iOS)
+    @Environment(\.pageWidth) private var pageWidth
     /// Camera Look Up (docs/LOOKUP.md): the Word List's floating button.
     @State private var showsCameraLookUp = false
     @Environment(\.featureAccess) private var featureAccess
-    /// The page the section pager rests on (iPhone and iPad).
-    @State private var page: CollectionSection?
+    /// Turns the pager to a picked section, by offset. By the page's id iOS
+    /// went to that page again at the next redraw, halfway through a swipe,
+    /// and the swipe stuck between two pages (2026-12-24).
+    @State private var pagerScroll = ScrollPosition()
     /// What the pager is doing: a tapped section scrolls it only while idle,
     /// and a swipe picks the section only while the finger (or the fling
     /// after it) moves the pages.
@@ -129,28 +131,17 @@ struct CollectionView: View {
                         CollectionSectionMenu(sections: sections, section: $section, position: pagerPosition,
                                               showsIcon: !sortsFavorites || windowWidth < 390 || windowWidth >= 430,
                                               showsName: !sortsFavorites || windowWidth >= 390,
-                                              newChapters: model.newChapters.chapterCount,
-                                              openStats: showsStats ? { path.append(StatsPageRoute(page: nil)) } : nil)
+                                              newChapters: model.newChapters.chapterCount)
                     }
                 }
             }
             .browseBar(only?.title ?? "Collection", center: sectionsInBar ? barSections : nil,
-                       actionCount: (sortsFavorites ? 1 : 0) + (showsStats && sectionsInBar ? 1 : 0)) {
-                // Primary like the bar's other icons, also when it's alone.
+                       actionCount: sortsFavorites ? 1 : 0) {
+                // Primary like the bar's other icons.
                 if sortsFavorites { FavoritesSortControl().tint(.primary) }
-                // Stats, on a page of its own (John, 2026-12-20). Show
-                // Stats off hides it. iPhone has it in the section menu.
-                if showsStats, sectionsInBar {
-                    Button { path.append(StatsPageRoute(page: nil)) } label: {
-                        Label("Stats", panelImage: "chart.line.uptrend.xyaxis")
-                    }
-                    // The same color alone as beside the Sort icon.
-                    .tint(.primary)
-                    .accessibilityIdentifier("collection.stats")
-                }
             }
             // Alone on its page, the title starts on the column's line.
-            .environment(\.titleOnReadingColumn, only != nil)
+            .environment(\.titleOnReadingColumn, only != nil && only != .favorites)
             .overlay(alignment: .bottomTrailing) { if offersCameraLookUp { cameraButton } }
             .fullScreenCover(isPresented: $showsCameraLookUp) {
                 CameraLookupView { showsCameraLookUp = false }
@@ -217,10 +208,8 @@ struct CollectionView: View {
             model.setCollectionSection(new)
             #if os(iOS)
             // A tapped tab (or a command) turns the pages; a swipe already has.
-            if page == nil {
-                page = new
-            } else if !isSwiping, page != new {
-                withAnimation(.snappy) { page = new }
+            if !isSwiping {
+                withAnimation(.snappy) { turnPages(to: new, width: pagerWidth) }
             }
             #endif
             // Picking another section ends a command's request.
@@ -265,79 +254,78 @@ struct CollectionView: View {
     /// (John, 2026-12-15). The bar's section button (iPad: its segments)
     /// switches to the page under the finger as it passes halfway. Each page scrolls on its
     /// own, in the reading column, on its own background. Nothing in a
-    /// section but Downloads (whose page doesn't swipe) reacts to a
-    /// sideways drag, so the swipe takes nothing away.
+    /// section reacts to a sideways drag, so the swipe takes nothing away:
+    /// a row's actions are in its hold menu.
     private var pages: some View {
         VStack(spacing: 0) {
             if !sectionsInBar, only == nil {
                 CollectionPageDots(count: sections.count, position: pagerPosition)
             }
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal) {
-                    LazyHStack(spacing: 0) {
-                        ForEach(sections) { s in
-                            page(s)
-                            // The pager runs under the side safe areas, so each
-                            // page gets them back: its margin rule sees them
-                            // and lines up with the title.
-                            .safeAreaPadding(.leading, sideInsets.leading)
-                            .safeAreaPadding(.trailing, sideInsets.trailing)
-                            .containerRelativeFrame(.horizontal)
-                            .id(s)
-                        }
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 0) {
+                    ForEach(sections) { s in
+                        page(s)
+                        // The pager runs under the side safe areas, so each
+                        // page gets them back: its margin rule sees them
+                        // and lines up with the title.
+                        .safeAreaPadding(.leading, sideInsets.leading)
+                        .safeAreaPadding(.trailing, sideInsets.trailing)
+                        .containerRelativeFrame(.horizontal)
                     }
-                    .scrollTargetLayout()
-                }
-                .ignoresSafeArea(.container, edges: .horizontal)
-                .scrollTargetBehavior(.paging)
-                .scrollPosition(id: $page)
-                // Downloads' rows swipe left to delete, which the pager would
-                // take; the section button still leaves it.
-                .scrollDisabled(page == .downloads)
-                .scrollIndicators(.never)
-                .accessibilityIdentifier("collection.pages")
-                .onScrollPhaseChange { _, phase in
-                    pagerPhase = phase
-                    // Settled: the page in view wins, also over a tapped tab's
-                    // scroll that a swipe cut short.
-                    guard phase == .idle, sections.indices.contains(pagerIndex) else { return }
-                    let settled = sections[pagerIndex]
-                    if page != settled { page = settled }
-                    if section != settled { section = settled }
-                }
-                .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                    (geometry.contentOffset.x + geometry.contentInsets.leading) / max(geometry.containerSize.width, 1)
-                } action: { _, pages in
-                    pagerPosition.value = pages
-                }
-                .onScrollGeometryChange(for: Int.self) { geometry in
-                    let width = max(geometry.containerSize.width, 1)
-                    return Int(((geometry.contentOffset.x + geometry.contentInsets.leading) / width).rounded())
-                } action: { _, index in
-                    pagerIndex = index
-                    guard isSwiping, sections.indices.contains(index) else { return }
-                    section = sections[index]
-                }
-                // A new width (a rotation, or a launch in landscape) keeps
-                // the old offset, which can settle on the page before.
-                .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.width } action: { _, _ in
-                    if !isSwiping { proxy.scrollTo(section) }
                 }
             }
+            .ignoresSafeArea(.container, edges: .horizontal)
+            .scrollTargetBehavior(.paging)
+            .scrollPosition($pagerScroll)
+            .scrollIndicators(.never)
+            .accessibilityIdentifier("collection.pages")
+            .onScrollPhaseChange { _, phase in
+                pagerPhase = phase
+                // Settled: the page in view wins, also over a tapped tab's
+                // scroll that a swipe cut short.
+                guard phase == .idle, sections.indices.contains(pagerIndex) else { return }
+                let settled = sections[pagerIndex]
+                if section != settled { section = settled }
+            }
+            .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                (geometry.contentOffset.x + geometry.contentInsets.leading) / max(geometry.containerSize.width, 1)
+            } action: { _, pages in
+                pagerPosition.value = pages
+            }
+            .onScrollGeometryChange(for: Int.self) { geometry in
+                let width = max(geometry.containerSize.width, 1)
+                return Int(((geometry.contentOffset.x + geometry.contentInsets.leading) / width).rounded())
+            } action: { _, index in
+                pagerIndex = index
+                guard isSwiping, sections.indices.contains(index) else { return }
+                section = sections[index]
+            }
+            // A new width (a rotation, or a launch in landscape) keeps
+            // the old offset, which can settle on the page before.
+            .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.width } action: { _, width in
+                if !isSwiping { turnPages(to: section, width: width) }
+            }
+            // A section that comes or goes moves the pages after it.
+            .onChange(of: sections) { _, _ in turnPages(to: section, width: pagerWidth) }
         }
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { sideInsets = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { windowWidth = $0 }
-        .onAppear { if page == nil { page = section } }
     }
 
-    /// One section's page. Downloads is a `List` (swipe to delete), which
-    /// scrolls itself.
+    /// The pager runs under the side safe areas.
+    private var pagerWidth: CGFloat { windowWidth + sideInsets.leading + sideInsets.trailing }
+
+    private func turnPages(to section: CollectionSection, width: CGFloat) {
+        guard let index = sections.firstIndex(of: section) else { return }
+        pagerScroll.scrollTo(x: CGFloat(index) * width)
+    }
+
+    /// One section's page. Downloads is a `List` (Edit picks its rows),
+    /// which scrolls itself.
     @ViewBuilder
     private func page(_ s: CollectionSection) -> some View {
         if s == .downloads {
             DownloadsSection()
-                // The pager's scrollDisabled would reach the list too.
-                .environment(\.isScrollEnabled, true)
         } else {
             Group {
                 if s == .updates {
@@ -354,6 +342,8 @@ struct CollectionView: View {
                             .padding(.trailing, splitsAtFold ? -Space.s : 0)
                         if splitsAtFold { pane(s) }
                     }
+                } else if s == .stats {
+                    StatsScroll(path: $path)
                 } else {
                     ScrollView(.vertical) { content(s).frame(maxWidth: .infinity) }
                 }
@@ -361,6 +351,8 @@ struct CollectionView: View {
             // iPad: the reading column, centered (the look update's iPad
             // shell); iPhone: the screen margins.
             .iPadReadingScrollColumn()
+            // Mac: covers start where Home's and a library's do.
+            .environment(\.pageWidth, Platform.isMac && s == .favorites ? .infinity : pageWidth)
             // The Word List's last row stops 16 pt above the camera
             // button, never under it.
             .contentMargins(.bottom, s == .wordList && offersCameraLookUp ? cameraEndRoom : 0, for: .scrollContent) // margin-ok: bottom room for the camera button, not a side margin
@@ -392,7 +384,6 @@ struct CollectionView: View {
         }
     }
 
-    private var showsStats: Bool { !model.statsPreferences.hidesSection }
     /// The bar's Sort icon sorts Favorites, so only that section has it.
     private var sortsFavorites: Bool { section == .favorites && !model.favorites.isEmpty }
 
@@ -456,15 +447,10 @@ struct CollectionView: View {
         }
     }
 
-    /// Shows a section; on iPhone and iPad Stats is a page over the one
-    /// open, on the Mac a page of its own.
     private func open(_ s: CollectionSection) {
-        if CollectionSection.available.contains(s) || s == only {
-            section = s
-            leaveHiddenSection()
-        } else if s == .stats, !model.statsPreferences.hidesSection {
-            path.append(StatsPageRoute(page: nil))
-        }
+        guard CollectionSection.available.contains(s) else { return }
+        section = s
+        leaveHiddenSection()
     }
 
     @Environment(NavigationReset.self) private var navigationReset: NavigationReset?

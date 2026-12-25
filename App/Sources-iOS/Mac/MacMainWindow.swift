@@ -10,6 +10,9 @@ enum MacPlace: Hashable {
     /// Not a row: the toolbar's Search button.
     case search
 
+    /// The one open last, for a window made again.
+    @MainActor static var last: MacPlace?
+
     /// The place's tab in `RootView`.
     var tab: String {
         switch self {
@@ -40,6 +43,7 @@ struct MacMainView<Page: View>: View {
     @State private var place: MacPlace? = .home
     /// The page's width, sidebar's safe area included (`pageWidth`).
     @State private var pageWidth: CGFloat = 0
+    @State private var isWide = false
 
     var body: some View {
         NavigationSplitView {
@@ -49,16 +53,32 @@ struct MacMainView<Page: View>: View {
             let shown = place ?? .home
             page(shown, AnyView(view(shown)))
                 .id(shown)
-                .environment(\.pageWidth, pageWidth)
-                .environment(\.openMacSearch, shown == .search ? nil : { place = .search })
+                .onGeometryChange(for: Bool.self) { $0.size.width >= MacWindowMetrics.widePage } action: { isWide = $0 }
                 .onGeometryChange(for: CGFloat.self) {
                     $0.size.width + $0.safeAreaInsets.leading + $0.safeAreaInsets.trailing
                 } action: { pageWidth = $0 }
         }
         .navigationSplitViewStyle(.balanced)
-        .onAppear { follow(tab) }
+        // On the split view: a page pushed in the detail's stack gets its environment, not the detail's.
+        .environment(\.pageWidth, pageWidth)
+        .environment(\.macSearch, place == .search ? nil : MacSearch(isField: isWide) { place = .search })
+        .windowTitle(title)
+        .focusedSceneValue(\.macTab, $tab)
+        .background { MacSceneReader { MacCommands.mainScene = $0 } }
+        .onAppear {
+            // Made again after a lock or a profile: `tab` alone doesn't say which server.
+            // A section asked for from a reading window comes first.
+            if let request = ShortcutRouter.shared.collectionRequest {
+                open(request.section)
+            } else if let last = MacPlace.last, last.tab == tab, shows(last) {
+                place = last
+            } else {
+                follow(tab)
+            }
+        }
         .onChange(of: place) { _, new in
             guard let new else { return }
+            MacPlace.last = new
             tab = new.tab
             // Done with: Word List shows every series again next time.
             if let request = ShortcutRouter.shared.collectionRequest, new != .collection(request.section) {
@@ -72,7 +92,18 @@ struct MacMainView<Page: View>: View {
         }
         // A server removed, or a section turned off, while it's open.
         .onChange(of: place.map(shows) ?? true) { _, shown in
-            if !shown { place = .home }
+            guard !shown else { return }
+            if case .collection = place { place = .collection(.favorites) } else { place = .home }
+        }
+    }
+
+    /// The page's name, for the Window menu and Mission Control.
+    private var title: String {
+        switch place ?? .home {
+        case .home: "Home"
+        case .server(let id): model.servers.first { $0.id == id }?.name ?? "Library"
+        case .collection(let section): section.title
+        case .search: "Search"
         }
     }
 
@@ -84,14 +115,7 @@ struct MacMainView<Page: View>: View {
         [.home] + model.servers.map(\.macPlace) + sections.map(\.macPlace)
     }
 
-    /// Stats has no row, but opens unless Show Stats is off.
-    private func shows(_ place: MacPlace) -> Bool {
-        switch place {
-        case .search: true
-        case .collection(.stats): !model.statsPreferences.hidesSection
-        default: rows.contains(place)
-        }
-    }
+    private func shows(_ place: MacPlace) -> Bool { place == .search || rows.contains(place) }
 
     /// A section asked for, or Favorites when this profile doesn't show it.
     private func open(_ section: CollectionSection) {
@@ -109,24 +133,33 @@ struct MacMainView<Page: View>: View {
                         .task(id: model.libraryStatsTaskID(for: server)) { model.refreshLibraryStats(for: server) }
                 }
             } header: {
-                Text("Library") // design-ok: the system sidebar header
+                sidebarHeader("Library")
             }
             Section {
                 ForEach(sections, id: \.macPlace) { section in
                     row(.collection(section), section.title, section.symbolName)
-                        .badge(section == .updates ? model.newChapters.chapterCount : 0)
+                        .badge(section == .updates && model.newChapters.chapterCount > 0
+                               ? count(model.newChapters.chapterCount) : nil)
                 }
             } header: {
-                Text("Collection") // design-ok: the system sidebar header
+                sidebarHeader("Collection")
             }
         }
         .listStyle(.sidebar)
+        .environment(\.defaultMinListRowHeight, MacWindowMetrics.sidebarRow)
         .accessibilityIdentifier("mac.sidebar")
+    }
+
+    /// Smaller and heavier than the rows, as in the Mac's own sidebars.
+    private func sidebarHeader(_ title: String) -> some View {
+        Text(title).font(AppFont.ui(.caption2, weight: .semibold)) // design-ok: a Mac sidebar's header
     }
 
     private func row(_ place: MacPlace, _ title: String, _ image: String) -> some View {
         Label(title, panelImage: image)
             .lineLimit(1) // full-text: tooltip
+            // In a window behind another the selected row faded to 2.2:1.
+            .foregroundStyle(Color(uiColor: .label))
             .help(title)
             .tag(place)
             .accessibilityIdentifier("mac.sidebar.\(title)")
@@ -137,7 +170,12 @@ struct MacMainView<Page: View>: View {
         if model.serverIssue(for: server) != nil {
             return Text("!").foregroundStyle(.red).accessibilityLabel("Needs attention")
         }
-        return model.libraryStats(for: server)?.totalSeries.map { Text($0, format: .number) }
+        return model.libraryStats(for: server)?.totalSeries.map(count)
+    }
+
+    /// The system's own badge color is 1.4:1 on the selected row.
+    private func count(_ number: Int) -> Text {
+        Text(number, format: .number).font(TextStyle.badge).foregroundStyle(Color(uiColor: .secondaryLabel))
     }
 
     // MARK: Pages
@@ -171,19 +209,62 @@ struct MacMainView<Page: View>: View {
     }
 }
 
+/// What a page's Search button does and how much room it has.
+struct MacSearch {
+    /// Shaped like the field it opens; on a narrow page only its icon.
+    let isField: Bool
+    let open: () -> Void
+
+    var width: CGFloat { isField ? 180 : Size.minTarget }
+
+    /// What it takes from the bar's row, its glass and the gap before it included.
+    var barRoom: CGFloat { width + 2 * BrowseBarMetrics.groupInset + Space.s }
+}
+
+extension View {
+    /// Names the window, also after its first page: SwiftUI does it only once.
+    func windowTitle(_ title: String) -> some View { modifier(WindowTitle(title: title)) }
+}
+
+private struct WindowTitle: ViewModifier {
+    let title: String
+    @State private var scene: UIWindowScene?
+
+    func body(content: Content) -> some View {
+        content
+            .background { MacSceneReader { found in Task { scene = found } } }
+            .onChange(of: title) { scene?.title = title }
+            .onChange(of: scene) { scene?.title = title }
+    }
+}
+
 /// The Search button at the end of every page's bar.
 struct MacSearchItem: ToolbarContent {
-    let open: (() -> Void)?
+    let search: MacSearch?
 
     var body: some ToolbarContent {
-        if let open {
+        if let search {
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) {
-                Button(action: open) {
-                    Label("Search", panelImage: "magnifyingglass").labelStyle(.titleAndIcon)
+                Button(action: search.open) {
+                    if search.isField {
+                        HStack(spacing: Space.s) {
+                            Image(panelName: "magnifyingglass")
+                            Text("Search")
+                        }
+                        .font(AppFont.ui(.body))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, Space.s)
+                        .frame(width: search.width, height: Size.minTarget, alignment: .leading)
+                        .contentShape(Rectangle())
+                    } else {
+                        // The bar makes it as round as its other icons.
+                        Image(panelName: "magnifyingglass")
+                    }
                 }
                 .tint(.primary)
                 .help("Search all servers")
+                .accessibilityLabel("Search")
                 .accessibilityIdentifier("mac.search")
             }
         }
@@ -191,10 +272,16 @@ struct MacSearchItem: ToolbarContent {
 }
 
 enum MacWindowMetrics {
+    static let titleBar: CGFloat = 32
     static let sidebar: CGFloat = 216
+    static let sidebarRow: CGFloat = 30
+    static let settingsRow: CGFloat = 38
     static let main = CGSize(width: 1280, height: 820)
     static let mainMinimum = CGSize(width: 800, height: 600)
     static let settingsSidebar: CGFloat = 200
+    /// A page this wide splits the series page and has the Search field.
+    static let widePage: CGFloat = 900
     static let settings = CGSize(width: 720, height: 640)
+    static let shortcuts = CGSize(width: 520, height: 640)
 }
 #endif

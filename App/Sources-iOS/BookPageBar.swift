@@ -26,6 +26,9 @@ struct BookPageBar: View {
     /// Reader Options, at the bar's right end (from `ReaderTouchChrome`).
     var options: AnyView? = nil
     @Environment(\.readerBarIsSmall) private var isSmall
+    #if targetEnvironment(macCatalyst)
+    @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
+    #endif
     /// The slider's value while a finger is on it; the book jumps on release.
     @State private var dragging: Double?
     @State private var asksPage = false
@@ -155,7 +158,11 @@ struct BookPageBar: View {
     private var wordByWordButton: some View {
         Button {
             session.panel = nil
+            #if targetEnvironment(macCatalyst)
+            window?.pick(.oneWord)
+            #else
             BookWordByWord.open(over: session)
+            #endif
         } label: {
             Image(panelName: "text.word.spacing")
                 .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)

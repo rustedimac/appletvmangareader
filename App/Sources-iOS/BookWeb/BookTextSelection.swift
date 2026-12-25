@@ -118,6 +118,8 @@ extension BookReaderSession {
     func clearTextSelection() {
         guard textSelection != nil || isSelectingText else { return }
         textSelection = nil
+        // Else Look Up opens by itself on the next pick.
+        textLookUp = nil
         isSelectingText = false
         currentWebSection?.clearTextSelection()
     }

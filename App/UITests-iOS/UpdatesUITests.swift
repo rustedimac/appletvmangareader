@@ -65,7 +65,10 @@ final class UpdatesUITests: XCTestCase {
             let mark = element("updates.download.1"), row = element("updates.1")
             XCTAssertTrue(mark.waitForExistence(slow: 20), app.debugDescription)
             shot("updates-\(name)")
-            XCTAssertTrue(app.windows.firstMatch.frame.contains(mark.frame), "\(name): mark off screen \(mark.frame)")
+            // Sideways only: with the largest text a row can run on below the screen.
+            let window = app.windows.firstMatch.frame
+            XCTAssertGreaterThanOrEqual(mark.frame.minX, window.minX, "\(name): mark off screen \(mark.frame)")
+            XCTAssertLessThanOrEqual(mark.frame.maxX, window.maxX, "\(name): mark off screen \(mark.frame)")
             XCTAssertLessThanOrEqual(row.frame.maxX, mark.frame.minX + 1, "\(name): the row runs under its mark")
         }
         XCUIDevice.shared.orientation = .portrait

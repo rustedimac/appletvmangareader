@@ -18,7 +18,7 @@ final class ShortcutsIOSUITests: XCTestCase {
 
     func testOpenStatsShowsCollectionStats() {
         launch(shortcut: "open:stats")
-        // iPhone and iPad: Stats is a page pushed in Collection.
+        app.expectCollectionSection("stats")
         XCTAssertTrue(element("stats.page.stats").waitForExistence(slow: 15),
                       "open:stats didn't open Stats:\n\(app.debugDescription)")
     }

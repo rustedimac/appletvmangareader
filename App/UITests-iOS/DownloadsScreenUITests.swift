@@ -63,35 +63,6 @@ final class DownloadsScreenUITests: XCTestCase {
                        file: file, line: line)
     }
 
-    /// iPad: Stats is an icon button on the Collection bar row, trailing, as
-    /// tall as the bar's other controls (John, 2026-12-20); it opens the
-    /// Stats page. iPhone has it in the section menu (`CollectionSwipeUITests`).
-    func testStatsSitsInTheCollectionBar() throws {
-        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "iPhone has Stats in the section menu")
-        tab("Collection")
-        let downloads = app.buttons["collection.stats"]
-        XCTAssertTrue(downloads.waitForExistence(slow: 10))
-        let window = app.windows.firstMatch.frame
-        XCTAssertGreaterThan(downloads.frame.midX, window.midX, "Not on the trailing side of the bar")
-        // A system bar button: 44 pt on iOS 18, a 36 pt glass button on
-        // iOS 27 (its touch area reaches past it). As tall as the bar's
-        // other buttons, whatever the system makes them.
-        XCTAssertGreaterThanOrEqual(downloads.frame.height, 36 - 1, "Smaller than a bar button")
-        let sections = element("collection.sections")
-        XCTAssertTrue(sections.waitForExistence(slow: 5))
-        // The section segments sit in the bar too; they aren't icons.
-        let sectionsFrame: CGRect = sections.frame
-        let siblings = app.navigationBars.firstMatch.buttons.allElementsBoundByIndex
-            .filter { $0.identifier != "collection.stats" && $0.frame.height > 30 }
-            .filter { !sectionsFrame.intersects($0.frame) }
-        for sibling in siblings {
-            XCTAssertEqual(downloads.frame.height, sibling.frame.height, accuracy: 1,
-                           "Downloads is \(downloads.frame.height) pt, \(sibling.identifier) is \(sibling.frame.height) pt")
-        }
-        downloads.tap()
-        XCTAssertTrue(element("stats.page.stats").waitForExistence(slow: 10), "Stats didn't open:\n\(app.debugDescription)")
-    }
-
     /// Storage bar, the queue in order with each state, and the series,
     /// newest first, with "N chapters · size".
     func testListsQueueAndSeries() {
@@ -132,20 +103,31 @@ final class DownloadsScreenUITests: XCTestCase {
         expectValue(element("downloads.queue.5-5"), "queued")
     }
 
-    /// Swipe deletes a series; Cancel removes queue rows; Edit deletes
-    /// the rest; then the empty state shows its hint.
-    func testSwipeDeleteEditDeleteAndEmptyState() {
+    /// The hold menu deletes a series (it asks first) and cancels queue rows;
+    /// Edit deletes the rest; then the empty state shows its hint.
+    func testHoldMenuDeleteEditDeleteAndEmptyState() {
         openDownloads()
         let three = element("downloads.series.3")
         XCTAssertTrue(three.waitForExistence(slow: 5))
-        three.swipeLeft()
-        app.buttons["Delete"].firstMatch.tap()
+        three.press(forDuration: 1)
+        let delete = menuItem("downloads.series.delete", "Delete Downloads")
+        XCTAssertTrue(delete.waitForExistence(slow: 5), "No Delete in the hold menu:\n\(app.debugDescription)")
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        picture.name = "downloads-hold-menu"
+        picture.lifetime = .keepAlways
+        add(picture)
+        delete.tap()
+        let ask = app.alerts.firstMatch
+        XCTAssertTrue(ask.waitForExistence(slow: 5), "Delete didn't ask first")
+        ask.buttons.matching(NSPredicate(format: "label == %@", "Delete")).firstMatch.tap()
         expectGone(three)
 
         for id in ["5-3", "5-4", "5-5"] {
             let row = element("downloads.queue.\(id)")
-            row.swipeLeft()
-            app.buttons["Cancel"].firstMatch.tap()
+            row.press(forDuration: 1)
+            let cancel = menuItem("downloads.queue.cancel", "Cancel Download")
+            XCTAssertTrue(cancel.waitForExistence(slow: 5), "No Cancel in the hold menu")
+            cancel.tap()
             expectGone(row)
         }
 

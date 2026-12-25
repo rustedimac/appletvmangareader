@@ -151,9 +151,6 @@ struct PagedReaderView: View {
                                     .accessibilityIdentifier(slot.item == currentItem ? "reader.slot.current" : "reader.slot.neighbor")
                             }
                         }
-                        // The pages waiting beside the screen aren't for
-                        // VoiceOver; the same tests do read them.
-                        .accessibilityHidden(slot.item != currentItem && !UITestingSeed.isUITesting)
                         #endif
                         // Nothing a slot draws reaches into the one beside it.
                         .clipped()
@@ -266,6 +263,15 @@ struct PagedReaderView: View {
         .onRemoteMove(perform: handleMove)
         #if os(iOS)
         .gesture(touchDrag)
+        #endif
+        #if targetEnvironment(macCatalyst)
+        .modifier(MacPageScroll(isEnabled: annotations?.blocksReaderGestures != true,
+                                pans: { session.edge == nil && viewport.canDrag(canvas: currentCanvas, screen: screen) },
+                                drag: { value, ended in ended ? dragEnded(value) : dragChanged(value) },
+                                turn: { forward in
+                                    guard !session.isMenuPresented else { return }
+                                    forward ? session.forward() : session.backward()
+                                }))
         #endif
         // tvOS: holding Select zooms in and a click zooms out (or retries
         // failed pages), both in `SelectHoldCatcher` in the background.
@@ -382,6 +388,18 @@ struct PagedReaderView: View {
         // A controller's A (hold to zoom in, press to zoom out), B and Esc.
         .onAppear { session.zoomPage = { zoomsIn in zoomsIn ? zoomIn() : setZoom(1) } }
         .onDisappear { session.zoomPage = nil }
+        #endif
+        #if targetEnvironment(macCatalyst)
+        .onAppear {
+            session.zoomTo = { zoom in
+                switch zoom {
+                case .closer: setZoom(ReaderTouch.steppedZoom(from: viewport.zoom, closer: true))
+                case .away: setZoom(ReaderTouch.steppedZoom(from: viewport.zoom, closer: false))
+                case .fit: setZoom(1)
+                }
+            }
+        }
+        .onDisappear { session.zoomTo = nil }
         #endif
         #if os(tvOS)
         // An image size or crop arriving reshapes the spread: stay on the half.
@@ -1094,7 +1112,7 @@ struct PagedReaderView: View {
                 dx: Double(translation.width), dy: Double(translation.height),
                 canPan: session.edge == nil && viewport.canDrag(canvas: currentCanvas, screen: screen),
                 startX: Double(value.startLocation.x + dragOrigin.width), width: Double(container.width),
-                brightness: settings.brightnessSlide)
+                brightness: settings.brightnessSlide && !Platform.isMac)
             touchPanning = kind == .pan
             slidingBrightness = kind == .brightness && !viewport.isZoomed
         }
@@ -2679,7 +2697,8 @@ struct ChapterTransitionCard: View {
                 Text(edge == .end ? "No more chapters" : "This is the first chapter")
                     .font(AppFont.ui(.title3))
                     .accessibilityIdentifier("reader.transition.none")
-                Text(Platform.isTV ? "Press Menu to close the reader" : "Tap Close at the top to leave the reader")
+                Text(Platform.isTV ? "Press Menu to close the reader"
+                     : Platform.isMac ? "Close the window to leave the reader" : "Tap Close at the top to leave the reader")
                     .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
             }

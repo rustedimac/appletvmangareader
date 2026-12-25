@@ -422,6 +422,33 @@ closes the sheet: it never also turns the page, shows or hides the reader's
 bars, or opens a series. Dragging the grabber down still works too. On iPad
 the reader options are a popover, which a tap outside closes the same way.
 
+## Mac: trackpad, mouse and menu bar
+
+Everything in "Keyboards and page turners" works on the Mac too, and:
+
+| Input | Page and book readers | Vertical reader |
+| --- | --- | --- |
+| Click | The click zones (Tap Zones on iPad) | Same |
+| Two-finger swipe left or right | The page follows the fingers and turns, like a one-finger swipe on iPad | – |
+| Two-finger scroll up or down | One page a scroll, down is forward; pans a page bigger than the window | Scrolls, and coasts |
+| Mouse wheel | One page a notch | Scrolls, no coasting |
+| Pinch, double-click | Zoom (pages) | Zoom |
+| Right-click | Bookmark, Share Page or Copy Text, Look Up, zoom or Read Word by Word and Read Aloud from Here, Reader Options, Close Window | Same, without zoom |
+
+| Keys | Do |
+| --- | --- |
+| ⌘] ⌘[ | Next, previous chapter |
+| ⌘+ ⌘− ⌘0 | Zoom in, out, fit; in a book, bigger or smaller text |
+| ⌘D | Bookmark this page |
+| ⌃⌘D | Look Up at the pointer |
+| ⌘F | Find in the book or PDF; search all servers in the main window |
+| ⌥⌘1 to ⌥⌘6, ⌥⌘T, ⌃⌘F | Reading spaces, Keep on Top, full screen ([MAC.md](MAC.md)) |
+| ⌘1 ⌘2 ⌘3, ⌘← | Home, Library, Collection; back a page |
+| ⌘, ⌃⌘S | Settings; the sidebar |
+
+Two-finger swipes turning pages has a switch, Settings > Reader > Two-Finger
+Swipe Turns Pages.
+
 ## Closing and going back (every screen)
 
 One set of rules, the same on every screen (John, 2026-11-30: "every
@@ -634,6 +661,7 @@ One rule for actions that change or remove saved things:
 | Takes one thing out of a list: Remove from Continue Reading, Remove from Pick Up Again, Remove from History, removing a favorite (the heart or a menu), Remove from List, Remove Bookmark (its note goes with it), Remove on a Word List word, a highlight's Remove (book and PDF highlight card) | Happens at once, with the same **Undo** notice (`AppModel.offerUndo`); Undo puts it back exactly, in its old place | Remove from History asks first, with Cancel (John 2026-12-13); the rest happen at once (Remove from Continue Reading is undone by reading the series again) |
 | Set as Default in the reader options | Happens at once; "Now the default for every series" with Undo shows in place of the buttons. Set as Default and Reset to Default are greyed while the series already uses the default | Asks first, with Cancel |
 | A full swipe right on a chapter row (series page) | Marks it read (Mark as Read), or unread on a read chapter, with the app's own swipe (`rowSwipe`, a short swipe shows the button), and Undo like the menu items; nothing stays open, nothing downloads | No swipe; the row's menu has the items |
+| A full swipe left on a series in a library's List layout | Favorites it, or unfavorites it (with Undo), with the same `rowSwipe`; the row then shows a small heart. Not in Collection, where a swipe turns the page | No swipe; the row's menu has Favorite |
 | Swiping the On Deck bar away (iPhone and iPad) | Happens at once, with no Undo notice (John 2026-12-14: it only clears a shortcut; reading the series again brings it back) | No On Deck bar |
 | Can't be put back: Remove Server, Remove Free Library, Clear History & Stats, Remove Books, Delete Book (a Books chapter's hold menu), Delete (n) downloads, Delete All Downloads, Delete Downloads on the series page or in a series long-press menu, Delete Profile, Delete the Look Up dictionary, Sign Out of a tracker or Google Drive, Delete Preset (Picture Presets), Delete on All Devices (Cloud Sync and Backup, when sync stopped because many items are missing) | Asks first: an alert that names what is lost, with Cancel (`confirmDestructive`) | The system dialog, with Cancel |
 

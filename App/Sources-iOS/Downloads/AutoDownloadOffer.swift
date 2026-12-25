@@ -47,7 +47,7 @@ struct AutoDownloadOfferSheet: View {
         .padding(.top, SheetMetrics.headerTop)
         .padding(.bottom, Space.l)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-        .slideUpSheet([.height(height)])
+        .slideUpSheet([.height(height)], closeButton: false)
         // iPad: a form sheet as tall as its content (detents are iPhone's).
         .presentationSizing(.form.fitted(horizontal: false, vertical: true))
     }

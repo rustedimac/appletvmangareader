@@ -1397,6 +1397,10 @@ final class ReaderSession {
     /// The page reader's zoom, while it's on screen (true zooms in, false
     /// out), for a controller's A and for B and Esc.
     @ObservationIgnored var zoomPage: ((_ zoomIn: Bool) -> Void)?
+    #if targetEnvironment(macCatalyst)
+    /// The page reader's zoom, for the menus.
+    @ObservationIgnored var zoomTo: ((MacReader.Zoom) -> Void)?
+    #endif
     /// Shows or hides the reader's bars, where iPhone and iPad show the page
     /// number (a controller's View / Share button).
     @ObservationIgnored var toggleChrome: (() -> Void)?

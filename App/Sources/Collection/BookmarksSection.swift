@@ -33,7 +33,7 @@ struct BookmarksSection: View {
                 BrowseMessage(title: "No bookmarks yet",
                               message: Platform.isTV
                                   ? "While reading, open the menu and choose Bookmark This Page. In the page reader you can also press up on the remote."
-                                  : "While reading, tap the middle of the page and then the bookmark at the top.",
+                                  : DeviceName.words("While reading, tap the middle of the page and then the bookmark at the top."),
                               systemImage: "bookmark")
             } else {
                 LazyVStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.xl)) {

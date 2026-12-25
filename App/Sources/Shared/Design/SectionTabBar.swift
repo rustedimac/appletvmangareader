@@ -92,6 +92,8 @@ enum SectionTabMetrics {
     static let tabSpacing: CGFloat = Space.xs
     /// Track padding around the tabs.
     static let trackInset: CGFloat = Space.xs
+    /// On the Mac the track is as tall as the bar's Search button (36 pt).
+    static let tabHeight: CGFloat = Platform.isMac ? 28 : Size.minTarget
     /// Tab label padding: tighter with four tabs or more, so a reader
     /// drawer's Settings / Chapters / Bookmarks / Search stays inside it.
     static func labelHorizontal(tabCount: Int) -> CGFloat {
@@ -123,7 +125,7 @@ private struct SectionTabLabel: View {
             .fixedSize()
             .foregroundStyle(foreground)
             .padding(.horizontal, labelHorizontal)
-            .frame(minHeight: Size.minTarget)
+            .frame(minHeight: SectionTabMetrics.tabHeight)
             .background(Capsule().fill(fill))
             .shadow(color: .black.opacity(isFocused ? 0.25 : 0), radius: 12, y: 6)
             .scaleEffect(configuration.isPressed ? 0.96 : (isFocused ? 1.04 : 1))

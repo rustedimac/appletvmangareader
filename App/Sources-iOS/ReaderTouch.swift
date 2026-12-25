@@ -360,7 +360,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 // scrolls, never grows over the page, so changes show
                 // on the page above as they're made (John,
                 // 2026-11-30). A tap outside closes it.
-                .slideUpSheet([.medium])
+                .slideUpSheet([.medium], closeButton: false)
                 // Sideways iPhone: every sheet is full height there,
                 // so a popover from the button instead, which leaves
                 // most of the page in view. iPad: always a popover.

@@ -50,7 +50,7 @@ struct WordListSection: View {
         Group {
             if words.list.isEmpty, words.recent.isEmpty {
                 BrowseMessage(title: "No saved words yet",
-                              message: "While reading, hold a finger on Japanese text to look it up, then tap Save Word or Save Phrase.",
+                              message: DeviceName.words("While reading, hold a finger on Japanese text to look it up, then tap Save Word or Save Phrase."),
                               systemImage: "character.book.closed")
             } else {
                 let shown = shownEntries
@@ -116,7 +116,8 @@ struct WordListSection: View {
                 openAfterLookUp = entry
                 lookingUp = nil
             })
-            .slideUpSheet()
+            // Look Up has its own ✕.
+            .slideUpSheet(closeButton: false)
         }
         .sheet(item: $tagging) { entry in
             WordTagEditor(id: entry.id, words: words)
@@ -472,7 +473,7 @@ struct WordListSection: View {
             }
         }
         if !recent, makesPlaylists { playlistItems(entry) }
-        if !recent, featureAccess.isUnlocked(.studyAnki), let url = WordListExport.ankiURL(entry) {
+        if !recent, !Platform.isMac, featureAccess.isUnlocked(.studyAnki), let url = WordListExport.ankiURL(entry) {
             Button {
                 openURL(url) { sent in
                     if sent {
@@ -592,7 +593,7 @@ struct WordListRow: View {
             Spacer(minLength: 0)
             if opening { ProgressView() }
         }
-        .padding(.vertical, Space.xs)
+        .padding(.vertical, Platform.isMac ? Space.s : Space.xs)
         .accessibilityElement(children: .combine)
     }
 

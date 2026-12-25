@@ -163,6 +163,15 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         // A finger that held text drags Look Up's selection, not the strip.
         pan.delegate = self
         #endif
+        #if targetEnvironment(macCatalyst)
+        // Two fingers on the trackpad scroll as one does on a screen; a
+        // wheel's notch moves the strip and stops.
+        pan.allowedScrollTypesMask = .continuous
+        let wheel = UIPanGestureRecognizer(target: self, action: #selector(handleWheel(_:)))
+        wheel.allowedScrollTypesMask = .discrete
+        wheel.allowedTouchTypes = []
+        sv.addGestureRecognizer(wheel)
+        #endif
         pan.allowedPressTypes = []
         sv.addGestureRecognizer(pan)
         #if os(iOS)
@@ -947,6 +956,18 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             break
         }
     }
+
+    #if targetEnvironment(macCatalyst)
+    @objc private func handleWheel(_ pan: UIPanGestureRecognizer) {
+        guard driver.autoLevel == nil, pan.state == .began || pan.state == .changed else { return }
+        driver.stop()
+        userHasScrolled = true
+        let y = min(max(0, scrollView.contentOffset.y - pan.translation(in: scrollView).y), maxOffsetPoints)
+        pan.setTranslation(.zero, in: scrollView)
+        scrollView.contentOffset.y = (y * scale).rounded() / scale
+        session.note(.scroll)
+    }
+    #endif
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         noteScrolled(to: scrollView.contentOffset.y)

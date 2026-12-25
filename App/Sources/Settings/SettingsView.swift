@@ -286,13 +286,7 @@ struct ServersSection: View {
             // Every server this profile can use, turned off or not.
             ForEach(model.settingsServers) { server in
                 NavigationLink {
-                    PINGate(reason: "Enter the parental PIN to change servers.") {
-                        if server.kind == .freeLibrary {
-                            FreeLibrarySettingsView(server: server)
-                        } else {
-                            ServerEditorView(editing: server)
-                        }
-                    }
+                    ServerSettingsGate(server: server)
                 } label: {
                     ServerRow(server: server, issue: model.serverIssue(for: server), syncs: model.syncsProgress(to: server.id),
                               credential: model.credential(for: server),
@@ -447,7 +441,7 @@ private struct ServerRow: View {
 /// Settings > History and Stats: opens Clear History & Stats
 /// (`ClearHistoryView`) and Reading Goals (`ReadingGoalsView`, behind the
 /// `statsGoals` gate), on iPhone and iPad Export Reading Log
-/// (`ReadingLogExportRow`), then Show Stats and Pause Stats
+/// and Export Finished Books (`CSVExportRow`), then Show Stats and Pause Stats
 /// (`StatsPreferences`) for this profile. Not offered to a guest (whose
 /// reading is never kept anyway).
 struct HistorySettingsSection: View {
@@ -455,7 +449,7 @@ struct HistorySettingsSection: View {
     @Environment(\.featureAccess) private var featureAccess
 
     #if os(iOS)
-    private static let exportNote = " Export Reading Log saves a CSV file."
+    private static let exportNote = " StoryGraph can import Finished Books."
     #else
     private static let exportNote = ""
     #endif
@@ -477,8 +471,13 @@ struct HistorySettingsSection: View {
                 .accessibilityIdentifier("settings.readingGoals")
             }
             #if os(iOS)
-            // A CSV file through the export sheet; Apple TV has none.
-            ReadingLogExportRow()
+            // CSV files through the export sheet; Apple TV has none.
+            CSVExportRow(name: "Reading Log", id: "settings.exportReadingLog") {
+                model.state.readingLogCSV(profile: model.activeProfile.id, gates: model.contentGates)
+            }
+            CSVExportRow(name: "Finished Books", id: "settings.exportFinishedBooks") {
+                model.state.finishedBooksCSV(profile: model.activeProfile.id, gates: model.contentGates)
+            }
             #endif
             Toggle("Show Stats", isOn: Binding(get: { !model.statsPreferences.hidesSection },
                                                set: { model.statsPreferences.hidesSection = !$0 }))
@@ -489,7 +488,7 @@ struct HistorySettingsSection: View {
         } header: {
             SettingsHeader("History and Stats")
         } footer: {
-            SettingsFooter("Show Stats only hides the section. Pause Stats stops counting time, pages and chapters, but keeps your place.\(Self.exportNote)")
+            SettingsFooter("Pause Stats still keeps your place.\(Self.exportNote)")
         }
     }
 }
@@ -607,7 +606,8 @@ struct DisplaySection: View {
                 .accessibilityIdentifier("settings.keepScreenOn")
             #endif
         } header: {
-            SettingsHeader("Display")
+            // The Mac's Settings window shows this page under the same title.
+            if !Platform.isMac { SettingsHeader("Display") }
         } footer: {
             #if os(iOS)
             SettingsFooter(Self.note + " " + Self.backdropNote + " " + Self.screenNote)
@@ -618,7 +618,7 @@ struct DisplaySection: View {
     }
 
     #if os(iOS)
-    private static let screenNote = "Keep Screen On: how long a reader keeps the screen from dimming after your last touch or page turn. Auto-scroll and Read Aloud keep it on while they play."
+    private static let screenNote = "Keep Screen On: how long a reader keeps the screen from dimming after your last \(Platform.isMac ? "click, key" : "touch") or page turn. Auto-scroll and Read Aloud keep it on while they play."
     private static let backdropNote = "Moving Backdrop drifts the cover behind a series page. Reduce Motion and Low Power Mode stop it."
     #else
     private static let backdropNote = "Moving Backdrop drifts the cover behind a series page. Reduce Motion stops it."
