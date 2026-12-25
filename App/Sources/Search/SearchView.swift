@@ -760,7 +760,10 @@ private extension GenreVocabulary.Kind {
     }
 }
 
-#if os(iOS)
+#if targetEnvironment(macCatalyst)
+// The Mac outlines a plain list's headers, under the sidebar too.
+private let searchListStyle = InsetListStyle()
+#elseif os(iOS)
 private let searchListStyle = PlainListStyle()
 #else
 private let searchListStyle = GroupedListStyle()

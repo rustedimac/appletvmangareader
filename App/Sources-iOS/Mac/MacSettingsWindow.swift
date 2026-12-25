@@ -56,6 +56,7 @@ struct MacSettingsWindow: View {
         NavigationSplitView {
             List(MacSettingsPage.available(isGuest: model.isGuest), selection: $page) { page in
                 Label(page.title, panelImage: page.symbolName)
+                    .foregroundStyle(Color(uiColor: .label)) // as in the main window
                     .tag(page)
                     .accessibilityIdentifier("mac.settings.\(page.rawValue)")
             }
@@ -80,6 +81,7 @@ struct MacSettingsWindow: View {
         }
         .id("\(model.activeProfile.id)|\(model.isGuest)")
         .frame(minWidth: MacWindowMetrics.settings.width, minHeight: 480)
+        .windowTitle((page ?? .reader).title)
         .background(SceneSessionReader(session: $session))
         // "Who's reading?" picks whose settings these are. It's in the main
         // window, which Switch Profile here may find closed.

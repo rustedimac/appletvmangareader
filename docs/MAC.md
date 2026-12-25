@@ -71,11 +71,21 @@ from there. Each series remembers its space, and its size and place in it.
 
 | Space | Keys | Starts at | Smallest |
 | --- | --- | --- | --- |
+| One Word (books) | ⌥⌘1 | 380 × 116, on top of other apps | 220 × 84 |
+| One Sentence (books) | ⌥⌘2 | 540 × 164, on top of other apps | 300 × 120 |
 | Mini | ⌥⌘3 | 300 × 427, on top of other apps | 220 × 300 |
 | Tall | ⌥⌘4 | 380 wide, the screen's height | 280 × 300 |
 | One Page | ⌥⌘5 | 596 × 848 | 280 × 300 |
 | Two Pages (not for vertical reading) | ⌥⌘6 | 1192 × 848 | 280 × 300 |
 
+- **One Word** is Word by Word ([WORD_BY_WORD.md](WORD_BY_WORD.md)) filling the
+  window: the word grows with it and never moves. **One Sentence** shows a
+  sentence at a time; a click, Space or an arrow goes on. Both open paused, and
+  their controls show only while the pointer is over the window
+  (`MacWordView`). A drag anywhere moves the window. Behind them the pages keep
+  One Page's size, so the saved place moves as in the page. The sentence it was
+  left at is kept too, for the same page (`BookWordByWord.placeKey`). A
+  sentence shrinks until all of it shows.
 - Two pages show only while both fit the window's height
   (`ReaderTouch.isOnePageWindow`). Two Pages shows them whatever the series'
   Page Layout is.
@@ -105,12 +115,13 @@ from there. Each series remembers its space, and its size and place in it.
 - With a mouse connected, `scrollIndicators(.hidden)` still shows them. Use
   `.never`.
 
-## Full-screen covers
+## Full-screen covers and sheets
 
-Mac Catalyst runs a cover's content once before it has the environment, so a
-screen that needs `AppModel` there crashed. `App/Sources-iOS/Mac/MacCovers.swift`
-passes the model to every `fullScreenCover`; call it as on iPhone and iPad. A
-cover that needs another required environment object must set it itself.
+Mac Catalyst runs their content once before it has the environment, so a screen
+that needs `AppModel` there crashed (Look Up in a small window).
+`App/Sources-iOS/Mac/MacCovers.swift` passes the model to every
+`fullScreenCover` and `sheet`; call them as on iPhone and iPad. One that needs
+another required environment object must set it itself.
 
 ## Run it
 
