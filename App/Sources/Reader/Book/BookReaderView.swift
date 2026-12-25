@@ -58,7 +58,9 @@ struct BookReaderView: View {
     /// The bars stay up while the options or a panel is open, and hide
     /// while a picture is out of the page.
     private func barsVisible(_ session: BookReaderSession) -> Bool {
-        !session.isPictureZoomed
+        // One Word and One Sentence have controls of their own.
+        if Platform.isMac, session.wordByWord != nil { return false }
+        return !session.isPictureZoomed
             && (chromeVisible || session.isMenuPresented || session.panel != nil)
     }
 
@@ -358,9 +360,6 @@ struct BookReaderView: View {
             if phase == .active { ReaderScreenBrightness.shared.appReturned() }
         }
         .onChange(of: barCoversPosition, initial: true) { _, covered in session?.positionLineCovered = covered }
-        #if targetEnvironment(macCatalyst)
-        .background { MacWordSpaces(session: session) }
-        #endif
         #else
         .ignoresSafeArea()
         #endif
@@ -405,6 +404,7 @@ struct BookReaderView: View {
             }
             ReaderInputWatcher(onInput: { ScreenAwake.noteInput() })
             #if targetEnvironment(macCatalyst)
+            MacWordSpaces(session: session)
             ReaderChangeWatcher(value: { window?.timesInFront }, initial: false) { _ in
                 if let session { takeControls(session) }
             }

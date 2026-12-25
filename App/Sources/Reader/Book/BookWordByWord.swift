@@ -38,6 +38,12 @@ final class BookWordByWord {
     @ObservationIgnored private var timer: Task<Void, Never>?
     @ObservationIgnored private var followed: Int?
     #if targetEnvironment(macCatalyst)
+    private var placeKey: String { "mac.words.\(session.series.ref.serverID).\(session.series.ref.seriesID)" }
+    /// The page in view, before the offset kept with it under `placeKey`.
+    private var placeOnPage: String {
+        "\(session.chapter.id)|\(section)|\(session.cursor.page)|\(session.pageCount)|"
+    }
+
     /// One Sentence (docs/MAC.md): a whole sentence stays up until the next
     /// is asked for.
     var bySentence = false {
@@ -51,8 +57,13 @@ final class BookWordByWord {
     /// The sentence the current word is in.
     var sentence: String {
         let first = sentenceStart(before: index + 1)
-        return WordByWord.text(of: items[min(first, items.count)...].prefix(nextSentence.map { $0 - first } ?? items.count)
+        let words = WordByWord.text(of: items[min(first, items.count)...].prefix(nextSentence.map { $0 - first } ?? items.count)
             .compactMap { if case .word(let card, _) = $0 { card } else { nil } })
+        // A quote that opens the paragraph isn't on its first card.
+        guard items.indices.contains(first), case .word(_, let offset) = items[first], offset > 0,
+              let quote = (text as NSString).substring(with: NSRange(location: offset - 1, length: 1)).first,
+              WordByWord.opening.contains(quote), words.first != quote else { return words }
+        return String(quote) + words
     }
     #endif
 
@@ -104,6 +115,13 @@ final class BookWordByWord {
             index = min(items.count - 1, Int(Double(items.count) * fraction))
         }
         index = sentenceStart(before: index + 1)
+        #if targetEnvironment(macCatalyst)
+        // Back on the page it was left on: at the sentence it was left at.
+        if let left = UserDefaults.standard.string(forKey: placeKey), left.hasPrefix(placeOnPage),
+           let offset = Int(left.dropFirst(placeOnPage.count)) {
+            index = items.lastIndex { if case .word(_, let at) = $0 { at <= offset } else { false } } ?? index
+        }
+        #endif
         if playing { play() } else { show() }
     }
 
@@ -178,6 +196,12 @@ final class BookWordByWord {
     /// Leaving: the reader stays on the page of the last word shown.
     func close() {
         pause()
+        #if targetEnvironment(macCatalyst)
+        if section == session.cursor.section, items.indices.contains(index),
+           case .word(_, let offset) = items[sentenceStart(before: index + 1)] {
+            UserDefaults.standard.set(placeOnPage + "\(offset)", forKey: placeKey)
+        }
+        #endif
         session.clearReadAloud()
         session.wordByWord = nil
     }

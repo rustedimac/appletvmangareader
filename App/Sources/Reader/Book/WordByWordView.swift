@@ -197,6 +197,8 @@ struct FocusWord: View {
     /// The ticks' length and their distance from the word, in line heights.
     var tick: CGFloat = 0.35
     var gap: CGFloat = 0.15
+    /// The smallest a long word gets, even when it's still too long.
+    var least: CGFloat = 18
 
     var body: some View {
         let chars = Array(card.text)
@@ -233,6 +235,6 @@ struct FocusWord: View {
         func width(_ s: String) -> CGFloat { (s as NSString).size(withAttributes: [.font: font]).width }
         let side = max(width(before), width(after)) + width(letter) / 2
         guard side > half, side > 0 else { return font }
-        return font.withSize(max(min(18, size), size * half / side))
+        return font.withSize(max(min(least, size), size * half / side))
     }
 }

@@ -90,8 +90,10 @@ struct MacWordView: View {
             if player.bySentence {
                 sentence(size)
             } else {
-                FocusWord(card: card, session: player.session, width: size.width - 2 * Space.s,
-                          size: Self.wordSize(size), tick: 0.12, gap: 0)
+                // The room allows for a book font's wider letters at small sizes.
+                FocusWord(card: card, session: player.session, width: size.width * 0.88,
+                          size: Self.wordSize(size), tick: 0.12, gap: 0, least: 8)
+                    .frame(width: size.width)
             }
         case .picture:
             if let picture = player.picture {
@@ -115,19 +117,34 @@ struct MacWordView: View {
     }
 
     private func sentence(_ size: CGSize) -> some View {
-        // A sentence of 120 letters fills the window; shorter ones keep its
-        // size, longer ones shrink.
-        let width = size.width - 2 * Self.edge, height = size.height - Self.row - Space.l
-        let points = max(14, min(34, (width * height / 80).squareRoot()))
+        let room = CGSize(width: size.width - 2 * Self.edge, height: size.height - Self.row - Space.m)
+        let font = sentenceFont(in: room)
         return Text(player.sentence)
-            .font(Font(BookFontLibrary.shared.font(for: player.session.script, settings: settings, size: points)))
-            .lineSpacing(points * 0.2)
-            .minimumScaleFactor(12 / points)
+            .font(Font(font))
+            .lineSpacing(font.pointSize * Self.lineGap)
             .foregroundStyle(ink)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .padding(.horizontal, Self.edge)
             .padding(.top, Space.m)
             .accessibilityIdentifier("wordByWord.sentence")
+    }
+
+    private static let lineGap: CGFloat = 0.2
+
+    /// 120 letters fill the window; a shorter sentence keeps that size, a
+    /// longer one shrinks until all of it shows.
+    private func sentenceFont(in room: CGSize) -> UIFont {
+        var points = min(34, (room.width * room.height / 80).squareRoot().rounded(.down))
+        while true {
+            let font = BookFontLibrary.shared.font(for: player.session.script, settings: settings, size: max(6, points))
+            let lines = NSMutableParagraphStyle()
+            lines.lineSpacing = points * Self.lineGap
+            let height = (player.sentence as NSString).boundingRect(
+                with: CGSize(width: room.width, height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin,
+                attributes: [.font: font, .paragraphStyle: lines], context: nil).height
+            if height <= room.height || points <= 6 { return font }
+            points -= 1
+        }
     }
 
     // MARK: Controls
@@ -183,9 +200,11 @@ struct MacWordView: View {
 }
 
 extension View {
-    /// Lays the view out at `size`, whatever room there is; nil leaves it.
+    /// Lays the view out at `size`, whatever room there is, without taking
+    /// more room itself; nil leaves it.
     func fixedPageSize(_ size: CGSize?) -> some View {
         frame(width: size?.width, height: size?.height)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
     }
 }
 #endif

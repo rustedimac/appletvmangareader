@@ -142,7 +142,7 @@ public enum WordByWord {
         return base * (scale + pause)
     }
 
-    static let opening: Set<Character> = ["「", "『", "（", "(", "“", "‘", "\"", "[", "¿", "¡", "《", "〈", "【"]
+    public static let opening: Set<Character> = ["「", "『", "（", "(", "“", "‘", "\"", "[", "¿", "¡", "《", "〈", "【"]
 
     static func isCJK(_ c: Character) -> Bool {
         c.unicodeScalars.contains { s in

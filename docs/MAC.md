@@ -83,7 +83,9 @@ from there. Each series remembers its space, and its size and place in it.
   sentence at a time; a click, Space or an arrow goes on. Both open paused, and
   their controls show only while the pointer is over the window
   (`MacWordView`). A drag anywhere moves the window. Behind them the pages keep
-  One Page's size, so the saved place moves as in the page.
+  One Page's size, so the saved place moves as in the page. The sentence it was
+  left at is kept too, for the same page (`BookWordByWord.placeKey`). A
+  sentence shrinks until all of it shows.
 - Two pages show only while both fit the window's height
   (`ReaderTouch.isOnePageWindow`). Two Pages shows them whatever the series'
   Page Layout is.
@@ -115,10 +117,11 @@ from there. Each series remembers its space, and its size and place in it.
 
 ## Full-screen covers and sheets
 
-Mac Catalyst runs their content once before it has the environment, so a
-screen that needs `AppModel` there crashed (Look Up in a small window). `App/Sources-iOS/Mac/MacCovers.swift`
-passes the model to every `fullScreenCover` and `sheet`; call them as on iPhone
-and iPad. One that needs another required environment object must set it itself.
+Mac Catalyst runs their content once before it has the environment, so a screen
+that needs `AppModel` there crashed (Look Up in a small window).
+`App/Sources-iOS/Mac/MacCovers.swift` passes the model to every
+`fullScreenCover` and `sheet`; call them as on iPhone and iPad. One that needs
+another required environment object must set it itself.
 
 ## Run it
 
