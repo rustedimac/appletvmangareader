@@ -426,7 +426,8 @@ The app bundles three fonts (`App/Fonts/`, registered by `UIAppFonts` in
 at the system size for its text style, so Dynamic Type still scales it.
 On Apple TV each style takes the system's own size and weight (body 29 pt
 Medium, caption2 23 pt and so on), read from UIKit; a large title there is
-title 1.
+title 1. The Mac has its own scale around a 13 pt body ([MAC.md](MAC.md)
+"Text sizes").
 
 | Font | Used for | Call |
 | --- | --- | --- |

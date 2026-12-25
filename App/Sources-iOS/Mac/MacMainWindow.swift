@@ -171,19 +171,32 @@ struct MacMainView<Page: View>: View {
     }
 }
 
-/// The Search button at the end of every page's bar.
+/// The Search button at the end of every page's bar, shaped like the field it
+/// opens on a wide page, only its icon elsewhere.
 struct MacSearchItem: ToolbarContent {
     let open: (() -> Void)?
+    let isField: Bool
+
+    static func width(isField: Bool) -> CGFloat { isField ? 180 : Size.minTarget }
 
     var body: some ToolbarContent {
         if let open {
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) {
                 Button(action: open) {
-                    Label("Search", panelImage: "magnifyingglass").labelStyle(.titleAndIcon)
+                    HStack(spacing: Space.s) {
+                        Image(panelName: "magnifyingglass")
+                        if isField { Text("Search") }
+                    }
+                    .font(AppFont.ui(.body))
+                    .padding(.horizontal, isField ? Space.s : 0)
+                    .frame(width: Self.width(isField: isField), height: Size.minTarget, alignment: isField ? .leading : .center)
+                    .contentShape(Rectangle())
                 }
-                .tint(.primary)
+                .buttonStyle(.plain)
+                .foregroundStyle(isField ? .secondary : .primary)
                 .help("Search all servers")
+                .accessibilityLabel("Search")
                 .accessibilityIdentifier("mac.search")
             }
         }
@@ -195,6 +208,8 @@ enum MacWindowMetrics {
     static let main = CGSize(width: 1280, height: 820)
     static let mainMinimum = CGSize(width: 800, height: 600)
     static let settingsSidebar: CGFloat = 200
+    /// A page this wide splits the series page and has the Search field.
+    static let widePage: CGFloat = 900
     static let settings = CGSize(width: 720, height: 640)
 }
 #endif

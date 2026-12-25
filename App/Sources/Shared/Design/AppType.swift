@@ -82,7 +82,12 @@ enum AppFont {
     /// system font with monospaced digits, so they don't jitter. Zen Kaku
     /// Gothic New has no tabular figures, so these stay SF on purpose.
     static func numbers(_ style: Font.TextStyle, weight: Font.Weight? = nil) -> Font {
+        #if targetEnvironment(macCatalyst)
+        // The Mac's own styles go down to 10 pt; these match the words beside them.
+        Font.system(size: pointSize(style), weight: weight ?? defaultWeight(style)).monospacedDigit()
+        #else
         Font.system(style, weight: weight).monospacedDigit()
+        #endif
     }
 
     /// True when every letter in `text` is one DM Serif Display draws
@@ -210,10 +215,22 @@ enum AppFont {
 
     /// The system's point size for `style` at the default (Large) text
     /// size; `relativeTo:` scales it from there. Apple TV's are read from
-    /// the system.
+    /// the system. The Mac's body is its own 13 pt, not the iPhone's 17
+    /// (docs/MAC.md "Text sizes").
     static func pointSize(_ style: Font.TextStyle) -> CGFloat {
         #if os(tvOS)
         tvSystem[style]?.size ?? 29
+        #elseif targetEnvironment(macCatalyst)
+        switch style {
+        case .largeTitle: 26
+        case .title: 24
+        case .title2: 20
+        case .title3: 17
+        case .headline: 15
+        case .subheadline, .footnote: 12
+        case .caption, .caption2: 11
+        default: 13
+        }
         #else
         switch style {
         case .largeTitle: 34

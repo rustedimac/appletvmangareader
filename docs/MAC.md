@@ -47,6 +47,31 @@ code; this page lists only what differs.
 - `UIApplicationSupportsMultipleScenes` is on for the Mac only: a build script
   sets it (`project.yml`), so the iPad keeps one window.
 
+## Text sizes
+
+A Mac is read closer than an iPad and its own body text is 13 pt, so
+`AppFont.pointSize` has a scale of its own here. No screen sets a size for the
+Mac by hand.
+
+| Style | Mac | iPhone and iPad |
+| --- | --- | --- |
+| Large title (page titles) | 26 | 34 |
+| Title | 24 | 28 |
+| Title 2 (a series' title) | 20 | 22 |
+| Title 3 (a linked page's title) | 17 | 20 |
+| Headline (shelf and group headers) | 15 | 17 |
+| Body, callout | 13 | 17, 16 |
+| Subheadline, footnote | 12 | 15, 13 |
+| Caption, caption 2 | 11 | 12, 11 |
+
+11 pt is the smallest: the Mac's own footnotes are 10 pt, too small under a
+cover. The text of a book's page has its own size setting and isn't part of
+this.
+
+**Search** ends every page's bar as a 180 pt field-shaped button, its icon and
+name inset like a search field's. On a page under 900 pt wide it is only the
+icon, so the page's title and buttons keep their room.
+
 ## What the Mac leaves out
 
 - The reader's Orientation setting: a window has no orientation.

@@ -285,12 +285,11 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     /// The screen's width, which the bar spans.
     @State private var barWidth: CGFloat = 0
 
-    /// Less room for the title beside the Mac's Search button, which drops
-    /// its name in a small window but not its icon.
+    /// Less room for the title beside the Mac's Search button.
     private var titleBarWidth: CGFloat {
         #if targetEnvironment(macCatalyst)
         if openMacSearch != nil {
-            return max(0, barWidth - BrowseBarMetrics.actionWidth - 2 * BrowseBarMetrics.groupInset - Space.s)
+            return max(0, barWidth - MacSearchItem.width(isField: barWidth >= MacWindowMetrics.widePage) - 2 * BrowseBarMetrics.groupInset - Space.s)
         }
         #endif
         return barWidth
@@ -345,7 +344,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                         ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions, isSingle: actionCount <= 1) }
                     }
                     #if targetEnvironment(macCatalyst)
-                    MacSearchItem(open: openMacSearch)
+                    MacSearchItem(open: openMacSearch, isField: barWidth >= MacWindowMetrics.widePage)
                     #endif
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }

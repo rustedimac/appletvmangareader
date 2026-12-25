@@ -235,7 +235,7 @@ private struct SeriesDetailContent: View {
         // compact iPad windows: the screen margins.
         .iPadReadingScrollColumn(columnMax: isWide ? MacSeriesMetrics.wide : IPadShellLayout.columnMax)
         #if targetEnvironment(macCatalyst)
-        .onGeometryChange(for: Bool.self) { $0.size.width >= MacSeriesMetrics.splitsFrom } action: { isWide = $0 }
+        .onGeometryChange(for: Bool.self) { $0.size.width >= MacWindowMetrics.widePage } action: { isWide = $0 }
         #endif
         .modifier(SeriesBackdrop(url: summary.coverURL, server: model.client(for: series.ref),
                                  isCovered: reader != nil || showsTracking))
@@ -264,7 +264,7 @@ private struct SeriesDetailContent: View {
                     moreMenu
                 }
                 #if targetEnvironment(macCatalyst)
-                MacSearchItem(open: openMacSearch)
+                MacSearchItem(open: openMacSearch, isField: isWide)
                 #endif
             }
         }
@@ -2558,7 +2558,6 @@ private enum MacSeriesMetrics {
     static let gap: CGFloat = 40
     /// Details, gap and a 700 pt chapter column.
     static let wide: CGFloat = 1040
-    static let splitsFrom: CGFloat = 900
 }
 
 #if os(iOS)
