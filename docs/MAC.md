@@ -113,7 +113,7 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   vertical reader's own pan takes scrolls (`WebtoonStripController`).
 - The pointer hides two seconds after it stops while the bars are away
   (Settings > Reader > Hide Pointer While Reading). In full screen the bars
-  come and go with it.
+  come and go with it, and stay while it's on one.
 
 ## What the Mac leaves out
 
