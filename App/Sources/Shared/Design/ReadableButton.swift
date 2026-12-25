@@ -102,7 +102,11 @@ private struct ReadableRows: ViewModifier {
 
     func body(content: Content) -> some View {
         if readable {
-            content.buttonStyle(ReadableRowStyle()).toggleStyle(ReadableRowToggleStyle())
+            content
+                .buttonStyle(ReadableRowStyle())
+                .toggleStyle(ReadableRowToggleStyle())
+                // A link with a style of its own has no chevron otherwise.
+                .navigationLinkIndicatorVisibility(.visible)
         } else {
             content
         }

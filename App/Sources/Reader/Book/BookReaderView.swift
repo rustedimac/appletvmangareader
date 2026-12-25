@@ -875,6 +875,7 @@ private struct BookLoadStateView: View {
                 Text("Couldn't open \(session.chapter.title)").font(AppFont.ui(.title3))
                 Text(message).foregroundStyle(.secondary)
                 Button("Try Again") { Task { await session.retry() } }
+                    .readableButtons()
             }
             .padding(60)
             .glassChrome(in: RoundedRectangle(cornerRadius: Radius.panel))

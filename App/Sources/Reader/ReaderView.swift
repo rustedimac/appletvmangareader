@@ -1338,6 +1338,7 @@ struct ReaderLoadStateView: View {
                 Text("Couldn't load \(session.chapter.title)").font(AppFont.ui(.title3))
                 Text(message).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 Button("Try Again") { Task { await session.retry() } }
+                    .readableButtons()
             }
             .padding(60)
             .glassChrome(in: RoundedRectangle(cornerRadius: Radius.panel))
@@ -1402,6 +1403,7 @@ struct ReaderDownloadCard: View {
             .multilineTextAlignment(.center)
             .frame(maxWidth: barWidth)
             Button("Cancel", role: .cancel, action: cancel)
+                .readableButtons()
                 .accessibilityIdentifier("reader.download.cancel")
                 #if os(tvOS)
                 .focused($cancelFocused)
