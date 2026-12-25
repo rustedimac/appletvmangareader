@@ -60,24 +60,15 @@ private struct ReadableMenuStyle: MenuStyle {
 }
 
 /// A `Form` or `List` row, where the system keeps the text white on its
-/// white focus in Dark: the row uses Light's colors while it has focus. It
-/// stays the system's own button, so a link keeps its chevron.
+/// white focus in Dark: the label turns dark there. A link loses its chevron:
+/// `Button(configuration)` with a style around it showed neither the chevron
+/// nor the dark text.
 private struct ReadableRowStyle: PrimitiveButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        Row(configuration: configuration)
-    }
-
-    private struct Row: View {
-        let configuration: PrimitiveButtonStyleConfiguration
-        @FocusState private var isFocused: Bool
-        @Environment(\.colorScheme) private var colorScheme
-
-        var body: some View {
-            Button(configuration)
-                .buttonStyle(.automatic)
-                .focused($isFocused)
-                .environment(\.colorScheme, isFocused ? .light : colorScheme)
+        Button(role: configuration.role, action: configuration.trigger) {
+            FocusedRowLabel(label: configuration.label)
         }
+        .buttonStyle(.automatic)
     }
 }
 
@@ -93,6 +84,18 @@ private struct ReadableRowToggleStyle: ToggleStyle {
         }
         .accessibilityValue(configuration.isOn ? "On" : "Off")
         .accessibilityAddTraits(.isToggle)
+    }
+}
+
+private struct FocusedRowLabel<Label: View>: View {
+    let label: Label
+    @Environment(\.isFocused) private var isFocused
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        label
+            .foregroundStyle(isFocused ? AnyShapeStyle(Color.primary) : AnyShapeStyle(.foreground))
+            .environment(\.colorScheme, isFocused ? .light : colorScheme)
     }
 }
 
