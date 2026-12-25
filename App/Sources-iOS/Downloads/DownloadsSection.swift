@@ -205,7 +205,7 @@ private struct DownloadsListMargin: ViewModifier {
     @Environment(\.contentMargin) private var margin
 
     func body(content: Content) -> some View {
-        content.safeAreaPadding(.horizontal, margin - Space.s)
+        content.safeAreaPadding(.horizontal, margin.value - Space.s)
     }
 }
 

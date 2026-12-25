@@ -61,8 +61,7 @@ struct MacSettingsWindow: View {
     var body: some View {
         NavigationSplitView {
             List(pages, selection: Binding(get: { page }, set: { if let new = $0 { saved = new } })) { page in
-                Label(page.title, panelImage: page.symbolName)
-                    .foregroundStyle(Color(uiColor: .label)) // as in the main window
+                MacSidebarRow(title: page.title, image: page.symbolName, isSelected: page == self.page)
                     .tag(page)
                     .accessibilityIdentifier("mac.settings.\(page.rawValue)")
             }

@@ -52,6 +52,24 @@ extension View {
                 }
             }
     }
+
+    /// The main window opens at the size and place it was left at. The window
+    /// an app starts with doesn't get its `.defaultSize` (it was 1024 × 768),
+    /// and macOS forgets where it was unless it reopens windows itself.
+    func keepsMainWindowPlace() -> some View {
+        background {
+            MacSceneReader { scene in
+                Task {
+                    guard !scene.isFullScreen, let window = await MacBridge.window(of: scene) else { return }
+                    func withTitleBar(_ page: CGSize) -> CGSize {
+                        CGSize(width: page.width, height: page.height + MacWindowMetrics.titleBar)
+                    }
+                    MacBridge.shared?.place(window, names: ["main"], usesSaved: true, size: withTitleBar(MacWindowMetrics.main),
+                                            minimum: withTitleBar(MacWindowMetrics.mainMinimum), corner: 0)
+                }
+            }
+        }
+    }
 }
 
 private extension View {

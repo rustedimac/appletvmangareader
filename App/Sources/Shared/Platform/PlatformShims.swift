@@ -350,7 +350,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                     MacSearchItem(search: macSearch)
                     #endif
                 }
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
+                .onGeometryChange(for: CGFloat.self) { BrowseBarMetrics.barWidth($0) } action: { barWidth = $0 }
         }
     }
 }
@@ -430,6 +430,18 @@ enum BrowseBarMetrics {
     /// (measured, iOS 27).
     static func barEdge(width: CGFloat, sizeClass: UserInterfaceSizeClass?) -> CGFloat {
         sizeClass == .regular ? 10 : Layout.contentMargin(width: width, sizeClass: sizeClass)
+    }
+
+    /// The bar's width for `titleRoom`. On the Mac in 40 pt steps: each new
+    /// one draws the page and its bar again, and a drag of the window's edge
+    /// passes every width.
+    nonisolated static func barWidth(_ geometry: GeometryProxy) -> CGFloat {
+        let width = geometry.size.width
+        #if targetEnvironment(macCatalyst)
+        return (width / 40).rounded(.down) * 40
+        #else
+        return width
+        #endif
     }
 
     /// The width left for the title after the back button and `actionCount`
