@@ -606,6 +606,15 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertFalse(ReaderTouch.swipeRightCloses(dx: 150, dy: 140, velocity: 1500, width: 400))
     }
 
+    func testWhatATrackpadScrollDoesToAPage() {
+        XCTAssertEqual(ReaderTouch.pageScroll(dx: 2, dy: 9, pans: false, turnsPages: true), .turn)
+        XCTAssertEqual(ReaderTouch.pageScroll(dx: -9, dy: 2, pans: false, turnsPages: true), .drag)
+        XCTAssertEqual(ReaderTouch.pageScroll(dx: 9, dy: 2, pans: false, turnsPages: false), .nothing)
+        XCTAssertEqual(ReaderTouch.pageScroll(dx: 0, dy: 9, pans: true, turnsPages: false), .drag)
+        XCTAssertTrue(ReaderTouch.scrollGoesForward(dy: -1))
+        XCTAssertFalse(ReaderTouch.scrollGoesForward(dy: 1))
+    }
+
     func testSteppedZoomEndsOnFitAndTheMaximum() {
         XCTAssertEqual(ReaderTouch.steppedZoom(from: 1, closer: true), 1.25, accuracy: 0.0001)
         XCTAssertEqual(ReaderTouch.steppedZoom(from: 3.9, closer: true), ReaderTouch.maxZoom)

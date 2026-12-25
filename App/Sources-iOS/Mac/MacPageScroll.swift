@@ -19,10 +19,8 @@ struct MacPageScroll: ViewModifier {
 
     @AppStorage(Self.turnsPagesKey) private var turnsPages = true
     /// Decided at the first move, kept until the fingers lift.
-    @State private var job: Job?
+    @State private var job: ReaderTouch.PageScroll?
     @State private var lastNotch = Date.distantPast
-
-    private enum Job { case follow, turn, done }
 
     func body(content: Content) -> some View {
         content
@@ -34,30 +32,30 @@ struct MacPageScroll: ViewModifier {
         let dx = Double(value.translation.width), dy = Double(value.translation.height)
         if job == nil {
             guard dx != 0 || dy != 0 else { return }
-            job = pans() ? .follow : !turnsPages ? .done : abs(dx) > abs(dy) ? .follow : .turn
+            job = ReaderTouch.pageScroll(dx: dx, dy: dy, pans: pans(), turnsPages: turnsPages)
         }
         switch job {
-        case .follow: drag(value, false)
+        case .drag: drag(value, false)
         case .turn:
             guard abs(dy) >= ReaderTouch.scrollTurnDistance else { return }
-            job = .done
-            turn(dy < 0)
-        case .done, nil: break
+            job = .nothing
+            turn(ReaderTouch.scrollGoesForward(dy: dy))
+        case .nothing, nil: break
         }
     }
 
     private func wheeled(_ value: PageSwipeRecognizer.Value) {
-        if job == nil { job = pans() ? .follow : .turn }
-        if job == .follow { return drag(value, false) }
+        if job == nil { job = pans() ? .drag : .turn }
+        if job == .drag { return drag(value, false) }
         // A fast spin is one page at a time, not a blur.
         let dy = value.translation.height == 0 ? value.translation.width : value.translation.height
         guard dy != 0, Date.now.timeIntervalSince(lastNotch) > 0.15 else { return }
         lastNotch = .now
-        turn(dy < 0)
+        turn(ReaderTouch.scrollGoesForward(dy: dy))
     }
 
     private func lifted(_ value: PageSwipeRecognizer.Value) {
-        if job == .follow { drag(value, true) }
+        if job == .drag { drag(value, true) }
         job = nil
     }
 }

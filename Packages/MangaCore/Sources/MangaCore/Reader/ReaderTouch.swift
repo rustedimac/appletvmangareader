@@ -373,6 +373,19 @@ public enum ReaderTouch {
     /// A trackpad scroll up or down turns the page once it goes this far.
     public static let scrollTurnDistance = 60.0
 
+    public enum PageScroll { case drag, turn, nothing }
+
+    /// What a trackpad scroll does, by its first move: drags a page bigger
+    /// than the window, or one going sideways, or turns the page.
+    public static func pageScroll(dx: Double, dy: Double, pans: Bool, turnsPages: Bool) -> PageScroll {
+        if pans { return .drag }
+        guard turnsPages else { return .nothing }
+        return abs(dx) > abs(dy) ? .drag : .turn
+    }
+
+    /// Fingers going up, or the wheel rolled down.
+    public static func scrollGoesForward(dy: Double) -> Bool { dy < 0 }
+
     /// Zoom In and Zoom Out in the Mac's Reader menu: a quarter more or
     /// less each time, the last step out landing on exactly fit.
     public static func steppedZoom(from zoom: Double, closer: Bool) -> Double {
