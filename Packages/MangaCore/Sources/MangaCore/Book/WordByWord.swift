@@ -87,6 +87,15 @@ public enum WordByWord {
         }
     }
 
+    /// `sentence` with the quote that opens its paragraph, which isn't on the
+    /// first card: `before` is what the text has ahead of it. Not a straight
+    /// quote, which may as well close the sentence before.
+    public static func opened(_ sentence: String, after before: String) -> String {
+        guard let quote = before.last, quote != "\"", opening.contains(quote),
+              sentence.first.map(opening.contains) != true else { return sentence }
+        return String(quote) + sentence
+    }
+
     /// Whether `next` joins the chunk `current` with no space between: a
     /// chunk ends after punctuation, where Japanese hiragana gives way to
     /// kanji or katakana (吾輩は / 猫である), and at 4 or more characters
@@ -142,7 +151,7 @@ public enum WordByWord {
         return base * (scale + pause)
     }
 
-    public static let opening: Set<Character> = ["「", "『", "（", "(", "“", "‘", "\"", "[", "¿", "¡", "《", "〈", "【"]
+    static let opening: Set<Character> = ["「", "『", "（", "(", "“", "‘", "\"", "[", "¿", "¡", "《", "〈", "【"]
 
     static func isCJK(_ c: Character) -> Bool {
         c.unicodeScalars.contains { s in

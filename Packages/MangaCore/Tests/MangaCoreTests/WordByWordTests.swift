@@ -62,6 +62,16 @@ final class WordByWordTests: XCTestCase {
         XCTAssertEqual(WordByWord.cards(in: text, words: words).map(\.text), ["彼は", "「はい」と", "言った。"])
     }
 
+    func testASentenceGetsTheQuoteThatOpensItsParagraph() {
+        XCTAssertEqual(WordByWord.opened("Oh dear!”", after: "“"), "“Oh dear!”")
+        XCTAssertEqual(WordByWord.opened("猫だ。」", after: "「"), "「猫だ。」")
+        // A straight quote or a letter closes what came before.
+        XCTAssertEqual(WordByWord.opened("Then left.", after: "\""), "Then left.")
+        XCTAssertEqual(WordByWord.opened("Then left.", after: "."), "Then left.")
+        // Its own quotes are on the card already.
+        XCTAssertEqual(WordByWord.opened("“‘Stop’ is what she said,”", after: "‘"), "“‘Stop’ is what she said,”")
+    }
+
     func testCardsReadBackAsTheirSentence() {
         let english = "He said, \"A well-known place.\""
         let words = ranges(["He", "said", "A", "well-", "known", "place"], in: english)
