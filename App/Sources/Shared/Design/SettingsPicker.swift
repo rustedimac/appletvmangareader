@@ -348,8 +348,6 @@ extension View {
     /// and get the same text inset as `PanelValueRow`.
     func settingsRowsOutsideForm() -> some View {
         environment(\.settingsRowsOutsideForm, true)
-            // These rows draw their own chevron (`readableRows()` asks for one).
-            .navigationLinkIndicatorVisibility(.automatic)
     }
 
     /// Lets `SettingsPicker` rows in this view show their choices.
