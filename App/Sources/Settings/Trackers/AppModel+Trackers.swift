@@ -104,28 +104,29 @@ extension AppModel {
     func linkTracker(_ media: TrackerMedia, to series: SeriesSummary) {
         trackers.link(media, to: series.ref, profile: activeProfile.id, isGuest: isGuest)
         trackerRevision += 1
-        matchRating(of: series)
+        matchRating(of: series, on: [media.service])
     }
 
-    /// A newly linked series: its stars go to the tracker, or without any
-    /// here the tracker's score becomes them.
-    private func matchRating(of series: SeriesSummary) {
-        if let stars = rating(of: series.ref) { return sendRating(stars, of: series.ref) }
+    /// A series newly linked on `services`: its stars go there, or without
+    /// any here a score there becomes them.
+    private func matchRating(of series: SeriesSummary, on services: Set<TrackerService>) {
+        if let stars = rating(of: series.ref) { return sendRating(stars, of: series.ref, on: services) }
         guard !isGuest, !hidesActivity(of: series.ref) else { return }
         let profile = activeProfile.id
         Task {
-            guard let stars = await trackers.stars(of: series.ref, profile: profile, isGuest: false),
+            guard let stars = await trackers.stars(of: series.ref, on: services, profile: profile, isGuest: false),
                   state.rating(of: series.ref, profile: profile) == nil else { return }
             update { $0.setRating(stars, of: series, profile: profile) }
         }
     }
 
     /// Stars go to the linked trackers like finished chapters do.
-    func sendRating(_ stars: Int?, of ref: SeriesRef) {
-        guard !isGuest, hasActiveTracker, !hidesActivity(of: ref), !trackerLinks(ref).isEmpty else { return }
+    /// Signed out of them all, a rating still waiting is dropped all the same.
+    func sendRating(_ stars: Int?, of ref: SeriesRef, on services: Set<TrackerService>? = nil) {
+        guard !isGuest, !hidesActivity(of: ref), !trackerLinks(ref).isEmpty else { return }
         let profile = activeProfile.id
         Task {
-            await trackers.rate(ref, stars: stars, profile: profile, isGuest: false)
+            await trackers.rate(ref, stars: stars, on: services, profile: profile, isGuest: false)
             trackerRevision += 1
         }
     }
@@ -156,7 +157,7 @@ extension AppModel {
                                              profile: activeProfile.id, isGuest: false)
         guard !linked.isEmpty else { return }
         trackerRevision += 1
-        matchRating(of: detail.summary)
+        matchRating(of: detail.summary, on: Set(linked))
     }
 
     /// Finished chapters move the series forward on its linked trackers

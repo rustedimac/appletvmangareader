@@ -663,12 +663,30 @@ final class TrackerSyncTests: XCTestCase {
         XCTAssertEqual(ani.scores, [5: 2])
         XCTAssertEqual(ani.entries[5]?.progress, 1)
         XCTAssertEqual(store.data(profile: profile).pending, [])
-        let found = await sync.stars(of: ref, profile: profile, isGuest: false)
+        let found = await sync.stars(of: ref, on: [.aniList], profile: profile, isGuest: false)
         XCTAssertEqual(found, 2)
+        let elsewhere = await sync.stars(of: ref, on: [.myAnimeList], profile: profile, isGuest: false)
+        XCTAssertNil(elsewhere)
 
+        ani.failWith = URLError(.notConnectedToInternet)
+        await sync.rate(ref, stars: 3, profile: profile, isGuest: false)
         store.update(profile: profile) { $0.autoUpdate = false }
         await sync.rate(ref, stars: 5, profile: profile, isGuest: false)
+        XCTAssertEqual(store.data(profile: profile).pending, [], "the 3 it replaced still waits")
         XCTAssertEqual(ani.scores, [5: 2], "automatic updates are off")
+    }
+
+    /// Linking a second tracker leaves the score on the first alone.
+    func testARatingGoesOnlyToTheTrackerJustLinked() async throws {
+        let ani = FakeTracker(.aniList), mal = FakeTracker(.myAnimeList)
+        let (sync, _, _) = makeSync([.aniList: ani, .myAnimeList: mal])
+        try await signIn(sync, .aniList)
+        try await signIn(sync, .myAnimeList)
+        sync.link(TrackerMedia(service: .aniList, id: 5, title: "S"), to: ref, profile: profile, isGuest: false)
+        sync.link(TrackerMedia(service: .myAnimeList, id: 9, title: "S"), to: ref, profile: profile, isGuest: false)
+        await sync.rate(ref, stars: 3, on: [.myAnimeList], profile: profile, isGuest: false)
+        XCTAssertEqual(mal.scores, [9: 3])
+        XCTAssertEqual(ani.scores, [:])
     }
 
     /// Hide Activity: what waits for the series is dropped, its link stays.

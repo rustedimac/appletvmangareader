@@ -56,7 +56,7 @@ struct TrackersSettingsView: View {
                 Toggle("Update Progress Automatically", isOn: $model.updatesTrackersAutomatically)
                     .accessibilityIdentifier("trackers.autoUpdate")
             } footer: {
-                SettingsFooter("Finishing a chapter updates linked series. Progress never goes backwards, and paused, dropped or completed series are left alone.")
+                SettingsFooter("Finished chapters and ratings go to linked series.")
             }
         }
         .settingsPage(Self.title, systemImage: "chart.line.uptrend.xyaxis")

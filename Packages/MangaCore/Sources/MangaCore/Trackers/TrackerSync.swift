@@ -256,13 +256,19 @@ public final class TrackerSync: @unchecked Sendable {
 
     /// Sends a series' stars to every active tracker it's linked to, with
     /// the same rules as its chapters. Nil only stops what is still waiting:
-    /// a score a tracker has is never taken away.
-    public func rate(_ ref: SeriesRef, stars: Int?, profile: UUID, isGuest: Bool, now: Date = Date()) async {
+    /// a score a tracker has is never taken away. `services`: only these,
+    /// for a series just linked there.
+    public func rate(_ ref: SeriesRef, stars: Int?, on services: Set<TrackerService>? = nil,
+                     profile: UUID, isGuest: Bool, now: Date = Date()) async {
         guard !isGuest else { return }
-        guard let stars else { return store.update(profile: profile) { $0.forgetStars(for: ref) } }
+        // An older rating still waiting never goes out after a new one, even
+        // where the new one can't be sent.
+        if services == nil { store.update(profile: profile) { $0.forgetStars(for: ref) } }
         let data = store.data(profile: profile)
-        guard data.updatesAutomatically else { return }
-        let pushes = data.links(for: ref).filter { data.isActive($0.key) && !$0.key.tracksBooks }.map {
+        guard let stars, data.updatesAutomatically else { return }
+        let pushes = data.links(for: ref).filter {
+            data.isActive($0.key) && !$0.key.tracksBooks && services?.contains($0.key) != false
+        }.map {
             TrackerPush(service: $0.key, seriesKey: ref.storageKey, mediaID: $0.value.mediaID, target: .init(stars: stars), at: now)
         }
         guard !pushes.isEmpty else { return }
@@ -270,10 +276,10 @@ public final class TrackerSync: @unchecked Sendable {
         await pushPending(profile: profile, isGuest: isGuest, now: now)
     }
 
-    /// The stars the first linked tracker with a score has for a series.
-    public func stars(of ref: SeriesRef, profile: UUID, isGuest: Bool) async -> Int? {
+    /// The stars the first of `services` with a score has for a series.
+    public func stars(of ref: SeriesRef, on services: Set<TrackerService>, profile: UUID, isGuest: Bool) async -> Int? {
         let links = store.data(profile: profile).links(for: ref)
-        for service in TrackerService.allCases {
+        for service in TrackerService.allCases where services.contains(service) {
             guard let link = links[service], let client = await client(service, profile: profile, isGuest: isGuest) else { continue }
             if let stars = try? await client.stars(mediaID: link.mediaID) { return stars }
         }
