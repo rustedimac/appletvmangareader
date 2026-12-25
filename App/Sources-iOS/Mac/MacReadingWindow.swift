@@ -290,11 +290,20 @@ private struct MacReaderHandover: ViewModifier {
     @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
 
     func body(content: Content) -> some View {
-        content.onChange(of: reader?.id, initial: true) {
-            window?.reader = reader
-            window?.showBars = { bars.wrappedValue = $0 }
-            window?.close = close
-        }
+        content
+            .onChange(of: reader?.id, initial: true) {
+                window?.reader = reader
+                window?.showBars = { bars.wrappedValue = $0 }
+                window?.close = close
+            }
+            // The + key without Shift: the menu has only ⌘+.
+            .background {
+                Button("Zoom In") { if reader?.canZoom == true { reader?.zoom(.closer) } }
+                    .keyboardShortcut("=")
+                    .opacity(0)
+                    .frame(width: 0, height: 0)
+                    .accessibilityHidden(true)
+            }
     }
 }
 
