@@ -24,10 +24,18 @@ struct MacWordSpaces: View {
                     let player = session.wordByWord ?? BookWordByWord.open(over: session, playing: false)
                     player.bySentence = new.space == .oneSentence
                 }
+                .onChange(of: failed, initial: true) { _, failed in
+                    // The message and Try Again need a page's room.
+                    if failed, window.space.isWords { window.backToPage() }
+                }
                 .onChange(of: session?.wordByWord == nil) { _, ended in
                     if ended, window.space.isWords { window.backToPage() }
                 }
         }
+    }
+
+    private var failed: Bool {
+        if case .failed = session?.loadState { true } else { false }
     }
 
     private struct Wanted: Equatable {

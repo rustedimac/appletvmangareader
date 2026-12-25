@@ -160,7 +160,6 @@ final class MacReadingWindowModel {
         }
         scene.title = title
         place(usesSaved: true)
-        applyButtons()
     }
 
     /// Picking the space the window is in already puts it back to that

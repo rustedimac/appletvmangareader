@@ -176,6 +176,7 @@ final class BookWordByWord {
 
     /// A picture stays up until Play, as when playing reaches it.
     private func move(to index: Int) {
+        timer?.cancel() // `goOn` may be loading the next section
         self.index = index
         show()
         if case .picture = item { pause() } else if playing { play() }
