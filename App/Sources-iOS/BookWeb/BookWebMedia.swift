@@ -40,6 +40,8 @@ extension BookReaderSession {
     /// once it's downloaded signed in. Read Aloud pauses for it.
     func play(_ media: BookWebMedia) async {
         guard let web = currentWebSection, var file = web.resources.target(of: media.address) else { return }
+        // Now: turning to another part during the download takes the page out of it.
+        let window = web.webView.window
         let downloaded = !file.isFileURL
         if downloaded {
             let request = server.authorize(URLRequest(url: file))
@@ -49,7 +51,7 @@ extension BookReaderSession {
             file = named
         }
         if BookReadAloud.shared.speaking { BookReadAloud.shared.pause() }
-        BookMediaPlayer.present(file, over: web.webView.window, deleteAfter: downloaded)
+        BookMediaPlayer.present(file, over: window, deleteAfter: downloaded)
     }
 }
 
