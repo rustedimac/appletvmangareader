@@ -54,11 +54,13 @@ struct DownloadSettingsSection: View {
     var body: some View {
         if let downloads = model.downloads {
             Section {
-                Toggle(isOn: Binding(get: { downloads.settings.allowsCellular },
-                                     set: { downloads.settings.allowsCellular = $0 })) {
-                    Text("Download over Cellular")
+                if !Platform.isMac {
+                    Toggle(isOn: Binding(get: { downloads.settings.allowsCellular },
+                                         set: { downloads.settings.allowsCellular = $0 })) {
+                        Text("Download over Cellular")
+                    }
+                    .accessibilityIdentifier("settings.downloads.cellular")
                 }
-                .accessibilityIdentifier("settings.downloads.cellular")
                 SettingsPicker("Storage Limit", selection: Binding(get: { downloads.settings.limitMB },
                                                                    set: { downloads.settings.limitMB = $0 }),
                                options: Self.limits(current: downloads.settings.limitMB), systemImage: "internaldrive") {
@@ -73,12 +75,14 @@ struct DownloadSettingsSection: View {
                     .disabled(downloads.index.entries.isEmpty)
                     .accessibilityIdentifier("settings.downloads.deleteAll")
             } header: {
-                SettingsHeader("This Device")
+                SettingsHeader(Platform.isMac ? "This Mac" : "This Device")
             } footer: {
-                SettingsFooter("Downloads wait for Wi-Fi unless Download over Cellular is on. They also wait in Low Data Mode, at the storage limit, or with under 500 MB free.")
+                SettingsFooter(Platform.isMac
+                    ? "Downloads wait in Low Data Mode, at the storage limit, or with under 500 MB free."
+                    : "Downloads wait for Wi-Fi unless Download over Cellular is on. They also wait in Low Data Mode, at the storage limit, or with under 500 MB free.")
             }
             .onAppear { free = DownloadManager.freeBytes() }
-            .confirmDestructive("Delete all downloads on this device?", isPresented: $confirmsDeleteAll,
+            .confirmDestructive("Delete all downloads on this \(Platform.isMac ? "Mac" : "device")?", isPresented: $confirmsDeleteAll,
                                 action: "Delete All Downloads", actionID: "settings.downloads.deleteAllConfirm",
                                 message: "This removes every profile's downloads (\(DownloadSize.label(downloads.downloadedBytes))). They can be downloaded again.") {
                 downloads.deleteEverything()
@@ -105,7 +109,9 @@ struct DownloadSettingsSection: View {
             } header: {
                 SettingsHeader("Look-Ahead Cache")
             } footer: {
-                SettingsFooter("Keeps the next chapters on this device so they open without a signal. Uses cellular unless Low Data Mode is on, and empties 2 hours after you leave the app.")
+                SettingsFooter(Platform.isMac
+                    ? "Keeps the next chapters on this Mac so they open without a connection, and empties 2 hours after you leave the app."
+                    : "Keeps the next chapters on this device so they open without a signal. Uses cellular unless Low Data Mode is on, and empties 2 hours after you leave the app.")
             }
 
             Section {

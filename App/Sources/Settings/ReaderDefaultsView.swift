@@ -416,7 +416,7 @@ private struct PageDefaultsPage: View {
             } header: {
                 SettingsHeader(ReaderMenuSection.pages.title)
             } footer: {
-                SettingsFooter("Automatic shows two pages side by side in landscape. Showing the first page alone keeps later spreads paired correctly."
+                SettingsFooter("Automatic shows two pages side by side in \(Platform.isMac ? "a wide window" : "landscape"). Showing the first page alone keeps later spreads paired correctly."
                                + (isPDF ? "" : "\n\nPanel by Panel: \(FourKoma.help)"))
             }
 
