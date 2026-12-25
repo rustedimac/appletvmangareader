@@ -21,6 +21,8 @@ struct MacPageScroll: ViewModifier {
     /// Decided at the first move, kept until the fingers lift.
     @State private var job: ReaderTouch.PageScroll?
     @State private var lastNotch = Date.distantPast
+    /// How far the wheel had come before this notch.
+    @State private var wheelTotal: CGFloat = 0
 
     func body(content: Content) -> some View {
         content
@@ -47,8 +49,10 @@ struct MacPageScroll: ViewModifier {
     private func wheeled(_ value: PageSwipeRecognizer.Value) {
         if job == nil { job = pans() ? .drag : .turn }
         if job == .drag { return drag(value, false) }
+        let total = value.translation.height == 0 ? value.translation.width : value.translation.height
+        let dy = total - wheelTotal
+        wheelTotal = total
         // A fast spin is one page at a time, not a blur.
-        let dy = value.translation.height == 0 ? value.translation.width : value.translation.height
         guard dy != 0, Date.now.timeIntervalSince(lastNotch) > 0.15 else { return }
         lastNotch = .now
         turn(ReaderTouch.scrollGoesForward(dy: dy))
@@ -57,6 +61,7 @@ struct MacPageScroll: ViewModifier {
     private func lifted(_ value: PageSwipeRecognizer.Value) {
         if job == .drag { drag(value, true) }
         job = nil
+        wheelTotal = 0
     }
 }
 
