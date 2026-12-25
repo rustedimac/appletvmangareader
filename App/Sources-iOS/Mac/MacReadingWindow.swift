@@ -451,10 +451,12 @@ enum MacBridge {
 
     /// The AppKit window behind `scene`, found by a title no other window has.
     @MainActor static func window(of scene: UIWindowScene) async -> NSObject? {
-        let title = scene.title, mark = UUID().uuidString
-        scene.title = mark
-        defer { if scene.title == mark { scene.title = title } }
+        let mark = UUID().uuidString
+        var title = scene.title
+        defer { scene.title = title }
         for _ in 0..<40 {
+            // Its page may name it meanwhile (`windowTitle`).
+            if scene.title != mark { (title, scene.title) = (scene.title, mark) }
             if let window = shared?.window(titled: mark) { return window }
             try? await Task.sleep(for: .milliseconds(25))
         }
