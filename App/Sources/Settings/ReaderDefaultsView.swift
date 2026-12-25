@@ -8,10 +8,6 @@ struct ReaderDefaultsView: View {
     @Environment(AppModel.self) private var model
     /// Apple TV: Reset to Defaults waits for OK.
     @State private var confirmsReset = false
-    #if targetEnvironment(macCatalyst)
-    @AppStorage(MacPageScroll.turnsPagesKey) private var scrollTurnsPages = true
-    @AppStorage(MacReadingWindowModel.hidesPointerKey) private var hidesPointer = true
-    #endif
 
     /// iPhone and iPad reset at once and offer Undo; Apple TV asks first.
     private func reset() {
@@ -90,6 +86,10 @@ struct ReaderDefaultsView: View {
 /// `defaultReaderSettings`; PDFs read these from there too
 /// (`ReaderSettings.withPages(of:)`).
 private struct AllReadersDefaultsPage: View {
+    #if targetEnvironment(macCatalyst)
+    @AppStorage(MacPageScroll.turnsPagesKey) private var scrollTurnsPages = true
+    @AppStorage(MacReadingWindowModel.hidesPointerKey) private var hidesPointer = true
+    #endif
     @Environment(AppModel.self) private var model
     #if os(iOS)
     @AppStorage(LookupHold.key) private var lookupHold = LookupHold.standard
