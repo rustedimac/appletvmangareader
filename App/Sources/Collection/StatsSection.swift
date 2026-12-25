@@ -608,7 +608,7 @@ struct StatsSection: View {
             Label("More", panelImage: "ellipsis")
                 .labelStyle(.iconOnly)
                 .imageScale(.large)
-                .frame(width: Size.minTarget, height: Size.minTarget)
+                .frame(width: Size.minTarget, height: Size.minTarget, alignment: .trailing)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
