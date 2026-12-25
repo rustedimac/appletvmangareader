@@ -1340,9 +1340,20 @@ final class ReaderSession {
         }
     }
 
+    #if targetEnvironment(macCatalyst)
+    /// The window is in the Two Pages space.
+    var windowAsksTwoPages = false {
+        didSet { if windowAsksTwoPages != oldValue { navigator.updateSettings(layoutSettings) } }
+    }
+    #endif
+
     /// `settings` as the navigator pairs pages with them.
     var layoutSettings: ReaderSettings {
         var s = settings
+        #if targetEnvironment(macCatalyst)
+        // Two pages, asked for by the setting or the space, only while they fit.
+        if s.layout == .double || windowAsksTwoPages { s.layout = .automatic }
+        #endif
         s.layout = ReaderTouch.effectiveLayout(s.layout, portrait: isPortrait)
         s.webtoonWidth = ReaderTouch.effectiveWebtoonWidth(s.webtoonWidth, portrait: isPortrait,
                                                            foldsWide: FoldLine.current?.isVertical == true)

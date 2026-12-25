@@ -119,6 +119,10 @@ struct PlayRequest: Identifiable {
     var queue: ListPlayQueue? = nil
 }
 
+extension PlayRequest: OpensReader {
+    var readerSeries: SeriesRef? { series.ref }
+}
+
 /// Loads the series, then shows the reader at its Continue chapter, asking
 /// for the parental PIN first on a Blurred and Locked series. Menu (✕ on iPhone and
 /// iPad) while it loads, or on its message, goes back to where Play or

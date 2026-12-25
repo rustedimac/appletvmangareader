@@ -18,6 +18,42 @@ struct ReaderRoute: Identifiable {
     var tags: [String]? = nil
 }
 
+/// Something that opens a reader (`readerCover`).
+protocol OpensReader: Identifiable {
+    /// The series it reads; nil when it opens something else.
+    var readerSeries: SeriesRef? { get }
+    /// Who it opens for, when that isn't who reads now.
+    var readerProfile: UUID? { get }
+}
+
+extension OpensReader {
+    var readerProfile: UUID? { nil }
+}
+
+extension ReaderRoute: OpensReader {
+    var readerSeries: SeriesRef? { series.ref }
+}
+
+extension View {
+    /// Opens `reader` for `item`: full screen over this page, or on the Mac
+    /// in the series' own window (docs/MAC.md, "Reading windows").
+    func readerCover<Item: OpensReader, Reader: View>(item: Binding<Item?>, onDismiss: (() -> Void)? = nil,
+                                                      @ViewBuilder reader: @escaping (Item) -> Reader) -> some View {
+        #if targetEnvironment(macCatalyst)
+        modifier(MacReaderOpener(item: item, onDismiss: onDismiss, reader: reader))
+        #else
+        fullScreenCover(item: item, onDismiss: onDismiss, content: reader)
+        #endif
+    }
+}
+
+extension EnvironmentValues {
+    /// The Mac: the reader has a window of its own, whose buttons close it.
+    @Entry var readerIsInWindow = false
+    /// The Mac: a window too narrow for two bars has one, along the bottom.
+    @Entry var readerBarIsSmall = false
+}
+
 /// Presents the reader full screen from series detail.
 struct ReaderHost: View {
     let route: ReaderRoute

@@ -60,6 +60,9 @@ struct ReaderView: View {
     /// Takes this whole reader off the screen, bars included.
     @State private var closeDrag = ReaderCloseDrag()
     #endif
+    #if targetEnvironment(macCatalyst)
+    @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
+    #endif
     @Environment(\.readerShowedPage) private var showedPage
     @Environment(\.readerUpNext) private var upNext
     @Environment(\.openedBy) private var openedBy
@@ -108,7 +111,11 @@ struct ReaderView: View {
                     .environment(annotations)
                     .ignoresSafeArea()
                     // Portrait: single pages, full-width column (ReaderTouch).
-                    .onGeometryChange(for: Bool.self, of: { $0.size.height > $0.size.width }) { portrait in
+                    .onGeometryChange(for: Bool.self, of: { [strip = session.settings.mode == .webtoon] in
+                        Platform.isMac
+                            ? ReaderTouch.isOnePageWindow(width: $0.size.width, height: $0.size.height, strip: strip)
+                            : $0.size.height > $0.size.width
+                    }) { portrait in
                         session.isPortrait = portrait
                     }
                     #endif
@@ -296,6 +303,14 @@ struct ReaderView: View {
             annotations.pencilSetting = setting ?? .always
         }
         .readerSystemOverlays(visible: chromeVisible)
+        #if targetEnvironment(macCatalyst)
+        .background {
+            ReaderChangeWatcher(value: { window?.space == .twoPages && session != nil }, initial: true) { asks in
+                session?.windowAsksTwoPages = asks
+            }
+            ReaderChangeWatcher(value: { session?.settings.mode == .webtoon }, initial: true) { window?.isStrip = $0 }
+        }
+        #endif
         .readerKeyboardShortcuts(session: session, isActive: remoteIsOurs, yieldsKeys: annotations.isAnnotating,
                                  chromeVisible: $chromeVisible, onClose: closeReader)
         .readerOrientationLock(session?.settings.orientationLock)

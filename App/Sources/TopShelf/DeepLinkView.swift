@@ -19,6 +19,15 @@ struct DeepLinkRoute: Identifiable {
     var seriesZoomSource: String? = nil
 }
 
+extension DeepLinkRoute: OpensReader {
+    /// A series page still covers the tabs.
+    var readerSeries: SeriesRef? {
+        if case .read = link { link.ref } else { nil }
+    }
+
+    var readerProfile: UUID? { profile }
+}
+
 extension EnvironmentValues {
     /// Called once the reader shows its first page (or can't): the card it
     /// opens under gives way to it then (`ReaderCard`).

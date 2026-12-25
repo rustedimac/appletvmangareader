@@ -301,7 +301,7 @@ private struct SeriesDetailContent: View {
         .onAppear { WordListModel.shared.bind(model) } // for "Words from This Series"
         #endif
         .task { await load() }
-        .fullScreenCover(item: $reader, onDismiss: {
+        .readerCover(item: $reader, onDismiss: {
             // After the reader's last save lands, or the server answers
             // with the old page.
             Task {

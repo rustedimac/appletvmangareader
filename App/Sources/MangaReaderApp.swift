@@ -42,9 +42,13 @@ struct MangaReaderApp: App {
             guard let model = launch.model, let cloudSync = launch.cloudSync else { return }
             if phase == .active { cloudSync.syncNow() }
             if phase == .background { cloudSync.appWasLeft() }
-            // PINs are asked for again after the app has been away
-            // (`RootView`), also when only another window was open.
-            if phase == .background, Platform.isMac { model.lockAll() }
+            #if targetEnvironment(macCatalyst)
+            // The last window went, and it wasn't the main one (`RootView`).
+            if phase == .background {
+                model.stopReadingClock()
+                model.lockAll()
+            }
+            #endif
             // Saves run in the background; finish them before the app can
             // be suspended or quit.
             if phase != .active { model.stateStore.flush() }

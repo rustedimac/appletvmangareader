@@ -25,6 +25,7 @@ struct BookPageBar: View {
     let session: BookReaderSession
     /// Reader Options, at the bar's right end (from `ReaderTouchChrome`).
     var options: AnyView? = nil
+    @Environment(\.readerBarIsSmall) private var isSmall
     /// The slider's value while a finger is on it; the book jumps on release.
     @State private var dragging: Double?
     @State private var asksPage = false
@@ -45,14 +46,18 @@ struct BookPageBar: View {
         MirroredRow(isMirrored: mirrored) {
             // Chapters and Read Aloud touch, grouped narrow (`groupedWidth`),
             // where the image readers have Play and Pages.
-            MirroredRow(isMirrored: mirrored) {
-                panelButton(.chapters, symbol: "list.bullet", label: "Chapters", id: "book.bar.chapters")
-                readAloudButton
-                wordByWordButton
+            if isSmall {
+                ReaderSpaceButton()
+            } else {
+                MirroredRow(isMirrored: mirrored) {
+                    panelButton(.chapters, symbol: "list.bullet", label: "Chapters", id: "book.bar.chapters")
+                    readAloudButton
+                    wordByWordButton
+                }
+                .font(AppFont.ui(.body, weight: .semibold))
+                .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
+                .accessibilityShowsLargeContentViewer()
             }
-            .font(AppFont.ui(.body, weight: .semibold))
-            .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
-            .accessibilityShowsLargeContentViewer()
             ReaderPageSlider(value: Binding(get: { dragging ?? (session.bookPosition * Self.steps).rounded() },
                                             set: { dragging = $0 }),
                              maximum: Self.steps) { editing in

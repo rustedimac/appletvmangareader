@@ -173,6 +173,7 @@ targets:
         excludes: [Assets.xcassets]
       - path: App/Sources-iOS
         excludes: [AppIcon.icon]
+      - App/MacBridge/MacBridging.swift
       # Icon Composer icon (light, dark, tinted, clear looks) for iOS 26+.
       # Same name as the asset catalog's AppIcon, which older iOS keeps.
       # One file, not a folder of resources.
@@ -191,6 +192,12 @@ targets:
       # The list in a held new-chapters notification (docs/COLLECTION.md).
       - target: MangaReaderiOSNotification
         platformFilter: iOS
+      # What only AppKit can do on the Mac (docs/MAC.md, "Windows").
+      - target: MacBridge
+        platformFilter: macOS
+        embed: true
+        link: false
+        copy: { destination: plugins }
     info:
       path: App/iOS-Info.plist
       properties:
@@ -352,6 +359,19 @@ targets:
       properties:
         # Shared with the widget extension (StatsWidgetSnapshot).
         com.apple.security.application-groups: [group.com.rustedimac.MangaReader]
+  # AppKit for the Mac app, loaded from its PlugIns (`MacBridging`).
+  MacBridge:
+    type: bundle
+    platform: macOS
+    deploymentTarget: "26.0"
+    sources: [App/MacBridge]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rustedimac.MangaReader.MacBridge
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSPrincipalClass: MacBridge
+        CODE_SIGN_IDENTITY: "-"
+        SKIP_INSTALL: YES
   # The Home Screen widget (docs/COLLECTION.md) and Read Aloud's Live
   # Activity: Lock Screen and Dynamic Island (docs/READ_ALOUD.md). Only
   # draws; the app writes the numbers, starts and updates the activity, and

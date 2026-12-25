@@ -1,0 +1,274 @@
+#if targetEnvironment(macCatalyst)
+import SwiftUI
+import MangaCore
+
+/// A reading window's identity: one per series and profile, so opening a
+/// series again brings its window forward.
+struct MacReading: Codable, Hashable {
+    let profile: UUID
+    let series: SeriesRef
+}
+
+/// What the open reading windows show, handed over by the page that opened
+/// each one (`readerCover`).
+@MainActor @Observable
+final class MacReaders {
+    static let shared = MacReaders()
+
+    struct Shown {
+        let id = UUID()
+        let view: AnyView
+    }
+
+    private(set) var shown: [MacReading: Shown] = [:]
+    /// Counts windows closed, for the pages that reload after reading.
+    private(set) var closed = 0
+
+    func show(_ view: AnyView, in reading: MacReading) { shown[reading] = Shown(view: view) }
+
+    func windowClosed(_ reading: MacReading) {
+        shown[reading] = nil
+        closed += 1
+    }
+}
+
+/// `readerCover` on the Mac: the reader goes to its series' window. An item
+/// that isn't for a reader still covers the page.
+struct MacReaderOpener<Item: OpensReader, Reader: View>: ViewModifier {
+    @Binding var item: Item?
+    let onDismiss: (() -> Void)?
+    let reader: (Item) -> Reader
+    @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
+
+    func body(content: Content) -> some View {
+        content
+            .fullScreenCover(item: Binding(get: { item?.readerSeries == nil ? item : nil }, set: { item = $0 }),
+                             onDismiss: onDismiss, content: reader)
+            .onChange(of: item?.id, initial: true) {
+                guard let item, let series = item.readerSeries else { return }
+                self.item = nil
+                let reading = MacReading(profile: item.readerProfile ?? model.activeProfile.id, series: series)
+                MacReaders.shared.show(AnyView(reader(item)), in: reading)
+                openWindow(id: MacWindow.reading, value: reading)
+            }
+            .onChange(of: MacReaders.shared.closed) { onDismiss?() }
+    }
+}
+
+/// One open reading window: its space, and whether it stays on top.
+@MainActor @Observable
+final class MacReadingWindowModel {
+    /// Settings > Files > Keep Small Windows on Top.
+    static let keepsSmallOnTopKey = "mac.keepsSmallWindowsOnTop"
+
+    private(set) var space: ReadingSpace
+    private(set) var isOnTop: Bool
+    /// A vertical strip has no second page to show.
+    var isStrip = false
+
+    /// Under this the two bars are one, along the bottom.
+    static let smallWidth: CGFloat = 520
+
+    /// The series, for the Window menu and Mission Control.
+    @ObservationIgnored var title = "" {
+        didSet { if window != nil { scene?.title = title } }
+    }
+
+    @ObservationIgnored private let series: String
+    @ObservationIgnored private weak var scene: UIWindowScene?
+    /// Asked to close before its scene was there.
+    @ObservationIgnored private var closesOnArrival = false
+    @ObservationIgnored private var window: NSObject?
+    @ObservationIgnored private var bars = 0
+
+    private var spaceKey: String { "mac.space.\(series)" }
+
+    init(_ reading: MacReading) {
+        series = "\(reading.series.serverID).\(reading.series.seriesID)"
+        let space = UserDefaults.standard.string(forKey: "mac.space.\(series)").flatMap(ReadingSpace.init) ?? .onePage
+        self.space = space
+        isOnTop = Self.startsOnTop(space)
+    }
+
+    private static func startsOnTop(_ space: ReadingSpace) -> Bool {
+        space.staysOnTop && UserDefaults.standard.object(forKey: keepsSmallOnTopKey) as? Bool != false
+    }
+
+    var spaces: [ReadingSpace] { ReadingSpace.allCases.filter { !(isStrip && $0 == .twoPages) } }
+
+    /// Finds the AppKit window behind `scene`, by a title no other window
+    /// has, and puts it in its space.
+    func attach(_ scene: UIWindowScene) async {
+        self.scene = scene
+        if closesOnArrival { return closeWindow() }
+        scene.titlebar?.titleVisibility = .hidden
+        scene.titlebar?.toolbar = nil
+        let mark = UUID().uuidString
+        scene.title = mark
+        for _ in 0..<40 where window == nil {
+            window = MacBridge.shared?.window(titled: mark)
+            if window == nil { try? await Task.sleep(for: .milliseconds(25)) }
+        }
+        scene.title = title
+        place(usesSaved: true)
+        applyButtons()
+    }
+
+    /// Picking the space the window is in already puts it back to that
+    /// space's own size.
+    func pick(_ new: ReadingSpace) {
+        let again = new == space
+        space = new
+        UserDefaults.standard.set(new.rawValue, forKey: spaceKey)
+        if !again { isOnTop = Self.startsOnTop(new) }
+        place(usesSaved: !again)
+    }
+
+    /// Not `dismissWindow`: it does nothing while this is the only window.
+    func closeWindow() {
+        guard let scene else { return closesOnArrival = true }
+        UIApplication.shared.requestSceneSessionDestruction(scene.session, options: nil)
+    }
+
+    func setOnTop(_ onTop: Bool) {
+        isOnTop = onTop
+        if let window { MacBridge.shared?.setOnTop(window, onTop) }
+    }
+
+    func toggleFullScreen() {
+        if let window { MacBridge.shared?.toggleFullScreen(window) }
+    }
+
+    /// The window's buttons come and go with the reader's bars. Counted: the
+    /// loading bar goes only after the reader's own has come.
+    func barsChanged(_ shown: Bool) {
+        bars += shown ? 1 : -1
+        applyButtons()
+    }
+
+    private func applyButtons() {
+        if let window { MacBridge.shared?.setButtonsHidden(window, bars <= 0) }
+    }
+
+    private func place(usesSaved: Bool) {
+        guard let window else { return }
+        // This series' own place in the space, else the last one used in it.
+        MacBridge.shared?.place(window, names: ["reading.\(space.rawValue).\(series)", "reading.\(space.rawValue)"],
+                                usesSaved: usesSaved, size: space.size, minimum: space.minimum, corner: space.corner)
+        MacBridge.shared?.setOnTop(window, isOnTop)
+    }
+}
+
+extension FocusedValues {
+    /// The reading window in front, for the View menu.
+    @Entry var readingWindow: MacReadingWindowModel?
+}
+
+struct MacReadingWindow: View {
+    let reading: MacReading
+    @Environment(AppModel.self) private var model
+    @State private var window: MacReadingWindowModel
+    /// macOS reopened it: no page handed it a reader, so it continues the
+    /// series.
+    @State private var isRestored: Bool
+    @State private var width: CGFloat = 0
+
+    init(reading: MacReading) {
+        self.reading = reading
+        _window = State(initialValue: MacReadingWindowModel(reading))
+        _isRestored = State(initialValue: MacReaders.shared.shown[reading] == nil)
+    }
+
+    var body: some View {
+        ZStack {
+            if let shown = MacReaders.shared.shown[reading] {
+                shown.view.id(shown.id)
+            } else if isRestored, reading.profile == model.activeProfile.id, !model.isPickingProfile {
+                PlayReaderView(series: summary)
+                    .background(Color.black.ignoresSafeArea())
+            }
+        }
+        .frame(minWidth: window.space.minimum.width, maxWidth: .infinity,
+               minHeight: window.space.minimum.height, maxHeight: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .environment(window)
+        .environment(\.openedBy, reading.profile)
+        .environment(\.readerIsInWindow, true)
+        .environment(\.readerBarIsSmall, isSmall)
+        // A small window reads as an iPhone does, a larger one as an iPad.
+        .environment(\.horizontalSizeClass, isSmall ? .compact : .regular)
+        .focusedSceneValue(\.readingWindow, window)
+        .background {
+            MacSceneReader { scene in Task { await window.attach(scene) } }
+        }
+        // Someone else reads now, or will: the window goes with the tabs.
+        .onChange(of: model.activeProfile.id, initial: isRestored) { _, id in if id != reading.profile { close() } }
+        .onChange(of: model.isPickingProfile, initial: isRestored) { _, picking in if picking { close() } }
+        .onDisappear { MacReaders.shared.windowClosed(reading) }
+    }
+
+    private var isSmall: Bool { width > 0 && width < MacReadingWindowModel.smallWidth }
+
+    private var summary: SeriesSummary {
+        model.state.knownSummary(reading.series, profile: reading.profile)
+            ?? SeriesSummary(ref: reading.series, title: "", coverURL: nil)
+    }
+
+    private func close() { window.closeWindow() }
+}
+
+/// The reading spaces and Keep on Top, for the View menu and the reader's
+/// Space button.
+struct ReadingSpaceItems: View {
+    let window: MacReadingWindowModel
+
+    var body: some View {
+        ForEach(window.spaces) { space in
+            Toggle(isOn: Binding(get: { window.space == space }, set: { _ in window.pick(space) })) {
+                Label(space.title, panelImage: space.symbolName)
+            }
+            .keyboardShortcut(space.key, modifiers: [.command, .option])
+        }
+        Divider()
+        Toggle("Keep on Top", isOn: Binding(get: { window.isOnTop }, set: { window.setOnTop($0) }))
+            .keyboardShortcut("t", modifiers: [.command, .option])
+    }
+}
+
+/// Hands over the scene a view is in, once.
+struct MacSceneReader: UIViewRepresentable {
+    let found: (UIWindowScene) -> Void
+
+    final class Reader: UIView {
+        var found: ((UIWindowScene) -> Void)?
+
+        override func didMoveToWindow() {
+            guard let scene = window?.windowScene, let found else { return }
+            self.found = nil
+            found(scene)
+        }
+    }
+
+    func makeUIView(context: Context) -> Reader {
+        let view = Reader()
+        view.found = found
+        return view
+    }
+
+    func updateUIView(_ view: Reader, context: Context) {}
+}
+
+/// AppKit, through the bundle in the app's PlugIns.
+enum MacBridge {
+    @MainActor static let shared: MacBridging? = {
+        guard let url = Bundle.main.builtInPlugInsURL?.appending(path: "MacBridge.bundle"),
+              let bundle = Bundle(url: url), bundle.load(),
+              let bridge = bundle.principalClass as? MacBridging.Type else {
+            assertionFailure("MacBridge.bundle didn't load")
+            return nil
+        }
+        return bridge.init()
+    }()
+}
+#endif
