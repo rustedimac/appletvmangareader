@@ -1,7 +1,7 @@
 import Foundation
 
 /// The App Group the app shares with its Top Shelf (Apple TV) and widget
-/// (iPhone, iPad) extensions. Also compiled into the widget extension.
+/// (iPhone, iPad, Mac) extensions. Also compiled into the widget extension.
 public enum AppGroup {
     public static let identifier = "group.com.rustedimac.MangaReader"
 

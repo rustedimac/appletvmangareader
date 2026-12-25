@@ -48,6 +48,7 @@ struct MangaReaderApp: App {
             // Every window is away.
             if phase == .background {
                 model.stopReadingClock()
+                model.publishStatsWidget(includesGoal: featureAccess.isUnlocked(.statsGoals))
                 GoalNotifier.shared.update(from: model, isUnlocked: featureAccess.isUnlocked(.statsGoals))
                 model.lockAll()
             }
