@@ -370,6 +370,16 @@ public enum ReaderTouch {
         return min(maxZoom, max(1, zoom))
     }
 
+    /// A trackpad scroll up or down turns the page once it goes this far.
+    public static let scrollTurnDistance = 60.0
+
+    /// Zoom In and Zoom Out in the Mac's Reader menu: a quarter more or
+    /// less each time, the last step out landing on exactly fit.
+    public static func steppedZoom(from zoom: Double, closer: Bool) -> Double {
+        let next = clampedZoom(closer ? zoom * 1.25 : zoom / 1.25)
+        return next < 1.05 ? 1 : next
+    }
+
     /// A pinch that ends below this goes back to fit, so a page let go just
     /// past fit isn't left a little zoomed (swipes would pan, not turn).
     public static let pinchSnapZoom = 1.25

@@ -7,6 +7,7 @@ enum MacWindow {
     static let main = "main"
     static let settings = "settings"
     static let reading = "reading"
+    static let shortcuts = "shortcuts"
 }
 
 /// The windows beside the main one.
@@ -29,31 +30,10 @@ struct MacScenes: Scene {
         .handlesExternalEvents(matching: [])
         // No default size: SwiftUI sets it a moment after the window has
         // taken its place, and the place is lost.
-    }
-}
-
-struct MacCommands: Commands {
-    let launch: AppLaunch
-    @Environment(\.openWindow) private var openWindow
-    @FocusedValue(\.readingWindow) private var readingWindow
-
-    var body: some Commands {
-        // One main window, back after it was closed.
-        CommandGroup(replacing: .newItem) {
-            Button("Main Window") { openWindow(id: MacWindow.main, value: MacWindow.main) }
-        }
-        CommandGroup(replacing: .appSettings) {
-            Button("Settings…") { openWindow(id: MacWindow.settings, value: MacWindow.settings) }
-                .keyboardShortcut(",")
-                .disabled(launch.model?.isPickingProfile != false)
-        }
-        SidebarCommands()
-        CommandGroup(after: .sidebar) {
-            if let readingWindow {
-                ReadingSpaceItems(window: readingWindow)
-                Divider()
-            }
-        }
+        WindowGroup(id: MacWindow.shortcuts, for: String.self) { _ in MacShortcutsWindow() }
+            .handlesExternalEvents(matching: [])
+            .defaultSize(MacWindowMetrics.shortcuts)
+            .windowResizability(.contentMinSize)
     }
 }
 #endif

@@ -119,6 +119,8 @@ import AppKit
         window.collectionBehavior = .fullScreenPrimary
     }
 
+    func hidePointer() { NSCursor.setHiddenUntilMouseMoves(true) }
+
     // MARK: Frames
 
     private func frame(for window: NSWindow, size: CGSize, corner: Int) -> NSRect {

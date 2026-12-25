@@ -8,6 +8,10 @@ struct ReaderDefaultsView: View {
     @Environment(AppModel.self) private var model
     /// Apple TV: Reset to Defaults waits for OK.
     @State private var confirmsReset = false
+    #if targetEnvironment(macCatalyst)
+    @AppStorage(MacPageScroll.turnsPagesKey) private var scrollTurnsPages = true
+    @AppStorage(MacReadingWindowModel.hidesPointerKey) private var hidesPointer = true
+    #endif
 
     /// iPhone and iPad reset at once and offer Undo; Apple TV asks first.
     private func reset() {
@@ -150,8 +154,15 @@ private struct AllReadersDefaultsPage: View {
                     }
                 }
                 .accessibilityIdentifier("readerDefaults.tapZones")
+                #if targetEnvironment(macCatalyst)
+                Toggle("Two-Finger Swipe Turns Pages", isOn: $scrollTurnsPages)
+                    .accessibilityIdentifier("readerDefaults.scrollTurnsPages")
+                Toggle("Hide Pointer While Reading", isOn: $hidesPointer)
+                    .accessibilityIdentifier("readerDefaults.hidesPointer")
+                #else
                 Toggle(ReaderMenuItem.brightnessSlide.title, isOn: settings.brightnessSlide)
                     .accessibilityIdentifier("readerDefaults.brightnessSlide")
+                #endif
                 SettingsPicker(ReaderMenuItem.doubleTapZoom.title, selection: settings.doubleTapZoom,
                                options: DoubleTapZoom.allCases, systemImage: "hand.tap") { $0.title }
                     .accessibilityIdentifier("readerDefaults.doubleTapZoom")
@@ -171,7 +182,8 @@ private struct AllReadersDefaultsPage: View {
             } header: {
                 SettingsHeader(ReaderMenuSection.touch.title)
             } footer: {
-                SettingsFooter("Slide for Brightness works along the page's side edges. For Double Tap to Zoom, Center Only keeps page turns instant."
+                SettingsFooter((Platform.isMac ? "For Double-Click to Zoom, Center Only keeps page turns instant."
+                    : "Slide for Brightness works along the page's side edges. For Double Tap to Zoom, Center Only keeps page turns instant.")
                     + (FoldLine.current == nil ? "" : " Left-handed: held open wide, the reader's controls sit on the left half instead of the right."))
             }
 

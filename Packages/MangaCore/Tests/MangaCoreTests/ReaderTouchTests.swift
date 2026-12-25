@@ -605,4 +605,11 @@ final class ReaderTouchTests: XCTestCase {
         // A slanted scroll never closes.
         XCTAssertFalse(ReaderTouch.swipeRightCloses(dx: 150, dy: 140, velocity: 1500, width: 400))
     }
+
+    func testSteppedZoomEndsOnFitAndTheMaximum() {
+        XCTAssertEqual(ReaderTouch.steppedZoom(from: 1, closer: true), 1.25, accuracy: 0.0001)
+        XCTAssertEqual(ReaderTouch.steppedZoom(from: 3.9, closer: true), ReaderTouch.maxZoom)
+        XCTAssertEqual(ReaderTouch.steppedZoom(from: 1.25, closer: false), 1)
+        XCTAssertEqual(ReaderTouch.steppedZoom(from: 1, closer: false), 1)
+    }
 }

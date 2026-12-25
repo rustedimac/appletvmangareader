@@ -231,7 +231,7 @@ struct BookReaderMenu: View {
                 }
                 .focused($focus, equals: "dimPictures")
                 .accessibilityIdentifier("book.menu.dimPictures")
-                #if os(iOS)
+                #if os(iOS) && !targetEnvironment(macCatalyst)
                 // The screen's light, beside the page's colours; the same
                 // setting as the page reader's (Default Reader Settings).
                 PanelValueRow(title: ReaderMenuItem.brightnessSlide.title, isOn: session.brightnessSlide) {

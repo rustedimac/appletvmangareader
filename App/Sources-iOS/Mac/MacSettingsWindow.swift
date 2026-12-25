@@ -7,6 +7,9 @@ import MangaCore
 enum MacSettingsPage: String, CaseIterable, Identifiable {
     case servers, reader, display, history, content, sync, files, about
 
+    /// The page the window shows, kept for next time.
+    static let key = "mac.settingsPage"
+
     var id: String { rawValue }
 
     var title: String {
@@ -47,14 +50,17 @@ struct MacSettingsWindow: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
     @Environment(\.scenePhase) private var scenePhase
-    @State private var page: MacSettingsPage? = .reader
+    @AppStorage(MacSettingsPage.key) private var saved: MacSettingsPage?
     @State private var pinLocks = 0
     @State private var session: UISceneSession?
     @State private var isOnFirstPage = true
 
+    private var pages: [MacSettingsPage] { MacSettingsPage.available(isGuest: model.isGuest) }
+    private var page: MacSettingsPage { saved.flatMap { pages.contains($0) ? $0 : nil } ?? .reader }
+
     var body: some View {
         NavigationSplitView {
-            List(MacSettingsPage.available(isGuest: model.isGuest), selection: $page) { page in
+            List(pages, selection: Binding(get: { page }, set: { if let new = $0 { saved = new } })) { page in
                 Label(page.title, panelImage: page.symbolName)
                     .foregroundStyle(Color(uiColor: .label)) // as in the main window
                     .tag(page)
@@ -65,7 +71,7 @@ struct MacSettingsWindow: View {
             .toolbar(removing: .sidebarToggle)
         } detail: {
             NavigationStack {
-                IOSSettingsRoot(macPage: page ?? .reader)
+                IOSSettingsRoot(macPage: page)
                     // Not over a page opened here: Add Server may be half
                     // filled in. The first page keeps its shortcut under it.
                     .closesOnEscape { if isOnFirstPage { close() } }
@@ -74,7 +80,7 @@ struct MacSettingsWindow: View {
                     .navigationDestination(for: SettingsRootPage.self) { $0.view() }
             }
             // A lock also closes what the parental PIN had opened.
-            .id("\(page?.rawValue ?? "")|\(pinLocks)")
+            .id("\(page.rawValue)|\(pinLocks)")
             .onChange(of: model.lockGeneration) { if model.hasParentalPIN { pinLocks += 1 } }
             // A form keeps its own margins here, never the reading column's.
             .environment(\.pageWidth, .infinity)

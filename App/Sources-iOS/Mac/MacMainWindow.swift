@@ -57,6 +57,7 @@ struct MacMainView<Page: View>: View {
         }
         .navigationSplitViewStyle(.balanced)
         .windowTitle(title)
+        .focusedSceneValue(\.macTab, $tab)
         .onAppear { follow(tab) }
         .onChange(of: place) { _, new in
             guard let new else { return }
@@ -226,5 +227,6 @@ enum MacWindowMetrics {
     static let mainMinimum = CGSize(width: 800, height: 600)
     static let settingsSidebar: CGFloat = 200
     static let settings = CGSize(width: 720, height: 640)
+    static let shortcuts = CGSize(width: 520, height: 640)
 }
 #endif

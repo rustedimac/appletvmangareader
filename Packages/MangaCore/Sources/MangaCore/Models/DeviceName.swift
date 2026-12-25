@@ -15,4 +15,13 @@ public enum DeviceName {
         UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
         #endif
     }
+
+    /// Words like "click" for "tap".
+    static var isMac: Bool {
+        #if targetEnvironment(macCatalyst)
+        true
+        #else
+        false
+        #endif
+    }
 }
