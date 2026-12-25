@@ -60,6 +60,14 @@ struct MacMainView<Page: View>: View {
         .windowTitle(title)
         .focusedSceneValue(\.macTab, $tab)
         .background { MacSceneReader { MacCommands.mainScene = $0 } }
+        // As in Safari and Finder, beside Go > Back's ⌘←. Here only: in a
+        // reading window ⌘[ is Previous Chapter.
+        .background {
+            Button("Back") { MacCommands.goBack(key: false) }
+                .keyboardShortcut("[")
+                .opacity(0)
+                .accessibilityHidden(true)
+        }
         .onAppear {
             // Made again after a lock or a profile: `tab` alone doesn't say which server.
             // A section asked for from a reading window comes first.
