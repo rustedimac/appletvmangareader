@@ -39,7 +39,7 @@ struct ReaderView: View {
     var tutorial: ReadingMode? = nil
 
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
+    @ReaderDismiss private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.imagePipeline) private var pipeline
     @Environment(\.displayScale) private var displayScale
@@ -59,6 +59,9 @@ struct ReaderView: View {
     @State private var annotations = ReaderAnnotations()
     /// Takes this whole reader off the screen, bars included.
     @State private var closeDrag = ReaderCloseDrag()
+    #endif
+    #if targetEnvironment(macCatalyst)
+    @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
     #endif
     @Environment(\.readerShowedPage) private var showedPage
     @Environment(\.readerUpNext) private var upNext
@@ -108,7 +111,11 @@ struct ReaderView: View {
                     .environment(annotations)
                     .ignoresSafeArea()
                     // Portrait: single pages, full-width column (ReaderTouch).
-                    .onGeometryChange(for: Bool.self, of: { $0.size.height > $0.size.width }) { portrait in
+                    .onGeometryChange(for: Bool.self, of: { [strip = session.settings.mode == .webtoon] in
+                        Platform.isMac
+                            ? ReaderTouch.isOnePageWindow(width: $0.size.width, height: $0.size.height, strip: strip)
+                            : $0.size.height > $0.size.width
+                    }) { portrait in
                         session.isPortrait = portrait
                     }
                     #endif
@@ -296,6 +303,15 @@ struct ReaderView: View {
             annotations.pencilSetting = setting ?? .always
         }
         .readerSystemOverlays(visible: chromeVisible)
+        #if targetEnvironment(macCatalyst)
+        .background {
+            ReaderChangeWatcher(value: { window?.space == .twoPages && session != nil }, initial: true) { asks in
+                session?.windowAsksTwoPages = asks
+            }
+            ReaderChangeWatcher(value: { session?.settings.mode == .webtoon }, initial: true) { window?.isStrip = $0 }
+        }
+        .onChange(of: window?.timesInFront) { if let session, tutorialMode == nil { takeControls(session) } }
+        #endif
         .readerKeyboardShortcuts(session: session, isActive: remoteIsOurs, yieldsKeys: annotations.isAnnotating,
                                  chromeVisible: $chromeVisible, onClose: closeReader)
         .readerOrientationLock(session?.settings.orientationLock)
@@ -403,13 +419,6 @@ struct ReaderView: View {
                                      },
                                      goesOnDeck: { [weak s, model] in s?.goesOnDeckOnClose == true && model.showsOnDeck })
             #endif
-            if tutorial == nil {
-                // Siri and Shortcuts reader commands (docs/SHORTCUTS.md).
-                ShortcutRouter.shared.reader = s
-                #if os(iOS)
-                ShortcutRouter.shared.annotations = annotations
-                #endif
-            }
             if tutorial == nil, TutorialRecord.shouldOffer {
                 TutorialRecord.markOffered()
                 offeringTutorial = true
@@ -420,11 +429,7 @@ struct ReaderView: View {
             // keep every closed reader alive.
             s.toggleChrome = { [chrome = $chromeVisible] in chrome.wrappedValue.toggle() }
             #endif
-            GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
-                s?.handleController(button)
-            }, onStick: { [weak s] x, y in
-                s?.handleControllerStick(x: x, y: y)
-            })
+            takeControls(s)
             s.openTiming.mark("start")
             await s.start()
         }
@@ -472,6 +477,22 @@ struct ReaderView: View {
         if let session, session.back() { return }
         session?.close()
         dismiss()
+    }
+
+    /// Siri's commands and a game controller go to this reader now.
+    private func takeControls(_ s: ReaderSession) {
+        if tutorial == nil {
+            // Siri and Shortcuts reader commands (docs/SHORTCUTS.md).
+            ShortcutRouter.shared.reader = s
+            #if os(iOS)
+            ShortcutRouter.shared.annotations = annotations
+            #endif
+        }
+        GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
+            s?.handleController(button)
+        }, onStick: { [weak s] x, y in
+            s?.handleControllerStick(x: x, y: y)
+        })
     }
 
     private var remoteIsOurs: Bool { !offeringTutorial && tutorialMode == nil }

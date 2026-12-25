@@ -104,7 +104,7 @@ struct WordListSection: View {
             query = ""
             selectedTags = [tag]
         }
-        .fullScreenCover(item: $reader) { ReaderHost(route: $0) }
+        .readerCover(item: $reader) { ReaderHost(route: $0) }
         // Open Page in the sheet waits for it to close: a cover can't
         // come up while the sheet is still going down.
         .sheet(item: $lookingUp, onDismiss: {

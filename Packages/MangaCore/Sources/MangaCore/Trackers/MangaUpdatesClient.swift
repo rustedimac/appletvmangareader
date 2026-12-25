@@ -124,7 +124,7 @@ public struct MangaUpdatesClient: TrackerClient {
 
     // MARK: Transport
 
-    private static func request(_ method: String, _ path: String, body: Any? = nil) throws -> URLRequest {
+    static func request(_ method: String, _ path: String, body: Any? = nil) throws -> URLRequest {
         guard let url = URL(string: base + path) else { throw MangaError.invalidURL(path) }
         var request = URLRequest(url: url)
         request.httpMethod = method
@@ -136,7 +136,7 @@ public struct MangaUpdatesClient: TrackerClient {
         return request
     }
 
-    private func decode<T: Decodable>(_ request: URLRequest) async throws -> T {
+    func decode<T: Decodable>(_ request: URLRequest) async throws -> T {
         let data = try await http.send(request)
         do { return try JSONDecoder().decode(T.self, from: data) } catch {
             throw MangaError.decoding(String(describing: error))

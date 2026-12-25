@@ -307,11 +307,20 @@ public extension TrackerProfileData {
     mutating func queue(_ push: TrackerPush) {
         var push = push
         for old in pending where old.service == push.service && old.seriesKey == push.seriesKey && old.mediaID == push.mediaID {
+            push.target.chapters = push.target.chapters ?? old.target.chapters
+            push.target.volumes = push.target.volumes ?? old.target.volumes
+            push.target.stars = push.target.stars ?? old.target.stars
             guard let books = old.target.books else { continue }
             push.target.books = Set(books).union(push.target.books ?? []).sorted()
         }
         pending.removeAll { $0.service == push.service && $0.seriesKey == push.seriesKey }
         pending.append(push)
+    }
+
+    /// A rating taken back before it went out.
+    mutating func forgetStars(for ref: SeriesRef) {
+        for i in pending.indices where pending[i].seriesKey == ref.storageKey { pending[i].target.stars = nil }
+        pending.removeAll { $0.seriesKey == ref.storageKey && $0.target.isEmpty }
     }
 
     /// Takes a push off the queue once the tracker has it, unless a newer

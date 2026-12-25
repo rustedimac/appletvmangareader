@@ -36,7 +36,7 @@ struct BookPageGeometry: Equatable {
         case .normal: (28, 0.09)
         case .wide: (44, 0.13)
         }
-        let isPhoneLandscape = viewport.width > viewport.height && viewport.height < 600
+        let isPhoneLandscape = !Platform.isMac && viewport.width > viewport.height && viewport.height < 600
         return max(isPhoneLandscape ? 64 : least, (viewport.width * share).rounded())
     }
 
@@ -44,15 +44,24 @@ struct BookPageGeometry: Equatable {
     /// long, otherwise one column of at most 600 pt (Narrow 720, Wide 480).
     private static func touch(viewport: CGSize, columns: Int, margins: BookMargins) -> BookPageGeometry {
         let horizontal = sideMargin(viewport: viewport, margins: margins)
+        #if targetEnvironment(macCatalyst)
+        // A small window has one bar, at the bottom: only its buttons are up here.
+        let isSmall = MacReadingWindowModel.isSmall(viewport)
+        let top: CGFloat = isSmall ? 40 : 96
+        let bottom: CGFloat = isSmall ? 72 : 100
+        let least: CGFloat = 100
+        #else
         // Clear of the reader's top bar when it shows: on a phone held
         // upright it sits under the status bar and Dynamic Island.
         let isPhonePortrait = viewport.height > viewport.width && viewport.width < 600
         let top: CGFloat = isPhonePortrait ? 124 : 96
         let bottom: CGFloat = 100
+        let least: CGFloat = 200
+        #endif
         // An open folding iPhone held wide is a book: a column on each half.
         let minColumn: CGFloat = FoldLine.current?.isVertical == true ? 360 : 400
-        let height = max(200, viewport.height - top - bottom)
-        let usable = max(200, viewport.width - horizontal * 2)
+        let height = max(least, viewport.height - top - bottom)
+        let usable = max(least, viewport.width - horizontal * 2)
         // Two columns: the gap between them is the two side margins, so
         // column plus gap is exactly half the screen and the web page's
         // column strip tiles screen by screen (no next column peeking in).

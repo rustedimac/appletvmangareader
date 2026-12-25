@@ -298,7 +298,7 @@ struct ReadingListView: View {
         .screenMargins()
         .defaultFocus($focus, "resume")
         .task(id: model.contentKey(for: server)) { await load() }
-        .fullScreenCover(item: $reader, onDismiss: { Task { await load() } }) { route in
+        .readerCover(item: $reader, onDismiss: { Task { await load() } }) { route in
             ReaderHost(route: route)
         }
         .alert("Couldn't open the chapter", isPresented: Binding(get: { openError != nil }, set: { if !$0 { openError = nil } })) {

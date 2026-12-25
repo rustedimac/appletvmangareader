@@ -119,6 +119,12 @@ struct PlayRequest: Identifiable {
     var queue: ListPlayQueue? = nil
 }
 
+extension PlayRequest: OpensReader {
+    var readerSeries: SeriesRef? { series.ref }
+    // A list's Start Reading brings the list's order along.
+    var continues: Bool { queue == nil }
+}
+
 /// Loads the series, then shows the reader at its Continue chapter, asking
 /// for the parental PIN first on a Blurred and Locked series. Menu (✕ on iPhone and
 /// iPad) while it loads, or on its message, goes back to where Play or
@@ -130,7 +136,7 @@ struct PlayReaderView: View {
     var queue: ListPlayQueue?
 
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
+    @ReaderDismiss private var dismiss
     @State private var detail: SeriesDetail?
     @State private var errorMessage: String?
     /// The series open now: `first`, then each next one in the list.
@@ -177,6 +183,9 @@ struct PlayReaderView: View {
                                 detail = nil
                                 errorMessage = nil
                                 playing = next
+                                #if targetEnvironment(macCatalyst)
+                                MacReaders.shared.movedOn(from: first.ref)
+                                #endif
                             },
                             moveOnAfter: model.listMoveOnAfter(queue.list))
     }

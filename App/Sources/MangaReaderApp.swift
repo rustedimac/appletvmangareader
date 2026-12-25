@@ -6,6 +6,9 @@ import UserNotifications
 struct MangaReaderApp: App {
     @UIApplicationDelegateAdaptor(SyncAppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var scenePhase
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.featureAccess) private var featureAccess
+    #endif
     @State private var launch: AppLaunch
 
     init() {
@@ -42,9 +45,14 @@ struct MangaReaderApp: App {
             guard let model = launch.model, let cloudSync = launch.cloudSync else { return }
             if phase == .active { cloudSync.syncNow() }
             if phase == .background { cloudSync.appWasLeft() }
-            // PINs are asked for again after the app has been away
-            // (`RootView`), also when only another window was open.
-            if phase == .background, Platform.isMac { model.lockAll() }
+            #if targetEnvironment(macCatalyst)
+            // Every window is away.
+            if phase == .background {
+                model.stopReadingClock()
+                GoalNotifier.shared.update(from: model, isUnlocked: featureAccess.isUnlocked(.statsGoals))
+                model.lockAll()
+            }
+            #endif
             // Saves run in the background; finish them before the app can
             // be suspended or quit.
             if phase != .active { model.stateStore.flush() }

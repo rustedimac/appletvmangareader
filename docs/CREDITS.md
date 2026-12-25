@@ -37,6 +37,7 @@ Every third-party piece the app uses that needs credit, and where that credit mu
 | AniList API | Tracker sync | AniList API terms | No implied endorsement; name the service | A, Trackers settings | Yes | Check terms |
 | MyAnimeList API | Tracker sync | MAL API licence agreement | Check its attribution clause before release | A, Trackers settings | Yes | **Check terms** |
 | MangaUpdates API | Tracker sync | [MangaUpdates acceptable use policy](https://api.mangaupdates.com/) (checked 2026-12-22) | Name the app and a contact in the `User-Agent`; keep within its limits; credit MangaUpdates where its data shows, with a link where possible; no bulk copying, no AI training. Commercial use is discouraged, not prohibited | A, Trackers settings, under the matches in Find on MangaUpdates, and in Find on another tracker while a Korean title is typed | Yes | Done |
+| Kitsu API | Tracker sync | [Kitsu API docs](https://hummingbird-me.github.io/api-docs/) (checked 2026-12-25); the terms page at kitsu.app needs a browser and wasn't read | The docs ask for nothing. No implied endorsement; name the service | A, Trackers settings | Yes | Check terms |
 | Hardcover API | Tracker sync for books | [Hardcover API notes](https://docs.hardcover.app/api/getting-started/) (checked 2026-12-22) | Sign in with OAuth, never a pasted token; use a person's library only as that person allows; name the app in the `User-Agent`; stay under 60 requests a minute; no training of AI models | A, Trackers settings, under the matches in Find on Hardcover | Yes | Done |
 | Kavita, Komga, Suwayomi, Calibre, OPDS (names) | Server types | Trademarks of their projects | Name them only to describe compatibility; say "not affiliated" in store text | A, E, F | Yes | Done (store draft, site footer, Acknowledgements) |
 | Apple: SF Symbols, Vision, Translation, AVSpeech voices, Foundation Models | Icons, OCR, translation, speech, meaning pick | Apple SDK terms | No credit. SF Symbols can't be used in the app icon or logos, or outside Apple-platform UI (e.g. not on the website) | — | No | OK; watch website and icon |
@@ -300,6 +301,15 @@ So a new Yes row can't reach `main` without its entry, and the screen can't say 
 - licence: MangaUpdates acceptable use policy
 - text: Tracker sync and its series matches use the MangaUpdates API. MangaUpdates does not endorse this app.
 - link: MangaUpdates | https://www.mangaupdates.com
+
+### Kitsu
+- row: Kitsu API
+- group: Services
+- title: Kitsu
+- by: Kitsu
+- licence: Kitsu API
+- text: Tracker sync uses the Kitsu API. Kitsu does not endorse this app.
+- link: Kitsu | https://kitsu.app
 
 ### Hardcover
 - row: Hardcover API

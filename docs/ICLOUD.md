@@ -21,7 +21,9 @@ data with **Back Up and Restore over Wi‑Fi**.
 | Default reader settings (the PDF reader's defaults too) and per-series reader settings (picture controls and split pages included) | Saved Picture Presets (they stay on the device they were saved on; a series' picture settings still sync) |
 | Home rows (order, hidden, merged or per-server rows, where posters name their server), poster size, poster caption, per-library sort, filters, reading direction and grid order; Library Defaults; Continue Reading removals; Up to Date | |
 | Whether the profile finished the first-run welcome (its Free Library picks travel as the library choice above) | Content filters (a parental control behind each device's PIN) |
-| Ratings (the stars given to a series) | |
+| Ratings (the stars given to a series) | Reading goals (daily and weekly goals, Japanese pages, rest days), Pause Stats, Show Stats and Hide Activity on a series: they stay on the device they were set on |
+| | Download choices (Remove After Reading, Keep Next Chapters Downloaded), each series' release group and Fill Gaps: they stay on this device for now |
+| | Search's recent searches, like a browser's |
 | Bookmarks (each page, or each place in a book's text, with its note; whether this device's server has confirmed it stays local) | Where you are inside an EPUB/text chapter (the chapter itself syncs) |
 | Book (EPUB/text) settings, Favorites sort, webtoon auto-scroll speed | Book highlights and their notes, through iCloud (highlights in a Kavita book sync with the Kavita server instead, see docs/BOOKS-AND-PDF.md; other books keep them on the device they were made on) |
 | Removing the built-in Free Library (so another device doesn't add it back) | A server with a login in its address, or an OPDS server with a key in it, with everything saved from it (see below) |

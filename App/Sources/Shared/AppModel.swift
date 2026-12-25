@@ -820,6 +820,7 @@ final class AppModel {
     /// A Not Tracked series (`isUntracked`) keeps only the page: no
     /// reading time, and reaching the last page doesn't mark it read.
     func recordLocalProgress(chapter: Chapter, series: SeriesSummary, page: Int, completed: Bool, visit: ReadingVisit) {
+        clockFollows(chapter.seriesRef)
         let profile = activeProfile.id
         let now = Date()
         let untracked = isUntracked(series)
@@ -856,6 +857,7 @@ final class AppModel {
     /// the middle of the scroll). `recordLocalProgress` or
     /// `stopReadingClock` saves what's collected.
     func notePageShown(chapter: Chapter, series: SeriesSummary, page: Int) {
+        clockFollows(chapter.seriesRef)
         let shown = readingClock.pageShown(chapterID: chapter.id, page: page)
         readingClockSeries = chapter.seriesRef
         readingClockUntracked = isUntracked(series)
@@ -863,6 +865,12 @@ final class AppModel {
         // here) but nothing is kept.
         if !readingClockUntracked { pendingReading = pendingReading + shown }
         if shown.pages > 0 { finishScreenText(after: shown.seconds) }
+    }
+
+    /// Two series can be open on the Mac: what the clock has goes to the
+    /// one it was timing.
+    private func clockFollows(_ series: SeriesRef) {
+        if readingClock.isRunning, readingClockSeries != series { stopReadingClock() }
     }
 
     /// The text on the book screen the clock is timing. It counts once the
@@ -876,6 +884,11 @@ final class AppModel {
     private func finishScreenText(after seconds: Double) {
         if !readingClockUntracked { pendingText = pendingText + screenText.read(in: seconds) }
         screenText = .zero
+    }
+
+    /// A reader closed; on the Mac another may still be timed.
+    func stopReadingClock(for series: SeriesRef) {
+        if readingClockSeries == series { stopReadingClock() }
     }
 
     /// The reader closed or the app left the foreground: counts the page

@@ -4,7 +4,7 @@ import FoundationNetworking
 #endif
 
 /// One signed-in tracker account. Implementations: `AniListClient`,
-/// `MyAnimeListClient`, `MangaUpdatesClient`, `HardcoverClient`. Tests use `MockTransport`.
+/// `MyAnimeListClient`, `MangaUpdatesClient`, `KitsuClient`, `HardcoverClient`. Tests use `MockTransport`.
 public protocol TrackerClient: Sendable {
     var service: TrackerService { get }
     /// Who the token belongs to (also the check that it still works).
@@ -19,6 +19,9 @@ public protocol TrackerClient: Sendable {
     /// anything.
     @discardableResult
     func push(_ target: TrackerProgress.Target, mediaID: Int, totalChapters: Int?, totalVolumes: Int?) async throws -> TrackerEntry?
+    /// The person's score there as 1 to 5 stars, nil without one.
+    func stars(mediaID: Int) async throws -> Int?
+    func saveStars(_ stars: Int, mediaID: Int) async throws
 }
 
 public extension TrackerClient {
@@ -58,7 +61,7 @@ struct TrackerHTTP: Sendable {
         var r = request
         r.timeoutInterval = 30
         r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        r.setValue("application/json", forHTTPHeaderField: "Accept")
+        if r.value(forHTTPHeaderField: "Accept") == nil { r.setValue("application/json", forHTTPHeaderField: "Accept") }
         let (data, response) = try await transport.send(r)
         try Self.check(response, data: data)
         return data

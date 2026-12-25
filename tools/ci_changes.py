@@ -68,6 +68,7 @@ IOS_ONLY = (
     "App/Widgets-iOS-Info.plist",
     "App/MangaReaderiOS.entitlements",
     "App/MangaReaderMac.entitlements",
+    "App/MacBridge/",
     "App/Widgets-iOS.entitlements",
     "App/Notification-iOS/",
     "App/Notification-iOS-Info.plist",
