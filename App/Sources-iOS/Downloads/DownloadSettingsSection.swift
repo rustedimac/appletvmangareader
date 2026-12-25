@@ -36,7 +36,7 @@ struct DownloadSettingsRow: View {
                     Label("Downloads", panelImage: "arrow.down.circle")
                     Spacer()
                     Text(DownloadSize.label(downloads.downloadedBytes))
-                        .font(TextStyle.detail)
+                        .font(TextStyle.value)
                         .foregroundStyle(.secondary)
                 }
             }

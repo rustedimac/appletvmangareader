@@ -82,6 +82,7 @@ struct CollectionView: View {
     @State private var handledRequest: UUID?
     @FocusState private var focus: String?
     #if os(iOS)
+    @Environment(\.pageWidth) private var pageWidth
     /// Camera Look Up (docs/LOOKUP.md): the Word List's floating button.
     @State private var showsCameraLookUp = false
     @Environment(\.featureAccess) private var featureAccess
@@ -140,7 +141,7 @@ struct CollectionView: View {
                 if sortsFavorites { FavoritesSortControl().tint(.primary) }
             }
             // Alone on its page, the title starts on the column's line.
-            .environment(\.titleOnReadingColumn, only != nil)
+            .environment(\.titleOnReadingColumn, only != nil && only != .favorites)
             .overlay(alignment: .bottomTrailing) { if offersCameraLookUp { cameraButton } }
             .fullScreenCover(isPresented: $showsCameraLookUp) {
                 CameraLookupView { showsCameraLookUp = false }
@@ -350,6 +351,8 @@ struct CollectionView: View {
             // iPad: the reading column, centered (the look update's iPad
             // shell); iPhone: the screen margins.
             .iPadReadingScrollColumn()
+            // Mac: covers start where Home's and a library's do.
+            .environment(\.pageWidth, Platform.isMac && s == .favorites ? .infinity : pageWidth)
             // The Word List's last row stops 16 pt above the camera
             // button, never under it.
             .contentMargins(.bottom, s == .wordList && offersCameraLookUp ? cameraEndRoom : 0, for: .scrollContent) // margin-ok: bottom room for the camera button, not a side margin

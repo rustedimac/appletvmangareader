@@ -89,7 +89,7 @@ struct StatsStateView: View {
             .backScrollsToTop()
             .readableButtons()
         }
-        .screenMargins()
+        .statsPageMargins()
         .browseBar(state.title, titled: true)
         .accessibilityIdentifier("stats.state.\(state.rawValue)")
     }

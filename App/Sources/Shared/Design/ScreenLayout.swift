@@ -173,8 +173,8 @@ extension EnvironmentValues {
     /// sheet. Nil: a page is as wide as the window.
     @Entry var pageWidth: CGFloat?
     #if targetEnvironment(macCatalyst)
-    /// Opens Search from a page's bar (`MacSearchItem`); nil on Search.
-    @Entry var openMacSearch: (() -> Void)?
+    /// Search in a page's bar (`MacSearchItem`); nil on Search.
+    @Entry var macSearch: MacSearch?
     #endif
 }
 
@@ -785,7 +785,7 @@ struct ChipButtonStyle: ButtonStyle {
 }
 
 enum ChipMetrics {
-    static let height: CGFloat = 36
+    static let height: CGFloat = Platform.isMac ? 28 : 36
 }
 
 extension View {

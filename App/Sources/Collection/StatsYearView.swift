@@ -105,7 +105,7 @@ struct StatsYearView: View {
             .backScrollsToTop()
             .readableButtons()
         }
-        .screenMargins()
+        .statsPageMargins()
         .browseBar(title, titled: true)
         .accessibilityIdentifier("stats.year")
     }

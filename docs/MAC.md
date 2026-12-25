@@ -63,6 +63,36 @@ code; this page lists only what differs.
 - `UIApplicationSupportsMultipleScenes` is on for the Mac only: a build script
   sets it (`project.yml`), so the iPad keeps one window.
 
+## Text sizes
+
+A Mac is read closer than an iPad and its own body text is 13 pt, so
+`AppFont.pointSize` has a scale of its own here. No screen sets a size for the
+Mac by hand.
+
+| Style | Mac | iPhone and iPad |
+| --- | --- | --- |
+| Large title (page titles) | 26 | 34 |
+| Title (a series' title; title 2 on iPhone and iPad) | 22 | 28 |
+| Title 2 (Stats' figures) | 17 | 22 |
+| Title 3, headline (a linked page's title, shelf and group headers) | 15 | 20, 17 |
+| Body, callout | 13 | 17, 16 |
+| Subheadline, footnote | 12 | 15, 13 |
+| Caption, caption 2 | 11 | 12, 11 |
+
+11 pt is the smallest: the Mac's own footnotes are 10 pt, too small under a
+cover. The text of a book's page has its own size setting and isn't part of
+this. Rows follow the text: 30 pt in a sidebar, 38 pt in Settings
+(`MacWindowMetrics`). A sidebar's headers are 11 pt semibold, smaller than its
+rows. Section tabs and filter chips are 28 pt tall.
+
+**Pages.** A page opened from the sidebar has the large title; one opened from
+another page has the small one beside Back. Pages of covers fill the window;
+pages of text and cards keep the iPad's 700 pt column.
+
+**Search** ends every page's bar as a 180 pt button shaped like the field it
+opens. On a page under 900 pt wide it is only the icon, round like the bar's
+others, so the page's title and buttons keep their room.
+
 ## Reading spaces
 
 A reading window's size and place, picked from the Space button in the reader's

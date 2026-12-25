@@ -609,7 +609,7 @@ struct StatsSection: View {
             Label("More", panelImage: "ellipsis")
                 .labelStyle(.iconOnly)
                 .imageScale(.large)
-                .frame(width: Size.minTarget, height: Size.minTarget, alignment: .trailing)
+                .frame(width: Size.minTarget, height: SectionTabMetrics.tabHeight, alignment: .trailing)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -808,11 +808,16 @@ struct StatsSection: View {
                 // chart's trailing edge.
                 AxisMarks(values: ticks(points, range: range)) { _ in
                     AxisGridLine()
-                    AxisValueLabel(format: label, anchor: .topLeading)
+                    AxisValueLabel(format: label, anchor: .topLeading).font(TextStyle.badge)
                 }
             }
             // Whole numbers only: a range with one word saved has no "0.5".
-            .chartYAxis { AxisMarks(values: .automatic(minimumStride: 1)) }
+            .chartYAxis {
+                AxisMarks(values: .automatic(minimumStride: 1)) { _ in
+                    AxisGridLine()
+                    AxisValueLabel().font(TextStyle.badge)
+                }
+            }
             .frame(minHeight: StatsMetrics.chartHeight, idealHeight: StatsMetrics.chartHeight,
                    maxHeight: fills ? .infinity : StatsMetrics.chartHeight)
             // The marks' names run into each other above this.
@@ -1139,7 +1144,7 @@ struct StatsPageView: View {
     var body: some View {
         #if os(iOS)
         StatsScroll(path: $path, page: page)
-            .screenMargins()
+            .statsPageMargins()
             .browseBar(page.title, titled: true)
         #else
         ScrollView(.vertical) {
@@ -1183,3 +1188,14 @@ struct StatsScroll: View {
     }
 }
 #endif
+
+extension View {
+    /// The margins of a page opened from Stats: on the Mac, Stats' own column.
+    func statsPageMargins() -> some View {
+        #if targetEnvironment(macCatalyst)
+        iPadReadingScrollColumn()
+        #else
+        screenMargins()
+        #endif
+    }
+}

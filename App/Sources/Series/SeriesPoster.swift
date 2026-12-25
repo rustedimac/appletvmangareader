@@ -12,6 +12,12 @@ enum PosterMetrics {
     /// The gap between a poster's cover and its title.
     static var cellSpacing: CGFloat { platformValue(tv: 14, touch: Space.xs) }
 
+    /// The title under a cover: smaller under a narrow one, but not on the
+    /// Mac, where that is the size of the line below it.
+    static func titleRole(forWidth width: CGFloat) -> LargeCanvas.Role {
+        width < PosterMetrics.width && !Platform.isMac ? .badge : .caption
+    }
+
     /// How far the title under a poster moves down while the poster has
     /// focus: the half of the scale-up that grows below the cover, plus a
     /// gap, so the lifted cover and its shadow never sit on the title.
@@ -170,7 +176,7 @@ struct SeriesPoster: View {
         let id = series.ref.seriesID
         VStack(alignment: .leading, spacing: 2) {
             Text(series.title)
-                .textStyle(width < PosterMetrics.width ? .badge : .caption)
+                .textStyle(PosterMetrics.titleRole(forWidth: width))
                 // Plain text color even inside the button (iPhone, iPad).
                 .foregroundStyle(.primary)
                 // full-text: long-press menu; Apple TV: opens the series page
@@ -974,7 +980,7 @@ struct PosterSlot: View {
             // lines, and the author line where the grid shows one.
             VStack(alignment: .leading, spacing: 2) {
                 Text(" ")
-                    .textStyle(width < PosterMetrics.width ? .badge : .caption)
+                    .textStyle(PosterMetrics.titleRole(forWidth: width))
                     .lineLimit(2, reservesSpace: true) // full-text: hidden spacer, no text
                     .fixedSize(horizontal: false, vertical: true)
                 if showsAuthor {

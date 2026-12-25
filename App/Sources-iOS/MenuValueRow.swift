@@ -190,7 +190,8 @@ enum FormRowMetrics {
 /// 52 pt value rows (the system's own toggle row lets its switch reach into
 /// the row's padding; a switch inside custom row content doesn't). The
 /// switch still draws, and takes touches, at its full size, centred on the
-/// label.
+/// label. On the Mac it keeps its height: with none, the row's content sat
+/// 4 pt low, and the switch fits the row anyway.
 struct FormRowToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: Space.m) {
@@ -201,7 +202,7 @@ struct FormRowToggleStyle: ToggleStyle {
                 .toggleStyle(.switch)
                 .labelsHidden()
                 .fixedSize()
-                .frame(height: 0)
+                .frame(height: Platform.isMac ? nil : 0)
                 .padding(.trailing, FormRowMetrics.switchInset)
         }
     }

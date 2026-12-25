@@ -67,6 +67,7 @@ struct MacSettingsWindow: View {
                     .accessibilityIdentifier("mac.settings.\(page.rawValue)")
             }
             .listStyle(.sidebar)
+            .environment(\.defaultMinListRowHeight, MacWindowMetrics.sidebarRow)
             .navigationSplitViewColumnWidth(MacWindowMetrics.settingsSidebar)
             .toolbar(removing: .sidebarToggle)
         } detail: {
@@ -84,6 +85,7 @@ struct MacSettingsWindow: View {
             .onChange(of: model.lockGeneration) { if model.hasParentalPIN { pinLocks += 1 } }
             // A form keeps its own margins here, never the reading column's.
             .environment(\.pageWidth, .infinity)
+            .environment(\.defaultMinListRowHeight, MacWindowMetrics.settingsRow)
         }
         .id("\(model.activeProfile.id)|\(model.isGuest)")
         .frame(minWidth: MacWindowMetrics.settings.width, minHeight: 480)
