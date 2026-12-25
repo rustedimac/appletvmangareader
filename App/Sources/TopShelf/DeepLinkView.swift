@@ -266,6 +266,11 @@ struct DeepLinkView: View {
                     .seriesNavigation(path: $path)
                     .deepLinkCloseItem { dismiss() }
             }
+            #if targetEnvironment(macCatalyst)
+            // The cover's own ground goes while another cover is over it, and
+            // Home showed through the page behind an enlarged cover.
+            .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+            #endif
             // The tabs' Play host is behind this cover: posters on the
             // pages pushed here (a tag's series) open the reader from here.
             .playSeriesHost()
