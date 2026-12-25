@@ -75,7 +75,8 @@ struct MacMainView<Page: View>: View {
         }
         // A server removed, or a section turned off, while it's open.
         .onChange(of: place.map(shows) ?? true) { _, shown in
-            if !shown { place = .home }
+            guard !shown else { return }
+            if case .collection = place { place = .collection(.favorites) } else { place = .home }
         }
     }
 
