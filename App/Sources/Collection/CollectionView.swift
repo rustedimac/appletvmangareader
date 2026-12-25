@@ -82,6 +82,9 @@ struct CollectionView: View {
     /// The last command request this screen carried out.
     @State private var handledRequest: UUID?
     @FocusState private var focus: String?
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.macSearch) private var macSearch
+    #endif
     #if os(iOS)
     /// Camera Look Up (docs/LOOKUP.md): the Word List's floating button.
     @State private var showsCameraLookUp = false
@@ -119,6 +122,10 @@ struct CollectionView: View {
     var body: some View {
         NavigationStack(path: $path) {
             pages
+            #if targetEnvironment(macCatalyst)
+            // Stats adds Search after its own ⋯ menu; the bar would put it before.
+            .environment(\.macSearch, macSearch)
+            #endif
             #if os(iOS)
             // Before `browseBar`, so the bar puts it after Sort, at the edge.
             .toolbar {
@@ -149,6 +156,9 @@ struct CollectionView: View {
                     .accessibilityIdentifier("collection.stats")
                 }
             }
+            #if targetEnvironment(macCatalyst)
+            .environment(\.macSearch, only == .stats ? nil : macSearch)
+            #endif
             // Alone on its page, the title starts on the column's line.
             .environment(\.titleOnReadingColumn, only != nil)
             .overlay(alignment: .bottomTrailing) { if offersCameraLookUp { cameraButton } }

@@ -223,10 +223,9 @@ enum AppFont {
         #elseif targetEnvironment(macCatalyst)
         switch style {
         case .largeTitle: 26
-        case .title: 24
-        case .title2: 20
-        case .title3: 17
-        case .headline: 15
+        case .title: 22
+        case .title2: 17
+        case .title3, .headline: 15
         case .subheadline, .footnote: 12
         case .caption, .caption2: 11
         default: 13

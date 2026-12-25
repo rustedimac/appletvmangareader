@@ -173,8 +173,8 @@ extension EnvironmentValues {
     /// sheet. Nil: a page is as wide as the window.
     @Entry var pageWidth: CGFloat?
     #if targetEnvironment(macCatalyst)
-    /// Opens Search from a page's bar (`MacSearchItem`); nil on Search.
-    @Entry var openMacSearch: (() -> Void)?
+    /// Search in a page's bar (`MacSearchItem`); nil on Search.
+    @Entry var macSearch: MacSearch?
     #endif
 }
 

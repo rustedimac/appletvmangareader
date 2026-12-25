@@ -160,6 +160,9 @@ struct StatsSection: View {
     @State private var sharedCard: StatsShareFile?
     private var words: WordListModel { .shared }
     #endif
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.macSearch) private var macSearch
+    #endif
 
     var body: some View {
         let summary = model.readingSummary(range, at: anchor)
@@ -193,6 +196,9 @@ struct StatsSection: View {
         .toolbar {
             if page == nil {
                 ToolbarItem(placement: .topBarTrailing) { moreMenu(summary) }
+                #if targetEnvironment(macCatalyst)
+                MacSearchItem(search: macSearch)
+                #endif
             }
         }
         .statsShareSheet($sharedCard)
@@ -1131,6 +1137,9 @@ struct StatsPageView: View {
 
     private var title: String { page?.title ?? "Stats" }
 
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.macSearch) private var macSearch
+    #endif
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
@@ -1166,7 +1175,14 @@ struct StatsPageView: View {
             #endif
         }
         .screenMargins()
+        #if targetEnvironment(macCatalyst)
+        // As in `CollectionView`: Stats adds Search after its own ⋯ menu.
+        .environment(\.macSearch, macSearch)
+        #endif
         .browseBar(title, titled: true)
+        #if targetEnvironment(macCatalyst)
+        .environment(\.macSearch, page == nil ? nil : macSearch)
+        #endif
         .accessibilityIdentifier("stats.page.\(page?.rawValue ?? "stats")")
     }
 }

@@ -268,7 +268,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
     @Environment(\.horizontalSizeClass) private var sizeClass
     #if targetEnvironment(macCatalyst)
-    @Environment(\.openMacSearch) private var openMacSearch
+    @Environment(\.macSearch) private var macSearch
     #endif
     let title: String
     let alwaysTitled: Bool
@@ -288,8 +288,8 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     /// Less room for the title beside the Mac's Search button.
     private var titleBarWidth: CGFloat {
         #if targetEnvironment(macCatalyst)
-        if openMacSearch != nil {
-            return max(0, barWidth - MacSearchItem.width(isField: barWidth >= MacWindowMetrics.widePage) - 2 * BrowseBarMetrics.groupInset - Space.s)
+        if let macSearch {
+            return max(0, barWidth - macSearch.width - 2 * BrowseBarMetrics.groupInset - Space.s)
         }
         #endif
         return barWidth
@@ -344,7 +344,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                         ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions, isSingle: actionCount <= 1) }
                     }
                     #if targetEnvironment(macCatalyst)
-                    MacSearchItem(open: openMacSearch, isField: barWidth >= MacWindowMetrics.widePage)
+                    MacSearchItem(search: macSearch)
                     #endif
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }

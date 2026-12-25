@@ -40,6 +40,7 @@ struct MacMainView<Page: View>: View {
     @State private var place: MacPlace? = .home
     /// The page's width, sidebar's safe area included (`pageWidth`).
     @State private var pageWidth: CGFloat = 0
+    @State private var isWide = false
 
     var body: some View {
         NavigationSplitView {
@@ -50,7 +51,8 @@ struct MacMainView<Page: View>: View {
             page(shown, AnyView(view(shown)))
                 .id(shown)
                 .environment(\.pageWidth, pageWidth)
-                .environment(\.openMacSearch, shown == .search ? nil : { place = .search })
+                .environment(\.macSearch, shown == .search ? nil : MacSearch(isField: isWide) { place = .search })
+                .onGeometryChange(for: Bool.self) { $0.size.width >= MacWindowMetrics.widePage } action: { isWide = $0 }
                 .onGeometryChange(for: CGFloat.self) {
                     $0.size.width + $0.safeAreaInsets.leading + $0.safeAreaInsets.trailing
                 } action: { pageWidth = $0 }
@@ -121,6 +123,7 @@ struct MacMainView<Page: View>: View {
             }
         }
         .listStyle(.sidebar)
+        .environment(\.defaultMinListRowHeight, MacWindowMetrics.sidebarRow)
         .accessibilityIdentifier("mac.sidebar")
     }
 
@@ -171,30 +174,40 @@ struct MacMainView<Page: View>: View {
     }
 }
 
-/// The Search button at the end of every page's bar, shaped like the field it
-/// opens on a wide page, only its icon elsewhere.
-struct MacSearchItem: ToolbarContent {
-    let open: (() -> Void)?
+/// What a page's Search button does and how much room it has.
+struct MacSearch {
+    /// Shaped like the field it opens; on a narrow page only its icon.
     let isField: Bool
+    let open: () -> Void
 
-    static func width(isField: Bool) -> CGFloat { isField ? 180 : Size.minTarget }
+    var width: CGFloat { isField ? 180 : Size.minTarget }
+}
+
+/// The Search button at the end of every page's bar.
+struct MacSearchItem: ToolbarContent {
+    let search: MacSearch?
 
     var body: some ToolbarContent {
-        if let open {
+        if let search {
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) {
-                Button(action: open) {
-                    HStack(spacing: Space.s) {
+                Button(action: search.open) {
+                    if search.isField {
+                        HStack(spacing: Space.s) {
+                            Image(panelName: "magnifyingglass")
+                            Text("Search")
+                        }
+                        .font(AppFont.ui(.body))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, Space.s)
+                        .frame(width: search.width, height: Size.minTarget, alignment: .leading)
+                        .contentShape(Rectangle())
+                    } else {
+                        // The bar makes it as round as its other icons.
                         Image(panelName: "magnifyingglass")
-                        if isField { Text("Search") }
                     }
-                    .font(AppFont.ui(.body))
-                    .padding(.horizontal, isField ? Space.s : 0)
-                    .frame(width: Self.width(isField: isField), height: Size.minTarget, alignment: isField ? .leading : .center)
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(isField ? .secondary : .primary)
+                .tint(.primary)
                 .help("Search all servers")
                 .accessibilityLabel("Search")
                 .accessibilityIdentifier("mac.search")
@@ -205,6 +218,8 @@ struct MacSearchItem: ToolbarContent {
 
 enum MacWindowMetrics {
     static let sidebar: CGFloat = 216
+    static let sidebarRow: CGFloat = 30
+    static let settingsRow: CGFloat = 38
     static let main = CGSize(width: 1280, height: 820)
     static let mainMinimum = CGSize(width: 800, height: 600)
     static let settingsSidebar: CGFloat = 200

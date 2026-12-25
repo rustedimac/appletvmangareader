@@ -188,7 +188,7 @@ private struct SeriesDetailContent: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #if targetEnvironment(macCatalyst)
-    @Environment(\.openMacSearch) private var openMacSearch
+    @Environment(\.macSearch) private var macSearch
     #endif
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
@@ -264,7 +264,7 @@ private struct SeriesDetailContent: View {
                     moreMenu
                 }
                 #if targetEnvironment(macCatalyst)
-                MacSearchItem(open: openMacSearch, isField: isWide)
+                MacSearchItem(search: macSearch)
                 #endif
             }
         }
@@ -692,13 +692,14 @@ private struct SeriesDetailContent: View {
             // DM Serif Display (the UI font, semibold, for a title it
             // can't draw), as the Look mockup's series page. title2, not
             // the mockup's 28 pt: beside a 120 pt cover on an iPhone the
-            // larger size cut "Ember Chronicles 1" to one line.
+            // larger size cut "Ember Chronicles 1" to one line. The Mac's
+            // title2 is only 17 pt, and its cover leaves more room.
             // A very long title stops at three lines with "…"; the tap's
             // choices show it whole (John, 2026-12-21: the other way round
             // before). Fixed vertically so a tight proposal can't cut it
             // shorter than that.
             Text(summary.title)
-                .font(AppFont.title(.title2, for: summary.title))
+                .font(AppFont.title(Platform.isMac ? .title : .title2, for: summary.title))
                 .multilineTextAlignment(.leading)
                 .lineLimit(3) // full-text: tap shows the whole title above Search in App
                 .fixedSize(horizontal: false, vertical: true)
