@@ -161,9 +161,6 @@ struct StatsSection: View {
     @State private var sharedCard: StatsShareFile?
     private var words: WordListModel { .shared }
     #endif
-    #if targetEnvironment(macCatalyst)
-    @Environment(\.macSearch) private var macSearch
-    #endif
 
     var body: some View {
         let summary = model.readingSummary(range, at: anchor)
@@ -192,16 +189,6 @@ struct StatsSection: View {
         .padding(.top, platformValue(tv: Space.l, touch: Space.s))
         .padding(.bottom, platformValue(tv: 30, touch: Space.l))
         #if os(iOS)
-        // Stats itself: Share and Hide Titles in the page's ⋯ menu (John,
-        // 2026-12-20).
-        .toolbar {
-            if page == nil {
-                ToolbarItem(placement: .topBarTrailing) { moreMenu(summary) }
-                #if targetEnvironment(macCatalyst)
-                MacSearchItem(search: macSearch)
-                #endif
-            }
-        }
         .statsShareSheet($sharedCard)
         #endif
     }
@@ -217,7 +204,11 @@ struct StatsSection: View {
                        yearly: model.state.yearlyGoalPace(profile: model.activeProfile.id),
                        japanese: model.japaneseGoal)
         }
+        #if os(iOS)
+        rangeRow { moreMenu(summary) }
+        #else
         rangeTabs
+        #endif
         tileGrid(tiles(summary), prefix: "stats.range")
         #if os(tvOS)
         hideTitlesButton
@@ -375,10 +366,16 @@ struct StatsSection: View {
              : "Nothing read \(range == .all ? "yet" : "in this \(range.title.lowercased())").", id: "empty")
     }
 
-    /// The range tabs, and under them the period on screen with ‹ ›.
-    private var rangeTabs: some View {
+    private var rangeTabs: some View { rangeRow { EmptyView() } }
+
+    /// The range tabs with `trailing` at the end of their row, and under
+    /// them the period on screen with ‹ ›.
+    private func rangeRow(@ViewBuilder trailing: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
-            tabBar
+            HStack(spacing: Space.s) {
+                tabBar
+                trailing()
+            }
             if range != .all {
                 #if os(tvOS)
                 StatsPeriodBar(range: range, anchor: $anchor, firstDay: model.readingLogStart,
@@ -593,8 +590,9 @@ struct StatsSection: View {
             .focused($focus, equals: "hideTitles")
     }
     #else
-    /// The Stats page's ⋯ menu: Share (its gate open, with reading in the
-    /// range) and Hide Titles.
+    /// The ⋯ menu at the end of Stats' range tabs: Share (its gate open,
+    /// with reading in the range) and Hide Titles. In the page, not the bar:
+    /// the bar belongs to every section (John, 2026-12-24).
     private func moreMenu(_ summary: ReadingRangeSummary) -> some View {
         Menu {
             if featureAccess.isUnlocked(.statsShareCard), let card = shareCard(summary) {
@@ -609,8 +607,12 @@ struct StatsSection: View {
                 .accessibilityIdentifier("stats.hideTitles")
         } label: {
             Label("More", panelImage: "ellipsis")
+                .labelStyle(.iconOnly)
+                .imageScale(.large)
+                .frame(width: Size.minTarget, height: Size.minTarget, alignment: .trailing)
+                .contentShape(Rectangle())
         }
-        .labelStyle(.iconOnly)
+        .buttonStyle(.plain)
         .accessibilityIdentifier("stats.menu")
     }
     #endif
@@ -1131,40 +1133,23 @@ enum StatsPage: String, Hashable {
 }
 
 struct StatsPageRoute: Hashable {
-    /// Nil for Stats itself (iPhone and iPad: from Collection's bar).
-    let page: StatsPage?
+    let page: StatsPage
 }
 
-/// A More Stats page, pushed from Stats; on iPhone and iPad also Stats
-/// itself (`page` nil).
+/// A More Stats page, pushed from Stats.
 struct StatsPageView: View {
-    let page: StatsPage?
+    let page: StatsPage
     @Binding var path: NavigationPath
 
-    private var title: String { page?.title ?? "Stats" }
-
-    #if os(iOS)
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
-
-    /// iPhone on its side: the month grid would open under the screen's
-    /// bottom edge, so the page scrolls its title to the top.
     var body: some View {
-        ScrollViewReader { proxy in
-            scroll {
-                guard verticalSizeClass == .compact else { return }
-                withMotion(.snappy) { proxy.scrollTo(StatsSection.periodBarID, anchor: .top) }
-            }
-        }
-    }
-    #else
-    var body: some View { scroll {} }
-    #endif
-
-    private func scroll(monthsOpened: @escaping () -> Void) -> some View {
+        #if os(iOS)
+        StatsScroll(path: $path, page: page)
+            .statsPageMargins()
+            .browseBar(page.title, titled: true)
+        #else
         ScrollView(.vertical) {
-            #if os(tvOS)
             // tvOS pushed pages have no navigation title.
-            Text(title)
+            Text(page.title)
                 .font(AppFont.ui(.title3, weight: .bold))
                 .lineLimit(1) // full-text: fixed label
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1172,16 +1157,37 @@ struct StatsPageView: View {
             StatsSection(path: $path, page: page)
                 .backScrollsToTop()
                 .readableButtons()
-            #else
-            StatsSection(path: $path, page: page, monthsOpened: monthsOpened)
-                .backScrollsToTop()
-            #endif
         }
-        .statsPageMargins()
-        .browseBar(title, titled: true)
+        .screenMargins()
+        .browseBar(page.title, titled: true)
+        .accessibilityIdentifier("stats.page.\(page.rawValue)")
+        #endif
+    }
+}
+
+#if os(iOS)
+/// Stats (`page` nil, Collection's last page) or a More Stats page in its
+/// scroll view. iPhone on its side: the month grid would open under the
+/// screen's bottom edge, so the page scrolls its title to the top.
+struct StatsScroll: View {
+    @Binding var path: NavigationPath
+    var page: StatsPage?
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.vertical) {
+                StatsSection(path: $path, page: page) {
+                    guard verticalSizeClass == .compact else { return }
+                    withMotion(.snappy) { proxy.scrollTo(StatsSection.periodBarID, anchor: .top) }
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
         .accessibilityIdentifier("stats.page.\(page?.rawValue ?? "stats")")
     }
 }
+#endif
 
 extension View {
     /// The margins of a page opened from Stats: on the Mac, Stats' own column.

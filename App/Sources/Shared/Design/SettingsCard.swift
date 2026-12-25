@@ -140,7 +140,7 @@ struct SettingsCardToggleStyle: ToggleStyle {
 
 /// Sets its color itself: in a toggle style `.secondary` came out as the
 /// system's fainter grey, so On and Off looked disabled beside other values.
-private struct SettingsCardToggleValue: View {
+struct SettingsCardToggleValue: View {
     let isOn: Bool
     @Environment(\.isFocused) private var isFocused
 

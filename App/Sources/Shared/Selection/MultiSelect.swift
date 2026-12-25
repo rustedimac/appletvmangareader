@@ -54,8 +54,9 @@ final class SelectionSession<Item: Identifiable> {
     var title: String { selected.isEmpty ? "Select Items" : "\(selected.count) Selected" }
 
     /// The long-press menu's Select: this item, and selecting from now on.
-    func begin(with id: Item.ID) {
-        selected = [id]
+    /// With nil (a library's "…" menu) nothing is picked yet.
+    func begin(with id: Item.ID? = nil) {
+        selected = id.map { [$0] } ?? []
         isActive = true
         Haptics.selectionChanged()
     }

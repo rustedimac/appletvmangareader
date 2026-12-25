@@ -210,9 +210,10 @@ profile, the profile avatar (switch profile); a
 server's library has Sort and Filter & Display, then its reading
 lists, collections, smart filters and Choose Libraries: each its own icon in
 a regular-width window without the top tab bar when they fit beside the
-whole server name (iPad mini in portrait), in a "…" menu otherwise (iPhone,
-Split View, a long name, and beside the iPad top tab bar, which shares the
-row). The icons are one tight group (`BarActionGroup`): 44 pt targets side
+whole server name (iPad mini in portrait), in the "…" menu otherwise
+(iPhone, Split View, a long name, and beside the iPad top tab bar, which
+shares the row). That menu has Select and Refresh first and Server Settings
+last (none for a guest). The icons are one tight group (`BarActionGroup`): 44 pt targets side
 by side in one glass capsule, about 140 pt for three (the system's own group
 was 165), on the same trailing margin. A drawn title (a server's library, a
 pushed results page) asks for
@@ -715,6 +716,7 @@ Posters (`SeriesPoster`):
   cover too, and VoiceOver reads "Favorite" first in the poster's value.
   The Favorites grid, Home's Favorites row and its See All leave it out
   (`hidesFavoriteMark`): every poster there is one.
+  A List row has a small grey heart before its count, by the same rules.
   Settings › Posters → Show Favorite Mark (on by default) turns it off.
   `FavoriteMarkUITests` checks it.
 - While selecting (iPhone and iPad, docs/IOS.md "Selecting several"), a
@@ -778,9 +780,9 @@ the server editor and category picker) uses the tvOS Settings layout:
   never go through the rows one by one (John, 2026-12-21). The
   `long-footer` check in `check_tv_text_size.py` still stops at 180
   characters; it drops to 80 once the older long footers are rewritten.
-- On iPhone and iPad a pushed page ends above its bottom fade
-  (`pushedPageEndFade`), so the last footer is fully readable when the page
-  is scrolled to its end.
+- On iPhone and iPad a pushed page's rows run under the glass bars at the
+  bottom with no fade drawn above them (John, 2026-12-24), and its last
+  footer clears them when the page is scrolled to its end.
 - Order inside a form: what it is (name, type) → how to reach it (address,
   login) → options → actions. Destructive actions last, in their own section,
   with `role: .destructive` and a confirmation dialog.
@@ -1034,7 +1036,7 @@ page looks.
   (`arrow.up.arrow.down`), never a row of text buttons over the content. Its
   panel is a system popover, so a tap outside, Escape and VoiceOver close it
   like any other. From the bar it opens over the icon; from a page (the Word
-  List) it hangs under it, and the icon has a soft violet ground meanwhile.
+  List) it hangs under it. The icon looks the same while it's open.
   It stays open while you pick, and the page behind it changes live.
 - The panel is a solid card, 282 pt wide (wider with larger text),
   `Space.s` inside: "Sort" in DM Serif Display with the filled 38 pt order
@@ -1194,6 +1196,9 @@ per platform:
   `FullTextSection(title, detail, ...)` first in it; one with none gets
   `.fullTextMenu(title, detail, ...)`. Chapter rows, History, posters,
   bookmarks, Continue Reading and the reader's lists all work this way.
+- **A title in the bar: tap.** One cut short (a long server name) shows in
+  full in a small popover with nothing else in it, no Copy Text
+  (`BarTitleLabel`; John, 2026-12-24).
 - **Apple TV: focus.** Text inside something focusable uses
   `.fullTextOnFocus(n)` in place of `.lineLimit(n)`: n lines until the row
   has focus, then all of it (the row grows). Information text can't take
@@ -1673,7 +1678,8 @@ Transparency, Increase Contrast and Reduce Motion.
     `borderedButtonStyle()`, and an Apple TV page's content carries
     `readableButtons()` (`ReadableButton.swift`): with Increase
     Contrast or Reduce Transparency the Apple TV system plate turns light grey under white text.
-    Form rows need neither.
+    A `SettingsPage` does the same for its Form rows (`readableRows()`),
+    where the focused row's text stays white on white in Dark.
   - **Orange** is `AppColor.progress` on covers, the reader slider and the
     current page, `AppColor.progressOnPage` on a plain page (deeper in
     Light), and `AppColor.badge` / `AppColor.onBadge` for unread counts.

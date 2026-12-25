@@ -173,6 +173,7 @@ struct ReaderMenu: View {
                 }
         }
         .ignoresSafeArea()
+        .readableButtons()
         #else
         panel
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

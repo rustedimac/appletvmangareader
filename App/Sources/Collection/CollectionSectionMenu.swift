@@ -10,7 +10,7 @@ import SwiftUI
 
 /// iPhone: Collection's section button in the bar (John, 2026-12-21): the
 /// open section's icon and name with an arrow down, opening the system menu
-/// of every section, then Stats. A swipe between the pages slides the next
+/// of every section. A swipe between the pages slides the next
 /// name in with the finger.
 struct CollectionSectionMenu: View {
     let sections: [CollectionSection]
@@ -21,8 +21,6 @@ struct CollectionSectionMenu: View {
     let showsName: Bool
     /// Under Updates in the menu, while there are some.
     let newChapters: Int
-    /// Opens the Stats page; nil with Show Stats off.
-    let openStats: (() -> Void)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -47,10 +45,6 @@ struct CollectionSectionMenu: View {
             }
             .pickerStyle(.inline)
             .labelsHidden()
-            if let openStats {
-                Button(action: openStats) { Label("Stats", panelImage: "chart.line.uptrend.xyaxis") }
-                    .accessibilityIdentifier("collection.stats")
-            }
         } label: {
             HStack(spacing: Space.s) {
                 SlidingNames(position: shown, staysNarrow: !showsIcon || !showsName) {

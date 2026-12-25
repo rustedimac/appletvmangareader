@@ -91,6 +91,7 @@ struct PINPadView: View {
             dots(.tv)
             errorLine
             keypad(metrics: .tv)
+                .readableButtons()
                 .tvFocusSection()
         }
         .padding(60)

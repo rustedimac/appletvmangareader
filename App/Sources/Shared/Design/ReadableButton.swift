@@ -15,7 +15,7 @@ struct NeedsReadablePlates: DynamicProperty {
 /// draws a light grey plate under white text (Dark) or a near-black one
 /// under black text (Light), so the button gets a quiet plate and the
 /// white focus of the app's own chips (`TagChipStyle`) instead.
-/// Not for a row of a Form, which stays readable.
+/// Not for a row of a Form: see `ReadableRowStyle`.
 private struct ReadableButtonStyle<Normal: PrimitiveButtonStyle>: PrimitiveButtonStyle {
     let normal: Normal
 
@@ -55,6 +55,60 @@ private struct ReadableMenuStyle: MenuStyle {
             } else {
                 Menu(configuration).menuStyle(.automatic)
             }
+        }
+    }
+}
+
+/// A `Form` or `List` row, where the system keeps the text white on its
+/// white focus in Dark: the label turns dark there. A link loses its chevron:
+/// `Button(configuration)` with a style around it showed neither the chevron
+/// nor the dark text.
+private struct ReadableRowStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button(role: configuration.role, action: configuration.trigger) {
+            FocusedRowLabel(label: configuration.label)
+        }
+        .buttonStyle(.automatic)
+    }
+}
+
+/// The system's switch row takes no button style, so it is drawn as one.
+private struct ReadableRowToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            HStack(spacing: Space.m) {
+                configuration.label
+                Spacer(minLength: 0)
+                SettingsCardToggleValue(isOn: configuration.isOn)
+            }
+        }
+        .accessibilityValue(configuration.isOn ? "On" : "Off")
+        .accessibilityAddTraits(.isToggle)
+    }
+}
+
+private struct FocusedRowLabel<Label: View>: View {
+    let label: Label
+    @Environment(\.isFocused) private var isFocused
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        label
+            .foregroundStyle(isFocused ? AnyShapeStyle(Color.primary) : AnyShapeStyle(.foreground))
+            .environment(\.colorScheme, isFocused ? .light : colorScheme)
+    }
+}
+
+private struct ReadableRows: ViewModifier {
+    @NeedsReadablePlates private var readable
+
+    func body(content: Content) -> some View {
+        if readable {
+            content
+                .buttonStyle(ReadableRowStyle())
+                .toggleStyle(ReadableRowToggleStyle())
+        } else {
+            content
         }
     }
 }
@@ -113,6 +167,16 @@ extension View {
         #if os(tvOS)
         buttonStyle(ReadableButtonStyle(normal: .automatic))
             .menuStyle(ReadableMenuStyle())
+        #else
+        self
+        #endif
+    }
+
+    /// The same for the rows of a `Form`, which keep the system's plate.
+    @ViewBuilder
+    func readableRows() -> some View {
+        #if os(tvOS)
+        modifier(ReadableRows())
         #else
         self
         #endif

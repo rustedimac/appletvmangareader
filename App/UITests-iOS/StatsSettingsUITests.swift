@@ -204,7 +204,7 @@ final class StatsSettingsUITests: XCTestCase {
                                "-statsShareCardPreview"]
         app.launch()
         XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
-        // Share is in the Stats page's ⋯ menu (John, 2026-12-20).
+        // Share is in the ⋯ menu beside the range tabs.
         show("stats.menu").tap()
         menuItem("stats.share", "Share").tap()
         XCTAssertTrue(element("stats.shareCard").waitForExistence(slow: 8), "No card after Share:\n\(app.debugDescription)")
@@ -459,7 +459,7 @@ final class StatsSettingsUITests: XCTestCase {
         tab("Collection")
         XCTAssertTrue(app.collectionItem("collection.section.history", "History").waitForExistence(slow: 10),
                       "Collection never showed:\n\(app.debugDescription)")
-        let stats = NSPredicate(format: "identifier == 'collection.stats' OR label == 'Stats'")
+        let stats = NSPredicate(format: "identifier == 'collection.section.stats' OR label == 'Stats'")
         XCTAssertFalse(app.buttons.matching(stats).firstMatch.exists, "Collection still has Stats")
     }
 }

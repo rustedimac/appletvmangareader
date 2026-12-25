@@ -4,6 +4,32 @@ import MangaCore
 import UniformTypeIdentifiers
 #endif
 
+/// One server's settings, behind the parental PIN: from Settings' lists and
+/// from the server's library.
+struct ServerSettingsGate: View {
+    let server: ServerConfig
+
+    var body: some View {
+        PINGate(reason: "Enter the parental PIN to change \(server.kind == .folder ? "folders" : "servers").") {
+            #if os(iOS)
+            // Books has no address to edit: its own page.
+            if BooksLibrary.isBooks(server) { BooksSettingsView(server: server) } else { editor }
+            #else
+            editor
+            #endif
+        }
+    }
+
+    @ViewBuilder
+    private var editor: some View {
+        if server.kind == .freeLibrary {
+            FreeLibrarySettingsView(server: server)
+        } else {
+            ServerEditorView(editing: server)
+        }
+    }
+}
+
 /// Add or edit a server, and the active profile's login, sync setting and
 /// which libraries/categories to import from it. The checklist appears once
 /// a connection test succeeds (and right away when editing).
