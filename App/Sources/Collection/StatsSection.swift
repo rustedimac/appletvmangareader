@@ -393,6 +393,10 @@ struct StatsSection: View {
         SectionTabBar(tabs: ReadingRange.allCases, selection: $range, title: \.title,
                       identifier: { "stats.range.\($0.rawValue)" }, focus: $focus,
                       focusKey: { "range.\($0.rawValue)" }, trackIdentifier: "stats.ranges")
+            #if os(iOS)
+            // At large text the tabs scroll: not under the ⋯ beside them.
+            .clipShape(Capsule())
+            #endif
             .onChange(of: range) { _, picked in
                 if UITestingSeed.isUITesting {
                     Self.uiTestingRange = picked

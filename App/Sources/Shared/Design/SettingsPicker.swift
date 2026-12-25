@@ -127,6 +127,10 @@ extension DynamicTypeSize {
     /// The largest text where many things share one line (seven days, a
     /// chart's marks). Apple TV has the room for every size.
     static let tightFit: DynamicTypeSize = Platform.isTV ? .accessibility5 : .xxxLarge
+
+    /// The largest text on and under a cover on iPhone and iPad: one long
+    /// word still fits the width of a Large poster.
+    static let posterFit: DynamicTypeSize = Platform.isTV ? .accessibility5 : .accessibility3
 }
 
 private struct RowLines: ViewModifier {
