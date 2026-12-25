@@ -686,9 +686,7 @@ struct StatsSection: View {
     /// a page whose only other content can't (Achievements' Secret, Reading
     /// Patterns), so the page scrolls to them.
     private func tileGrid(_ tiles: [Tile], prefix: String, focusable: Bool = false) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: StatsMetrics.tileMinWidth), spacing: StatsMetrics.gap,
-                                     alignment: .leading)],
-                  alignment: .leading, spacing: StatsMetrics.gap) {
+        StatsTileGrid(count: tiles.count) {
             ForEach(tiles, id: \.id) { tile in
                 Group {
                     if focusable {
@@ -714,9 +712,7 @@ struct StatsSection: View {
                     .font(AppFont.ui(.callout, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: StatsMetrics.tileMinWidth), spacing: StatsMetrics.gap,
-                                             alignment: .leading)],
-                          alignment: .leading, spacing: StatsMetrics.gap) {
+                StatsTileGrid(count: counts.count) {
                     ForEach(counts, id: \.0) { state, count in
                         Button { path.append(StatsStateRoute(state: state)) } label: {
                             StatTile(value: count.formatted(), label: state.title)
@@ -1077,6 +1073,31 @@ struct WeekDots: View {
     static let size: CGFloat = platformValue(tv: 18, touch: 10)
     static let line: CGFloat = platformValue(tv: 2.5, touch: 1.5)
     static let ringGap: CGFloat = platformValue(tv: 3, touch: 2)
+}
+
+/// Tiles side by side. On the Mac up to four fill the row, or two by two where
+/// four don't fit, so a row isn't half empty and the fourth isn't left alone.
+private struct StatsTileGrid<Tiles: View>: View {
+    let count: Int
+    @ViewBuilder let tiles: Tiles
+    #if targetEnvironment(macCatalyst)
+    @State private var fitsFour = true
+    #endif
+
+    var body: some View {
+        #if targetEnvironment(macCatalyst)
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: StatsMetrics.gap, alignment: .leading),
+                                 count: fitsFour ? max(1, min(count, 4)) : 2),
+                  alignment: .leading, spacing: StatsMetrics.gap) { tiles }
+            .onGeometryChange(for: Bool.self) {
+                $0.size.width >= 4 * StatsMetrics.tileMinWidth + 3 * StatsMetrics.gap
+            } action: { fitsFour = $0 }
+        #else
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: StatsMetrics.tileMinWidth), spacing: StatsMetrics.gap,
+                                     alignment: .leading)],
+                  alignment: .leading, spacing: StatsMetrics.gap) { tiles }
+        #endif
+    }
 }
 
 enum StatsMetrics {
