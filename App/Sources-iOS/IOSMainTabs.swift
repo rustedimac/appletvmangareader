@@ -114,7 +114,7 @@ struct IOSMainTabs: View {
                 BookReadAloud.install(model: model)
             }
             .listNamePrompt($onDeckListPrompt)
-            .fullScreenCover(item: $onDeckRoute) { route in
+            .readerCover(item: $onDeckRoute) { route in
                 // Opens the chapter at its saved page; a Blurred series asks
                 // for the PIN first, as from its page.
                 Group {
@@ -153,10 +153,10 @@ struct IOSMainTabs: View {
     /// Opens the reader at the bar's chapter: it grows out of the bar as
     /// Music's player does (`OnDeckZoom`).
     private func openOnDeck(_ entry: OnDeckEntry) {
-        let route = DeepLinkRoute(link: .read(entry.series, chapterID: entry.chapterID, page: nil, profile: nil))
+        let route = DeepLinkRoute(link: .read(entry.series, chapterID: entry.chapterID, page: nil, profile: nil), continues: true)
         // A series that asks for the PIN opens as before (the PIN screen
-        // isn't the reader), and so does Reduce Motion.
-        if reduceMotion || model.asksPIN(toOpen: model.onDeckSummary(entry)) {
+        // isn't the reader), and so does Reduce Motion. The Mac opens a window.
+        if Platform.isMac || reduceMotion || model.asksPIN(toOpen: model.onDeckSummary(entry)) {
             onDeckRoute = route
         } else {
             OnDeckZoom.open(entry, model: model) { onDeckRoute = route }

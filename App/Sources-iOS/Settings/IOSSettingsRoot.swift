@@ -18,6 +18,7 @@ struct IOSSettingsRoot: View {
     #if targetEnvironment(macCatalyst)
     /// The part of Settings picked in the window's sidebar.
     var macPage = MacSettingsPage.reader
+    @AppStorage(MacReadingWindowModel.keepsSmallOnTopKey) private var keepsSmallOnTop = true
 
     @ViewBuilder var body: some View {
         switch macPage {
@@ -47,6 +48,9 @@ struct IOSSettingsRoot: View {
         case .sync: syncPage
         case .files:
             form {
+                Section(settingsHeader: "Reading Windows") {
+                    Toggle("Keep Small Windows on Top", isOn: $keepsSmallOnTop)
+                }
                 Section {
                     foldersRow
                     DownloadSettingsRow()

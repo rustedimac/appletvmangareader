@@ -193,7 +193,7 @@ struct CollectionView: View {
         .onChange(of: sections) { _, _ in leaveHiddenSection() }
         #if os(iOS)
         .listReader($starting)
-        .fullScreenCover(item: $reader) { ReaderHost(route: $0) }
+        .readerCover(item: $reader) { ReaderHost(route: $0) }
         // Folding keeps the list you're in: beside the lists held wide (also
         // when you come back to it from a series), over them otherwise.
         .onChange(of: path.count == 1 && listIsOpen) { _, listOnTop in

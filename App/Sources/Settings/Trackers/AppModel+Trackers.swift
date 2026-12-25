@@ -1,7 +1,7 @@
 import Foundation
 import MangaCore
 
-/// AniList, MyAnimeList, MangaUpdates and Hardcover (docs/TRACKERS.md). Opt-in per profile; a guest
+/// AniList, MyAnimeList, MangaUpdates, Kitsu and Hardcover (docs/TRACKERS.md). Opt-in per profile; a guest
 /// never sees or writes to them.
 extension AppModel {
     /// Tokens in the Keychain, accounts and links in UserDefaults. In memory
@@ -12,7 +12,7 @@ extension AppModel {
             // `-trackers` shows them all with made-up client ids (nothing is
             // sent unless a test signs in, which none does).
             let configuration = arguments.contains("-trackers")
-                ? TrackerConfiguration(aniListClientID: "ui-test", myAnimeListClientID: "ui-test", offersMangaUpdates: true,
+                ? TrackerConfiguration(aniListClientID: "ui-test", myAnimeListClientID: "ui-test", offersPasswordServices: true,
                                        hardcoverClientID: "ui-test")
                 : TrackerConfiguration(aniListClientID: nil, myAnimeListClientID: nil)
             return TrackerSync(configuration: configuration, tokens: InMemoryTrackerTokenStore(),
@@ -59,10 +59,10 @@ extension AppModel {
         return account
     }
 
-    /// Signs the active profile in to MangaUpdates; the password isn't kept.
-    func signInToMangaUpdates(userName: String, password: String) async throws {
-        try await trackers.signInToMangaUpdates(userName: userName, password: password,
-                                                profile: activeProfile.id, isGuest: isGuest)
+    /// Signs the active profile in with a password, which isn't kept.
+    func signInToTracker(_ service: TrackerService, userName: String, password: String) async throws {
+        try await trackers.signIn(to: service, userName: userName, password: password,
+                                  profile: activeProfile.id, isGuest: isGuest)
         trackerRevision += 1
         Task { await pushTrackerProgress() }
     }
@@ -101,9 +101,34 @@ extension AppModel {
         return availableTrackers.contains { data.isActive($0) }
     }
 
-    func linkTracker(_ media: TrackerMedia, to series: SeriesRef) {
-        trackers.link(media, to: series, profile: activeProfile.id, isGuest: isGuest)
+    func linkTracker(_ media: TrackerMedia, to series: SeriesSummary) {
+        trackers.link(media, to: series.ref, profile: activeProfile.id, isGuest: isGuest)
         trackerRevision += 1
+        matchRating(of: series, on: [media.service])
+    }
+
+    /// A series newly linked on `services`: its stars go there, or without
+    /// any here a score there becomes them.
+    private func matchRating(of series: SeriesSummary, on services: Set<TrackerService>) {
+        if let stars = rating(of: series.ref) { return sendRating(stars, of: series.ref, on: services) }
+        guard !isGuest, !hidesActivity(of: series.ref) else { return }
+        let profile = activeProfile.id
+        Task {
+            guard let stars = await trackers.stars(of: series.ref, on: services, profile: profile, isGuest: false),
+                  state.rating(of: series.ref, profile: profile) == nil else { return }
+            update { $0.setRating(stars, of: series, profile: profile) }
+        }
+    }
+
+    /// Stars go to the linked trackers like finished chapters do.
+    /// Signed out of them all, a rating still waiting is dropped all the same.
+    func sendRating(_ stars: Int?, of ref: SeriesRef, on services: Set<TrackerService>? = nil) {
+        guard !isGuest, !hidesActivity(of: ref), !trackerLinks(ref).isEmpty else { return }
+        let profile = activeProfile.id
+        Task {
+            await trackers.rate(ref, stars: stars, on: services, profile: profile, isGuest: false)
+            trackerRevision += 1
+        }
     }
 
     func unlinkTracker(_ service: TrackerService, from series: SeriesRef) {
@@ -130,7 +155,9 @@ extension AppModel {
         guard !isGuest, !hidesActivity(of: detail.summary.ref), hasActiveTracker, !detail.webLinks.isEmpty else { return }
         let linked = await trackers.autoLink(detail.summary.ref, webLinks: detail.webLinks,
                                              profile: activeProfile.id, isGuest: false)
-        if !linked.isEmpty { trackerRevision += 1 }
+        guard !linked.isEmpty else { return }
+        trackerRevision += 1
+        matchRating(of: detail.summary, on: Set(linked))
     }
 
     /// Finished chapters move the series forward on its linked trackers

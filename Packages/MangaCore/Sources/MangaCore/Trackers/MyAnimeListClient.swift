@@ -44,15 +44,20 @@ public struct MyAnimeListClient: TrackerClient {
     }
 
     public func save(_ entry: TrackerEntry) async throws {
-        var request = URLRequest(url: try url("/manga/\(entry.mediaID)/my_list_status", query: [:]))
-        request.httpMethod = "PATCH"
-        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        request.httpBody = TrackerHTTP.formBody([
+        try await patch(entry.mediaID, [
             ("status", Self.statusValue(entry.status)),
             ("is_rereading", entry.status == .rereading ? "true" : "false"),
             ("num_chapters_read", String(entry.progress)),
             ("num_volumes_read", String(entry.progressVolumes)),
         ])
+    }
+
+    /// Changes only the fields named.
+    func patch(_ mediaID: Int, _ fields: [(String, String)]) async throws {
+        var request = URLRequest(url: try url("/manga/\(mediaID)/my_list_status", query: [:]))
+        request.httpMethod = "PATCH"
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        request.httpBody = TrackerHTTP.formBody(fields)
         _ = try await http.send(request)
     }
 

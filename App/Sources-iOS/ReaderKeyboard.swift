@@ -155,6 +155,9 @@ struct ReaderKeyCatcher: UIViewRepresentable {
         context.coordinator.handle = handle
         view.takesKeys = takesKeys
         view.takeKeys()
+        #if targetEnvironment(macCatalyst)
+        context.coordinator.cameToFront(context.environment[MacReadingWindowModel.self]?.timesInFront ?? 0)
+        #endif
     }
 
     static func dismantleUIView(_ view: CatcherView, coordinator: Coordinator) {
@@ -255,10 +258,7 @@ struct ReaderKeyCatcher: UIViewRepresentable {
         func attach() {
             guard !isAttached else { return }
             isAttached = true
-            // A game controller's d-pad and B arrive as keys too.
-            GameControllerHub.shared.pushKeys(owner: self) { [weak self] key, pressed in
-                if pressed { self?.keyDown(key, shift: false) } else { self?.keyUp(key) }
-            }
+            takeController()
             // A key still down when the app goes to the background never
             // reports its release.
             resignObserver = NotificationCenter.default.addObserver(
@@ -267,6 +267,24 @@ struct ReaderKeyCatcher: UIViewRepresentable {
                 MainActor.assumeIsolated { self?.stopRepeating() }
             }
         }
+
+        /// A game controller's d-pad and B arrive as keys too.
+        private func takeController() {
+            GameControllerHub.shared.pushKeys(owner: self) { [weak self] key, pressed in
+                if pressed { self?.keyDown(key, shift: false) } else { self?.keyUp(key) }
+            }
+        }
+
+        #if targetEnvironment(macCatalyst)
+        private var timesInFront = 0
+
+        /// With two books open, the controller follows the window in front.
+        func cameToFront(_ times: Int) {
+            guard times != timesInFront else { return }
+            timesInFront = times
+            if isAttached { takeController() }
+        }
+        #endif
 
         func detach() {
             stopRepeating()
