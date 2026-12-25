@@ -345,10 +345,6 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 // or tap outside it / the popover to close.
                 .padding(.top, Space.s)
                 .foregroundStyle(.primary)
-                // The popover's size on iPad. Only ideal sizes: a
-                // minimum wider than an iPhone sheet pushed the
-                // rows past its left edge.
-                .frame(idealWidth: 420, idealHeight: 640)
                 // iOS 26: the system's Liquid Glass sheet/popover,
                 // which follows Clear/Tinted and Reduce Transparency.
                 // Older: solid, so the page doesn't show through.
@@ -356,11 +352,11 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 // In the page's scheme (`readerChrome`); a popover doesn't
                 // inherit the chrome's, so set it on the presentation.
                 .preferredColorScheme(readerScheme)
-                // iPhone upright: a half-height sheet that only
-                // scrolls, never grows over the page, so changes show
-                // on the page above as they're made (John,
+                // iPhone upright: a sheet that opens at half height, so
+                // changes show on the page above as they're made, and
+                // whose rows scroll without growing it (John,
                 // 2026-11-30). A tap outside closes it.
-                .slideUpSheet([.medium], closeButton: false)
+                .modifier(ReaderOptionsSize())
                 // Sideways iPhone: every sheet is full height there,
                 // so a popover from the button instead, which leaves
                 // most of the page in view. iPad: always a popover.
@@ -384,6 +380,34 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         .accessibilityLabel(label)
         .accessibilityIdentifier(id)
     }
+}
+
+/// The options' height. The sheet: half, and full by its grabber or while a
+/// page that needs the room is open (Tap Zones; John, 2026-12-25). The
+/// popover grows for that page too. Leaving it puts the height back.
+private struct ReaderOptionsSize: ViewModifier {
+    @State private var detent = PresentationDetent.medium
+    @State private var detentBefore = PresentationDetent.medium
+    @State private var popoverHeight: CGFloat = 640
+
+    func body(content: Content) -> some View {
+        content
+            // The popover's size on iPad. Only ideal sizes: a minimum wider
+            // than an iPhone sheet pushed the rows past its left edge.
+            .frame(idealWidth: 420, idealHeight: popoverHeight)
+            .onPreferenceChange(ReaderOptionsFullHeight.self) { full in
+                if full { detentBefore = detent }
+                detent = full ? .large : detentBefore
+                popoverHeight = full ? 780 : 640
+            }
+            .slideUpSheet(selection: $detent, closeButton: false)
+    }
+}
+
+/// Set by the options while their open page needs the sheet's full height.
+struct ReaderOptionsFullHeight: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
 /// The Mac: the window's reading spaces and Keep on Top. Nothing elsewhere.

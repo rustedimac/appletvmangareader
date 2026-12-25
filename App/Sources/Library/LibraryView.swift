@@ -334,7 +334,7 @@ struct ServerLibraryView: View {
         .modifier(LibrarySelectionBar(session: selection))
         // Another library's series aren't the ones picked.
         .onChange(of: selected?.id) { selection.end() }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
+        .onGeometryChange(for: CGFloat.self) { BrowseBarMetrics.barWidth($0) } action: { barWidth = $0 }
         .sheet(isPresented: $showsOptions) {
             if let selected {
                 LibraryOptionsSheet(server: server, category: selected, isRegularWidth: sizeClass == .regular)

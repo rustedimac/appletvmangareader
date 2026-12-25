@@ -12,7 +12,9 @@ page number, with a "Hold for options" hint in the corner. It stays up while
 you turn pages (click or swipe, zoomed or not) until the next tap or Menu.
 Menu (Back) closes one thing at a time before it closes the reader. The first
 few times each reader mode opens, a hint at the top of the screen says this,
-and the same list is at the bottom of the reader options under **Controls**.
+and the same list is at the bottom of the reader options under **Controls**
+(on iPhone and iPad a group that shows only while a game controller or
+keyboard is connected, with only the connected one's list).
 
 **Tutorial.** The first time a reader opens, the app offers a short
 controls tutorial on a bundled sample comic (Pepper&Carrot episode 1, CC BY
@@ -224,7 +226,8 @@ past the first or last one open the previous or next book.
 The d-pad only navigates, like the remote's arrows; other actions have their
 own buttons. Nothing needs L2 / R2, so small controllers work fully. The map
 is the same on Apple TV, iPhone and iPad; on iPhone and iPad it is also in
-the reader options under **Controls** (at the bottom), with the keys below.
+the reader options under **Controls** (at the bottom) while a controller is
+connected, as the keys below are while a keyboard or page turner is.
 
 | Button | Does |
 | --- | --- |
@@ -405,11 +408,12 @@ which work the same way.
 below the top bar while the bars are up and below the status bar while
 they're hidden, never under either.
 
-**Reader options** (the sliders button at the right end of the page bar; in the top bar in the book reader and while annotating) never cover the page,
+**Reader options** (the sliders button at the right end of the page bar; in the top bar in the book reader and while annotating) open beside the page,
 so changes show as you make them: on an upright iPhone a half-height sheet
-whose rows scroll inside it (it doesn't grow), on a sideways iPhone and on
+whose rows scroll inside it (only its grabber raises it to full height), on a sideways iPhone and on
 iPad a popover beside the options button. The **Tap Zones** row opens its
-own page inside the options, with a diagram that redraws as the layout or
+own page inside the options (on an upright iPhone the sheet rises to full
+height for it and on iPad the popover grows; Back puts the height back), with a diagram that redraws as the layout or
 Invert changes; the new zones show over the whole page for a moment once the
 options close. The zones also show
 the first time a book opens after each launch of the app (John, 2026-12-04); a tap anywhere puts them away at once and does
