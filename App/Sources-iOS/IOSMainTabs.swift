@@ -164,11 +164,15 @@ struct IOSMainTabs: View {
     }
 
     /// The hold menu's Go to Series: the series page over the tabs, with
-    /// a ✕, as from Siri or a link.
+    /// a ✕, as from Siri or a link. On the Mac it's the window's next page.
     private func openOnDeckSeries(_ entry: OnDeckEntry) {
+        #if targetEnvironment(macCatalyst)
+        MacSeriesRequest.shared.series = model.onDeckSummary(entry)
+        #else
         var route = DeepLinkRoute(link: .series(entry.series, profile: nil))
         route.seriesZoomSource = OnDeckZoom.source
         onDeckRoute = route
+        #endif
     }
 
     @ViewBuilder private var floatingOnDeck: some View {

@@ -200,6 +200,14 @@ struct MacMainView<Page: View>: View {
     }
 }
 
+/// A series page asked for from outside the main window's page (On Deck's Go to
+/// Series, a link). The page shown pushes it, so Back returns to it.
+@MainActor @Observable
+final class MacSeriesRequest {
+    static let shared = MacSeriesRequest()
+    var series: SeriesSummary?
+}
+
 /// What a page's Search button does and how much room it has.
 struct MacSearch {
     /// Shaped like the field it opens; on a narrow page only its icon.

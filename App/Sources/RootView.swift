@@ -137,7 +137,7 @@ struct RootView: View {
                     return
                 }
                 #endif
-                if let parsed = DeepLink(url: url) { link = model.route(for: parsed) }
+                if let parsed = DeepLink(url: url) { open(parsed) }
             }
             #if os(iOS)
             .alert(bookNotice?.title ?? "", isPresented: Binding(get: { bookNotice != nil }, set: { if !$0 { bookNotice = nil } })) {
@@ -151,7 +151,7 @@ struct RootView: View {
                 TabBarScrollReset.install()
                 model.startTopShelf()
                 #endif
-                if let test = UITestingSeed.openLink(in: model) { link = model.route(for: test) }
+                if let test = UITestingSeed.openLink(in: model) { open(test) }
                 await UITestingSeed.waitForReading()
                 if let test = UITestingSeed.shortcut(in: model) { shortcuts.send(test) }
             }
@@ -213,6 +213,20 @@ struct RootView: View {
         return false
     }
 
+    private func open(_ asked: DeepLink) {
+        let route = model.route(for: asked)
+        #if targetEnvironment(macCatalyst)
+        // A series this profile knows is the main window's next page, with Back.
+        if case .series(let ref, _)? = route?.link, route?.unlocking == nil, route?.confirming == nil,
+           let series = model.state.knownSummary(ref, profile: model.activeProfile.id) {
+            link = nil // a cover still up (a PIN, another link) would hide it
+            MacSeriesRequest.shared.series = series
+            return
+        }
+        #endif
+        link = route
+    }
+
     /// Carries out a Siri or Shortcuts command. A screen waits until the
     /// main tabs show (after "Who's reading?" and the welcome); a series or
     /// chapter goes through the Top Shelf route, which closes the picker and
@@ -231,7 +245,7 @@ struct RootView: View {
         case .link(let deepLink):
             guard !(model.showsWelcome || model.isBusyInWelcome) else { return }
             shortcuts.pending = nil
-            link = model.route(for: deepLink)
+            open(deepLink)
         case .pickProfile:
             shortcuts.pending = nil
             // It would cover "Who's reading?".

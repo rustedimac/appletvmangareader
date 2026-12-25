@@ -159,6 +159,13 @@ extension View {
         }
         .environment(\.openSeriesQuery, open)
         .environment(\.openServerLibrary, openLibrary)
+        #if targetEnvironment(macCatalyst)
+        .onChange(of: MacSeriesRequest.shared.series, initial: true) { _, asked in
+            guard let asked else { return }
+            MacSeriesRequest.shared.series = nil
+            path.wrappedValue.append(asked)
+        }
+        #endif
     }
 }
 
