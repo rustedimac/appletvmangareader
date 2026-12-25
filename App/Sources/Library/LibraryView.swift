@@ -6,6 +6,8 @@ import MangaCore
 /// lists, collections or smart filters get a button for each in the
 /// category bar (`ServerCollectionsView`).
 struct LibraryView: View {
+    /// Only this server's library, for the Mac sidebar.
+    var serverID: ServerConfig.ID? = nil
     @Environment(AppModel.self) private var model
     @State private var path = NavigationPath()
 
@@ -18,7 +20,7 @@ struct LibraryView: View {
                                   systemImage: "server.rack", offersAddServer: true)
                         .screenMargins()
                         .modifier(LibraryRootBar())
-                } else if model.servers.count == 1, let server = model.servers.first {
+                } else if let server = model.servers.first(where: { $0.id == serverID }) ?? (model.servers.count == 1 ? model.servers.first : nil) {
                     // Has its own margins and its own bar, titled with the
                     // server's name (it's also pushed on its own).
                     ServerLibraryView(server: server)

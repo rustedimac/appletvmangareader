@@ -348,6 +348,56 @@ final class StatsSettingsUITests: XCTestCase {
         keep("stats-hide-activity")
     }
 
+    /// FAV-37: stars picked under Rate in a series page's "…" menu count
+    /// under Your Ratings on What You Read, and come off again.
+    func testRatingASeriesCountsOnStats() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-uiTestingTab", "stats"]
+        app.launch()
+        XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+        show("stats.range.all").tap()
+        rate("4 Stars", from: "Rate")
+        show("stats.more.whatYouRead").tap()
+        XCTAssertEqual(show("stats.split.stars.4").value as? String, "1", "The rating isn't counted")
+        keep("stats-one-rating")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        rate("No Rating", from: "Rated 4 Stars")
+        show("stats.more.whatYouRead").tap()
+        XCTAssertTrue(show("stats.reading").exists)
+        XCTAssertFalse(element("stats.ratings").exists, "Your Ratings shows with no rating")
+    }
+
+    func testRatingsSpread() {
+        for appearance in ["light", "dark"] {
+            app = XCUIApplication()
+            app.launchArguments = ["-uiTesting", "-demoServers", "-demoHistory", "-demoRatings",
+                                   "-uiTestingAppearance", appearance, "-uiTestingTab", "stats"]
+            app.launch()
+            XCTAssertTrue(element("stats.today").waitForExistence(slow: 15), "Stats never showed:\n\(app.debugDescription)")
+            show("stats.more.whatYouRead").tap()
+            XCTAssertEqual(show("stats.split.stars.1").value as? String, "1")
+            XCTAssertEqual(element("stats.split.stars.4").value as? String, "4")
+            keep("stats-ratings-\(appearance)")
+        }
+    }
+
+    /// Opens Most Read's first series, picks `stars` in its menu and goes back.
+    private func rate(_ stars: String, from title: String) {
+        show("stats.mostRead.1").tap()
+        let more = app.buttons["series.more"]
+        XCTAssertTrue(more.waitForExistence(slow: 8), "The series page didn't open:\n\(app.debugDescription)")
+        more.tap()
+        let menu = menuItem("series.more.rate", title)
+        XCTAssertTrue(menu.exists, "No \(title) in the … menu:\n\(app.debugDescription)")
+        keep("series-menu-\(title)")
+        menu.tap()
+        let choice = app.buttons[stars].firstMatch
+        XCTAssertTrue(choice.waitForExistence(slow: 5), "No \(stars):\n\(app.debugDescription)")
+        keep("series-stars-\(title)")
+        choice.tap()
+        app.backButton().tap()
+    }
+
     /// FAV-23: "2026 in Review" opens the year's numbers and Most Read.
     func testYearInReviewOpensTheYear() {
         app = XCUIApplication()

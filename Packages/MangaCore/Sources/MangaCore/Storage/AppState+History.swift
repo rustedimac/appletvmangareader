@@ -191,14 +191,19 @@ public extension AppState {
             guard let series = p.series, series.ref.storageKey == key else { return nil }
             return series
         }
-        let listed = known.filter {
+        return Dictionary(nameable(known, profile: profile, gates: gates).map { ($0.ref.storageKey, $0) },
+                          uniquingKeysWith: { a, _ in a })
+    }
+
+    /// Those of `series` the profile can be shown by name.
+    internal func nameable(_ series: [SeriesSummary], profile: UUID, gates: [UUID: SeriesGate]) -> [SeriesSummary] {
+        let listed = series.filter {
             !hidesServer($0.ref.serverID, from: profile)
                 && imports($0, profile: profile)
         }
         // The same series History names: locked ones stay unnamed.
-        let allowed = ContentVisibility.visible(listed, filter: { contentFilter(profile: profile, server: $0) },
-                                                gates: gates, upTo: .strictestOpen)
-        return Dictionary(allowed.map { ($0.ref.storageKey, $0) }, uniquingKeysWith: { a, _ in a })
+        return ContentVisibility.visible(listed, filter: { contentFilter(profile: profile, server: $0) },
+                                         gates: gates, upTo: .strictestOpen)
     }
 
     /// What the profile read per series from `first` through `last` (local

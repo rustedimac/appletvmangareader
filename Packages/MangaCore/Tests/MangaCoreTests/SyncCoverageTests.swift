@@ -14,7 +14,7 @@ final class SyncCoverageTests: XCTestCase {
         "welcomeCompleted",
         // Own kinds since the paid-membership PR: bookmark, bookSettings,
         // favoritesSort, autoScroll.
-        "bookmarks", "bookSettings", "favoritesSort", "webtoonAutoScrollLevel",
+        "bookmarks", "ratings", "bookSettings", "favoritesSort", "webtoonAutoScrollLevel",
         // Collection tab: readingDay and readingSessions (per day and
         // device), historyHidden,
         // historyCleared. Only its own device id stays local.
@@ -134,7 +134,7 @@ final class SyncCoverageTests: XCTestCase {
         state.profileData[p.uuidString] = Self.fullyPopulatedProfileData()
         let kinds = Set(SyncMapper.payloads(from: state).values.map { $0.kind })
         for kind in [SyncKind.serverSettings, .favorite, .progress, .readerDefaults, .pdfReaderDefaults, .readerOverride, .browse,
-                     .bookmark, .bookSettings, .favoritesSort, .autoScroll,
+                     .bookmark, .rating, .bookSettings, .favoritesSort, .autoScroll,
                      .readingDay, .readingSessions, .historyHidden, .historyCleared, .readingList, .readingListSort,
                      .readingListSkipsFinished, .readingListMoveOnAfter, .readingListOffersFavorites] {
             XCTAssertTrue(kinds.contains(kind), "no \(kind) record")
@@ -293,6 +293,7 @@ final class SyncCoverageTests: XCTestCase {
         data.bookHighlights = [BookHighlight(series: series, chapterID: "c1", chapterTitle: "Chapter 1", section: 2,
                                              start: 10, end: 40, text: "a passage", color: .green, note: "why")]
         data.picturePresets = [PicturePreset(id: "p1", name: "Fixture", picture: PictureSettings(contrast: 1.2))]
+        data.ratings = [SeriesRating(series: series, stars: 4, ratedAt: Date(timeIntervalSince1970: 1_700_000_300))]
         return data
     }
 

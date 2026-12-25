@@ -155,6 +155,10 @@ targets:
         inputFiles:
           - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
         script: |
+          # Only the Mac opens more than one window (docs/MAC.md).
+          if [ "$PLATFORM_NAME" = macosx ]; then
+            /usr/libexec/PlistBuddy -c "Set :UIApplicationSceneManifest:UIApplicationSupportsMultipleScenes true" "$TARGET_BUILD_DIR/$INFOPLIST_PATH"
+          fi
           # Settings shows "Version 0.1.0 (1) · abc1234" (John, 2026-11-29).
           # "+" marks a build with uncommitted changes. Runs before signing.
           commit=$(git -C "$SRCROOT" rev-parse --short HEAD 2>/dev/null || true)

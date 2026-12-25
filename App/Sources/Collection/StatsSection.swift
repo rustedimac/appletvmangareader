@@ -79,6 +79,22 @@ extension AppModel {
         isGuest ? [] : state.newChaptersByWeek(favorites.filter { !isUntracked($0.series) })
     }
 
+    /// The stars the profile gave series (Rate on the series page).
+    func rating(of ref: SeriesRef) -> Int? {
+        isGuest ? nil : state.rating(of: ref, profile: activeProfile.id)
+    }
+
+    func setRating(_ stars: Int?, of series: SeriesSummary) {
+        guard !isGuest else { return }
+        let profile = activeProfile.id
+        update { $0.setRating(stars, of: series, profile: profile) }
+    }
+
+    /// How many series got each number of stars (`AppState.ratingSpread`).
+    var ratingSpread: [PatternBar] {
+        isGuest ? [] : state.ratingSpread(profile: activeProfile.id, gates: contentGates)
+    }
+
     /// Asks the servers with a finished series for their library names and
     /// series counts; the saved counts show until the answer.
     func loadFinishedByLibrary() {
@@ -293,6 +309,8 @@ struct StatsSection: View {
             if featureAccess.isUnlocked(.statsBreakdowns) {
                 stateTiles(model.seriesStates)
                 StatsBarList(title: "Finished by Library", bars: model.finishedByLibrary, identifier: "stats.finishedByLibrary",
+                             rowPrefix: "stats.split", isCount: true)
+                StatsBarList(title: "Your Ratings", bars: model.ratingSpread, identifier: "stats.ratings",
                              rowPrefix: "stats.split", isCount: true)
                 StatsBarList(title: "New Chapters in Favorites", bars: model.newChaptersByWeek, identifier: "stats.newChapters",
                              rowPrefix: "stats.split", isCount: true)

@@ -92,6 +92,9 @@ struct NotificationSettingsPage: View {
                     .transaction { $0.animation = nil }
             }
             .menuActionDismissBehavior(.disabled)
+            #if targetEnvironment(macCatalyst)
+            .buttonStyle(.plain) // As in `MenuValueRow`.
+            #endif
             .accessibilityLabel("Days")
             .accessibilityValue(notifier.settings.daysTitle)
             .accessibilityIdentifier("settings.notifications.days")
