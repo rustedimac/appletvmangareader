@@ -44,12 +44,14 @@ code; this page lists only what differs.
   toolbar, titles can't find their content line, a linked page keeps the main
   window's buttons, and a corner drag to a small window drops the bar into the
   page for good.
+- Every window says `isKeyWindow`. Use the window of a view, or
+  `MacCommands.mainScene` for the main one.
 - A sidebar row with a badge is picked by its `ForEach` id, not its `tag`: use
   the `MacPlace` as the id.
 - **Reading windows** (`MacReadingWindow`): each series opens in a window of
   its own, one per series and profile. A page opens one with `readerCover`,
   which is a full-screen cover on iPhone, iPad and Apple TV. The windows close
-  when the profile changes. Continue (`OpensReader.continues`) only brings an
+  when the profile changes or their server is removed. Continue (`OpensReader.continues`) only brings an
   open window forward; a chapter or bookmark somebody picks opens in it. The
   window's own buttons close it, so the reader's bar has no ✕, and swipes don't
   close it. They sit level with the reader's top bar, which takes the title
@@ -85,7 +87,8 @@ Mac by hand.
 11 pt is the smallest: the Mac's own footnotes are 10 pt, too small under a
 cover. The text of a book's page has its own size setting and isn't part of
 this. Rows follow the text: 30 pt in a sidebar, 38 pt in Settings
-(`MacWindowMetrics`). A sidebar's headers are 11 pt semibold, smaller than its
+(`MacWindowMetrics`, set on every page: a list resets it for the pages it
+opens). A sidebar's headers are 11 pt semibold, smaller than its
 rows. Section tabs and filter chips are 28 pt tall.
 
 **Pages.** A page opened from the sidebar has the large title; one opened from
@@ -155,6 +158,10 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 - The app's own folder as a Folder server: it sits inside the sandbox, where
   Finder doesn't show it. Any other folder can be picked.
 - Read Aloud's Live Activity: Mac Catalyst has them only from macOS 27.3.
+- Download over Cellular, and Send to Anki (it needs AnkiMobile).
+- Annotate's taps with two and three fingers: Undo and Redo are on the top bar.
+- PDFKit's `selectionForWord(at:)`: it stops the app, so `PDFTextSelection`
+  finds the word in the page's text.
 
 ## Buttons and scroll bars
 
@@ -162,6 +169,9 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   `.borderless`, which is what iPad does by itself. A `Menu` then draws only
   the first text or icon of its label: give one with more `.buttonStyle(.plain)`
   (`MenuValueRow`).
+- The system's filled button turns grey in a window behind another, with a
+  white label on it: `filledButtonStyle` draws its own. `glassChrome` adds a
+  thin line, because glass loses its edge there.
 - With a mouse connected, `scrollIndicators(.hidden)` still shows them. Use
   `.never`.
 
@@ -169,9 +179,12 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
 
 Mac Catalyst runs their content once before it has the environment, so a screen
 that needs `AppModel` there crashed (Look Up in a small window).
-`App/Sources-iOS/Mac/MacCovers.swift` passes the model to every
-`fullScreenCover` and `sheet`; call them as on iPhone and iPad. One that needs
-another required environment object must set it itself.
+`App/Sources-iOS/Mac/MacCovers.swift` passes the model and the button looks to
+every `fullScreenCover` and `sheet`; call them as on iPhone and iPad. One that
+needs another required environment object must set it itself.
+
+A sheet can't be dragged down, and a click beside it does nothing, so
+`slideUpSheet` puts a ✕ on it. A popover closes with a click beside it.
 
 ## Run it
 
