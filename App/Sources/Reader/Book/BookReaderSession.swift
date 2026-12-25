@@ -1674,7 +1674,10 @@ extension BookReaderSession {
     /// Look Up on the picked text, else on the word at `point`.
     func lookUpText(at point: CGPoint, in view: UIView) async {
         if textSelection == nil { await holdText(at: point, in: view, extend: false) }
-        textLookUp = textSelection?.text
+        guard let picked = textSelection else {
+            return show(ReaderNotice(text: "No text found there", systemImage: "text.page.slash"))
+        }
+        textLookUp = picked.text
     }
     #endif
 
