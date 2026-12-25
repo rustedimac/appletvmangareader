@@ -128,8 +128,9 @@ struct MacMainView<Page: View>: View {
             Section {
                 // By place: a row with a badge is picked by its id, not its tag.
                 ForEach(model.servers, id: \.macPlace) { server in
-                    row(.server(server.id), server.name, server.kind.symbolName)
-                        .badge(badge(server))
+                    row(.server(server.id), server.name, server.kind.symbolName,
+                        count: model.libraryStats(for: server)?.totalSeries,
+                        needsAttention: model.serverIssue(for: server) != nil)
                         .task(id: model.libraryStatsTaskID(for: server)) { model.refreshLibraryStats(for: server) }
                 }
             } header: {
@@ -137,9 +138,9 @@ struct MacMainView<Page: View>: View {
             }
             Section {
                 ForEach(sections, id: \.macPlace) { section in
-                    row(.collection(section), section.title, section.symbolName)
-                        .badge(section == .updates && model.newChapters.chapterCount > 0
-                               ? count(model.newChapters.chapterCount) : nil)
+                    row(.collection(section), section.title, section.symbolName,
+                        count: section == .updates && model.newChapters.chapterCount > 0
+                            ? model.newChapters.chapterCount : nil)
                 }
             } header: {
                 sidebarHeader("Collection")
@@ -155,27 +156,14 @@ struct MacMainView<Page: View>: View {
         Text(title).font(AppFont.ui(.caption2, weight: .semibold)) // design-ok: a Mac sidebar's header
     }
 
-    private func row(_ place: MacPlace, _ title: String, _ image: String) -> some View {
-        Label(title, panelImage: image)
-            .lineLimit(1) // full-text: tooltip
-            // In a window behind another the selected row faded to 2.2:1.
-            .foregroundStyle(Color(uiColor: .label))
+    /// `needsAttention`: the server can't load (Home leaves it out).
+    private func row(_ place: MacPlace, _ title: String, _ image: String, count: Int? = nil,
+                     needsAttention: Bool = false) -> some View {
+        MacSidebarRow(title: title, image: image, isSelected: place == self.place, count: count,
+                      needsAttention: needsAttention)
             .help(title)
             .tag(place)
             .accessibilityIdentifier("mac.sidebar.\(title)")
-    }
-
-    /// "!" while the server can't load (Home leaves it out), else its series.
-    private func badge(_ server: ServerConfig) -> Text? {
-        if model.serverIssue(for: server) != nil {
-            return Text("!").foregroundStyle(.red).accessibilityLabel("Needs attention")
-        }
-        return model.libraryStats(for: server)?.totalSeries.map(count)
-    }
-
-    /// The system's own badge color is 1.4:1 on the selected row.
-    private func count(_ number: Int) -> Text {
-        Text(number, format: .number).font(TextStyle.badge).foregroundStyle(Color(uiColor: .secondaryLabel))
     }
 
     // MARK: Pages
@@ -219,6 +207,47 @@ struct MacSearch {
 
     /// What it takes from the bar's row, its glass and the gap before it included.
     var barRoom: CGFloat { width + 2 * BrowseBarMetrics.groupInset + Space.s }
+}
+
+/// A row of the main window's or Settings' sidebar. It draws its own fill
+/// while selected, over the system's: that one is the accent in the window in
+/// front and grey behind or under a cover, so it flipped, and no one text
+/// colour is readable on both. In the row itself, not a `listRowBackground`,
+/// which the system's fill replaces once a row is picked; so the count is
+/// drawn here too, not as a `badge`.
+struct MacSidebarRow: View {
+    let title: String
+    let image: String
+    let isSelected: Bool
+    var count: Int?
+    var needsAttention = false
+
+    var body: some View {
+        HStack(spacing: Space.s) {
+            Label { Text(title) } icon: { Image(panelName: image).foregroundStyle(color) }
+                .foregroundStyle(color)
+                .lineLimit(1) // full-text: tooltip
+            Spacer(minLength: 0)
+            Group {
+                if needsAttention {
+                    Text("!").foregroundStyle(isSelected ? color : AppColor.errorText)
+                } else if let count {
+                    Text(count, format: .number)
+                        .foregroundStyle(isSelected ? color : Color(uiColor: .secondaryLabel))
+                }
+            }
+            .font(TextStyle.badge)
+        }
+        .padding(.horizontal, Space.s)
+        .frame(maxWidth: .infinity, minHeight: MacWindowMetrics.sidebarRow)
+        .background(isSelected ? AppColor.tintSoft : .clear, in: RoundedRectangle(cornerRadius: Radius.small))
+        .listRowInsets(EdgeInsets())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue(needsAttention ? "Needs attention" : count.map { $0.formatted() } ?? "")
+    }
+
+    private var color: Color { isSelected ? AppColor.onTintSoft : Color(uiColor: .label) }
 }
 
 extension View {
