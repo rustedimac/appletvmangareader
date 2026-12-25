@@ -188,6 +188,8 @@ struct SearchView: View {
             LazyVStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
                 content()
             }
+            // Mac: results start as far under the field as Browse does.
+            .padding(.top, Platform.isMac && step == .results ? Space.s : 0)
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
             // Apple TV: Back scrolls the results up before it goes
             // back to the search field.
