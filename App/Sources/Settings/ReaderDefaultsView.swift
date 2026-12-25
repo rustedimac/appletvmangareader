@@ -249,7 +249,7 @@ private struct AllReadersDefaultsPage: View {
             } header: {
                 SettingsHeader("Japanese Look Up")
             } footer: {
-                SettingsFooter(DeviceName.words("Hold a finger on Japanese or Korean text to see its words, readings and meanings. Page Language: Automatic tells Japanese from Korean. Each needs a dictionary, downloaded once.") + (LookupModelPick.isEligibleDevice ? " Apple Intelligence puts the likeliest meaning first, on this device." : ""))
+                SettingsFooter(DeviceName.words("Hold a finger on Japanese or Korean text to see its words, readings and meanings. Page Language: Automatic tells Japanese from Korean. Each needs a dictionary, downloaded once.") + (LookupModelPick.isEligibleDevice ? " Apple Intelligence puts the likeliest meaning first, on this \(Platform.isMac ? "Mac" : "device")." : ""))
             }
 
             // Annotations (docs/ANNOTATIONS.md): the Pencil setting is for

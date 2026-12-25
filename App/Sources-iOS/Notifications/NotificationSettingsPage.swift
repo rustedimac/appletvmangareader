@@ -120,17 +120,17 @@ struct NotificationSettingsPage: View {
     }
 
     private var footer: String {
-        let settings = notifier.settings
+        let settings = notifier.settings, system = Platform.isMac ? "macOS" : "iOS"
         guard settings.isOn else { return "Off. Nothing is sent." }
-        if notifier.isBlocked { return "iOS Settings doesn't allow notifications from this app." }
+        if notifier.isBlocked { return "\(AllowNotificationsRow.settings) doesn't allow notifications from this app." }
         guard let next = settings.nextSend(after: Date()) else {
-            return "One notification for each series, when a check finds a new chapter. iOS decides when a closed app may check."
+            return "One notification for each series, when a check finds a new chapter. \(system) decides when a closed app may check."
         }
         let calendar = Calendar.current
         let day = calendar.isDateInToday(next) ? "today" : calendar.isDateInTomorrow(next) ? "tomorrow"
             : ChapterNotificationSettings.dayName(calendar.component(.weekday, from: next))
         return "Next: \(day) at \(next.formatted(date: .omitted, time: .shortened)), if anything is new. "
-            + "iOS decides when a closed app may check, so a late chapter can wait for the one after."
+            + "\(system) decides when a closed app may check, so a late chapter can wait for the one after."
     }
 }
 
