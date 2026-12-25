@@ -103,6 +103,10 @@ struct CoverViewer: View {
         .onExitCommand(perform: close)
         #else
         .closesOnEscape(close)
+        // Not closed by the system: it slid down, dim and all, on Escape on the
+        // Mac. Should it do so anyway, the cover fades where it is.
+        .interactiveDismissDisabled()
+        .background { FadesWhenDismissed() }
         #endif
     }
 
@@ -252,6 +256,23 @@ struct CoverViewer: View {
         }
     }
 }
+
+#if os(iOS)
+/// The cover this is in fades out when UIKit dismisses it, in place of the slide down.
+private struct FadesWhenDismissed: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> Probe { Probe() }
+    func updateUIViewController(_ controller: Probe, context: Context) {}
+
+    final class Probe: UIViewController {
+        override func didMove(toParent parent: UIViewController?) {
+            super.didMove(toParent: parent)
+            var cover = parent
+            while let up = cover?.parent { cover = up }
+            cover?.modalTransitionStyle = .crossDissolve
+        }
+    }
+}
+#endif
 
 extension View {
     /// Shows `CoverViewer` over everything (tab bar included) while
