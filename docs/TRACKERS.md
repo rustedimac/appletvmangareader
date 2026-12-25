@@ -1,4 +1,4 @@
-# Reading trackers (AniList, MyAnimeList, MangaUpdates and Hardcover)
+# Reading trackers (AniList, MyAnimeList, MangaUpdates, Kitsu and Hardcover)
 
 Opt-in: nothing talks to a tracker until a profile signs in to it.
 Each profile signs in to its own tracker accounts, and the app pushes that
@@ -40,6 +40,24 @@ account) works differently:
   app's name and address; search stays under about 2 requests a second (the
   search field waits half a second after typing); data shown from it is
   credited (docs/CREDITS.md).
+
+**Kitsu** (`KitsuClient`, checked 2026-12-25 against
+`https://hummingbird-me.github.io/api-docs/` and its live answers; not yet
+tried with a real account):
+
+- JSON:API, `https://kitsu.io/api/edge`. `Accept` must be
+  `application/vnd.api+json` (406 otherwise); a search gives at most 20.
+- Apps can't be registered, so there is no client id: the person types their
+  email and password on the device, `POST https://kitsu.io/api/oauth/token`
+  answers with a token for about 30 days and a refresh token (`KitsuAuth`),
+  and the password isn't kept. The same address on kitsu.app shows apps a
+  browser check, so the app uses kitsu.io.
+- A token it no longer takes isn't refused: Kitsu answers as if nobody were
+  signed in. No user, or a 403 on a change, asks to sign in again.
+- Progress is an entry in the person's library (`/library-entries`, `status`
+  and `progress`). Volumes read aren't kept there: a finished volume puts the
+  series on Reading, and the last one on Completed.
+- Adult series are found only when the person's Kitsu account shows them.
 
 **Hardcover** (`HardcoverClient`, checked 2026-12-22 against
 `https://docs.hardcover.app/api/` and with a real account) tracks books, not chapters:
@@ -140,8 +158,9 @@ A link is per profile: `SeriesRef` → (service, media id, title, totals).
 
 1. **Automatic when the server knows it.** Kavita and Komga series metadata
    carry web links; an `anilist.co/manga/<id>`,
-   `myanimelist.net/manga/<id>` or `mangaupdates.com/series/<id in base 36>`
-   link is used as is.
+   `myanimelist.net/manga/<id>`, `mangaupdates.com/series/<id in base 36>` or
+   `kitsu.app/manga/<number>` link is used as is (one with a name instead of
+   the number isn't).
 2. **Otherwise, a search the person confirms.** "Track" on the series page
    searches the service by title and lists matches (cover, title, year,
    format); the first one is never linked silently. A Korean title that no
@@ -181,7 +200,8 @@ number of 100,000 or more isn't a chapter and is left out.
 Stars given under Rate (docs/COLLECTION.md, "Your Ratings") go to the linked
 trackers with the same rules and the same queue as chapters (`TrackerRating`).
 
-- AniList gets 20 points of 100 a star, MyAnimeList and MangaUpdates 2 of 10.
+- AniList gets 20 points of 100 a star, Kitsu 4 of 20, MyAnimeList and
+  MangaUpdates 2 of 10.
   Hardcover rates single books, so nothing goes there.
 - The score there is read first. One worth as many stars already (85 of 100
   is four) is left alone.
@@ -190,7 +210,7 @@ trackers with the same rules and the same queue as chapters (`TrackerRating`).
   are sent to that tracker only; without any here, its score becomes the stars.
 - A new rating, or No Rating, drops an older one still waiting, even where
   the new one can't be sent (signed out, or automatic updates off).
-- AniList and MyAnimeList keep a score on a list entry, so rating a series
+- AniList, MyAnimeList and Kitsu keep a score on a list entry, so rating a series
   that is on no list there puts it on Reading.
 - MangaUpdates: `GET` and `PUT /series/{id}/rating` with `{"rating": n}`
   (their API page doesn't give the range; 1 to 10 is what the site shows).

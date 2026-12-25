@@ -55,10 +55,15 @@ struct BookReaderView: View {
         return barsVisible(session) && BookPageBar.shows(session)
     }
 
+    /// The Mac's One Word or One Sentence is over the page, which stays
+    /// there unseen.
+    private func showsWords(_ session: BookReaderSession) -> Bool { Platform.isMac && session.wordByWord != nil }
+
     /// The bars stay up while the options or a panel is open, and hide
     /// while a picture is out of the page.
     private func barsVisible(_ session: BookReaderSession) -> Bool {
-        !session.isPictureZoomed
+        // One Word and One Sentence have controls of their own.
+        !showsWords(session) && !session.isPictureZoomed
             && (chromeVisible || session.isMenuPresented || session.panel != nil)
     }
 
@@ -205,18 +210,23 @@ struct BookReaderView: View {
                                                 && !session.isSelectingText)
                     .ignoresSafeArea()
                     #endif
+                    #if targetEnvironment(macCatalyst)
+                    // Under One Word and One Sentence the pages keep a page's
+                    // size: the window is too small to lay one out.
+                    .fixedPageSize(window?.space.isWords == true ? ReadingSpace.onePage.size : nil)
+                    #endif
                 #if os(iOS)
                 // A hold on text picks it (Copy, Look Up, Share).
                 BookTextHoldLayer(session: session,
-                                  canStart: !session.isMenuPresented && session.panel == nil && session.note == nil
-                                      && session.openHighlightID == nil,
+                                  canStart: !showsWords(session) && !session.isMenuPresented && session.panel == nil
+                                      && session.note == nil && session.openHighlightID == nil,
                                   pictureAt: { point, view in session.picture(at: point, in: view) != nil })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .allowsHitTesting(false)
                     .ignoresSafeArea()
                 // Pictures lift out of the page over everything, bars too.
                 BookPictureViewerLayer(viewer: pictureViewer, session: session,
-                                       canStart: !session.isMenuPresented && session.panel == nil)
+                                       canStart: !showsWords(session) && !session.isMenuPresented && session.panel == nil)
                     .ignoresSafeArea()
                 #endif
             } else if unsupported {
@@ -271,8 +281,12 @@ struct BookReaderView: View {
                     .closesOnEscape(closeBook)
             }
             if let player = session?.wordByWord {
+                #if targetEnvironment(macCatalyst)
+                MacWordView(player: player)
+                #else
                 WordByWordView(player: player)
                     .transition(.opacity)
+                #endif
             }
             if let session, let notice = session.notice {
                 ReaderNoticeBanner(notice: notice, belowTopBar: barsVisible(session) && session.wordByWord == nil)
@@ -393,6 +407,7 @@ struct BookReaderView: View {
             }
             ReaderInputWatcher(onInput: { ScreenAwake.noteInput() })
             #if targetEnvironment(macCatalyst)
+            MacWordSpaces(session: session)
             ReaderChangeWatcher(value: { window?.timesInFront }, initial: false) { _ in
                 if let session { takeControls(session) }
             }

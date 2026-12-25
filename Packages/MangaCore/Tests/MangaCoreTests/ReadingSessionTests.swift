@@ -293,6 +293,60 @@ final class ReadingSessionTests: XCTestCase {
         XCTAssertEqual(AppState.csvField("=SUM(A1)"), "'=SUM(A1)")
     }
 
+    /// Only finished books that are alone in their series and may be named
+    /// (TESTING_GUIDE FAV-38).
+    func testFinishedBooksInGoodreadsColumns() {
+        var state = AppState.initial()
+        let me = state.activeProfile!.id
+        state.addServer(server)
+        func read(_ id: String, _ format: ContentFormat?, books: Int?, unread: Int = 0, authors: [String]? = nil) {
+            var book = series(id)
+            (book.format, book.chapterCount, book.unreadChapters, book.authors) = (format, books, unread, authors)
+            state.mutateData(me) {
+                $0.progress[book.ref.storageKey] = SeriesProgress(chapterID: "c", page: 9, updatedAt: date(Int(id)!, 12),
+                                                                  readChapterIDs: ["c"], series: book)
+            }
+        }
+        read("1", .epub, books: 1, authors: ["Mina Holt", "A. Writer"])
+        read("2", .pdf, books: nil)
+        read("3", .epub, books: 4)
+        read("4", nil, books: 1)
+        read("5", .epub, books: 1, unread: 1)
+        read("6", .epub, books: 1)
+        state.setHidesActivity(true, of: series("6").ref, profile: me)
+        state.setRating(4, of: series("1"), profile: me)
+        let lines = state.finishedBooksCSV(profile: me, gates: [:], now: date(7, 12), calendar: calendar).split(separator: "\n")
+        XCTAssertEqual(lines.dropFirst(), [
+            ",Series 2,Unknown,,,,,0,,,,,,,2026/12/02,2026/12/02,,,read,,,,1,",
+            ",Series 1,Mina Holt,,A. Writer,,,4,,,,,,,2026/12/01,2026/12/01,,,read,,,,1,",
+        ])
+        XCTAssertTrue(lines.allSatisfy { $0.filter { $0 == "," }.count == 23 }, "24 columns, as in their template")
+    }
+
+    /// Kavita lists pages, with no chapter count or authors: the detail
+    /// tells a book alone in its series from one volume of three.
+    func testFinishedBooksCountAKavitaSeriesFromItsDetail() {
+        for (volumes, line) in [(3, nil), (1, ",Series 1,Mina Holt,,,,,0,,,,,,,2026/12/01,2026/12/01,,,read,,,,1,")] {
+            var state = AppState.initial()
+            let me = state.activeProfile!.id
+            state.addServer(server)
+            var book = series("1")
+            (book.format, book.pageCount, book.pagesRead) = (.epub, 90, 90)
+            state.mutateData(me) {
+                $0.progress[book.ref.storageKey] = SeriesProgress(chapterID: "c1", page: 9, updatedAt: date(1, 12),
+                                                                  readChapterIDs: ["c1"], series: book)
+            }
+            let chapters = (1...volumes).map { Chapter(id: "c\($0)", seriesRef: book.ref, title: "Volume \($0)",
+                                                       number: Double($0), pageCount: 90 / volumes, isRead: true) }
+            let detail = SeriesDetail(summary: book, synopsis: nil, authors: ["Mina Holt"], genres: [], status: nil,
+                                      chapters: chapters)
+            XCTAssertTrue(state.noteOwnCounts(of: detail, profile: me))
+            XCTAssertFalse(state.noteOwnCounts(of: detail, profile: me), "nothing new to save")
+            let lines = state.finishedBooksCSV(profile: me, gates: [:], now: date(7, 12), calendar: calendar).split(separator: "\n")
+            XCTAssertEqual(lines.dropFirst().map(String.init), [line].compactMap { $0 })
+        }
+    }
+
     func testASeriesWithNoSavedTitleIsUnnamed() {
         var state = AppState.initial()
         let me = state.activeProfile!.id

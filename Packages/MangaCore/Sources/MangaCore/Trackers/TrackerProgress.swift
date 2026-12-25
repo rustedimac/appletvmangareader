@@ -151,6 +151,8 @@ public enum TrackerWebLinks {
                 result[.aniList] = result[.aniList] ?? id
             } else if host == "myanimelist.net" || host == "www.myanimelist.net" {
                 result[.myAnimeList] = result[.myAnimeList] ?? id
+            } else if ["kitsu.app", "kitsu.io"].contains(host) {
+                result[.kitsu] = result[.kitsu] ?? id
             }
         }
         return result

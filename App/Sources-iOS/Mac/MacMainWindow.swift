@@ -59,6 +59,7 @@ struct MacMainView<Page: View>: View {
         // On the split view: a page pushed in the detail's stack gets its environment, not the detail's.
         .environment(\.pageWidth, pageWidth)
         .environment(\.macSearch, place == .search ? nil : MacSearch(isField: isWide) { place = .search })
+        .windowTitle(title)
         .onAppear { follow(tab) }
         .onChange(of: place) { _, new in
             guard let new else { return }
@@ -76,6 +77,16 @@ struct MacMainView<Page: View>: View {
         // A server removed, or a section turned off, while it's open.
         .onChange(of: place.map(shows) ?? true) { _, shown in
             if !shown { place = .home }
+        }
+    }
+
+    /// The page's name, for the Window menu and Mission Control.
+    private var title: String {
+        switch place ?? .home {
+        case .home: "Home"
+        case .server(let id): model.servers.first { $0.id == id }?.name ?? "Library"
+        case .collection(let section): section.title
+        case .search: "Search"
         }
     }
 
@@ -137,6 +148,8 @@ struct MacMainView<Page: View>: View {
     private func row(_ place: MacPlace, _ title: String, _ image: String) -> some View {
         Label(title, panelImage: image)
             .lineLimit(1) // full-text: tooltip
+            // In a window behind another the selected row faded to 2.2:1.
+            .foregroundStyle(Color(uiColor: .label))
             .help(title)
             .tag(place)
             .accessibilityIdentifier("mac.sidebar.\(title)")
@@ -193,6 +206,23 @@ struct MacSearch {
 
     /// What it takes from the bar's row, its glass and the gap before it included.
     var barRoom: CGFloat { width + 2 * BrowseBarMetrics.groupInset + Space.s }
+}
+
+extension View {
+    /// Names the window, also after its first page: SwiftUI does it only once.
+    func windowTitle(_ title: String) -> some View { modifier(WindowTitle(title: title)) }
+}
+
+private struct WindowTitle: ViewModifier {
+    let title: String
+    @State private var scene: UIWindowScene?
+
+    func body(content: Content) -> some View {
+        content
+            .background { MacSceneReader { found in Task { scene = found } } }
+            .onChange(of: title) { scene?.title = title }
+            .onChange(of: scene) { scene?.title = title }
+    }
 }
 
 /// The Search button at the end of every page's bar.

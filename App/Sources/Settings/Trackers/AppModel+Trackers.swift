@@ -1,7 +1,7 @@
 import Foundation
 import MangaCore
 
-/// AniList, MyAnimeList, MangaUpdates and Hardcover (docs/TRACKERS.md). Opt-in per profile; a guest
+/// AniList, MyAnimeList, MangaUpdates, Kitsu and Hardcover (docs/TRACKERS.md). Opt-in per profile; a guest
 /// never sees or writes to them.
 extension AppModel {
     /// Tokens in the Keychain, accounts and links in UserDefaults. In memory
@@ -12,7 +12,7 @@ extension AppModel {
             // `-trackers` shows them all with made-up client ids (nothing is
             // sent unless a test signs in, which none does).
             let configuration = arguments.contains("-trackers")
-                ? TrackerConfiguration(aniListClientID: "ui-test", myAnimeListClientID: "ui-test", offersMangaUpdates: true,
+                ? TrackerConfiguration(aniListClientID: "ui-test", myAnimeListClientID: "ui-test", offersPasswordServices: true,
                                        hardcoverClientID: "ui-test")
                 : TrackerConfiguration(aniListClientID: nil, myAnimeListClientID: nil)
             return TrackerSync(configuration: configuration, tokens: InMemoryTrackerTokenStore(),
@@ -59,10 +59,10 @@ extension AppModel {
         return account
     }
 
-    /// Signs the active profile in to MangaUpdates; the password isn't kept.
-    func signInToMangaUpdates(userName: String, password: String) async throws {
-        try await trackers.signInToMangaUpdates(userName: userName, password: password,
-                                                profile: activeProfile.id, isGuest: isGuest)
+    /// Signs the active profile in with a password, which isn't kept.
+    func signInToTracker(_ service: TrackerService, userName: String, password: String) async throws {
+        try await trackers.signIn(to: service, userName: userName, password: password,
+                                  profile: activeProfile.id, isGuest: isGuest)
         trackerRevision += 1
         Task { await pushTrackerProgress() }
     }

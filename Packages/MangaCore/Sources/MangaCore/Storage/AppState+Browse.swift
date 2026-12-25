@@ -157,7 +157,13 @@ public extension AppState {
     mutating func noteOwnCounts(of detail: SeriesDetail, profile: UUID) -> Bool {
         let key = detail.summary.ref.storageKey
         guard !detail.chapters.isEmpty, let saved = progress(detail.summary.ref, profile: profile)?.series else { return false }
+        // A listing that reports pages (Kavita) leaves out its chapter count
+        // and authors: both come from the detail, the count afresh each time.
+        var count = SeriesCount(chapters: detail.chapters, seriesFormat: detail.summary.format ?? saved.format)
+        count.authors = detail.authors.isEmpty ? nil : detail.authors
         var series = SeriesProgressOverride(detail: detail).applied(to: saved)
+        if saved.pageCount != nil { series.chapterCount = nil }
+        series = series.withCount(count)
         series.chaptersRead = nil // Never saved.
         guard series != saved else { return false }
         mutateData(profile) { $0.progress[key]?.series = series }
