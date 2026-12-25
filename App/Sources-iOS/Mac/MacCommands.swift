@@ -315,18 +315,22 @@ struct MacPageMenu: View {
 /// Help > Keyboard Shortcuts.
 struct MacShortcutsWindow: View {
     var body: some View {
-        Form {
-            ForEach(ReaderControls.mac, id: \.title) { section in
-                Section(section.title) {
-                    ForEach(section.entries) { entry in
-                        LabeledContent(entry.action, value: entry.input)
+        NavigationStack {
+            Form {
+                ForEach(ReaderControls.mac, id: \.title) { section in
+                    Section(section.title) {
+                        ForEach(section.entries) { entry in
+                            LabeledContent(entry.action, value: entry.input)
+                        }
                     }
                 }
             }
+            .formStyle(.grouped)
+            .navigationTitle("Keyboard Shortcuts")
+            .navigationBarTitleDisplayMode(.inline)
         }
-        .formStyle(.grouped)
         .frame(minWidth: MacWindowMetrics.shortcuts.width, minHeight: 360)
-        .navigationTitle("Keyboard Shortcuts")
+        .followsAppAppearance()
     }
 }
 #endif
