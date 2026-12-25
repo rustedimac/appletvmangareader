@@ -160,8 +160,7 @@ final class MacReadingWindowModel {
         }
     }
 
-    /// Finds the AppKit window behind `scene`, by a title no other window
-    /// has, and puts it in its space.
+    /// Puts the window `scene` has in its space.
     func attach(_ scene: UIWindowScene) async {
         self.scene = scene
         if closesOnArrival { return closeWindow() }
@@ -169,12 +168,7 @@ final class MacReadingWindowModel {
         scene.titlebar?.toolbar = nil
         // UIKit's own is 500 × 310. `place` sets each space's.
         scene.sizeRestrictions?.minimumSize = ReadingSpace.oneWord.minimum
-        let mark = UUID().uuidString
-        scene.title = mark
-        for _ in 0..<40 where window == nil {
-            window = MacBridge.shared?.window(titled: mark)
-            if window == nil { try? await Task.sleep(for: .milliseconds(25)) }
-        }
+        window = await MacBridge.window(of: scene)
         scene.title = title
         place(usesSaved: true)
     }
@@ -454,5 +448,17 @@ enum MacBridge {
         }
         return bridge.init()
     }()
+
+    /// The AppKit window behind `scene`, found by a title no other window has.
+    @MainActor static func window(of scene: UIWindowScene) async -> NSObject? {
+        let title = scene.title, mark = UUID().uuidString
+        scene.title = mark
+        defer { if scene.title == mark { scene.title = title } }
+        for _ in 0..<40 {
+            if let window = shared?.window(titled: mark) { return window }
+            try? await Task.sleep(for: .milliseconds(25))
+        }
+        return nil
+    }
 }
 #endif
