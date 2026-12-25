@@ -4,7 +4,7 @@ import FoundationNetworking
 #endif
 
 /// One signed-in tracker account. Implementations: `AniListClient`,
-/// `MyAnimeListClient`, `MangaUpdatesClient`, `HardcoverClient`. Tests use `MockTransport`.
+/// `MyAnimeListClient`, `MangaUpdatesClient`, `KitsuClient`, `HardcoverClient`. Tests use `MockTransport`.
 public protocol TrackerClient: Sendable {
     var service: TrackerService { get }
     /// Who the token belongs to (also the check that it still works).
@@ -61,7 +61,7 @@ struct TrackerHTTP: Sendable {
         var r = request
         r.timeoutInterval = 30
         r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        r.setValue("application/json", forHTTPHeaderField: "Accept")
+        if r.value(forHTTPHeaderField: "Accept") == nil { r.setValue("application/json", forHTTPHeaderField: "Accept") }
         let (data, response) = try await transport.send(r)
         try Self.check(response, data: data)
         return data

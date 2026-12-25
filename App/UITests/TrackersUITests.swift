@@ -1,7 +1,7 @@
 import XCTest
 
 /// Settings → Sync and Backup → Trackers (docs/TRACKERS.md). `-trackers`
-/// gives the build made-up client ids and MangaUpdates; nothing signs in.
+/// gives the build made-up client ids, MangaUpdates and Kitsu; nothing signs in.
 final class TrackersUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -21,6 +21,7 @@ final class TrackersUITests: XCTestCase {
         XCTAssertTrue(aniList.waitForExistence(timeout: 10))
         XCTAssertTrue(app.element("trackers.myanimelist").exists)
         XCTAssertTrue(app.element("trackers.mangaupdates").exists)
+        XCTAssertTrue(app.element("trackers.kitsu").exists)
         XCTAssertTrue(app.element("trackers.hardcover").exists)
         XCTAssertTrue(app.element("trackers.autoUpdate").exists)
         let signedOut = app.descendants(matching: .any)
@@ -28,16 +29,19 @@ final class TrackersUITests: XCTestCase {
         XCTAssertTrue(signedOut.exists, "rows say they're not signed in")
     }
 
-    /// MangaUpdates has no page to open: the login is typed here.
-    func testMangaUpdatesAsksForALogin() {
+    /// MangaUpdates and Kitsu have no page to open: the login is typed here.
+    func testMangaUpdatesAsksForALogin() { asksForALogin("mangaupdates") }
+    func testKitsuAsksForALogin() { asksForALogin("kitsu") }
+
+    private func asksForALogin(_ service: String) {
         let app = XCUIApplication.launched(tab: "settings", extra: ["-trackers"])
         select(app.element("settings.trackers"), maxPresses: 30)
-        select(app.element("trackers.mangaupdates"))
+        select(app.element("trackers.\(service)"))
         XCTAssertTrue(app.element("tracker.username").waitForExistence(timeout: 10))
         XCTAssertTrue(app.element("tracker.password").exists)
         XCTAssertFalse(app.element("tracker.signIn").isEnabled, "nothing to sign in with yet")
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shot.name = "tracker-mangaupdates"
+        shot.name = "tracker-\(service)"
         shot.lifetime = .keepAlways
         add(shot)
     }

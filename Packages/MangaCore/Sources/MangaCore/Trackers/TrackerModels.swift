@@ -6,6 +6,7 @@ public enum TrackerService: String, Codable, CaseIterable, Hashable, Sendable, I
     case aniList = "anilist"
     case myAnimeList = "myanimelist"
     case mangaUpdates = "mangaupdates"
+    case kitsu
     case hardcover
 
     public var id: String { rawValue }
@@ -15,13 +16,17 @@ public enum TrackerService: String, Codable, CaseIterable, Hashable, Sendable, I
         case .aniList: return "AniList"
         case .myAnimeList: return "MyAnimeList"
         case .mangaUpdates: return "MangaUpdates"
+        case .kitsu: return "Kitsu"
         case .hardcover: return "Hardcover"
         }
     }
 
     /// Signs in with a user name and password typed in the app; the others
     /// open their own page.
-    public var signsInWithPassword: Bool { self == .mangaUpdates }
+    public var signsInWithPassword: Bool { self == .mangaUpdates || self == .kitsu }
+
+    /// What it knows a person by, for the sign-in field.
+    public var userNameLabel: String { self == .kitsu ? "Kitsu email" : "\(displayName) username" }
 
     /// Signs in by allowing a code on the service's page
     /// (`HardcoverAuth`), on every platform.
@@ -37,6 +42,7 @@ public enum TrackerService: String, Codable, CaseIterable, Hashable, Sendable, I
         case .aniList: return URL(string: "https://anilist.co/manga/\(mediaID)")!
         case .myAnimeList: return URL(string: "https://myanimelist.net/manga/\(mediaID)")!
         case .mangaUpdates: return URL(string: "https://www.mangaupdates.com/series/\(String(mediaID, radix: 36))")!
+        case .kitsu: return URL(string: "https://kitsu.app/manga/\(mediaID)")!
         case .hardcover: return URL(string: "https://hardcover.app/books/\(mediaID)")!
         }
     }
@@ -150,7 +156,7 @@ public struct TrackerAccount: Codable, Hashable, Sendable {
 /// A sign-in, kept in the Keychain only.
 public struct TrackerToken: Codable, Hashable, Sendable {
     public var accessToken: String
-    /// MyAnimeList only; AniList tokens can't be refreshed.
+    /// Nil for AniList and MangaUpdates, whose tokens can't be refreshed.
     public var refreshToken: String?
     public var expiresAt: Date?
 
