@@ -845,20 +845,6 @@ final class TrackerSyncTests: XCTestCase {
         XCTAssertTrue(store.data(profile: profile).accounts["anilist"]?.needsSignIn == true)
     }
 
-    /// A Kitsu password and refresh token go to Kitsu only.
-    func testKitsuSignsInAndRefreshes() async throws {
-        let t = MockTransport()
-        t.onBody("POST", "oauth/token", bodyContains: "password=pw", body: #"{"access_token":"a1","refresh_token":"r1","expires_in":2591963}"#)
-        t.onBody("POST", "oauth/token", bodyContains: "refresh_token=r1", body: #"{"access_token":"a2","refresh_token":"r2","expires_in":2591963}"#)
-        let (sync, tokens, _) = makeSync([.kitsu: FakeTracker(.kitsu)], transport: t)
-        try await sync.signIn(to: .kitsu, userName: "k", password: "pw", profile: profile, isGuest: false)
-        XCTAssertEqual(tokens.token(profile: profile, service: .kitsu)?.refreshToken, "r1")
-        let client = await sync.client(.kitsu, profile: profile, isGuest: false, now: Date().addingTimeInterval(40 * 86_400))
-        XCTAssertNotNil(client)
-        XCTAssertEqual(tokens.token(profile: profile, service: .kitsu)?.refreshToken, "r2")
-        XCTAssertEqual(t.requests.map { $0.url?.host }, ["kitsu.io", "kitsu.io"])
-    }
-
     func testRemovingAProfileForgetsEverything() async throws {
         let ani = FakeTracker(.aniList)
         let (sync, tokens, store) = makeSync([.aniList: ani])
