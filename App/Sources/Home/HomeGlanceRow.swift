@@ -106,14 +106,16 @@ struct HomeGlanceRow: View {
     }
 
     private func button(_ glance: HomeGlance, wraps: Bool) -> some View {
-        Button {
+        let line = glance.parts.joined(separator: " · ")
+        return Button {
             ShortcutRouter.shared.send(.open(.stats))
         } label: {
             HStack(spacing: Space.xs) {
                 if let daily = glance.daily {
                     ProgressRing(fraction: daily.fraction, diameter: HomeGlanceMetrics.ring, color: .accentColor)
                 }
-                Text(glance.parts.joined(separator: " · "))
+                // Wrapped, "3-day" stays on one line.
+                Text(wraps ? line.replacingOccurrences(of: "-", with: "\u{2011}") : line)
                     .monospacedDigit()
                     .lineLimit(wraps ? nil : 1) // full-text: never cut: the iPhone line scrolls sideways or wraps
             }

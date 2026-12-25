@@ -130,7 +130,7 @@ extension DynamicTypeSize {
 
     /// The largest text on and under a cover on iPhone and iPad: one long
     /// word still fits the width of a Large poster.
-    static let posterFit: DynamicTypeSize = Platform.isTV ? .accessibility5 : .accessibility3
+    static let posterFit: DynamicTypeSize = Platform.isTV ? .accessibility5 : .accessibility2
 }
 
 private struct RowLines: ViewModifier {

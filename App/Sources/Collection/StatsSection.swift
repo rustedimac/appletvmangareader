@@ -613,6 +613,8 @@ struct StatsSection: View {
             Label("More", panelImage: "ellipsis")
                 .labelStyle(.iconOnly)
                 .imageScale(.large)
+                // Larger dots would touch the tabs beside them.
+                .dynamicTypeSize(...DynamicTypeSize.tightFit)
                 .frame(width: Size.minTarget, height: SectionTabMetrics.tabHeight, alignment: .trailing)
                 .contentShape(Rectangle())
         }
