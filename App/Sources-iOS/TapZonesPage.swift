@@ -101,6 +101,10 @@ struct TapZonesPage: View {
     // MARK: Diagram
 
     private func previewPane(height: CGFloat, width: CGFloat, beside: Bool = false) -> some View {
+        #if targetEnvironment(macCatalyst)
+        // Settings has no page of its own to show the shape of.
+        let window = ReadingSpace.onePage.size
+        #else
         let window = OnDeckZoom.keyWindow?.bounds.size ?? .zero
         let aspect = window.width > 0 && window.height > 0 ? window.width / window.height : 0.5
         // The largest screen shape that fits, sized exactly: no empty band

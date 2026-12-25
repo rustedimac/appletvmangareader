@@ -284,8 +284,12 @@ private struct MarginRule: ViewModifier {
     /// window, on a page that spans the window (a sheet keeps its own
     /// insets).
     private var onIPadColumn: Bool {
-        Layout.usesIPadShell(sizeClass: sizeClass) && room.width > 0 && room.width >= (pageWidth ?? Layout.windowWidth) - 1
+        Layout.usesIPadShell(sizeClass: sizeClass) && room.width > 0 && room.width >= (pageWidth ?? wholeWindow) - 1
     }
+
+    /// On the Mac only a page beside the sidebar can span its window, and it
+    /// has a `pageWidth`.
+    private var wholeWindow: CGFloat { Platform.isMac ? .infinity : Layout.windowWidth }
 
     /// Where this page's content starts, from the safe area's leading
     /// edge: the iPad reading column's edge, or the content margin.

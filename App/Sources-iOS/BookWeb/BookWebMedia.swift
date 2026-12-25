@@ -49,7 +49,7 @@ extension BookReaderSession {
             file = named
         }
         if BookReadAloud.shared.speaking { BookReadAloud.shared.pause() }
-        BookMediaPlayer.present(file, deleteAfter: downloaded)
+        BookMediaPlayer.present(file, over: web.webView.window, deleteAfter: downloaded)
     }
 }
 
@@ -60,10 +60,8 @@ final class BookMediaPlayer: AVPlayerViewController {
     /// A downloaded copy, removed when the player closes.
     private var download: URL?
 
-    static func present(_ file: URL, deleteAfter: Bool) {
-        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-            .first { $0.activationState == .foregroundActive }
-        guard var top = scene?.keyWindow?.rootViewController else { return }
+    static func present(_ file: URL, over window: UIWindow?, deleteAfter: Bool) {
+        guard var top = window?.rootViewController else { return }
         while let next = top.presentedViewController { top = next }
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
         let controller = BookMediaPlayer()
