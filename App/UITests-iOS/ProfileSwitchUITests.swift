@@ -16,11 +16,13 @@ final class ProfileSwitchUITests: XCTestCase {
     func testMarkingASeriesStopsWhenSomeoneElseIsPicked() {
         launch(slow)
         let poster = firstPoster()
-        let id = poster.identifier, before = poster.value as? String
+        let id = poster.identifier
         markSeriesRead(poster)
         switchTo("Kid")
         XCTAssertFalse(undo.waitForExistence(slow: 15), "Kid is offered Undo for what Me marked")
-        XCTAssertEqual(app.buttons[id].firstMatch.value as? String, before, "The series was marked for Kid")
+        // Only the count: the percent goes from 22 to 25 once the open chapter's pages load.
+        let value = app.buttons[id].firstMatch.value as? String ?? ""
+        XCTAssertTrue(value.hasPrefix("7 unread"), "The series was marked for Kid: \(value)")
     }
 
     /// Kid is picked while the server marks it: Undo doesn't show to Kid.

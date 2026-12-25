@@ -17,7 +17,7 @@ final class BookTypographyUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook"] + extra
         app.launch()
-        XCTAssertTrue(element("book.page").waitForExistence(timeout: 20), "The book didn't load")
+        XCTAssertTrue(element("book.page").waitForExistence(slow: 20), "The book didn't load")
         let options = app.buttons["reader.chrome.options"]
         XCTAssertTrue(options.waitForExistence(timeout: 10), "No options button")
         options.tap()
