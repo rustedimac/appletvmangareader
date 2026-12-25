@@ -249,6 +249,37 @@ final class TapZonesUITests: XCTestCase {
         XCTAssertEqual(element("tapZones.series").label, "This series follows Default Reader Settings.")
     }
 
+    /// iPhone: opening Tap Zones raises the options to full height, where
+    /// every choice shows without scrolling, and Back puts the height back
+    /// (John, 2026-12-25). Screenshots in Light and Dark for a look.
+    func testEditorOpensAtFullHeight() throws {
+        for appearance in ["light", "dark"] {
+            launch(["-readerTapZones", "lShape", "-uiTestingAppearance", appearance])
+            element("reader.chrome.options").tap()
+            XCTAssertTrue(element("reader.menu").waitForExistence(slow: 5), "Options didn't open")
+            let panel = element("reader.options.panel").firstMatch
+            let row = element("reader.menu.tapZones")
+            revealInOptions(row)
+            let half = panel.frame.minY
+            row.tap()
+            let series = element("tapZones.series")
+            XCTAssertTrue(series.waitForExistence(slow: 5), "No Tap Zones page:\n\(app.debugDescription)")
+            sleep(1)
+            shoot("Tap Zones in the reader, \(appearance)")
+            if UIDevice.current.userInterfaceIdiom == .phone {
+                XCTAssertGreaterThan(half, window.frame.height * 0.4, "The options opened over the page")
+                XCTAssertLessThan(panel.frame.minY, window.frame.height * 0.2, "Tap Zones didn't raise the sheet")
+                XCTAssertLessThan(series.frame.maxY, window.frame.maxY - 20, "The last line is cut off: \(series.frame)")
+                app.navigationBars.buttons.firstMatch.tap()
+                XCTAssertTrue(row.waitForExistence(slow: 5), "Back didn't return to the options")
+                sleep(1)
+                XCTAssertEqual(panel.frame.minY, half, accuracy: 2, "Back didn't put the height back")
+                shoot("Options after Tap Zones, \(appearance)")
+            }
+            app.terminate()
+        }
+    }
+
     /// Settings > Default Reader Settings > All Readers > Tap Zones: the page sets the
     /// default, with its diagram beside the choices on iPad. Screenshots in
     /// Light and Dark, upright and sideways, for a look.

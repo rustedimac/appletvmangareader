@@ -356,11 +356,11 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 // In the page's scheme (`readerChrome`); a popover doesn't
                 // inherit the chrome's, so set it on the presentation.
                 .preferredColorScheme(readerScheme)
-                // iPhone upright: a half-height sheet that only
-                // scrolls, never grows over the page, so changes show
-                // on the page above as they're made (John,
+                // iPhone upright: a sheet that opens at half height, so
+                // changes show on the page above as they're made, and
+                // whose rows scroll without growing it (John,
                 // 2026-11-30). A tap outside closes it.
-                .slideUpSheet([.medium], closeButton: false)
+                .modifier(ReaderOptionsSheet())
                 // Sideways iPhone: every sheet is full height there,
                 // so a popover from the button instead, which leaves
                 // most of the page in view. iPad: always a popover.
@@ -384,6 +384,29 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         .accessibilityLabel(label)
         .accessibilityIdentifier(id)
     }
+}
+
+/// The options as a sheet: half height, and full height by its grabber or
+/// while a page that needs the room is open (Tap Zones; John, 2026-12-25).
+/// Leaving that page puts the height back.
+private struct ReaderOptionsSheet: ViewModifier {
+    @State private var detent = PresentationDetent.medium
+    @State private var detentBefore = PresentationDetent.medium
+
+    func body(content: Content) -> some View {
+        content
+            .onPreferenceChange(ReaderOptionsFullHeight.self) { full in
+                if full { detentBefore = detent }
+                detent = full ? .large : detentBefore
+            }
+            .slideUpSheet(selection: $detent, closeButton: false)
+    }
+}
+
+/// Set by the options while their open page needs the sheet's full height.
+struct ReaderOptionsFullHeight: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
 /// The Mac: the window's reading spaces and Keep on Top. Nothing elsewhere.
