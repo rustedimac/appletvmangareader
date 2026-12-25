@@ -113,12 +113,12 @@ from there. Each series remembers its space, and its size and place in it.
 - With a mouse connected, `scrollIndicators(.hidden)` still shows them. Use
   `.never`.
 
-## Full-screen covers
+## Full-screen covers and sheets
 
-Mac Catalyst runs a cover's content once before it has the environment, so a
-screen that needs `AppModel` there crashed. `App/Sources-iOS/Mac/MacCovers.swift`
-passes the model to every `fullScreenCover`; call it as on iPhone and iPad. A
-cover that needs another required environment object must set it itself.
+Mac Catalyst runs their content once before it has the environment, so a
+screen that needs `AppModel` there crashed (Look Up in a small window). `App/Sources-iOS/Mac/MacCovers.swift`
+passes the model to every `fullScreenCover` and `sheet`; call them as on iPhone
+and iPad. One that needs another required environment object must set it itself.
 
 ## Run it
 
