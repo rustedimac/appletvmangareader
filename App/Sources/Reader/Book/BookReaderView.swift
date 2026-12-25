@@ -31,7 +31,7 @@ struct BookReaderView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.openedBy) private var openedBy
-    @Environment(\.dismiss) private var dismiss
+    @ReaderDismiss private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.appIsDark) private var appIsDark
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

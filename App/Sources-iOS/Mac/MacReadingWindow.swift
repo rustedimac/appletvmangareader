@@ -44,11 +44,12 @@ struct MacReaderOpener<Item: OpensReader, Reader: View>: ViewModifier {
     func body(content: Content) -> some View {
         content
             .fullScreenCover(item: Binding(get: { item?.readerSeries == nil ? item : nil }, set: { item = $0 }),
-                             onDismiss: onDismiss, content: reader)
+                             onDismiss: { onDismiss?() }, content: reader) // not an optional: `MacCovers`
             .onChange(of: item?.id, initial: true) {
                 guard let item, let series = item.readerSeries else { return }
                 self.item = nil
                 let reading = MacReading(profile: item.readerProfile ?? model.activeProfile.id, series: series)
+                if MacReaders.shared.shown[reading] == nil { MacBridge.shared?.hideNextWindow() }
                 MacReaders.shared.show(AnyView(reader(item)), in: reading)
                 openWindow(id: MacWindow.reading, value: reading)
             }
@@ -66,9 +67,11 @@ final class MacReadingWindowModel {
     private(set) var isOnTop: Bool
     /// A vertical strip has no second page to show.
     var isStrip = false
+    /// Too narrow or too short for two bars.
+    var isSmall = false { didSet { applyButtons() } }
 
-    /// Under this the two bars are one, along the bottom.
-    static let smallWidth: CGFloat = 520
+    /// The two bars are one then, along the bottom.
+    nonisolated static func isSmall(_ size: CGSize) -> Bool { size.width < 520 || size.height < 420 }
 
     /// The series, for the Window menu and Mission Control.
     @ObservationIgnored var title = "" {
@@ -104,6 +107,8 @@ final class MacReadingWindowModel {
         if closesOnArrival { return closeWindow() }
         scene.titlebar?.titleVisibility = .hidden
         scene.titlebar?.toolbar = nil
+        // UIKit's own is 500 × 310. `place` sets each space's.
+        scene.sizeRestrictions?.minimumSize = ReadingSpace.mini.minimum
         let mark = UUID().uuidString
         scene.title = mark
         for _ in 0..<40 where window == nil {
@@ -124,6 +129,8 @@ final class MacReadingWindowModel {
         if !again { isOnTop = Self.startsOnTop(new) }
         place(usesSaved: !again)
     }
+
+    func isIn(_ scene: UIWindowScene) -> Bool { self.scene === scene }
 
     /// Not `dismissWindow`: it does nothing while this is the only window.
     func closeWindow() {
@@ -148,7 +155,8 @@ final class MacReadingWindowModel {
     }
 
     private func applyButtons() {
-        if let window { MacBridge.shared?.setButtonsHidden(window, bars <= 0) }
+        guard let window else { return }
+        MacBridge.shared?.setButtons(window, hidden: bars <= 0, middle: isSmall ? 0 : ReaderBarMetrics.windowBarMiddle)
     }
 
     private func place(usesSaved: Bool) {
@@ -172,7 +180,6 @@ struct MacReadingWindow: View {
     /// macOS reopened it: no page handed it a reader, so it continues the
     /// series.
     @State private var isRestored: Bool
-    @State private var width: CGFloat = 0
 
     init(reading: MacReading) {
         self.reading = reading
@@ -189,15 +196,17 @@ struct MacReadingWindow: View {
                     .background(Color.black.ignoresSafeArea())
             }
         }
-        .frame(minWidth: window.space.minimum.width, maxWidth: .infinity,
-               minHeight: window.space.minimum.height, maxHeight: .infinity)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        // Its smallest size is set in `attach`: SwiftUI would add the title bar.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onGeometryChange(for: Bool.self) { MacReadingWindowModel.isSmall($0.size) } action: { window.isSmall = $0 }
+        // The reader's top bar takes the title bar's place.
+        .ignoresSafeArea(.container, edges: .top)
         .environment(window)
         .environment(\.openedBy, reading.profile)
         .environment(\.readerIsInWindow, true)
-        .environment(\.readerBarIsSmall, isSmall)
+        .environment(\.readerBarIsSmall, window.isSmall)
         // A small window reads as an iPhone does, a larger one as an iPad.
-        .environment(\.horizontalSizeClass, isSmall ? .compact : .regular)
+        .environment(\.horizontalSizeClass, window.isSmall ? .compact : .regular)
         .focusedSceneValue(\.readingWindow, window)
         .background {
             MacSceneReader { scene in Task { await window.attach(scene) } }
@@ -205,10 +214,14 @@ struct MacReadingWindow: View {
         // Someone else reads now, or will: the window goes with the tabs.
         .onChange(of: model.activeProfile.id, initial: isRestored) { _, id in if id != reading.profile { close() } }
         .onChange(of: model.isPickingProfile, initial: isRestored) { _, picking in if picking { close() } }
-        .onDisappear { MacReaders.shared.windowClosed(reading) }
+        // Not `onDisappear`: SwiftUI doesn't call it when a window closes.
+        .onReceive(NotificationCenter.default.publisher(for: UIScene.didDisconnectNotification)) { note in
+            guard let scene = note.object as? UIWindowScene, window.isIn(scene) else { return }
+            // Its views would stay in memory, reader and all.
+            for window in scene.windows { window.rootViewController = nil }
+            MacReaders.shared.windowClosed(reading)
+        }
     }
-
-    private var isSmall: Bool { width > 0 && width < MacReadingWindowModel.smallWidth }
 
     private var summary: SeriesSummary {
         model.state.knownSummary(reading.series, profile: reading.profile)

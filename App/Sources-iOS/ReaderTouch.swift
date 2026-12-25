@@ -109,7 +109,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         VStack(spacing: 0) {
             if !isSmall || isAnnotating == true {
                 topBar
-                    .padding(.top, Space.xs)
+                    .padding(.top, isInWindow ? Space.s : Space.xs)
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("reader.chrome")
             }
@@ -395,7 +395,9 @@ struct ReaderSpaceButton: View {
         if let window {
             Menu {
                 ReadingSpaceItems(window: window)
-                Button("Full Screen", panelImage: "arrow.up.left.and.arrow.down.right") { window.toggleFullScreen() }
+                Button { window.toggleFullScreen() } label: {
+                    Label("Full Screen", panelImage: "arrow.up.left.and.arrow.down.right")
+                }
             } label: {
                 Image(panelName: "pip")
                     .font(AppFont.ui(.body, weight: .semibold))
@@ -523,6 +525,9 @@ enum ReaderBarMetrics {
     /// The Mac: from the window's edge to past its close, minimize and zoom
     /// buttons.
     static let windowButtons: CGFloat = 88
+    /// The Mac: how far down the top bar's middle is, which the window's
+    /// buttons share.
+    static let windowBarMiddle = Space.s + height / 2
     /// The narrowest the iPad bars get to fit a narrow vertical-reader
     /// column: the top bar's three shapes and the page bar still fit.
     static let columnMinWidth: CGFloat = 480

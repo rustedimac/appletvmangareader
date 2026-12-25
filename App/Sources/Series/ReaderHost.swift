@@ -54,6 +54,25 @@ extension EnvironmentValues {
     @Entry var readerBarIsSmall = false
 }
 
+/// `dismiss` for the readers and what leads to them. On the Mac it closes the
+/// reading window through its scene: `dismiss` does nothing while that's the
+/// app's only window.
+@MainActor @propertyWrapper
+struct ReaderDismiss: DynamicProperty {
+    @Environment(\.dismiss) private var dismiss
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.readerIsInWindow) private var isInWindow
+    @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
+    #endif
+
+    var wrappedValue: () -> Void {
+        #if targetEnvironment(macCatalyst)
+        if isInWindow, let window { return { window.closeWindow() } }
+        #endif
+        return { dismiss() }
+    }
+}
+
 /// Presents the reader full screen from series detail.
 struct ReaderHost: View {
     let route: ReaderRoute

@@ -39,7 +39,7 @@ struct ReaderView: View {
     var tutorial: ReadingMode? = nil
 
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
+    @ReaderDismiss private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.imagePipeline) private var pipeline
     @Environment(\.displayScale) private var displayScale

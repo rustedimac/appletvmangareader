@@ -47,7 +47,14 @@ code; this page lists only what differs.
   own, one per series and profile. A page opens one with `readerCover`, which
   is a full-screen cover on iPhone, iPad and Apple TV. The windows close when
   the profile changes. The window's own buttons close it, so the reader's bar
-  has no ✕, and swipes don't close it.
+  has no ✕, and swipes don't close it. They sit level with the reader's top bar,
+  which takes the title bar's place.
+- What closes a reader calls `ReaderDismiss`: SwiftUI's `dismiss` does nothing
+  while that window is the app's only one. SwiftUI doesn't call `onDisappear`
+  when a window closes, and keeps its views in memory, so a reading window
+  empties itself when its scene disconnects.
+- A reading window has no `defaultSize`: SwiftUI sets it a moment after the
+  window has taken its place. The window stays invisible until then.
 - `pageWidth` tells the margin rules how wide a page is beside the sidebar.
 - `UIApplicationSupportsMultipleScenes` is on for the Mac only: a build script
   sets it (`project.yml`), so the iPad keeps one window.
@@ -71,8 +78,9 @@ from there. Each series remembers its space, and its size and place in it.
 - **Keep on Top** (⌥⌘T) floats a window above other apps, but not above another
   app in full screen. Settings > Files > Keep Small Windows on Top is what a
   small space starts with.
-- Under 520 pt wide the two bars become one along the bottom, with the Space
-  button in place of Play and Pages.
+- Under 520 pt wide or 420 pt tall the two bars become one along the bottom,
+  with the Space button in place of Play and Pages, and a book's text starts
+  higher.
 - Window level, saved frames, the window's buttons and full screen go through
   `MacBridge.bundle` (`App/MacBridge`), because Mac Catalyst can't call AppKit.
 

@@ -9,6 +9,10 @@ import Foundation
 
     func window(titled title: String) -> NSObject?
 
+    /// The next new window stays invisible until `place`, so it doesn't show
+    /// at SwiftUI's size first.
+    func hideNextWindow()
+
     /// Gives the window its saved frame (the first of `names` that has one),
     /// or `size` at `corner` (0 the middle, 1 top right, 2 bottom right; a
     /// height of 0 fills the screen's). Its frame is saved under every one of
@@ -18,8 +22,9 @@ import Foundation
     /// Above other apps' windows, on every desktop.
     func setOnTop(_ window: NSObject, _ onTop: Bool)
 
-    /// Close, minimize and zoom.
-    func setButtonsHidden(_ window: NSObject, _ hidden: Bool)
+    /// Close, minimize and zoom, with their middle that far from the window's
+    /// top; 0 is AppKit's own place.
+    func setButtons(_ window: NSObject, hidden: Bool, middle: CGFloat)
 
     func toggleFullScreen(_ window: NSObject)
 }

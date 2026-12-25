@@ -77,7 +77,7 @@ struct DeepLinkHost: View {
     let route: DeepLinkRoute
 
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
+    @ReaderDismiss private var dismiss
     @State private var unlocked = false
 
     var body: some View {
@@ -211,7 +211,7 @@ struct DeepLinkView: View {
     let link: DeepLink
 
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
+    @ReaderDismiss private var dismiss
     @Environment(\.readerShowedPage) private var showedPage
     @State private var detail: SeriesDetail?
     @State private var errorMessage: String?

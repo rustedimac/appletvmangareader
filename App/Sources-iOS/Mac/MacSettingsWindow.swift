@@ -50,6 +50,7 @@ struct MacSettingsWindow: View {
     @State private var page: MacSettingsPage? = .reader
     @State private var pinLocks = 0
     @State private var session: UISceneSession?
+    @State private var isOnFirstPage = true
 
     var body: some View {
         NavigationSplitView {
@@ -64,8 +65,11 @@ struct MacSettingsWindow: View {
         } detail: {
             NavigationStack {
                 IOSSettingsRoot(macPage: page ?? .reader)
-                    // Not over a page opened here: Add Server may be half filled in.
-                    .closesOnEscape(close)
+                    // Not over a page opened here: Add Server may be half
+                    // filled in. The first page keeps its shortcut under it.
+                    .closesOnEscape { if isOnFirstPage { close() } }
+                    .onAppear { isOnFirstPage = true }
+                    .onDisappear { isOnFirstPage = false }
                     .navigationDestination(for: SettingsRootPage.self) { $0.view() }
             }
             // A lock also closes what the parental PIN had opened.

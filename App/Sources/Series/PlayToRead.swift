@@ -134,7 +134,7 @@ struct PlayReaderView: View {
     var queue: ListPlayQueue?
 
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
+    @ReaderDismiss private var dismiss
     @State private var detail: SeriesDetail?
     @State private var errorMessage: String?
     /// The series open now: `first`, then each next one in the list.

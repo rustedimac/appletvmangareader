@@ -27,8 +27,8 @@ struct MacScenes: Scene {
             }
         }
         .handlesExternalEvents(matching: [])
-        .defaultSize(ReadingSpace.onePage.size)
-        .windowResizability(.contentMinSize)
+        // No default size: SwiftUI sets it a moment after the window has
+        // taken its place, and the place is lost.
     }
 }
 
