@@ -118,8 +118,9 @@ struct MacWordView: View {
 
     private func sentence(_ size: CGSize) -> some View {
         let room = CGSize(width: size.width - 2 * Self.edge, height: size.height - Self.row - Space.m)
-        let font = sentenceFont(in: room)
-        return Text(player.sentence)
+        let text = player.sentence
+        let font = sentenceFont(for: text, in: room)
+        return Text(text)
             .font(Font(font))
             .lineSpacing(font.pointSize * Self.lineGap)
             .foregroundStyle(ink)
@@ -133,13 +134,13 @@ struct MacWordView: View {
 
     /// 120 letters fill the window; a shorter sentence keeps that size, a
     /// longer one shrinks until all of it shows.
-    private func sentenceFont(in room: CGSize) -> UIFont {
+    private func sentenceFont(for text: String, in room: CGSize) -> UIFont {
         var points = min(34, (room.width * room.height / 80).squareRoot().rounded(.down))
         while true {
             let font = BookFontLibrary.shared.font(for: player.session.script, settings: settings, size: max(6, points))
             let lines = NSMutableParagraphStyle()
             lines.lineSpacing = points * Self.lineGap
-            let height = (player.sentence as NSString).boundingRect(
+            let height = (text as NSString).boundingRect(
                 with: CGSize(width: room.width, height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin,
                 attributes: [.font: font, .paragraphStyle: lines], context: nil).height
             if height <= room.height || points <= 6 { return font }

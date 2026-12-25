@@ -89,9 +89,14 @@ final class MacReadingWindowModel {
     /// Too narrow or too short for two bars.
     var isSmall = false { didSet { applyButtons() } }
     /// The space Back to the Page goes to from One Word and One Sentence.
-    @ObservationIgnored private var pageSpace = ReadingSpace.onePage
+    @ObservationIgnored private var pageSpace: ReadingSpace {
+        didSet { UserDefaults.standard.set(pageSpace.rawValue, forKey: "mac.pageSpace.\(series)") }
+    }
     /// What it reads, which decides the spaces on offer.
-    var content = Content.pages
+    var content = Content.pages {
+        // The series was left in One Word, and this chapter has no text.
+        didSet { if content != .book, space.isWords { backToPage() } }
+    }
 
     enum Content { case pages, strip, book }
 
@@ -124,6 +129,7 @@ final class MacReadingWindowModel {
         series = "\(reading.series.serverID).\(reading.series.seriesID)"
         let space = UserDefaults.standard.string(forKey: "mac.space.\(series)").flatMap(ReadingSpace.init) ?? .onePage
         self.space = space
+        pageSpace = UserDefaults.standard.string(forKey: "mac.pageSpace.\(series)").flatMap(ReadingSpace.init) ?? .onePage
         isOnTop = Self.startsOnTop(space)
     }
 

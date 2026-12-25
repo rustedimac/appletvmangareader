@@ -59,10 +59,11 @@ final class BookWordByWord {
         let first = sentenceStart(before: index + 1)
         let words = WordByWord.text(of: items[min(first, items.count)...].prefix(nextSentence.map { $0 - first } ?? items.count)
             .compactMap { if case .word(let card, _) = $0 { card } else { nil } })
-        // A quote that opens the paragraph isn't on its first card.
+        // A quote that opens the paragraph isn't on its first card. Not a
+        // straight one, which may as well close the sentence before.
         guard items.indices.contains(first), case .word(_, let offset) = items[first], offset > 0,
               let quote = (text as NSString).substring(with: NSRange(location: offset - 1, length: 1)).first,
-              WordByWord.opening.contains(quote), words.first != quote else { return words }
+              quote != "\"", WordByWord.opening.contains(quote), words.first != quote else { return words }
         return String(quote) + words
     }
     #endif
