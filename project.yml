@@ -186,9 +186,8 @@ targets:
         buildPhase: resources
     dependencies:
       - package: MangaCore
-      # Read Aloud's Live Activity (docs/READ_ALOUD.md).
+      # Read Aloud's Live Activity (docs/READ_ALOUD.md) and Reading Today.
       - target: MangaReaderiOSWidgets
-        platformFilter: iOS
       # The list in a held new-chapters notification (docs/COLLECTION.md).
       - target: MangaReaderiOSNotification
         platformFilter: iOS
@@ -412,8 +411,12 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rustedimac.MangaReader$(MR_BUNDLE_SUFFIX).Widgets
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) WIDGET_EXTENSION
-        TARGETED_DEVICE_FAMILY: "1,2"
+        TARGETED_DEVICE_FAMILY: "1,2,6"
+        SUPPORTS_MACCATALYST: YES
+        DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
         CODE_SIGN_STYLE: Automatic
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": App/WidgetsMac.entitlements
+        "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"
   # A new-chapters notification, held: every series with its new chapters
   # (docs/COLLECTION.md, "Notifications"). Only draws what the notification
   # carries.

@@ -823,6 +823,7 @@ struct StatsSection: View {
             // The marks' names run into each other above this.
             .dynamicTypeSize(...DynamicTypeSize.tightFit)
             .accessibilityIdentifier("stats.chart")
+            .modifier(ChartFollowsWindow())
         }
     }
 

@@ -78,7 +78,8 @@ struct MacMainView<Page: View>: View {
         }
         // A server removed, or a section turned off, while it's open.
         .onChange(of: place.map(shows) ?? true) { _, shown in
-            if !shown { place = .home }
+            guard !shown else { return }
+            if case .collection = place { place = .collection(.favorites) } else { place = .home }
         }
     }
 
@@ -94,20 +95,13 @@ struct MacMainView<Page: View>: View {
 
     // MARK: Sidebar
 
-    private var sections: [CollectionSection] { CollectionView.sections(model).filter { $0 != .stats } }
+    private var sections: [CollectionSection] { CollectionView.sections(model) }
 
     private var rows: [MacPlace] {
         [.home] + model.servers.map(\.macPlace) + sections.map(\.macPlace)
     }
 
-    /// Stats has no row, but opens unless Show Stats is off.
-    private func shows(_ place: MacPlace) -> Bool {
-        switch place {
-        case .search: true
-        case .collection(.stats): !model.statsPreferences.hidesSection
-        default: rows.contains(place)
-        }
-    }
+    private func shows(_ place: MacPlace) -> Bool { place == .search || rows.contains(place) }
 
     /// A section asked for, or Favorites when this profile doesn't show it.
     private func open(_ section: CollectionSection) {
@@ -261,6 +255,7 @@ struct MacSearchItem: ToolbarContent {
 }
 
 enum MacWindowMetrics {
+    static let titleBar: CGFloat = 32
     static let sidebar: CGFloat = 216
     static let sidebarRow: CGFloat = 30
     static let settingsRow: CGFloat = 38

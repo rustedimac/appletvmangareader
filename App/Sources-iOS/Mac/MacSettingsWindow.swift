@@ -88,7 +88,7 @@ struct MacSettingsWindow: View {
             .environment(\.defaultMinListRowHeight, MacWindowMetrics.settingsRow)
         }
         .id("\(model.activeProfile.id)|\(model.isGuest)")
-        .frame(minWidth: MacWindowMetrics.settings.width, minHeight: 480)
+        .windowMinimum(CGSize(width: MacWindowMetrics.settings.width, height: 480))
         .windowTitle((page ?? .reader).title)
         .background(SceneSessionReader(session: $session))
         // "Who's reading?" picks whose settings these are. It's in the main
