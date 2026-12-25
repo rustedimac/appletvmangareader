@@ -81,6 +81,12 @@ struct MacMainView<Page: View>: View {
         }
         .onChange(of: place) { _, new in
             guard let new else { return }
+            // The page changes at once; its bar blurred the title away and back.
+            UIView.setAnimationsEnabled(false)
+            Task {
+                try? await Task.sleep(for: .milliseconds(100))
+                UIView.setAnimationsEnabled(true)
+            }
             MacPlace.last = new
             tab = new.tab
             // Done with: Word List shows every series again next time.

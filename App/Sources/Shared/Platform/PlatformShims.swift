@@ -541,6 +541,9 @@ private struct BarTitleLabel: View {
     let room: CGFloat
     var showsMark = false
     @State private var shift: CGFloat = 0
+    /// The Mac shows a page at once: its title waits for its place, a frame
+    /// later, instead of jumping there.
+    @State private var isPlaced = !Platform.isMac
     @State private var showsWhole = false
     @Environment(\.titleOnReadingColumn) private var onReadingColumn
     @Environment(\.isFoldHalf) private var isFoldHalf
@@ -608,12 +611,14 @@ private struct BarTitleLabel: View {
         // (measuring the moved text fed the shift back into itself until it
         // ran off the screen).
         label
+            .opacity(isPlaced ? 1 : 0)
             .offset(x: shift)
             .background(BarSlotProbe(onReadingColumn: onReadingColumn, isFoldHalf: isFoldHalf) { needed in
                 let target = Self.shift(needed: needed, isLarge: isLarge)
                 // Half a point of dead band: a re-measure that lands on the
                 // same line changes nothing.
                 if abs(target - shift) >= 0.5 { shift = target }
+                isPlaced = true
             })
     }
 
