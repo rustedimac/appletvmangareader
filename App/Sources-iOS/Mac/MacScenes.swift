@@ -61,10 +61,11 @@ extension View {
             MacSceneReader { scene in
                 Task {
                     guard !scene.isFullScreen, let window = await MacBridge.window(of: scene) else { return }
-                    let size = CGSize(width: MacWindowMetrics.main.width,
-                                      height: MacWindowMetrics.main.height + MacWindowMetrics.titleBar)
-                    MacBridge.shared?.place(window, names: ["main"], usesSaved: true, size: size,
-                                            minimum: MacWindowMetrics.mainMinimum, corner: 0)
+                    func withTitleBar(_ page: CGSize) -> CGSize {
+                        CGSize(width: page.width, height: page.height + MacWindowMetrics.titleBar)
+                    }
+                    MacBridge.shared?.place(window, names: ["main"], usesSaved: true, size: withTitleBar(MacWindowMetrics.main),
+                                            minimum: withTitleBar(MacWindowMetrics.mainMinimum), corner: 0)
                 }
             }
         }
