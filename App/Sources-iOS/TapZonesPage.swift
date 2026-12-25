@@ -80,13 +80,13 @@ struct TapZonesPage: View {
                 .padding(.top, Space.l)
                 .screenMargins()
             } else {
-                // The reader's iPhone sheet at half height, or sideways:
-                // Preview as goes beside the diagram, so the diagram stays
-                // readable and Invert shows.
-                let short = geo.size.height < 480
+                // The reader's iPhone sheet at half height, or a sideways
+                // iPhone or iPad mini: Preview as goes beside the diagram, so
+                // the diagram stays readable and the choices show.
+                let short = geo.size.height < (inReader ? 600 : 480)
                 // In the reader the diagram leaves room for every choice
                 // (490: the rest of the page).
-                let tall = inReader ? max(geo.size.height - 490, 150) : geo.size.height * 0.42
+                let tall = inReader ? geo.size.height - 490 : geo.size.height * 0.42
                 VStack(spacing: 0) {
                     previewPane(height: short ? 130 : min(tall, 340),
                                 width: short ? 140 : geo.size.width * 0.8, beside: short)
@@ -169,6 +169,10 @@ struct TapZonesPage: View {
         }
     }
 
+    /// The reader's sheet turns solid white at full height in Light, where
+    /// Settings' white cards wouldn't show.
+    private var cardFill: Color { Color(uiColor: inReader ? .tertiarySystemFill : .secondarySystemGroupedBackground) }
+
     private func layoutCard(_ choice: TapZones) -> some View {
         let on = choice == layout
         return Button {
@@ -191,7 +195,7 @@ struct TapZonesPage: View {
             }
             .frame(maxWidth: 76)
             .padding(.vertical, Space.s)
-            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Radius.inner))
+            .background(cardFill, in: RoundedRectangle(cornerRadius: Radius.inner))
             .overlay {
                 RoundedRectangle(cornerRadius: Radius.inner)
                     .strokeBorder(on ? Color.accentColor : .clear, lineWidth: 2)
@@ -226,7 +230,7 @@ struct TapZonesPage: View {
             .accessibilityIdentifier("tapZones.useDefault")
         }
         .padding(Space.m)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Radius.inner))
+        .background(cardFill, in: RoundedRectangle(cornerRadius: Radius.inner))
     }
 }
 

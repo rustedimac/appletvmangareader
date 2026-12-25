@@ -251,9 +251,13 @@ final class TapZonesUITests: XCTestCase {
 
     /// Opening Tap Zones makes room for all of it (the iPhone's sheet rises
     /// to full height, the iPad's popover grows): every choice shows without
-    /// scrolling, and Back puts the height back (John, 2026-12-25). Screenshots in Light and Dark for a look.
+    /// scrolling, and Back puts the height back (John, 2026-12-25). Screenshots in Light and Dark (sideways on iPad) for a look.
     func testEditorOpensAtFullHeight() throws {
+        defer { XCUIDevice.shared.orientation = .portrait }
         for appearance in ["light", "dark"] {
+            if appearance == "dark", UIDevice.current.userInterfaceIdiom == .pad {
+                XCUIDevice.shared.orientation = .landscapeLeft
+            }
             launch(["-readerTapZones", "lShape", "-uiTestingAppearance", appearance])
             element("reader.chrome.options").tap()
             XCTAssertTrue(element("reader.menu").waitForExistence(slow: 5), "Options didn't open")
