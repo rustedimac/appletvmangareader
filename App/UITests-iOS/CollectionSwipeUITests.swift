@@ -88,6 +88,11 @@ final class CollectionSwipeUITests: XCTestCase {
             app.openCollectionSection("downloads")
             let row = app.descendants(matching: .any)["downloads.series.3"].firstMatch
             XCTAssertTrue(row.waitForExistence(slow: 10), "No downloads:\n\(app.debugDescription)")
+            if UIDevice.current.userInterfaceIdiom == .phone {
+                let title = app.staticTexts["browseBar.title"].firstMatch
+                let storage = app.descendants(matching: .any)["downloads.storage"].firstMatch
+                XCTAssertEqual(storage.frame.minX, title.frame.minX, accuracy: 1, "Downloads isn't on the title's margin")
+            }
             shot("collection-swipe-downloads-\(appearance)")
             row.swipeLeft()
             app.expectCollectionSection("stats")

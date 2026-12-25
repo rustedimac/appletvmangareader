@@ -31,6 +31,11 @@ final class BrowseBarUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites"] + extra
         app.launch()
         XCTAssertTrue(tab("Home").waitForExistence(slow: 15), "No Home tab:\n\(app.debugDescription)")
+        // iPad: a tap on the system bar just before the app's menu takes its
+        // place opens nothing.
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCTAssertTrue(app.buttons["ipadMenu.tab.home"].waitForExistence(slow: 15), "No iPad menu")
+        }
     }
 
     // MARK: Tab roots
@@ -714,6 +719,8 @@ final class BrowseBarUITests: XCTestCase {
     // MARK: Helpers
 
     private func tab(_ title: String) -> XCUIElement {
+        let inMenu = app.buttons["ipadMenu.tab.\(title.lowercased())"]
+        if inMenu.exists { return inMenu }
         let inBar = app.tabBars.buttons[title]
         if inBar.exists { return inBar }
         let row = app.cells.matching(NSPredicate(format: "label == %@", title)).firstMatch
