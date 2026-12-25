@@ -92,7 +92,7 @@ struct HomeView: View {
                 }
             }
         }
-        .fullScreenCover(item: $reader, onDismiss: {
+        .readerCover(item: $reader, onDismiss: {
             // After the reader's last save lands, or the server answers
             // with the old page (as the series page does).
             let ref = lastRead

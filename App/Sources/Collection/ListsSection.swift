@@ -546,7 +546,7 @@ struct ListPage: View {
 extension View {
     /// The reader a list's Start Reading opens.
     func listReader(_ starting: Binding<PlayRequest?>) -> some View {
-        fullScreenCover(item: starting) { request in
+        readerCover(item: starting) { request in
             PlayReaderView(series: request.series, queue: request.queue)
                 .opened(from: request.id)
                 // Dark like the reader it opens; black, because tvOS gives

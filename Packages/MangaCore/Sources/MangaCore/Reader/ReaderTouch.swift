@@ -323,8 +323,13 @@ public enum ReaderTouch {
     /// to close, so the page follows the finger down instead of sideways.
     /// Not in the first 12 points: a sideways swipe can start downward, and
     /// a reader that has been picked up doesn't turn its page.
+    /// Never on the Mac, where a window's own buttons close it.
     public static func isCloseDrag(dx: Double, dy: Double) -> Bool {
+        #if targetEnvironment(macCatalyst)
+        false
+        #else
         dy > 12 && dy >= abs(dx) * 1.5
+        #endif
     }
 
     /// Vertical reader: how far right (a fraction of the screen width) a
@@ -346,7 +351,11 @@ public enum ReaderTouch {
     /// The drag leans right enough to be (the start of) a swipe to close the
     /// vertical reader, so the strip follows the finger sideways.
     public static func isSideCloseDrag(dx: Double, dy: Double) -> Bool {
+        #if targetEnvironment(macCatalyst)
+        false
+        #else
         dx > 0 && dx >= abs(dy) * 1.5
+        #endif
     }
 
     /// How long a finger holds still before a hold acts (the page menu),
@@ -375,6 +384,13 @@ public enum ReaderTouch {
     /// at fit, back to fit when zoomed.
     public static func doubleTapTarget(currentZoom: Double, zoomScale: Double = doubleTapZoom) -> Double {
         currentZoom > 1.001 ? 1 : clampedZoom(zoomScale)
+    }
+
+    /// Whether a Mac window is a one-page shape (`effectiveLayout`'s
+    /// portrait): until two pages fit side by side at its full height, or for
+    /// the vertical reader until its column has room to spare.
+    public static func isOnePageWindow(width: Double, height: Double, strip: Bool) -> Bool {
+        strip ? width < 700 : width < height * 1.36
     }
 
     /// The layout drawn for the window's shape. Single Page and Two Pages

@@ -16,6 +16,65 @@ struct ReaderRoute: Identifiable {
     var startBookOffset: Int? = nil
     /// The series' genres and tags, when the caller has them (Panel by Panel).
     var tags: [String]? = nil
+    var continues = false
+}
+
+/// Something that opens a reader (`readerCover`).
+protocol OpensReader: Identifiable {
+    /// The series it reads; nil when it opens something else.
+    var readerSeries: SeriesRef? { get }
+    /// Who it opens for, when that isn't who reads now.
+    var readerProfile: UUID? { get }
+    /// Continues the series, not a chapter somebody picked: on the Mac a
+    /// window that has it open only comes forward, wherever it has got to.
+    var continues: Bool { get }
+}
+
+extension OpensReader {
+    var readerProfile: UUID? { nil }
+}
+
+extension ReaderRoute: OpensReader {
+    var readerSeries: SeriesRef? { series.ref }
+}
+
+extension View {
+    /// Opens `reader` for `item`: full screen over this page, or on the Mac
+    /// in the series' own window (docs/MAC.md, "Reading windows").
+    func readerCover<Item: OpensReader, Reader: View>(item: Binding<Item?>, onDismiss: (() -> Void)? = nil,
+                                                      @ViewBuilder reader: @escaping (Item) -> Reader) -> some View {
+        #if targetEnvironment(macCatalyst)
+        modifier(MacReaderOpener(item: item, onDismiss: onDismiss, reader: reader))
+        #else
+        fullScreenCover(item: item, onDismiss: onDismiss, content: reader)
+        #endif
+    }
+}
+
+extension EnvironmentValues {
+    /// The Mac: the reader has a window of its own, whose buttons close it.
+    @Entry var readerIsInWindow = false
+    /// The Mac: a window too narrow for two bars has one, along the bottom.
+    @Entry var readerBarIsSmall = false
+}
+
+/// `dismiss` for the readers and what leads to them. On the Mac it closes the
+/// reading window through its scene: `dismiss` does nothing while that's the
+/// app's only window.
+@MainActor @propertyWrapper
+struct ReaderDismiss: DynamicProperty {
+    @Environment(\.dismiss) private var dismiss
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.readerIsInWindow) private var isInWindow
+    @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
+    #endif
+
+    var wrappedValue: () -> Void {
+        #if targetEnvironment(macCatalyst)
+        if isInWindow, let window { return { window.closeWindow() } }
+        #endif
+        return { dismiss() }
+    }
 }
 
 /// Presents the reader full screen from series detail.

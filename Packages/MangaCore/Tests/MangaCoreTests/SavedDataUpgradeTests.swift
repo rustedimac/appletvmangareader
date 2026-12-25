@@ -1183,16 +1183,19 @@ final class SavedDataUpgradeTests: XCTestCase {
     /// from series to tracker entries, and queued tracker pushes.
     func testTrackers() throws {
         // A tracker this build doesn't know can't be shown or pushed to.
-        // v2 adds the books queued for Hardcover (`Target.books`).
-        for (name, trackers) in [("trackers-v1", ["anilist", "myanimelist"]), ("trackers-v2", ["anilist", "myanimelist", "hardcover"])] {
+        // v2 adds the books queued for Hardcover (`Target.books`), v3 a rating (`Target.stars`).
+        for (name, trackers) in [("trackers-v1", ["anilist", "myanimelist"]), ("trackers-v2", ["anilist", "myanimelist", "hardcover"]),
+                                 ("trackers-v3", ["anilist", "myanimelist", "hardcover"])] {
             let services = Set(trackers.flatMap { ["*.accounts.\($0).service", "*.links.*.\($0).service"] } + ["*.pending[].service"])
             try checkFormat(name, as: [String: TrackerProfileData].self,
                             required: services.union(trackers.map { "*.links.*.\($0).mediaID" })
                                 .union(["*.pending[].seriesKey", "*.pending[].mediaID", "*.pending[].target"]),
-                            unknownLosses: services, coversEveryField: name == "trackers-v2", via: TrackerStore.decode)
+                            unknownLosses: services, coversEveryField: name == "trackers-v3", via: TrackerStore.decode)
         }
         let v2 = try XCTUnwrap(TrackerStore.decode(SavedJSON.load("trackers-v2"))[F.meID])
         XCTAssertEqual(v2.pending.map(\.target.books), [nil, [1, 2]])
+        let v3 = try XCTUnwrap(TrackerStore.decode(SavedJSON.load("trackers-v3"))[F.meID])
+        XCTAssertEqual(v3.pending.map(\.target.stars), [4, nil])
         let backing = InMemoryKeyValueStore()
         backing.set(try SavedJSON.load("trackers-v1"), forKey: TrackerStore.key)
         let data = TrackerStore(backing: backing).data(profile: UUID(uuidString: F.meID)!)

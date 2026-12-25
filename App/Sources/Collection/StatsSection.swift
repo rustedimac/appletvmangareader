@@ -88,6 +88,7 @@ extension AppModel {
         guard !isGuest else { return }
         let profile = activeProfile.id
         update { $0.setRating(stars, of: series, profile: profile) }
+        sendRating(stars, of: series.ref)
     }
 
     /// How many series got each number of stars (`AppState.ratingSpread`).

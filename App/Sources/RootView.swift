@@ -102,7 +102,7 @@ struct RootView: View {
                 Text("This device didn't keep your latest changes, most likely because the app's saved data has grown too big. To make room, back up in Settings > Cloud Sync and Backup, then clear old reading in Settings > \(Self.historyPath)Clear History & Stats.")
             }
             .listFavoriteOffer(model)
-            .fullScreenCover(item: $link) { route in
+            .readerCover(item: $link) { route in
                 DeepLinkHost(route: route)
                     .environment(\.openedBy, route.profile)
                     // The root's alert can't show over this cover.
@@ -167,16 +167,16 @@ struct RootView: View {
             .onChange(of: model.isPickingProfile) { _, picking in if picking { link = nil } }
             #endif
             .onChange(of: scenePhase) { _, phase in
-                // PINs are asked for again after the app has been away.
-                if phase == .background {
+                // PINs are asked for again after the app has been away. The
+                // Mac waits until every window is away (`MangaReaderApp`).
+                if phase == .background, !Platform.isMac {
                     // Time away isn't reading time.
                     model.stopReadingClock()
                     #if os(iOS)
                     model.publishStatsWidget(includesGoal: featureAccess.isUnlocked(.statsGoals))
                     GoalNotifier.shared.update(from: model, isUnlocked: featureAccess.isUnlocked(.statsGoals))
                     #endif
-                    // The Mac waits until every window is away (`MangaReaderApp`).
-                    if !Platform.isMac { model.lockAll() }
+                    model.lockAll()
                     // The Top Shelf cover sits above "Who's reading?": when
                     // the profile it shows now needs the PIN again, close it
                     // too, or coming back would show that profile's series

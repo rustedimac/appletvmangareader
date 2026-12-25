@@ -12,22 +12,27 @@ public enum TrackerProgress {
         /// The books finished, for a service that tracks books: their
         /// volume numbers, 0 for a book without one. Nil for the others.
         public var books: [Double]?
+        /// A rating picked here and not sent yet (`TrackerSync.rate`).
+        public var stars: Int?
 
-        public init(chapters: Int? = nil, volumes: Int? = nil, books: [Double]? = nil) {
+        public init(chapters: Int? = nil, volumes: Int? = nil, books: [Double]? = nil, stars: Int? = nil) {
             self.chapters = chapters
             self.volumes = volumes
             self.books = books
+            self.stars = stars
         }
 
+        /// No progress in it.
         public var isEmpty: Bool { (chapters ?? 0) <= 0 && (volumes ?? 0) <= 0 && (books ?? []).isEmpty }
 
-        private enum CodingKeys: String, CodingKey { case chapters, volumes, books }
+        private enum CodingKeys: String, CodingKey { case chapters, volumes, books, stars }
 
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             chapters = c.tolerant(.chapters)
             volumes = c.tolerant(.volumes)
             books = c.tolerant(.books)
+            stars = c.tolerant(.stars)
         }
     }
 

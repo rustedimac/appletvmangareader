@@ -50,6 +50,7 @@ struct MacSettingsWindow: View {
     @State private var page: MacSettingsPage? = .reader
     @State private var pinLocks = 0
     @State private var session: UISceneSession?
+    @State private var isOnFirstPage = true
 
     var body: some View {
         NavigationSplitView {
@@ -65,6 +66,11 @@ struct MacSettingsWindow: View {
         } detail: {
             NavigationStack {
                 IOSSettingsRoot(macPage: page ?? .reader)
+                    // Not over a page opened here: Add Server may be half
+                    // filled in. The first page keeps its shortcut under it.
+                    .closesOnEscape { if isOnFirstPage { close() } }
+                    .onAppear { isOnFirstPage = true }
+                    .onDisappear { isOnFirstPage = false }
                     .navigationDestination(for: SettingsRootPage.self) { $0.view() }
             }
             // A lock also closes what the parental PIN had opened.
@@ -77,7 +83,6 @@ struct MacSettingsWindow: View {
         .id("\(model.activeProfile.id)|\(model.isGuest)")
         .frame(minWidth: MacWindowMetrics.settings.width, minHeight: 480)
         .background(SceneSessionReader(session: $session))
-        .closesOnEscape(close)
         // "Who's reading?" picks whose settings these are. It's in the main
         // window, which Switch Profile here may find closed.
         .onChange(of: model.isPickingProfile && session != nil) { _, picking in
