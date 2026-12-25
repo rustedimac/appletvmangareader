@@ -826,7 +826,7 @@ final class BookReadAloud {
     /// percent, title or play state changes, and ends it with the chapter or
     /// for a new book (`GatedFeature.readAloudLiveActivity`).
     private func updateActivity(_ book: Book, _ card: ReadAloudCard) {
-        guard !Platform.isMac, AppFeatureAccess.current.isUnlocked(.readAloudLiveActivity) else { return }
+        guard AppFeatureAccess.current.isUnlocked(.readAloudLiveActivity) else { return }
         let cover = card.showsCover && artwork?.url == book.series.coverURL ? artwork?.thumbnail : nil
         let state = ReadAloudActivityAttributes.ContentState(series: card.series, title: card.title,
                                                              progress: (progress * 100).rounded() / 100,
