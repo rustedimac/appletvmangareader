@@ -25,6 +25,21 @@ mkdir -p build
 xctestrun=$(ls "$products"/*.xctestrun 2>/dev/null | head -1)
 [ -n "$xctestrun" ] || { echo "::error::No .xctestrun under $products"; exit 1; }
 echo "Test plan: $xctestrun"
+# Design audit only: keep a recording of every test in the "Use" classes.
+if [[ "${ONLY[*]-}" == *DesignAudit*Use* ]]; then
+  python3 - "$xctestrun" <<'PY'
+import plistlib, sys
+p = sys.argv[1]; d = plistlib.load(open(p, "rb"))
+def walk(x):
+    if isinstance(x, dict):
+        if "TestBundlePath" in x:
+            x["PreferredScreenCaptureFormat"] = "screenRecording"; x["SystemAttachmentLifetime"] = "keepAlways"; print("recording on")
+        for v in x.values(): walk(v)
+    elif isinstance(x, list):
+        for v in x: walk(v)
+walk(d); plistlib.dump(d, open(p, "wb"))
+PY
+fi
 
 IFS=',' read -r -a KINDS <<< "$kinds"
 SIMS=()
