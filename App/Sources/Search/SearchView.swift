@@ -18,6 +18,8 @@ struct SearchView: View {
     @Environment(AppModel.self) private var model
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.pageWidth) private var pageWidth
     #endif
     @State private var query = ""
     /// Clear All waits for OK: the list can't be put back.
@@ -60,6 +62,7 @@ struct SearchView: View {
                 .characterLimit(.search, text: $query)
                 #if os(iOS)
                 .browseBar("Search") { microphone }
+                .onIPadReadingColumn()
                 .voiceSearchAlert(voice)
                 .modifier(SaveSmartListPrompt(draft: $listDraft, note: $listNote))
                 #else
@@ -95,7 +98,10 @@ struct SearchView: View {
         .ignoresSafeArea()
         #else
         page
+            // iPad: the reading column, as Collection. Mac: the page's margins.
+            .environment(\.pageWidth, Platform.isMac ? .infinity : pageWidth)
             .background { SearchFieldReader(changed: fieldSelectionChanged) }
+            .background { SearchFieldOnColumn(isOn: !Platform.isMac && Layout.usesIPadShell(sizeClass: sizeClass)) }
             // Always shown under the title: the default drawer stays hidden
             // until the content is pulled down, and an empty Search page
             // has nothing to pull (John, 2026-11-28).
@@ -196,7 +202,7 @@ struct SearchView: View {
             .backScrollsToTop()
             .readableButtons()
         }
-        .screenMargins()
+        .iPadReadingScrollColumn()
     }
 
     /// Apple TV: the recent searches at the top of Discover. Hold Select
@@ -556,6 +562,56 @@ private struct SearchFieldReader: View {
 }
 #endif
 
+#if os(iOS)
+/// iPad: puts the search field on the reading column. The system draws it in
+/// the navigation bar, as wide as the window, and SwiftUI has no setting for
+/// that; the bar's own margins move it.
+private struct SearchFieldOnColumn: UIViewRepresentable {
+    let isOn: Bool
+
+    func makeUIView(context: Context) -> Probe { Probe() }
+
+    func updateUIView(_ view: Probe, context: Context) {
+        view.isOn = isOn
+        view.setNeedsLayout()
+    }
+
+    final class Probe: UIView {
+        var isOn = false
+        private var system: NSDirectionalEdgeInsets?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            setNeedsLayout()
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            // The bar gets its search field after the page's first layout.
+            DispatchQueue.main.async { [weak self] in self?.place() }
+        }
+
+        private func place() {
+            var next: UIResponder? = self
+            while let responder = next, (responder as? UIViewController)?.navigationItem.searchController == nil {
+                next = responder.next
+            }
+            guard window != nil, let page = next as? UIViewController,
+                  let bar = page.navigationItem.searchController?.searchBar else { return }
+            let margins = system ?? bar.directionalLayoutMargins
+            system = margins
+            guard isOn, let line = Layout.contentLine(in: page.view, onReadingColumn: true) else {
+                bar.directionalLayoutMargins = margins
+                return
+            }
+            let side = line - page.view.convert(CGPoint.zero, to: nil).x
+            bar.directionalLayoutMargins = NSDirectionalEdgeInsets(top: margins.top, leading: side,
+                                                                   bottom: margins.bottom, trailing: side)
+        }
+    }
+}
+#endif
+
 /// The recent list, shown while the search field is selected and empty.
 private struct SearchRecentsList: View {
     let recents: [RecentSearch]
@@ -763,6 +819,17 @@ private extension GenreVocabulary.Kind {
     }
 }
 
+#if os(iOS)
+/// iPhone and the Mac keep a plain list's own margins.
+private struct ListOnIPadColumn: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    func body(content: Content) -> some View {
+        if Layout.usesIPadShell(sizeClass: sizeClass) { content.iPadReadingFormColumn() } else { content }
+    }
+}
+#endif
+
 private extension View {
     /// The recent and suggestion lists'.
     func searchListStyle() -> some View {
@@ -771,7 +838,7 @@ private extension View {
         // Inset lists start 4 pt outside the page's margins.
         listStyle(.inset).safeAreaPadding(.horizontal, Space.xs)
         #elseif os(iOS)
-        listStyle(.plain)
+        listStyle(.plain).modifier(ListOnIPadColumn())
         #else
         listStyle(.grouped)
         #endif

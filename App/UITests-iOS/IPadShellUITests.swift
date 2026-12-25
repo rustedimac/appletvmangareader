@@ -103,6 +103,29 @@ final class IPadShellUITests: XCTestCase {
         }
     }
 
+    /// The search field, Browse and the hint under it share the column.
+    func testSearchSitsOnTheColumn() {
+        launch(["-demoServers", "-uiTestingTab", "search"])
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 15), "No search field")
+        for orientation in orientations {
+            XCUIDevice.shared.orientation = orientation
+            sleep(2)
+            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            shot.name = "search-\(orientation.rawValue)"
+            shot.lifetime = .keepAlways
+            add(shot)
+            let window: CGRect = app.windows.firstMatch.frame
+            let expected = Self.column(in: window)
+            XCTAssertEqual(field.frame.minX - window.minX, expected.inset, accuracy: Self.tolerance,
+                           "\(orientation.rawValue): the field is \(field.frame)")
+            XCTAssertEqual(field.frame.width, expected.width, accuracy: Self.tolerance,
+                           "\(orientation.rawValue): the field is \(field.frame)")
+            let hint = app.descendants(matching: .any)["search.hint"].firstMatch
+            XCTAssertEqual(hint.frame.midX, window.midX, accuracy: Self.tolerance)
+        }
+    }
+
     // MARK: Home shelves
 
     func testHomeShelvesEndInHalfAPoster() {
