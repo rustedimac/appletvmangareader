@@ -47,6 +47,7 @@ struct SettingsPage<Hero: View, Content: View>: View {
             .labelStyle(.settingsRow)
             // On every page: a list resets it for the pages its rows open.
             .environment(\.defaultMinListRowHeight, MacWindowMetrics.settingsRow)
+            .background { FormRowHover() }
             #endif
             .iPadReadingFormColumn()
             // Before the title mode: an identifier set after it also

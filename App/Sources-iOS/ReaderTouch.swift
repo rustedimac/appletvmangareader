@@ -375,6 +375,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
                 .frame(width: grouped ? ReaderBarMetrics.groupedWidth : Size.minTarget, height: Size.minTarget)
                 .contentShape(Rectangle())
+                .hoverFill(Circle())
         }
         .accessibilityShowsLargeContentViewer()
         .accessibilityLabel(label)
@@ -427,6 +428,7 @@ struct ReaderSpaceButton: View {
                     .font(AppFont.ui(.body, weight: .semibold))
                     .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                     .contentShape(Rectangle())
+                    .hoverFill(Circle())
             }
             .menuStyle(.button)
             .buttonStyle(.plain)
@@ -668,6 +670,7 @@ struct ReaderPageBar: View {
                         Image(panelName: playing ? "pause.fill" : "play.fill")
                             .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                             .contentShape(Rectangle())
+                            .hoverFill(Circle())
                     }
                     .accessibilityLabel(playing ? "Pause" : (session.settings.mode == .webtoon ? "Auto-Scroll" : "Page Timer"))
                     .accessibilityIdentifier("reader.chrome.play")
@@ -688,6 +691,7 @@ struct ReaderPageBar: View {
                         Image(panelName: "square.grid.2x2")
                             .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                             .contentShape(Rectangle())
+                            .hoverFill(Circle())
                     }
                     .disabled(session.pageCount == 0)
                     .accessibilityLabel("Pages")
@@ -766,6 +770,7 @@ struct ReaderPageBar: View {
             Image(panelName: reading ? "pause.fill" : "speaker.wave.2")
                 .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                 .contentShape(Rectangle())
+                .hoverFill(Circle())
         }
         .accessibilityLabel(reading ? "Pause Read Aloud" : "Read Aloud")
         .accessibilityIdentifier("reader.chrome.readAloud")

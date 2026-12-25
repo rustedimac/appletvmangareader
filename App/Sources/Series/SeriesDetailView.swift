@@ -2244,7 +2244,7 @@ private struct ChapterRow: View {
                 #endif
             }
             #if os(iOS)
-            .buttonStyle(PressDimButtonStyle())
+            .buttonStyle(PressDimButtonStyle(past: Space.s))
             // Offline, a chapter that isn't downloaded can't open.
             .disabled(download?.isAvailable == false)
             .opacity(download?.isAvailable == false ? 0.45 : 1)

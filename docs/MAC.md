@@ -73,6 +73,10 @@ code; this page lists only what differs.
 - A sidebar row draws its own fill (`MacSidebarRow`), the soft tint in front,
   behind and under a cover. The system's is the accent in front and grey
   elsewhere, and it replaces a `listRowBackground` once a row is picked.
+- The pointer tints what it's over: `hoverFill` in the shared button styles
+  (rows, chips, posters, bar icons) and sidebar rows, `FormRowHover` for every
+  Settings form. A new control that isn't one of these styles needs it too. A
+  pressed control dims to 0.6 (`pressDim`).
 - A cover the system closes itself, as on Escape, slides down. One that
   animates itself needs `interactiveDismissDisabled()` and a
   `modalTransitionStyle` that doesn't slide (`CoverViewer`).

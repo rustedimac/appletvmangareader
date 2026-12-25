@@ -236,6 +236,7 @@ struct MacSidebarRow: View {
         .padding(.horizontal, Space.s)
         .frame(maxWidth: .infinity, minHeight: MacWindowMetrics.sidebarRow)
         .background(isSelected ? AppColor.tintSoft : .clear, in: RoundedRectangle(cornerRadius: Radius.small))
+        .hoverFill()
         .listRowInsets(EdgeInsets())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)

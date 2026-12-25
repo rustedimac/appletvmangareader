@@ -134,18 +134,32 @@ extension View {
         opacity(pressed ? touch : 1)
         #endif
     }
+
+    /// The Mac: a faint fill while the pointer is over it (`HoverFill`), `past`
+    /// its sides so a row's text doesn't touch the fill's edge.
+    func hoverFill(_ shape: some Shape = RoundedRectangle(cornerRadius: Radius.small), past: CGFloat = 0) -> some View {
+        #if targetEnvironment(macCatalyst)
+        modifier(HoverFill(shape: shape, past: past))
+        #else
+        self
+        #endif
+    }
 }
 
 /// Touch feedback for tiles: dims and shrinks slightly while pressed. On
 /// iPad the pointer lifts the tile, as system buttons react to it (HIG
-/// "Pointing devices"; docs/HIG_AUDIT.md I3).
+/// "Pointing devices"; docs/HIG_AUDIT.md I3); on the Mac it tints it.
 struct PressDimButtonStyle: ButtonStyle {
+    /// How far the Mac's tint reaches past the sides.
+    var past: CGFloat = Space.xs
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .hoverFill(past: past)
             .pressDim(configuration.isPressed, touch: 0.7)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
-            #if os(iOS)
+            #if os(iOS) && !targetEnvironment(macCatalyst)
             .hoverEffect(.lift)
             #endif
     }
@@ -414,6 +428,7 @@ private struct BarIconButtonStyle: ButtonStyle {
             .foregroundStyle(.primary)
             .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
             .contentShape(Rectangle())
+            .hoverFill(Circle())
             .pressDim(configuration.isPressed, touch: 0.4)
     }
 }

@@ -95,6 +95,7 @@ struct TagChipStyle: ButtonStyle {
             .frame(minHeight: Self.height)
             .background(Capsule().fill(Color(uiColor: .secondarySystemFill)))
             .contentShape(MinTargetShape(minWidth: Size.minTarget))
+            .hoverFill(Capsule())
             .pressDim(configuration.isPressed, touch: 0.6)
     }
 }

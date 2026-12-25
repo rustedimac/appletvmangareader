@@ -148,6 +148,7 @@ struct BookPageBar: View {
             Image(panelName: playing ? "pause.fill" : "play.fill")
                 .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                 .contentShape(Rectangle())
+                .hoverFill(Circle())
         }
         .accessibilityLabel(playing ? "Pause Read Aloud" : "Read Aloud")
         .accessibilityValue(playing && readAloud.isLoading ? "Loading" : "")
@@ -167,6 +168,7 @@ struct BookPageBar: View {
             Image(panelName: "text.word.spacing")
                 .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                 .contentShape(Rectangle())
+                .hoverFill(Circle())
         }
         .accessibilityLabel("Word by Word")
         .accessibilityIdentifier("book.bar.wordByWord")
@@ -181,6 +183,7 @@ struct BookPageBar: View {
             Image(panelName: symbol)
                 .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                 .contentShape(Rectangle())
+                .hoverFill(Circle())
         }
         .accessibilityLabel(label)
         .accessibilityAddTraits(open ? .isSelected : [])

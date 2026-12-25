@@ -702,6 +702,7 @@ struct ListRowButtonStyle: ButtonStyle {
             .foregroundStyle(.primary)
             .frame(maxWidth: .infinity, minHeight: Size.minTarget, alignment: .leading)
             .contentShape(Rectangle())
+            .hoverFill(past: Space.s)
             .pressDim(configuration.isPressed, touch: 0.55)
     }
 }
@@ -721,6 +722,7 @@ struct CardButtonStyle: ButtonStyle {
             .background(Color(uiColor: isGroupedPage ? .secondarySystemGroupedBackground : .secondarySystemBackground),
                         in: RoundedRectangle(cornerRadius: Radius.card))
             .contentShape(RoundedRectangle(cornerRadius: Radius.card))
+            .hoverFill(RoundedRectangle(cornerRadius: Radius.card))
             .pressDim(configuration.isPressed, touch: 0.55)
     }
 }
@@ -838,6 +840,7 @@ struct ChipButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .chipFace(selected: isSelected, tentative: isTentative, tint: tint)
+            .hoverFill(Capsule())
             .padding(.vertical, (Size.minTarget - ChipMetrics.height) / 2)
             .contentShape(Rectangle())
             .pressDim(configuration.isPressed, touch: 0.6)
