@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: AccessibilitySweepUITests/testLargeFollowUp LargestTextUITests
+Commit: 7bd03797c279060169761af1043f5adef8d0c8ed
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51845777965
+Tests passed: yes
