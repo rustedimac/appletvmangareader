@@ -24,6 +24,7 @@ public final class TrackerSync: @unchecked Sendable {
             case .aniList: return AniListClient(token: token.accessToken, userID: account?.userID, transport: transport)
             case .myAnimeList: return MyAnimeListClient(token: token.accessToken, transport: transport)
             case .mangaUpdates: return MangaUpdatesClient(token: token.accessToken, transport: transport)
+            case .kitsu: return KitsuClient(token: token.accessToken, userID: account?.userID, transport: transport)
             case .hardcover: return HardcoverClient(token: token.accessToken, userID: account?.userID, transport: transport)
             }
         }
@@ -49,14 +50,16 @@ public final class TrackerSync: @unchecked Sendable {
         return try await save(token, attempt.service, profile: profile)
     }
 
-    /// Signs in to MangaUpdates. The password goes to MangaUpdates only and
-    /// isn't kept.
+    /// Signs in to a service that takes a password (`signsInWithPassword`).
+    /// It goes to that service only and isn't kept.
     @discardableResult
-    public func signInToMangaUpdates(userName: String, password: String, profile: UUID,
-                                     isGuest: Bool) async throws -> TrackerAccount {
+    public func signIn(to service: TrackerService, userName: String, password: String, profile: UUID,
+                       isGuest: Bool) async throws -> TrackerAccount {
         guard !isGuest else { throw TrackerError.signInFailed("A guest can't sign in to trackers.") }
-        let token = try await MangaUpdatesClient.signIn(userName: userName, password: password, transport: transport)
-        return try await save(token, .mangaUpdates, profile: profile)
+        let token = service == .kitsu
+            ? try await KitsuAuth(transport: transport).signIn(userName: userName, password: password)
+            : try await MangaUpdatesClient.signIn(userName: userName, password: password, transport: transport)
+        return try await save(token, service, profile: profile)
     }
 
     /// A code to allow on Hardcover's page, then `finishHardcoverSignIn`.
@@ -112,6 +115,8 @@ public final class TrackerSync: @unchecked Sendable {
                 let new: TrackerToken
                 if service == .hardcover {
                     new = try await self.hardcoverAuth().refresh(old, now: now)
+                } else if service == .kitsu {
+                    new = try await KitsuAuth(transport: self.transport).refresh(old, now: now)
                 } else {
                     guard let clientID = self.configuration.myAnimeListClientID else { throw TrackerError.notConfigured }
                     new = try await MyAnimeListAuth(clientID: clientID, redirectURL: self.configuration.redirectURL,
@@ -126,9 +131,9 @@ public final class TrackerSync: @unchecked Sendable {
         return try await task.value
     }
 
-    /// A client with a working token, refreshing MyAnimeList's and
-    /// Hardcover's when it is about to expire. Nil when not signed in (or signed out by the
-    /// service, which marks the account `needsSignIn`).
+    /// A client with a working token, refreshing MyAnimeList's,
+    /// Kitsu's and Hardcover's when it is about to expire. Nil when not signed
+    /// in (or signed out by the service, which marks the account `needsSignIn`).
     public func client(_ service: TrackerService, profile: UUID, isGuest: Bool, now: Date = Date()) async -> TrackerClient? {
         guard !isGuest, let account = store.data(profile: profile).accounts[service.rawValue],
               !account.needsSignIn, var token = tokens.token(profile: profile, service: service) else { return nil }
@@ -137,7 +142,7 @@ public final class TrackerSync: @unchecked Sendable {
             case .aniList, .mangaUpdates:
                 markSignedOut(service, profile: profile)
                 return nil
-            case .myAnimeList, .hardcover:
+            case .myAnimeList, .kitsu, .hardcover:
                 do {
                     token = try await refreshed(service, profile: profile, now: now)
                 } catch TrackerError.signInRequired {

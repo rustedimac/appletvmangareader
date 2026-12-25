@@ -5,7 +5,8 @@ import AuthenticationServices
 #endif
 
 /// Settings → Sync and Backup → Trackers: the active profile's AniList,
-/// MyAnimeList, MangaUpdates and Hardcover accounts, and whether reading updates them (docs/TRACKERS.md).
+/// MyAnimeList, MangaUpdates, Kitsu and Hardcover accounts, and whether reading
+/// updates them (docs/TRACKERS.md).
 struct TrackersSettingsView: View {
     @Environment(AppModel.self) private var model
 
@@ -82,6 +83,7 @@ enum TrackerSymbol {
         case .aniList: return "list.bullet.rectangle"
         case .myAnimeList: return "books.vertical"
         case .mangaUpdates: return "checklist"
+        case .kitsu: return "bookmark"
         case .hardcover: return "book.closed"
         }
     }
@@ -163,7 +165,7 @@ struct TrackerAccountView: View {
 
     @ViewBuilder
     private func passwordRows(again: Bool) -> some View {
-        TextField("\(service.displayName) username", text: $userName)
+        TextField(service.userNameLabel, text: $userName)
             .textContentType(.username)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
@@ -195,7 +197,7 @@ struct TrackerAccountView: View {
         signingIn = true
         defer { signingIn = false }
         do {
-            try await model.signInToMangaUpdates(userName: userName, password: password)
+            try await model.signInToTracker(service, userName: userName, password: password)
             userName = ""
             password = ""
         } catch {

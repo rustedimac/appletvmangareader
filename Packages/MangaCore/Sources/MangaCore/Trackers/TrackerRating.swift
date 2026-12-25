@@ -1,7 +1,7 @@
 import Foundation
 
 /// The stars of `SeriesRating` on each tracker's own scale. AniList counts
-/// to 100, MyAnimeList and MangaUpdates to 10. Hardcover rates single books,
+/// to 100, Kitsu to 20, MyAnimeList and MangaUpdates to 10. Hardcover rates single books,
 /// not a series, so nothing goes there (`TrackerClient`'s defaults).
 public extension TrackerClient {
     func stars(mediaID: Int) async throws -> Int? { nil }
