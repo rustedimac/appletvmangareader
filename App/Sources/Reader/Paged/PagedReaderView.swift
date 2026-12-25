@@ -2697,7 +2697,8 @@ struct ChapterTransitionCard: View {
                 Text(edge == .end ? "No more chapters" : "This is the first chapter")
                     .font(AppFont.ui(.title3))
                     .accessibilityIdentifier("reader.transition.none")
-                Text(Platform.isTV ? "Press Menu to close the reader" : "Tap Close at the top to leave the reader")
+                Text(Platform.isTV ? "Press Menu to close the reader"
+                     : Platform.isMac ? "Close the window to leave the reader" : "Tap Close at the top to leave the reader")
                     .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
             }

@@ -45,6 +45,8 @@ struct SettingsPage<Hero: View, Content: View>: View {
             #if targetEnvironment(macCatalyst)
             // The Mac's own style sets icons 4 pt from their names.
             .labelStyle(.settingsRow)
+            // On every page: a list resets it for the pages its rows open.
+            .environment(\.defaultMinListRowHeight, MacWindowMetrics.settingsRow)
             #endif
             .iPadReadingFormColumn()
             // Before the title mode: an identifier set after it also

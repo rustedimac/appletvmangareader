@@ -241,7 +241,7 @@ struct SearchView: View {
         BrowseMessage(title: isListening ? "Listening…" : "Search your servers",
                       message: Platform.isTV ? "Type a title, author or genre, or hold the microphone button on the Siri Remote and say it."
                               : isListening ? "Say a title, author or genre."
-                              : "Type a title, author or genre, or tap the microphone at the top and say it.",
+                              : DeviceName.words("Type a title, author or genre, or tap the microphone at the top and say it."),
                       systemImage: "mic")
             .accessibilityIdentifier("search.hint")
     }

@@ -43,7 +43,8 @@ struct FoldersPage: View {
                 }
                 .accessibilityIdentifier("settings.addFolder")
             } footer: {
-                SettingsFooter("Folders are read in place from Files or a network share. Nothing is uploaded.")
+                SettingsFooter(Platform.isMac ? "Folders are read in place, on this Mac or a network share. Nothing is uploaded."
+                    : "Folders are read in place from Files or a network share. Nothing is uploaded.")
             }
         }
         .settingsPage("Folders", systemImage: "folder")

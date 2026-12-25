@@ -62,14 +62,14 @@ final class WordByWordTests: XCTestCase {
         XCTAssertEqual(WordByWord.cards(in: text, words: words).map(\.text), ["彼は", "「はい」と", "言った。"])
     }
 
-    func testASentenceGetsTheQuoteThatOpensItsParagraph() {
-        XCTAssertEqual(WordByWord.opened("Oh dear!”", after: "“"), "“Oh dear!”")
-        XCTAssertEqual(WordByWord.opened("猫だ。」", after: "「"), "「猫だ。」")
-        // A straight quote or a letter closes what came before.
-        XCTAssertEqual(WordByWord.opened("Then left.", after: "\""), "Then left.")
-        XCTAssertEqual(WordByWord.opened("Then left.", after: "."), "Then left.")
-        // Its own quotes are on the card already.
-        XCTAssertEqual(WordByWord.opened("“‘Stop’ is what she said,”", after: "‘"), "“‘Stop’ is what she said,”")
+    func testTheQuoteThatOpensABlockIsOnItsFirstCard() {
+        let straight = "\"Oh dear!\" he said."
+        let cards = WordByWord.cards(in: straight, words: ranges(["Oh", "dear", "he", "said"], in: straight))
+        XCTAssertEqual(cards.map(\.text), ["\"Oh", "dear!\"", "he", "said."])
+        XCTAssertEqual(cards[0].focus, 2, "The h of Oh, past the quote")
+        XCTAssertEqual(WordByWord.text(of: cards), straight)
+        let japanese = "「猫だ。」"
+        XCTAssertEqual(WordByWord.text(of: WordByWord.cards(in: japanese, words: ranges(["猫", "だ"], in: japanese))), japanese)
     }
 
     func testCardsReadBackAsTheirSentence() {

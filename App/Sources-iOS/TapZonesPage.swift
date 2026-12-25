@@ -101,7 +101,12 @@ struct TapZonesPage: View {
     // MARK: Diagram
 
     private func previewPane(height: CGFloat, width: CGFloat, beside: Bool = false) -> some View {
+        #if targetEnvironment(macCatalyst)
+        // Settings has no page of its own to show the shape of.
+        let window = ReadingSpace.onePage.size
+        #else
         let window = OnDeckZoom.keyWindow?.bounds.size ?? .zero
+        #endif
         let aspect = window.width > 0 && window.height > 0 ? window.width / window.height : 0.5
         // The largest screen shape that fits, sized exactly: no empty band
         // over or under it.
@@ -198,7 +203,7 @@ struct TapZonesPage: View {
     private func seriesLine(_ defaults: ReaderSettings) -> some View {
         let own = zones != defaults.tapZones || invert != defaults.tapZoneInvert
         return HStack(spacing: Space.m) {
-            Text(own ? "This series uses its own tap zones." : "This series follows Default Reader Settings.")
+            Text(own ? DeviceName.words("This series uses its own tap zones.") : "This series follows Default Reader Settings.")
                 .font(AppFont.ui(.footnote))
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -326,6 +331,8 @@ private struct Segments<Value: Hashable>: View {
                         .font(AppFont.ui(.footnote, weight: on ? .semibold : .regular))
                         .lineLimit(1) // full-text: fixed label
                         .minimumScaleFactor(0.7)
+                        // "Left to Right" met "Right to Left" in the Settings window.
+                        .padding(.horizontal, Platform.isMac ? Space.xs : 0)
                         .frame(maxWidth: .infinity, minHeight: 32)
                         .background {
                             if on {

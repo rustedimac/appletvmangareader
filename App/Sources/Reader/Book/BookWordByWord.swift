@@ -60,10 +60,8 @@ final class BookWordByWord {
     /// The sentence the current word is in.
     var sentence: String {
         let first = sentenceStart(before: index + 1)
-        let words = WordByWord.text(of: items[min(first, items.count)...].prefix(nextSentence.map { $0 - first } ?? items.count)
+        return WordByWord.text(of: items[min(first, items.count)...].prefix(nextSentence.map { $0 - first } ?? items.count)
             .compactMap { if case .word(let card, _) = $0 { card } else { nil } })
-        guard items.indices.contains(first), case .word(_, let offset) = items[first], offset > 0 else { return words }
-        return WordByWord.opened(words, after: (text as NSString).substring(with: NSRange(location: offset - 1, length: 1)))
     }
     #endif
 
@@ -121,6 +119,9 @@ final class BookWordByWord {
            let offset = Int(left.dropFirst(placeOnPage.count)) {
             index = items.lastIndex { if case .word(_, let at) = $0 { at <= offset } else { false } } ?? index
         }
+        // The page in view has this sentence, but it may start on the page
+        // before: turning there lost the page on the way back.
+        followed = sentenceStart(before: index + 1)
         #endif
         if playing { play() } else { show() }
     }

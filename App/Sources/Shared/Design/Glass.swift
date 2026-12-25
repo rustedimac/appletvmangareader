@@ -36,6 +36,11 @@ extension View {
     /// `shape`.
     func glassChrome<S: Shape>(in shape: S) -> some View {
         glassEffect(.regular, in: shape) // chrome-ok: shared chrome surface, holds controls
+            #if targetEnvironment(macCatalyst)
+            // In a window behind another the glass loses its rim, and the
+            // reader's bars their edge on a dark page.
+            .overlay { shape.stroke(Color.primary.opacity(0.12), lineWidth: 1).allowsHitTesting(false) }
+            #endif
     }
 
     /// A full-bleed glass surface (drawers, the page scrubber): the glass

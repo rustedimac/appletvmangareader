@@ -33,7 +33,7 @@ struct ListsSection: View {
                 }
             if lists.isEmpty {
                 BrowseMessage(title: "No lists yet",
-                              message: "Make a list for anything you want to find fast, then add series to it from a series page or by holding a poster.",
+                              message: "Make a list for anything you want to find fast, then add series to it from a series page or by \(Platform.isMac ? "right-clicking" : "holding") a poster.",
                               systemImage: "list.bullet.rectangle")
             } else {
                 RowCard(tvSpacing: 12, separatorLeading: ListRowMetrics.coverWidth + Space.m) {
@@ -309,7 +309,7 @@ struct ListPage: View {
                           systemImage: "list.bullet.rectangle")
         } else if !list.isSmart && list.items.isEmpty {
             BrowseMessage(title: "Nothing in this list yet",
-                          message: "Open a series and choose Add to List, or hold a poster anywhere in the app.",
+                          message: "Open a series and choose Add to List, or \(Platform.isMac ? "right-click" : "hold") a poster anywhere in the app.",
                           systemImage: "list.bullet.rectangle")
         } else {
             BrowseMessage(title: "Nothing to show",

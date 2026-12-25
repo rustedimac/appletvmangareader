@@ -89,7 +89,7 @@ iPhone and iPad (Look Up isn't on Apple TV).
 - **Words from This Series**, in a series page's "…" menu and in the page
   and vertical readers' options, opens the list with that series' tag picked and the
   other choices (kind, Recent, playlist, search, tags) cleared; the reader
-  closes first. It shows only when the series has saved words; words
+  closes first (on the Mac it stays, and the main window comes forward). It shows only when the series has saved words; words
   saved in a book keep no series, so a book has neither the tag nor this
   (`WordList.seriesTag`, `App/Sources-iOS/WordList/SeriesWords.swift`).
 - Recent has **Not Saved Yet** beside Clear: words looked up but not in

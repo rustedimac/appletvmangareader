@@ -618,7 +618,7 @@ struct DisplaySection: View {
     }
 
     #if os(iOS)
-    private static let screenNote = "Keep Screen On: how long a reader keeps the screen from dimming after your last touch or page turn. Auto-scroll and Read Aloud keep it on while they play."
+    private static let screenNote = "Keep Screen On: how long a reader keeps the screen from dimming after your last \(Platform.isMac ? "click, key" : "touch") or page turn. Auto-scroll and Read Aloud keep it on while they play."
     private static let backdropNote = "Moving Backdrop drifts the cover behind a series page. Reduce Motion and Low Power Mode stop it."
     #else
     private static let backdropNote = "Moving Backdrop drifts the cover behind a series page. Reduce Motion stops it."

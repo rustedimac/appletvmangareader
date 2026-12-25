@@ -10,6 +10,9 @@ enum MacPlace: Hashable {
     /// Not a row: the toolbar's Search button.
     case search
 
+    /// The one open last, for a window made again.
+    @MainActor static var last: MacPlace?
+
     /// The place's tab in `RootView`.
     var tab: String {
         switch self {
@@ -62,9 +65,20 @@ struct MacMainView<Page: View>: View {
         .windowTitle(title)
         .focusedSceneValue(\.macTab, $tab)
         .background { MacSceneReader { MacCommands.mainScene = $0 } }
-        .onAppear { follow(tab) }
+        .onAppear {
+            // Made again after a lock or a profile: `tab` alone doesn't say which server.
+            // A section asked for from a reading window comes first.
+            if let request = ShortcutRouter.shared.collectionRequest {
+                open(request.section)
+            } else if let last = MacPlace.last, last.tab == tab, shows(last) {
+                place = last
+            } else {
+                follow(tab)
+            }
+        }
         .onChange(of: place) { _, new in
             guard let new else { return }
+            MacPlace.last = new
             tab = new.tab
             // Done with: Word List shows every series again next time.
             if let request = ShortcutRouter.shared.collectionRequest, new != .collection(request.section) {
@@ -159,7 +173,10 @@ struct MacMainView<Page: View>: View {
         return model.libraryStats(for: server)?.totalSeries.map(count)
     }
 
-    private func count(_ number: Int) -> Text { Text(number, format: .number).font(TextStyle.badge) }
+    /// The system's own badge color is 1.4:1 on the selected row.
+    private func count(_ number: Int) -> Text {
+        Text(number, format: .number).font(TextStyle.badge).foregroundStyle(Color(uiColor: .secondaryLabel))
+    }
 
     // MARK: Pages
 

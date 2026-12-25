@@ -22,7 +22,7 @@ struct AnnotationGestureDemo: View {
     @State private var pull: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private let steps = AnnotationDemo.steps(pad: Platform.isPad)
+    private let steps = AnnotationDemo.steps(pad: Platform.isPad, mac: Platform.isMac)
     /// A swipe down this far (or flicked) closes the demo.
     private static let closeDistance: CGFloat = 90
 

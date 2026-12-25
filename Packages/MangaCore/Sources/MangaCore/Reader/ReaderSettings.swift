@@ -327,9 +327,9 @@ public enum DoubleTapZoom: String, Codable, CaseIterable, Sendable, Identifiable
     /// One line under the row saying what the choice does to taps.
     public var detail: String {
         switch self {
-        case .off: return "Every tap acts at once. Pinch to zoom."
-        case .center: return "Double tap where a tap shows the controls. Taps that turn the page act at once."
-        case .everywhere: return "Double tap anywhere. Taps that turn the page wait a moment for a second tap."
+        case .off: return DeviceName.words("Every tap acts at once. Pinch to zoom.")
+        case .center: return DeviceName.words("Double tap where a tap shows the controls. Taps that turn the page act at once.")
+        case .everywhere: return DeviceName.words("Double tap anywhere. Taps that turn the page wait a moment for a second tap.")
         }
     }
 }

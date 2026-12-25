@@ -81,6 +81,7 @@ private struct IOSServerRow: View {
                 statusLabel.padding(.leading, IOSServerRowMetrics.textIndent)
             }
         }
+        .padding(.vertical, Platform.isMac ? Space.xs : 0)
         .accessibilityElement(children: .combine)
     }
 

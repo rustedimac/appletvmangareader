@@ -64,7 +64,9 @@ struct BookReaderView: View {
     private func barsVisible(_ session: BookReaderSession) -> Bool {
         // One Word and One Sentence have controls of their own.
         !showsWords(session) && !session.isPictureZoomed
-            && (chromeVisible || session.isMenuPresented || session.panel != nil)
+            // Not over the picked text's menu: in full screen the bars come
+            // with the pointer on its way there.
+            && (chromeVisible && session.textSelection == nil || session.isMenuPresented || session.panel != nil)
     }
 
     /// A single tap: a turn or the bars, by the Tap Zones. A tap on a
@@ -176,6 +178,10 @@ struct BookReaderView: View {
 
     /// A game controller goes to this reader now.
     private func takeControls(_ s: BookReaderSession) {
+        #if targetEnvironment(macCatalyst)
+        // Siri's reader commands are for pages: not a window behind this one.
+        ShortcutRouter.shared.reader = nil
+        #endif
         GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
             s?.handleController(button)
         }, onStick: { _, _ in })
@@ -249,6 +255,8 @@ struct BookReaderView: View {
                     Text("\(start.format?.displayName ?? "This format") reading isn't available for this server.")
                         .foregroundStyle(.secondary)
                 }
+                // On the book's page colour, not the app's.
+                .foregroundStyle(Color(uiColor: model.bookSettings.resolved(for: series.ref, appIsDark: appIsDark).pageTextColor))
                 .accessibilityIdentifier("book.unsupported")
             } else {
                 ProgressView()

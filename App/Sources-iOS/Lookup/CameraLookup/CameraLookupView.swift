@@ -118,7 +118,7 @@ struct CameraLookupView: View {
                 .accessibilityHidden(true)
             Text("Look Up a Printed Page")
                 .font(AppFont.ui(.title3, weight: .semibold))
-            Text("Take a photo of a page with Japanese text, then tap a speech bubble to look up its words. The photo stays on this device and isn\u{2019}t saved.")
+            Text(DeviceName.words("Take a photo of a page with Japanese text, then tap a speech bubble to look up its words. The photo stays on this device and isn\u{2019}t saved."))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: Size.messageText)
@@ -191,8 +191,8 @@ struct CameraLookupView: View {
 
     static func text(_ note: Note) -> String {
         switch note {
-        case .hint: return "Tap Japanese text to look it up."
-        case .nothingThere: return "No Japanese text there. Tap a speech bubble, or take the photo closer in good light."
+        case .hint: return DeviceName.words("Tap Japanese text to look it up.")
+        case .nothingThere: return DeviceName.words("No Japanese text there. Tap a speech bubble, or take the photo closer in good light.")
         case .photoFailed: return "That photo couldn\u{2019}t be opened."
         }
     }
