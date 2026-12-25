@@ -301,7 +301,7 @@ private struct SeriesDetailContent: View {
         .onAppear { WordListModel.shared.bind(model) } // for "Words from This Series"
         #endif
         .task { await load() }
-        .fullScreenCover(item: $reader, onDismiss: {
+        .readerCover(item: $reader, onDismiss: {
             // After the reader's last save lands, or the server answers
             // with the old page.
             Task {
@@ -1074,7 +1074,7 @@ private struct SeriesDetailContent: View {
     private var continueButton: some View {
         if let action = detail.map(shown)?.continueAction {
             Button {
-                open(action.chapter)
+                open(action.chapter, continues: !action.chapter.isRead) // Read Again starts over
             } label: {
                 Label(action.label, panelImage: "play.fill")
                     .rowLines()
@@ -1911,7 +1911,7 @@ private struct SeriesDetailContent: View {
         #endif
     }
 
-    private func open(_ chapter: Chapter, page: Int? = nil, bookOffset: Int? = nil) {
+    private func open(_ chapter: Chapter, page: Int? = nil, bookOffset: Int? = nil, continues: Bool = false) {
         guard let detail else { return }
         #if os(tvOS)
         chapterHold.stopJumping()
@@ -1922,7 +1922,7 @@ private struct SeriesDetailContent: View {
         }
         #endif
         reader = ReaderRoute(series: summary, chapters: detail.chapters, start: chapter, startPage: page,
-                             startBookOffset: bookOffset, tags: detail.genres + (detail.tags ?? []))
+                             startBookOffset: bookOffset, tags: detail.genres + (detail.tags ?? []), continues: continues)
     }
 
     /// A many-chapter change: Apple TV asks first, iPhone and iPad do it

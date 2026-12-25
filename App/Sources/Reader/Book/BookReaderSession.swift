@@ -1349,7 +1349,7 @@ final class BookReaderSession {
         sendPlace()
         savePace()
         // Counts the screen that was showing (`AppModel.stopReadingClock`).
-        model.stopReadingClock()
+        model.stopReadingClock(for: chapter.seriesRef)
         // The view closes it on Menu and again on disappear.
         if !refreshedOnClose {
             refreshedOnClose = true

@@ -77,6 +77,8 @@ final class ReaderCloseDrag {
     /// `action` does can't hold it up.
     func close(_ action: @escaping () -> Void) {
         guard !isClosing else { return }
+        // The Mac: the window goes, not a card in it.
+        guard !Platform.isMac else { return action() }
         // One still opening came out of the bar, also before its chapter has loaded.
         let onDeck = (reader?.goesOnDeck() == true || ReaderCard.opening != nil) && !UIAccessibility.isReduceMotionEnabled
         let bar = onDeck ? OnDeckZoom.landing : nil

@@ -116,7 +116,7 @@ struct UpdatesSection: View {
             }
         }
         .task(id: model.contentKey) { await check(maxAge: 3600) }
-        .fullScreenCover(item: $reading) { request in
+        .readerCover(item: $reading) { request in
             PlayReaderView(series: request.series)
                 .buttonStyle(.automatic) // not the page's `readableButtons()`
                 // As a list's Start Reading: dark like the reader it opens.

@@ -17,6 +17,17 @@ struct DeepLinkRoute: Identifiable {
     /// iPhone/iPad: the On Deck bar a Go to Series page zooms out of, so a
     /// swipe down closes it (`IOSMainTabs`).
     var seriesZoomSource: String? = nil
+    /// The On Deck bar's own chapter (`OpensReader`).
+    var continues = false
+}
+
+extension DeepLinkRoute: OpensReader {
+    /// A series page still covers the tabs.
+    var readerSeries: SeriesRef? {
+        if case .read = link { link.ref } else { nil }
+    }
+
+    var readerProfile: UUID? { profile }
 }
 
 extension EnvironmentValues {
@@ -68,7 +79,7 @@ struct DeepLinkHost: View {
     let route: DeepLinkRoute
 
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
+    @ReaderDismiss private var dismiss
     @State private var unlocked = false
 
     var body: some View {
@@ -202,7 +213,7 @@ struct DeepLinkView: View {
     let link: DeepLink
 
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
+    @ReaderDismiss private var dismiss
     @Environment(\.readerShowedPage) private var showedPage
     @State private var detail: SeriesDetail?
     @State private var errorMessage: String?

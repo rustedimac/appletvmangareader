@@ -218,6 +218,14 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(ReaderTouch.effectiveLayout(.automatic, portrait: false), .double)
     }
 
+    func testMacWindowShowsTwoPagesOnceTheyFit() {
+        XCTAssertTrue(ReaderTouch.isOnePageWindow(width: 596, height: 848, strip: false))
+        XCTAssertTrue(ReaderTouch.isOnePageWindow(width: 1100, height: 848, strip: false))
+        XCTAssertFalse(ReaderTouch.isOnePageWindow(width: 1192, height: 848, strip: false))
+        XCTAssertTrue(ReaderTouch.isOnePageWindow(width: 380, height: 300, strip: true))
+        XCTAssertFalse(ReaderTouch.isOnePageWindow(width: 720, height: 900, strip: true))
+    }
+
     func testAutomaticIsOfferedOnTouchOnly() {
         XCTAssertEqual(PageLayout.options(touch: true), [.automatic, .single, .double])
         XCTAssertEqual(PageLayout.options(touch: false), [.single, .double])

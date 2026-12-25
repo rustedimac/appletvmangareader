@@ -438,6 +438,8 @@ panels) and, on Apple TV, `onRemoteExit` / `ReaderSession.back()`.
 | Collection's Downloads sheet | Drag down | Escape | – |
 | The enlarged cover | Tap outside the cover, or swipe the cover down (it follows the finger, the page behind brightens) | Escape, click outside | Menu or Select |
 | Look Up panel (side or bottom on iPad) | Its ✕, or tap the page anywhere that isn't a bubble | Escape (before the reader's own Escape) | – |
+| A reading window on the Mac | The window's close button; no ✕, and swipes don't close it | Escape (what's open over the page first, as below), or ⌘W | – |
+| The Mac's Settings window | – | Escape on its first page (a page opened from it goes back with its back button), or ⌘W | – |
 | Menus, context menus, alerts, confirmation dialogs | Tap outside, or Cancel (the system's) | Escape | Menu |
 | Page reader | Close (✕) in the top bar, also while the chapter opens; swipe straight down | Escape (closes the options or Pages, the zoom and the page timer first) | Menu, one layer at a time: options or thumbnails, page number, zoom, timer, then the reader |
 | Vertical reader | Close (✕); swipe right (down scrolls) | Escape (closes the options and auto-scroll first) | Menu: options, page number, auto-scroll, then the reader |

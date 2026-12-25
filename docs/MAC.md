@@ -20,7 +20,7 @@ code; this page lists only what differs.
 - `Platform.isMac` is the Mac. `Platform.isPadOrMac` is iPad-size layout:
   covers, columns and menus.
 - Never test the idiom for `.pad` to pick a layout: on the Mac it is `.mac`.
-  `Platform.isPad` is for Apple Pencil only.
+  `Platform.isPad` is for Apple Pencil and the iPad's floating menu only.
 - `Platform.deviceName` says "Mac" in text such as "kept on this Mac".
 
 ## Windows
@@ -43,9 +43,50 @@ code; this page lists only what differs.
   page for good.
 - A sidebar row with a badge is picked by its `ForEach` id, not its `tag`: use
   the `MacPlace` as the id.
+- **Reading windows** (`MacReadingWindow`): each series opens in a window of
+  its own, one per series and profile. A page opens one with `readerCover`,
+  which is a full-screen cover on iPhone, iPad and Apple TV. The windows close
+  when the profile changes. Continue (`OpensReader.continues`) only brings an
+  open window forward; a chapter or bookmark somebody picks opens in it. The
+  window's own buttons close it, so the reader's bar has no ✕, and swipes don't
+  close it. They sit level with the reader's top bar, which takes the title
+  bar's place.
+- What closes a reader calls `ReaderDismiss`: SwiftUI's `dismiss` does nothing
+  while that window is the app's only one. SwiftUI doesn't call `onDisappear`
+  when a window closes, and keeps its views in memory, so a reading window
+  empties itself when its scene disconnects.
+- A series behind the parental PIN closes its window when the app locks. A game
+  controller and Siri's reader commands go to the window in front.
+- A reading window has no `defaultSize`: SwiftUI sets it a moment after the
+  window has taken its place. The window stays invisible until then.
 - `pageWidth` tells the margin rules how wide a page is beside the sidebar.
 - `UIApplicationSupportsMultipleScenes` is on for the Mac only: a build script
   sets it (`project.yml`), so the iPad keeps one window.
+
+## Reading spaces
+
+A reading window's size and place, picked from the Space button in the reader's
+bar or the View menu (`ReadingSpace`). The window can be dragged to any size
+from there. Each series remembers its space, and its size and place in it.
+
+| Space | Keys | Starts at | Smallest |
+| --- | --- | --- | --- |
+| Mini | ⌥⌘3 | 300 × 427, on top of other apps | 220 × 300 |
+| Tall | ⌥⌘4 | 380 wide, the screen's height | 280 × 300 |
+| One Page | ⌥⌘5 | 596 × 848 | 280 × 300 |
+| Two Pages (not for vertical reading) | ⌥⌘6 | 1192 × 848 | 280 × 300 |
+
+- Two pages show only while both fit the window's height
+  (`ReaderTouch.isOnePageWindow`). Two Pages shows them whatever the series'
+  Page Layout is.
+- **Keep on Top** (⌥⌘T) floats a window above other apps, but not above another
+  app in full screen. Settings > Files > Keep Small Windows on Top is what a
+  small space starts with.
+- Under 520 pt wide or 420 pt tall the two bars become one along the bottom,
+  with the Space button in place of Play and Pages, and a book's text starts
+  higher.
+- Window level, saved frames, the window's buttons and full screen go through
+  `MacBridge.bundle` (`App/MacBridge`), because Mac Catalyst can't call AppKit.
 
 ## What the Mac leaves out
 
