@@ -1142,9 +1142,6 @@ struct StatsPageView: View {
 
     private var title: String { page?.title ?? "Stats" }
 
-    #if targetEnvironment(macCatalyst)
-    @Environment(\.macSearch) private var macSearch
-    #endif
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
@@ -1179,18 +1176,19 @@ struct StatsPageView: View {
                 .backScrollsToTop()
             #endif
         }
-        #if targetEnvironment(macCatalyst)
-        // The column of the Stats page the sidebar shows.
-        .iPadReadingScrollColumn()
-        // As in `CollectionView`: Stats adds Search after its own ⋯ menu.
-        .environment(\.macSearch, macSearch)
-        #else
-        .screenMargins()
-        #endif
+        .statsPageMargins()
         .browseBar(title, titled: true)
-        #if targetEnvironment(macCatalyst)
-        .environment(\.macSearch, page == nil ? nil : macSearch)
-        #endif
         .accessibilityIdentifier("stats.page.\(page?.rawValue ?? "stats")")
+    }
+}
+
+extension View {
+    /// The margins of a page opened from Stats: on the Mac, Stats' own column.
+    func statsPageMargins() -> some View {
+        #if targetEnvironment(macCatalyst)
+        iPadReadingScrollColumn()
+        #else
+        screenMargins()
+        #endif
     }
 }
