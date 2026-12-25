@@ -126,6 +126,18 @@ private extension View {
     }
 }
 
+/// On the Mac a chart could keep its old size when the window was resized:
+/// a new width makes it a new chart.
+struct ChartFollowsWindow: ViewModifier {
+    @State private var width: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .id(width)
+            .onGeometryChange(for: CGFloat.self) { Platform.isMac ? $0.size.width : 0 } action: { width = $0 }
+    }
+}
+
 private enum GoalMetrics {
     static let ring: CGFloat = platformValue(tv: 72, touch: 44)
     static let ringWidth: CGFloat = platformValue(tv: 10, touch: 6)
@@ -179,6 +191,7 @@ struct StatsGoalCharts: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Chapters this year: \(path.points.last?.chapters ?? 0) of \(path.goal)")
             .accessibilityIdentifier("stats.goals.path")
+            .modifier(ChartFollowsWindow())
         }
     }
 
@@ -203,6 +216,7 @@ struct StatsGoalCharts: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Days at your daily goal this week: \(weeks.last?.daysMet ?? 0) of 7")
             .accessibilityIdentifier("stats.goals.weeks")
+            .modifier(ChartFollowsWindow())
         }
     }
 }
