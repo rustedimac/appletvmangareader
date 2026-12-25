@@ -187,7 +187,7 @@ extension EnvironmentValues {
 final class LiveWidth: @unchecked Sendable {
     var value: CGFloat
 
-    init(_ value: CGFloat = 0) { self.value = value }
+    init(_ value: CGFloat) { self.value = value }
 
     static let safeSide = LiveWidth(Layout.safeSide)
 }
@@ -203,14 +203,29 @@ private struct MarginRule: ViewModifier {
 
     func body(content: Content) -> some View {
         #if targetEnvironment(macCatalyst)
-        // In the same layout pass: measured and handed back, each new width of
-        // a window laid the page out twice, first with the last one's margins.
-        GeometryReader { content.modifier(RuledMargins(kind: kind, room: RuledMargins.Room($0))) }
+        switch kind {
+        case .readingForm, .readingScroll:
+            // The column's margins change with every width: worked out in the
+            // same layout pass. Measured and handed back, the page was laid out
+            // twice, first with the last width's. Only around a form or a
+            // scroll view, which fill their room as a `GeometryReader` does.
+            GeometryReader {
+                content
+                    .frame(maxWidth: .infinity, maxHeight: .infinity) // a page still loading stays in the middle
+                    .modifier(RuledMargins(kind: kind, room: RuledMargins.Room($0)))
+            }
+        default:
+            measured(content)
+        }
         #else
+        measured(content)
+        #endif
+    }
+
+    private func measured(_ content: Content) -> some View {
         content
             .modifier(RuledMargins(kind: kind, room: room))
             .onGeometryChange(for: RuledMargins.Room.self) { RuledMargins.Room($0) } action: { room = $0 }
-        #endif
     }
 }
 
