@@ -77,9 +77,13 @@ code; this page lists only what differs.
   (rows, chips, posters, bar icons) and sidebar rows, `FormRowHover` for every
   Settings form. A new control that isn't one of these styles needs it too. A
   pressed control dims to 0.6 (`pressDim`).
-- A cover the system closes itself, as on Escape, slides down. One that
-  animates itself needs `interactiveDismissDisabled()` and a
-  `modalTransitionStyle` that doesn't slide (`CoverViewer`).
+- A full-screen cover fades in place (`FadingCover`, in every `fullScreenCover`
+  here; `clearCover` for one the page shows through); the system's slides over
+  the whole window. One that animates itself
+  also needs `interactiveDismissDisabled()` (`CoverViewer`).
+- Go to Series and a link to a series this profile knows are the main window's
+  next page, with Back (`MacSeriesRequest`). A link that asks for a PIN or
+  another profile first still covers the window.
 - `UIApplicationSupportsMultipleScenes` is on for the Mac only: a build script
   sets it (`project.yml`), so the iPad keeps one window.
 

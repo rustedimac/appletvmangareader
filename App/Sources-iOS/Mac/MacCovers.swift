@@ -15,6 +15,11 @@ extension View {
         modifier(MacFlagCover(isPresented: isPresented, cover: content))
     }
 
+    /// The page behind shows through.
+    func clearCover<Cover: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Cover) -> some View {
+        modifier(MacFlagCover(isPresented: isPresented, isClear: true, cover: content))
+    }
+
     func fullScreenCover<Item: Identifiable, Cover: View>(item: Binding<Item?>,
                                                           @ViewBuilder content: @escaping (Item) -> Cover) -> some View {
         modifier(MacItemCover(item: item, onDismiss: nil, cover: content))
@@ -49,6 +54,20 @@ private extension View {
     }
 }
 
+private extension View {
+    /// The background keeps the page behind there to fade over: a cover without
+    /// one takes the page away as it opens.
+    func fadesInPlace(isClear: Bool = false) -> some View {
+        presentationBackground(isClear ? .clear : Color(uiColor: .systemBackground))
+            .background { FadingCover(fadesIn: true) }
+    }
+
+    /// No slide up: `FadingCover` shows the cover.
+    func opensAtOnce(_ isOpen: Bool) -> some View {
+        transaction(value: isOpen) { if isOpen { $0.disablesAnimations = true } }
+    }
+}
+
 private struct MacFlagSheet<Sheet: View>: ViewModifier {
     let isPresented: Binding<Bool>
     let sheet: () -> Sheet
@@ -72,11 +91,15 @@ private struct MacItemSheet<Item: Identifiable, Sheet: View>: ViewModifier {
 
 private struct MacFlagCover<Cover: View>: ViewModifier {
     let isPresented: Binding<Bool>
+    var isClear = false
     let cover: () -> Cover
     @Environment(AppModel.self) private var model
 
     func body(content: Content) -> some View {
-        content.fullScreenCover(isPresented: isPresented, onDismiss: nil) { cover().macPresented(model) }
+        content.fullScreenCover(isPresented: isPresented, onDismiss: nil) {
+            cover().macPresented(model).fadesInPlace(isClear: isClear)
+        }
+        .opensAtOnce(isPresented.wrappedValue)
     }
 }
 
@@ -87,7 +110,10 @@ private struct MacItemCover<Item: Identifiable, Cover: View>: ViewModifier {
     @Environment(AppModel.self) private var model
 
     func body(content: Content) -> some View {
-        content.fullScreenCover(item: item, onDismiss: onDismiss) { cover($0).macPresented(model) }
+        content.fullScreenCover(item: item, onDismiss: onDismiss) {
+            cover($0).macPresented(model).fadesInPlace()
+        }
+        .opensAtOnce(item.wrappedValue != nil)
     }
 }
 #endif

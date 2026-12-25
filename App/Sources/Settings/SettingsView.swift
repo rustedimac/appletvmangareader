@@ -654,9 +654,8 @@ struct AnnotationGesturesRow: View {
             }
         }
         .accessibilityIdentifier("settings.annotationGestures")
-        .fullScreenCover(isPresented: $showing) {
+        .clearCover(isPresented: $showing) {
             AnnotationGestureDemo { showing = false }
-                .presentationBackground(.clear)
         }
     }
 }
