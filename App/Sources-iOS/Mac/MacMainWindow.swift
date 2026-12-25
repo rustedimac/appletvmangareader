@@ -51,13 +51,14 @@ struct MacMainView<Page: View>: View {
             page(shown, AnyView(view(shown)))
                 .id(shown)
                 .environment(\.pageWidth, pageWidth)
-                .environment(\.macSearch, shown == .search ? nil : MacSearch(isField: isWide) { place = .search })
                 .onGeometryChange(for: Bool.self) { $0.size.width >= MacWindowMetrics.widePage } action: { isWide = $0 }
                 .onGeometryChange(for: CGFloat.self) {
                     $0.size.width + $0.safeAreaInsets.leading + $0.safeAreaInsets.trailing
                 } action: { pageWidth = $0 }
         }
         .navigationSplitViewStyle(.balanced)
+        // On the split view: a page pushed in the detail's stack gets its environment, not the detail's.
+        .environment(\.macSearch, place == .search ? nil : MacSearch(isField: isWide) { place = .search })
         .onAppear { follow(tab) }
         .onChange(of: place) { _, new in
             guard let new else { return }
@@ -116,7 +117,8 @@ struct MacMainView<Page: View>: View {
             Section {
                 ForEach(sections, id: \.macPlace) { section in
                     row(.collection(section), section.title, section.symbolName)
-                        .badge(section == .updates ? model.newChapters.chapterCount : 0)
+                        .badge(section == .updates && model.newChapters.chapterCount > 0
+                               ? count(model.newChapters.chapterCount) : nil)
                 }
             } header: {
                 Text("Collection") // design-ok: the system sidebar header
@@ -140,8 +142,10 @@ struct MacMainView<Page: View>: View {
         if model.serverIssue(for: server) != nil {
             return Text("!").foregroundStyle(.red).accessibilityLabel("Needs attention")
         }
-        return model.libraryStats(for: server)?.totalSeries.map { Text($0, format: .number) }
+        return model.libraryStats(for: server)?.totalSeries.map(count)
     }
+
+    private func count(_ number: Int) -> Text { Text(number, format: .number).font(TextStyle.badge) }
 
     // MARK: Pages
 

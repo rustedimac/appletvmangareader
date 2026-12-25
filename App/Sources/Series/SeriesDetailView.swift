@@ -259,7 +259,8 @@ private struct SeriesDetailContent: View {
         // Favorite and Tracking as buttons on the page were redundant).
         .toolbar {
             if !chapterSelection.isActive {
-                ToolbarItemGroup(placement: .primaryAction) {
+                // The Mac draws a primary action after Search.
+                ToolbarItemGroup(placement: Platform.isMac ? .topBarTrailing : .primaryAction) {
                     favoriteButton
                     moreMenu
                 }
