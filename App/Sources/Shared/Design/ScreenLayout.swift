@@ -297,8 +297,7 @@ private struct MarginRule: ViewModifier {
         Platform.isMac ? Layout.centeredColumnInset(available: room.available, sizeClass: sizeClass) : nil
     }
 
-    /// On the Mac only a page beside the sidebar can span its window, and it
-    /// has a `pageWidth`.
+    /// On the Mac a page that spans its window says so with `pageWidth`.
     private var wholeWindow: CGFloat { Platform.isMac ? .infinity : Layout.windowWidth }
 
     /// Where this page's content starts, from the safe area's leading

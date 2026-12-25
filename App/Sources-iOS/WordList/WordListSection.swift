@@ -116,7 +116,8 @@ struct WordListSection: View {
                 openAfterLookUp = entry
                 lookingUp = nil
             })
-            .slideUpSheet()
+            // Look Up has its own ✕.
+            .slideUpSheet(closeButton: false)
         }
         .sheet(item: $tagging) { entry in
             WordTagEditor(id: entry.id, words: words)
