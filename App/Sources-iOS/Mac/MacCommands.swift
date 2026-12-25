@@ -34,7 +34,8 @@ struct MacCommands: Commands {
             Button("Back Up or Restore…") { openSettings(.sync) }
                 .disabled(model?.isGuest != false)
         }
-        CommandGroup(replacing: .textEditing) {
+        CommandGroup(after: .pasteboard) {
+            Divider()
             Button("Find…") {
                 if let reader { reader.find() } else { tab?.wrappedValue = "search" }
             }

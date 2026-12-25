@@ -5,8 +5,17 @@ import MangaCore
 /// registers in builds with an iCloud container; without the Push
 /// Notifications capability registration just fails and the app keeps
 /// syncing on launch, on wake and after changes.
-final class SyncAppDelegate: NSObject, UIApplicationDelegate {
+final class SyncAppDelegate: UIResponder, UIApplicationDelegate {
     @MainActor static weak var controller: CloudSyncController?
+
+    #if targetEnvironment(macCatalyst)
+    /// Without the system's items that never apply: its own Find (`MacCommands`
+    /// has the app's, on the same key) and the ones for documents.
+    override func buildMenu(with builder: any UIMenuBuilder) {
+        super.buildMenu(with: builder)
+        for menu in [UIMenu.Identifier.find, .open, .openRecent, .document] { builder.remove(menu: menu) }
+    }
+    #endif
 
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
