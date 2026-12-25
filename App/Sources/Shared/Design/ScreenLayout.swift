@@ -139,7 +139,7 @@ enum ReadingFallback {
 extension EnvironmentValues {
     /// This screen's side margin (`Layout.contentMargin`), set by
     /// `screenMargins()` so rows and chips inside can line up with it.
-    @Entry var contentMargin: CGFloat = Layout.safeSide
+    @Entry var contentMargin = LiveWidth.safeSide
     /// True on a page with the grouped background, where row cards use the
     /// grouped card color.
     @Entry var isGroupedPage = false
@@ -169,13 +169,27 @@ extension EnvironmentValues {
     /// The page is one of two side by side on an open folding iPhone
     /// (`SettingsPanes`).
     @Entry var isFoldHalf = false
-    /// Mac: the width a page beside the sidebar has. A narrower one is a
-    /// sheet. Nil: a page is as wide as the window.
+    /// Mac: 0 on a page that fills its window's room or its cover, infinite
+    /// in a sheet or on a page that never takes the reading column. Nil: a
+    /// page is as wide as the window.
     @Entry var pageWidth: CGFloat?
     #if targetEnvironment(macCatalyst)
     /// Search in a page's bar (`MacSearchItem`); nil on Search.
     @Entry var macSearch: MacSearch?
     #endif
+}
+
+/// A width in the environment that follows the window (`contentMargin`). An
+/// object, so dragging a window's edge redraws only the few views that read
+/// it: a plain value there redoes every text and button under it at each
+/// pixel. Read and set on the main actor only.
+@Observable
+final class LiveWidth: @unchecked Sendable {
+    var value: CGFloat
+
+    init(_ value: CGFloat = 0) { self.value = value }
+
+    static let safeSide = LiveWidth(Layout.safeSide)
 }
 
 #if os(iOS)
@@ -184,6 +198,24 @@ extension EnvironmentValues {
 /// rules. Content always starts at the content margin, under the large
 /// title; on wide windows the spare width goes to the trailing side.
 private struct MarginRule: ViewModifier {
+    let kind: RuledMargins.Kind
+    @State private var room = RuledMargins.Room()
+
+    func body(content: Content) -> some View {
+        #if targetEnvironment(macCatalyst)
+        // In the same layout pass: measured and handed back, each new width of
+        // a window laid the page out twice, first with the last one's margins.
+        GeometryReader { content.modifier(RuledMargins(kind: kind, room: RuledMargins.Room($0))) }
+        #else
+        content
+            .modifier(RuledMargins(kind: kind, room: room))
+            .onGeometryChange(for: RuledMargins.Room.self) { RuledMargins.Room($0) } action: { room = $0 }
+        #endif
+    }
+}
+
+/// `MarginRule`'s margins for the `room` a page has.
+private struct RuledMargins: ViewModifier {
     enum Kind {
         /// The content margin on both sides.
         case screen
@@ -211,14 +243,27 @@ private struct MarginRule: ViewModifier {
         /// The inset both sides have (an iPhone in landscape), not a side
         /// bar's on one side.
         var sideSafeArea: CGFloat { min(leadingSafeArea, trailingSafeArea) }
+
+        init() {}
+
+        nonisolated init(_ proxy: GeometryProxy) {
+            // The proxy's size is already inside the safe area (beside
+            // an iPad sidebar: 853 pt wide with a 280 pt leading inset
+            // in a 1,133 pt window), so the insets aren't subtracted.
+            available = proxy.size.width
+            leadingSafeArea = proxy.safeAreaInsets.leading
+            trailingSafeArea = proxy.safeAreaInsets.trailing
+            width = available + leadingSafeArea + trailingSafeArea
+        }
     }
 
     let kind: Kind
+    let room: Room
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.ipadTabMenuClearance) private var menuClearance
     @Environment(\.isFoldHalf) private var isFoldHalf
     @Environment(\.pageWidth) private var pageWidth
-    @State private var room = Room()
+    @State private var line = LiveWidth(Layout.safeSide)
 
     func body(content: Content) -> some View {
         let margin = Layout.contentMargin(width: room.width, sizeClass: sizeClass,
@@ -230,18 +275,8 @@ private struct MarginRule: ViewModifier {
             // ended at the window's bottom, under the menu).
             .modifier(BottomClearance(height: menuClearance))
             // Strips and rows inside line up with the column's edge.
-            .environment(\.contentMargin, leadingLine(margin: margin))
-            .onGeometryChange(for: Room.self) { proxy in
-                // The proxy's size is already inside the safe area (beside
-                // an iPad sidebar: 853 pt wide with a 280 pt leading inset
-                // in a 1,133 pt window), so the insets aren't subtracted.
-                Room(available: proxy.size.width,
-                     leadingSafeArea: proxy.safeAreaInsets.leading,
-                     trailingSafeArea: proxy.safeAreaInsets.trailing,
-                     width: proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing)
-            } action: { newRoom in
-                room = newRoom
-            }
+            .environment(\.contentMargin, line)
+            .onChange(of: leadingLine(margin: margin), initial: true) { line.value = $1 }
     }
 
     @ViewBuilder
@@ -750,8 +785,8 @@ private struct EdgeToEdgeStrip: ViewModifier {
     func body(content: Content) -> some View {
         content
             .scrollIndicators(.never)
-            .contentMargins(.horizontal, margin, for: .scrollContent)
-            .padding(.horizontal, -margin)
+            .contentMargins(.horizontal, margin.value, for: .scrollContent)
+            .padding(.horizontal, -margin.value)
     }
 }
 #endif

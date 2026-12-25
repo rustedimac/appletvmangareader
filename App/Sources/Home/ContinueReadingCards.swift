@@ -89,8 +89,9 @@ struct ContinueReadingCards: View {
                     }
                     #endif
                 }
-                // Lazy stacks can keep cells at their old size; rebuild.
-                .id(width)
+                // Lazy stacks can keep cells at their old size; rebuild (not on
+                // the Mac, as in `SeriesShelf`).
+                .id(Platform.isMac ? 0 : width)
                 .padding(.vertical, platformValue(tv: 30, touch: Space.s))
             }
             .scrollIndicators(.never)

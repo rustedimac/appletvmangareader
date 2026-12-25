@@ -48,6 +48,9 @@ struct RemoteImage: View {
         self.onPixelSize = onPixelSize
     }
 
+    /// How long a size has to stay before a shown picture is made for it.
+    static let settling = Duration.milliseconds(200)
+
     private struct LoadKey: Hashable {
         var url: URL?
         var width: Int
@@ -112,6 +115,9 @@ struct RemoteImage: View {
             loaded = nil
             failed = false
         }
+        // The same picture at a new size: the one shown is stretched until the
+        // window's edge rests, not decoded again at every pixel of the drag.
+        if loaded != nil, (try? await Task.sleep(for: Self.settling)) == nil { return }
         let started = ContinuousClock.now
         do {
             let image = try await Signposts.asyncInterval("Cover load") {

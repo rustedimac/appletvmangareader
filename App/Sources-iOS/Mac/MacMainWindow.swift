@@ -41,8 +41,6 @@ struct MacMainView<Page: View>: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
     @State private var place: MacPlace? = .home
-    /// The page's width, sidebar's safe area included (`pageWidth`).
-    @State private var pageWidth: CGFloat = 0
     @State private var isWide = false
 
     var body: some View {
@@ -54,13 +52,10 @@ struct MacMainView<Page: View>: View {
             page(shown, AnyView(view(shown)))
                 .id(shown)
                 .onGeometryChange(for: Bool.self) { $0.size.width >= MacWindowMetrics.widePage } action: { isWide = $0 }
-                .onGeometryChange(for: CGFloat.self) {
-                    $0.size.width + $0.safeAreaInsets.leading + $0.safeAreaInsets.trailing
-                } action: { pageWidth = $0 }
         }
         .navigationSplitViewStyle(.balanced)
         // On the split view: a page pushed in the detail's stack gets its environment, not the detail's.
-        .environment(\.pageWidth, pageWidth)
+        .environment(\.pageWidth, 0)
         .environment(\.macSearch, place == .search ? nil : MacSearch(isField: isWide) { place = .search })
         .windowTitle(title)
         .focusedSceneValue(\.macTab, $tab)

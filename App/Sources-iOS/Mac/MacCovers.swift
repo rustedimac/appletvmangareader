@@ -42,8 +42,10 @@ extension View {
 
 private extension View {
     /// The button looks aren't handed on either (`LaunchRoot`).
-    func macPresented(_ model: AppModel) -> some View {
+    /// `isSheet`: its pages keep their own margins, not the reading column.
+    func macPresented(_ model: AppModel, isSheet: Bool = false) -> some View {
         environment(model).buttonStyle(.borderless).menuIndicator(.hidden)
+            .transformEnvironment(\.pageWidth) { if isSheet { $0 = .infinity } }
     }
 }
 
@@ -53,7 +55,7 @@ private struct MacFlagSheet<Sheet: View>: ViewModifier {
     @Environment(AppModel.self) private var model
 
     func body(content: Content) -> some View {
-        content.sheet(isPresented: isPresented, onDismiss: nil) { sheet().macPresented(model) }
+        content.sheet(isPresented: isPresented, onDismiss: nil) { sheet().macPresented(model, isSheet: true) }
     }
 }
 
@@ -64,7 +66,7 @@ private struct MacItemSheet<Item: Identifiable, Sheet: View>: ViewModifier {
     @Environment(AppModel.self) private var model
 
     func body(content: Content) -> some View {
-        content.sheet(item: item, onDismiss: onDismiss) { sheet($0).macPresented(model) }
+        content.sheet(item: item, onDismiss: onDismiss) { sheet($0).macPresented(model, isSheet: true) }
     }
 }
 

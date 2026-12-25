@@ -223,16 +223,16 @@ enum SelectionMetrics {
 
 extension View {
     /// A picked cover's ring, in the tint, inside its rounded corners: the
-    /// top `coverHeight` points of the cell it's on. Put it on the cell,
+    /// 2:3 top (`coverSize`) of the cell it's on. Put it on the cell,
     /// outside the long-press menu's view: inside, the menu's preview
     /// still held the cover as Select closed the menu, and its mask cut
     /// the ring (John, 2026-12-20).
-    func selectionRing(_ isSelected: Bool, coverHeight: CGFloat) -> some View {
+    func selectionRing(_ isSelected: Bool) -> some View {
         overlay(alignment: .top) {
             if isSelected {
                 RoundedRectangle(cornerRadius: Radius.cover)
                     .strokeBorder(AppColor.tintFill, lineWidth: SelectionMetrics.ring)
-                    .frame(height: coverHeight)
+                    .coverSize()
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }

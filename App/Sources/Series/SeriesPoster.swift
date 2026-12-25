@@ -27,7 +27,7 @@ enum PosterMetrics {
 }
 
 private struct PosterWidthKey: EnvironmentKey {
-    static let defaultValue: CGFloat = PosterMetrics.width
+    static let defaultValue: CGFloat? = PosterMetrics.width
 }
 
 // Apple TV Search hosts its page apart: a value read under it must also be
@@ -38,8 +38,11 @@ extension EnvironmentValues {
     @Entry var hidesFavoriteMark = false
 
     /// Poster width for `SeriesPoster`. Grids set it from the profile's
-    /// poster size (`GridDensity`), and so do shelves.
-    var posterWidth: CGFloat {
+    /// poster size (`GridDensity`), and so do shelves. Nil on the Mac: a
+    /// poster is as wide as its column. There the width changes at every
+    /// pixel of a window resize, and a value here redid every poster's text,
+    /// menu and accessibility each time.
+    var posterWidth: CGFloat? {
         get { self[PosterWidthKey.self] }
         set { self[PosterWidthKey.self] = newValue }
     }
@@ -125,7 +128,7 @@ struct SeriesPoster: View {
                 .frame(width: width, alignment: .leading)
                 // The focused cover grows over the space under it; move the
                 // title out of its way (like the TV app does).
-                .offset(y: isPosterFocused ? PosterMetrics.focusedTitleDrop(forWidth: width) : 0)
+                .offset(y: isPosterFocused ? PosterMetrics.focusedTitleDrop(forWidth: width ?? PosterMetrics.width) : 0)
                 .animation(.easeOut(duration: 0.2), value: isPosterFocused)
         }
         #else
@@ -133,16 +136,16 @@ struct SeriesPoster: View {
             VStack(alignment: .leading, spacing: cellSpacing) {
                 cover(badges, showsPercent: showsPercent)
                 captionBlock
-                    .frame(width: width, alignment: .leading)
+                    .posterCaptionWidth(width)
             }
             // The gap under the cover and an unused second title line
             // count as the cell too.
             .contentShape(Rectangle())
             // Long-press lifts only the cover into the menu's preview, as
             // it did before the title joined the button.
-            .contentShape(.contextMenuPreview, TopRect(height: width * 1.5))
+            .contentShape(.contextMenuPreview, TopRect())
         }
-        .selectionRing(selection?.isSelected(series.id) == true, coverHeight: width * 1.5)
+        .selectionRing(selection?.isSelected(series.id) == true)
         #endif
     }
 
@@ -176,7 +179,7 @@ struct SeriesPoster: View {
         let id = series.ref.seriesID
         VStack(alignment: .leading, spacing: 2) {
             Text(series.title)
-                .textStyle(PosterMetrics.titleRole(forWidth: width))
+                .textStyle(PosterMetrics.titleRole(forWidth: width ?? PosterMetrics.width))
                 // Plain text color even inside the button (iPhone, iPad).
                 .foregroundStyle(.primary)
                 // full-text: long-press menu; Apple TV: opens the series page
@@ -276,7 +279,7 @@ struct SeriesPoster: View {
     private func cover(_ badges: PosterBadges, showsPercent: Bool) -> some View {
         PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: series.title,
                     blurred: model.isBlurred(series))
-            .frame(width: width, height: width * 1.5)
+            .coverSize(width)
             #if os(tvOS)
             .clipped()
             #endif
@@ -423,15 +426,41 @@ private struct CornerIcon: View {
     }
 }
 
-/// The top `height` points of a view: the cover inside a poster cell, for
-/// the long-press preview.
+/// The top `height` points of a view, or the 2:3 cover inside a poster
+/// cell, for the long-press preview.
 struct TopRect: Shape {
-    let height: CGFloat
+    var height: CGFloat?
 
     func path(in rect: CGRect) -> Path {
-        let cover = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: min(height, rect.height))
+        let cover = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: min(height ?? rect.width * 1.5, rect.height))
         // The cover's own corners, so the lifted preview isn't square.
         return Path(roundedRect: cover, cornerRadius: Radius.cover)
+    }
+}
+
+private struct CoverBox: SwiftUI.Layout {
+    let width: CGFloat?
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = width ?? proposal.width ?? PosterMetrics.width
+        return CGSize(width: width, height: width * 1.5)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for view in subviews { view.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size)) }
+    }
+}
+
+extension View {
+    /// A 2:3 cover `width` wide, or as wide as the room it's offered.
+    func coverSize(_ width: CGFloat? = nil) -> some View {
+        CoverBox(width: width).callAsFunction { self }
+    }
+
+    /// The lines under a cover, as wide as it (`EnvironmentValues.posterWidth`).
+    func posterCaptionWidth(_ width: CGFloat?) -> some View {
+        frame(width: width, alignment: .leading)
+            .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
     }
 }
 
@@ -628,15 +657,16 @@ struct SeriesShelf: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.contentMargin) private var contentMargin
-    /// The shelf's own width (inside the screen margins).
-    @State private var shelfWidth: CGFloat = 0
     #endif
+    /// The shelf's own width (inside the screen margins), measured on iPhone
+    /// and iPad only.
+    @State private var shelfWidth: CGFloat = 0
 
     var body: some View {
         // Shelves follow the profile's poster size too, and change as soon
         // as it's picked (Customize Home or a library's Sort & View).
         let density = model.gridDensity
-        let width = posterWidth(density)
+        let width = posterWidth(density, shelf: shelfWidth)
         VStack(alignment: .leading, spacing: 8) {
             ShelfHeader(title: title, identifier: identifier ?? title, onSeeAll: onSeeAll)
             ScrollView(.horizontal) {
@@ -652,6 +682,7 @@ struct SeriesShelf: View {
                                          onRemove: onRemove == nil ? nil : { onRemove?(item) },
                                          removesFrom: removesFrom,
                                          focus: focus, captionOverride: caption?(item))
+                                .modifier(MacShelfPoster { posterWidth(density, shelf: $0) })
                         }
                         #if os(tvOS)
                         if let onSeeAll {
@@ -664,13 +695,14 @@ struct SeriesShelf: View {
                 }
                 // Lazy stacks can keep cells at their old size; rebuild.
                 .id("\(density)|\(width)")
-                .environment(\.posterWidth, width)
+                .environment(\.posterWidth, Platform.isMac ? nil : width)
                 .padding(.vertical, platformValue(tv: 30, touch: Space.s))
             }
             .scrollIndicators(.never)
             .scrollClipDisabled()
             #if os(iOS)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { shelfWidth = $0 }
+            // Not on the Mac (`MacShelfPoster`).
+            .onGeometryChange(for: CGFloat.self) { Platform.isMac ? 0 : $0.size.width } action: { shelfWidth = $0 }
             #endif
         }
         .tvFocusSection()
@@ -684,13 +716,13 @@ struct SeriesShelf: View {
     /// half a poster at the window's trailing edge, never a sliver that
     /// reads as a clipped poster (`IPadShell.shelfFit`); 148 pt or close to
     /// it for the default Grid, the picked size's width for the others.
-    private func posterWidth(_ density: GridDensity) -> CGFloat {
+    private func posterWidth(_ density: GridDensity, shelf shelfWidth: CGFloat) -> CGFloat {
         let width = density.points(largeCanvas: isLargeCanvas)
         #if os(iOS)
         if Layout.usesIPadShell(sizeClass: sizeClass), shelfWidth > 0 {
             let preferred = density == .large || isLargeCanvas ? width : IPadShell.shelfPoster
             // The shelf starts at the margin and runs to the window's edge.
-            let available = shelfWidth + 2 * contentMargin
+            let available = shelfWidth + 2 * contentMargin.value
             let minimum = isLargeCanvas && density != .large ? IPadShell.largeCanvasMinPoster : 0
             return CGFloat(IPadShell.shelfFit(available: available, spacing: density.spacingPoints,
                                               preferred: preferred, minimum: minimum).posterWidth)
@@ -701,6 +733,21 @@ struct SeriesShelf: View {
         }
         #endif
         return width
+    }
+}
+
+/// The Mac: a shelf's poster takes its width from the shelf as it's laid out.
+/// Measured first, each new width of a window rebuilt every row.
+private struct MacShelfPoster: ViewModifier {
+    /// The poster's width on a shelf this wide.
+    let width: (CGFloat) -> CGFloat
+
+    func body(content: Content) -> some View {
+        #if targetEnvironment(macCatalyst)
+        content.containerRelativeFrame(.horizontal) { shelf, _ in width(shelf) }
+        #else
+        content
+        #endif
     }
 }
 
@@ -807,10 +854,12 @@ enum PosterGridMetrics {
     /// TV: the HIG poster width, the leftover shared out as spacing.
     /// Across the fold of an iPhone held open wide: the nearest even number
     /// of columns, so the fold falls in a gap and never on a cover.
-    /// Before the first measure (`available` 0): adaptive columns.
+    /// Before the first measure (`available` 0): adaptive columns. The Mac's
+    /// series and chapter grids stay on these, which come to the same widths:
+    /// measured first, each new width of a window laid them out twice.
     static func fit(available: CGFloat, minimum: CGFloat, spacing: CGFloat) -> PosterGridFit {
         guard available > 0 else {
-            return PosterGridFit(columns: [GridItem(.adaptive(minimum: minimum, maximum: minimum + 20),
+            return PosterGridFit(columns: [GridItem(.adaptive(minimum: minimum, maximum: Platform.isMac ? .infinity : minimum + 20),
                                                     spacing: spacing, alignment: .top)],
                                  posterWidth: minimum)
         }
@@ -861,7 +910,7 @@ struct SeriesGrid: View {
     /// gets their places too, counted on from the last series.
     var reservedSlots = 0
     var onShow: (Int) -> Void = { _ in }
-    /// The width the grid has, measured; 0 until the first layout.
+    /// The width the grid has, measured; 0 until the first layout, and on the Mac.
     @State private var available: CGFloat = 0
     @Environment(\.isLargeCanvas) private var isLargeCanvas
     #if os(tvOS)
@@ -923,10 +972,10 @@ struct SeriesGrid: View {
         // grid's own. Otherwise a grid laid out for a wider first pass (the
         // screen margin settles a frame later) kept that width forever.
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
+        .onGeometryChange(for: CGFloat.self) { Platform.isMac ? 0 : $0.size.width } action: { available = $0 }
         // Lazy grids can keep cells at their old size; rebuild on a new one.
         .id(density)
-        .environment(\.posterWidth, fit.posterWidth)
+        .environment(\.posterWidth, Platform.isMac ? nil : fit.posterWidth)
         .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
         .padding(.vertical, platformValue(tv: 30, touch: Space.s))
         .tvFocusSection()
@@ -974,20 +1023,20 @@ struct PosterSlot: View {
     var body: some View {
         VStack(alignment: .leading, spacing: PosterMetrics.cellSpacing) {
             PosterPlaceholder.fill
-                .frame(width: width, height: width * 1.5)
+                .coverSize(width)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
             // The caption's room, as `SeriesPoster` reserves it: two title
             // lines, and the author line where the grid shows one.
             VStack(alignment: .leading, spacing: 2) {
                 Text(" ")
-                    .textStyle(PosterMetrics.titleRole(forWidth: width))
+                    .textStyle(PosterMetrics.titleRole(forWidth: width ?? PosterMetrics.width))
                     .lineLimit(2, reservesSpace: true) // full-text: hidden spacer, no text
                     .fixedSize(horizontal: false, vertical: true)
                 if showsAuthor {
                     Text(" ").textStyle(.badge).lineLimit(1) // full-text: hidden spacer, no text
                 }
             }
-            .frame(width: width, alignment: .leading)
+            .posterCaptionWidth(width)
             .hidden()
         }
         .accessibilityHidden(true)
