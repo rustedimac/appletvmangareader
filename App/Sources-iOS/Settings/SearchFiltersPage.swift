@@ -15,6 +15,7 @@ struct SearchFiltersPage: View {
                                 .font(TextStyle.detail)
                                 .foregroundStyle(.secondary)
                         }
+                        .padding(.vertical, Platform.isMac ? Space.xs : 0)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .textSelection(.enabled)
                         .accessibilityElement(children: .combine)

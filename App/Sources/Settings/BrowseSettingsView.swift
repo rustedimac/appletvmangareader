@@ -168,6 +168,9 @@ struct BrowseSettingsView: View {
         .iPadReadingFormColumn()
         // The small bar title, like every page pushed from Settings
         // (`SettingsTitleMode`, John 2026-12-08).
+        #if targetEnvironment(macCatalyst)
+        .environment(\.defaultMinListRowHeight, MacWindowMetrics.settingsRow)
+        #endif
         .navigationTitle("Customize Home") // pinned-header-ok: iOS title lives in the bar
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { EditButton() }
