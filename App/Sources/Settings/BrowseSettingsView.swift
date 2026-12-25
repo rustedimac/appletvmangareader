@@ -287,6 +287,7 @@ struct BrowseSettingsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .settingsRowsOutsideForm()
+        .readableButtons()
         .settingsPage("Customize Home", systemImage: "house")
     }
 

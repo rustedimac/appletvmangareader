@@ -30,6 +30,23 @@ extension View {
     /// A check mark or similar "this one is on" glyph: the accent color when
     /// on, secondary when off.
     func checkMarkStyle(_ isOn: Bool) -> some View {
-        foregroundStyle(isOn ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.secondary))
+        modifier(CheckMarkStyle(isOn: isOn))
+    }
+}
+
+private struct CheckMarkStyle: ViewModifier {
+    let isOn: Bool
+    #if os(tvOS)
+    @NeedsReadablePlates private var readable
+    @Environment(\.isFocused) private var isFocused
+    /// Apple TV's accent is white in Dark, and so is the focused row.
+    private var takesLabelColor: Bool { readable && isFocused }
+    #else
+    private let takesLabelColor = false
+    #endif
+
+    func body(content: Content) -> some View {
+        content.foregroundStyle(!isOn ? AnyShapeStyle(.secondary)
+                                : AnyShapeStyle(takesLabelColor ? Color.primary : Color.accentColor))
     }
 }

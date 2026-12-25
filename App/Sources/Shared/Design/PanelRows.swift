@@ -186,6 +186,7 @@ struct ChoicePanelSurface<Content: View>: View {
                 .padding(.trailing, Layout.safeSide)
                 .padding(.vertical, Layout.safeTop)
         }
+        .readableButtons()
         .frame(width: ChoicePanelMetrics.width)
         .frame(maxHeight: .infinity, alignment: .top)
         .glassChromePanel()

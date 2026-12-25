@@ -104,6 +104,7 @@ struct ProfileEditorView: View {
                             .accessibilityIdentifier("profileEditor.delete")
                         }
                     }
+                    .readableButtons()
                 }
             }
             // Room for focused tiles to grow without clipping.

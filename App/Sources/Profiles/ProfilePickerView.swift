@@ -43,6 +43,7 @@ struct ProfilePickerView: View {
                 } label: {
                     Label("Manage Profiles", panelImage: "pencil")
                 }
+                .readableButtons()
                 .accessibilityIdentifier("profilePicker.manage")
                 // Down from any profile reaches it, not only from the tile
                 // straight above it (John 2026-12-08: with two profiles

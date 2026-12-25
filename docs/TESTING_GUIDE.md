@@ -413,6 +413,7 @@ server behaviour is worth a look.
 | DES-02 | A | Section tabs | Reader and book tabs look like the top bar | `ReaderMenuUITests`, `BookReaderUITests` |
 | A11Y-01 | A/S | Large text and Bold Text | Largest Dynamic Type (iPhone, iPad, and Apple TV since tvOS 27) and Bold Text: no clipped labels, nothing off screen, every row can be reached | `LargestTextUITests` (Apple TV pages; the readers' options, a series' chapter buttons and the PIN keys on iPhone and iPad); the rest manual |
 | A11Y-02 | A/S | VoiceOver | Tabs, posters, rows and reader pages read a sensible label; both manga readers say "Page N of M" after a turn; on iPhone and iPad a three-finger swipe left goes on in a left-to-right chapter (up in the vertical reader), and the page has Next Page and Previous Page actions; the two-finger Z closes every reader, and notices ("Bookmarked page 3") are spoken | Apple TV's label: `PagedReaderUITests`; the rest manual, on a device |
+| A11Y-03 | A | Increase Contrast and Reduce Transparency | Apple TV with either one on, in Dark and Light: every button, menu, tab, Settings row, choice and PIN key can be read, with and without focus; with both off nothing looks different | Manual |
 
 ### 3.12 iPhone and iPad
 

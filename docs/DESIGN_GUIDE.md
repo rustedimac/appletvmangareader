@@ -1672,7 +1672,8 @@ Transparency, Increase Contrast and Reduce Motion.
     `borderedButtonStyle()`, and an Apple TV page's content carries
     `readableButtons()` (`ReadableButton.swift`): with Increase
     Contrast or Reduce Transparency the Apple TV system plate turns light grey under white text.
-    Form rows need neither.
+    A `SettingsPage` does the same for its Form rows (`readableRows()`),
+    where the focused row's text stays white on white in Dark.
   - **Orange** is `AppColor.progress` on covers, the reader slider and the
     current page, `AppColor.progressOnPage` on a plain page (deeper in
     Light), and `AppColor.badge` / `AppColor.onBadge` for unread counts.
