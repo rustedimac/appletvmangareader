@@ -292,7 +292,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     private var titleBarWidth: CGFloat {
         #if targetEnvironment(macCatalyst)
         if let macSearch {
-            return max(0, barWidth - macSearch.width - 2 * BrowseBarMetrics.groupInset - Space.s)
+            return max(0, barWidth - macSearch.barRoom)
         }
         #endif
         return barWidth
@@ -450,9 +450,10 @@ enum BrowseBarMetrics {
         return min(room, max(minBesideTabBar, besideBar))
     }
 
-    /// A title's width in the bar's font (bold `.title3`), rounded up.
-    static func textWidth(_ title: String) -> CGFloat {
-        BarTitleLabel.textWidth(title, style: .title3)
+    /// A title's width in the bar's font (bold `.title3`, or a tab root's
+    /// `large` one), rounded up.
+    static func textWidth(_ title: String, large: Bool = false) -> CGFloat {
+        BarTitleLabel.textWidth(title, style: large ? .largeTitle : .title3)
     }
 }
 

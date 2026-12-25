@@ -190,6 +190,9 @@ struct MacSearch {
     let open: () -> Void
 
     var width: CGFloat { isField ? 180 : Size.minTarget }
+
+    /// What it takes from the bar's row, its glass and the gap before it included.
+    var barRoom: CGFloat { width + 2 * BrowseBarMetrics.groupInset + Space.s }
 }
 
 /// The Search button at the end of every page's bar.

@@ -151,6 +151,9 @@ struct ServerLibraryView: View {
     /// location line); nil or unknown opens the first.
     var initialCategory: String? = nil
     var largeTitle = false
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.macSearch) private var macSearch
+    #endif
 
     @State private var categories: [MangaCategory] = []
     @State private var selected: MangaCategory?
@@ -419,9 +422,12 @@ struct ServerLibraryView: View {
     /// truncated to "D…" on an iPad Pro in portrait with six icons).
     private var showsListButtons: Bool {
         guard sizeClass == .regular, !tabBarNamesScreen else { return false }
+        #if targetEnvironment(macCatalyst)
+        let barWidth = max(0, barWidth - (macSearch?.barRoom ?? 0))
+        #endif
         let room = BrowseBarMetrics.titleRoom(barWidth: barWidth, sizeClass: sizeClass,
                                               actionCount: 2 + listButtonCount)
-        return room >= BrowseBarMetrics.textWidth(server.name)
+        return room >= BrowseBarMetrics.textWidth(server.name, large: largeTitle)
     }
 
     /// The icons `barActions` puts in the bar.
