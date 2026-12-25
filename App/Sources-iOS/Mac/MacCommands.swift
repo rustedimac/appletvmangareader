@@ -88,8 +88,23 @@ struct MacCommands: Commands {
             guard let own = controller as? UINavigationController, own.viewControllers.count > 1 else { return nil }
             return own
         }
-        guard let root = window?.rootViewController, root.presentedViewController == nil else { return }
+        guard let window else { return }
+        // While typing, the key is the text's: to the start of the line.
+        if let text = editedText(in: window), let caret = text.selectedTextRange?.start {
+            let start = text.tokenizer.position(from: caret, toBoundary: .line, inDirection: .storage(.backward)) ?? caret
+            text.selectedTextRange = text.textRange(from: start, to: start)
+            return
+        }
+        guard let root = window.rootViewController, root.presentedViewController == nil else { return }
         pages(root)?.popViewController(animated: true)
+    }
+
+    private static func editedText(in view: UIView) -> UITextInput? {
+        if view.isFirstResponder, view is UITextField || view is UITextView { return view as? UITextInput }
+        for child in view.subviews {
+            if let text = editedText(in: child) { return text }
+        }
+        return nil
     }
 }
 
