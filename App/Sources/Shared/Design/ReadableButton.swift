@@ -77,7 +77,7 @@ private struct ReadableRowToggleStyle: ToggleStyle {
             HStack(spacing: Space.m) {
                 configuration.label
                 Spacer(minLength: 0)
-                Text(configuration.isOn ? "On" : "Off").foregroundStyle(.secondary)
+                SettingsCardToggleValue(isOn: configuration.isOn)
             }
         }
         .accessibilityValue(configuration.isOn ? "On" : "Off")
