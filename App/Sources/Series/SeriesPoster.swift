@@ -159,9 +159,9 @@ struct SeriesPoster: View {
     /// is the same height, so titles line up; the author follows its title.
     @ViewBuilder
     private var captionBlock: some View {
-        if showsAuthorLine {
+        if showsAuthorLine || Platform.isMac {
             // The author sits right under the title, also a one-line one
-            // (John, 2026-12-02). A hidden copy that reserves two title
+            // (John, 2026-12-02); on the Mac so does the server line. A hidden copy that reserves two title
             // lines keeps every poster in the row the same height.
             ZStack(alignment: .topLeading) {
                 captionLines(reservesTitleLines: true)
