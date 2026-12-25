@@ -132,6 +132,7 @@ private struct MacReaderItems: View {
             Button("Zoom In") { reader?.zoom(.closer) }.keyboardShortcut("+")
             Button("Zoom Out") { reader?.zoom(.away) }.keyboardShortcut("-")
             Button("Fit to Window") { reader?.zoom(.fit) }.keyboardShortcut("0")
+                .disabled(reader?.isBook == true)
         }
         .disabled(reader?.canZoom != true)
         Divider()
@@ -156,6 +157,8 @@ enum MacReader {
     case book(BookReaderSession)
 
     enum Zoom { case closer, away, fit }
+
+    var isBook: Bool { if case .book = self { true } else { false } }
 
     var id: ObjectIdentifier {
         switch self {
