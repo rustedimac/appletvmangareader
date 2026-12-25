@@ -1,3 +1,4 @@
+import NaturalLanguage
 import PDFKit
 import SwiftUI
 import UIKit
@@ -72,9 +73,24 @@ final class PDFTextSelection {
         guard let page = page(for: spot, in: session) else { return nil }
         let point = Self.pagePoint(x: spot.x, y: spot.y, on: page)
         // PDFKit may answer with the nearest word: only one under the finger counts.
-        guard let word = page.selectionForWord(at: point), word.bounds(for: page).insetBy(dx: -8, dy: -8).contains(point),
+        guard let word = Self.word(on: page, at: point), word.bounds(for: page).insetBy(dx: -8, dy: -8).contains(point),
               !(word.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
         return (word, page, point)
+    }
+
+    /// PDFKit's word there, or the nearest one.
+    private static func word(on page: PDFPage, at point: CGPoint) -> PDFSelection? {
+        #if targetEnvironment(macCatalyst)
+        // `selectionForWord` stops the app there (macOS 26.6): it calls a
+        // method Mac Catalyst doesn't have.
+        guard let text = page.string, let at = Range(NSRange(location: page.characterIndex(at: point), length: 1), in: text)
+        else { return nil }
+        let words = NLTokenizer(unit: .word)
+        words.string = text
+        return page.selection(for: NSRange(words.tokenRange(at: at.lowerBound), in: text))
+        #else
+        page.selectionForWord(at: point)
+        #endif
     }
 
     private func page(for spot: LookupSession.Spot, in session: ReaderSession) -> PDFPage? {
@@ -97,7 +113,7 @@ final class PDFTextSelection {
         let point = Self.pagePoint(x: spot.x, y: spot.y, on: anchor.page)
         let selection = anchor.word.copy() as! PDFSelection
         if let run = anchor.page.selection(from: anchor.point, to: point) { selection.add(run) }
-        if let word = anchor.page.selectionForWord(at: point) { selection.add(word) }
+        if let word = Self.word(on: anchor.page, at: point) { selection.add(word) }
         show(selection, page: anchor.page, spot: anchor.spot)
     }
 
