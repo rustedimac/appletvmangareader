@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: AccessibilitySweepUITests/testSmallFinds AccessibilitySweepUITests/testLargeFollowUp TapZonesUITests/testOverlaySitsUnderTheBars StatsSettingsUITests LargestTextUITests
+Commit: 645882cc6fedeb227bb3a92c741ad2ecc0ef46a3
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51849296136
+Tests passed: yes
