@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: StatsSettingsUITests TouchTextSizeUITests ScreenMarginsUITests
+Commit: 11c604e416373f5d7f4bbc6b4681d019382e6ffa
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51734301447
+Tests passed: yes
