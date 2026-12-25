@@ -90,6 +90,15 @@ enum AppFont {
         #endif
     }
 
+    #if os(iOS)
+    /// Text of a picture made to share, which has one size on every device:
+    /// the iPhone's sizes on the Mac too. `digits` as in `numbers`.
+    static func shared(_ style: Font.TextStyle, weight: Font.Weight = .regular, digits: Bool = false) -> Font {
+        digits ? Font.system(size: touchSize(style), weight: weight).monospacedDigit()
+            : .custom(faceName(uiFamily, weight), size: touchSize(style), relativeTo: style)
+    }
+    #endif
+
     /// True when every letter in `text` is one DM Serif Display draws
     /// (Basic Latin through Latin Extended-B, and Latin Extended
     /// Additional). Punctuation such as the ato。 full stop doesn't count.
@@ -231,6 +240,13 @@ enum AppFont {
         default: 13
         }
         #else
+        touchSize(style)
+        #endif
+    }
+
+    #if !os(tvOS)
+    /// The iPhone's and iPad's sizes.
+    private static func touchSize(_ style: Font.TextStyle) -> CGFloat {
         switch style {
         case .largeTitle: 34
         case .title: 28
@@ -244,8 +260,8 @@ enum AppFont {
         case .caption2: 11
         default: 17
         }
-        #endif
     }
+    #endif
 }
 
 /// Settings > Accessibility > Bold Text. Observed, so a view that asks for
