@@ -83,8 +83,8 @@ final class PDFTextSelection {
         #if targetEnvironment(macCatalyst)
         // `selectionForWord` stops the app there (macOS 26.6): it calls a
         // method Mac Catalyst doesn't have.
-        guard let text = page.string, let at = Range(NSRange(location: page.characterIndex(at: point), length: 1), in: text)
-        else { return nil }
+        let index = page.characterIndex(at: point)
+        guard index >= 0, let text = page.string, let at = Range(NSRange(location: index, length: 1), in: text) else { return nil }
         let words = NLTokenizer(unit: .word)
         words.string = text
         return page.selection(for: NSRange(words.tokenRange(at: at.lowerBound), in: text))
