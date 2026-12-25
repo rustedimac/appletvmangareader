@@ -171,13 +171,19 @@ struct HomeView: View {
         if isLoading {
             ProgressView().frame(maxWidth: .infinity).padding(80)
         } else if !model.servers.isEmpty && !hasAnyRow && !showsOfflineHome {
+            let down = model.homeLayout.visibleRows.isEmpty ? nil : model.serversWithIssues.first
             BrowseMessage(title: "Nothing here yet",
                           message: model.homeLayout.visibleRows.isEmpty
                               ? "Every Home row is hidden. Choose Customize Home to bring them back."
-                              : model.serversWithIssues.isEmpty
+                              : down == nil
                                   ? "Series you read, favorite or add to your servers show up here."
-                                  : "Your servers' series show up here once they load. Library shows which servers have a problem.",
-                          systemImage: "house")
+                                  : "Your servers' series show up here once they load. "
+                                      + (Platform.isMac ? "A “!” in the sidebar marks a server with a problem."
+                                                        : "Library shows which servers have a problem."),
+                          systemImage: "house",
+                          link: Platform.isMac ? down.map { server in
+                              AnyView(NavigationLink("Show \(server.name)", value: ServerLibraryRoute(serverID: server.id)))
+                          } : nil)
         }
     }
 

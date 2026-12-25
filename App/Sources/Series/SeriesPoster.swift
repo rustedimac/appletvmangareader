@@ -1116,6 +1116,8 @@ struct BrowseMessage: View {
     /// Shows an Add Server button under the message (behind the parental
     /// PIN, as in Settings), so "No servers yet" is never a dead end.
     var offersAddServer = false
+    /// The way on when trying again isn't one: a link to the page that helps.
+    var link: AnyView? = nil
 
     var body: some View {
         VStack(spacing: Space.m) {
@@ -1143,6 +1145,7 @@ struct BrowseMessage: View {
                 }
                 .accessibilityIdentifier("browse.addServer")
             }
+            link
         }
         .padding(Space.xl)
         .readableButtons()
