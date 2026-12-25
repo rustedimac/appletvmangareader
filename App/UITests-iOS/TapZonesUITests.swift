@@ -249,9 +249,9 @@ final class TapZonesUITests: XCTestCase {
         XCTAssertEqual(element("tapZones.series").label, "This series follows Default Reader Settings.")
     }
 
-    /// iPhone: opening Tap Zones raises the options to full height, where
-    /// every choice shows without scrolling, and Back puts the height back
-    /// (John, 2026-12-25). Screenshots in Light and Dark for a look.
+    /// Opening Tap Zones makes room for all of it (the iPhone's sheet rises
+    /// to full height, the iPad's popover grows): every choice shows without
+    /// scrolling, and Back puts the height back (John, 2026-12-25). Screenshots in Light and Dark for a look.
     func testEditorOpensAtFullHeight() throws {
         for appearance in ["light", "dark"] {
             launch(["-readerTapZones", "lShape", "-uiTestingAppearance", appearance])
@@ -260,22 +260,25 @@ final class TapZonesUITests: XCTestCase {
             let panel = element("reader.options.panel").firstMatch
             let row = element("reader.menu.tapZones")
             revealInOptions(row)
-            let half = panel.frame.minY
+            let before = panel.frame
             row.tap()
             let series = element("tapZones.series")
             XCTAssertTrue(series.waitForExistence(slow: 5), "No Tap Zones page:\n\(app.debugDescription)")
             sleep(1)
             shoot("Tap Zones in the reader, \(appearance)")
             if UIDevice.current.userInterfaceIdiom == .phone {
-                XCTAssertGreaterThan(half, window.frame.height * 0.4, "The options opened over the page")
+                XCTAssertGreaterThan(before.minY, window.frame.height * 0.4, "The options opened over the page")
                 XCTAssertLessThan(panel.frame.minY, window.frame.height * 0.2, "Tap Zones didn't raise the sheet")
-                XCTAssertLessThan(series.frame.maxY, window.frame.maxY - 20, "The last line is cut off: \(series.frame)")
-                app.navigationBars.buttons.firstMatch.tap()
-                XCTAssertTrue(row.waitForExistence(slow: 5), "Back didn't return to the options")
-                sleep(1)
-                XCTAssertEqual(panel.frame.minY, half, accuracy: 2, "Back didn't put the height back")
-                shoot("Options after Tap Zones, \(appearance)")
             }
+            let bottom = min(panel.frame.maxY, window.frame.maxY - 20)
+            XCTAssertLessThan(series.frame.maxY, bottom, "The last line is cut off: \(series.frame)")
+            let last = element("tapZones.layout.disabled").frame
+            XCTAssertLessThan(last.maxX, panel.frame.maxX, "The last layout is cut off: \(last)")
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(row.waitForExistence(slow: 5), "Back didn't return to the options")
+            sleep(1)
+            XCTAssertEqual(panel.frame.minY, before.minY, accuracy: 2, "Back didn't put the height back")
+            shoot("Options after Tap Zones, \(appearance)")
             app.terminate()
         }
     }

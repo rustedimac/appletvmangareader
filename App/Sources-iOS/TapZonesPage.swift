@@ -80,12 +80,19 @@ struct TapZonesPage: View {
                 .padding(.top, Space.l)
                 .screenMargins()
             } else {
-                // The reader's half-height iPhone sheet: Preview as goes beside
-                // the diagram, so the diagram stays readable and Invert shows.
+                // The reader's iPhone sheet at half height, or sideways:
+                // Preview as goes beside the diagram, so the diagram stays
+                // readable and Invert shows.
                 let short = geo.size.height < 480
+                // In the reader the diagram leaves room for every choice
+                // (490: the rest of the page).
+                let tall = inReader ? max(geo.size.height - 490, 150) : geo.size.height * 0.42
                 VStack(spacing: 0) {
-                    previewPane(height: short ? 130 : min(geo.size.height * 0.42, 340),
+                    previewPane(height: short ? 130 : min(tall, 340),
                                 width: short ? 140 : geo.size.width * 0.8, beside: short)
+                        // Only its own height: it took half the page, with
+                        // an empty band over the line.
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.vertical, Space.s)
                         .screenMargins()
                     Divider()
@@ -142,13 +149,10 @@ struct TapZonesPage: View {
     private var controls: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             SettingsHeader("Layout")
-            ScrollView(.horizontal) {
-                HStack(spacing: Space.s) {
-                    ForEach(TapZones.choices) { choice in layoutCard(choice) }
-                }
-                .padding(.vertical, Space.xxs)
+            // All in view: the cards narrow to fit.
+            HStack(spacing: Space.s) {
+                ForEach(TapZones.choices) { choice in layoutCard(choice) }
             }
-            .scrollIndicators(.never)
 
             if layout != .disabled {
                 SettingsHeader("Invert").padding(.top, Space.m)
@@ -181,10 +185,11 @@ struct TapZonesPage: View {
                     .font(AppFont.ui(.caption))
                     .multilineTextAlignment(.center)
                     .lineLimit(2) // full-text: fixed label
-                    .padding(.horizontal, Space.xs)
+                    .minimumScaleFactor(0.7)
+                    .padding(.horizontal, Space.xxs)
                     .frame(height: 32, alignment: .top)
             }
-            .frame(width: 76)
+            .frame(maxWidth: 76)
             .padding(.vertical, Space.s)
             .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Radius.inner))
             .overlay {
@@ -331,8 +336,8 @@ private struct Segments<Value: Hashable>: View {
                         .font(AppFont.ui(.footnote, weight: on ? .semibold : .regular))
                         .lineLimit(1) // full-text: fixed label
                         .minimumScaleFactor(0.7)
-                        // "Left to Right" met "Right to Left" in the Settings window.
-                        .padding(.horizontal, Platform.isMac ? Space.xs : 0)
+                        // "Left to Right" met "Right to Left" where it's narrow.
+                        .padding(.horizontal, Space.xs)
                         .frame(maxWidth: .infinity, minHeight: 32)
                         .background {
                             if on {

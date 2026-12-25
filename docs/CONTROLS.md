@@ -413,7 +413,7 @@ so changes show as you make them: on an upright iPhone a half-height sheet
 whose rows scroll inside it (only its grabber raises it to full height), on a sideways iPhone and on
 iPad a popover beside the options button. The **Tap Zones** row opens its
 own page inside the options (on an upright iPhone the sheet rises to full
-height for it, and Back puts the height back), with a diagram that redraws as the layout or
+height for it and on iPad the popover grows; Back puts the height back), with a diagram that redraws as the layout or
 Invert changes; the new zones show over the whole page for a moment once the
 options close. The zones also show
 the first time a book opens after each launch of the app (John, 2026-12-04); a tap anywhere puts them away at once and does
