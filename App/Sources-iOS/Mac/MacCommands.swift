@@ -302,7 +302,7 @@ struct MacPageMenu: View {
                 }
             case .book(let session):
                 Button("Read Word by Word") { window.pick(.oneWord) }
-                if session.readAloudBook != nil {
+                if session.readAloudBook != nil, session.edge == nil {
                     Button("Read Aloud from Here") { window.readAloud?() }
                 }
             }
