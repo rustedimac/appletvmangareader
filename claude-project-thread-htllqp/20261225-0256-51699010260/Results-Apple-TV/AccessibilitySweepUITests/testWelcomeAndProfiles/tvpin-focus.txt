@@ -1,0 +1,10 @@
+## tvpin-std
+start: [9] id=profilePicker.Me label=Me value= frame=(679.0, 393.5, 242.0, 319.0)
+1 4: [9] id=pin.key.1 label=1 value= frame=(628.0, 500.0, 208.0, 101.0)
+2 3: [9] id=pin.key.2 label=2 value= frame=(856.0, 500.0, 208.0, 101.0)
+3 1: [9] id=pin.key.5 label=5 value= frame=(856.0, 621.0, 208.0, 102.0)
+## tvpin-ax5
+start: [9] id=profilePicker.Me label=Me value= frame=(679.0, 400.25, 242.0, 346.5)
+1 4: [9] id=pin.key.1 label=1 value= frame=(628.0, 567.0, 208.0, 85.0)
+2 3: [9] id=pin.key.2 label=2 value= frame=(856.0, 567.0, 208.0, 85.0)
+3 1: [9] id=pin.key.5 label=5 value= frame=(856.0, 672.0, 208.0, 85.0)
