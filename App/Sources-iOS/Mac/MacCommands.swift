@@ -6,6 +6,87 @@ import MangaCore
 extension FocusedValues {
     /// The main window's tab (`RootView`), while it's in front.
     @Entry var macTab: Binding<String>?
+    /// Asks for a new list's name.
+    @Entry var macListPrompt: Binding<ListNamePrompt?>?
+    /// The page in front can ask its servers again.
+    @Entry var macRefresh: MacAction?
+    /// The series page in front.
+    @Entry var macSeries: MacSeriesActions?
+    /// The word Look Up shows.
+    @Entry var macWord: MacAction?
+    /// The open chapter's ink.
+    @Entry var macInk: ReaderAnnotations?
+}
+
+extension UIResponder {
+    private static weak var found: UIResponder?
+    @objc private func hasTheKeys() { UIResponder.found = self }
+
+    /// Who has the keys in the front window: an action sent to no one starts there.
+    static var withTheKeys: UIResponder? {
+        found = nil
+        UIApplication.shared.sendAction(#selector(hasTheKeys), to: nil, from: nil, for: nil)
+        return found
+    }
+}
+
+/// What a menu item does on the page in front. An object: a new closure from
+/// every `body` redrew the menus and the page in turn, without end.
+@MainActor @Observable
+final class MacAction: MacPageActions {
+    var isShown = false
+    @ObservationIgnored var run: () -> Void = {}
+}
+
+@MainActor
+protocol MacPageActions: AnyObject {
+    var isShown: Bool { get set }
+}
+
+/// The Series menu's items, for the series page in front.
+@MainActor @Observable
+final class MacSeriesActions: MacPageActions {
+    var isShown = false
+
+    struct Shown: Equatable {
+        var isFavorite = false
+        var isRead = false
+        var canMark = false
+        var canDownload = false
+    }
+
+    var shown = Shown()
+    @ObservationIgnored var favorite: () -> Void = {}
+    @ObservationIgnored var mark: () -> Void = {}
+    @ObservationIgnored var download: () -> Void = {}
+}
+
+extension MacKey {
+    var shortcut: KeyboardShortcut {
+        var modifiers: EventModifiers = []
+        for symbol in keys.dropLast() {
+            switch symbol {
+            case "⌃": modifiers.insert(.control)
+            case "⌥": modifiers.insert(.option)
+            case "⇧": modifiers.insert(.shift)
+            default: modifiers.insert(.command)
+            }
+        }
+        let key = keys.last ?? " "
+        return KeyboardShortcut(key == "←" ? .leftArrow : KeyEquivalent(Character(key.lowercased())), modifiers: modifiers)
+    }
+}
+
+extension View {
+    func macKey(_ key: MacKey?) -> some View { keyboardShortcut(key?.shortcut) }
+
+    /// For the menus. `isShown` goes with the page: the value itself outlives it,
+    /// under a page pushed over it and for a while after it's popped.
+    func macPageValue<Value: MacPageActions>(_ key: WritableKeyPath<FocusedValues, Value?>, _ value: Value?) -> some View {
+        focusedSceneValue(key, value)
+            .onAppear { value?.isShown = true }
+            .onDisappear { value?.isShown = false }
+    }
 }
 
 /// The menu bar (docs/MAC.md, "Keys, trackpad and menus").
@@ -14,20 +95,28 @@ struct MacCommands: Commands {
     @Environment(\.openWindow) private var openWindow
     @FocusedValue(\.readingWindow) private var window
     @FocusedValue(\.macTab) private var tab
+    @FocusedValue(\.macListPrompt) private var listPrompt
+    @FocusedValue(\.macRefresh) private var refreshed
+    @FocusedValue(\.macSeries) private var seriesPage
     @AppStorage(MacSettingsPage.key) private var settingsPage: MacSettingsPage?
 
+    private var refresh: MacAction? { refreshed?.isShown == true ? refreshed : nil }
+    private var series: MacSeriesActions? { seriesPage?.isShown == true ? seriesPage : nil }
     private var model: AppModel? { launch.model?.isPickingProfile == false ? launch.model : nil }
     private var reader: MacReader? { window?.reader }
 
     var body: some Commands {
         CommandGroup(replacing: .appSettings) {
             Button("Settings…") { openSettings(nil) }
-                .keyboardShortcut(",")
+                .macKey(.settings)
                 .disabled(model == nil)
         }
         // One main window, back after it was closed.
         CommandGroup(replacing: .newItem) {
             Button("Main Window") { openWindow(id: MacWindow.main, value: MacWindow.main) }
+            Button("New List…") { listPrompt?.wrappedValue = .new(adding: nil) }
+                .macKey(.newList)
+                .disabled(listPrompt == nil)
             Divider()
             Button("Add Server…") { openSettings(.servers) }
                 .disabled(model?.isGuest != false)
@@ -39,24 +128,46 @@ struct MacCommands: Commands {
             Button("Find…") {
                 if let reader { reader.find() } else { tab?.wrappedValue = "search" }
             }
-            .keyboardShortcut("f")
+            .macKey(.find)
             .disabled(reader.map { !$0.canFind } ?? (tab == nil))
         }
         SidebarCommands()
         CommandGroup(after: .sidebar) {
+            Button("Refresh") { refresh?.run() }
+                .macKey(.refresh)
+                .disabled(refresh == nil)
+            Divider()
             if let window {
                 ReadingSpaceItems(window: window)
                 Divider()
             }
         }
         CommandMenu("Go") {
-            go("Home", to: "home", key: "1")
-            go("Library", to: "library", key: "2")
-            go("Collection", to: CollectionSection.tab, key: "3")
+            go("Home", to: "home", key: .home)
+            go("Library", to: "library", key: .library)
+            go("Collection", to: CollectionSection.tab, key: .collection)
+            Divider()
+            // The sidebar's rows, in its order.
+            ForEach(Array((model.map(CollectionView.sections) ?? []).enumerated()), id: \.element) { index, section in
+                Button(section.title) { ShortcutRouter.shared.collectionRequest = CollectionRequest(section: section) }
+                    .macKey(index < MacKey.rows.count ? MacKey.rows[index] : nil)
+                    .disabled(tab == nil)
+            }
             Divider()
             Button("Back") { Self.goBack() }
-                .keyboardShortcut(.leftArrow)
+                .macKey(.back)
                 .disabled(tab == nil)
+        }
+        CommandMenu("Series") {
+            Button(series?.shown.isFavorite == true ? "Remove from Favorites" : "Add to Favorites") { series?.favorite() }
+                .macKey(.favorite)
+                .disabled(series == nil)
+            Button(series?.shown.isRead == true ? "Mark Series as Unread" : "Mark Series as Read") { series?.mark() } // series-menu-ok: the menu bar
+                .macKey(.markRead)
+                .disabled(series?.shown.canMark != true)
+            Button("Download Next 5 Unread") { series?.download() }
+                .macKey(.download)
+                .disabled(series?.shown.canDownload != true)
         }
         CommandMenu("Reader") {
             MacReaderItems(window: window)
@@ -66,9 +177,9 @@ struct MacCommands: Commands {
         }
     }
 
-    private func go(_ title: String, to place: String, key: KeyEquivalent) -> some View {
+    private func go(_ title: String, to place: String, key: MacKey) -> some View {
         Button(title) { tab?.wrappedValue = place }
-            .keyboardShortcut(key)
+            .macKey(key)
             .disabled(tab == nil)
     }
 
@@ -113,6 +224,8 @@ struct MacCommands: Commands {
 /// The Reader menu's items.
 private struct MacReaderItems: View {
     let window: MacReadingWindowModel?
+    @FocusedValue(\.macInk) private var ink
+    @FocusedValue(\.macWord) private var saveWord
 
     var body: some View {
         let reader = window?.reader
@@ -121,34 +234,67 @@ private struct MacReaderItems: View {
         Group {
             Button("Next Page") { reader?.turn(forward: true) }
             Button("Previous Page") { reader?.turn(forward: false) }
+            Button("First Page") { reader?.jumpToEnd(forward: false) }
+            Button("Last Page") { reader?.jumpToEnd(forward: true) }
         }
         .disabled(reader?.isReady != true)
         Divider()
         Group {
-            Button("Next Chapter") { reader?.jumpChapter(forward: true) }.keyboardShortcut("]")
+            Button("Next Chapter") { reader?.jumpChapter(forward: true) }.macKey(.nextChapter)
             // The key only with a reader in front: greyed out, the item still took
             // it from the main window's Back.
             Button("Previous Chapter") { reader?.jumpChapter(forward: false) }
-                .keyboardShortcut(reader == nil ? nil : KeyboardShortcut("["))
+                .macKey(reader == nil ? nil : .previousChapter)
         }
         .disabled(reader?.isReady != true)
+        Button("Go to Page…") {
+            window?.showBars?(true)
+            reader?.goToPage()
+        }
+        .macKey(.goToPage)
+        .disabled(reader?.hasPrintPages != true)
+        Group {
+            Button(reader?.isBook == true ? "Chapters…" : "Pages…") { reader?.showPages() }.macKey(.pages)
+            Button("Bookmarks…") { reader?.showBookmarks() }.macKey(.bookmarks)
+        }
+        .disabled(reader?.isLoaded != true)
         Divider()
         Group {
-            Button("Zoom In") { reader?.zoom(.closer) }.keyboardShortcut("+")
-            Button("Zoom Out") { reader?.zoom(.away) }.keyboardShortcut("-")
-            Button("Fit to Window") { reader?.zoom(.fit) }.keyboardShortcut("0")
+            Button("Zoom In") { reader?.zoom(.closer) }.macKey(.zoomIn)
+            Button("Zoom Out") { reader?.zoom(.away) }.macKey(.zoomOut)
+            Button("Fit to Window") { reader?.zoom(.fit) }.macKey(.fit)
                 .disabled(reader?.isBook == true)
         }
         .disabled(reader?.canZoom != true)
         Divider()
+        Button(reader?.playTitle ?? "Page Timer") { reader?.togglePlay() }
+            .macKey(.play)
+            .disabled(reader?.isReady != true || reader?.isBook == true)
+        Button(reader?.isReadingAloud == true ? "Pause Read Aloud" : "Read Aloud") { reader?.toggleReadAloud() }
+            .macKey(.readAloud)
+            .disabled(reader?.canReadAloud != true)
+        Divider()
         Button(reader?.isBookmarked == true ? "Remove Bookmark" : "Bookmark This Page") { reader?.toggleBookmark() }
-            .keyboardShortcut("d")
+            .macKey(.bookmark)
             .disabled(reader?.isBookmarked == nil)
+        Button(ink?.isAnnotating == true ? "Stop Annotating" : "Annotate") { ink?.isAnnotating.toggle() }
+            .macKey(.annotate)
+            // Not on a chapter's cards, where there is no page to draw on.
+            .disabled(reader?.isReady != true || ink?.session == nil
+                || ink?.isAnnotating != true && reader?.isBookmarked == nil)
+        Button("Highlight") { reader?.highlight() }
+            .macKey(.highlight)
+            .disabled(reader?.canHighlight != true)
         Button("Look Up") { window?.lookUp?() }
-            .keyboardShortcut("d", modifiers: [.command, .control])
+            .macKey(.lookUp)
             .disabled(reader?.canLookUp != true)
-        Button("Reader Options…") { reader?.showOptions() }
-            .disabled(reader?.isReady != true)
+        Button("Add to Word List") { saveWord?.run() }
+            .macKey(.saveWord)
+            .disabled(saveWord == nil)
+        Divider()
+        Button("Reader Options…") { reader?.toggleOptions() }
+            .macKey(.options)
+            .disabled(reader?.isLoaded != true)
         Divider()
         Button("Close Reader") { window?.close?() }
             .disabled(window == nil)
@@ -180,6 +326,86 @@ enum MacReader {
         case .book(let session):
             session.loadState == .loaded && !session.isMenuPresented && session.panel == nil && session.wordByWord == nil
         }
+    }
+
+    /// As `isReady`, also with the options or a panel open.
+    var isLoaded: Bool {
+        switch self {
+        case .pages(let session): session.loadState == .loaded
+        case .book(let session): session.loadState == .loaded && session.wordByWord == nil
+        }
+    }
+
+    func jumpToEnd(forward: Bool) {
+        switch self {
+        case .pages(let session): session.jumpToEnd(forward: forward)
+        case .book(let session): Task { await session.jump(toPosition: forward ? 1 : 0) }
+        }
+    }
+
+    /// The printed book's pages, which only some books list.
+    var hasPrintPages: Bool {
+        if case .book(let session) = self { isReady && session.manifest?.details.pageList.isEmpty == false } else { false }
+    }
+
+    func goToPage() {
+        if case .book(let session) = self { session.asksPrintPage = true }
+    }
+
+    func showPages() {
+        switch self {
+        case .pages(let session): session.openScrubber(fromMenu: false)
+        case .book(let session): session.openContents()
+        }
+    }
+
+    func showBookmarks() {
+        switch self {
+        case .pages(let session): session.openMenu(tab: "bookmarks")
+        case .book(let session):
+            session.isMenuPresented = false
+            session.panel = .marks
+        }
+    }
+
+    var playTitle: String {
+        guard case .pages(let session) = self else { return "Page Timer" }
+        let name = session.settings.mode == .webtoon ? "Auto-Scroll" : "Page Timer"
+        return (session.isAutoScrolling || session.isAutoTurning ? "Stop " : "Start ") + name
+    }
+
+    func togglePlay() {
+        if case .pages(let session) = self { session.togglePlay() }
+    }
+
+    var canReadAloud: Bool {
+        switch self {
+        case .pages(let session): isReadingAloud || isReady && session.edge == nil && session.readAloudBook != nil
+        case .book(let session): isReadingAloud || isReady && session.edge == nil && session.readAloudBook != nil
+        }
+    }
+
+    var isReadingAloud: Bool {
+        switch self {
+        case .pages(let session): BookReadAloud.shared.isPlaying(chapter: session.chapter, series: session.series.ref)
+        case .book(let session): session.isReadingAloud
+        }
+    }
+
+    func toggleReadAloud() {
+        switch self {
+        case .pages(let session): session.toggleReadAloud()
+        case .book(let session):
+            if isReadingAloud { BookReadAloud.shared.pause() } else { BookReadAloud.shared.play(from: session) }
+        }
+    }
+
+    var canHighlight: Bool {
+        if case .book(let session) = self { session.textSelection?.start != nil } else { false }
+    }
+
+    func highlight() {
+        if case .book(let session) = self { session.highlightSelection() }
     }
 
     func turn(forward: Bool) {
@@ -260,6 +486,16 @@ enum MacReader {
         case .book(let session):
             session.isMenuPresented = false
             session.panel = .search
+        }
+    }
+
+    /// The key that opens the options closes them.
+    func toggleOptions() {
+        switch self {
+        case .pages(let session) where session.isMenuPresented && session.overlay == .menu: session.isMenuPresented = false
+        case .pages(let session): session.openMenu(tab: nil)
+        case .book(let session) where session.isMenuPresented: session.isMenuPresented = false
+        case .book: showOptions()
         }
     }
 

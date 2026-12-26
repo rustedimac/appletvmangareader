@@ -32,7 +32,6 @@ struct BookPageBar: View {
     #endif
     /// The slider's value while a finger is on it; the book jumps on release.
     @State private var dragging: Double?
-    @State private var asksPage = false
     @State private var typedPage = ""
 
     /// Slider steps: a tenth of a percent of the book.
@@ -118,8 +117,7 @@ struct BookPageBar: View {
         let pages = session.manifest?.details.pageList ?? []
         if let first = pages.first, let last = pages.last {
             Button {
-                typedPage = ""
-                asksPage = true
+                session.asksPrintPage = true
             } label: {
                 BookBarCounter(text: session.printPage.map { "p. \($0)" } ?? "\(percent)%",
                                widest: "p. " + (pages.map(\.label).max { $0.count < $1.count } ?? ""))
@@ -128,7 +126,7 @@ struct BookPageBar: View {
             }
             .accessibilityHint("Go to Page")
             .accessibilityIdentifier("book.bar.page")
-            .alert("Go to Page", isPresented: $asksPage) {
+            .alert("Go to Page", isPresented: Binding(get: { session.asksPrintPage }, set: { session.asksPrintPage = $0 })) {
                 TextField("Page", text: $typedPage)
                     .font(SettingsFieldFont.text)
                     // Front matter has pages like "xiv".
@@ -141,6 +139,7 @@ struct BookPageBar: View {
             } message: {
                 Text("The printed book's pages, \(first.label) to \(last.label).")
             }
+            .onChange(of: session.asksPrintPage) { _, asks in if asks { typedPage = "" } }
         } else {
             BookBarCounter(text: "\(percent)%", widest: "")
                 .accessibilityIdentifier("book.bar.percent")

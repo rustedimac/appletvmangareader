@@ -72,6 +72,9 @@ enum CollectionSection: String, CaseIterable, Identifiable {
 /// The open section is remembered per profile on this device
 /// (`AppModel.collectionSection`).
 struct CollectionView: View {
+    #if targetEnvironment(macCatalyst)
+    @State private var macRefresh = MacAction()
+    #endif
     /// The one section shown, for the Mac sidebar.
     var only: CollectionSection? = nil
     @Environment(AppModel.self) private var model
@@ -348,6 +351,10 @@ struct CollectionView: View {
                     ScrollView(.vertical) { content(s).frame(maxWidth: .infinity) }
                 }
             }
+            #if targetEnvironment(macCatalyst)
+            .macPageValue(\.macRefresh, s == .favorites || s == .updates ? macRefresh : nil)
+            .onAppear { macRefresh.run = { Task { await model.refreshStaleFavorites(maxAge: 0) } } }
+            #endif
             // iPad: the reading column, centered (the look update's iPad
             // shell); iPhone: the screen margins.
             .iPadReadingScrollColumn()

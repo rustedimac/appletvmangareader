@@ -66,7 +66,7 @@ struct BookMarksList: View {
                 .accessibilityIdentifier("book.marks.chapters")
             }
             if marks.isEmpty {
-                Text("Bookmark a page from the top bar, or hold on text and choose Highlight.")
+                Text("Bookmark a page from the top bar, or \(Platform.isMac ? "select" : "hold on") text and choose Highlight.")
                     .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)

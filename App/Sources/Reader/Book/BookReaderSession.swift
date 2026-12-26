@@ -96,6 +96,8 @@ final class BookReaderSession {
             if (panel == nil) != (oldValue == nil) { paceCovered(panel != nil) }
         }
     }
+    /// iPhone/iPad: Go to Page's question (`BookPageBar`).
+    var asksPrintPage = false
     /// iPhone/iPad: the footnote open over the page (`BookNoteCard`).
     var note: BookNote?
     /// Where the reader was before following a link: the Back pill returns
@@ -157,11 +159,13 @@ final class BookReaderSession {
             closePictureZoom()
             return true
         }
+        #endif
         // A highlight's panel, then a pick, go back to the page.
         if openHighlightID != nil {
             openHighlightID = nil
             return true
         }
+        #if os(tvOS)
         if highlightPick != nil {
             highlightPick = nil
             return true
@@ -1681,8 +1685,8 @@ extension BookReaderSession {
 
     /// A column of text, not a picture or a link in it.
     func isText(at point: CGPoint, in view: UIView) -> Bool {
-        guard loadState == .loaded, edge == nil, !isMenuPresented, panel == nil, let web = currentWebSection,
-              picture(at: point, in: view) == nil, link(at: point, in: view) == nil else { return false }
+        guard loadState == .loaded, edge == nil, !isMenuPresented, panel == nil, note == nil, openHighlightID == nil,
+              let web = currentWebSection, picture(at: point, in: view) == nil, link(at: point, in: view) == nil else { return false }
         let size = web.viewport
         let columns = BookPageGeometry.make(viewport: size, columns: settings.columns(width: size.width, height: size.height),
                                             margins: settings.margins)

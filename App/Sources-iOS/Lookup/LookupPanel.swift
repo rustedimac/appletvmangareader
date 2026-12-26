@@ -896,6 +896,9 @@ struct LookupSaveButton: View {
     let kind: WordListEntry.Kind
     let id: String
     @State private var words = WordListModel.shared
+    #if targetEnvironment(macCatalyst)
+    @State private var macSave = MacAction()
+    #endif
 
     var body: some View {
         let state = lookup.saveState(entry, in: words)
@@ -906,6 +909,17 @@ struct LookupSaveButton: View {
                 .contentTransition(.symbolEffect(.replace))
         }
         .disabled(entry == nil)
+        #if targetEnvironment(macCatalyst)
+        .focusedSceneValue(\.macWord, kind == .word && entry != nil ? macSave : nil)
+        .onAppear {
+            macSave.run = {
+                // Read now: its meanings change with the language.
+                let entry = lookup.wordEntry
+                // "Add": pressed twice, the word stays.
+                if lookup.saveState(entry, in: words) != .saved { lookup.toggleSave(entry, in: words) }
+            }
+        }
+        #endif
         .accessibilityAddTraits(state == .saved ? .isSelected : [])
         .accessibilityIdentifier(id)
         .sensoryFeedback(.selection, trigger: state)

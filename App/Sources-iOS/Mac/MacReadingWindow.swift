@@ -108,7 +108,7 @@ final class MacReadingWindowModel {
         if let mine = self.window, mine === window as? NSObject { timesInFront += 1 }
     }
 
-    /// The two bars are one then, along the bottom.
+    /// The two bars are one then, along the top.
     nonisolated static func isSmall(_ size: CGSize) -> Bool { size.width < 520 || size.height < 420 }
 
     /// The reader inside, for the menus. Set by the reader (`macReader`).
@@ -458,11 +458,11 @@ struct ReadingSpaceItems: View {
             Toggle(isOn: Binding(get: { window.space == space }, set: { _ in window.pick(space) })) {
                 Label(space.title, panelImage: space.symbolName)
             }
-            .keyboardShortcut(space.key, modifiers: [.command, .option])
+            .macKey(space.key)
         }
         Divider()
         Toggle("Keep on Top", isOn: Binding(get: { window.isOnTop }, set: { window.setOnTop($0) }))
-            .keyboardShortcut("t", modifiers: [.command, .option])
+            .macKey(.keepOnTop)
     }
 }
 

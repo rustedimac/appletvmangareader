@@ -54,7 +54,7 @@ extension View {
 extension EnvironmentValues {
     /// The Mac: the reader has a window of its own, whose buttons close it.
     @Entry var readerIsInWindow = false
-    /// The Mac: a window too narrow for two bars has one, along the bottom.
+    /// The Mac: a window too narrow for two bars has one, along the top.
     @Entry var readerBarIsSmall = false
     /// The reader's bars are up, over the page (`readerBarsDocked` aren't).
     @Entry var readerBarsAreUp = false
