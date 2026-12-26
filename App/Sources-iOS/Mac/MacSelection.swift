@@ -40,6 +40,8 @@ final class MacSelection<ID: Hashable & Sendable> {
     }
 
     func press(_ id: ID, _ keys: UIKeyModifierFlags, isSecondary: Bool = false) {
+        // ⌃-click opens the menu: `secondary` has it.
+        if keys.contains(.control) { return }
         tookKeys()
         pressed = nil
         if isSecondary {

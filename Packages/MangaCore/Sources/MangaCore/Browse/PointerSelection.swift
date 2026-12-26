@@ -63,8 +63,13 @@ public struct PointerSelection<ID: Hashable & Sendable>: Sendable {
         if let lead, !shown.contains(lead) { self.lead = nil }
     }
 
-    /// An arrow key. With nothing selected it takes the first item.
+    /// An arrow key. With nothing selected it takes the first item; after a
+    /// box or Select All it goes on from the first one selected.
     public mutating func move(_ step: Step, extending: Bool, in blocks: [Block]) {
+        if lead == nil, let first = blocks.lazy.flatMap(\.ids).first(where: selected.contains) {
+            anchor = first
+            lead = first
+        }
         guard let target = target(of: step, in: blocks) else { return }
         if extending, anchor != nil { extend(to: target, in: blocks) } else { click(target) }
     }

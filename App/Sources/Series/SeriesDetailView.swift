@@ -45,6 +45,8 @@ struct SeriesDetailContent: View {
     /// Beside the covers of this page instead of on its own (`panelPage`).
     var panel: MacSeriesPage?
     @AppStorage("mac.detailsTab") var panelTab = PanelTab.chapters
+    /// What was known of the series when its chapters were loaded.
+    @State private var loadedAs: SeriesSummary?
     private var isPanel: Bool { panel != nil }
     #else
     private let isPanel = false
@@ -253,7 +255,7 @@ struct SeriesDetailContent: View {
         .iPadReadingScrollColumn(columnMax: Platform.isMac ? .infinity : IPadShellLayout.columnMax)
         #if targetEnvironment(macCatalyst)
         .onGeometryChange(for: Bool.self) { $0.size.width >= MacWindowMetrics.widePage } action: { isWide = $0 }
-        .macPageValue(\.macSeries, macActions)
+        .macPage(macActions)
         .onChange(of: macShown, initial: true) { _, shown in
             macActions.shown = shown
             macActions.favorite = { model.toggleFavorite(summary) }
@@ -355,6 +357,14 @@ struct SeriesDetailContent: View {
             if isPanel, (try? await Task.sleep(for: .milliseconds(250))) == nil { return }
             await load()
         }
+        #if targetEnvironment(macCatalyst)
+        // Beside the covers: marked or read from a cover, not from here.
+        .task(id: model.current(series)) {
+            guard isPanel, detail != nil, (try? await Task.sleep(for: .milliseconds(300))) != nil,
+                  model.current(series) != loadedAs else { return }
+            await load()
+        }
+        #endif
         .readerCover(item: $reader, onDismiss: {
             // After the reader's last save lands, or the server answers
             // with the old page.
@@ -2116,6 +2126,9 @@ struct SeriesDetailContent: View {
             // Someone else is reading now: these aren't their counts.
             guard model.activeProfile.id == profile else { return }
             await model.didLoadSeriesDetail(loaded)
+            #if targetEnvironment(macCatalyst)
+            loadedAs = model.current(series)
+            #endif
         } catch {
             if detail == nil {
                 errorMessage = isPanel && error is URLError ? PageLoadFailure.message(for: error)

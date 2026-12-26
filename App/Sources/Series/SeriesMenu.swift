@@ -282,7 +282,7 @@ private struct SelectedSeriesMenuItems: View {
         }
         if let currentList, model.readingList(currentList)?.isSmart == false {
             Button(role: .destructive) {
-                for item in series { model.setSeries(item, inList: currentList, false) }
+                model.removeSeries(series, fromList: currentList)
             } label: {
                 Label("Remove from List", panelImage: "minus.circle")
             }

@@ -8,10 +8,6 @@ extension FocusedValues {
     @Entry var macTab: Binding<String>?
     /// Asks for a new list's name.
     @Entry var macListPrompt: Binding<ListNamePrompt?>?
-    /// The page in front can ask its servers again.
-    @Entry var macRefresh: MacAction?
-    /// The series page in front.
-    @Entry var macSeries: MacSeriesActions?
     /// The word Look Up shows.
     @Entry var macWord: MacAction?
     /// The open chapter's ink.
@@ -34,19 +30,37 @@ extension UIResponder {
 /// every `body` redrew the menus and the page in turn, without end.
 @MainActor @Observable
 final class MacAction: MacPageActions {
-    var isShown = false
     @ObservationIgnored var run: () -> Void = {}
+    func letGo() { run = {} }
 }
 
 @MainActor
 protocol MacPageActions: AnyObject {
-    var isShown: Bool { get set }
+    /// Off screen: what it does holds the page's view, which holds this. The
+    /// page sets it again as it comes back.
+    func letGo()
+}
+
+/// What the main window's pages on screen offer the menus, the front one's
+/// last. Not a focused value: that stays a closed page's after Back.
+@MainActor @Observable
+final class MacPages {
+    static let shared = MacPages()
+    fileprivate var shown: [any MacPageActions] = []
+
+    func front<Value: MacPageActions>(_ kind: Value.Type) -> Value? { shown.last { $0 is Value } as? Value }
 }
 
 /// The Series menu's items, for the series page in front.
 @MainActor @Observable
 final class MacSeriesActions: MacPageActions {
-    var isShown = false
+    func letGo() {
+        favorite = {}
+        mark = {}
+        download = {}
+        toggleDetails = {}
+        newList = nil
+    }
 
     struct Shown: Equatable {
         /// The series page's own, or how many covers are selected.
@@ -90,12 +104,16 @@ extension MacKey {
 extension View {
     func macKey(_ key: MacKey?) -> some View { keyboardShortcut(key?.shortcut) }
 
-    /// For the menus. `isShown` goes with the page: the value itself outlives it,
-    /// under a page pushed over it and for a while after it's popped.
-    func macPageValue<Value: MacPageActions>(_ key: WritableKeyPath<FocusedValues, Value?>, _ value: Value?) -> some View {
-        focusedSceneValue(key, value)
-            .onAppear { value?.isShown = true }
-            .onDisappear { value?.isShown = false }
+    /// What this page of the main window offers the menus (`MacPages`).
+    func macPage(_ actions: (any MacPageActions)?) -> some View {
+        onAppear { if let actions { MacPages.shared.shown.append(actions) } }
+            .onDisappear {
+                guard let actions else { return }
+                let pages = MacPages.shared
+                if let index = pages.shown.firstIndex(where: { $0 === actions }) { pages.shown.remove(at: index) }
+                // Two sections can share one: the next is there already.
+                if !pages.shown.contains(where: { $0 === actions }) { actions.letGo() }
+            }
     }
 }
 
@@ -106,12 +124,12 @@ struct MacCommands: Commands {
     @FocusedValue(\.readingWindow) private var window
     @FocusedValue(\.macTab) private var tab
     @FocusedValue(\.macListPrompt) private var listPrompt
-    @FocusedValue(\.macRefresh) private var refreshed
-    @FocusedValue(\.macSeries) private var seriesPage
     @AppStorage(MacSettingsPage.key) private var settingsPage: MacSettingsPage?
 
-    private var refresh: MacAction? { refreshed?.isShown == true ? refreshed : nil }
-    private var series: MacSeriesActions? { seriesPage?.isShown == true && seriesPage?.shown.count != 0 ? seriesPage : nil }
+    // The main window's, while it's in front (`tab`).
+    private var refresh: MacAction? { tab == nil ? nil : MacPages.shared.front(MacAction.self) }
+    private var seriesPage: MacSeriesActions? { tab == nil ? nil : MacPages.shared.front(MacSeriesActions.self) }
+    private var series: MacSeriesActions? { seriesPage?.shown.count == 0 ? nil : seriesPage }
     private var model: AppModel? { launch.model?.isPickingProfile == false ? launch.model : nil }
     private var reader: MacReader? { window?.reader }
 
@@ -145,7 +163,7 @@ struct MacCommands: Commands {
         }
         SidebarCommands()
         CommandGroup(after: .sidebar) {
-            let details = seriesPage?.isShown == true ? seriesPage?.shown.details : nil
+            let details = seriesPage?.shown.details
             Button(details == true ? "Hide Details" : "Show Details") { seriesPage?.toggleDetails() }
                 .macKey(.details)
                 .disabled(details == nil)

@@ -50,6 +50,8 @@ final class MacSeriesPage {
 
     struct BigDownload {
         let count: Int
+        /// The series left out, when some couldn't be loaded.
+        let leftOut: String?
         let start: () -> Void
     }
 
@@ -205,14 +207,19 @@ final class MacSeriesPage {
             }
             // Someone else is reading now.
             guard model.activeProfile.id == profile else { return }
-            if !failed.isEmpty {
-                failure = SelectionFailure(title: "Couldn't download \(SelectionFailure.names(failed))", message: reason)
-            }
+            let leftOut = failed.isEmpty ? nil
+                : SelectionFailure(title: "Couldn't download \(SelectionFailure.names(failed))", message: reason)
             let count = details.reduce(0) { n, detail in
                 n + choice.chapters(in: detail).filter { !downloads.rowState(for: $0).isOnDevice }.count
             }
             let start = { for detail in details { downloads.download(choice, of: detail) } }
-            if count > Self.mostUnasked { download = BigDownload(count: count, start: start) } else { start() }
+            // One alert at a time.
+            if count > Self.mostUnasked {
+                download = BigDownload(count: count, leftOut: leftOut?.title, start: start)
+            } else {
+                start()
+                failure = leftOut
+            }
         }
     }
 }
@@ -260,7 +267,7 @@ private struct MacBlock: ViewModifier {
             .environment(\.macBlock, id)
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { page?.tops[id] = $0 }
             .onChange(of: block.series, initial: true) { page?.set(block, id) }
-            .onChange(of: [block.total, block.hasMore ? 1 : 0]) { page?.set(block, id) }
+            .onChange(of: [block.total, block.hasMore ? 1 : 0, block.isRightToLeft ? 1 : 0]) { page?.set(block, id) }
             .onDisappear { page?.set(nil, id) }
     }
 }
@@ -372,7 +379,8 @@ struct MacSeriesPageHost: ViewModifier {
             .onDisappear { page.isOnScreen = false }
             .onAppear {
                 page.isOnScreen = true
-                page.openPage = { MacSeriesRequest.shared.open($0, profile: model.activeProfile.id) }
+                // Only the model: this view would hold the page, which holds this.
+                page.openPage = { [model] in MacSeriesRequest.shared.open($0, profile: model.activeProfile.id) }
                 page.selection.tookKeys()
             }
             .readerCover(item: $page.reading) { PlayReaderView(series: $0.series).opened(from: $0.id) }
@@ -382,9 +390,11 @@ struct MacSeriesPageHost: ViewModifier {
                    presenting: page.download) { big in
                 Button("Download", action: big.start)
                 Button("Cancel", role: .cancel) {}
+            } message: { big in
+                if let leftOut = big.leftOut { Text(leftOut + ".") }
             }
             .selectionFailureAlert($page.failure)
-            .macPageValue(\.macSeries, actions)
+            .macPage(actions)
             .background { MacActionsOfSelected(page: page, actions: actions, details: canShowDetails ? isBeside : nil, toggleDetails: toggleDetails) }
     }
 

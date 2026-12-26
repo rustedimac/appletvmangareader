@@ -379,8 +379,11 @@ private struct PanelChapters: View {
             guard let page = content.panel else { return }
             page.chapters.blocks = { [.init(ids: ids, columns: 1)] }
             page.chapters.keepShown()
-            // As it is now: reading moves its page.
-            page.openChapter = { id in content.detail?.chapters.first { $0.id == id }.map { content.open($0) } }
+            // As it is now: reading moves its page. Without the page, which
+            // would keep itself.
+            var content = content
+            content.panel = nil
+            page.openChapter = { [content] id in content.detail?.chapters.first { $0.id == id }.map { content.open($0) } }
         }
         // The covers have the keys again.
         .onDisappear { content.panel?.selection.tookKeys() }

@@ -55,6 +55,18 @@ final class PointerSelectionTests: XCTestCase {
         XCTAssertEqual(s.lead, 10)
     }
 
+    func testAnArrowAfterABoxGoesOnFromIt() {
+        var s = PointerSelection<Int>()
+        s.box([4, 5], adding: [])
+        s.move(.next, extending: true, in: grid)
+        XCTAssertEqual(s.selected, [4, 5])
+        s.box([4, 7], adding: [])
+        s.clear()
+        s.box([4, 7], adding: [])
+        s.move(.previous, extending: false, in: grid)
+        XCTAssertEqual(s.selected, [3])
+    }
+
     func testABoxAddsWithCommandAndHiddenItemsGo() {
         var s = PointerSelection<Int>()
         s.click(7)

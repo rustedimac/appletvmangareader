@@ -255,7 +255,7 @@ struct ServerLibraryView: View {
             // 2026-11-28, and over the posters).
             scrollContent(proxy)
                 #if targetEnvironment(macCatalyst)
-                .macPageValue(\.macRefresh, macRefresh)
+                .macPage(macRefresh)
                 // Again after an edit: Settings is a window beside this one.
                 .onChange(of: server, initial: true) { macRefresh.run = { Task { await refresh() } } }
                 #endif
