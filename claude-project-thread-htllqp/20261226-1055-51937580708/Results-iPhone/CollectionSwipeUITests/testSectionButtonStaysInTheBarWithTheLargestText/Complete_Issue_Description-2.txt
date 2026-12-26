@@ -1,0 +1,1 @@
+Failed to failed to compute hit point for Button, {{475.7, 230.0}, {172.3, 63.0}}, identifier: 'wordList.kind.recent', label: 'Recent': Activation point invalid and no suggested hit points based on element frame. (Underlying Error: Activation point invalid and no suggested hit points based on element frame)
