@@ -58,6 +58,11 @@ extension EnvironmentValues {
     @Entry var readerBarIsSmall = false
     /// iPhone and iPad: the reader's bars are up.
     @Entry var readerBarsAreUp = false
+    /// The Mac, outside full screen: the bars are rows above and below the
+    /// page, always there, and never cover it.
+    @Entry var readerBarsDocked = false
+    /// What those rows stand on: the page's own background.
+    @Entry var readerBarGround = Color(uiColor: .systemBackground)
 }
 
 /// `dismiss` for the readers and what leads to them. On the Mac it closes the
