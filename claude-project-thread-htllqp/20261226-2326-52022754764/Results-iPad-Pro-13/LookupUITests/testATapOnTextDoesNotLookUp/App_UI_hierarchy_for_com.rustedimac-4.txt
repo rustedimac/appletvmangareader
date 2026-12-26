@@ -1,0 +1,31 @@
+Application, 0x115131040, pid: 19767, label: 'Ato Reader' <App element pid: 19767>
+  Window (Main), 0x115130640, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 19767, elementOrHash.elementID: 4402610176.5>
+    Other, 0x115130780, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 19767, elementOrHash.elementID: 4470216960.7>
+      Other, 0x1151308c0, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 19767, elementOrHash.elementID: 4470217600.9>
+        Other, 0x115130a00, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 19767, elementOrHash.elementID: 4403399168.11>
+          Other, 0x115130b40, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 19767, elementOrHash.elementID: 5752013120.12>
+            Other, 0x115130c80, {{-1000.0, -1000.0}, {3032.0, 3356.0}} <AX element pid: 19767, elementOrHash.elementID: 4670290464.13>
+            Other, 0x115130dc0, {{0.0, 0.0}, {1032.0, 1356.0}} <AX element pid: 19767, elementOrHash.elementID: 4467322368.15>
+            Other, 0x115131b80, {{0.0, 0.0}, {1032.0, 1356.0}} <AX element pid: 19767, elementOrHash.elementID: 4468886528.16>
+            Other, 0x115131cc0, {{0.0, 0.0}, {1032.0, 1356.0}} <AX element pid: 19767, elementOrHash.elementID: 4468888576.3>
+            Other, 0x115131180, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 19767, elementOrHash.elementID: 5752012960.14>
+              Other, 0x1151312c0, {{0.0, 0.0}, {1032.0, 1373.0}}, identifier: 'reader.paged' <AX element pid: 19767, elementOrHash.elementID: 4616691040.24>
+                Other, 0x115131400, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 19767, elementOrHash.elementID: 4402224480.32>
+                Other, 0x115131540, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 19767, elementOrHash.elementID: 4468890624.33>
+                Other, 0x115131680, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 19767, elementOrHash.elementID: 4467326464.34>
+                  ScrollView, 0x1151317c0, {{57.5, 0.0}, {917.5, 1376.0}} <AX element pid: 19767, elementOrHash.elementID: 4470789120.42>
+                Other, 0x115131900, {{57.5, 0.0}, {917.5, 1376.0}}, identifier: 'reader.slot.current' <AX element pid: 19767, elementOrHash.elementID: 4670291424.35>
+                Other, 0x115131a40, {{57.5, 0.0}, {917.5, 1376.0}}, identifier: 'reader.page.0', label: 'Page 1', value: loaded <AX element pid: 19767, elementOrHash.elementID: 4670291584.36>
+                Image, 0x115131e00, {{57.5, 0.0}, {917.5, 1376.0}} <AX element pid: 19767, elementOrHash.elementID: 4670291744.37>
+              Other, 0x115131f40, {{515.5, 677.5}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 0, active n... <AX element pid: 19767, elementOrHash.elementID: 5752012800.26>
+              Other, 0x115132080, {{124.0, 1373.0}, {784.0, 3.0}}, identifier: 'reader.progressStrip', label: 'Chapter 1', value: 17 percent <AX element pid: 19767, elementOrHash.elementID: 5752013280.46>
+            Other, 0x1151321c0, {{516.0, 678.0}, {0.0, 0.0}} <AX element pid: 19767, elementOrHash.elementID: 4468883968.17>
+            Other, 0x115132300, {{516.0, 678.0}, {0.0, 0.0}} <AX element pid: 19767, elementOrHash.elementID: 4468884480.18>
+            Other, 0x115132440, {{516.0, 678.0}, {0.0, 0.0}} <AX element pid: 19767, elementOrHash.elementID: 4670289984.19>
+            Other, 0x115132580, {{516.0, 678.0}, {0.0, 0.0}} <AX element pid: 19767, elementOrHash.elementID: 4670290304.20>
+            Other, 0x1151326c0, {{516.0, 678.0}, {0.0, 0.0}} <AX element pid: 19767, elementOrHash.elementID: 4670290784.21>
+            Other, 0x115132800, {{516.0, 678.0}, {0.0, 0.0}} <AX element pid: 19767, elementOrHash.elementID: 4670290944.22>
+            Other, 0x115132940, {{516.0, 678.0}, {0.0, 0.0}} <AX element pid: 19767, elementOrHash.elementID: 4670291104.23>
+  Window, 0x115132a80, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 19767, elementOrHash.elementID: 4403400448.6>
+    Other, 0x115132bc0, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 19767, elementOrHash.elementID: 4468890112.8>
+      Other, 0x115132d00, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 19767, elementOrHash.elementID: 4468891136.10>

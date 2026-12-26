@@ -1,0 +1,16 @@
+Attributes: Other, 0x10875da40, {{0.0, 0.0}, {1032.0, 1376.0}}, identifier: 'book.page', value: 2.1
+Element subtree:
+ →Other, 0x10875da40, {{0.0, 0.0}, {1032.0, 1376.0}}, identifier: 'book.page', value: 2.1
+Path to element:
+ →Application, 0x10875c640, pid: 7942, label: 'Ato Reader'
+  ↳Window (Main), 0x10875c780, {{0.0, 0.0}, {1032.0, 1376.0}}
+   ↳Other, 0x10875c8c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+    ↳Other, 0x10875ca00, {{inf, inf}, {0.0, 0.0}}
+     ↳Other, 0x10875cb40, {{inf, inf}, {0.0, 0.0}}
+      ↳Other, 0x10875cc80, {{inf, inf}, {0.0, 0.0}}
+       ↳Other, 0x10875cdc0, {{inf, inf}, {0.0, 0.0}}, identifier: 'book.reader'
+        ↳Other, 0x10875da40, {{0.0, 0.0}, {1032.0, 1376.0}}, identifier: 'book.page', value: 2.1
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  ↪︎Find: Descendants matching type Any
+    ↪︎Find: Elements matching predicate '"book.page" IN identifiers'
