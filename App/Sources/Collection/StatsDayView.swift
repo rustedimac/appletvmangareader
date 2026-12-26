@@ -55,8 +55,7 @@ struct StatsDayView: View {
             .backScrollsToTop()
             .readableButtons()
         }
-        .statsPageMargins()
-        .browseBar(title, titled: true)
+        .statsPage(title)
         .accessibilityIdentifier("stats.day")
     }
 
@@ -125,7 +124,7 @@ struct StatsSeriesRow: View {
         Button(action: open) {
             HStack(spacing: Space.m) {
                 PosterImage(url: hidesTitle ? nil : series.coverURL,
-                            server: model.client(for: series.ref), title: hidesTitle ? "" : series.title,
+                            server: model.client(for: series.ref),
                             blurred: model.isBlurred(series))
                     .frame(width: HistoryMetrics.coverWidth, height: HistoryMetrics.coverWidth * 1.5)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.cover))

@@ -157,7 +157,7 @@ struct DownloadsSection: View {
                 .accessibilityIdentifier("downloads.deleteSelected")
             }
             Button(editMode.isEditing ? "Done" : "Edit") { // save-button-ok: ends Edit (selection), not a sheet
-                withAnimation {
+                withMotion {
                     editMode = editMode.isEditing ? .inactive : .active
                     selection = []
                 }
@@ -205,7 +205,7 @@ private struct DownloadsListMargin: ViewModifier {
     @Environment(\.contentMargin) private var margin
 
     func body(content: Content) -> some View {
-        content.safeAreaPadding(.horizontal, margin - Space.s)
+        content.safeAreaPadding(.horizontal, margin.value - Space.s)
     }
 }
 

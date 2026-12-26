@@ -94,7 +94,7 @@ struct HistorySection: View {
         } label: {
             HStack(spacing: Space.m) {
                 PosterImage(url: entry.series.coverURL, server: model.client(for: entry.series.ref),
-                            title: entry.series.title, blurred: model.isBlurred(entry.series))
+                            blurred: model.isBlurred(entry.series))
                     .frame(width: HistoryMetrics.coverWidth, height: HistoryMetrics.coverWidth * 1.5)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
                     .accessibilityHidden(true)
@@ -103,10 +103,7 @@ struct HistorySection: View {
                 ValueRowStack {
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(entry.series.title).fullTextOnFocus(HistoryMetrics.textLines)
-                        Text(detail(entry))
-                            .font(AppFont.ui(.callout))
-                            .foregroundStyle(.secondary)
-                            .fullTextOnFocus(HistoryMetrics.textLines)
+                        RowDetail(text: detail(entry))
                     }
                     .layoutPriority(1)
                     Spacer(minLength: Space.s)
@@ -143,6 +140,23 @@ struct HistorySection: View {
             parts.append(server.name)
         }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// A History row's second line, "2 chapters read · Demo Kavita".
+/// On iPhone and iPad, where it doesn't fit on one line, each part gets its
+/// own and the dot goes: it was left alone at the end of the first.
+struct RowDetail: View {
+    let text: String
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            Text(text)
+            Text(Platform.isTV ? text : text.replacingOccurrences(of: " · ", with: "\n"))
+        }
+        .font(AppFont.ui(.callout))
+        .foregroundStyle(.secondary)
+        .fullTextOnFocus(HistoryMetrics.textLines)
     }
 }
 

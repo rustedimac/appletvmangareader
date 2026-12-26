@@ -193,6 +193,8 @@ private struct SeriesBackdropArt: View {
 
     private func loadArt(size: CGSize) async {
         guard let url, let server, size.width > 0, size.height > 0 else { return }
+        // As in `RemoteImage`: the art shown is stretched while a window is resized.
+        if art != nil, (try? await Task.sleep(for: RemoteImage.settling)) == nil { return }
         let target = CGSize(width: size.width * displayScale, height: size.height * displayScale)
         guard let cover = try? await pipeline.load(url, server: server, targetSize: target, scaling: .fill),
               let blurred = await Self.blurred(cover.cgImage, filling: size), !Task.isCancelled else { return }

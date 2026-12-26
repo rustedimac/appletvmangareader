@@ -122,7 +122,7 @@ struct StatsPeriodBar: View {
             .multilineTextAlignment(.center)
         if range == .month {
             Button {
-                withAnimation(.snappy) { showsMonths.toggle() }
+                withMotion(.snappy) { showsMonths.toggle() }
                 if showsMonths { monthsOpened() }
             } label: {
                 HStack(spacing: Space.xs) {
@@ -161,7 +161,7 @@ struct StatsPeriodArrow: View {
         Button(action: action) {
             Image(panelName: glyph)
                 .font(AppFont.ui(.callout, weight: .semibold))
-                .foregroundStyle(enabled ? AppColor.accentText : Color(uiColor: .tertiaryLabel))
+                .foregroundStyle(enabled ? Color.accentColor : Color(uiColor: .tertiaryLabel))
                 .frame(width: StatsPeriodMetrics.arrow, height: StatsPeriodMetrics.arrow)
                 .background(Color(uiColor: .tertiarySystemFill), in: Circle())
                 .frame(width: Size.minTarget, height: Size.minTarget)

@@ -426,6 +426,8 @@ struct CollectionView: View {
         .accessibilityIdentifier("collection.cameraLookUp")
         .padding(.trailing, usesIPadTabMenu ? IPadTabMenuMetrics.edge : CameraButtonMetrics.gap) // margin-ok: floating button on the menu's or the screen's edge line
         .padding(.bottom, cameraBottom)
+        // iPad: the notice is centered, clear of the corner.
+        .modifier(AboveUndoBar(isOn: !usesIPadTabMenu))
     }
     #endif
 
@@ -578,6 +580,22 @@ extension AppModel {
 }
 
 #if os(iOS)
+/// Lifts a floating button over the Undo notice while it shows, by the same
+/// spring; the notice ran over it.
+private struct AboveUndoBar: ViewModifier {
+    let isOn: Bool
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        let center = model.undoCenter
+        let lift = isOn && center.notice != nil ? UndoBar.gap + center.barHeight : 0
+        content
+            .padding(.bottom, lift)
+            .animation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0), value: lift)
+    }
+}
+
 /// The Word List's floating camera button (John, 2026-12-20).
 enum CameraButtonMetrics {
     static let size: CGFloat = 56

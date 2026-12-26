@@ -190,7 +190,7 @@ private struct SortCapsuleStyle: ButtonStyle {
             .background(AppColor.tintFill, in: Capsule())
             .frame(minHeight: Size.minTarget)
             .contentShape(Rectangle())
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .pressDim(configuration.isPressed, touch: 0.7)
     }
 }
 #endif

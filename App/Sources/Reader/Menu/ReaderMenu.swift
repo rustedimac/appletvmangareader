@@ -1,5 +1,8 @@
 import SwiftUI
 import MangaCore
+#if os(iOS)
+import GameController
+#endif
 
 /// In-reader settings menu. A drawer on the right side of the screen, shown
 /// over the page while `session.isMenuPresented` is true, so the page stays
@@ -111,6 +114,8 @@ struct ReaderMenu: View {
                     }
                 }
         }
+        // Its diagram and choices don't fit half a sheet (John, 2026-12-25).
+        .preference(key: ReaderOptionsFullHeight.self, value: pages.last == .tapZones)
         #else
         menu
         #endif
@@ -493,9 +498,15 @@ struct ReaderMenu: View {
                     }
             }
             #if os(iOS)
-            Divider().padding(.vertical, Space.s)
-            #endif
+            // Only what's connected, closed like the other groups (John,
+            // 2026-12-25).
+            if ReaderControlsLegend.hasSomethingToShow {
+                Divider().padding(.vertical, Space.s)
+                groupSection(.controls, changed: false) { ReaderControlsLegend(mode: settings.mode) }
+            }
+            #else
             ReaderControlsLegend(mode: settings.mode)
+            #endif
         }
         .padding(.top, MenuMetrics.paneTop)
         #if os(tvOS)
@@ -624,8 +635,10 @@ struct ReaderMenu: View {
             // Touch screens only: layout and Invert on their own page with
             // a live diagram (John, 2026-12-21).
             #if os(iOS)
-            PanelValueRow(title: item.title, value: settings.tapZonesSummary) { pages.append(.tapZones) }
-                .accessibilityIdentifier("reader.menu.tapZones")
+            if ReaderSettings.tapsTurn {
+                PanelValueRow(title: item.title, value: settings.tapZonesSummary) { pages.append(.tapZones) }
+                    .accessibilityIdentifier("reader.menu.tapZones")
+            }
             #else
             EmptyView()
             #endif
@@ -791,7 +804,7 @@ struct ReaderMenu: View {
                 return spec(item, OrientationLock.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.orientationLock) { set(\.orientationLock, $0) }
             case .doubleTapZoom:
-                return spec(item, DoubleTapZoom.allCases.map { ($0, $0.rawValue, $0.title) },
+                return spec(item, settings.doubleTapChoices().map { ($0, $0.rawValue, $0.title()) },
                             selected: settings.doubleTapZoom) { set(\.doubleTapZoom, $0) }
             case .pencilDraws:
                 return spec(item, ApplePencilDraws.allCases.map { ($0, $0.rawValue, $0.title) },
@@ -1543,11 +1556,10 @@ extension AppModel {
 /// legend as Settings > Remote and Controller (`ControlsLegend`), so it
 /// always matches the readers. Apple TV: every Siri Remote control for the
 /// reader on screen, plus the game controller's when one is connected.
-/// iPhone and iPad (touch is on screen): the game controller's and the
-/// keyboard and page turner keys, always, so people can find out they
-/// work before pairing one (the Simulator reports a controller anyway). The
-/// legend is cut into focus stops with no action, only so the drawer can
-/// scroll down through it.
+/// iPhone and iPad (touch is on screen): inside the Controls group, the game
+/// controller's buttons and the keyboard and page turner keys, each only
+/// while one is connected. The legend is cut into focus stops with no action,
+/// only so the drawer can scroll down through it.
 struct ReaderControlsLegend: View {
     let mode: ReadingMode
 
@@ -1556,28 +1568,43 @@ struct ReaderControlsLegend: View {
     /// on screen whole (six two-line rows are about 770 pt).
     static let rowsPerStop = 6
 
+    /// `-connectedInputs gamepad,keyboard` (or `none`) stands in for real
+    /// ones: the Simulator reports a controller of its own.
+    private static func isConnected(_ input: String, _ real: Bool) -> Bool {
+        UserDefaults.standard.string(forKey: "connectedInputs")?.contains(input) ?? real
+    }
+    private static var hasGamepad: Bool { isConnected("gamepad", GameControllerHub.shared.hasExtendedGamepad) }
+    #if os(iOS)
+    private static var hasKeyboard: Bool { isConnected("keyboard", GCKeyboard.coalesced != nil) }
+    static var hasSomethingToShow: Bool { hasGamepad || hasKeyboard }
+    #endif
+
     var body: some View {
         // The heading sits on the drawer's leading edge like "Picture";
         // the legend's highlight is a platter the width of a row, with its
         // text on the rows' text line.
         VStack(alignment: .leading, spacing: Space.xs) {
+            #if os(tvOS)
             Text("Controls")
                 .font(AppFont.ui(.headline))
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("reader.menu.controls")
+            #endif
             // No spacing: each stop pads itself by half a row gap, so the
             // rows keep one even rhythm across stops.
             VStack(alignment: .leading, spacing: 0) {
                 if Platform.isTV {
                     stops(title: "Siri Remote", entries: ReaderControls.remote(for: mode), id: "reader.remote")
                 }
-                if !Platform.isTV || GameControllerHub.shared.hasExtendedGamepad {
+                if Self.hasGamepad {
                     stops(title: "Game Controller", entries: ReaderControls.gamepad, id: "reader.gamepad")
                 }
-                if !Platform.isTV {
+                #if os(iOS)
+                if Self.hasKeyboard {
                     stops(title: "Keyboard and Page Turner", entries: ReaderControls.keyboard(for: mode),
                           id: "reader.keyboard")
                 }
+                #endif
             }
         }
         .focusEffectDisabled()
@@ -1614,7 +1641,8 @@ private struct ReaderControlsLegendStop: View {
             ControlsLegend(entries: entries, id: id)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, RowMetrics.textLeading)
+        // On iPhone and iPad the group's rail already puts it on the text line.
+        .padding(.horizontal, Platform.isTV ? RowMetrics.textLeading : 0)
         .padding(.top, title == nil ? Space.s / 2 : Space.s)
         .padding(.bottom, Space.s / 2)
         .background(focused ? Color.primary.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: Radius.card))
@@ -1663,6 +1691,7 @@ enum ReaderMenuGroups {
         case .annotations: return "reader.menu.annotations"
         case .picture: return "reader.menu.picture"
         case .readAloud: return "reader.menu.readAloud"
+        case .controls: return "reader.menu.controls"
         }
     }
 }
@@ -1677,8 +1706,33 @@ extension ReaderMenuGroup {
         case .annotations: return "pencil"           // panel.pencil
         case .picture: return "photo.on.rectangle"   // panel.image
         case .readAloud: return "speaker.wave.2"     // panel.speaker
+        case .controls: return "gamecontroller"      // hardware keeps Apple's glyph
         }
     }
+}
+
+extension ReaderSettings {
+    /// Where a tap turns the page. On the Mac nowhere, unless Settings > Reader
+    /// > Click to Turn Manga Pages is on.
+    var activeTapZones: TapZones { Self.tapsTurn ? tapZones : .disabled }
+
+    static var tapsTurn: Bool {
+        #if targetEnvironment(macCatalyst)
+        UserDefaults.standard.bool(forKey: MacReadingWindowModel.clickTurnsKey)
+        #else
+        true
+        #endif
+    }
+
+    /// Double Tap to Zoom's choices. Where no tap turns it works anywhere on the
+    /// page, so it's only on or off.
+    func doubleTapChoices(tapsTurn: Bool = Self.tapsTurn) -> [DoubleTapZoom] {
+        tapsTurn ? DoubleTapZoom.allCases : [.off, doubleTapZoom == .everywhere ? .everywhere : .center]
+    }
+}
+
+extension DoubleTapZoom {
+    func title(tapsTurn: Bool = ReaderSettings.tapsTurn) -> String { tapsTurn || self == .off ? title : "On" }
 }
 
 extension ReaderMenuItem {
@@ -1689,7 +1743,7 @@ extension ReaderMenuItem {
     func help(in settings: ReaderSettings) -> String? {
         switch self {
         case .doubleTapZoom:
-            return settings.doubleTapZoom.detail
+            return ReaderSettings.tapsTurn ? settings.doubleTapZoom.detail : nil
         case .fourKoma:
             return Platform.isTV ? "Zooms in on this series' 4-koma pages, two panels at a time."
                 : "4-koma pages in this series"
@@ -1718,8 +1772,12 @@ extension ReaderMenuItem {
                     ? "Play/Pause starts and stops it. While it runs, swipe up or down to change speed."
                     : "Play/Pause starts and stops it. It stops at the end of the chapter."
             }
+            if webtoon, Platform.isMac {
+                return "Start it with ▶ in the reader controls. While it runs, press ↑ or ↓"
+                    + (ReaderSettings.tapsTurn ? ", or click the sides," : "") + " to change speed."
+            }
             return webtoon
-                ? DeviceName.words("Start it with ▶ in the reader controls. While it runs, tap the sides to change speed.")
+                ? "Start it with ▶ in the reader controls. While it runs, tap the sides to change speed."
                 : "Start it with ▶ in the reader controls. It stops at the end of the chapter."
         default:
             return nil

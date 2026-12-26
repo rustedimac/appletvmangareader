@@ -538,6 +538,7 @@ final class LookupUITests: XCTestCase {
         waitForPage()
         let page = element("reader.page.0")
         let restTop = page.frame.minY
+        let barTop = element("reader.chrome").frame.minY
         let frame = window.frame
         let corner = CGPoint(x: frame.minX + 2, y: frame.maxY - 3)
         let restShot = app.screenshot().image
@@ -551,6 +552,7 @@ final class LookupUITests: XCTestCase {
         sleep(1) // The move's 0.25 s animation.
         let shot = app.screenshot().image
         attachScreenshot("raised-page-backdrop")
+        XCTAssertEqual(element("reader.chrome").frame.minY, barTop, accuracy: 1, "The top bar moved with the page")
         let raised = column(in: shot, window: frame)
         // Down the left edge, bottom 150 pt: colour every 6 pt, at rest and raised.
         let probe = element("lookup.presentation.probe")
