@@ -144,40 +144,6 @@ final class IPadShellUITests: XCTestCase {
                        "\(step): the field is \(field.frame)")
     }
 
-    func testFieldMethods() {
-        for method in ["none", "margins", "navbar", "all", "constraints", "frame", "barframe"] {
-            XCUIDevice.shared.orientation = .portrait
-            launch(["-demoServers", "-uiTestingTab", "search", "-searchFieldMethod", method])
-            let field = app.searchFields.firstMatch
-            XCTAssertTrue(field.waitForExistence(timeout: 15), "No search field")
-            var lines: [String] = []
-            func note(_ step: String) {
-                sleep(3)
-                lines.append("RESULT \(method) \(step) field \(field.frame) window \(app.windows.firstMatch.frame)")
-                let probe = app.descendants(matching: .any)["search.probe"].firstMatch
-                lines.append(probe.exists ? probe.label : "no probe")
-                lines.append("FIELD ID \(field.identifier)")
-                let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-                shot.name = "field-\(method)-\(step)"
-                shot.lifetime = .keepAlways
-                add(shot)
-            }
-            note("portrait")
-            XCUIDevice.shared.orientation = .landscapeLeft
-            note("landscape")
-            field.tap()
-            field.typeText("Harbor")
-            note("typing")
-            field.typeText("\n")
-            note("results")
-            let text = XCTAttachment(string: lines.joined(separator: "\n"))
-            text.name = "field-\(method).txt"
-            text.lifetime = .keepAlways
-            add(text)
-            app.terminate()
-        }
-    }
-
     // MARK: Home shelves
 
     func testHomeShelvesEndInHalfAPoster() {

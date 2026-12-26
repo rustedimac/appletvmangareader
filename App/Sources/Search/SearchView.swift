@@ -578,6 +578,7 @@ private struct SearchFieldOnColumn: UIViewRepresentable {
 
     final class Probe: UIView {
         var isOn = false
+        private var system: NSDirectionalEdgeInsets?
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
@@ -590,79 +591,23 @@ private struct SearchFieldOnColumn: UIViewRepresentable {
             DispatchQueue.main.async { [weak self] in self?.place() }
         }
 
-        private var constrained = false
         private func place() {
-            let method = UserDefaults.standard.string(forKey: "searchFieldMethod") ?? "none"
-            var log = ["method \(method) isOn \(isOn)"]
             var next: UIResponder? = self
-            var page: UIViewController?
-            while let responder = next {
-                if let vc = responder as? UIViewController {
-                    log.append("vc \(type(of: vc)) search \(vc.navigationItem.searchController != nil) nav \(vc.navigationController != nil)")
-                    if page == nil, vc.navigationItem.searchController != nil { page = vc }
-                }
+            while let responder = next, (responder as? UIViewController)?.navigationItem.searchController == nil {
                 next = responder.next
             }
-            func find<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
-                if let hit = view as? T { return hit }
-                for sub in view.subviews { if let hit = find(type, in: sub) { return hit } }
-                return nil
+            guard window != nil, let page = next as? UIViewController,
+                  let bar = page.navigationItem.searchController?.searchBar else { return }
+            guard isOn, let line = Layout.contentLine(in: page.view, onReadingColumn: true) else {
+                if let system { bar.directionalLayoutMargins = system }
+                system = nil
+                return
             }
-            guard let window else { return }
-            let bar = page?.navigationItem.searchController?.searchBar ?? find(UISearchBar.self, in: window)
-            log.append("found through page \(page != nil), bar \(bar != nil)")
-            guard let bar else { report(log); return }
-            let field = bar.searchTextField
-            let side = (bar.bounds.width - min(700, bar.bounds.width - 80)) / 2
-            let margins = NSDirectionalEdgeInsets(top: 0, leading: side, bottom: 0, trailing: side)
-            var ancestors: [UIView] = []
-            var up: UIView? = field
-            while let view = up { ancestors.append(view); if view is UINavigationBar { break }; up = view.superview }
-            switch method {
-            case "margins":
-                bar.directionalLayoutMargins = margins
-            case "navbar":
-                let nav = ancestors.last
-                nav?.directionalLayoutMargins = margins
-            case "all":
-                for view in ancestors.dropFirst() { view.directionalLayoutMargins = margins }
-            case "constraints":
-                if !constrained, let box = field.superview {
-                    constrained = true
-                    field.translatesAutoresizingMaskIntoConstraints = false
-                    let wide = field.widthAnchor.constraint(equalToConstant: 700)
-                    wide.priority = .defaultHigh
-                    NSLayoutConstraint.activate([
-                        wide,
-                        field.centerXAnchor.constraint(equalTo: box.centerXAnchor),
-                        field.centerYAnchor.constraint(equalTo: box.centerYAnchor),
-                        field.heightAnchor.constraint(equalToConstant: field.bounds.height),
-                        field.widthAnchor.constraint(lessThanOrEqualToConstant: 700),
-                        field.widthAnchor.constraint(lessThanOrEqualTo: box.widthAnchor, constant: -80),
-                    ])
-                }
-            case "frame":
-                field.frame = CGRect(x: side, y: field.frame.minY, width: bar.bounds.width - 2 * side, height: field.frame.height)
-            case "barframe":
-                bar.frame = CGRect(x: side - 20, y: bar.frame.minY, width: (bar.superview?.bounds.width ?? 0) - 2 * side + 40, height: bar.frame.height)
-            default: break
-            }
-            let head = log, chain = ancestors
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-                var log = head
-                for view in chain {
-                    let children = view.subviews.map { sub in "\(type(of: sub)) \(sub.frame)" }.joined(separator: ", ")
-                    log.append("\(type(of: view)) \(view.frame) margins \(view.directionalLayoutMargins) auto \(view.translatesAutoresizingMaskIntoConstraints) constraints \(view.constraints.count) subviews \(children)")
-                }
-                self?.report(log)
-                chain.first?.accessibilityIdentifier = log.joined(separator: "\n")
-            }
-        }
-
-        private func report(_ log: [String]) {
-            isAccessibilityElement = true
-            accessibilityIdentifier = "search.probe"
-            accessibilityLabel = log.joined(separator: "\n")
+            let margins = system ?? bar.directionalLayoutMargins
+            system = margins
+            let side = line - page.view.convert(CGPoint.zero, to: nil).x
+            bar.directionalLayoutMargins = NSDirectionalEdgeInsets(top: margins.top, leading: side,
+                                                                   bottom: margins.bottom, trailing: side)
         }
     }
 }
