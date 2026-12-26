@@ -243,13 +243,19 @@ struct ReaderKeyCatcher: UIViewRepresentable {
         }
 
         /// Keys go to the first responder: be it whenever the reader is in
-        /// front. Something presented over the reader keeps its own.
+        /// front. Something presented over the reader keeps its own, and so
+        /// does a field being typed in (search over the page bar): the
+        /// keyboard coming up lays the reader out again, which asks here.
         func takeKeys() {
             DispatchQueue.main.async { [weak self] in
-                guard let self, takesKeys, window != nil, !isFirstResponder,
-                      coordinator?.isCovered == false else { return }
+                guard let self, takesKeys, let window, !isFirstResponder,
+                      coordinator?.isCovered == false, !Self.isTyping(in: window) else { return }
                 becomeFirstResponder()
             }
+        }
+
+        private static func isTyping(in view: UIView) -> Bool {
+            view is UITextField && view.isFirstResponder || view.subviews.contains(where: isTyping)
         }
 
         // The reader's keys stop here; any other key goes on up the chain.
