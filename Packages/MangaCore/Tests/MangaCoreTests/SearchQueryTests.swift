@@ -170,7 +170,7 @@ final class SearchQueryTests: XCTestCase {
         XCTAssertEqual(root("before:3/1/2026"), root("updated:<2026-03-01"))
         XCTAssertEqual(root("older:2026/3/1"), root("before:2026-03-01"))
         XCTAssertEqual(root("newer:2026-03-01"), root("updated:>=2026-03-01"))
-        for word in ["before:30d", "older_than:2026-03-01", "before:sunrise", "after:2026-02-30", "added:=30d", "added:1/2"] {
+        for word in ["before:30d", "older_than:2026-03-01", "before:sunrise", "after:2026-02-30", "after:6026-03-01", "added:=30d", "added:1/2"] {
             XCTAssertEqual(root(word), .term(word, quoted: false), "a bad value is a word")
         }
 

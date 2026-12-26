@@ -123,8 +123,8 @@ final class BookWebProcessUITests: XCTestCase {
         let label = element("reader.chrome.timeLeft")
         func place() throws -> (page: Double, of: Double) {
             let numbers = label.label.split { !$0.isNumber }.compactMap { Double($0) }
-            guard numbers.count >= 2 else { throw XCTSkip("No page number in the top bar: \(label.label)") }
-            return (numbers[0], numbers[1])
+            return try XCTUnwrap(numbers.count >= 2 ? (numbers[0], numbers[1]) : nil,
+                                 "No page number in the top bar: \(label.label)")
         }
         let upright = try place()
 

@@ -596,7 +596,8 @@ public struct SearchQuery: Equatable, Sendable {
         let (y, m, d) = parts[0] > 999 ? (parts[0], parts[1], parts[2]) : (parts[2], parts[0], parts[1])
         let calendar = Calendar(identifier: .gregorian)
         let wanted = DateComponents(calendar: calendar, year: y, month: m, day: d)
-        guard (1000...9999).contains(y), wanted.isValidDate, let start = wanted.date,
+        guard (1000...3999).contains(y), // `distantFuture` is the year 4001
+              wanted.isValidDate, let start = wanted.date,
               let end = calendar.date(byAdding: .day, value: 1, to: start) else { return nil }
         return start..<end
     }
