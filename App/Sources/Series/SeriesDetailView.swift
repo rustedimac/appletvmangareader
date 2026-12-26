@@ -2118,6 +2118,9 @@ struct SeriesDetailContent: View {
             let loaded = try await model.seriesDetail(series.ref)
             detail = loaded
             model.noteSeriesDetail(loaded, summary: summary)
+            #if targetEnvironment(macCatalyst)
+            loadedAs = model.current(series)
+            #endif
             #if os(iOS)
             DownloadsDemo.seedStatesIfNeeded(loaded, model: model)
             #endif
@@ -2130,9 +2133,6 @@ struct SeriesDetailContent: View {
             // Someone else is reading now: these aren't their counts.
             guard model.activeProfile.id == profile else { return }
             await model.didLoadSeriesDetail(loaded)
-            #if targetEnvironment(macCatalyst)
-            loadedAs = model.current(series)
-            #endif
         } catch {
             if detail == nil {
                 errorMessage = isPanel && error is URLError ? PageLoadFailure.message(for: error)

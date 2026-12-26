@@ -166,7 +166,7 @@ final class MacSeriesPage {
     /// Return: the one the arrows are at.
     func readLead() {
         if keysAtChapters {
-            if let lead = chapters.rules.lead { openChapter(lead) }
+            if let lead = chapters.rules.lead, chapters.selected.contains(lead) { openChapter(lead) }
             return
         }
         let lead = selection.rules.lead
