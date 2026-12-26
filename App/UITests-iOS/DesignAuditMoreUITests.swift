@@ -550,6 +550,7 @@ final class DesignAuditStepsUITests: AuditCase {
     func testNewChapter() {
         begin(["-demoFavorites", "-demoUpdates"]); tab("Collection"); did("Collection"); press("collection.sections", "sections menu")
         let u = app.buttons["Updates"].firstMatch; if u.waitForExistence(slow: 5) { u.tap(); did("Updates") }; press("updates.1", "its row"); end("new-updates")
+        begin(["-demoFavorites", "-demoUpdates"]); press("home.updates", "new chapters chip"); press("updates.1", "its row"); end("new-chip")
         begin(["-demoFavorites", "-demoUpdates"]); let row = el("shelf.recentlyUpdated"); let h = app.windows.firstMatch.frame.maxY
         for _ in 0..<6 where !(row.exists && row.frame.maxY < h - 260) { drag(0.75, 0.35); did("scroll") }
         let y = row.frame.maxY, c = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex.first { $0.frame.minY > y - 10 && $0.isHittable }
