@@ -64,8 +64,10 @@ final class DesignAuditShotsUITests: XCTestCase {
         each(sideways) { look in
             launch(demo + ["-demoOnDeck"], look); posterReady(); sleep(2)
             snap("home-1top")
-            drag(0.75, 0.3); snap("home-2middle")
-            for _ in 0..<5 { drag(0.75, 0.25) }
+            // Sideways the lower part is On Deck and the tab bar.
+            let from: CGFloat = sideways ? 0.55 : 0.75
+            drag(from, sideways ? 0.15 : 0.3); snap("home-2middle")
+            for _ in 0..<(sideways ? 8 : 5) { drag(from, sideways ? 0.1 : 0.25) }
             snap("home-3end")
             guard look == "light" else { return }
             launch(demo + ["-continueReadingStyle", "card"], look); posterReady()
@@ -158,7 +160,10 @@ final class DesignAuditShotsUITests: XCTestCase {
             if tap("reader.chrome.pages") { snap("controls-3pages"); point(0.5, 0.2).tap(); sleep(1) }
             guard look == "light" else { return }
             showBars()
-            if tap("reader.chrome.titleButton") { snap("controls-4title"); point(0.05, 0.6).tap(); sleep(1) }
+            // Pressed by place: sideways the button's reported frame has no point to press.
+            let bookmark = el("reader.chrome.bookmark").frame
+            app.windows.firstMatch.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: bookmark.minX - 60, dy: bookmark.midY)).tap()
+            snap("controls-4title"); point(0.05, 0.6).tap(); sleep(1)
             showBars()
             if tap("reader.chrome.play") { sleep(2); snap("controls-5page-timer") }
             launch(["-readerDemo", "-readerLayout", "double"], look)
