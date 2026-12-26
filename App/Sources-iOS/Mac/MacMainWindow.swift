@@ -42,6 +42,7 @@ struct MacMainView<Page: View>: View {
     @Environment(\.openWindow) private var openWindow
     @State private var place: MacPlace?
     @State private var isWide = false
+    @State private var columns = NavigationSplitViewVisibility.all
 
     init(tab: Binding<String>, @ViewBuilder page: @escaping (MacPlace, AnyView) -> Page) {
         _tab = tab
@@ -53,8 +54,9 @@ struct MacMainView<Page: View>: View {
     }
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             sidebar
+                .background { SidebarBarLift() }
                 .navigationSplitViewColumnWidth(MacWindowMetrics.sidebar)
         } detail: {
             let shown = place ?? .home
@@ -63,6 +65,7 @@ struct MacMainView<Page: View>: View {
                 .onGeometryChange(for: Bool.self) { $0.size.width >= MacWindowMetrics.widePage } action: { isWide = $0 }
         }
         .navigationSplitViewStyle(.balanced)
+        .sharesTitleBar(sidebarShown: columns != .detailOnly)
         // On the split view: a page pushed in the detail's stack gets its environment, not the detail's.
         .environment(\.pageWidth, 0)
         .environment(\.macSearch, place == .search ? nil : MacSearch(isField: isWide) { place = .search })
@@ -353,12 +356,15 @@ struct MacSearchItem: ToolbarContent {
 
 enum MacWindowMetrics {
     static let titleBar: CGFloat = 32
+    /// The middle of the row shared with the window's buttons.
+    static let barMiddle: CGFloat = 26
     static let sidebar: CGFloat = 216
     static let sidebarRow: CGFloat = 30
     static let settingsRow: CGFloat = 38
     static let main = CGSize(width: 1280, height: 820)
     static let mainMinimum = CGSize(width: 800, height: 600)
-    static let settingsSidebar: CGFloat = 200
+    static let settingsSidebar: CGFloat = 208
+    static let settingsRowsTop: CGFloat = 36
     /// A page this wide splits the series page and has the Search field.
     static let widePage: CGFloat = 900
     static let settings = CGSize(width: 720, height: 640)

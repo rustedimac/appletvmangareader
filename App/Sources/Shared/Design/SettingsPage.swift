@@ -56,8 +56,9 @@ struct SettingsPage<Hero: View, Content: View>: View {
             .accessibilityIdentifier("settingsPage.form")
             .navigationTitle(title)
             .modifier(SettingsTitleMode(title: title, isTabRoot: isTabRoot))
-            // iPad: the title sits on the reading column's edge.
-            .onIPadReadingColumn()
+            // iPad: the title sits on the reading column's edge. The Mac's
+            // Settings has no column.
+            .environment(\.titleOnReadingColumn, !Platform.isMac)
             .settingsNavigation(navigator)
         #endif
     }

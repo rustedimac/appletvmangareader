@@ -635,8 +635,10 @@ struct ReaderMenu: View {
             // Touch screens only: layout and Invert on their own page with
             // a live diagram (John, 2026-12-21).
             #if os(iOS)
-            PanelValueRow(title: item.title, value: settings.tapZonesSummary) { pages.append(.tapZones) }
-                .accessibilityIdentifier("reader.menu.tapZones")
+            if ReaderSettings.tapsTurn {
+                PanelValueRow(title: item.title, value: settings.tapZonesSummary) { pages.append(.tapZones) }
+                    .accessibilityIdentifier("reader.menu.tapZones")
+            }
             #else
             EmptyView()
             #endif
@@ -802,7 +804,7 @@ struct ReaderMenu: View {
                 return spec(item, OrientationLock.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.orientationLock) { set(\.orientationLock, $0) }
             case .doubleTapZoom:
-                return spec(item, DoubleTapZoom.allCases.map { ($0, $0.rawValue, $0.title) },
+                return spec(item, settings.doubleTapChoices().map { ($0, $0.rawValue, $0.title()) },
                             selected: settings.doubleTapZoom) { set(\.doubleTapZoom, $0) }
             case .pencilDraws:
                 return spec(item, ApplePencilDraws.allCases.map { ($0, $0.rawValue, $0.title) },
@@ -1709,6 +1711,30 @@ extension ReaderMenuGroup {
     }
 }
 
+extension ReaderSettings {
+    /// Where a tap turns the page. On the Mac nowhere, unless Settings > Reader
+    /// > Click to Turn Manga Pages is on.
+    var activeTapZones: TapZones { Self.tapsTurn ? tapZones : .disabled }
+
+    static var tapsTurn: Bool {
+        #if targetEnvironment(macCatalyst)
+        UserDefaults.standard.bool(forKey: MacReadingWindowModel.clickTurnsKey)
+        #else
+        true
+        #endif
+    }
+
+    /// Double Tap to Zoom's choices. Where no tap turns it works anywhere on the
+    /// page, so it's only on or off.
+    func doubleTapChoices(tapsTurn: Bool = Self.tapsTurn) -> [DoubleTapZoom] {
+        tapsTurn ? DoubleTapZoom.allCases : [.off, doubleTapZoom == .everywhere ? .everywhere : .center]
+    }
+}
+
+extension DoubleTapZoom {
+    func title(tapsTurn: Bool = ReaderSettings.tapsTurn) -> String { tapsTurn || self == .off ? title : "On" }
+}
+
 extension ReaderMenuItem {
     /// What a row does, where its name doesn't say it: under the row on
     /// iPhone and iPad, in the strip at the bottom on Apple TV
@@ -1717,7 +1743,7 @@ extension ReaderMenuItem {
     func help(in settings: ReaderSettings) -> String? {
         switch self {
         case .doubleTapZoom:
-            return settings.doubleTapZoom.detail
+            return ReaderSettings.tapsTurn ? settings.doubleTapZoom.detail : nil
         case .fourKoma:
             return Platform.isTV ? "Zooms in on this series' 4-koma pages, two panels at a time."
                 : "4-koma pages in this series"
@@ -1746,8 +1772,12 @@ extension ReaderMenuItem {
                     ? "Play/Pause starts and stops it. While it runs, swipe up or down to change speed."
                     : "Play/Pause starts and stops it. It stops at the end of the chapter."
             }
+            if webtoon, Platform.isMac {
+                return "Start it with ▶ in the reader controls. While it runs, press ↑ or ↓"
+                    + (ReaderSettings.tapsTurn ? ", or click the sides," : "") + " to change speed."
+            }
             return webtoon
-                ? DeviceName.words("Start it with ▶ in the reader controls. While it runs, tap the sides to change speed.")
+                ? "Start it with ▶ in the reader controls. While it runs, tap the sides to change speed."
                 : "Start it with ▶ in the reader controls. It stops at the end of the chapter."
         default:
             return nil

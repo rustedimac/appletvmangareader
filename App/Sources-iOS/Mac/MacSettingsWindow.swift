@@ -67,11 +67,16 @@ struct MacSettingsWindow: View {
             }
             .listStyle(.sidebar)
             .environment(\.defaultMinListRowHeight, MacWindowMetrics.sidebarRow)
-            .navigationSplitViewColumnWidth(MacWindowMetrics.settingsSidebar)
+            // Under the window's buttons: with nothing in it, the bar takes no room.
+            .contentMargins(.top, MacWindowMetrics.settingsRowsTop, for: .scrollContent)
             .toolbar(removing: .sidebarToggle)
+            // Last: with a modifier after it, the system's own width came back.
+            .navigationSplitViewColumnWidth(MacWindowMetrics.settingsSidebar)
         } detail: {
             NavigationStack {
                 IOSSettingsRoot(macPage: page)
+                    // The main window's title: serif, over the first card.
+                    .environment(\.isTabRoot, true)
                     // Not over a page opened here: Add Server may be half
                     // filled in. The first page keeps its shortcut under it.
                     .closesOnEscape { if isOnFirstPage { close() } }
@@ -86,7 +91,9 @@ struct MacSettingsWindow: View {
             .environment(\.pageWidth, .infinity)
         }
         .id("\(model.activeProfile.id)|\(model.isGuest)")
-        .windowMinimum(CGSize(width: MacWindowMetrics.settings.width, height: 480))
+        .navigationSplitViewStyle(.balanced)
+        .sharesTitleBar()
+        .windowMinimum(CGSize(width: MacWindowMetrics.settings.width, height: 480), fixesWidth: true)
         .windowTitle((page ?? .reader).title)
         .background(SceneSessionReader(session: $session))
         // "Who's reading?" picks whose settings these are. It's in the main

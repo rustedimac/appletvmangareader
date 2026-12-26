@@ -63,7 +63,8 @@ struct SearchView: View {
                 .characterLimit(.search, text: $query)
                 #if os(iOS)
                 .browseBar("Search") { microphone }
-                .onIPadReadingColumn()
+                // The page is on the column on iPad only (`searchPage`).
+                .environment(\.titleOnReadingColumn, !Platform.isMac)
                 .voiceSearchAlert(voice)
                 .modifier(SaveSmartListPrompt(draft: $listDraft, note: $listNote))
                 #else

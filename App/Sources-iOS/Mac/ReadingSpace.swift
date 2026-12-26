@@ -43,17 +43,20 @@ enum ReadingSpace: String, CaseIterable, Identifiable {
         }
     }
 
-    /// A height of 0 is the screen's.
+    /// A height of 0 is the screen's. The bars' rows are part of it.
     var size: CGSize {
         switch self {
         case .oneWord: CGSize(width: 380, height: 116)
         case .oneSentence: CGSize(width: 540, height: 164)
-        case .mini: CGSize(width: 300, height: 427)
+        case .mini: CGSize(width: 300, height: 427 + ReaderBarMetrics.dockedHeight)
         case .tall: CGSize(width: 380, height: 0)
-        case .onePage: CGSize(width: 596, height: 848)
-        case .twoPages: CGSize(width: 1192, height: 848)
+        case .onePage: CGSize(width: 596, height: 848 + 2 * ReaderBarMetrics.dockedHeight)
+        case .twoPages: CGSize(width: 1192, height: 848 + 2 * ReaderBarMetrics.dockedHeight)
         }
     }
+
+    /// One Page without the bars' rows.
+    static let onePagePage = CGSize(width: 596, height: 848)
 
     var minimum: CGSize {
         switch self {

@@ -89,6 +89,7 @@ private struct AllReadersDefaultsPage: View {
     #if targetEnvironment(macCatalyst)
     @AppStorage(MacPageScroll.turnsPagesKey) private var scrollTurnsPages = true
     @AppStorage(MacReadingWindowModel.hidesPointerKey) private var hidesPointer = true
+    @AppStorage(MacReadingWindowModel.clickTurnsKey) private var clickTurnsPages = false
     #endif
     @Environment(AppModel.self) private var model
     #if os(iOS)
@@ -101,6 +102,35 @@ private struct AllReadersDefaultsPage: View {
     private var settings: Binding<ReaderSettings> {
         Binding(get: { model.defaultReaderSettings }, set: { model.setDefaultReaderSettings($0) })
     }
+
+    #if os(iOS)
+    /// `ReaderSettings.tapsTurn`, live.
+    private var clicksTurn: Bool {
+        #if targetEnvironment(macCatalyst)
+        clickTurnsPages
+        #else
+        true
+        #endif
+    }
+
+    private var tapZonesRow: some View {
+        // Layout and Invert on their own page with a live diagram
+        // (John, 2026-12-21).
+        NavigationLink {
+            TapZonesPage(zones: settings.tapZones, invert: settings.tapZoneInvert,
+                         mode: model.defaultReaderSettings.mode, direction: model.defaultReaderSettings.direction)
+        } label: {
+            HStack {
+                Text(ReaderMenuItem.tapZones.title).lineLimit(1) // full-text: fixed label
+                Spacer()
+                Text(model.defaultReaderSettings.tapZonesSummary)
+                    .lineLimit(1) // full-text: the page shows it in full
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityIdentifier("readerDefaults.tapZones")
+    }
+    #endif
 
     var body: some View {
         SettingsForm {
@@ -139,21 +169,13 @@ private struct AllReadersDefaultsPage: View {
             }
             #else
             Section {
-                // Layout and Invert on their own page with a live diagram
-                // (John, 2026-12-21).
-                NavigationLink {
-                    TapZonesPage(zones: settings.tapZones, invert: settings.tapZoneInvert,
-                                 mode: model.defaultReaderSettings.mode, direction: model.defaultReaderSettings.direction)
-                } label: {
-                    HStack {
-                        Text(ReaderMenuItem.tapZones.title).lineLimit(1) // full-text: fixed label
-                        Spacer()
-                        Text(model.defaultReaderSettings.tapZonesSummary)
-                            .lineLimit(1) // full-text: the page shows it in full
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .accessibilityIdentifier("readerDefaults.tapZones")
+                #if targetEnvironment(macCatalyst)
+                Toggle("Click to Turn Manga Pages", isOn: $clickTurnsPages)
+                    .accessibilityIdentifier("readerDefaults.clickTurnsPages")
+                if clickTurnsPages { tapZonesRow }
+                #else
+                tapZonesRow
+                #endif
                 #if targetEnvironment(macCatalyst)
                 Toggle("Two-Finger Swipe Turns Pages", isOn: $scrollTurnsPages)
                     .accessibilityIdentifier("readerDefaults.scrollTurnsPages")
@@ -164,7 +186,8 @@ private struct AllReadersDefaultsPage: View {
                     .accessibilityIdentifier("readerDefaults.brightnessSlide")
                 #endif
                 SettingsPicker(ReaderMenuItem.doubleTapZoom.title, selection: settings.doubleTapZoom,
-                               options: DoubleTapZoom.allCases, systemImage: "hand.tap") { $0.title }
+                               options: model.defaultReaderSettings.doubleTapChoices(tapsTurn: clicksTurn),
+                               systemImage: "hand.tap") { $0.title(tapsTurn: clicksTurn) }
                     .accessibilityIdentifier("readerDefaults.doubleTapZoom")
                 // How far a double tap zooms: nothing to set when it's off.
                 if model.defaultReaderSettings.doubleTapZoom != .off {
@@ -182,7 +205,7 @@ private struct AllReadersDefaultsPage: View {
             } header: {
                 SettingsHeader(ReaderMenuSection.touch.title)
             } footer: {
-                SettingsFooter((Platform.isMac ? "For Double-Click to Zoom, Center Only keeps page turns instant."
+                SettingsFooter((Platform.isMac ? clicksTurn ? "For Double-Click to Zoom, Center Only keeps page turns instant." : ""
                     : "Slide for Brightness works along the page's side edges. For Double Tap to Zoom, Center Only keeps page turns instant.")
                     + (FoldLine.current == nil ? "" : " Left-handed: held open wide, the reader's controls sit on the left half instead of the right."))
             }

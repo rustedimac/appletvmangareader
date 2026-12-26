@@ -78,6 +78,8 @@ final class LookupSession {
     /// A PDF chapter's highlights by page address, where their lines are
     /// on the page (`PDFTextSelection.marks`); the page draws them.
     var pdfMarks: [String: [PDFHighlightMark]] = [:]
+    /// The text picked on a PDF page, for ⌘C and Escape.
+    @ObservationIgnored weak var pdfText: PDFTextSelection?
     /// The open PDF's words for Read Aloud, once its file is whole on the
     /// device.
     var readAloudPDF: PDFReadAloud?
