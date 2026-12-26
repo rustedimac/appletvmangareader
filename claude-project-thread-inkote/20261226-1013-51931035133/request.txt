@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: DesignAuditShotsUITests/testControlsSide DesignAuditShotsUITests/testOptionsSide DesignAuditUseUITests/testReaderBarsAndOptions DesignAuditUseUITests/testReadAndComeBack
+Commit: fd090cb894a509c198f4333c904d8478954a4695
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51931035133
+Tests passed: yes
