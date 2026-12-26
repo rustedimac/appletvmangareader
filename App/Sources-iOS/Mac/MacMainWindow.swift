@@ -190,8 +190,10 @@ struct MacMainView<Page: View>: View {
     private static func lastLibrary(_ server: ServerConfig.ID) -> String { "mac.library.\(server.uuidString)" }
 
     /// Where `place` leads: a server with several libraries to the one open
-    /// last, or its first.
+    /// last, or its first. Not under an open page: a slow server's libraries
+    /// may come only now, and a new selection makes the split view close it.
     private var settled: MacPlace? {
+        guard !MacSeriesRequest.shared.isOverLibrary else { return place }
         guard case .server(let id) = place, let server = model.servers.first(where: { $0.id == id }) else { return place }
         let libraries = model.macLibraries(server)
         guard libraries.count > 1 else { return place }
@@ -260,6 +262,8 @@ struct MacMainView<Page: View>: View {
 final class MacSeriesRequest {
     static let shared = MacSeriesRequest()
     private(set) var asked: Asked?
+    /// A page is open over a server's covers.
+    var isOverLibrary = false
 
     /// For the profile it was asked in: never on another's page.
     struct Asked: Equatable {

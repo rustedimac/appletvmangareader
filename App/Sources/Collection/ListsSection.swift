@@ -395,7 +395,11 @@ struct ListPage: View {
     #if targetEnvironment(macCatalyst)
     @ViewBuilder private var readButton: some View {
         if let queue = model.listPlayQueue(id) {
-            Button { starting = PlayRequest(series: queue.first, queue: queue) } label: { Label("Read", panelImage: "play.fill") }
+            Button {
+                // Asked again: page turns change the order without a redraw.
+                let now = model.listPlayQueue(id) ?? queue
+                starting = PlayRequest(series: now.first, queue: now)
+            } label: { Label("Read", panelImage: "play.fill") }
                 .help("Read the list")
                 .accessibilityIdentifier("list.start")
         }

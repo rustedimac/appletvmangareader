@@ -38,6 +38,9 @@ struct LibraryView: View {
             .seriesNavigation(path: $path, keepsDetails: !model.servers.isEmpty)
         }
         .onChange(of: category) { path = NavigationPath() }
+        #if targetEnvironment(macCatalyst)
+        .onChange(of: path.isEmpty, initial: true) { _, isEmpty in MacSeriesRequest.shared.isOverLibrary = !isEmpty }
+        #endif
         .resetsNavigationWhenLeft(path: $path)
     }
 }
