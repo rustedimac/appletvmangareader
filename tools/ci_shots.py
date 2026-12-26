@@ -19,9 +19,22 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 
 SAFE = re.compile(r"[^A-Za-z0-9_.-]+")
+
+
+def keep(src, dest):
+    """Design audit: GitHub refuses a push with a file over 100 MB, pictures
+    and all, so a long recording is made smaller, or left out."""
+    if os.path.getsize(src) > 60_000_000:
+        small = src + ".small.mp4"
+        subprocess.run(["avconvert", "-p", "Preset960x540", "-s", src, "-o", small, "--replace"], capture_output=True)
+        if not os.path.exists(small) or os.path.getsize(small) > 90_000_000:
+            return print("left out, too big:", src)
+        src = small
+    shutil.copy2(src, dest)
 
 
 def clean(name, fallback):
@@ -61,7 +74,7 @@ def sort_shots(src, out):
             while os.path.exists(dest):
                 dest = os.path.join(d, f"{name}-{n}{ext}")
                 n += 1
-            shutil.copy2(os.path.join(src, fn), dest)
+            keep(os.path.join(src, fn), dest)
             failed = " (with a failure)" if a.get("isAssociatedWithFailure") else ""
             rows.append((cls, method, os.path.relpath(dest, out), failed))
     for fn in sorted(os.listdir(src)) if os.path.isdir(src) else []:
@@ -69,7 +82,7 @@ def sort_shots(src, out):
             continue
         d = os.path.join(out, "unsorted")
         os.makedirs(d, exist_ok=True)
-        shutil.copy2(os.path.join(src, fn), os.path.join(d, clean(fn, "file")))
+        keep(os.path.join(src, fn), os.path.join(d, clean(fn, "file")))
         rows.append(("unsorted", "", f"unsorted/{clean(fn, 'file')}", ""))
     with open(os.path.join(out, "index.md"), "w") as f:
         f.write(f"{len(rows)} attachments\n\n")
