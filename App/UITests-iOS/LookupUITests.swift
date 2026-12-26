@@ -538,6 +538,7 @@ final class LookupUITests: XCTestCase {
         waitForPage()
         let page = element("reader.page.0")
         let restTop = page.frame.minY
+        let barTop = element("reader.chrome").frame.minY
         let frame = window.frame
         let corner = CGPoint(x: frame.minX + 2, y: frame.maxY - 3)
         let restShot = app.screenshot().image
@@ -551,6 +552,7 @@ final class LookupUITests: XCTestCase {
         sleep(1) // The move's 0.25 s animation.
         let shot = app.screenshot().image
         attachScreenshot("raised-page-backdrop")
+        XCTAssertEqual(element("reader.chrome").frame.minY, barTop, accuracy: 1, "The top bar moved with the page")
         let raised = column(in: shot, window: frame)
         // Down the left edge, bottom 150 pt: colour every 6 pt, at rest and raised.
         let probe = element("lookup.presentation.probe")
@@ -1012,7 +1014,6 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(page.waitForExistence(slow: 5), "No second page:\n\(app.debugDescription)")
         let aspect = page.frame.height > 0 ? page.frame.width / page.frame.height : 0.7
         let cell = 0.062 * 1.25, padding = 0.062 * 0.7
-        let barTop = element("reader.chrome").frame.minY
         // 学長に行く: its first two characters.
         open(page.coordinate(withNormalizedOffset: CGVector(dx: 0.10 + padding + cell, dy: 0.44 + (cell / 2 + padding) * aspect)))
         let mended = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '学校'")).firstMatch
@@ -1020,8 +1021,6 @@ final class LookupUITests: XCTestCase {
         mended.tap()
         // Chips are coloured by JLPT level, and say the level to VoiceOver (John, 2026-12-05).
         XCTAssertEqual(mended.value as? String, "JLPT N5")
-        // The page goes up to clear the panel; the bars stay.
-        XCTAssertEqual(element("reader.chrome").frame.minY, barTop, accuracy: 1, "The top bar moved with the page")
         let legend = app.buttons["lookup.words.legend"]
         XCTAssertTrue(legend.exists, "No ⓘ for the word colours")
         legend.tap()

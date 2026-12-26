@@ -2499,7 +2499,12 @@ private struct PageIndicator: View {
     /// (John, 2026-12-20); with the page number it stays out of the way.
     private var komaCorner: Bool { half?.isKoma == true && !showsPage }
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        // The 4-koma map shows only with the controls hidden.
+        if !(barsAreUp && half?.isKoma == true) { indicator }
+    }
+
+    private var indicator: some View {
         VStack {
             Spacer()
             HStack(spacing: 12) {
