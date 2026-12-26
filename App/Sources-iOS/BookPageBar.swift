@@ -26,6 +26,7 @@ struct BookPageBar: View {
     /// Reader Options, at the bar's right end (from `ReaderTouchChrome`).
     var options: AnyView? = nil
     @Environment(\.readerBarIsSmall) private var isSmall
+    @Environment(\.readerBarsDocked) private var isDocked
     #if targetEnvironment(macCatalyst)
     @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
     #endif
@@ -61,6 +62,7 @@ struct BookPageBar: View {
                 .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
                 .accessibilityShowsLargeContentViewer()
             }
+            if isDocked, isSmall { Spacer(minLength: 0) } else {
             ReaderPageSlider(value: Binding(get: { dragging ?? (session.bookPosition * Self.steps).rounded() },
                                             set: { dragging = $0 }),
                              maximum: Self.steps) { editing in
@@ -75,8 +77,11 @@ struct BookPageBar: View {
             .environment(\.layoutDirection, session.readingDirection == .rightToLeft ? .rightToLeft : .leftToRight)
             .accessibilityIdentifier("book.bar.slider")
             .accessibilityValue("\(BookScrubber.percent(position)) percent")
+            }
+            turnButton(.left)
             counter(percent: BookScrubber.percent(position))
                 .padding(mirrored ? .trailing : .leading, Space.xs)
+            turnButton(.right)
             if let options {
                 options
             }
@@ -99,6 +104,12 @@ struct BookPageBar: View {
         .opacity(Self.shows(session) ? 1 : 0)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("book.bar")
+    }
+
+    private func turnButton(_ side: ScreenDirection) -> some View {
+        let isNext = (side == .right) == (session.readingDirection != .rightToLeft)
+        return DockedTurnButton(symbol: side == .left ? "chevron.left" : "chevron.right", // row-ok: turns the page, not a list row
+                                label: isNext ? "Next Page" : "Previous Page") { Task { await session.turn(toward: side) } }
     }
 
     /// The percent, or the print page with Go to Page behind it.

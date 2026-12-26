@@ -45,10 +45,10 @@ struct BookPageGeometry: Equatable {
     private static func touch(viewport: CGSize, columns: Int, margins: BookMargins) -> BookPageGeometry {
         let horizontal = sideMargin(viewport: viewport, margins: margins)
         #if targetEnvironment(macCatalyst)
-        // A small window has one bar, at the bottom: only its buttons are up here.
+        // The bars have rows of their own, so these are only the page's margins.
         let isSmall = MacReadingWindowModel.isSmall(viewport)
-        let top: CGFloat = isSmall ? 40 : 96
-        let bottom: CGFloat = isSmall ? 72 : 100
+        let top: CGFloat = isSmall ? 24 : 48
+        let bottom: CGFloat = isSmall ? 24 : 48
         let least: CGFloat = 100
         #else
         // Clear of the reader's top bar when it shows: on a phone held

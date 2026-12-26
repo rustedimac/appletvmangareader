@@ -37,7 +37,8 @@ private struct BookSwipeToTurn: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
-            .simultaneousGesture(drag, including: isEnabled ? .all : .subviews)
+            // On the Mac a drag picks text (`BookTextHold`).
+            .simultaneousGesture(drag, including: isEnabled && !Platform.isMac ? .all : .subviews)
             #if targetEnvironment(macCatalyst)
             .modifier(MacPageScroll(isEnabled: isEnabled, drag: { value, ended in
                 guard ended else { return session.slidePage(by: value.translation.width) }

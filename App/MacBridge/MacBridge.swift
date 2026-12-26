@@ -122,6 +122,8 @@ import AppKit
         if let event = NSApp.currentEvent { (window as? NSWindow)?.performDrag(with: event) }
     }
 
+    func setTextPointer(_ isOverText: Bool) { (isOverText ? NSCursor.iBeam : .arrow).set() }
+
     func toggleFullScreen(_ window: NSObject) {
         (window as? NSWindow)?.toggleFullScreen(nil)
     }

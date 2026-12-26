@@ -1087,6 +1087,16 @@ struct PagedReaderView: View {
         guard !session.isMenuPresented, pinchZoom == nil else { return }
         // A finger that held text drags Look Up's selection (ReaderPageMenu).
         if dragStart == nil, lookupHoldsTouch { return }
+        // The Mac: the text's drag starts a few points after the page's, and
+        // takes it over.
+        if Platform.isMac, lookupHoldsTouch, let start = dragStart {
+            viewport = start
+            dragStart = nil
+            swipeBase = nil
+            closeDrag?.cancel()
+            settleSwipe(to: nil)
+            return
+        }
         // A Pencil stroke (or a finger drawing) isn't a swipe.
         if annotations?.inkTouchIsRecent == true, dragStart == nil { return }
         // The finger left down after a pinch starts over from
@@ -1403,8 +1413,8 @@ struct PagedReaderView: View {
     /// A double-tap gesture holds every tap under it back by the
     /// double-tap interval, so cells without one turn the page at once.
     private var doubleTapZones: some View {
-        let grid = ReaderTouch.doubleTapCells(for: settings, zoomed: viewport.isZoomed && !onKomaPage)
-        let bars = TapZoneGrid(zones: settings.tapZones, mode: .paged, direction: settings.direction,
+        let grid = ReaderTouch.doubleTapCells(for: settings.with(\.tapZones, settings.activeTapZones), zoomed: viewport.isZoomed && !onKomaPage)
+        let bars = TapZoneGrid(zones: settings.activeTapZones, mode: .paged, direction: settings.direction,
                                invert: settings.tapZoneInvert).cells
         let cells = (0..<3).flatMap { row in (0..<3).map { col in (row, col) } }
             .filter { grid[$0.0][$0.1] }
