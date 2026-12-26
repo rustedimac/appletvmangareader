@@ -13,6 +13,7 @@ struct TapZoneOverlay: View {
 
     var body: some View {
         GeometryReader { geo in
+            let barTop = geo.size.height - ReaderBarMetrics.homeIndicatorClearance - Space.s - ReaderBarMetrics.height
             ForEach(Array(grid.areas.enumerated()), id: \.offset) { index, area in
                 let frame = CGRect(x: area.x * geo.size.width, y: area.y * geo.size.height,
                                    width: area.width * geo.size.width, height: area.height * geo.size.height)
@@ -33,6 +34,9 @@ struct TapZoneOverlay: View {
                         .lineLimit(1) // full-text: fixed label
                         .minimumScaleFactor(0.6)
                         .padding(Space.xs)
+                        // A sideways iPhone's bottom row is mostly under the
+                        // page bar: its label sits in the part above it.
+                        .offset(y: frame.midY > barTop - Size.minTarget / 2 ? (barTop - frame.maxY) / 2 : 0)
                 }
                 .frame(width: frame.width, height: frame.height)
                 .position(x: frame.midX, y: frame.midY)

@@ -94,6 +94,7 @@ struct SeriesPoster: View {
         let badges = PosterBadges(series: badgeSeries, caption: .off)
         let showsPercent = model.browsePreferences.showsProgressPercent
         cell(badges, showsPercent: showsPercent)
+            .dynamicTypeSize(...DynamicTypeSize.posterFit)
             // While selecting, a tap picks the series (`selectable`).
             .selectable(in: selection, item: series, label: accessibilityTitle,
                         identifier: "poster.\(series.ref.seriesID)")
@@ -653,6 +654,7 @@ struct SeriesShelf: View {
     /// entry as a card.
     var lead: AnyView? = nil
 
+    @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.isLargeCanvas) private var isLargeCanvas
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -665,7 +667,7 @@ struct SeriesShelf: View {
     var body: some View {
         // Shelves follow the profile's poster size too, and change as soon
         // as it's picked (Customize Home or a library's Sort & View).
-        let density = model.gridDensity
+        let density = model.gridDensity.fitting(textSize)
         let width = posterWidth(density, shelf: shelfWidth)
         VStack(alignment: .leading, spacing: 8) {
             ShelfHeader(title: title, identifier: identifier ?? title, onSeeAll: onSeeAll)
@@ -912,6 +914,7 @@ struct SeriesGrid: View {
     var onShow: (Int) -> Void = { _ in }
     /// The width the grid has, measured; 0 until the first layout, and on the Mac.
     @State private var available: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.isLargeCanvas) private var isLargeCanvas
     #if os(tvOS)
     /// Settings > Diagnostics > Grid Focus is recording (`GridFocusRecorder`).
@@ -927,7 +930,7 @@ struct SeriesGrid: View {
             SeriesList(series: series, showsServer: showsServer, rightToLeft: rightToLeft, focus: focus,
                        onShow: onShow)
         } else {
-            grid(density)
+            grid(density.fitting(textSize))
         }
     }
 
