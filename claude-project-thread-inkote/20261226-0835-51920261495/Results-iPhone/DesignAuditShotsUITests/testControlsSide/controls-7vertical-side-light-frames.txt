@@ -1,0 +1,52 @@
+Optional(Attributes: Application, 0x104f76f80, pid: 7890, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x104f76f80, pid: 7890, label: 'Ato Reader'
+    Window (Main), 0x104f75900, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x104f76300, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x104f75cc0, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x104f75680, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x104f75f40, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x104f75e00, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x104f77980, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'reader.webtoon'
+                  Other, 0x104f75b80, {{0.0, 0.0}, {874.0, 402.0}}
+                    ScrollView, 0x104f75400, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'reader.webtoon.strip', label: 'Page 1 of 6', value: unfocused; offset=...
+                      Other, 0x104f761c0, {{175.0, 0.0}, {524.0, 786.0}}, identifier: 'reader.webtoon.page.demo-1.0', label: 'Page 1', value: loaded
+                      Other, 0x104f76d00, {{175.0, 786.0}, {524.0, 786.0}}, identifier: 'reader.webtoon.page.demo-1.1', label: 'Page 2', value: loaded
+                  Other, 0x104f76080, {{0.0, 0.0}, {874.0, 402.0}}
+                    ScrollView, 0x104f76440, {{0.0, 0.0}, {0.0, 0.0}}
+                    ScrollView, 0x104f766c0, {{175.0, 0.0}, {524.0, 402.0}}
+                Other, 0x104f76800, {{82.0, 4.0}, {710.0, 48.0}}, identifier: 'reader.chrome'
+                  Button, 0x104f76940, {{84.0, 6.0}, {44.0, 44.0}}, identifier: 'reader.chrome.close', label: 'Close'
+                  Other, 0x104f76580, {{156.0, 12.3}, {526.0, 31.3}}, identifier: 'reader.chrome.title'
+                    Button, 0x104f77700, {{156.0, -0.7}, {88.0, 44.0}}, identifier: 'reader.chrome.titleButton', label: 'Demo Series'
+                    StaticText, 0x104f77340, {{156.0, 12.3}, {88.0, 18.0}}, label: 'Demo Series'
+                    StaticText, 0x104f74640, {{156.0, 30.3}, {47.3, 13.3}}, identifier: 'reader.chrome.subtitle', label: 'Chapter 1'
+                  Button, 0x104f74f00, {{714.0, 6.0}, {36.0, 44.0}}, identifier: 'reader.chrome.bookmark', label: 'Bookmark This Page'
+                  Button, 0x104f76a80, {{750.0, 6.0}, {36.0, 44.0}}, identifier: 'reader.chrome.annotate', label: 'Annotate'
+                Other, 0x104f76bc0, {{436.7, 190.7}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 0, active n...
+                Button, 0x104f748c0, {{88.0, 335.0}, {36.0, 44.0}}, identifier: 'reader.chrome.play', label: 'Auto-Scroll'
+                Button, 0x104f757c0, {{124.0, 335.0}, {36.0, 44.0}}, identifier: 'reader.chrome.pages', label: 'Pages'
+                Slider, 0x104f74780, {{160.0, 335.0}, {562.3, 44.0}}, identifier: 'reader.chrome.slider', value: Page 1 of 6
+                Button, 0x104f752c0, {{750.0, 335.0}, {36.0, 44.0}}, identifier: 'reader.chrome.options', label: 'Reader Options'
+                StaticText, 0x104f77480, {{726.3, 349.2}, {23.7, 15.7}}, identifier: 'reader.chrome.pageNumber', label: '1 / 6'
+              Other, 0x104f74500, {{62.0, 0.0}, {750.0, 382.0}}
+              Other, 0x104f775c0, {{62.0, 0.0}, {750.0, 382.0}}
+              Other, 0x104f77ac0, {{62.0, 0.0}, {750.0, 382.0}}
+              Other, 0x104f77200, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x104f74c80, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x104f77840, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x104f77e80, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x104f77c00, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x104f76e40, {{437.0, 191.0}, {0.0, 0.0}}
+              Other, 0x104f77d40, {{437.0, 191.0}, {0.0, 0.0}}
+    Window, 0x104f770c0, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x104deb200, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x104de8a00, {{0.0, 0.0}, {874.0, 402.0}}
+Path to element:
+ →Application, 0x104f76f80, pid: 7890, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x104dea800, pid: 7890, label: 'Ato Reader'
+  }
+)

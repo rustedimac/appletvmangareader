@@ -1,0 +1,192 @@
+Optional(Attributes: Application, 0x104f76a80, pid: 10291, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x104f76a80, pid: 10291, label: 'Ato Reader'
+    Window (Main), 0x104f74f00, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x104f76bc0, {{0.0, 0.0}, {874.0, 402.0}}
+      Other, 0x104f77340, {{0.0, 0.0}, {874.0, 402.0}}
+        Other, 0x104f748c0, {{0.0, 0.0}, {874.0, 402.0}}
+          Other, 0x104f757c0, {{0.0, 0.0}, {874.0, 402.0}}
+            Other, 0x104f74780, {{0.0, 0.0}, {874.0, 402.0}}
+              Other, 0x104f74c80, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x104f752c0, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x104f77480, {{0.0, 0.0}, {874.0, 402.0}}
+                    Other, 0x104f75e00, {{0.0, 0.0}, {874.0, 402.0}}
+                      Other, 0x104f74500, {{0.0, 0.0}, {874.0, 402.0}}
+                        Other, 0x104f775c0, {{0.0, 0.0}, {874.0, 402.0}}
+                          Other, 0x104f77ac0, {{0.0, 0.0}, {874.0, 402.0}}
+                            NavigationBar, 0x104f77200, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'Home'
+                              Other, 0x104f77840, {{38.0, 24.0}, {63.3, 44.0}}
+                                Other, 0x104f76300, {{38.0, 24.0}, {63.3, 44.0}}
+                                  Other, 0x104f77e80, {{38.0, 22.7}, {63.3, 46.7}}
+                                  StaticText, 0x104f77c00, {{70.0, 22.7}, {63.3, 46.7}}, identifier: 'browseBar.title', label: 'Ato Reader', value: Home
+                              Button, 0x104f75680, {{796.0, 28.0}, {36.0, 36.0}}, identifier: 'home.customize', label: 'Customize Home'
+                            Other, 0x104f76e40, {{0.0, 0.0}, {874.0, 402.0}}
+                              Other, 0x104f77d40, {{0.0, 0.0}, {874.0, 402.0}}
+                                Other, 0x104f75f40, {{0.0, 0.0}, {874.0, 402.0}}
+                                  Other, 0x104f75cc0, {{0.0, 0.0}, {874.0, 402.0}}
+                                    ScrollView, 0x104f76f80, {{0.0, 0.0}, {874.0, 402.0}}
+                                      Other, 0x104f75900, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x104f770c0, {{0.0, 0.0}, {874.0, 118.0}}
+                                        Other, 0x104f77700, {{0.0, 232.0}, {874.0, 170.0}}
+                                      Other, 0x104f76940, {{0.0, 0.0}, {874.0, 402.0}}
+                                        Other, 0x104f77980, {{0.0, 232.0}, {874.0, 170.0}}
+                                      Other, 0x104f76080, {{0.0, 78.0}, {804.0, 967.0}}
+                                        Other, 0x104f766c0, {{0.0, 78.0}, {874.0, 568.7}}
+                                          Other, 0x104f76440, {{0.0, 78.0}, {874.0, 242.3}}, identifier: 'shelfRow.continueReading'
+                                            StaticText, 0x104f75b80, {{70.0, 78.0}, {140.0, 20.3}}, identifier: 'shelf.continueReading', label: 'Continue Reading'
+                                            ScrollView, 0x104f75400, {{0.0, 106.3}, {874.0, 214.0}}
+                                              Other, 0x104f761c0, {{70.0, 106.3}, {1332.0, 214.0}}
+                                                Other, 0x104f76d00, {{70.0, 114.3}, {1332.0, 198.0}}
+                                                  Button, 0x104de8a00, {{70.0, 114.3}, {100.0, 198.0}}, identifier: 'poster.1', label: 'Ember Chronicles 1, Demo Kavita · All Series', value: Favorite, 2 unread...
+                                                    Image, 0x104dea800, {{76.0, 120.3}, {22.0, 22.0}}, identifier: 'poster.favorite.1', label: 'Heart'
+                                                    StaticText, 0x104deaa80, {{149.3, 124.7}, {7.3, 13.3}}, label: '2'
+                                                    StaticText, 0x104dea940, {{87.5, 175.0}, {65.0, 28.7}}, label: 'Ember Chronicles 1'
+                                                    StaticText, 0x104dea6c0, {{70.0, 268.3}, {97.7, 28.7}}, identifier: 'poster.title.1', label: 'Ember Chronicles 1'
+                                                    StaticText, 0x104dea300, {{70.0, 299.0}, {91.0, 13.3}}, identifier: 'poster.place.1', label: 'Demo Kavita · All Series'
+                                                  Button, 0x104deae40, {{182.0, 114.3}, {100.0, 198.0}}, identifier: 'poster.1', label: 'Ember Chronicles 1, Demo Suwayomi · All Series', value: 2 unread, 50 perce...
+                                                    StaticText, 0x104dea580, {{261.3, 124.7}, {7.3, 13.3}}, label: '2'
+                                                    StaticText, 0x104deb0c0, {{199.5, 175.0}, {65.0, 28.7}}, label: 'Ember Chronicles 1'
+                                                    StaticText, 0x104debe80, {{182.0, 268.3}, {97.7, 28.7}}, identifier: 'poster.title.1', label: 'Ember Chronicles 1'
+                                                    StaticText, 0x104deb340, {{182.0, 299.0}, {96.3, 13.3}}, identifier: 'poster.place.1', label: 'Demo Suwayomi · All Series'
+                                                  Button, 0x104de88c0, {{294.0, 114.3}, {100.0, 198.0}}, identifier: 'poster.2', label: 'Harbor Chronicles 2, Demo Kavita · All Series', value: Favorite, 2 unread...
+                                                    Image, 0x104deaf80, {{300.0, 120.3}, {22.0, 22.0}}, identifier: 'poster.favorite.2', label: 'Heart'
+                                                    StaticText, 0x104deb480, {{373.3, 124.7}, {7.3, 13.3}}, label: '2'
+                                                    StaticText, 0x104deabc0, {{310.5, 175.0}, {67.0, 28.7}}, label: 'Harbor Chronicles 2'
+                                                    StaticText, 0x113d08000, {{294.0, 268.3}, {67.0, 28.7}}, identifier: 'poster.title.2', label: 'Harbor Chronicles 2'
+                                                    StaticText, 0x113d08140, {{294.0, 299.0}, {91.0, 13.3}}, identifier: 'poster.place.2', label: 'Demo Kavita · All Series'
+                                                  Button, 0x113d08280, {{406.0, 114.3}, {100.0, 198.0}}, identifier: 'poster.2', label: 'Harbor Chronicles 2, Demo Suwayomi · All Series', value: 2 unread, 60 perce...
+                                                    StaticText, 0x113d083c0, {{485.3, 124.7}, {7.3, 13.3}}, label: '2'
+                                                    StaticText, 0x113d08500, {{422.5, 175.0}, {67.0, 28.7}}, label: 'Harbor Chronicles 2'
+                                                    StaticText, 0x113d08640, {{406.0, 268.3}, {67.0, 28.7}}, identifier: 'poster.title.2', label: 'Harbor Chronicles 2'
+                                                    StaticText, 0x113d08780, {{406.0, 299.0}, {96.3, 13.3}}, identifier: 'poster.place.2', label: 'Demo Suwayomi · All Series'
+                                                  Button, 0x113d088c0, {{518.0, 114.3}, {100.0, 198.0}}, identifier: 'poster.3', label: 'Lantern Chronicles 3, Demo Kavita · All Series', value: Favorite, 5 unread...
+                                                    Image, 0x113d08a00, {{524.0, 120.3}, {22.0, 22.0}}, identifier: 'poster.favorite.3', label: 'Heart'
+                                                    StaticText, 0x113d08b40, {{597.3, 124.7}, {7.3, 13.3}}, label: '5'
+                                                    StaticText, 0x113d08c80, {{534.3, 175.0}, {67.3, 28.7}}, label: 'Lantern Chronicles 3'
+                                                    StaticText, 0x113d08dc0, {{518.0, 268.3}, {67.3, 28.7}}, identifier: 'poster.title.3', label: 'Lantern Chronicles 3'
+                                                    StaticText, 0x113d08f00, {{518.0, 299.0}, {91.0, 13.3}}, identifier: 'poster.place.3', label: 'Demo Kavita · All Series'
+                                                  Button, 0x113d09040, {{630.0, 114.3}, {100.0, 198.0}}, identifier: 'poster.3', label: 'Lantern Chronicles 3, Demo Suwayomi · All Series', value: 5 unread, 17 perce...
+                                                    StaticText, 0x113d09180, {{709.3, 124.7}, {7.3, 13.3}}, label: '5'
+                                                    StaticText, 0x113d092c0, {{646.3, 175.0}, {67.3, 28.7}}, label: 'Lantern Chronicles 3'
+                                                    StaticText, 0x113d09400, {{630.0, 268.3}, {67.3, 28.7}}, identifier: 'poster.title.3', label: 'Lantern Chronicles 3'
+                                                    StaticText, 0x113d09540, {{630.0, 299.0}, {96.3, 13.3}}, identifier: 'poster.place.3', label: 'Demo Suwayomi · All Series'
+                                                  Button, 0x113d09680, {{742.0, 114.3}, {100.0, 198.0}}, identifier: 'poster.4', label: 'Meadow Chronicles 4, Demo Kavita · All Series', value: Favorite, 5 unread...
+                                                    Image, 0x113d097c0, {{748.0, 120.3}, {22.0, 22.0}}, identifier: 'poster.favorite.4', label: 'Heart'
+                                                    StaticText, 0x113d09900, {{821.3, 124.7}, {7.3, 13.3}}, label: '5'
+                                                    StaticText, 0x113d09a40, {{758.3, 175.0}, {67.3, 28.7}}, label: 'Meadow Chronicles 4'
+                                                    StaticText, 0x113d09b80, {{742.0, 268.3}, {67.3, 28.7}}, identifier: 'poster.title.4', label: 'Meadow Chronicles 4'
+                                                    StaticText, 0x113d09cc0, {{742.0, 299.0}, {91.0, 13.3}}, identifier: 'poster.place.4', label: 'Demo Kavita · All Series'
+                                                  Button, 0x113d09e00, {{854.0, 114.3}, {100.0, 198.0}}, identifier: 'poster.4', label: 'Meadow Chronicles 4, Demo Suwayomi · All Series', value: 5 unread, 29 perce...
+                                                    StaticText, 0x113d09f40, {{933.3, 124.7}, {7.3, 13.3}}, label: '5'
+                                                    StaticText, 0x113d0a080, {{870.3, 175.0}, {67.3, 28.7}}, label: 'Meadow Chronicles 4'
+                                                    StaticText, 0x113d0a1c0, {{854.0, 268.3}, {67.3, 28.7}}, identifier: 'poster.title.4', label: 'Meadow Chronicles 4'
+                                                    StaticText, 0x113d0a300, {{854.0, 299.0}, {96.3, 13.3}}, identifier: 'poster.place.4', label: 'Demo Suwayomi · All Series'
+                                                  Button, 0x113d0a440, {{966.0, 114.3}, {100.0, 198.0}}, identifier: 'poster.5', label: 'Orbit Chronicles 5, Demo Kavita · All Series', value: 5 unread, 38 perce...
+                                                    StaticText, 0x113d0a580, {{1045.3, 124.7}, {7.3, 13.3}}, label: '5'
+                                                    StaticText, 0x113d0a6c0, {{982.5, 175.0}, {67.0, 28.7}}, label: 'Orbit Chronicles 5'
+                                                    StaticText, 0x113d0a800, {{966.0, 268.3}, {96.7, 28.7}}, identifier: 'poster.title.5', label: 'Orbit Chronicles 5'
+                                                    StaticText, 0x113d0a940, {{966.0, 299.0}, {91.0, 13.3}}, identifier: 'poster.place.5', label: 'Demo Kavita · All Series'
+                                                  Button, 0x113d0aa80, {{1078.0, 114.3}, {100.0, 198.0}}, identifier: 'poster.5', label: 'Orbit Chronicles 5, Demo Suwayomi · All Series', value: 5 unread, 38 perce...
+                                                    StaticText, 0x113d0abc0, {{1157.3, 124.7}, {7.3, 13.3}}, label: '5'
+                                                    StaticText, 0x113d0ad00, {{1094.5, 175.0}, {67.0, 28.7}}, label: 'Orbit Chronicles 5'
+                                                    StaticText, 0x113d0ae40, {{1078.0, 268.3}, {96.7, 28.7}}, identifier: 'poster.title.5', label: 'Orbit Chronicles 5'
+                                                    StaticText, 0x113d0af80, {{1078.0, 299.0}, {96.3, 13.3}}, identifier: 'poster.place.5', label: 'Demo Suwayomi · All Series'
+                                                  Button, 0x113d0b0c0, {{1190.0, 114.3}, {100.0, 198.0}}, identifier: 'poster.6', label: 'Summit Chronicles 6, Demo Kavita · All Series', value: 7 unread, 22 perce...
+                                                    StaticText, 0x113d0b200, {{1269.3, 124.7}, {7.3, 13.3}}, label: '7'
+                                                    StaticText, 0x113d0b340, {{1206.3, 175.0}, {67.3, 28.7}}, label: 'Summit Chronicles 6'
+                                                    StaticText, 0x113d0b480, {{1190.0, 268.3}, {67.3, 28.7}}, identifier: 'poster.title.6', label: 'Summit Chronicles 6'
+                                                    StaticText, 0x113d0b5c0, {{1190.0, 299.0}, {91.0, 13.3}}, identifier: 'poster.place.6', label: 'Demo Kavita · All Series'
+                                                  Button, 0x113d0b700, {{1302.0, 114.3}, {100.0, 198.0}}, identifier: 'poster.6', label: 'Summit Chronicles 6, Demo Suwayomi · All Series', value: 7 unread, 22 perce...
+                                                    StaticText, 0x113d0b840, {{1381.3, 124.7}, {7.3, 13.3}}, label: '7'
+                                                    StaticText, 0x113d0b980, {{1318.3, 175.0}, {67.3, 28.7}}, label: 'Summit Chronicles 6'
+                                                    StaticText, 0x113d0bac0, {{1302.0, 268.3}, {67.3, 28.7}}, identifier: 'poster.title.6', label: 'Summit Chronicles 6'
+                                                    StaticText, 0x113d0bc00, {{1302.0, 299.0}, {96.3, 13.3}}, identifier: 'poster.place.6', label: 'Demo Suwayomi · All Series'
+                                          ScrollView, 0x113d0bd40, {{0.0, 344.3}, {874.0, 36.0}}
+                                            Other, 0x113d0be80, {{70.0, 344.3}, {287.7, 36.0}}
+                                              Button, 0x109f80000, {{70.0, 340.3}, {287.7, 44.0}}, identifier: 'home.glance', label: 'At a Glance, 18 of 30 min today, 3-day streak'
+                                                Other, 0x109f80140, {{84.0, 354.3}, {16.0, 16.0}}
+                                                StaticText, 0x109f80280, {{104.0, 352.7}, {239.7, 19.3}}, label: '18 of 30 min today · 3-day streak'
+                                          Other, 0x109f803c0, {{0.0, 404.3}, {874.0, 242.3}}, identifier: 'shelfRow.favorites'
+                                            StaticText, 0x109f80500, {{70.0, 404.3}, {72.7, 20.3}}, identifier: 'shelf.favorites', label: 'Favorites'
+                                            ScrollView, 0x109f80640, {{0.0, 432.7}, {874.0, 214.0}}
+                                              Other, 0x109f80780, {{70.0, 432.7}, {436.0, 214.0}}
+                                                Other, 0x109f808c0, {{70.0, 440.7}, {436.0, 198.0}}
+                                                  Button, 0x109f80a00, {{70.0, 440.7}, {100.0, 198.0}}, identifier: 'poster.4', label: 'Meadow Chronicles 4, Demo Kavita · All Series'
+                                                    StaticText, 0x109f80b40, {{86.3, 501.3}, {67.3, 28.7}}, label: 'Meadow Chronicles 4'
+                                                    StaticText, 0x109f80c80, {{70.0, 594.7}, {67.3, 28.7}}, identifier: 'poster.title.4', label: 'Meadow Chronicles 4'
+                                                    StaticText, 0x109f80dc0, {{70.0, 625.3}, {91.0, 13.3}}, identifier: 'poster.place.4', label: 'Demo Kavita · All Series'
+                                                  Button, 0x109f80f00, {{182.0, 440.7}, {100.0, 198.0}}, identifier: 'poster.2', label: 'Harbor Chronicles 2, Demo Kavita · All Series'
+                                                    StaticText, 0x109f81040, {{198.5, 501.3}, {67.0, 28.7}}, label: 'Harbor Chronicles 2'
+                                                    StaticText, 0x109f81180, {{182.0, 594.7}, {67.0, 28.7}}, identifier: 'poster.title.2', label: 'Harbor Chronicles 2'
+                                                    StaticText, 0x109f812c0, {{182.0, 625.3}, {91.0, 13.3}}, identifier: 'poster.place.2', label: 'Demo Kavita · All Series'
+                                                  Button, 0x109f81400, {{294.0, 440.7}, {100.0, 198.0}}, identifier: 'poster.3', label: 'Lantern Chronicles 3, Demo Kavita · All Series'
+                                                    StaticText, 0x109f81540, {{310.3, 501.3}, {67.3, 28.7}}, label: 'Lantern Chronicles 3'
+                                                    StaticText, 0x109f81680, {{294.0, 594.7}, {67.3, 28.7}}, identifier: 'poster.title.3', label: 'Lantern Chronicles 3'
+                                                    StaticText, 0x109f817c0, {{294.0, 625.3}, {91.0, 13.3}}, identifier: 'poster.place.3', label: 'Demo Kavita · All Series'
+                                                  Button, 0x109f81900, {{406.0, 440.7}, {100.0, 198.0}}, identifier: 'poster.1', label: 'Ember Chronicles 1, Demo Kavita · All Series'
+                                                    StaticText, 0x109f81a40, {{423.5, 501.3}, {65.0, 28.7}}, label: 'Ember Chronicles 1'
+                                                    StaticText, 0x109f81b80, {{406.0, 594.7}, {97.7, 28.7}}, identifier: 'poster.title.1', label: 'Ember Chronicles 1'
+                                                    StaticText, 0x109f81cc0, {{406.0, 625.3}, {91.0, 13.3}}, identifier: 'poster.place.1', label: 'Demo Kavita · All Series'
+                                    Other, 0x109f81e00, {{0.0, 0.0}, {0.0, 0.0}}
+                            Toolbar, 0x109f81f40, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x109f82080, {{0.0, 0.0}, {874.0, 402.0}}
+                Other, 0x109f821c0, {{0.0, 0.0}, {874.0, 402.0}}
+                  Other, 0x109f82300, {{0.0, 282.0}, {874.0, 120.0}}
+                    Other, 0x109f82440, {{0.0, 0.0}, {874.0, 402.0}}
+                      Other, 0x109f82580, {{117.0, 282.0}, {640.0, 48.0}}
+                        Other, 0x109f826c0, {{117.0, 282.0}, {640.0, 48.0}}
+                          Other, 0x109f82800, {{117.0, 282.0}, {640.0, 48.0}}
+                            Other, 0x109f82940, {{117.0, 282.0}, {640.0, 48.0}}, identifier: 'onDeck'
+                              Other, 0x109f82a80, {{117.0, 282.0}, {640.0, 48.0}}
+                              Button, 0x109f82bc0, {{117.0, 282.0}, {640.0, 48.0}}, identifier: 'onDeck.open', label: 'On Deck: Ember Chronicles 1', value: Chapter 3 · Demo A...
+                              StaticText, 0x109f82d00, {{160.6, 288.7}, {133.3, 18.0}}, label: 'Ember Chronicles 1'
+                              StaticText, 0x109f82e40, {{160.6, 307.7}, {145.0, 15.7}}, label: 'Chapter 3 · Demo Author'
+                      TabBar, 0x109f82f80, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+                        Other, 0x109f830c0, {{117.0, 338.0}, {640.0, 44.0}}
+                          Other, 0x109f83200, {{117.0, 338.0}, {130.0, 36.0}}
+                          Other, 0x109f83340, {{117.0, 338.0}, {640.0, 44.0}}
+                            Button, 0x109f83480, {{121.0, 342.0}, {130.0, 36.0}}, identifier: 'tab.home', label: 'Home', Selected
+                              Image, 0x109f835c0, {{152.7, 350.0}, {19.7, 20.3}}, identifier: 'panel.home'
+                            Button, 0x109f83700, {{246.5, 342.0}, {130.0, 36.0}}, identifier: 'tab.library', label: 'Library'
+                              Image, 0x109f83840, {{273.2, 350.0}, {23.3, 21.3}}, identifier: 'panel.library'
+                            Button, 0x109f83980, {{372.0, 342.0}, {130.0, 36.0}}, identifier: 'tab.collection', label: 'Collection'
+                              Image, 0x109f83ac0, {{392.0, 351.3}, {19.0, 18.3}}, identifier: 'panel.collection'
+                            Button, 0x109f83c00, {{497.5, 342.0}, {130.0, 36.0}}, identifier: 'tab.settings', label: 'Settings'
+                              Image, 0x109f83d40, {{522.5, 350.0}, {19.3, 20.7}}, identifier: 'panel.settings'
+                            Button, 0x109f83e80, {{623.0, 342.0}, {130.0, 36.0}}, identifier: 'tab.search', label: 'Search'
+                              Image, 0x11804c000, {{651.7, 350.7}, {19.3, 20.3}}, identifier: 'panel.search'
+                          Other, 0x11804c140, {{117.0, 338.0}, {640.0, 44.0}}
+                          Other, 0x11804c280, {{121.0, 342.0}, {130.0, 36.0}}
+                            Other, 0x11804c3c0, {{121.0, 342.0}, {130.0, 36.0}}
+                              Other, 0x11804c500, {{121.0, 342.0}, {130.0, 36.0}}
+                              Other, 0x11804c640, {{121.0, 342.0}, {130.0, 36.0}}
+                                Other, 0x11804c780, {{121.0, 342.0}, {130.0, 36.0}}
+                                  Other, 0x11804c8c0, {{121.0, 342.0}, {130.0, 36.0}}
+                                    Other, 0x11804ca00, {{121.0, 342.0}, {130.0, 36.0}}
+                                  Other, 0x11804cb40, {{121.0, 342.0}, {130.0, 36.0}}
+                                Other, 0x11804cc80, {{121.0, 342.0}, {130.0, 36.0}}
+                        Other, 0x11804cdc0, {{713.0, 338.0}, {44.0, 44.0}}
+                    Other, 0x11804cf00, {{0.0, 282.0}, {874.0, 120.0}}
+                      Other, 0x11804d040, {{0.0, 282.0}, {874.0, 120.0}}
+                        Other, 0x11804d180, {{0.0, 282.0}, {874.0, 120.0}}
+                          Other, 0x11804d2c0, {{0.0, 282.0}, {874.0, 120.0}}
+                            Other, 0x11804d400, {{0.0, 282.0}, {874.0, 120.0}}
+                              Other, 0x11804d540, {{0.0, 282.0}, {874.0, 64.0}}
+                          Other, 0x11804d680, {{0.0, 282.0}, {874.0, 120.0}}
+                            Other, 0x11804d7c0, {{0.0, 282.0}, {874.0, 64.0}}
+                      Other, 0x11804d900, {{0.0, 282.0}, {874.0, 120.0}}
+                        Other, 0x11804da40, {{0.0, 282.0}, {874.0, 120.0}}
+                          Other, 0x11804db80, {{0.0, 282.0}, {874.0, 120.0}}
+                            Other, 0x11804dcc0, {{0.0, 282.0}, {874.0, 120.0}}
+                              Other, 0x11804de00, {{0.0, 282.0}, {874.0, 120.0}}
+                          Other, 0x11804df40, {{0.0, 282.0}, {874.0, 120.0}}
+                            Other, 0x11804e080, {{0.0, 282.0}, {874.0, 120.0}}
+              Other, 0x11804e1c0, {{62.0, 0.0}, {750.0, 382.0}}
+Path to element:
+ →Application, 0x104f76a80, pid: 10291, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x11804e300, pid: 10291, label: 'Ato Reader'
+  }
+)
