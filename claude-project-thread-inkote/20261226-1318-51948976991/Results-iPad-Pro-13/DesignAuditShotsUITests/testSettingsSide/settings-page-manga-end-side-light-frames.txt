@@ -1,0 +1,264 @@
+Optional(Attributes: Application, 0x1150d4c80, pid: 40711, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x1150d4c80, pid: 40711, label: 'Ato Reader'
+    Window (Main), 0x1150d6800, {{0.0, 0.0}, {1376.0, 1032.0}}
+      Other, 0x1150d7200, {{0.0, 0.0}, {1376.0, 1032.0}}
+      Other, 0x1150d6f80, {{0.0, 0.0}, {1376.0, 1032.0}}
+        Other, 0x1150d6300, {{0.0, 0.0}, {1376.0, 1032.0}}
+          Other, 0x1150d7ac0, {{0.0, 0.0}, {1376.0, 1032.0}}
+            Other, 0x1150d7340, {{0.0, 0.0}, {1376.0, 1032.0}}
+              Other, 0x1150d6bc0, {{0.0, 0.0}, {1376.0, 1032.0}}
+                Other, 0x1150d6440, {{0.0, 0.0}, {1376.0, 1032.0}}
+                  Other, 0x1150d61c0, {{0.0, 0.0}, {1376.0, 1032.0}}
+                    Other, 0x1150d7980, {{0.0, 0.0}, {1376.0, 1032.0}}
+                      Other, 0x1150d6a80, {{0.0, 0.0}, {1376.0, 1032.0}}
+                        Other, 0x1150d6e40, {{0.0, 0.0}, {1376.0, 1032.0}}
+                          Other, 0x1150d5cc0, {{0.0, 0.0}, {1376.0, 1032.0}}
+                            NavigationBar, 0x1150d7700, {{0.0, 32.0}, {1376.0, 54.0}}, identifier: 'Manga'
+                              Button, 0x1150d75c0, {{10.0, 32.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Default Reader Settings'
+                              StaticText, 0x1150d7480, {{661.0, 43.5}, {54.0, 21.0}}, label: 'Manga'
+                            Other, 0x1150d6d00, {{0.0, 0.0}, {1376.0, 1032.0}}
+                              Other, 0x1150d70c0, {{0.0, 0.0}, {1376.0, 1032.0}}
+                                Other, 0x1150d66c0, {{0.0, 0.0}, {1376.0, 1032.0}}
+                                  Other, 0x1150d4dc0, {{0.0, 0.0}, {1376.0, 1032.0}}
+                                    CollectionView, 0x1150d5a40, {{0.0, 0.0}, {1376.0, 1032.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x1150d6580, {{-338.0, -77.0}, {2052.0, 274.0}}
+                                      Cell, 0x1150d7840, {{338.0, -41.0}, {700.0, 52.0}}
+                                        Other, 0x1150d7c00, {{338.0, -41.0}, {700.0, 52.0}}
+                                          Other, 0x1150d7d40, {{338.0, -41.0}, {700.0, 52.0}}
+                                        Other, 0x1150d7e80, {{338.0, -41.0}, {700.0, 52.0}}
+                                          Other, 0x1150d5e00, {{338.0, -41.0}, {700.0, 52.0}}
+                                            Other, 0x1150d5f40, {{338.0, -41.0}, {700.0, 52.0}}
+                                              Button, 0x1150d6940, {{338.0, -41.0}, {700.0, 52.0}}, identifier: 'readerDefaults.fit', label: 'Page Fit', value: Fit Screen
+                                                Button, 0x1150d5b80, {{358.0, -37.0}, {660.0, 44.0}}
+                                                  StaticText, 0x1150d6080, {{358.0, -25.2}, {62.0, 20.5}}, label: 'Page Fit'
+                                                  StaticText, 0x1150d4f00, {{924.1, -25.2}, {76.5, 20.5}}, label: 'Fit Screen'
+                                                  Image, 0x1150d5400, {{1006.0, -21.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x1150d5040, {{0.0, 0.0}, {1376.0, 1032.0}}
+                                        Other, 0x1150d52c0, {{0.0, 0.0}, {1376.0, 126.0}}
+                                      Other, 0x1150d5540, {{0.0, 0.0}, {1376.0, 1032.0}}
+                                        Other, 0x1150d5900, {{0.0, 0.0}, {1376.0, 126.0}}
+                                      Cell, 0x1150d57c0, {{338.0, 11.0}, {700.0, 52.0}}
+                                        Other, 0x1150d5680, {{338.0, 11.0}, {700.0, 52.0}}
+                                          Other, 0x1150d5180, {{338.0, 11.0}, {700.0, 52.0}}
+                                        Other, 0x1150d4b40, {{338.0, 11.0}, {700.0, 52.0}}
+                                          Other, 0x123b29b80, {{338.0, 11.0}, {700.0, 52.0}}
+                                            Other, 0x123b29cc0, {{338.0, 11.0}, {700.0, 52.0}}
+                                              Switch, 0x123b29e00, {{338.0, 11.0}, {700.0, 52.0}}, identifier: 'readerDefaults.cropBorders', label: 'Crop Borders, Crop Borders', value: 0
+                                                StaticText, 0x123b29a40, {{358.0, 26.8}, {101.0, 20.5}}, label: 'Crop Borders'
+                                                Switch, 0x123b28a00, {{952.5, 23.0}, {63.0, 28.0}}, value: 0
+                                      Other, 0x123b29680, {{358.0, 10.0}, {660.0, 1.0}}
+                                      Cell, 0x123b29540, {{338.0, 63.0}, {700.0, 52.0}}
+                                        Other, 0x123b29400, {{338.0, 63.0}, {700.0, 52.0}}
+                                          Other, 0x123b28f00, {{338.0, 63.0}, {700.0, 52.0}}
+                                        Other, 0x123b29180, {{338.0, 63.0}, {700.0, 52.0}}
+                                          Other, 0x123b29040, {{338.0, 63.0}, {700.0, 52.0}}
+                                            Other, 0x123b28000, {{338.0, 63.0}, {700.0, 52.0}}
+                                              Button, 0x123b283c0, {{338.0, 63.0}, {700.0, 52.0}}, identifier: 'readerDefaults.background', label: 'Background', value: Automatic
+                                                Button, 0x123b28780, {{358.0, 67.0}, {660.0, 44.0}}
+                                                  StaticText, 0x123b28640, {{358.0, 78.8}, {91.5, 20.5}}, label: 'Background'
+                                                  StaticText, 0x123b28140, {{923.1, 78.8}, {77.5, 20.5}}, label: 'Automatic'
+                                                  Image, 0x123b28280, {{1006.0, 82.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x123b28500, {{358.0, 62.0}, {660.0, 1.0}}
+                                      Cell, 0x123b288c0, {{338.0, 115.0}, {700.0, 52.0}}
+                                        Other, 0x123b28dc0, {{338.0, 115.0}, {700.0, 52.0}}
+                                          Other, 0x123b28c80, {{338.0, 115.0}, {700.0, 52.0}}
+                                        Other, 0x123b28b40, {{338.0, 115.0}, {700.0, 52.0}}
+                                          Other, 0x123b29900, {{338.0, 115.0}, {700.0, 52.0}}
+                                            Other, 0x123b292c0, {{338.0, 115.0}, {700.0, 52.0}}
+                                              Switch, 0x123b297c0, {{338.0, 115.0}, {700.0, 52.0}}, identifier: 'readerDefaults.dimInDarkMode', label: 'Dim in Dark Mode, Dim in Dark Mode', value: 0
+                                                StaticText, 0x123b435c0, {{358.0, 130.8}, {135.0, 20.5}}, label: 'Dim in Dark Mode'
+                                                Switch, 0x123b43700, {{952.5, 127.0}, {63.0, 28.0}}, value: 0
+                                      Other, 0x123b43980, {{358.0, 114.0}, {660.0, 1.0}}
+                                      Cell, 0x123b43ac0, {{338.0, 167.0}, {700.0, 30.0}}
+                                        Other, 0x123b43c00, {{338.0, 167.0}, {700.0, 30.0}}
+                                        Other, 0x123b43d40, {{338.0, 167.0}, {700.0, 30.0}}
+                                          Other, 0x123b43e80, {{338.0, 167.0}, {700.0, 30.0}}
+                                            Other, 0x123b43840, {{338.0, 167.0}, {700.0, 30.0}}
+                                              StaticText, 0x111cf4000, {{338.0, 167.0}, {700.0, 30.0}}, label: 'Dim in Dark Mode draws pages a little darker while the app is dark.'
+                                      Other, 0x111cf4140, {{-338.0, 197.0}, {2052.0, 157.5}}
+                                      Cell, 0x111cf4280, {{338.0, 197.0}, {700.0, 36.0}}
+                                        Other, 0x111cf43c0, {{338.0, 197.0}, {700.0, 36.0}}
+                                        Other, 0x111cf4500, {{338.0, 197.0}, {700.0, 36.0}}
+                                          Other, 0x111cf4640, {{338.0, 197.0}, {700.0, 36.0}}
+                                            Other, 0x111cf4780, {{338.0, 197.0}, {700.0, 36.0}}
+                                              StaticText, 0x111cf48c0, {{338.0, 197.0}, {700.0, 36.0}}, label: 'Vertical Scroll'
+                                      Cell, 0x111cf4a00, {{338.0, 233.0}, {700.0, 52.0}}
+                                        Other, 0x111cf4b40, {{338.0, 233.0}, {700.0, 52.0}}
+                                          Other, 0x111cf4c80, {{338.0, 233.0}, {700.0, 52.0}}
+                                        Other, 0x111cf4dc0, {{338.0, 233.0}, {700.0, 52.0}}
+                                          Other, 0x111cf4f00, {{338.0, 233.0}, {700.0, 52.0}}
+                                            Other, 0x111cf5040, {{338.0, 233.0}, {700.0, 52.0}}
+                                              Button, 0x111cf5180, {{338.0, 233.0}, {700.0, 52.0}}, identifier: 'readerDefaults.webtoonWidth', label: 'Column Width', value: 60%
+                                                Button, 0x111cf52c0, {{358.0, 237.0}, {660.0, 44.0}}
+                                                  StaticText, 0x111cf5400, {{358.0, 248.8}, {107.5, 20.5}}, label: 'Column Width'
+                                                  StaticText, 0x111cf5540, {{965.1, 248.8}, {35.5, 20.5}}, label: '60%'
+                                                  Image, 0x111cf5680, {{1006.0, 252.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Cell, 0x111cf57c0, {{338.0, 285.0}, {700.0, 52.0}}
+                                        Other, 0x111cf5900, {{338.0, 285.0}, {700.0, 52.0}}
+                                          Other, 0x111cf5a40, {{338.0, 285.0}, {700.0, 52.0}}
+                                        Other, 0x111cf5b80, {{338.0, 285.0}, {700.0, 52.0}}
+                                          Other, 0x111cf5cc0, {{338.0, 285.0}, {700.0, 52.0}}
+                                            Other, 0x111cf5e00, {{338.0, 285.0}, {700.0, 52.0}}
+                                              Button, 0x111cf5f40, {{338.0, 285.0}, {700.0, 52.0}}, identifier: 'readerDefaults.webtoonScrollStep', label: 'Scroll per Tap', value: 75% of the screen
+                                                Button, 0x111cf6080, {{358.0, 289.0}, {660.0, 44.0}}
+                                                  StaticText, 0x111cf61c0, {{358.0, 300.8}, {104.0, 20.5}}, label: 'Scroll per Tap'
+                                                  StaticText, 0x111cf6300, {{862.1, 300.8}, {138.5, 20.5}}, label: '75% of the screen'
+                                                  Image, 0x111cf6440, {{1006.0, 304.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x111cf6580, {{358.0, 284.0}, {660.0, 1.0}}
+                                      Other, 0x111cf66c0, {{-338.0, 354.5}, {2052.0, 2613.5}}
+                                      Cell, 0x111cf6800, {{338.0, 354.5}, {700.0, 36.0}}
+                                        Other, 0x111cf6940, {{338.0, 354.5}, {700.0, 36.0}}
+                                        Other, 0x111cf6a80, {{338.0, 354.5}, {700.0, 36.0}}
+                                          Other, 0x111cf6bc0, {{338.0, 354.5}, {700.0, 36.0}}
+                                            Other, 0x111cf6d00, {{338.0, 354.5}, {700.0, 36.0}}
+                                              StaticText, 0x111cf6e40, {{338.0, 354.5}, {700.0, 36.0}}, label: 'Picture'
+                                      Cell, 0x111cf6f80, {{338.0, 390.5}, {700.0, 52.0}}
+                                        Other, 0x111cf70c0, {{338.0, 390.5}, {700.0, 52.0}}
+                                          Other, 0x111cf7200, {{338.0, 390.5}, {700.0, 52.0}}
+                                        Other, 0x111cf7340, {{338.0, 390.5}, {700.0, 52.0}}
+                                          Other, 0x111cf7480, {{338.0, 390.5}, {700.0, 52.0}}
+                                            Other, 0x111cf75c0, {{338.0, 390.5}, {700.0, 52.0}}
+                                              Button, 0x111cf7700, {{338.0, 390.5}, {700.0, 52.0}}, identifier: 'readerDefaults.picturePresets', label: 'Picture Presets, Custom'
+                                                StaticText, 0x111cf7840, {{358.0, 406.2}, {115.0, 20.5}}, label: 'Picture Presets'
+                                                StaticText, 0x111cf7980, {{936.5, 406.2}, {59.5, 20.5}}, label: 'Custom'
+                                                Image, 0x111cf7ac0, {{1008.5, 410.5}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Cell, 0x111cf7c00, {{338.0, 442.5}, {700.0, 52.0}}
+                                        Other, 0x111cf7d40, {{338.0, 442.5}, {700.0, 52.0}}
+                                          Other, 0x111cf7e80, {{338.0, 442.5}, {700.0, 52.0}}
+                                        Other, 0x111cf0000, {{338.0, 442.5}, {700.0, 52.0}}
+                                          Other, 0x111cf0140, {{338.0, 442.5}, {700.0, 52.0}}
+                                            Other, 0x111cf0280, {{338.0, 442.5}, {700.0, 52.0}}
+                                              Button, 0x111cf03c0, {{338.0, 442.5}, {700.0, 52.0}}, identifier: 'readerDefaults.brightness', label: 'Brightness', value: 0
+                                                Button, 0x111cf0500, {{358.0, 446.5}, {660.0, 44.0}}
+                                                  StaticText, 0x111cf0640, {{358.0, 458.2}, {81.5, 20.5}}, label: 'Brightness'
+                                                  StaticText, 0x111cf0780, {{990.1, 458.2}, {10.5, 20.5}}, label: '0'
+                                                  Image, 0x111cf08c0, {{1006.0, 462.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x111cf0a00, {{358.0, 441.5}, {660.0, 1.0}}
+                                      Cell, 0x111cf0b40, {{338.0, 494.5}, {700.0, 52.0}}
+                                        Other, 0x111cf0c80, {{338.0, 494.5}, {700.0, 52.0}}
+                                          Other, 0x111cf0dc0, {{338.0, 494.5}, {700.0, 52.0}}
+                                        Other, 0x111cf0f00, {{338.0, 494.5}, {700.0, 52.0}}
+                                          Other, 0x111cf1040, {{338.0, 494.5}, {700.0, 52.0}}
+                                            Other, 0x111cf1180, {{338.0, 494.5}, {700.0, 52.0}}
+                                              Button, 0x111cf12c0, {{338.0, 494.5}, {700.0, 52.0}}, identifier: 'readerDefaults.contrast', label: 'Contrast', value: 100%
+                                                Button, 0x111cf1400, {{358.0, 498.5}, {660.0, 44.0}}
+                                                  StaticText, 0x111cf1540, {{358.0, 510.2}, {66.0, 20.5}}, label: 'Contrast'
+                                                  StaticText, 0x111cf1680, {{958.1, 510.2}, {42.5, 20.5}}, label: '100%'
+                                                  Image, 0x111cf17c0, {{1006.0, 514.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x111cf1900, {{358.0, 493.5}, {660.0, 1.0}}
+                                      Cell, 0x111cf1a40, {{338.0, 546.5}, {700.0, 52.0}}
+                                        Other, 0x111cf1b80, {{338.0, 546.5}, {700.0, 52.0}}
+                                          Other, 0x111cf1cc0, {{338.0, 546.5}, {700.0, 52.0}}
+                                        Other, 0x111cf1e00, {{338.0, 546.5}, {700.0, 52.0}}
+                                          Other, 0x111cf1f40, {{338.0, 546.5}, {700.0, 52.0}}
+                                            Other, 0x111cf2080, {{338.0, 546.5}, {700.0, 52.0}}
+                                              Button, 0x111cf21c0, {{338.0, 546.5}, {700.0, 52.0}}, identifier: 'readerDefaults.color', label: 'Color', value: Normal
+                                                Button, 0x111cf2300, {{358.0, 550.5}, {660.0, 44.0}}
+                                                  StaticText, 0x111cf2440, {{358.0, 562.2}, {41.0, 20.5}}, label: 'Color'
+                                                  StaticText, 0x111cf2580, {{945.6, 562.2}, {55.0, 20.5}}, label: 'Normal'
+                                                  Image, 0x111cf26c0, {{1006.0, 566.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x111cf2800, {{358.0, 545.5}, {660.0, 1.0}}
+                                      Cell, 0x111cf2940, {{338.0, 598.5}, {700.0, 52.0}}
+                                        Other, 0x111cf2a80, {{338.0, 598.5}, {700.0, 52.0}}
+                                          Other, 0x111cf2bc0, {{338.0, 598.5}, {700.0, 52.0}}
+                                        Other, 0x111cf2d00, {{338.0, 598.5}, {700.0, 52.0}}
+                                          Other, 0x111cf2e40, {{338.0, 598.5}, {700.0, 52.0}}
+                                            Other, 0x111cf2f80, {{338.0, 598.5}, {700.0, 52.0}}
+                                              Button, 0x111cf30c0, {{338.0, 598.5}, {700.0, 52.0}}, identifier: 'readerDefaults.tint', label: 'Page Tone', value: Original
+                                                Button, 0x111cf3200, {{358.0, 602.5}, {660.0, 44.0}}
+                                                  StaticText, 0x111cf3340, {{358.0, 614.2}, {80.5, 20.5}}, label: 'Page Tone'
+                                                  StaticText, 0x111cf3480, {{942.6, 614.2}, {58.0, 20.5}}, label: 'Original'
+                                                  Image, 0x111cf35c0, {{1006.0, 618.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x111cf3700, {{358.0, 597.5}, {660.0, 1.0}}
+                                      Cell, 0x111cf3840, {{338.0, 650.5}, {700.0, 52.0}}
+                                        Other, 0x111cf3980, {{338.0, 650.5}, {700.0, 52.0}}
+                                          Other, 0x111cf3ac0, {{338.0, 650.5}, {700.0, 52.0}}
+                                        Other, 0x111cf3c00, {{338.0, 650.5}, {700.0, 52.0}}
+                                          Other, 0x111cf3d40, {{338.0, 650.5}, {700.0, 52.0}}
+                                            Other, 0x111cf3e80, {{338.0, 650.5}, {700.0, 52.0}}
+                                              Button, 0x123b34000, {{338.0, 650.5}, {700.0, 52.0}}, identifier: 'readerDefaults.tone', label: 'Scan Clean-Up', value: Original
+                                                Button, 0x123b34140, {{358.0, 654.5}, {660.0, 44.0}}
+                                                  StaticText, 0x123b34280, {{358.0, 666.2}, {115.0, 20.5}}, label: 'Scan Clean-Up'
+                                                  StaticText, 0x123b343c0, {{942.6, 666.2}, {58.0, 20.5}}, label: 'Original'
+                                                  Image, 0x123b34500, {{1006.0, 670.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x123b34640, {{358.0, 649.5}, {660.0, 1.0}}
+                                      Cell, 0x123b34780, {{338.0, 702.5}, {700.0, 52.0}}
+                                        Other, 0x123b348c0, {{338.0, 702.5}, {700.0, 52.0}}
+                                          Other, 0x123b34a00, {{338.0, 702.5}, {700.0, 52.0}}
+                                        Other, 0x123b34b40, {{338.0, 702.5}, {700.0, 52.0}}
+                                          Other, 0x123b34c80, {{338.0, 702.5}, {700.0, 52.0}}
+                                            Other, 0x123b34dc0, {{338.0, 702.5}, {700.0, 52.0}}
+                                              Button, 0x123b34f00, {{338.0, 702.5}, {700.0, 52.0}}, identifier: 'readerDefaults.denoise', label: 'Noise Reduction', value: Off
+                                                Button, 0x123b35040, {{358.0, 706.5}, {660.0, 44.0}}
+                                                  StaticText, 0x123b35180, {{358.0, 718.2}, {124.5, 20.5}}, label: 'Noise Reduction'
+                                                  StaticText, 0x123b352c0, {{976.6, 718.2}, {24.0, 20.5}}, label: 'Off'
+                                                  Image, 0x123b35400, {{1006.0, 722.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x123b35540, {{358.0, 701.5}, {660.0, 1.0}}
+                                      Cell, 0x123b35680, {{338.0, 754.5}, {700.0, 52.0}}
+                                        Other, 0x123b357c0, {{338.0, 754.5}, {700.0, 52.0}}
+                                          Other, 0x123b35900, {{338.0, 754.5}, {700.0, 52.0}}
+                                        Other, 0x123b35a40, {{338.0, 754.5}, {700.0, 52.0}}
+                                          Other, 0x123b35b80, {{338.0, 754.5}, {700.0, 52.0}}
+                                            Other, 0x123b35cc0, {{338.0, 754.5}, {700.0, 52.0}}
+                                              Button, 0x123b35e00, {{338.0, 754.5}, {700.0, 52.0}}, identifier: 'readerDefaults.sharpen', label: 'Sharpen', value: Off
+                                                Button, 0x123b35f40, {{358.0, 758.5}, {660.0, 44.0}}
+                                                  StaticText, 0x123b36080, {{358.0, 770.2}, {64.0, 20.5}}, label: 'Sharpen'
+                                                  StaticText, 0x123b361c0, {{976.6, 770.2}, {24.0, 20.5}}, label: 'Off'
+                                                  Image, 0x123b36300, {{1006.0, 774.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x123b36440, {{358.0, 753.5}, {660.0, 1.0}}
+                                      Cell, 0x123b36580, {{338.0, 806.5}, {700.0, 52.0}}
+                                        Other, 0x123b366c0, {{338.0, 806.5}, {700.0, 52.0}}
+                                          Other, 0x123b36800, {{338.0, 806.5}, {700.0, 52.0}}
+                                        Other, 0x123b36940, {{338.0, 806.5}, {700.0, 52.0}}
+                                          Other, 0x123b36a80, {{338.0, 806.5}, {700.0, 52.0}}
+                                            Other, 0x123b36bc0, {{338.0, 806.5}, {700.0, 52.0}}
+                                              Button, 0x123b36d00, {{338.0, 806.5}, {700.0, 52.0}}, identifier: 'readerDefaults.upscaling', label: 'Upscaling', value: Standard
+                                                Button, 0x123b36e40, {{358.0, 810.5}, {660.0, 44.0}}
+                                                  StaticText, 0x123b36f80, {{358.0, 822.2}, {75.5, 20.5}}, label: 'Upscaling'
+                                                  StaticText, 0x123b370c0, {{930.6, 822.2}, {70.0, 20.5}}, label: 'Standard'
+                                                  Image, 0x123b37200, {{1006.0, 826.0}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x123b37340, {{358.0, 805.5}, {660.0, 1.0}}
+                                      Cell, 0x123b37480, {{338.0, 858.5}, {700.0, 45.5}}
+                                        Other, 0x123b375c0, {{338.0, 858.5}, {700.0, 45.5}}
+                                        Other, 0x123b37700, {{338.0, 858.5}, {700.0, 45.5}}
+                                          Other, 0x123b37840, {{338.0, 858.5}, {700.0, 45.5}}
+                                            Other, 0x123b37980, {{338.0, 858.5}, {700.0, 45.5}}
+                                              StaticText, 0x123b37ac0, {{338.0, 858.5}, {700.0, 45.5}}, label: 'Scan Clean-Up is for yellowed or gray scans. It, Noise Reduction, Sharpen and Upscaling work in the paged reader only.'
+                                      Other, 0x123b37c00, {{1343.0, 86.0}, {30.0, 818.0}}, label: 'Vertical scroll bar, 2 pages', value: 100%
+                                        Other, 0x123b37d40, {{1370.0, 419.5}, {3.0, 481.5}}
+                                      Other, 0x123b37e80, {{1343.0, 86.0}, {30.0, 818.0}}, label: 'Vertical scroll bar, 2 pages', value: 100%
+                                        Other, 0x1157d0000, {{1370.0, 419.5}, {3.0, 481.5}}
+                                    Other, 0x1157d0140, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form'
+                            Toolbar, 0x1157d0280, {{0.0, 0.0}, {1376.0, 1032.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x1157d03c0, {{0.0, 0.0}, {1376.0, 1032.0}}
+                Other, 0x1157d0500, {{0.0, 0.0}, {1376.0, 1032.0}}
+                  Other, 0x1157d0640, {{0.0, 955.0}, {1376.0, 77.0}}
+                    Other, 0x1157d0780, {{0.0, 0.0}, {1376.0, 1032.0}}
+                    Other, 0x1157d08c0, {{0.0, 955.0}, {1376.0, 77.0}}
+              Other, 0x1157d0a00, {{0.0, 32.0}, {1376.0, 980.0}}
+              Other, 0x1157d0b40, {{940.0, 932.0}, {336.0, 56.0}}, identifier: 'ipadMenu.tabs'
+                Button, 0x1157d0c80, {{940.0, 932.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.home', label: 'Home'
+                  Image, 0x1157d0dc0, {{971.0, 941.0}, {22.0, 20.5}}, label: 'Home'
+                  StaticText, 0x1157d0f00, {{964.5, 966.2}, {35.0, 14.5}}, label: 'Home'
+                Button, 0x1157d1040, {{1024.0, 932.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.library', label: 'Library'
+                  Image, 0x1157d1180, {{1055.0, 940.5}, {24.5, 22.0}}, label: 'Library'
+                  StaticText, 0x1157d12c0, {{1045.0, 966.2}, {42.0, 14.5}}, label: 'Library'
+                Button, 0x1157d1400, {{1108.0, 932.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.collection', label: 'Collection'
+                  Image, 0x1157d1540, {{1141.0, 942.0}, {18.5, 18.5}}, label: 'Collection'
+                  StaticText, 0x1157d1680, {{1120.0, 966.2}, {60.0, 14.5}}, label: 'Collection'
+                Button, 0x1157d17c0, {{1192.0, 932.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.settings', label: 'Settings', Selected
+                  Image, 0x1157d1900, {{1223.5, 941.0}, {21.0, 21.0}}, label: 'Settings'
+                  StaticText, 0x1157d1a40, {{1209.2, 966.2}, {49.5, 14.5}}, label: 'Settings'
+              Button, 0x1157d1b80, {{1292.0, 928.0}, {64.0, 64.0}}, identifier: 'ipadMenu.tab.search', label: 'Search'
+    Window, 0x1157d1cc0, {{0.0, 0.0}, {1376.0, 1032.0}}
+      Other, 0x1157d1e00, {{0.0, 0.0}, {1376.0, 1032.0}}
+        Other, 0x1157d1f40, {{0.0, 0.0}, {1376.0, 1032.0}}
+Path to element:
+ →Application, 0x1150d4c80, pid: 40711, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x1157d2080, pid: 40711, label: 'Ato Reader'
+  }
+)

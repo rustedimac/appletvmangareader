@@ -1,0 +1,192 @@
+Optional(Attributes: Application, 0x1157d2f80, pid: 60499, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x1157d2f80, pid: 60499, label: 'Ato Reader'
+    Window (Main), 0x1157d2940, {{0.0, 0.0}, {1376.0, 1032.0}}
+      Other, 0x1157d2a80, {{0.0, 0.0}, {1376.0, 1032.0}}
+      Other, 0x1157d2d00, {{0.0, 0.0}, {1376.0, 1032.0}}
+        Other, 0x1157d3200, {{0.0, 0.0}, {1376.0, 1032.0}}
+          Other, 0x1157d2e40, {{0.0, 0.0}, {1376.0, 1032.0}}
+            Other, 0x1157d30c0, {{0.0, 0.0}, {1376.0, 1032.0}}
+              Other, 0x1157d3340, {{0.0, 0.0}, {1376.0, 1032.0}}
+                Other, 0x1157d3480, {{0.0, 0.0}, {1376.0, 1032.0}}
+                  Other, 0x1157d35c0, {{0.0, 0.0}, {1376.0, 1032.0}}
+                    Other, 0x1157d3700, {{0.0, 0.0}, {1376.0, 1032.0}}
+                      Other, 0x1157d3840, {{0.0, 0.0}, {1376.0, 1032.0}}
+                        Other, 0x1157d3980, {{0.0, 0.0}, {1376.0, 1032.0}}
+                          Other, 0x1157d3e80, {{0.0, 0.0}, {1376.0, 1032.0}}
+                            NavigationBar, 0x1157d3ac0, {{0.0, 32.0}, {1376.0, 54.0}}, identifier: 'Library Defaults'
+                              Button, 0x1157d3d40, {{10.0, 32.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Settings'
+                              StaticText, 0x1157d3c00, {{624.5, 43.5}, {127.0, 21.0}}, label: 'Library Defaults'
+                            Other, 0x1157d2bc0, {{0.0, 0.0}, {1376.0, 1032.0}}
+                              Other, 0x1150d4000, {{0.0, 0.0}, {1376.0, 1032.0}}
+                                Other, 0x1150d4140, {{0.0, 0.0}, {1376.0, 1032.0}}
+                                  Other, 0x1150d4280, {{0.0, 0.0}, {1376.0, 1032.0}}
+                                    CollectionView, 0x1150d43c0, {{0.0, 0.0}, {1376.0, 1032.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x1150d4500, {{-338.0, -1978.0}, {2052.0, 2221.5}}
+                                      Other, 0x1150d4640, {{0.0, 0.0}, {1376.0, 1032.0}}
+                                        Other, 0x1150d4780, {{0.0, 0.0}, {1376.0, 126.0}}
+                                      Other, 0x1150d48c0, {{0.0, 0.0}, {1376.0, 1032.0}}
+                                      Cell, 0x1150d4a00, {{338.0, 86.0}, {700.0, 36.0}}
+                                        Other, 0x1150d4b40, {{338.0, 86.0}, {700.0, 36.0}}
+                                        Other, 0x1150d4c80, {{338.0, 86.0}, {700.0, 36.0}}
+                                          Other, 0x1150d4dc0, {{338.0, 86.0}, {700.0, 36.0}}
+                                            Other, 0x1150d4f00, {{338.0, 86.0}, {700.0, 36.0}}
+                                              StaticText, 0x1150d5040, {{338.0, 86.0}, {700.0, 36.0}}, label: 'Sort'
+                                      Cell, 0x1150d5180, {{338.0, 122.0}, {700.0, 52.0}}
+                                        Other, 0x1150d52c0, {{338.0, 122.0}, {700.0, 52.0}}
+                                          Other, 0x1150d5400, {{338.0, 122.0}, {700.0, 52.0}}
+                                        Other, 0x1150d5540, {{338.0, 122.0}, {700.0, 52.0}}
+                                          Other, 0x1150d5680, {{338.0, 122.0}, {700.0, 52.0}}
+                                            Other, 0x1150d57c0, {{338.0, 122.0}, {700.0, 52.0}}
+                                              Button, 0x1150d5900, {{338.0, 122.0}, {700.0, 52.0}}, identifier: 'libraryDefaults.sort', label: 'Sort By', value: Title
+                                                Button, 0x1150d5a40, {{358.0, 126.0}, {660.0, 44.0}}
+                                                  StaticText, 0x1150d5b80, {{358.0, 137.8}, {56.5, 20.5}}, label: 'Sort By'
+                                                  StaticText, 0x1150d5cc0, {{967.1, 137.8}, {33.5, 20.5}}, label: 'Title'
+                                                  Image, 0x1150d5e00, {{1006.0, 141.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Cell, 0x1150d5f40, {{338.0, 174.0}, {700.0, 52.0}}
+                                        Other, 0x1150d6080, {{338.0, 174.0}, {700.0, 52.0}}
+                                          Other, 0x1150d61c0, {{338.0, 174.0}, {700.0, 52.0}}
+                                        Other, 0x1150d6300, {{338.0, 174.0}, {700.0, 52.0}}
+                                          Other, 0x1150d6440, {{338.0, 174.0}, {700.0, 52.0}}
+                                            Other, 0x1150d6580, {{338.0, 174.0}, {700.0, 52.0}}
+                                              Button, 0x1150d66c0, {{338.0, 174.0}, {700.0, 52.0}}, identifier: 'libraryDefaults.sort.direction', label: 'Order', value: A to Z
+                                                Button, 0x1150d6800, {{358.0, 178.0}, {660.0, 44.0}}
+                                                  StaticText, 0x1150d6940, {{358.0, 189.8}, {43.5, 20.5}}, label: 'Order'
+                                                  StaticText, 0x1150d6a80, {{955.6, 189.8}, {45.0, 20.5}}, label: 'A to Z'
+                                                  Image, 0x1150d6bc0, {{1006.0, 193.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x1150d6d00, {{358.0, 173.0}, {660.0, 1.0}}
+                                      Other, 0x1150d6e40, {{-338.0, 243.5}, {2052.0, 107.5}}
+                                      Cell, 0x1150d6f80, {{338.0, 243.5}, {700.0, 36.0}}
+                                        Other, 0x1150d70c0, {{338.0, 243.5}, {700.0, 36.0}}
+                                        Other, 0x1150d7200, {{338.0, 243.5}, {700.0, 36.0}}
+                                          Other, 0x1150d7340, {{338.0, 243.5}, {700.0, 36.0}}
+                                            Other, 0x1150d7480, {{338.0, 243.5}, {700.0, 36.0}}
+                                              StaticText, 0x1150d75c0, {{338.0, 243.5}, {700.0, 36.0}}, label: 'Status'
+                                      Cell, 0x1150d7700, {{338.0, 279.5}, {700.0, 54.0}}
+                                        Other, 0x1150d7840, {{338.0, 279.5}, {700.0, 54.0}}
+                                          Other, 0x1150d7980, {{338.0, 279.5}, {700.0, 54.0}}
+                                            Other, 0x1150d7ac0, {{338.0, 279.5}, {700.0, 54.0}}
+                                              Other, 0x1150d7c00, {{338.0, 279.5}, {700.0, 54.0}}
+                                        Other, 0x1150d7d40, {{338.0, 279.5}, {700.0, 54.0}}
+                                          Other, 0x1150d7e80, {{338.0, 279.5}, {700.0, 54.0}}
+                                            Other, 0x11ea3c000, {{338.0, 279.5}, {700.0, 54.0}}
+                                              Button, 0x11ea3c140, {{338.0, 284.5}, {54.5, 44.0}}, identifier: 'libraryFilter.status.any', label: 'Any', value: selected, Selected
+                                              Button, 0x11ea3c280, {{400.5, 284.5}, {86.0, 44.0}}, identifier: 'libraryFilter.status.ongoing', label: 'Ongoing'
+                                              Button, 0x11ea3c3c0, {{494.5, 284.5}, {103.5, 44.0}}, identifier: 'libraryFilter.status.completed', label: 'Completed'
+                                              Button, 0x11ea3c500, {{606.0, 284.5}, {95.0, 44.0}}, identifier: 'libraryFilter.status.hiatus', label: 'On Hiatus'
+                                              Button, 0x11ea3c640, {{709.0, 284.5}, {96.5, 44.0}}, identifier: 'libraryFilter.status.cancelled', label: 'Cancelled'
+                                      Other, 0x11ea3c780, {{-338.0, 351.0}, {2052.0, 120.0}}
+                                      Cell, 0x11ea3c8c0, {{338.0, 351.0}, {700.0, 36.0}}
+                                        Other, 0x11ea3ca00, {{338.0, 351.0}, {700.0, 36.0}}
+                                        Other, 0x11ea3cb40, {{338.0, 351.0}, {700.0, 36.0}}
+                                          Other, 0x11ea3cc80, {{338.0, 351.0}, {700.0, 36.0}}
+                                            Other, 0x11ea3cdc0, {{338.0, 351.0}, {700.0, 36.0}}
+                                              StaticText, 0x11ea3cf00, {{338.0, 351.0}, {700.0, 36.0}}, label: 'Read Progress'
+                                      Cell, 0x11ea3d040, {{338.0, 387.0}, {700.0, 54.0}}
+                                        Other, 0x11ea3d180, {{338.0, 387.0}, {700.0, 54.0}}
+                                          Other, 0x11ea3d2c0, {{338.0, 387.0}, {700.0, 54.0}}
+                                            Other, 0x11ea3d400, {{338.0, 387.0}, {700.0, 54.0}}
+                                              Other, 0x11ea3d540, {{338.0, 387.0}, {700.0, 54.0}}
+                                        Other, 0x11ea3d680, {{338.0, 387.0}, {700.0, 54.0}}
+                                          Other, 0x11ea3d7c0, {{338.0, 387.0}, {700.0, 54.0}}
+                                            Other, 0x11ea3d900, {{338.0, 387.0}, {700.0, 54.0}}
+                                              Button, 0x11ea3da40, {{338.0, 392.0}, {54.5, 44.0}}, identifier: 'libraryFilter.read.any', label: 'Any', value: selected, Selected
+                                              Button, 0x11ea3db80, {{400.5, 392.0}, {107.5, 44.0}}, identifier: 'libraryFilter.read.unread', label: 'Not Started'
+                                              Button, 0x11ea3dcc0, {{516.0, 392.0}, {105.0, 44.0}}, identifier: 'libraryFilter.read.inProgress', label: 'In Progress'
+                                              Button, 0x11ea3de00, {{629.0, 392.0}, {114.0, 44.0}}, identifier: 'libraryFilter.read.unfinished', label: 'Not Finished'
+                                              Button, 0x11ea3df40, {{751.0, 392.0}, {86.0, 44.0}}, identifier: 'libraryFilter.read.read', label: 'Finished'
+                                      Cell, 0x11ea3e080, {{338.0, 441.0}, {700.0, 30.0}}
+                                        Other, 0x11ea3e1c0, {{338.0, 441.0}, {700.0, 30.0}}
+                                        Other, 0x11ea3e300, {{338.0, 441.0}, {700.0, 30.0}}
+                                          Other, 0x11ea3e440, {{338.0, 441.0}, {700.0, 30.0}}
+                                            Other, 0x11ea3e580, {{338.0, 441.0}, {700.0, 30.0}}
+                                              StaticText, 0x11ea3e6c0, {{338.0, 441.0}, {700.0, 30.0}}, label: 'Not Finished includes series you haven't started.'
+                                      Other, 0x11ea3e800, {{-338.0, 471.0}, {2052.0, 222.0}}
+                                      Cell, 0x11ea3e940, {{338.0, 471.0}, {700.0, 36.0}}
+                                        Other, 0x11ea3ea80, {{338.0, 471.0}, {700.0, 36.0}}
+                                        Other, 0x11ea3ebc0, {{338.0, 471.0}, {700.0, 36.0}}
+                                          Other, 0x11ea3ed00, {{338.0, 471.0}, {700.0, 36.0}}
+                                            Other, 0x11ea3ee40, {{338.0, 471.0}, {700.0, 36.0}}
+                                              StaticText, 0x11ea3ef80, {{338.0, 471.0}, {700.0, 36.0}}, label: 'Shelf Direction'
+                                      Cell, 0x11ea3f0c0, {{338.0, 507.0}, {700.0, 52.0}}
+                                        Other, 0x11ea3f200, {{338.0, 507.0}, {700.0, 52.0}}
+                                          Other, 0x11ea3f340, {{338.0, 507.0}, {700.0, 52.0}}
+                                        Other, 0x11ea3f480, {{338.0, 507.0}, {700.0, 52.0}}
+                                          Other, 0x11ea3f5c0, {{338.0, 507.0}, {700.0, 52.0}}
+                                            Other, 0x11ea3f700, {{338.0, 507.0}, {700.0, 52.0}}
+                                              Button, 0x11ea3f840, {{338.0, 507.0}, {700.0, 52.0}}, identifier: 'libraryDefaults.gridOrder.leftToRight', label: 'Left to Right', value: selected, Selected
+                                                StaticText, 0x11ea3f980, {{358.0, 522.8}, {93.5, 20.5}}, label: 'Left to Right'
+                                                Image, 0x11ea3fac0, {{1001.5, 526.0}, {14.5, 14.5}}, identifier: 'checkmark', label: 'Selected', Selected
+                                      Cell, 0x11ea3fc00, {{338.0, 559.0}, {700.0, 52.0}}
+                                        Other, 0x11ea3fd40, {{338.0, 559.0}, {700.0, 52.0}}
+                                          Other, 0x11ea3fe80, {{338.0, 559.0}, {700.0, 52.0}}
+                                        Other, 0x11573c000, {{338.0, 559.0}, {700.0, 52.0}}
+                                          Other, 0x11573c140, {{338.0, 559.0}, {700.0, 52.0}}
+                                            Other, 0x11573c280, {{338.0, 559.0}, {700.0, 52.0}}
+                                              Button, 0x11573c3c0, {{338.0, 559.0}, {700.0, 52.0}}, identifier: 'libraryDefaults.gridOrder.rightToLeft', label: 'Right to Left'
+                                      Other, 0x11573c500, {{358.0, 558.0}, {660.0, 1.0}}
+                                      Cell, 0x11573c640, {{338.0, 611.0}, {700.0, 52.0}}
+                                        Other, 0x11573c780, {{338.0, 611.0}, {700.0, 52.0}}
+                                          Other, 0x11573c8c0, {{338.0, 611.0}, {700.0, 52.0}}
+                                        Other, 0x11573ca00, {{338.0, 611.0}, {700.0, 52.0}}
+                                          Other, 0x11573cb40, {{338.0, 611.0}, {700.0, 52.0}}
+                                            Other, 0x11573cc80, {{338.0, 611.0}, {700.0, 52.0}}
+                                              Button, 0x11573cdc0, {{338.0, 611.0}, {700.0, 52.0}}, identifier: 'libraryDefaults.gridOrder.automatic', label: 'Match Reading'
+                                      Other, 0x11573cf00, {{358.0, 610.0}, {660.0, 1.0}}
+                                      Cell, 0x11573d040, {{338.0, 663.0}, {700.0, 30.0}}
+                                        Other, 0x11573d180, {{338.0, 663.0}, {700.0, 30.0}}
+                                        Other, 0x11573d2c0, {{338.0, 663.0}, {700.0, 30.0}}
+                                          Other, 0x11573d400, {{338.0, 663.0}, {700.0, 30.0}}
+                                            Other, 0x11573d540, {{338.0, 663.0}, {700.0, 30.0}}
+                                              StaticText, 0x11573d680, {{338.0, 663.0}, {700.0, 30.0}}, label: 'Right to left starts each shelf at the top right, like manga.'
+                                      Other, 0x11573d7c0, {{-338.0, 693.0}, {2052.0, 2163.5}}
+                                      Cell, 0x11573d900, {{338.0, 710.5}, {700.0, 52.0}}
+                                        Other, 0x11573da40, {{338.0, 710.5}, {700.0, 52.0}}
+                                          Other, 0x11573db80, {{338.0, 710.5}, {700.0, 52.0}}
+                                        Other, 0x11573dcc0, {{338.0, 710.5}, {700.0, 52.0}}
+                                          Other, 0x11573de00, {{338.0, 710.5}, {700.0, 52.0}}
+                                            Other, 0x11573df40, {{338.0, 710.5}, {700.0, 52.0}}
+                                              Button, 0x11573e080, {{338.0, 710.5}, {700.0, 52.0}}, identifier: 'libraryDefaults.reset', label: 'Reset to Defaults', Disabled
+                                      Cell, 0x11573e1c0, {{338.0, 762.5}, {700.0, 30.0}}
+                                        Other, 0x11573e300, {{338.0, 762.5}, {700.0, 30.0}}
+                                        Other, 0x11573e440, {{338.0, 762.5}, {700.0, 30.0}}
+                                          Other, 0x11573e580, {{338.0, 762.5}, {700.0, 30.0}}
+                                            Other, 0x11573e6c0, {{338.0, 762.5}, {700.0, 30.0}}
+                                              StaticText, 0x11573e800, {{338.0, 762.5}, {700.0, 30.0}}, label: 'A library's own choices win over these. Filters need Kavita, Komga or Suwayomi.'
+                                      Other, 0x11573e940, {{1343.0, 86.0}, {30.0, 818.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                        Other, 0x11573ea80, {{1370.0, 200.5}, {3.0, 700.5}}
+                                      Other, 0x11573ebc0, {{1343.0, 86.0}, {30.0, 818.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                        Other, 0x11573ed00, {{1370.0, 200.5}, {3.0, 700.5}}
+                                    Other, 0x11573ee40, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form'
+                            Toolbar, 0x11573ef80, {{0.0, 0.0}, {1376.0, 1032.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x11573f0c0, {{0.0, 0.0}, {1376.0, 1032.0}}
+                Other, 0x11573f200, {{0.0, 0.0}, {1376.0, 1032.0}}
+                  Other, 0x11573f340, {{0.0, 955.0}, {1376.0, 77.0}}
+                    Other, 0x11573f480, {{0.0, 0.0}, {1376.0, 1032.0}}
+                    Other, 0x11573f5c0, {{0.0, 955.0}, {1376.0, 77.0}}
+              Other, 0x11573f700, {{0.0, 32.0}, {1376.0, 980.0}}
+              Other, 0x11573f840, {{940.0, 932.0}, {336.0, 56.0}}, identifier: 'ipadMenu.tabs'
+                Button, 0x11573f980, {{940.0, 932.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.home', label: 'Home'
+                  Image, 0x11573fac0, {{971.0, 941.0}, {22.0, 20.5}}, label: 'Home'
+                  StaticText, 0x11573fc00, {{964.5, 966.2}, {35.0, 14.5}}, label: 'Home'
+                Button, 0x11573fd40, {{1024.0, 932.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.library', label: 'Library'
+                  Image, 0x11573fe80, {{1055.0, 940.5}, {24.5, 22.0}}, label: 'Library'
+                  StaticText, 0x123b34000, {{1045.0, 966.2}, {42.0, 14.5}}, label: 'Library'
+                Button, 0x123b34140, {{1108.0, 932.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.collection', label: 'Collection'
+                  Image, 0x123b34280, {{1141.0, 942.0}, {18.5, 18.5}}, label: 'Collection'
+                  StaticText, 0x123b343c0, {{1120.0, 966.2}, {60.0, 14.5}}, label: 'Collection'
+                Button, 0x123b34500, {{1192.0, 932.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.settings', label: 'Settings', Selected
+                  Image, 0x123b34640, {{1223.5, 941.0}, {21.0, 21.0}}, label: 'Settings'
+                  StaticText, 0x123b34780, {{1209.2, 966.2}, {49.5, 14.5}}, label: 'Settings'
+              Button, 0x123b348c0, {{1292.0, 928.0}, {64.0, 64.0}}, identifier: 'ipadMenu.tab.search', label: 'Search'
+    Window, 0x123b34a00, {{0.0, 0.0}, {1376.0, 1032.0}}
+      Other, 0x123b34b40, {{0.0, 0.0}, {1376.0, 1032.0}}
+        Other, 0x123b34c80, {{0.0, 0.0}, {1376.0, 1032.0}}
+Path to element:
+ →Application, 0x1157d2f80, pid: 60499, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x123b34dc0, pid: 60499, label: 'Ato Reader'
+  }
+)

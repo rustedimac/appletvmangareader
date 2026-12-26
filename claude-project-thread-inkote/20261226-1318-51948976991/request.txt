@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: DesignAuditShotsUITests/testSeriesSide DesignAuditShotsUITests/testControlsSide DesignAuditShotsUITests/testOptionsUp DesignAuditShotsUITests/testSettingsSide
+Commit: 30fbb6067853f2506ce75d349d65e6c626246208
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51948976991
+Tests passed: yes
