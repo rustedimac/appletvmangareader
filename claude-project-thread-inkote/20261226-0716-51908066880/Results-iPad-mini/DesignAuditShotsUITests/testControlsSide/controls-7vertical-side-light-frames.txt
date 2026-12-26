@@ -1,0 +1,55 @@
+Optional(Attributes: Application, 0x1045caf80, pid: 13761, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x1045caf80, pid: 13761, label: 'Ato Reader'
+    Window (Main), 0x1045cb0c0, {{0.0, 0.0}, {1158.0, 756.0}}
+      Other, 0x1045cb700, {{0.0, 0.0}, {1158.0, 756.0}}
+        Other, 0x1045c8f00, {{0.0, 0.0}, {1158.0, 756.0}}
+          Other, 0x1045cb340, {{0.0, 0.0}, {1158.0, 756.0}}
+            Other, 0x1045c9040, {{0.0, 0.0}, {1158.0, 756.0}}
+              Other, 0x1045cb480, {{0.0, 0.0}, {1158.0, 756.0}}
+                Other, 0x1045cb5c0, {{0.0, 0.0}, {1158.0, 756.0}}, identifier: 'reader.webtoon'
+                  Other, 0x1045cb840, {{0.0, 0.0}, {1158.0, 756.0}}
+                    ScrollView, 0x1045cb980, {{0.0, 0.0}, {1158.0, 756.0}}, identifier: 'reader.webtoon.strip', label: 'Page 1 of 6', value: unfocused; offset=...
+                      Other, 0x1045cabc0, {{0.0, 0.0}, {1158.0, 756.0}}
+                        Other, 0x1045caa80, {{0.0, 0.0}, {1158.0, 72.0}}
+                      Other, 0x1045cae40, {{0.0, 0.0}, {1158.0, 756.0}}
+                      Other, 0x1045ca800, {{231.5, 0.0}, {695.0, 1042.5}}, identifier: 'reader.webtoon.page.demo-1.0', label: 'Page 1', value: loaded
+                      Other, 0x107419040, {{231.5, 1042.5}, {695.0, 1042.5}}, identifier: 'reader.webtoon.page.demo-1.1', label: 'Page 2', value: loaded
+                  Other, 0x10741a440, {{0.0, 0.0}, {1158.0, 756.0}}
+                    ScrollView, 0x1074197c0, {{0.0, 0.0}, {0.0, 0.0}}
+                    ScrollView, 0x107419400, {{231.5, 0.0}, {695.0, 756.0}}
+                Other, 0x10741a300, {{251.5, 36.0}, {655.0, 48.0}}, identifier: 'reader.chrome'
+                  Button, 0x10741af80, {{253.5, 38.0}, {44.0, 44.0}}, identifier: 'reader.chrome.close', label: 'Close'
+                  Other, 0x107419f40, {{325.5, 50.0}, {471.0, 20.5}}, identifier: 'reader.chrome.title'
+                    Button, 0x10741a080, {{325.5, 38.0}, {99.5, 44.0}}, identifier: 'reader.chrome.titleButton', label: 'Demo Series'
+                    StaticText, 0x10741bc00, {{325.5, 49.8}, {99.5, 20.5}}, label: 'Demo Series'
+                    StaticText, 0x107419180, {{433.0, 54.2}, {52.0, 14.5}}, identifier: 'reader.chrome.subtitle', label: 'Chapter 1'
+                  Button, 0x10741bd40, {{828.5, 38.0}, {36.0, 44.0}}, identifier: 'reader.chrome.bookmark', label: 'Bookmark This Page'
+                  Button, 0x10741bac0, {{864.5, 38.0}, {36.0, 44.0}}, identifier: 'reader.chrome.annotate', label: 'Annotate'
+                Other, 0x10741be80, {{578.5, 383.5}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 0, active n...
+                Button, 0x107418a00, {{257.5, 689.0}, {36.0, 44.0}}, identifier: 'reader.chrome.play', label: 'Auto-Scroll'
+                Button, 0x107419540, {{293.5, 689.0}, {36.0, 44.0}}, identifier: 'reader.chrome.pages', label: 'Pages'
+                Slider, 0x10741a6c0, {{329.5, 689.0}, {504.0, 44.0}}, identifier: 'reader.chrome.slider', value: Page 1 of 6
+                Button, 0x10741b340, {{864.5, 689.0}, {36.0, 44.0}}, identifier: 'reader.chrome.options', label: 'Reader Options'
+                StaticText, 0x10741b480, {{837.3, 702.0}, {27.0, 18.0}}, identifier: 'reader.chrome.pageNumber', label: '1 / 6'
+              Other, 0x10741b5c0, {{0.0, 32.0}, {1158.0, 704.0}}
+              Other, 0x10741b700, {{0.0, 32.0}, {1158.0, 704.0}}
+              Other, 0x10741b0c0, {{0.0, 32.0}, {1158.0, 704.0}}
+              Other, 0x10741b980, {{579.0, 384.0}, {0.0, 0.0}}
+              Other, 0x107418c80, {{579.0, 384.0}, {0.0, 0.0}}
+              Other, 0x10741a580, {{579.0, 384.0}, {0.0, 0.0}}
+              Other, 0x107418640, {{579.0, 384.0}, {0.0, 0.0}}
+              Other, 0x107419900, {{579.0, 384.0}, {0.0, 0.0}}
+              Other, 0x107419e00, {{579.0, 384.0}, {0.0, 0.0}}
+              Other, 0x107419b80, {{579.0, 384.0}, {0.0, 0.0}}
+    Window, 0x107418b40, {{0.0, 0.0}, {1158.0, 756.0}}
+      Other, 0x107419a40, {{0.0, 0.0}, {1158.0, 756.0}}
+        Other, 0x10741a940, {{0.0, 0.0}, {1158.0, 756.0}}
+Path to element:
+ →Application, 0x1045caf80, pid: 13761, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x1074192c0, pid: 13761, label: 'Ato Reader'
+  }
+)
