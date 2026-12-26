@@ -341,16 +341,17 @@ extension AppModel {
     /// The server's libraries this profile may see, in the server's order;
     /// none until they're loaded.
     func macLibraries(_ server: ServerConfig) -> [MangaCategory] {
-        libraryNames.libraries(of: server.id, key: contentKey(for: server))
+        libraryNames.libraries(of: server.id, key: clientKey(for: server))
     }
 
     func loadMacLibraries(_ server: ServerConfig) async {
-        let key = contentKey(for: server)
+        let key = clientKey(for: server)
         // Home's checks decide whether it's down (`ServerHealth`): two in a row,
         // so they're asked for here too. Then the row's task runs again.
         for _ in 0..<5 {
             do {
                 let list = try await client(for: server).categories().sorted { ($0.order, $0.name) < ($1.order, $1.name) }
+                guard !Task.isCancelled else { return }
                 libraryNames.keep(list, of: server.id, key: key)
                 return refreshLibraryStats(for: server, categories: list)
             } catch {

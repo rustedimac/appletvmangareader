@@ -13,10 +13,13 @@ final class LibraryNameStore {
     private(set) var names: [UUID: [String: String]] = [:]
     @ObservationIgnored private var inFlight: Set<UUID> = []
     /// The Mac's sidebar: a server's libraries in their order, and what they
-    /// were loaded with (`AppModel.contentKey(for:)`).
+    /// were loaded with (`AppModel.clientKey(for:)`: a sync doesn't change it,
+    /// and another login forgets them).
     private var libraries: [UUID: (key: String, list: [MangaCategory])] = [:]
 
-    /// None that were loaded with another login, pick or content filter.
+    func forget(_ server: UUID) { libraries[server] = nil }
+
+    /// None that were loaded with another pick or content filter.
     func libraries(of server: UUID, key: String) -> [MangaCategory] {
         libraries[server].map { $0.key == key ? $0.list : [] } ?? []
     }

@@ -350,7 +350,10 @@ struct ServerLibraryView: View {
         }
         .selectionTopBar(selection)
         .modifier(LibrarySelectionBar(session: selection))
-        .onChange(of: category) { _, id in if let picked = categories.first(where: { $0.id == id }) { selected = picked } }
+        // Asked for before the page had its list, or after.
+        .onChange(of: [category] + categories.map { $0.id }) {
+            if let picked = categories.first(where: { $0.id == category }) { selected = picked }
+        }
         // Another library's series aren't the ones picked.
         .onChange(of: selected?.id) { selection.end() }
         .onGeometryChange(for: CGFloat.self) { BrowseBarMetrics.barWidth($0) } action: { barWidth = $0 }
@@ -812,13 +815,13 @@ struct ServerLibraryView: View {
     #endif
 
     private func load(recounts: Bool = false) async {
-        let key = model.contentKey(for: server)
+        let key = model.contentKey(for: server), names = model.clientKey(for: server)
         do {
             let list = try await model.client(for: server).categories().sorted { ($0.order, $0.name) < ($1.order, $1.name) }
             guard !Task.isCancelled else { return }
             categories = list
             loadedKey = key
-            model.libraryNames.keep(list, of: server.id, key: key)
+            model.libraryNames.keep(list, of: server.id, key: names)
             model.refreshLibraryStats(for: server, categories: list, force: recounts)
             if selected == nil || !list.contains(where: { $0.id == selected?.id }) {
                 selected = list.first { $0.id == category || $0.name == initialCategory } ?? list.first

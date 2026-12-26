@@ -227,7 +227,8 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   page has no chips. A server with several leads to one of them (`settled`).
 - The libraries come through `model.client(for:)`, like the page's: one the
   profile may not see is no row and in no count. They are kept with the
-  `contentKey` they were loaded with, and none show under another.
+  `clientKey` they were loaded with, and none show under another. A sync leaves
+  them; another login forgets them.
 - Every list is a row and a page of its own (`MacListPage`); there is no Lists
   page. Anything that asks for a list's name in the main window (`listNamePrompt`)
   gets it in the list's row instead (`MacLists.naming`).
