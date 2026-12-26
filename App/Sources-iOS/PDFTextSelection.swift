@@ -50,6 +50,9 @@ final class PDFTextSelection {
     /// the reader's bars, which float over a full-height page.
     @ObservationIgnored var safeArea = UIEdgeInsets.zero
 
+    /// The highlight whose card (colour, note) is open.
+    var openHighlight: UUID?
+
     @ObservationIgnored private var document: PDFDocument?
     @ObservationIgnored private var opened: String?
     /// Where the hold began, for extending from it.

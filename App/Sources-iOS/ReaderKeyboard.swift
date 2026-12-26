@@ -79,10 +79,12 @@ enum ReaderKeyboard {
         case .jumpToEnd(let forward):
             session.jumpToEnd(forward: forward)
         case .back:
-            // One layer at a time, like Menu on Apple TV: picked text, Look Up, the
-            // options or Pages, the zoom, auto-scroll or the page timer,
-            // then the reader.
-            if let pdf = session.lookup.pdfText, pdf.picked != nil {
+            // One layer at a time, like Menu on Apple TV: a highlight's card,
+            // picked text, Look Up, the options or Pages, the zoom, auto-scroll
+            // or the page timer, then the reader.
+            if let pdf = session.lookup.pdfText, pdf.openHighlight != nil {
+                pdf.openHighlight = nil
+            } else if let pdf = session.lookup.pdfText, pdf.picked != nil {
                 pdf.clear()
             } else if session.lookup.isPanelPresented {
                 session.lookup.dismiss()
