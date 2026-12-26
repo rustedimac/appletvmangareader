@@ -162,6 +162,9 @@ struct IOSSettingsRoot: View {
                 AcknowledgementsView()
             } label: {
                 Label("Acknowledgements", panelImage: "info.circle")
+                    // One long word: smaller at the largest text, not broken.
+                    .lineLimit(1) // full-text: fixed label
+                    .minimumScaleFactor(0.7)
             }
             .accessibilityIdentifier("settings.acknowledgements")
         }

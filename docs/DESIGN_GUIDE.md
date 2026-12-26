@@ -521,8 +521,10 @@ at least body size (29 pt); only artwork labels and badges go smaller.
 - iPhone and iPad at the accessibility text sizes: a row's value or
   control goes under its name and both wrap (`ValueRowStack`,
   `rowLines()`), so no row is wider than the screen. A series title goes
-  under its cover and See All under its shelf's name, so words don't break
-  in the middle. Seven days across and chart
+  under its cover and See All under its shelf's name, Settings rows show
+  no icon, and posters are Large with their text no larger than
+  `DynamicTypeSize.posterFit`, so words don't break in the middle. Home's
+  At a Glance chips wrap from xxLarge up. Seven days across and chart
   marks (Stats) stop growing at `DynamicTypeSize.tightFit`.
 - Enforced by `tools/check_tv_text_size.py` (CI ui-lint: no raw
   `.caption`/`.caption2`/`.footnote`, footers, fixed sizes under 23 pt,

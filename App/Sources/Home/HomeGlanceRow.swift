@@ -8,7 +8,9 @@ import MangaCore
 /// chapters to 500", within 10%). A chip on iPhone and iPad, which
 /// scrolls sideways rather than cut its text when the line is too long for
 /// the screen, and a focus button on Apple TV, like the app's other
-/// one-line controls. It opens Collection > Stats. In a recap's season
+/// one-line controls. From xxLarge text up on iPhone and iPad, chips that
+/// don't fit beside each other go under each other and wrap instead of
+/// scrolling. It opens Collection > Stats. In a recap's season
 /// a second chip beside it ("2026 in Review", `StatsYearRoute.homePick`)
 /// opens that recap page, with the same gates as on Stats. First on the
 /// line, while favorites have new chapters, a chip with how many: it opens
@@ -18,6 +20,9 @@ import MangaCore
 struct HomeGlanceRow: View {
     @Environment(AppModel.self) private var model
     @Environment(\.featureAccess) private var featureAccess
+    #if os(iOS)
+    @Environment(\.dynamicTypeSize) private var textSize
+    #endif
 
     var body: some View {
         let glance = glance, recap = recap
@@ -25,10 +30,18 @@ struct HomeGlanceRow: View {
         let updates = model.newChapters.filter { model.showsOnHome($0.series) }
         if glance != nil || recap != nil || !updates.isEmpty {
             #if os(iOS)
-            ScrollView(.horizontal, showsIndicators: false) {
-                chips(glance, recap, updates).fixedSize()
+            if textSize < .xxLarge {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    chips(glance, recap, updates).fixedSize()
+                }
+                .scrollClipDisabled()
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    chips(glance, recap, updates).fixedSize()
+                    chips(glance, recap, updates, wraps: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .scrollClipDisabled()
             #else
             chips(glance, recap, updates)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -37,28 +50,33 @@ struct HomeGlanceRow: View {
         }
     }
 
-    private func chips(_ glance: HomeGlance?, _ recap: StatsYearRoute?, _ updates: [FavoriteUpdate]) -> some View {
+    private func chips(_ glance: HomeGlance?, _ recap: StatsYearRoute?, _ updates: [FavoriteUpdate],
+                       wraps: Bool = false) -> some View {
         // The gap of the library's chip strip.
-        HStack(spacing: platformValue(tv: 24, touch: Space.s)) {
-            if !updates.isEmpty { updatesButton(updates) }
-            if let glance { button(glance) }
-            if let recap { recapButton(recap) }
+        let line = wraps ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.s))
+            : AnyLayout(HStackLayout(spacing: platformValue(tv: 24, touch: Space.s)))
+        return line {
+            if !updates.isEmpty { updatesButton(updates, wraps: wraps) }
+            if let glance { button(glance, wraps: wraps) }
+            if let recap { recapButton(recap, wraps: wraps) }
         }
     }
 
-    private func updatesButton(_ updates: [FavoriteUpdate]) -> some View {
+    private func updatesButton(_ updates: [FavoriteUpdate], wraps: Bool) -> some View {
         let count = updates.chapterCount
+        let line = wraps ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(spacing: Space.xs))
         return Button {
             ShortcutRouter.shared.send(.open(.updates))
         } label: {
-            HStack(spacing: Space.xs) {
+            line {
                 Text(count == 1 ? "1 new chapter" : "\(count) new chapters").fontWeight(.semibold)
                 Text("in \(updates.count) series")
             }
             .monospacedDigit()
-            .lineLimit(1) // full-text: never cut: the iPhone line scrolls sideways
+            .lineLimit(wraps ? nil : 1) // full-text: never cut: the iPhone line scrolls sideways or wraps
             #if os(iOS)
-            .chipFace()
+            .modifier(GlanceChipFace(wraps: wraps))
             #endif
         }
         #if os(iOS)
@@ -69,14 +87,14 @@ struct HomeGlanceRow: View {
         .accessibilityIdentifier("home.updates")
     }
 
-    private func recapButton(_ route: StatsYearRoute) -> some View {
+    private func recapButton(_ route: StatsYearRoute, wraps: Bool) -> some View {
         Button {
             ShortcutRouter.shared.send(.recap(route))
         } label: {
             Label(route.title, panelImage: "calendar")
-                .lineLimit(1) // full-text: a short title, and the iPhone line scrolls sideways
+                .lineLimit(wraps ? nil : 1) // full-text: a short title, and the iPhone line scrolls sideways or wraps
             #if os(iOS)
-                .chipFace()
+                .modifier(GlanceChipFace(wraps: wraps))
             #endif
         }
         #if os(iOS)
@@ -87,20 +105,22 @@ struct HomeGlanceRow: View {
         .accessibilityIdentifier("home.recap")
     }
 
-    private func button(_ glance: HomeGlance) -> some View {
-        Button {
+    private func button(_ glance: HomeGlance, wraps: Bool) -> some View {
+        let line = glance.parts.joined(separator: " · ")
+        return Button {
             ShortcutRouter.shared.send(.open(.stats))
         } label: {
             HStack(spacing: Space.xs) {
                 if let daily = glance.daily {
                     ProgressRing(fraction: daily.fraction, diameter: HomeGlanceMetrics.ring, color: .accentColor)
                 }
-                Text(glance.parts.joined(separator: " · "))
+                // Wrapped, "3-day" stays on one line.
+                Text(wraps ? line.replacingOccurrences(of: "-", with: "\u{2011}") : line)
                     .monospacedDigit()
-                    .lineLimit(1) // full-text: never cut: the iPhone line scrolls sideways
+                    .lineLimit(wraps ? nil : 1) // full-text: never cut: the iPhone line scrolls sideways or wraps
             }
             #if os(iOS)
-            .chipFace()
+            .modifier(GlanceChipFace(wraps: wraps))
             #endif
         }
         #if os(iOS)
@@ -127,6 +147,30 @@ struct HomeGlanceRow: View {
         return glance.parts.isEmpty ? nil : glance
     }
 }
+
+#if os(iOS)
+/// The chip's face; with wrapped text a rounded box in the same colours,
+/// since a capsule's ends would cut the corners of several lines.
+private struct GlanceChipFace: ViewModifier {
+    let wraps: Bool
+
+    func body(content: Content) -> some View {
+        if wraps {
+            content
+                .font(AppFont.ui(.callout))
+                .foregroundStyle(Color.primary)
+                .multilineTextAlignment(.leading)
+                .padding(.horizontal, Space.l - Space.xxs)
+                .padding(.vertical, Space.xs)
+                .frame(minHeight: ChipMetrics.height)
+                .background(RoundedRectangle(cornerRadius: ChipMetrics.height / 2)
+                    .fill(Color(uiColor: .secondarySystemFill)))
+        } else {
+            content.chipFace()
+        }
+    }
+}
+#endif
 
 enum HomeGlanceMetrics {
     /// The goal ring, sized to the line's text.

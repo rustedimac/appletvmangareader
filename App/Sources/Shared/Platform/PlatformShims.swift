@@ -200,6 +200,11 @@ extension GridDensity {
         #endif
     }
 
+    /// The size posters are drawn at: Large at the accessibility text
+    /// sizes on iPhone and iPad, where a title under a smaller cover breaks
+    /// after five letters.
+    func fitting(_ textSize: DynamicTypeSize) -> GridDensity { textSize.stacksRows ? .large : self }
+
     /// Gap between posters on this device.
     var spacingPoints: CGFloat {
         #if os(tvOS)

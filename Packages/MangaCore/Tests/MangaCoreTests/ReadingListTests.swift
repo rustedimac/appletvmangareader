@@ -318,9 +318,9 @@ final class ReadingListTests: XCTestCase {
         XCTAssertEqual(offers, [5, 7, 9])
         XCTAssertEqual((0..<5).filter { ListMoveOn.movesOn(after: $0, start: 0, chapters: 1) }, [0, 1, 2, 3, 4])
         XCTAssertFalse(ListMoveOn.movesOn(after: 3, start: 0, chapters: 0), "after the last chapter counts nothing")
-        XCTAssertEqual(ListMoveOn.label(0), "After Last Chapter")
-        XCTAssertEqual(ListMoveOn.label(1), "After 1 Chapter")
-        XCTAssertEqual(ListMoveOn.label(5), "After 5 Chapters")
+        XCTAssertEqual(ListMoveOn.label(0), "Last Chapter")
+        XCTAssertEqual(ListMoveOn.label(1), "1 Chapter")
+        XCTAssertEqual(ListMoveOn.label(5), "5 Chapters")
     }
 
     /// After a series' last chapter, Start Reading moves on to the next

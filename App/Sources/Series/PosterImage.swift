@@ -31,6 +31,8 @@ struct PosterImage: View {
                     .multilineTextAlignment(.center)
                     .foregroundStyle(PosterPlaceholder.text)
                     .padding(16)
+                    // The caption under the cover grows; here a word would break.
+                    .dynamicTypeSize(...(Platform.isTV ? DynamicTypeSize.accessibility5 : .large))
             }
             if url != nil {
                 RemoteImage(url: url, server: server, contentMode: contentMode,

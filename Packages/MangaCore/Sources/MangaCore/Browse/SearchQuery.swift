@@ -339,14 +339,14 @@ public struct SearchQuery: Equatable, Sendable {
     private static func evaluate(_ node: Node, _ s: SeriesSummary, _ c: Context) -> Bool? {
         switch node {
         case .term(let text, let quoted):
-            if quoted { return containsPhrase(s.title, text) || (s.authors ?? []).contains { containsPhrase($0, text) } }
+            if quoted { return SearchMatch.containsPhrase(s.title, text) || (s.authors ?? []).contains { SearchMatch.containsPhrase($0, text) } }
             return SearchMatch.titleRank(s.title, query: text) != nil
                 || (s.authors ?? []).contains { SearchMatch.nameMatches($0, query: text) }
                 || c.serverFound(text, s)
         case .filter(let field, let value, let quoted):
             switch field {
             case .title, .series:
-                return quoted ? containsPhrase(s.title, value) : SearchMatch.titleRank(s.title, query: value) != nil
+                return quoted ? SearchMatch.containsPhrase(s.title, value) : SearchMatch.titleRank(s.title, query: value) != nil
             case .author, .writer, .artist:
                 // Unknown people (Kavita search results): the server's own
                 // search for the name found it, or not.
@@ -399,11 +399,6 @@ public struct SearchQuery: Equatable, Sendable {
             }
             return known ? false : nil
         }
-    }
-
-    private static func containsPhrase(_ text: String, _ phrase: String) -> Bool {
-        let p = SearchMatch.fold(phrase)
-        return !p.isEmpty && SearchMatch.fold(text).contains(p)
     }
 
     /// "Le Guin, Ursula" and "Ursula Le Guin" are the same person.
