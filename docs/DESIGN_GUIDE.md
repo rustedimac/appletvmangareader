@@ -1700,6 +1700,9 @@ Transparency, Increase Contrast and Reduce Motion.
   buttons keep the system's focused platter.
 - **The mark.** Apple TV Home shows the ato。 mark at the leading edge of
   the tab bar (`TVTabMark`); the other tabs don't.
+- **Covers without a picture.** A row or card with the title beside its
+  cover (History, Lists, Bookmarks, a library's list, the Continue Reading
+  card) shows a plain stand-in; a poster's or a cover's own shows the title.
 - **Apple TV Continue Reading.** With the Posters style, Home's Continue
   Reading row opens with the first series as a wide card (cover at poster
   size, title, place, bar, orange pages left and a filled Resume button);

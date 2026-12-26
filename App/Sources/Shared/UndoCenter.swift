@@ -23,6 +23,8 @@ final class UndoCenter {
     }
 
     private(set) var notice: Notice?
+    /// The notice's height as `UndoBar` draws it, for what makes room.
+    var barHeight: CGFloat = 0
     @ObservationIgnored private var undoAction: (@MainActor () -> Void)?
 
     /// Long enough to read and reach (6 s); UI tests get longer, since
