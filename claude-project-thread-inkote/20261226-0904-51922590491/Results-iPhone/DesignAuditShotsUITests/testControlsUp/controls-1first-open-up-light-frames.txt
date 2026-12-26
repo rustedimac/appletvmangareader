@@ -1,0 +1,53 @@
+Optional(Attributes: Application, 0x1029ae440, pid: 5330, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x1029ae440, pid: 5330, label: 'Ato Reader'
+    Window (Main), 0x1029ae6c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1029ae580, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1029ae800, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x1029ae940, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x1029aebc0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x1029aea80, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'reader.paged'
+                Other, 0x1029aed00, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1029aee40, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'reader.slot.current'
+                Other, 0x1029af0c0, {{0.0, 0.0}, {402.0, 874.0}}
+                  ScrollView, 0x1029af200, {{0.0, 135.7}, {402.0, 603.0}}
+                Other, 0x1029af480, {{134.0, 0.0}, {134.0, 874.0}}
+                Other, 0x1029af5c0, {{0.0, 135.7}, {402.0, 603.0}}, identifier: 'reader.page.0', label: 'Page 1', value: loaded
+                Image, 0x1029af340, {{0.0, 135.7}, {402.0, 603.0}}
+              Other, 0x1029acb40, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x1029aca00, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'reader.tapZones.overlay'
+                Other, 0x102b9c8c0, {{0.0, -0.0}, {134.0, 874.0}}, identifier: 'reader.tapZones.area.0', label: 'Next'
+                  StaticText, 0x102b9ca00, {{48.3, 426.8}, {37.3, 20.3}}, label: 'Next'
+                Other, 0x102b9cc80, {{134.0, -0.0}, {134.0, 874.0}}, identifier: 'reader.tapZones.area.1', label: 'Menu'
+                  StaticText, 0x102b9cf00, {{178.8, 426.8}, {44.3, 20.3}}, label: 'Menu'
+                Other, 0x102b9cdc0, {{268.0, -0.0}, {134.0, 874.0}}, identifier: 'reader.tapZones.area.2', label: 'Previous'
+                  StaticText, 0x102b9d040, {{300.5, 426.8}, {69.0, 20.3}}, label: 'Previous'
+              Other, 0x102b9d540, {{0.0, 62.0}, {402.0, 778.0}}
+              Other, 0x102b9d400, {{0.0, 62.0}, {402.0, 778.0}}
+              Other, 0x102b9d7c0, {{0.0, 62.0}, {402.0, 778.0}}
+              Other, 0x102b9d900, {{16.0, 66.0}, {370.0, 48.0}}, identifier: 'reader.chrome'
+                Button, 0x102b9db80, {{18.0, 68.0}, {44.0, 44.0}}, identifier: 'reader.chrome.close', label: 'Close'
+                Other, 0x102b9dcc0, {{90.0, 74.3}, {186.0, 31.3}}, identifier: 'reader.chrome.title'
+                  Button, 0x102b9da40, {{90.0, 74.3}, {67.0, 18.0}}, label: 'Chapter 1'
+                  StaticText, 0x102b9de00, {{90.0, 92.3}, {62.7, 13.3}}, label: 'Demo Series'
+                Button, 0x102b9e080, {{308.0, 68.0}, {36.0, 44.0}}, identifier: 'reader.chrome.bookmark', label: 'Bookmark This Page'
+                Button, 0x102b9e1c0, {{344.0, 68.0}, {36.0, 44.0}}, identifier: 'reader.chrome.annotate', label: 'Annotate'
+              Other, 0x102b9df40, {{200.7, 450.7}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 0, active n...
+              Other, 0x102b9e300, {{201.0, 451.0}, {0.0, 0.0}}
+              Other, 0x102b9e580, {{201.0, 451.0}, {0.0, 0.0}}
+              Button, 0x102b9e6c0, {{22.0, 807.0}, {36.0, 44.0}}, identifier: 'reader.chrome.play', label: 'Page Timer'
+              Button, 0x102b9e440, {{58.0, 807.0}, {36.0, 44.0}}, identifier: 'reader.chrome.pages', label: 'Pages'
+              Button, 0x102b9e800, {{344.0, 807.0}, {36.0, 44.0}}, identifier: 'reader.chrome.options', label: 'Reader Options'
+              Slider, 0x102b9ea80, {{94.0, 807.0}, {222.3, 44.0}}, identifier: 'reader.chrome.slider', value: Page 1 of 6
+              StaticText, 0x102b9ebc0, {{320.3, 821.2}, {23.7, 15.7}}, identifier: 'reader.chrome.pageNumber', label: '1 / 6'
+    Window, 0x102b9e940, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x102b9ed00, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x102b9ef80, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x1029ae440, pid: 5330, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x102b9f0c0, pid: 5330, label: 'Ato Reader'
+  }
+)
