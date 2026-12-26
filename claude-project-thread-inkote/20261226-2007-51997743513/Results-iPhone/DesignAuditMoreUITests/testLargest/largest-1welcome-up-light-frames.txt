@@ -1,0 +1,63 @@
+Optional(Attributes: Application, 0x10a074f00, pid: 39471, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10a074f00, pid: 39471, label: 'Ato Reader'
+    Window (Main), 0x10a0766c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10a075e00, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10a0748c0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10a077200, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10a074780, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10a075f40, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10a077980, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x10a074140, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x10a076800, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x10a077e80, {{0.0, 0.0}, {402.0, 874.0}}
+                        CollectionView, 0x10a0757c0, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x10a074500, {{-16.0, -1686.0}, {434.0, 2269.7}}
+                          Other, 0x10a074c80, {{0.0, 0.0}, {402.0, 874.0}}
+                            Other, 0x10a075040, {{0.0, 0.0}, {402.0, 102.0}}
+                          Other, 0x10a076080, {{0.0, 0.0}, {402.0, 874.0}}
+                          Cell, 0x10a077d40, {{16.0, 97.0}, {370.0, 469.3}}
+                            Other, 0x10a076f80, {{16.0, 97.0}, {370.0, 469.3}}
+                              Other, 0x10a074dc0, {{16.0, 97.0}, {370.0, 469.3}}
+                                Other, 0x10a075b80, {{16.0, 97.0}, {370.0, 469.3}}
+                                  Other, 0x10a076580, {{16.0, 97.0}, {370.0, 469.3}}
+                            Other, 0x10a075900, {{16.0, 97.0}, {370.0, 469.3}}
+                              Other, 0x10a076940, {{16.0, 97.0}, {370.0, 469.3}}
+                                Other, 0x10a077340, {{16.0, 97.0}, {370.0, 469.3}}
+                                  Image, 0x10a077480, {{141.0, 113.0}, {120.0, 120.0}}, label: 'WelcomeLockup'
+                                  StaticText, 0x10a076e40, {{82.5, 247.0}, {237.0, 153.7}}, identifier: 'welcome.title', label: 'Welcome to Ato Reader'
+                                  StaticText, 0x10a0770c0, {{38.5, 408.7}, {325.0, 157.7}}, identifier: 'welcome.explanation', label: 'Start with free books, or bring your own server.'
+                          Other, 0x10718b5c0, {{-16.0, 583.7}, {434.0, 2783.3}}
+                          Cell, 0x10718b700, {{16.0, 583.7}, {370.0, 111.0}}
+                            Other, 0x10718b340, {{16.0, 583.7}, {370.0, 111.0}}
+                            Other, 0x10718a6c0, {{16.0, 583.7}, {370.0, 111.0}}
+                              Other, 0x1153b4000, {{16.0, 583.7}, {370.0, 111.0}}
+                                Other, 0x1153b4140, {{16.0, 583.7}, {370.0, 111.0}}
+                                  StaticText, 0x1153b4280, {{16.0, 583.7}, {370.0, 111.0}}, label: 'Free Library Collections'
+                          Cell, 0x1153b43c0, {{16.0, 694.7}, {370.0, 1042.7}}
+                            Other, 0x1153b4500, {{16.0, 694.7}, {370.0, 1042.7}}
+                              Other, 0x1153b4640, {{16.0, 694.7}, {370.0, 1042.7}}
+                            Other, 0x1153b4780, {{16.0, 694.7}, {370.0, 1042.7}}
+                              Other, 0x1153b48c0, {{16.0, 694.7}, {370.0, 1042.7}}
+                                Other, 0x1153b4a00, {{16.0, 694.7}, {370.0, 1042.7}}
+                                  Button, 0x1153b4b40, {{16.0, 694.7}, {370.0, 1042.7}}, identifier: 'welcome.collection.comics', label: 'Classic Comics, Newspaper strips from 1904 to 1930: Winsor McCay's dreamlike Rarebit Fiend, Buster Brown, Foxy Grandpa and Bringing Up Father., 4 series', value: on, Selected
+                                    StaticText, 0x1153b4c80, {{36.0, 713.7}, {165.0, 114.7}}, label: 'Classic Comics'
+                                    StaticText, 0x1153b4dc0, {{36.0, 830.3}, {237.3, 840.3}}, label: 'Newspaper strips from 1904 to 1930: Winsor McCay's dreamlike Rarebit Fiend, Buster Brown, Foxy Grandpa and Bringing Up Father.'
+                                    Image, 0x1153b4f00, {{313.7, 1192.0}, {48.0, 48.0}}, identifier: 'checkmark.circle.fill', label: 'Selected', Selected
+                                    StaticText, 0x1153b5040, {{36.0, 1672.7}, {134.7, 45.7}}, label: '4 series'
+                          Other, 0x1153b5180, {{369.0, 62.0}, {30.0, 750.0}}, label: 'Vertical scroll bar, 5 pages', value: 0%
+                            Other, 0x1153b52c0, {{396.0, 806.3}, {3.0, 7.0}}
+                          Other, 0x1153b5400, {{369.0, 62.0}, {30.0, 750.0}}, label: 'Vertical scroll bar, 5 pages', value: 0%
+                            Other, 0x1153b5540, {{396.0, 806.3}, {3.0, 7.0}}
+                        Other, 0x1153b5680, {{0.0, 0.0}, {0.0, 0.0}}
+                Toolbar, 0x1153b57c0, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                  Other, 0x1153b5900, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x1153b5a40, {{0.0, 62.0}, {402.0, 778.0}}
+Path to element:
+ →Application, 0x10a074f00, pid: 39471, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x1153b5b80, pid: 39471, label: 'Ato Reader'
+  }
+)

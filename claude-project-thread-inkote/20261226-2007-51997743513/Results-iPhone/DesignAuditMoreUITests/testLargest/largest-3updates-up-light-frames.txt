@@ -1,0 +1,195 @@
+Optional(Attributes: Application, 0x10718b5c0, pid: 41706, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10718b5c0, pid: 41706, label: 'Ato Reader'
+    Window (Main), 0x10a0766c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10a0748c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10a077200, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10a074780, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10a075f40, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10a077980, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10a074140, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10a076800, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x10a077e80, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x10a0757c0, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x10a077d40, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x10a075900, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x10a074500, {{0.0, 0.0}, {402.0, 874.0}}
+                            NavigationBar, 0x10a076940, {{0.0, 62.0}, {402.0, 54.0}}, identifier: 'Collection'
+                              Other, 0x10a074dc0, {{16.0, 62.0}, {154.0, 44.0}}
+                                Other, 0x10a075b80, {{16.0, 62.0}, {154.0, 44.0}}
+                                  Other, 0x10a075e00, {{16.0, 60.7}, {154.0, 46.7}}
+                                  StaticText, 0x10a076e40, {{16.0, 60.7}, {154.0, 46.7}}, identifier: 'browseBar.title', label: 'Collection'
+                              Other, 0x10a077480, {{248.0, 66.0}, {134.0, 36.0}}
+                                Other, 0x10a0770c0, {{248.0, 66.0}, {134.0, 36.0}}
+                                  Button, 0x10a077340, {{248.0, 62.0}, {134.0, 44.0}}, identifier: 'collection.sections', label: 'Section', value: Updates
+                                    Button, 0x10a076f80, {{248.0, 62.0}, {134.0, 44.0}}
+                                      Image, 0x10a076580, {{209.3, 74.7}, {21.0, 18.7}}, label: 'Heart'
+                                      StaticText, 0x10a076080, {{239.7, 74.3}, {68.3, 19.3}}, label: 'Favorites'
+                                      Image, 0x10a075040, {{256.3, 72.7}, {24.0, 22.7}}, label: 'Tray'
+                                      StaticText, 0x10a074c80, {{288.7, 74.3}, {62.7, 19.3}}, label: 'Updates'
+                                      Image, 0x10a074f00, {{306.7, 75.7}, {19.7, 17.0}}, label: 'List'
+                                      StaticText, 0x1153b4000, {{335.7, 74.3}, {35.0, 19.3}}, label: 'Lists'
+                                      Image, 0x1153b4140, {{356.0, 73.0}, {15.3, 22.0}}, label: 'Bookmark'
+                                      Image, 0x1153b4280, {{361.0, 80.7}, {11.3, 6.7}}, identifier: 'chevron.down', label: 'Go Down'
+                                      StaticText, 0x1153b43c0, {{383.3, 74.3}, {83.3, 19.3}}, label: 'Bookmarks'
+                                      Image, 0x1153b4500, {{401.0, 73.3}, {21.3, 21.3}}, label: 'Save Word'
+                                      StaticText, 0x1153b4640, {{431.7, 74.3}, {70.0, 19.3}}, label: 'Word List'
+                                      Image, 0x1153b4780, {{449.3, 73.3}, {21.0, 21.0}}, label: 'History'
+                                      StaticText, 0x1153b48c0, {{479.7, 74.3}, {54.0, 19.3}}, label: 'History'
+                                      Image, 0x1153b4a00, {{497.7, 73.3}, {20.0, 21.0}}, label: 'Download'
+                                      StaticText, 0x1153b4b40, {{527.3, 74.3}, {82.7, 19.3}}, label: 'Downloads'
+                                      Image, 0x1153b4c80, {{545.7, 73.7}, {20.0, 20.3}}, label: 'Stats'
+                                      StaticText, 0x1153b4dc0, {{575.3, 74.3}, {38.7, 19.3}}, label: 'Stats'
+                            Other, 0x1153b4f00, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x1153b5040, {{0.0, 0.0}, {402.0, 874.0}}
+                                Other, 0x1153b5180, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x1153b52c0, {{0.0, 0.0}, {402.0, 874.0}}
+                                    Other, 0x1153b5400, {{142.0, 120.0}, {118.0, 6.0}}
+                                    ScrollView, 0x1153b5540, {{0.0, 134.0}, {402.0, 740.0}}, identifier: 'collection.pages'
+                                      Other, 0x1153b5680, {{-402.0, 134.0}, {3216.0, 657.0}}
+                                        Other, 0x1153b57c0, {{16.0, 134.0}, {2184.0, 740.0}}
+                                          ScrollView, 0x1153b5900, {{-402.0, 134.0}, {0.0, 0.0}}
+                                            Other, 0x1153b5a40, {{-402.0, 134.0}, {0.0, 0.0}}
+                                              Other, 0x1153b5b80, {{1840.0, 158.0}, {336.0, 724.7}}, identifier: 'favorites.grid', value: 4,3,2,1
+                                                Button, 0x1153b5cc0, {{1840.0, 158.0}, {150.0, 350.3}}, identifier: 'poster.4', label: 'Meadow Chronicles 4, Demo Author, Demo Kavita', value: 7 unread
+                                                  StaticText, 0x1153b5e00, {{1962.7, 164.0}, {15.3, 28.7}}, label: '7'
+                                                  StaticText, 0x1153b5f40, {{1856.7, 263.3}, {116.7, 14.3}}, label: 'Meadow Chronicles 4'
+                                                  StaticText, 0x1153b6080, {{1840.0, 387.0}, {134.7, 57.3}}, identifier: 'poster.title.4', label: 'Meadow Chronicles 4'
+                                                  StaticText, 0x1153b61c0, {{1840.0, 446.3}, {148.0, 30.0}}, identifier: 'poster.author.4', label: 'Demo Author'
+                                                  StaticText, 0x1153b6300, {{1840.0, 478.3}, {141.3, 30.0}}, identifier: 'poster.server.4', label: 'Demo Kavita'
+                                                  Other, 0x1153b6440, {{0.0, 0.0}, {0.0, 0.0}}
+                                                Button, 0x1153b6580, {{2026.0, 158.0}, {150.0, 350.3}}, identifier: 'poster.3', label: 'Lantern Chronicles 3, Demo Author, Demo Kavita', value: 6 unread
+                                                  StaticText, 0x1153b66c0, {{2148.7, 164.0}, {15.3, 28.7}}, label: '6'
+                                                  StaticText, 0x1153b6800, {{2045.3, 263.3}, {111.3, 14.3}}, label: 'Lantern Chronicles 3'
+                                                  StaticText, 0x1153b6940, {{2026.0, 387.0}, {134.3, 57.3}}, identifier: 'poster.title.3', label: 'Lantern Chronicles 3'
+                                                  StaticText, 0x1153b6a80, {{2026.0, 446.3}, {148.0, 30.0}}, identifier: 'poster.author.3', label: 'Demo Author'
+                                                  StaticText, 0x1153b6bc0, {{2026.0, 478.3}, {141.3, 30.0}}, identifier: 'poster.server.3', label: 'Demo Kavita'
+                                                  Other, 0x1153b6d00, {{0.0, 0.0}, {0.0, 0.0}}
+                                                Button, 0x1153b6e40, {{1840.0, 532.3}, {150.0, 350.3}}, identifier: 'poster.2', label: 'Harbor Chronicles 2, Demo Author, Demo Kavita', value: 5 unread
+                                                  StaticText, 0x1153b6f80, {{1962.7, 538.3}, {15.3, 28.7}}, label: '5'
+                                                  StaticText, 0x1153b70c0, {{1861.5, 637.7}, {107.0, 14.3}}, label: 'Harbor Chronicles 2'
+                                                  StaticText, 0x1153b7200, {{1840.0, 761.3}, {133.7, 57.3}}, identifier: 'poster.title.2', label: 'Harbor Chronicles 2'
+                                                  StaticText, 0x1153b7340, {{1840.0, 820.7}, {148.0, 30.0}}, identifier: 'poster.author.2', label: 'Demo Author'
+                                                  StaticText, 0x1153b7480, {{1840.0, 852.7}, {141.3, 30.0}}, identifier: 'poster.server.2', label: 'Demo Kavita'
+                                                  Other, 0x1153b75c0, {{0.0, 0.0}, {0.0, 0.0}}
+                                                Button, 0x1153b7700, {{2026.0, 532.3}, {150.0, 350.3}}, identifier: 'poster.1', label: 'Ember Chronicles 1, Demo Author, Demo Kavita', value: 4 unread
+                                                  StaticText, 0x1153b7840, {{2148.7, 538.3}, {15.3, 28.7}}, label: '4'
+                                                  StaticText, 0x1153b7980, {{2049.5, 637.7}, {103.0, 14.3}}, label: 'Ember Chronicles 1'
+                                                  StaticText, 0x1153b7ac0, {{2026.0, 761.3}, {130.0, 57.3}}, identifier: 'poster.title.1', label: 'Ember Chronicles 1'
+                                                  StaticText, 0x1153b7c00, {{2026.0, 820.7}, {148.0, 30.0}}, identifier: 'poster.author.1', label: 'Demo Author'
+                                                  StaticText, 0x1153b7d40, {{2026.0, 852.7}, {141.3, 30.0}}, identifier: 'poster.server.1', label: 'Demo Kavita'
+                                                  Other, 0x1153b7e80, {{0.0, 0.0}, {0.0, 0.0}}
+                                          ScrollView, 0x1151a8000, {{-402.0, 134.0}, {0.0, 0.0}}
+                                            Other, 0x1151a8140, {{-402.0, 134.0}, {0.0, 0.0}}
+                                              Button, 0x1151a8280, {{1830.0, 142.0}, {239.7, 55.0}}, identifier: 'lists.new', label: 'New List'
+                                                StaticText, 0x1151a83c0, {{1830.0, 142.0}, {239.7, 55.0}}, label: 'New List'
+                                                Image, 0x1151a8500, {{1837.3, 150.3}, {38.0, 38.0}}, label: 'Plus'
+                                              Button, 0x1151a8640, {{1830.0, 197.0}, {301.7, 110.0}}, identifier: 'lists.newSmart', label: 'New Smart List'
+                                                StaticText, 0x1151a8780, {{1830.0, 197.0}, {301.7, 110.0}}, label: 'New Smart List'
+                                                Image, 0x1151a88c0, {{1833.0, 201.7}, {45.7, 38.3}}, label: 'Smart Filter'
+                                              Other, 0x1151a8a00, {{1830.0, 315.0}, {370.0, 501.7}}, identifier: 'lists.rows'
+                                                Button, 0x1151a8b40, {{1830.0, 315.0}, {370.0, 185.7}}, identifier: 'lists.list.Weekend Reads', label: 'Weekend Reads', value: 3 series
+                                                  StaticText, 0x1151a8c80, {{1882.0, 319.0}, {212.0, 114.7}}, label: 'Weekend Reads'
+                                                  Other, 0x1151a8dc0, {{1830.0, 378.0}, {40.0, 60.0}}
+                                                  Image, 0x1151a8f00, {{2178.0, 391.3}, {19.7, 33.3}}, identifier: 'chevron.right', label: 'Forward'
+                                                  StaticText, 0x1151a9040, {{1882.0, 441.7}, {162.7, 55.0}}, label: '3 series'
+                                                Button, 0x1151a9180, {{1830.0, 501.7}, {370.0, 128.3}}, identifier: 'lists.list.Try Next', label: 'Try Next', value: 1 series
+                                                  StaticText, 0x1151a92c0, {{1882.0, 505.7}, {183.0, 57.3}}, label: 'Try Next'
+                                                  Other, 0x1151a9400, {{1830.0, 536.0}, {40.0, 60.0}}
+                                                  Image, 0x1151a9540, {{2178.0, 549.3}, {19.7, 33.3}}, identifier: 'chevron.right', label: 'Forward'
+                                                  StaticText, 0x1151a9680, {{1882.0, 571.0}, {154.3, 55.0}}, label: '1 series'
+                                                Button, 0x1151a97c0, {{1830.0, 631.0}, {370.0, 185.7}}, identifier: 'lists.list.Long Unread', label: 'Long Unread, smart list', value: 3 series
+                                                  StaticText, 0x1151a9900, {{1882.0, 635.0}, {223.7, 114.7}}, label: 'Long Unread', value: Smart list
+                                                  Other, 0x1151a9a40, {{1830.0, 693.7}, {40.0, 60.0}}
+                                                  Image, 0x1151a9b80, {{2178.0, 707.0}, {19.7, 33.3}}, identifier: 'chevron.right', label: 'Forward'
+                                                  StaticText, 0x1151a9cc0, {{1882.0, 757.7}, {162.7, 55.0}}, label: '3 series'
+                                          ScrollView, 0x1151a9e00, {{0.0, 134.0}, {402.0, 740.0}}
+                                            Other, 0x1151a9f40, {{0.0, 134.0}, {386.0, 2037.3}}
+                                              StaticText, 0x1151aa080, {{16.0, 142.0}, {294.0, 172.0}}, identifier: 'updates.count', label: '6 new chapters in 4 series'
+                                              Button, 0x1151aa1c0, {{342.0, 259.7}, {44.0, 44.0}}, identifier: 'updates.more', label: 'More'
+                                                Button, 0x1151aa300, {{342.0, 259.7}, {44.0, 44.0}}
+                                                  Image, 0x1151aa440, {{342.0, 259.7}, {44.0, 44.0}}, label: 'More'
+                                              StaticText, 0x1151aa580, {{16.0, 316.0}, {186.0, 105.3}}, identifier: 'updates.checked', label: 'Checked just now'
+                                              StaticText, 0x1151aa6c0, {{16.0, 437.3}, {130.0, 55.0}}, identifier: 'updates.group.today', label: 'Today'
+                                              Button, 0x1151aa800, {{16.0, 504.3}, {306.0, 412.0}}, identifier: 'updates.1', label: 'Ember Chronicles 1, 1 new · Ch. 4, Next for you: Ch. 1'
+                                                StaticText, 0x1151aa940, {{80.0, 512.3}, {230.0, 172.0}}, label: 'Ember Chronicles 1'
+                                                Other, 0x1151aaa80, {{16.0, 671.3}, {52.0, 78.0}}
+                                                StaticText, 0x1151aabc0, {{80.0, 686.3}, {156.3, 110.0}}, label: '1 new · Ch. 4'
+                                                StaticText, 0x1151aad00, {{80.0, 798.3}, {199.3, 110.0}}, label: 'Next for you: Ch. 1'
+                                              Button, 0x1151aae40, {{322.0, 504.3}, {64.0, 412.0}}, identifier: 'updates.download.1', label: 'Download 1 new chapter of Ember Chronicles 1', value: not downloaded
+                                                Image, 0x1151aaf80, {{322.0, 504.3}, {64.0, 412.0}}, identifier: 'arrow.down', label: 'Down'
+                                              Button, 0x1151ab0c0, {{16.0, 917.3}, {306.0, 412.0}}, identifier: 'updates.2', label: 'Harbor Chronicles 2, 3 new · Ch. 3–5, Next for you: Ch. 1'
+                                                StaticText, 0x1151ab200, {{80.0, 925.3}, {230.0, 172.0}}, label: 'Harbor Chronicles 2'
+                                                Other, 0x1151ab340, {{16.0, 1084.3}, {52.0, 78.0}}
+                                                StaticText, 0x1151ab480, {{80.0, 1099.3}, {164.3, 110.0}}, label: '3 new · Ch. 3–5'
+                                                StaticText, 0x1151ab5c0, {{80.0, 1211.3}, {199.3, 110.0}}, label: 'Next for you: Ch. 1'
+                                              Button, 0x1151ab700, {{322.0, 917.3}, {64.0, 412.0}}, identifier: 'updates.download.2', label: 'Download 3 new chapters of Harbor Chronicles 2', value: not downloaded
+                                                Image, 0x1151ab840, {{322.0, 917.3}, {64.0, 412.0}}, identifier: 'arrow.down', label: 'Down'
+                                              Button, 0x1151ab980, {{16.0, 1330.3}, {306.0, 412.0}}, identifier: 'updates.3', label: 'Lantern Chronicles 3, 1 new · Ch. 6, Next for you: Ch. 1'
+                                                StaticText, 0x1151abac0, {{80.0, 1338.3}, {230.0, 172.0}}, label: 'Lantern Chronicles 3'
+                                                Other, 0x1151abc00, {{16.0, 1497.3}, {52.0, 78.0}}
+                                                StaticText, 0x1151abd40, {{80.0, 1512.3}, {156.3, 110.0}}, label: '1 new · Ch. 6'
+                                                StaticText, 0x1151abe80, {{80.0, 1624.3}, {199.3, 110.0}}, label: 'Next for you: Ch. 1'
+                                              Button, 0x11c670000, {{322.0, 1330.3}, {64.0, 412.0}}, identifier: 'updates.download.3', label: 'Download 1 new chapter of Lantern Chronicles 3', value: not downloaded
+                                                Image, 0x11c670140, {{322.0, 1330.3}, {64.0, 412.0}}, identifier: 'arrow.down', label: 'Down'
+                                              Button, 0x11c670280, {{16.0, 1743.3}, {306.0, 412.0}}, identifier: 'updates.4', label: 'Meadow Chronicles 4, 1 new · Ch. 7, Next for you: Ch. 1'
+                                                StaticText, 0x11c6703c0, {{80.0, 1751.3}, {230.0, 172.0}}, label: 'Meadow Chronicles 4'
+                                                Other, 0x11c670500, {{16.0, 1910.3}, {52.0, 78.0}}
+                                                StaticText, 0x11c670640, {{80.0, 1925.3}, {156.3, 110.0}}, label: '1 new · Ch. 7'
+                                                StaticText, 0x11c670780, {{80.0, 2037.3}, {199.3, 110.0}}, label: 'Next for you: Ch. 1'
+                                              Button, 0x11c6708c0, {{322.0, 1743.3}, {64.0, 412.0}}, identifier: 'updates.download.4', label: 'Download 1 new chapter of Meadow Chronicles 4', value: not downloaded
+                                                Image, 0x11c670a00, {{322.0, 1743.3}, {64.0, 412.0}}, identifier: 'arrow.down', label: 'Down'
+                                          Other, 0x11c670b40, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Other, 0x11c670c80, {{0.0, 0.0}, {0.0, 0.0}}
+                                          Other, 0x11c670dc0, {{0.0, 0.0}, {0.0, 0.0}}
+                                      Other, 0x11c670f00, {{0.0, 134.0}, {402.0, 740.0}}
+                                        Other, 0x11c671040, {{0.0, 741.0}, {402.0, 133.0}}
+                                      Other, 0x11c671180, {{0.0, 134.0}, {402.0, 740.0}}
+                                        Other, 0x11c6712c0, {{0.0, 741.0}, {402.0, 133.0}}
+                            Toolbar, 0x11c671400, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x11c671540, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x11c671680, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x11c6717c0, {{0.0, 791.0}, {402.0, 83.0}}
+                    Other, 0x11c671900, {{0.0, 0.0}, {402.0, 874.0}}
+                      TabBar, 0x11c671a40, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar'
+                        Other, 0x11c671b80, {{21.0, 791.0}, {360.0, 62.0}}
+                          Other, 0x11c671cc0, {{21.0, 791.0}, {94.0, 54.0}}
+                          Other, 0x11c671e00, {{21.0, 791.0}, {360.0, 62.0}}
+                            Button, 0x11c671f40, {{25.0, 795.0}, {84.5, 54.0}}, label: 'Home'
+                              Image, 0x11c672080, {{54.0, 801.0}, {26.7, 27.7}}, identifier: 'panel.home'
+                            Button, 0x11c6721c0, {{89.5, 795.0}, {84.5, 54.0}}, label: 'Library'
+                              Image, 0x11c672300, {{115.8, 800.7}, {32.0, 29.3}}, identifier: 'panel.library'
+                            Button, 0x11c672440, {{154.0, 795.0}, {94.0, 54.0}}, label: 'Collection', Selected
+                              Image, 0x11c672580, {{187.6, 802.3}, {26.7, 25.3}}, identifier: 'panel.collection'
+                            Button, 0x11c6726c0, {{228.0, 795.0}, {84.5, 54.0}}, label: 'Settings'
+                              Image, 0x11c672800, {{257.0, 801.0}, {26.7, 28.0}}, identifier: 'panel.settings'
+                            Button, 0x11c672940, {{292.5, 795.0}, {84.5, 54.0}}, label: 'Search'
+                              Image, 0x11c672a80, {{321.5, 802.0}, {26.3, 27.7}}, identifier: 'panel.search'
+                          Other, 0x11c672bc0, {{21.0, 791.0}, {360.0, 62.0}}
+                          Other, 0x11c672d00, {{154.0, 795.0}, {94.0, 54.0}}
+                            Other, 0x11c672e40, {{154.0, 795.0}, {94.0, 54.0}}
+                              Other, 0x11c672f80, {{154.0, 795.0}, {94.0, 54.0}}
+                              Other, 0x11c6730c0, {{154.0, 795.0}, {94.0, 54.0}}
+                                Other, 0x11c673200, {{154.0, 795.0}, {94.0, 54.0}}
+                                  Other, 0x11c673340, {{154.0, 795.0}, {94.0, 54.0}}
+                                    Other, 0x11c673480, {{154.0, 795.0}, {94.0, 54.0}}
+                                  Other, 0x11c6735c0, {{154.0, 795.0}, {94.0, 54.0}}
+                                Other, 0x11c673700, {{154.0, 795.0}, {94.0, 54.0}}
+                        Other, 0x11c673840, {{326.0, 798.0}, {48.0, 48.0}}
+                    Other, 0x11c673980, {{0.0, 791.0}, {402.0, 83.0}}
+                      Other, 0x11c673ac0, {{0.0, 791.0}, {402.0, 83.0}}
+                        Other, 0x11c673c00, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x11c673d40, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x11c673e80, {{0.0, 791.0}, {402.0, 83.0}}
+                              Other, 0x115240000, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x115240140, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x115240280, {{0.0, 791.0}, {402.0, 83.0}}
+              Other, 0x1152403c0, {{0.0, 62.0}, {402.0, 778.0}}
+Path to element:
+ →Application, 0x10718b5c0, pid: 41706, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x115240500, pid: 41706, label: 'Ato Reader'
+  }
+)

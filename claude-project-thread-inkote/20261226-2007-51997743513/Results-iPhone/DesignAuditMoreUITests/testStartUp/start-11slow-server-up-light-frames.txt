@@ -1,0 +1,84 @@
+Optional(Attributes: Application, 0x11c674140, pid: 72113, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x11c674140, pid: 72113, label: 'Ato Reader'
+    Window (Main), 0x11c674280, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11c6743c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11c674500, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11c674640, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x11c674780, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x11c6748c0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11c674a00, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x11c674b40, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x11c674c80, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x11c674dc0, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x11c674f00, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x11c675040, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x11c675180, {{0.0, 0.0}, {402.0, 874.0}}
+                            NavigationBar, 0x11c6752c0, {{0.0, 62.0}, {402.0, 54.0}}, identifier: 'Home'
+                              Other, 0x11c675400, {{16.0, 62.0}, {63.3, 44.0}}
+                                Other, 0x11c675540, {{16.0, 62.0}, {63.3, 44.0}}
+                                  Other, 0x11c675680, {{16.0, 60.7}, {63.3, 46.7}}
+                                  StaticText, 0x11c6757c0, {{16.0, 60.7}, {63.3, 46.7}}, identifier: 'browseBar.title', label: 'Ato Reader', value: Home
+                              Button, 0x11c675900, {{346.0, 66.0}, {36.0, 36.0}}, identifier: 'home.customize', label: 'Customize Home'
+                            Other, 0x11c675a40, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x11c675b80, {{0.0, 0.0}, {402.0, 874.0}}
+                                Other, 0x11c675cc0, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x11c675e00, {{0.0, 0.0}, {402.0, 874.0}}
+                                    ScrollView, 0x11c675f40, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Other, 0x11c676080, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x11c6761c0, {{0.0, 0.0}, {402.0, 156.0}}
+                                        Other, 0x11c676300, {{0.0, 741.0}, {402.0, 133.0}}
+                                      Other, 0x11c676440, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Other, 0x11c676580, {{0.0, 116.0}, {386.0, 92.0}}
+                                        Other, 0x11c6766c0, {{16.3, 116.4}, {366.3, 31.3}}
+                                          StaticText, 0x11c676800, {{16.3, 116.4}, {366.3, 31.3}}, identifier: 'home.offline', label: 'Demo Kavita and Demo Suwayomi are offline. Downloaded chapters still open.'
+                                            Image, 0x11c676940, {{16.3, 117.0}, {14.7, 14.0}}, label: 'Offline'
+                                            StaticText, 0x11c676a80, {{16.3, 116.4}, {366.3, 31.3}}, label: 'Demo Kavita and Demo Suwayomi are offline. Downloaded chapters still open.'
+                                    Other, 0x11c676bc0, {{0.0, 0.0}, {0.0, 0.0}}
+                            Toolbar, 0x11c676d00, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x11c676e40, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x11c676f80, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x11c6770c0, {{0.0, 791.0}, {402.0, 83.0}}
+                    Other, 0x11c677200, {{0.0, 0.0}, {402.0, 874.0}}
+                      TabBar, 0x11c677340, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar'
+                        Other, 0x11c677480, {{21.0, 791.0}, {360.0, 62.0}}
+                          Other, 0x11c6775c0, {{21.0, 791.0}, {84.5, 54.0}}
+                          Other, 0x11c677700, {{21.0, 791.0}, {360.0, 62.0}}
+                            Button, 0x11c677840, {{25.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.home', label: 'Home', Selected
+                              Image, 0x11c677980, {{54.0, 801.0}, {26.7, 27.7}}, identifier: 'panel.home'
+                            Button, 0x11c677ac0, {{89.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.library', label: 'Library', value: !
+                              Image, 0x11c677c00, {{115.8, 800.7}, {32.0, 29.3}}, identifier: 'panel.library'
+                            Button, 0x11c677d40, {{154.0, 795.0}, {94.0, 54.0}}, identifier: 'tab.collection', label: 'Collection'
+                              Image, 0x11c677e80, {{187.6, 802.3}, {26.7, 25.3}}, identifier: 'panel.collection'
+                            Button, 0x11c671f40, {{228.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.settings', label: 'Settings'
+                              Image, 0x1153b4000, {{257.0, 801.0}, {26.7, 28.0}}, identifier: 'panel.settings'
+                            Button, 0x1153b4140, {{292.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.search', label: 'Search'
+                              Image, 0x1153b4280, {{321.5, 802.0}, {26.3, 27.7}}, identifier: 'panel.search'
+                          Other, 0x1153b43c0, {{21.0, 791.0}, {360.0, 62.0}}
+                          Other, 0x1153b4500, {{25.0, 795.0}, {84.5, 54.0}}
+                            Other, 0x1153b4640, {{25.0, 795.0}, {84.3, 54.0}}
+                              Other, 0x1153b4780, {{25.0, 795.0}, {84.3, 54.0}}
+                              Other, 0x1153b48c0, {{25.0, 795.0}, {84.3, 54.0}}
+                                Other, 0x1153b4a00, {{25.0, 795.0}, {84.3, 54.0}}
+                                  Other, 0x1153b4b40, {{25.0, 795.0}, {84.3, 54.0}}
+                                    Other, 0x1153b4c80, {{25.0, 795.0}, {84.3, 54.0}}
+                                  Other, 0x1153b4dc0, {{25.0, 795.0}, {84.3, 54.0}}
+                                Other, 0x1153b4f00, {{25.0, 795.0}, {84.3, 54.0}}
+                        Other, 0x1153b5040, {{326.0, 798.0}, {48.0, 48.0}}
+                    Other, 0x1153b5180, {{0.0, 791.0}, {402.0, 83.0}}
+                      Other, 0x1153b52c0, {{0.0, 791.0}, {402.0, 83.0}}
+                        Other, 0x1153b5400, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x1153b5540, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x1153b5680, {{0.0, 791.0}, {402.0, 83.0}}
+                              Other, 0x1153b57c0, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x1153b5900, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x1153b5a40, {{0.0, 791.0}, {402.0, 83.0}}
+              Other, 0x1153b5b80, {{0.0, 62.0}, {402.0, 778.0}}
+Path to element:
+ →Application, 0x11c674140, pid: 72113, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x1153b5cc0, pid: 72113, label: 'Ato Reader'
+  }
+)

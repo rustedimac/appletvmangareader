@@ -1,0 +1,226 @@
+Optional(Attributes: Application, 0x10718af80, pid: 19807, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10718af80, pid: 19807, label: 'Ato Reader'
+    Window (Main), 0x10718a6c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10718abc0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10718a800, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10718b340, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x107188dc0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x107188f00, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10718b5c0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10718b480, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10718b700, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x10718ad00, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x10a076e40, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x10a077840, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x10a077200, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x10a075e00, {{0.0, 0.0}, {402.0, 874.0}}
+                            NavigationBar, 0x10a077c00, {{0.0, 62.0}, {402.0, 54.0}}, identifier: 'Rules'
+                              Button, 0x10a074140, {{16.0, 62.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Long Unread'
+                              StaticText, 0x10a075040, {{179.0, 73.7}, {44.0, 20.7}}, label: 'Rules'
+                            Other, 0x10a074780, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x10a076f80, {{0.0, 0.0}, {402.0, 874.0}}
+                                Other, 0x10a077d40, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x10a0770c0, {{0.0, 0.0}, {402.0, 874.0}}
+                                    CollectionView, 0x10a076800, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x10a077e80, {{-16.0, -1632.0}, {434.0, 1984.3}}
+                                      Other, 0x10a0766c0, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x10a076bc0, {{0.0, 0.0}, {402.0, 156.0}}
+                                        Other, 0x10a076440, {{0.0, 741.0}, {402.0, 133.0}}
+                                      Other, 0x10a075180, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Cell, 0x10a077980, {{16.0, 151.0}, {370.0, 52.0}}
+                                        Other, 0x10a0775c0, {{16.0, 151.0}, {370.0, 52.0}}
+                                          Other, 0x10a076940, {{16.0, 151.0}, {370.0, 52.0}}
+                                        Other, 0x10a077340, {{16.0, 151.0}, {370.0, 52.0}}
+                                          Other, 0x10a077480, {{16.0, 151.0}, {370.0, 52.0}}
+                                            Other, 0x10a075cc0, {{16.0, 151.0}, {370.0, 52.0}}
+                                              Switch, 0x10a074c80, {{16.0, 151.0}, {370.0, 52.0}}, identifier: 'smartList.onlyFavorites', label: 'Only Favorites, Only Favorites', value: 1
+                                                StaticText, 0x10a077ac0, {{36.0, 166.8}, {108.7, 20.3}}, label: 'Only Favorites'
+                                                Switch, 0x10a076d00, {{300.7, 163.0}, {63.0, 28.0}}, value: 1
+                                      Cell, 0x10a075b80, {{16.0, 203.0}, {370.0, 52.0}}
+                                        Other, 0x10a0757c0, {{16.0, 203.0}, {370.0, 52.0}}
+                                          Other, 0x10a074500, {{16.0, 203.0}, {370.0, 52.0}}
+                                        Other, 0x10a075540, {{16.0, 203.0}, {370.0, 52.0}}
+                                          Other, 0x10a0748c0, {{16.0, 203.0}, {370.0, 52.0}}
+                                            Other, 0x10a076580, {{16.0, 203.0}, {370.0, 52.0}}
+                                              Button, 0x10a075900, {{16.0, 203.0}, {370.0, 52.0}}, identifier: 'smartList.limit', label: 'Limit', value: No Limit
+                                                Button, 0x10a074f00, {{36.0, 207.0}, {330.0, 44.0}}
+                                                  StaticText, 0x10a075f40, {{36.0, 218.8}, {36.7, 20.3}}, label: 'Limit'
+                                                  StaticText, 0x10a074dc0, {{285.8, 218.8}, {62.7, 20.3}}, label: 'No Limit'
+                                                  Image, 0x10a076a80, {{354.0, 222.3}, {9.3, 13.3}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x10a076080, {{36.0, 202.0}, {330.0, 1.0}}
+                                      Cell, 0x11c673340, {{16.0, 255.0}, {370.0, 52.0}}
+                                        Other, 0x11c670640, {{16.0, 255.0}, {370.0, 52.0}}
+                                          Other, 0x11c672940, {{16.0, 255.0}, {370.0, 52.0}}
+                                        Other, 0x11c672a80, {{16.0, 255.0}, {370.0, 52.0}}
+                                          Other, 0x11c672bc0, {{16.0, 255.0}, {370.0, 52.0}}
+                                            Other, 0x11c6730c0, {{16.0, 255.0}, {370.0, 52.0}}
+                                              Other, 0x11c673200, {{16.0, 255.0}, {370.0, 52.0}}, identifier: 'smartList.matches', label: 'Matches', value: 1 series
+                                                StaticText, 0x11c672d00, {{36.0, 270.8}, {66.0, 20.3}}, label: 'Matches'
+                                                StaticText, 0x11c672e40, {{36.0, 270.8}, {330.0, 20.3}}, label: 'Matches, 1 series'
+                                      Other, 0x11c672f80, {{36.0, 254.0}, {330.0, 1.0}}
+                                      Cell, 0x11c6708c0, {{16.0, 307.0}, {370.0, 45.3}}
+                                        Other, 0x11c670a00, {{16.0, 307.0}, {370.0, 45.3}}
+                                        Other, 0x11c672800, {{16.0, 307.0}, {370.0, 45.3}}
+                                          Other, 0x11c672080, {{16.0, 307.0}, {370.0, 45.3}}
+                                            Other, 0x11c6726c0, {{16.0, 307.0}, {370.0, 45.3}}
+                                              StaticText, 0x11c6721c0, {{16.0, 307.0}, {370.0, 45.3}}, label: 'Series come from your Favorites. A limit keeps the first ones in the list's sort.'
+                                      Other, 0x11c672580, {{-16.0, 352.3}, {434.0, 99.3}}
+                                      Cell, 0x11c672300, {{16.0, 370.0}, {370.0, 52.0}}
+                                        Other, 0x11c670c80, {{16.0, 370.0}, {370.0, 52.0}}
+                                          Other, 0x11c670280, {{16.0, 370.0}, {370.0, 52.0}}
+                                        Other, 0x11c670140, {{16.0, 370.0}, {370.0, 52.0}}
+                                          Other, 0x11c670000, {{16.0, 370.0}, {370.0, 52.0}}
+                                            Other, 0x11c6703c0, {{16.0, 370.0}, {370.0, 52.0}}
+                                              Button, 0x11c670500, {{16.0, 370.0}, {370.0, 52.0}}, identifier: 'smartList.match', label: 'Match', value: All Rules
+                                                Button, 0x11c671a40, {{36.0, 374.0}, {330.0, 44.0}}
+                                                  StaticText, 0x11c671400, {{36.0, 385.8}, {48.0, 20.3}}, label: 'Match'
+                                                  StaticText, 0x11c671540, {{284.4, 385.8}, {64.0, 20.3}}, label: 'All Rules'
+                                                  Image, 0x11c671180, {{354.0, 389.3}, {9.3, 13.3}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Cell, 0x11c6712c0, {{16.0, 422.0}, {370.0, 29.7}}
+                                        Other, 0x11c671040, {{16.0, 422.0}, {370.0, 29.7}}
+                                        Other, 0x11c670f00, {{16.0, 422.0}, {370.0, 29.7}}
+                                          Other, 0x11c671680, {{16.0, 422.0}, {370.0, 29.7}}
+                                            Other, 0x11c6717c0, {{16.0, 422.0}, {370.0, 29.7}}
+                                              StaticText, 0x11c671900, {{16.0, 422.0}, {370.0, 29.7}}, label: 'Series match when every rule fits.'
+                                      Other, 0x11c671f40, {{-16.0, 451.7}, {434.0, 1917.3}}
+                                      Cell, 0x11c670dc0, {{16.0, 451.7}, {370.0, 35.7}}
+                                        Other, 0x11c671b80, {{16.0, 451.7}, {370.0, 35.7}}
+                                        Other, 0x11c672440, {{16.0, 451.7}, {370.0, 35.7}}
+                                          Other, 0x11c670b40, {{16.0, 451.7}, {370.0, 35.7}}
+                                            Other, 0x11c671e00, {{16.0, 451.7}, {370.0, 35.7}}
+                                              StaticText, 0x11c671cc0, {{16.0, 451.7}, {370.0, 35.7}}, label: 'Rules'
+                                      Cell, 0x11c670780, {{16.0, 487.3}, {370.0, 52.0}}
+                                        Other, 0x10b1ec000, {{16.0, 487.3}, {370.0, 52.0}}
+                                          Other, 0x10b1ec140, {{16.0, 487.3}, {370.0, 52.0}}
+                                        Other, 0x10b1ec280, {{16.0, 487.3}, {370.0, 52.0}}
+                                          Other, 0x10b1ec3c0, {{16.0, 487.3}, {370.0, 52.0}}
+                                            Other, 0x10b1ec500, {{16.0, 487.3}, {370.0, 52.0}}
+                                              Button, 0x10b1ec640, {{16.0, 487.3}, {370.0, 52.0}}, identifier: 'smartList.rule.unread', label: 'Unread Chapters', value: At Least 5
+                                                StaticText, 0x10b1ec780, {{36.0, 503.2}, {130.0, 20.3}}, label: 'Unread Chapters'
+                                                StaticText, 0x10b1ec8c0, {{271.0, 503.2}, {76.7, 20.3}}, label: 'At Least 5'
+                                                Image, 0x10b1eca00, {{358.3, 507.3}, {7.0, 12.0}}, identifier: 'chevron.right', label: 'Forward'
+                                      Cell, 0x10b1ecb40, {{16.0, 539.3}, {370.0, 52.0}}
+                                        Other, 0x10b1ecc80, {{16.0, 539.3}, {370.0, 52.0}}
+                                          Other, 0x10b1ecdc0, {{16.0, 539.3}, {370.0, 52.0}}
+                                        Other, 0x10b1ecf00, {{16.0, 539.3}, {370.0, 52.0}}
+                                          Other, 0x10b1ed040, {{16.0, 539.3}, {370.0, 52.0}}
+                                            Other, 0x10b1ed180, {{16.0, 539.3}, {370.0, 52.0}}
+                                              Button, 0x10b1ed2c0, {{16.0, 539.3}, {370.0, 52.0}}, identifier: 'smartList.add', label: 'Add Rule'
+                                                Button, 0x10b1ed400, {{36.0, 555.3}, {330.0, 20.3}}
+                                                  StaticText, 0x10b1ed540, {{36.0, 555.3}, {330.0, 20.3}}, label: 'Add Rule'
+                                      Other, 0x10b1ed680, {{36.0, 538.3}, {330.0, 1.0}}
+                                      Cell, 0x10b1ed7c0, {{16.0, 591.3}, {370.0, 29.7}}
+                                        Other, 0x10b1ed900, {{16.0, 591.3}, {370.0, 29.7}}
+                                        Other, 0x10b1eda40, {{16.0, 591.3}, {370.0, 29.7}}
+                                          Other, 0x10b1edb80, {{16.0, 591.3}, {370.0, 29.7}}
+                                            Other, 0x10b1edcc0, {{16.0, 591.3}, {370.0, 29.7}}
+                                              StaticText, 0x10b1ede00, {{16.0, 591.3}, {370.0, 29.7}}, label: 'A rule with nothing picked yet is left out.'
+                                      Other, 0x10b1edf40, {{369.0, 116.0}, {30.0, 675.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                        Other, 0x10b1ee080, {{396.0, 289.3}, {3.0, 498.7}}
+                                      Other, 0x10b1ee1c0, {{369.0, 116.0}, {30.0, 675.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                        Other, 0x10b1ee300, {{396.0, 289.3}, {3.0, 498.7}}
+                                    Other, 0x10b1ee440, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form'
+                            Toolbar, 0x10b1ee580, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x10b1ee6c0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10b1ee800, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x10b1ee940, {{0.0, 791.0}, {402.0, 83.0}}
+                    Other, 0x10b1eea80, {{0.0, 0.0}, {402.0, 874.0}}
+                      TabBar, 0x10b1eebc0, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar'
+                        Other, 0x10b1eed00, {{21.0, 791.0}, {360.0, 62.0}}
+                          Other, 0x10b1eee40, {{21.0, 791.0}, {94.0, 54.0}}
+                          Other, 0x10b1eef80, {{21.0, 791.0}, {360.0, 62.0}}
+                            Button, 0x10b1ef0c0, {{25.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.home', label: 'Home'
+                              Image, 0x10b1ef200, {{54.0, 801.0}, {26.7, 27.7}}, identifier: 'panel.home'
+                            Button, 0x10b1ef340, {{89.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.library', label: 'Library'
+                              Image, 0x10b1ef480, {{115.8, 800.7}, {32.0, 29.3}}, identifier: 'panel.library'
+                            Button, 0x10b1ef5c0, {{154.0, 795.0}, {94.0, 54.0}}, identifier: 'tab.collection', label: 'Collection', Selected
+                              Image, 0x10b1ef700, {{187.6, 802.3}, {26.7, 25.3}}, identifier: 'panel.collection'
+                            Button, 0x10b1ef840, {{228.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.settings', label: 'Settings'
+                              Image, 0x10b1ef980, {{257.0, 801.0}, {26.7, 28.0}}, identifier: 'panel.settings'
+                            Button, 0x10b1efac0, {{292.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.search', label: 'Search'
+                              Image, 0x10b1efc00, {{321.5, 802.0}, {26.3, 27.7}}, identifier: 'panel.search'
+                          Other, 0x10b1efd40, {{21.0, 791.0}, {360.0, 62.0}}
+                          Other, 0x10b1efe80, {{154.0, 795.0}, {94.0, 54.0}}
+                            Other, 0x11c674000, {{154.0, 795.0}, {94.0, 54.0}}
+                              Other, 0x11c674140, {{154.0, 795.0}, {94.0, 54.0}}
+                              Other, 0x11c674280, {{154.0, 795.0}, {94.0, 54.0}}
+                                Other, 0x11c6743c0, {{154.0, 795.0}, {94.0, 54.0}}
+                                  Other, 0x11c674500, {{154.0, 795.0}, {94.0, 54.0}}
+                                    Other, 0x11c674640, {{154.0, 795.0}, {94.0, 54.0}}
+                                  Other, 0x11c674780, {{154.0, 795.0}, {94.0, 54.0}}
+                                Other, 0x11c6748c0, {{154.0, 795.0}, {94.0, 54.0}}
+                        Other, 0x11c674a00, {{326.0, 798.0}, {48.0, 48.0}}
+                    Other, 0x11c674b40, {{0.0, 791.0}, {402.0, 83.0}}
+                      Other, 0x11c674c80, {{0.0, 791.0}, {402.0, 83.0}}
+                        Other, 0x11c674dc0, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x11c674f00, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x11c675040, {{0.0, 791.0}, {402.0, 83.0}}
+                              Other, 0x11c675180, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x11c6752c0, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x11c675400, {{0.0, 791.0}, {402.0, 83.0}}
+              Other, 0x11c675540, {{0.0, 62.0}, {402.0, 778.0}}
+      Other, 0x11c675680, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11c6757c0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x11c675900, {{76.0, 62.0}, {250.0, 520.0}}
+            Other, 0x11c675a40, {{76.0, 62.0}, {250.0, 520.0}}
+              Other, 0x11c675b80, {{76.0, 62.0}, {250.0, 520.0}}
+                Other, 0x11c675cc0, {{76.0, 62.0}, {250.0, 520.0}}
+                CollectionView, 0x11c675e00, {{76.0, 62.0}, {250.0, 874.0}}
+                  Cell, 0x11c675f40, {{76.0, 72.0}, {250.0, 42.0}}
+                    Button, 0x11c676080, {{76.0, 72.0}, {250.0, 42.0}}, identifier: 'smartList.add.author', label: 'Author'
+                  Cell, 0x11c6761c0, {{76.0, 114.0}, {250.0, 42.0}}
+                    Button, 0x11c676300, {{76.0, 114.0}, {250.0, 42.0}}, identifier: 'smartList.add.genre', label: 'Genre'
+                  Cell, 0x11c676440, {{76.0, 156.0}, {250.0, 42.0}}
+                    Button, 0x11c676580, {{76.0, 156.0}, {250.0, 42.0}}, identifier: 'smartList.add.tag', label: 'Tag'
+                  Cell, 0x11c6766c0, {{76.0, 198.0}, {250.0, 42.0}}
+                    Button, 0x11c676800, {{76.0, 198.0}, {250.0, 42.0}}, identifier: 'smartList.add.language', label: 'Language'
+                  Cell, 0x11c676940, {{76.0, 240.0}, {250.0, 42.0}}
+                    Button, 0x11c676a80, {{76.0, 240.0}, {250.0, 42.0}}, identifier: 'smartList.add.status', label: 'Status'
+                  Cell, 0x11c676bc0, {{76.0, 282.0}, {250.0, 42.0}}
+                    Button, 0x11c676d00, {{76.0, 282.0}, {250.0, 42.0}}, identifier: 'smartList.add.ageRating', label: 'Age Rating'
+                  Cell, 0x11c676e40, {{76.0, 324.0}, {250.0, 42.0}}
+                    Button, 0x11c676f80, {{76.0, 324.0}, {250.0, 42.0}}, identifier: 'smartList.add.rating', label: 'Rating'
+                  Cell, 0x11c6770c0, {{76.0, 366.0}, {250.0, 42.0}}
+                    Button, 0x11c677200, {{76.0, 366.0}, {250.0, 42.0}}, identifier: 'smartList.add.unread', label: 'Unread Chapters'
+                  Cell, 0x11c677340, {{76.0, 408.0}, {250.0, 42.0}}
+                    Button, 0x11c677480, {{76.0, 408.0}, {250.0, 42.0}}, identifier: 'smartList.add.progress', label: 'Progress'
+                  Cell, 0x11c6775c0, {{76.0, 450.0}, {250.0, 42.0}}
+                    Button, 0x11c677700, {{76.0, 450.0}, {250.0, 42.0}}, identifier: 'smartList.add.chapters', label: 'Chapters'
+                  Cell, 0x11c677840, {{76.0, 492.0}, {250.0, 42.0}}
+                    Button, 0x11c677980, {{76.0, 492.0}, {250.0, 42.0}}, identifier: 'smartList.add.lastRead', label: 'Last Read'
+                  Cell, 0x11c677ac0, {{76.0, 534.0}, {250.0, 42.0}}
+                    Button, 0x11c677c00, {{76.0, 534.0}, {250.0, 42.0}}, identifier: 'smartList.add.lastUpdated', label: 'Last Updated'
+                  Cell, 0x11c677d40, {{76.0, 576.0}, {250.0, 42.0}}
+                    Button, 0x11c677e80, {{76.0, 576.0}, {250.0, 42.0}}, identifier: 'smartList.add.dateAdded', label: 'Date Added'
+                  Cell, 0x1151a8000, {{76.0, 618.0}, {250.0, 42.0}}
+                    Button, 0x1151a8140, {{76.0, 618.0}, {250.0, 42.0}}, identifier: 'smartList.add.format', label: 'Format'
+                  Cell, 0x1151a8280, {{76.0, 660.0}, {250.0, 42.0}}
+                    Button, 0x1151a83c0, {{76.0, 660.0}, {250.0, 42.0}}, identifier: 'smartList.add.server', label: 'Server'
+                  Other, 0x1151a8500, {{293.0, 92.0}, {30.0, 460.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                    Other, 0x1151a8640, {{320.0, 95.0}, {3.0, 395.3}}
+                  Other, 0x1151a8780, {{76.0, 519.0}, {250.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x1151a88c0, {{79.0, 546.0}, {241.0, 3.0}}
+                  Other, 0x1151a8a00, {{293.0, 92.0}, {30.0, 460.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                    Other, 0x1151a8b40, {{320.0, 95.0}, {3.0, 395.3}}
+                  Other, 0x1151a8c80, {{76.0, 519.0}, {250.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x1151a8dc0, {{79.0, 546.0}, {241.0, 3.0}}
+              Other, 0x1151a8f00, {{76.0, 62.0}, {250.0, 520.0}}
+                Other, 0x1151a9040, {{76.0, 62.0}, {250.0, 520.0}}
+                  Other, 0x1151a9180, {{76.0, 62.0}, {250.0, 520.0}}
+                    Other, 0x1151a92c0, {{76.0, 62.0}, {250.0, 520.0}}
+                      Other, 0x1151a9400, {{76.0, 62.0}, {250.0, 520.0}}
+                        Other, 0x1151a9540, {{76.0, 62.0}, {250.0, 44.0}}
+                    Other, 0x1151a9680, {{76.0, 62.0}, {250.0, 520.0}}
+                      Other, 0x1151a97c0, {{76.0, 62.0}, {250.0, 44.0}}
+    Window, 0x1151a9900, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1151a9a40, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1151a9b80, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x10718af80, pid: 19807, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x1151a9cc0, pid: 19807, label: 'Ato Reader'
+  }
+)

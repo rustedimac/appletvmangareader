@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: DesignAuditMoreUITests/testStartUp DesignAuditMoreUITests/testSearchUp DesignAuditMoreUITests/testCollectionUp DesignAuditMoreUITests/testStatsUp DesignAuditMoreUITests/testLargest
+Commit: ac768dfca271ffff42037bc55a37cdf18cccc048
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51997743513
+Tests passed: yes
