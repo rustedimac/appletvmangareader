@@ -1,0 +1,75 @@
+Optional(Attributes: Application, 0x104bfbe80, pid: 22601, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x104bfbe80, pid: 22601, label: 'Ato Reader'
+    Window (Main), 0x104bf9cc0, {{0.0, 0.0}, {756.0, 1158.0}}
+      Other, 0x104bf9540, {{0.0, 0.0}, {756.0, 1158.0}}
+      Other, 0x104bfa1c0, {{0.0, 0.0}, {756.0, 1158.0}}
+        Other, 0x104bfb340, {{0.0, 0.0}, {756.0, 1158.0}}
+          Other, 0x104bfb840, {{0.0, 0.0}, {756.0, 1158.0}}
+            Other, 0x104bf9b80, {{0.0, 0.0}, {756.0, 1158.0}}
+              Other, 0x104bfabc0, {{0.0, 0.0}, {756.0, 1158.0}}
+                Other, 0x104bfb0c0, {{0.0, 0.0}, {756.0, 1158.0}}
+                  Other, 0x104bf9900, {{0.0, 0.0}, {756.0, 1158.0}}
+                    Other, 0x104bf8b40, {{0.0, 0.0}, {756.0, 1158.0}}
+                      Other, 0x104bfa940, {{0.0, 0.0}, {756.0, 1158.0}}
+                        Other, 0x104bf92c0, {{0.0, 0.0}, {756.0, 1158.0}}
+                          Other, 0x104bfb5c0, {{0.0, 0.0}, {756.0, 1158.0}}
+                            NavigationBar, 0x104bfa580, {{0.0, 32.0}, {756.0, 54.0}}, identifier: 'Library'
+                              Other, 0x104bf9180, {{10.0, 32.0}, {115.0, 44.0}}
+                                Other, 0x104bf8c80, {{10.0, 32.0}, {115.0, 44.0}}
+                                  Other, 0x104bf8dc0, {{10.0, 30.5}, {115.0, 47.0}}
+                                  StaticText, 0x104bfb480, {{20.0, 30.5}, {115.0, 47.0}}, identifier: 'browseBar.title', label: 'Library'
+                              Button, 0x104bfbac0, {{706.0, 36.0}, {36.0, 36.0}}, identifier: 'library.servers', label: 'Add or Remove Servers'
+                            Other, 0x104bf9400, {{0.0, 0.0}, {756.0, 1158.0}}
+                              Other, 0x104bfbc00, {{0.0, 0.0}, {756.0, 1158.0}}
+                                Other, 0x104bfb980, {{0.0, 0.0}, {756.0, 1158.0}}
+                                  Other, 0x104bf9f40, {{0.0, 0.0}, {756.0, 1158.0}}
+                                    ScrollView, 0x104bfa300, {{0.0, 0.0}, {756.0, 1158.0}}
+                                      Other, 0x104bfad00, {{0.0, 0.0}, {756.0, 1158.0}}
+                                        Other, 0x104bfa440, {{0.0, 0.0}, {756.0, 126.0}}
+                                      Other, 0x104bf9680, {{0.0, 0.0}, {756.0, 1158.0}}
+                                      Other, 0x104bfbd40, {{0.0, 86.0}, {736.0, 173.0}}
+                                        StaticText, 0x104bfae40, {{20.0, 102.0}, {57.5, 19.5}}, label: 'Servers'
+                                        Button, 0x104bfb200, {{20.0, 129.5}, {716.0, 56.5}}, identifier: 'library.server.Demo Kavita', label: 'Demo Kavita, Kavita · 90 series · 2 libraries', value: Kavita · 90 series...
+                                          Image, 0x104bfa6c0, {{24.5, 148.5}, {21.0, 18.5}}, label: 'Library'
+                                          StaticText, 0x104992bc0, {{60.0, 137.5}, {96.5, 20.5}}, label: 'Demo Kavita'
+                                          StaticText, 0x104993840, {{60.0, 160.0}, {191.5, 18.0}}, label: 'Kavita · 90 series · 2 libraries'
+                                          Image, 0x104993700, {{729.0, 152.5}, {6.5, 11.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Button, 0x104991180, {{20.0, 186.5}, {716.0, 56.5}}, identifier: 'library.server.Demo Suwayomi', label: 'Demo Suwayomi, Suwayomi · 90 series · 2 categories', value: Suwayomi · 90 seri...
+                                          Image, 0x1049935c0, {{25.0, 206.0}, {18.5, 17.5}}, label: 'Stack'
+                                          StaticText, 0x104993ac0, {{60.0, 194.5}, {127.5, 20.5}}, label: 'Demo Suwayomi'
+                                          StaticText, 0x104992e40, {{60.0, 217.0}, {237.0, 18.0}}, label: 'Suwayomi · 90 series · 2 categories'
+                                          Image, 0x104993340, {{729.0, 209.5}, {6.5, 11.0}}, identifier: 'chevron.right', label: 'Forward'
+                                    Other, 0x104992940, {{0.0, 0.0}, {0.0, 0.0}}
+                            Toolbar, 0x104993200, {{0.0, 0.0}, {756.0, 1158.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x104991040, {{0.0, 0.0}, {756.0, 1158.0}}
+                Other, 0x108be0000, {{0.0, 0.0}, {756.0, 1158.0}}
+                  Other, 0x108be0140, {{0.0, 1081.0}, {756.0, 77.0}}
+                    Other, 0x108be0280, {{0.0, 0.0}, {756.0, 1158.0}}
+                    Other, 0x108be03c0, {{0.0, 1081.0}, {756.0, 77.0}}
+              Other, 0x108be0500, {{0.0, 32.0}, {756.0, 1106.0}}
+              Other, 0x108be0640, {{320.0, 1058.0}, {336.0, 56.0}}, identifier: 'ipadMenu.tabs'
+                Button, 0x108be0780, {{320.0, 1058.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.home', label: 'Home'
+                  Image, 0x108be08c0, {{351.0, 1067.0}, {22.0, 20.5}}, label: 'Home'
+                  StaticText, 0x108be0a00, {{344.5, 1092.2}, {35.0, 14.5}}, label: 'Home'
+                Button, 0x108be0b40, {{404.0, 1058.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.library', label: 'Library', Selected
+                  Image, 0x108be0c80, {{435.0, 1066.5}, {24.5, 22.0}}, label: 'Library'
+                  StaticText, 0x108be0dc0, {{425.0, 1092.2}, {42.0, 14.5}}, label: 'Library'
+                Button, 0x108be0f00, {{488.0, 1058.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.collection', label: 'Collection'
+                  Image, 0x108be1040, {{521.0, 1068.0}, {18.5, 18.5}}, label: 'Collection'
+                  StaticText, 0x108be1180, {{500.0, 1092.2}, {60.0, 14.5}}, label: 'Collection'
+                Button, 0x108be12c0, {{572.0, 1058.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.settings', label: 'Settings'
+                  Image, 0x108be1400, {{603.5, 1067.0}, {21.0, 21.0}}, label: 'Settings'
+                  StaticText, 0x108be1540, {{589.2, 1092.2}, {49.5, 14.5}}, label: 'Settings'
+              Button, 0x108be1680, {{672.0, 1054.0}, {64.0, 64.0}}, identifier: 'ipadMenu.tab.search', label: 'Search'
+    Window, 0x108be17c0, {{0.0, 0.0}, {756.0, 1158.0}}
+      Other, 0x108be1900, {{0.0, 0.0}, {756.0, 1158.0}}
+        Other, 0x108be1a40, {{0.0, 0.0}, {756.0, 1158.0}}
+Path to element:
+ →Application, 0x104bfbe80, pid: 22601, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x108be1b80, pid: 22601, label: 'Ato Reader'
+  }
+)

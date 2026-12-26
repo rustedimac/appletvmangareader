@@ -1,0 +1,144 @@
+Optional(Attributes: Application, 0x1146f3200, pid: 83307, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x1146f3200, pid: 83307, label: 'Ato Reader'
+    Window (Main), 0x1146f0dc0, {{0.0, 0.0}, {756.0, 1158.0}}
+      Other, 0x1146f0f00, {{0.0, 0.0}, {756.0, 1158.0}}
+      Other, 0x1146f1040, {{0.0, 0.0}, {756.0, 1158.0}}
+        Other, 0x1146f1180, {{0.0, 0.0}, {756.0, 1158.0}}
+          Other, 0x1146f12c0, {{0.0, 0.0}, {756.0, 1158.0}}
+            Other, 0x1146f1400, {{0.0, 0.0}, {756.0, 1158.0}}
+              Other, 0x1146f1540, {{0.0, 0.0}, {756.0, 1158.0}}
+                Other, 0x1146f1680, {{0.0, 0.0}, {756.0, 1158.0}}
+                  Other, 0x1146f17c0, {{0.0, 0.0}, {756.0, 1158.0}}
+                    Other, 0x1146f1900, {{0.0, 0.0}, {756.0, 1158.0}}
+                      Other, 0x1146f1a40, {{0.0, 0.0}, {756.0, 1158.0}}
+                        Other, 0x1146f1b80, {{0.0, 0.0}, {756.0, 1158.0}}
+                          Other, 0x1146f1cc0, {{0.0, 0.0}, {756.0, 1158.0}}
+                            NavigationBar, 0x1146f1e00, {{0.0, 32.0}, {756.0, 54.0}}, identifier: 'Lists'
+                              Button, 0x1146f1f40, {{10.0, 32.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Settings'
+                              StaticText, 0x1146f2080, {{359.0, 43.5}, {38.0, 21.0}}, label: 'Lists'
+                            Other, 0x1146f21c0, {{0.0, 0.0}, {756.0, 1158.0}}
+                              Other, 0x1146f2300, {{0.0, 0.0}, {756.0, 1158.0}}
+                                Other, 0x1146f2440, {{0.0, 0.0}, {756.0, 1158.0}}
+                                  Other, 0x1146f2580, {{0.0, 0.0}, {756.0, 1158.0}}
+                                    CollectionView, 0x1146f26c0, {{0.0, 0.0}, {756.0, 1158.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x1146f2800, {{-40.0, -2230.0}, {836.0, 2590.0}}
+                                      Other, 0x1146f30c0, {{0.0, 0.0}, {756.0, 1158.0}}
+                                        Other, 0x1146f3ac0, {{0.0, 0.0}, {756.0, 126.0}}
+                                      Other, 0x1146f3c00, {{0.0, 0.0}, {756.0, 1158.0}}
+                                      Cell, 0x1146f3d40, {{40.0, 86.0}, {676.0, 36.0}}
+                                        Other, 0x1146f3e80, {{40.0, 86.0}, {676.0, 36.0}}
+                                        Other, 0x104bf8dc0, {{40.0, 86.0}, {676.0, 36.0}}
+                                          Other, 0x104bfa6c0, {{40.0, 86.0}, {676.0, 36.0}}
+                                            Other, 0x104bfbd40, {{40.0, 86.0}, {676.0, 36.0}}
+                                              StaticText, 0x104bf9cc0, {{40.0, 86.0}, {676.0, 36.0}}, label: 'Lists'
+                                      Cell, 0x104bfb840, {{40.0, 122.0}, {676.0, 52.0}}
+                                        Other, 0x104bf9680, {{40.0, 122.0}, {676.0, 52.0}}
+                                          Other, 0x104bf9540, {{40.0, 122.0}, {676.0, 52.0}}
+                                        Other, 0x104bfb340, {{40.0, 122.0}, {676.0, 52.0}}
+                                          Other, 0x104bfa1c0, {{40.0, 122.0}, {676.0, 52.0}}
+                                            Other, 0x104bfa580, {{40.0, 122.0}, {676.0, 52.0}}
+                                              Button, 0x104bfb200, {{40.0, 122.0}, {676.0, 52.0}}, identifier: 'settings.lists.sort', label: 'Sort', value: Added to List
+                                                Button, 0x104bf9b80, {{60.0, 126.0}, {636.0, 44.0}}
+                                                  StaticText, 0x112f44000, {{60.0, 137.8}, {32.5, 20.5}}, label: 'Sort'
+                                                  StaticText, 0x112f44140, {{577.1, 137.8}, {101.5, 20.5}}, label: 'Added to List'
+                                                  Image, 0x112f44280, {{684.0, 141.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Cell, 0x112f443c0, {{40.0, 174.0}, {676.0, 52.0}}
+                                        Other, 0x112f44500, {{40.0, 174.0}, {676.0, 52.0}}
+                                          Other, 0x112f44640, {{40.0, 174.0}, {676.0, 52.0}}
+                                        Other, 0x112f44780, {{40.0, 174.0}, {676.0, 52.0}}
+                                          Other, 0x112f448c0, {{40.0, 174.0}, {676.0, 52.0}}
+                                            Other, 0x112f44a00, {{40.0, 174.0}, {676.0, 52.0}}
+                                              Button, 0x112f44b40, {{40.0, 174.0}, {676.0, 52.0}}, identifier: 'settings.lists.order', label: 'Order', value: Newest First
+                                                Button, 0x112f44c80, {{60.0, 178.0}, {636.0, 44.0}}
+                                                  StaticText, 0x112f44dc0, {{60.0, 189.8}, {43.5, 20.5}}, label: 'Order'
+                                                  StaticText, 0x112f44f00, {{582.6, 189.8}, {96.0, 20.5}}, label: 'Newest First'
+                                                  Image, 0x112f45040, {{684.0, 193.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x112f45180, {{60.0, 173.0}, {636.0, 1.0}}
+                                      Cell, 0x112f452c0, {{40.0, 226.0}, {676.0, 52.0}}
+                                        Other, 0x112f45400, {{40.0, 226.0}, {676.0, 52.0}}
+                                          Other, 0x112f45540, {{40.0, 226.0}, {676.0, 52.0}}
+                                        Other, 0x112f45680, {{40.0, 226.0}, {676.0, 52.0}}
+                                          Other, 0x112f457c0, {{40.0, 226.0}, {676.0, 52.0}}
+                                            Other, 0x112f45900, {{40.0, 226.0}, {676.0, 52.0}}
+                                              Switch, 0x112f45a40, {{40.0, 226.0}, {676.0, 52.0}}, identifier: 'settings.lists.skipsFinished', label: 'Start Reading Skips Finished Series, Start Reading Skips Finished Series', value: 1
+                                                StaticText, 0x112f45b80, {{60.0, 241.8}, {268.5, 20.5}}, label: 'Start Reading Skips Finished Series'
+                                                Switch, 0x112f45cc0, {{630.5, 238.0}, {63.0, 28.0}}, value: 1
+                                      Other, 0x112f45e00, {{60.0, 225.0}, {636.0, 1.0}}
+                                      Cell, 0x112f45f40, {{40.0, 278.0}, {676.0, 52.0}}
+                                        Other, 0x112f46080, {{40.0, 278.0}, {676.0, 52.0}}
+                                          Other, 0x112f461c0, {{40.0, 278.0}, {676.0, 52.0}}
+                                        Other, 0x112f46300, {{40.0, 278.0}, {676.0, 52.0}}
+                                          Other, 0x112f46440, {{40.0, 278.0}, {676.0, 52.0}}
+                                            Other, 0x112f46580, {{40.0, 278.0}, {676.0, 52.0}}
+                                              Button, 0x112f466c0, {{40.0, 278.0}, {676.0, 52.0}}, identifier: 'settings.lists.moveOnAfter', label: 'Move to Next Series', value: After Last Chapter
+                                                Button, 0x112f46800, {{60.0, 282.0}, {636.0, 44.0}}
+                                                  StaticText, 0x112f46940, {{60.0, 293.8}, {153.5, 20.5}}, label: 'Move to Next Series'
+                                                  StaticText, 0x112f46a80, {{538.6, 293.8}, {140.0, 20.5}}, label: 'After Last Chapter'
+                                                  Image, 0x112f46bc0, {{684.0, 297.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x112f46d00, {{60.0, 277.0}, {636.0, 1.0}}
+                                      Cell, 0x112f46e40, {{40.0, 330.0}, {676.0, 30.0}}
+                                        Other, 0x112f46f80, {{40.0, 330.0}, {676.0, 30.0}}
+                                        Other, 0x112f470c0, {{40.0, 330.0}, {676.0, 30.0}}
+                                          Other, 0x112f47200, {{40.0, 330.0}, {676.0, 30.0}}
+                                            Other, 0x112f47340, {{40.0, 330.0}, {676.0, 30.0}}
+                                              StaticText, 0x112f47480, {{40.0, 330.0}, {676.0, 30.0}}, label: 'A list can set its own on its page. Smart lists start with Favorited, newest first.'
+                                      Other, 0x112f475c0, {{-40.0, 360.0}, {836.0, 2434.0}}
+                                      Cell, 0x112f47700, {{40.0, 360.0}, {676.0, 36.0}}
+                                        Other, 0x112f47840, {{40.0, 360.0}, {676.0, 36.0}}
+                                        Other, 0x112f47980, {{40.0, 360.0}, {676.0, 36.0}}
+                                          Other, 0x112f47ac0, {{40.0, 360.0}, {676.0, 36.0}}
+                                            Other, 0x112f47c00, {{40.0, 360.0}, {676.0, 36.0}}
+                                              StaticText, 0x112f47d40, {{40.0, 360.0}, {676.0, 36.0}}, label: 'Adding to a List'
+                                      Cell, 0x112f47e80, {{40.0, 396.0}, {676.0, 52.0}}
+                                        Other, 0x117aa8000, {{40.0, 396.0}, {676.0, 52.0}}
+                                          Other, 0x117aa8140, {{40.0, 396.0}, {676.0, 52.0}}
+                                        Other, 0x117aa8280, {{40.0, 396.0}, {676.0, 52.0}}
+                                          Other, 0x117aa83c0, {{40.0, 396.0}, {676.0, 52.0}}
+                                            Other, 0x117aa8500, {{40.0, 396.0}, {676.0, 52.0}}
+                                              Switch, 0x117aa8640, {{40.0, 396.0}, {676.0, 52.0}}, identifier: 'settings.lists.offersFavorites', label: 'Ask to Add to Favorites, Ask to Add to Favorites', value: 1
+                                                StaticText, 0x117aa8780, {{60.0, 411.8}, {177.0, 20.5}}, label: 'Ask to Add to Favorites'
+                                                Switch, 0x117aa88c0, {{630.5, 408.0}, {63.0, 28.0}}, value: 1
+                                      Cell, 0x117aa8a00, {{40.0, 448.0}, {676.0, 30.0}}
+                                        Other, 0x117aa8b40, {{40.0, 448.0}, {676.0, 30.0}}
+                                        Other, 0x117aa8c80, {{40.0, 448.0}, {676.0, 30.0}}
+                                          Other, 0x117aa8dc0, {{40.0, 448.0}, {676.0, 30.0}}
+                                            Other, 0x117aa8f00, {{40.0, 448.0}, {676.0, 30.0}}
+                                              StaticText, 0x117aa9040, {{40.0, 448.0}, {676.0, 30.0}}, label: 'Asks when a series you add to a list isn't a favorite.'
+                                      Other, 0x117aa9180, {{723.0, 86.0}, {30.0, 944.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                        Other, 0x117aa92c0, {{750.0, 1020.0}, {3.0, 7.0}}
+                                      Other, 0x117aa9400, {{723.0, 86.0}, {30.0, 944.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                        Other, 0x117aa9540, {{750.0, 1020.0}, {3.0, 7.0}}
+                                    Other, 0x117aa9680, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form'
+                            Toolbar, 0x117aa97c0, {{0.0, 0.0}, {756.0, 1158.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x117aa9900, {{0.0, 0.0}, {756.0, 1158.0}}
+                Other, 0x117aa9a40, {{0.0, 0.0}, {756.0, 1158.0}}
+                  Other, 0x117aa9b80, {{0.0, 1081.0}, {756.0, 77.0}}
+                    Other, 0x117aa9cc0, {{0.0, 0.0}, {756.0, 1158.0}}
+                    Other, 0x117aa9e00, {{0.0, 1081.0}, {756.0, 77.0}}
+              Other, 0x117aa9f40, {{0.0, 32.0}, {756.0, 1106.0}}
+              Other, 0x117aaa080, {{320.0, 1058.0}, {336.0, 56.0}}, identifier: 'ipadMenu.tabs'
+                Button, 0x117aaa1c0, {{320.0, 1058.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.home', label: 'Home'
+                  Image, 0x117aaa300, {{351.0, 1067.0}, {22.0, 20.5}}, label: 'Home'
+                  StaticText, 0x117aaa440, {{344.5, 1092.2}, {35.0, 14.5}}, label: 'Home'
+                Button, 0x117aaa580, {{404.0, 1058.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.library', label: 'Library'
+                  Image, 0x117aaa6c0, {{435.0, 1066.5}, {24.5, 22.0}}, label: 'Library'
+                  StaticText, 0x117aaa800, {{425.0, 1092.2}, {42.0, 14.5}}, label: 'Library'
+                Button, 0x117aaa940, {{488.0, 1058.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.collection', label: 'Collection'
+                  Image, 0x117aaaa80, {{521.0, 1068.0}, {18.5, 18.5}}, label: 'Collection'
+                  StaticText, 0x117aaabc0, {{500.0, 1092.2}, {60.0, 14.5}}, label: 'Collection'
+                Button, 0x117aaad00, {{572.0, 1058.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.settings', label: 'Settings', Selected
+                  Image, 0x117aaae40, {{603.5, 1067.0}, {21.0, 21.0}}, label: 'Settings'
+                  StaticText, 0x117aaaf80, {{589.2, 1092.2}, {49.5, 14.5}}, label: 'Settings'
+              Button, 0x117aab0c0, {{672.0, 1054.0}, {64.0, 64.0}}, identifier: 'ipadMenu.tab.search', label: 'Search'
+    Window, 0x117aab200, {{0.0, 0.0}, {756.0, 1158.0}}
+      Other, 0x117aab340, {{0.0, 0.0}, {756.0, 1158.0}}
+        Other, 0x117aab480, {{0.0, 0.0}, {756.0, 1158.0}}
+Path to element:
+ →Application, 0x1146f3200, pid: 83307, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x117aab5c0, pid: 83307, label: 'Ato Reader'
+  }
+)
