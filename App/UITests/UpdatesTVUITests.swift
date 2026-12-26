@@ -29,7 +29,14 @@ final class UpdatesTVUITests: XCTestCase {
         let app = XCUIApplication.launched(tab: "updates", extra: ["-demoServers", "-demoFavorites", "-demoUpdates",
                                                                     "-demoUpcoming", "-demoLongSeries", "12"])
         XCTAssertTrue(app.element("updates.count").waitForExistence(timeout: 30), app.debugDescription)
-        focus(app.buttons["updates.upcoming.4"], .down)
+        // In the morning the new chapters are in two days, Today and
+        // Yesterday, and Likely Next is below the screen, not made yet.
+        let next = app.buttons["updates.upcoming.4"]
+        for _ in 0..<12 where !next.exists {
+            XCUIRemote.shared.press(.down)
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        focus(next, .down)
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "tv-updates-likely-next"
         shot.lifetime = .keepAlways

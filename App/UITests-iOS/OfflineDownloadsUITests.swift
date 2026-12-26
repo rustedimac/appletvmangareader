@@ -98,7 +98,7 @@ final class OfflineDownloadsUITests: XCTestCase {
 
         // The server has gone away; the page comes back from the saved copy.
         app.navigationBars.buttons.firstMatch.tap()
-        app.tabBars.buttons["Collection"].firstMatch.tap()  // opens on Favorites in UI tests
+        tab("Collection")  // opens on Favorites in UI tests
         openFirstSeries()
         expectLabel(containing: "Offline", element("series.downloads"))
         expectValue(element("chapterDownload.\(id)"), "downloaded")

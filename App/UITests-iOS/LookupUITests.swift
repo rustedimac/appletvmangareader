@@ -451,13 +451,16 @@ final class LookupUITests: XCTestCase {
         let literal = element("lookup.kanjiDetail.literal")
         XCTAssertTrue(literal.waitForExistence(timeout: 5), "No kanji page:\n\(app.debugDescription)")
         XCTAssertTrue(literal.label.contains("猫"), "Page shows \(literal.label)")
-        XCTAssertTrue(element("lookup.kanjiDetail.words").waitForExistence(timeout: 5), "No words section")
         // Stroke order: the drawing (its value is the stroke count) and Replay.
         let strokes = element("lookup.kanjiDetail.strokes")
         XCTAssertTrue(strokes.waitForExistence(timeout: 5), "No stroke order:\n\(app.debugDescription)")
         XCTAssertEqual(strokes.value as? String, "10")
         XCTAssertTrue(app.buttons["lookup.kanjiDetail.replay"].exists, "No Replay")
         app.buttons["lookup.kanjiDetail.replay"].tap()
+        // The last section, made only once it scrolls in (below the sheet on iPad).
+        let words = element("lookup.kanjiDetail.words")
+        for _ in 0..<4 where !words.waitForExistence(timeout: 2) { app.swipeUp() }
+        XCTAssertTrue(words.exists, "No words section")
         // Nothing on the page opens a deeper one.
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.kanji.'")).firstMatch.isHittable,
                        "A kanji row is still tappable under the page")
