@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: DesignAuditMoreUITests/testBooksUp DesignAuditMoreUITests/testReaderMoreUp DesignAuditMoreUITests/testLookUpUp
+Commit: dd261b975708172856f4ec7f2da830dfb2c32c7b
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/52014533338
+Tests passed: yes

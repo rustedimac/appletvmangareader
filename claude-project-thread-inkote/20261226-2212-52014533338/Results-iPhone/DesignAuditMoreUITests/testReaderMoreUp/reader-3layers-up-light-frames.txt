@@ -1,0 +1,91 @@
+Optional(Attributes: Application, 0x115ba4dc0, pid: 48626, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x115ba4dc0, pid: 48626, label: 'Ato Reader'
+    Window (Main), 0x115ba6e40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x115ba6d00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x115ba6bc0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x115ba6a80, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x115ba6940, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x115ba6440, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x115ba6300, {{-1000.0, -938.0}, {2402.0, 2778.0}}
+              Other, 0x115ba4a00, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x115ba48c0, {{0.0, 0.0}, {402.0, 871.0}}, identifier: 'reader.paged'
+                  Other, 0x115ba6080, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x115ba5f40, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'reader.slot.current'
+                  Other, 0x115ba61c0, {{0.0, 0.0}, {402.0, 874.0}}
+                    ScrollView, 0x115ba5680, {{0.0, 135.7}, {402.0, 603.0}}
+                      Other, 0x115ba5cc0, {{249.0, 774.7}, {453.0, 221.0}}, label: 'Pen, red'
+                  Other, 0x115ba6800, {{134.0, 0.0}, {134.0, 874.0}}
+                  Other, 0x115ba66c0, {{0.0, 135.7}, {402.0, 603.0}}, identifier: 'reader.page.0', label: 'Page 1', value: loaded
+                  Image, 0x115ba6580, {{0.0, 135.7}, {402.0, 603.0}}
+                Other, 0x115ba4640, {{0.0, 62.0}, {402.0, 778.0}}, identifier: 'reader.chrome'
+                  Button, 0x115ba4140, {{22.0, 68.0}, {36.0, 44.0}}, identifier: 'reader.annotations.undo', label: 'Undo'
+                  Button, 0x115ba43c0, {{58.0, 68.0}, {36.0, 44.0}}, identifier: 'reader.annotations.redo', label: 'Redo', Disabled
+                  Button, 0x115ba7340, {{229.3, 68.0}, {36.0, 44.0}}, identifier: 'reader.annotations.layers', label: 'Layers', value: Layer 1
+                  Button, 0x115ba7200, {{265.3, 68.0}, {36.0, 44.0}}, identifier: 'reader.chrome.options', label: 'Reader Options'
+                  Button, 0x115ba70c0, {{317.3, 66.0}, {68.7, 48.0}}, identifier: 'reader.chrome.annotate', label: 'Stop Annotating', Selected
+                Other, 0x115ba4500, {{200.7, 450.7}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 1, active L...
+              Other, 0x115ba5e00, {{0.0, 62.0}, {402.0, 778.0}}
+              Other, 0x115ba5b80, {{0.0, 62.0}, {402.0, 778.0}}
+              Other, 0x115ba4780, {{0.0, 62.0}, {402.0, 778.0}}
+              Other, 0x115ba5a40, {{201.0, 451.0}, {0.0, 0.0}}
+              Other, 0x115ba52c0, {{201.0, 451.0}, {0.0, 0.0}}
+              Other, 0x115ba6f80, {{201.0, 451.0}, {0.0, 0.0}}
+              Other, 0x115ba5540, {{201.0, 451.0}, {0.0, 0.0}}
+              Other, 0x115ba5400, {{201.0, 451.0}, {0.0, 0.0}}
+              Other, 0x115ba5180, {{201.0, 451.0}, {0.0, 0.0}}
+              Other, 0x115ba5040, {{201.0, 451.0}, {0.0, 0.0}}
+      Other, 0x115ba5900, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x115ba57c0, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'PopoverDismissRegion', label: 'dismiss popup'
+        Popover, 0x115ba4c80, {{117.3, 112.0}, {260.0, 257.7}}
+          Other, 0x115ba4f00, {{117.3, 112.0}, {260.0, 257.7}}
+            Other, 0x115ba7480, {{117.3, 112.0}, {260.0, 257.7}}
+              Other, 0x115ba75c0, {{117.3, 112.0}, {260.0, 257.7}}
+                Other, 0x115ba7700, {{117.3, 112.0}, {260.0, 244.7}}
+                  Other, 0x115ba7840, {{117.3, 112.0}, {260.0, 244.7}}
+                    Other, 0x115ba7980, {{117.3, 112.0}, {0.0, 0.0}}
+                      Other, 0x115ba7ac0, {{117.3, 112.0}, {260.0, 244.7}}
+                        Other, 0x115ba7d40, {{117.3, 112.0}, {260.0, 244.7}}
+                          Other, 0x115ba7e80, {{117.3, 125.0}, {260.0, 244.7}}
+                            Other, 0x115ba7c00, {{117.3, 125.0}, {260.0, 244.7}}
+                              Other, 0x114471040, {{117.3, 125.0}, {260.0, 244.7}}
+                                Other, 0x1144712c0, {{117.3, 125.0}, {260.0, 244.7}}
+                                  Other, 0x1144703c0, {{133.3, 141.0}, {228.0, 212.7}}, identifier: 'reader.annotations.layersPanel'
+                                    StaticText, 0x114470f00, {{133.3, 141.0}, {52.3, 20.3}}, label: 'Layers'
+                                    Button, 0x114473200, {{133.3, 169.3}, {28.0, 44.0}}, identifier: 'reader.annotations.layerEye.Layer 1', label: 'Hide Layer 1', value: Shown
+                                    Button, 0x114473700, {{169.3, 169.3}, {192.0, 44.0}}, label: 'Layer 1', Selected
+                                      StaticText, 0x114471f40, {{169.3, 181.2}, {53.7, 20.3}}, label: 'Layer 1'
+                                      Image, 0x1144721c0, {{344.3, 184.0}, {15.0, 14.7}}, identifier: 'checkmark', label: 'Selected', Selected
+                                    Button, 0x114473ac0, {{133.3, 213.3}, {28.0, 44.0}}, identifier: 'reader.annotations.pageEye', label: 'Hide Page', value: Shown
+                                    StaticText, 0x114472bc0, {{169.3, 225.2}, {38.7, 20.3}}, label: 'Page'
+                                    Button, 0x114472300, {{133.3, 265.7}, {228.0, 44.0}}, identifier: 'reader.annotations.addLayer', label: 'Add Layer'
+                                      StaticText, 0x1144735c0, {{133.3, 265.7}, {228.0, 44.0}}, label: 'Add Layer'
+                                      Image, 0x114470b40, {{136.0, 280.7}, {14.0, 14.0}}, label: 'Plus'
+                                    Button, 0x114473c00, {{133.3, 309.7}, {228.0, 44.0}}, label: 'Layers…'
+                                      StaticText, 0x114472a80, {{133.3, 309.7}, {228.0, 44.0}}, label: 'Layers…'
+                                      Image, 0x114470140, {{134.3, 323.3}, {17.3, 16.3}}, label: 'Sliders'
+    Window, 0x114472d00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x114470c80, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x114471a40, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x114472080, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x114472e40, {{20.0, 774.0}, {80.0, 80.0}}, identifier: 'Drawing-Palette'
+              Other, 0x114471680, {{20.0, 774.0}, {80.0, 80.0}}
+                Other, 0x114473340, {{20.0, 774.0}, {80.0, 80.0}}
+                  Button, 0x114473840, {{41.7, 789.3}, {36.7, 82.3}}, label: 'Pen', value: Color, red 39, Opa..., Selected
+                    Image, 0x114471b80, {{41.7, 828.3}, {36.7, 3.0}}, identifier: 'palette_tool_pen_band_contour'
+                Other, 0x114471cc0, {{20.0, 774.0}, {80.0, 80.0}}
+                  Other, 0x11f67ebc0, {{20.0, 774.0}, {80.0, 80.0}}
+                    Other, 0x11f67ea80, {{20.0, 774.0}, {80.0, 80.0}}
+                      Other, 0x11f67f5c0, {{20.0, 774.0}, {80.0, 80.0}}
+                        Other, 0x11f67fd40, {{20.0, 774.0}, {80.0, 80.0}}
+                          Other, 0x11f67c780, {{20.0, 774.0}, {388.0, 100.0}}
+                      Other, 0x11f67c3c0, {{20.0, 774.0}, {80.0, 80.0}}
+                        Other, 0x11f67ee40, {{20.0, 774.0}, {388.0, 100.0}}
+Path to element:
+ →Application, 0x115ba4dc0, pid: 48626, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x11f67f480, pid: 48626, label: 'Ato Reader'
+  }
+)
