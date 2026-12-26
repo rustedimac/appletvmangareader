@@ -1,0 +1,118 @@
+Optional(Attributes: Application, 0x106d313b0, pid: 48512, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x106d313b0, pid: 48512, label: 'Ato Reader'
+    Window (Main), 0x106d30d70, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x106d30110, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x106d2fcf0, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x106d30530, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x106d30950, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x106d471d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x106d5de00, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x106d79670, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x106d5d1a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x106da4e30, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x106d7ab90, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x106d5a2e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x106d319f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x106d31b20, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x106d31c50, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x106d31d80, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    ScrollView, 0x106d31eb0, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'stats.page.achievements'
+                                      Other, 0x106d31fe0, {{0.0, -16.0}, {1840.0, 1036.0}}
+                                        StaticText, 0x106d32110, {{80.0, 24.0}, {324.0, 58.0}}, label: 'Achievements'
+                                        Other, 0x106d32240, {{80.0, 151.0}, {1760.0, 612.0}}, identifier: 'stats.achievements'
+                                          StaticText, 0x106d32370, {{80.0, 151.0}, {422.0, 258.0}}, identifier: 'stats.achievement.timeRead', label: '6h 59m, Time Read, Next: 10 h, 1 h, Nov 11, 2026'
+                                            StaticText, 0x106d324a0, {{104.0, 175.0}, {202.0, 69.0}}, label: '6h 59m'
+                                            StaticText, 0x106d325d0, {{104.0, 248.0}, {150.0, 37.0}}, label: 'Time Read'
+                                            Other, 0x106d32700, {{104.0, 293.0}, {374.0, 6.0}}
+                                            StaticText, 0x106d32830, {{104.0, 307.0}, {130.0, 35.0}}, label: 'Next: 10 h'
+                                            Image, 0x106d32960, {{107.0, 353.0}, {29.0, 29.0}}, identifier: 'checkmark.circle.fill', label: 'Selected', Selected
+                                            StaticText, 0x106d32a90, {{147.0, 350.0}, {37.0, 35.0}}, label: '1 h'
+                                            StaticText, 0x106d32bc0, {{310.0, 350.0}, {168.0, 35.0}}, label: 'Nov 11, 2026'
+                                          StaticText, 0x106d32cf0, {{526.0, 151.0}, {422.0, 258.0}}, identifier: 'stats.achievement.chapters', label: '18, Chapters Finished, Next: 100, 10, Dec 20, 2026'
+                                            StaticText, 0x106d32e20, {{550.0, 175.0}, {73.0, 69.0}}, label: '18'
+                                            StaticText, 0x106d32f50, {{550.0, 248.0}, {257.0, 37.0}}, label: 'Chapters Finished'
+                                            Other, 0x106d33080, {{550.0, 293.0}, {374.0, 6.0}}
+                                            StaticText, 0x106d331b0, {{550.0, 307.0}, {124.0, 35.0}}, label: 'Next: 100'
+                                            Image, 0x106d332e0, {{553.0, 353.0}, {29.0, 29.0}}, identifier: 'checkmark.circle.fill', label: 'Selected', Selected
+                                            StaticText, 0x106d33410, {{593.0, 350.0}, {30.0, 35.0}}, label: '10'
+                                            StaticText, 0x106d33540, {{748.0, 350.0}, {176.0, 35.0}}, label: 'Dec 20, 2026'
+                                          StaticText, 0x106d33670, {{972.0, 151.0}, {422.0, 258.0}}, identifier: 'stats.achievement.pages', label: '1,021, Pages Read, Next: 10,000, 1,000, Dec 26, 2026'
+                                            StaticText, 0x106d337a0, {{996.0, 175.0}, {159.0, 69.0}}, label: '1,021'
+                                            StaticText, 0x106d338d0, {{996.0, 248.0}, {167.0, 37.0}}, label: 'Pages Read'
+                                            Other, 0x106d33a00, {{996.0, 293.0}, {374.0, 6.0}}
+                                            StaticText, 0x106d33b30, {{996.0, 307.0}, {164.0, 35.0}}, label: 'Next: 10,000'
+                                            Image, 0x106d33c60, {{999.0, 353.0}, {29.0, 29.0}}, identifier: 'checkmark.circle.fill', label: 'Selected', Selected
+                                            StaticText, 0x106d33d90, {{1039.0, 350.0}, {71.0, 35.0}}, label: '1,000'
+                                            StaticText, 0x106d33ec0, {{1193.0, 350.0}, {177.0, 35.0}}, label: 'Dec 26, 2026'
+                                          StaticText, 0x106d33ff0, {{1418.0, 151.0}, {422.0, 215.0}}, identifier: 'stats.achievement.streak', label: '3 days, Days in a Row, Next: 7 days'
+                                            StaticText, 0x106d34120, {{1442.0, 175.0}, {171.0, 69.0}}, label: '3 days'
+                                            StaticText, 0x106d34250, {{1442.0, 248.0}, {196.0, 37.0}}, label: 'Days in a Row'
+                                            Other, 0x106d34380, {{1442.0, 293.0}, {374.0, 6.0}}
+                                            StaticText, 0x106d344b0, {{1442.0, 307.0}, {161.0, 35.0}}, label: 'Next: 7 days'
+                                          StaticText, 0x106d345e0, {{80.0, 433.0}, {422.0, 258.0}}, identifier: 'stats.achievement.seriesFinished', label: '1, Series Finished, Next: 10, 1'
+                                            StaticText, 0x106d34710, {{104.0, 457.0}, {37.0, 69.0}}, label: '1'
+                                            StaticText, 0x106d34840, {{104.0, 530.0}, {215.0, 37.0}}, label: 'Series Finished'
+                                            Other, 0x106d34970, {{104.0, 575.0}, {374.0, 6.0}}
+                                            StaticText, 0x106d34aa0, {{104.0, 589.0}, {106.0, 35.0}}, label: 'Next: 10'
+                                            Image, 0x106d34bd0, {{107.0, 635.0}, {29.0, 29.0}}, identifier: 'checkmark.circle.fill', label: 'Selected', Selected
+                                            StaticText, 0x106d34d00, {{147.0, 632.0}, {13.0, 35.0}}, label: '1'
+                                          StaticText, 0x106d34e30, {{526.0, 433.0}, {422.0, 330.0}}, identifier: 'stats.firsts', label: 'Firsts, First day with each, Japanese, Dec 24, 2026, English, Dec 15, 2026, Manga and Comics, Nov 11, 2026, Korean, Nov 11, 2026'
+                                            StaticText, 0x106d34f60, {{550.0, 457.0}, {148.0, 69.0}}, label: 'Firsts'
+                                            StaticText, 0x106d35090, {{550.0, 530.0}, {267.0, 37.0}}, label: 'First day with each'
+                                            Image, 0x106d351c0, {{553.0, 578.0}, {29.0, 29.0}}, identifier: 'checkmark.circle.fill', label: 'Selected', Selected
+                                            StaticText, 0x106d352f0, {{593.0, 575.0}, {126.0, 35.0}}, label: 'Japanese'
+                                            StaticText, 0x106d35420, {{747.0, 575.0}, {177.0, 35.0}}, label: 'Dec 24, 2026'
+                                            Image, 0x106d35550, {{553.0, 621.0}, {29.0, 29.0}}, identifier: 'checkmark.circle.fill', label: 'Selected', Selected
+                                            StaticText, 0x106d35680, {{593.0, 618.0}, {93.0, 35.0}}, label: 'English'
+                                            StaticText, 0x106d357b0, {{752.0, 618.0}, {172.0, 35.0}}, label: 'Dec 15, 2026'
+                                            Image, 0x106d358e0, {{553.0, 664.0}, {29.0, 29.0}}, identifier: 'checkmark.circle.fill', label: 'Selected', Selected
+                                            StaticText, 0x106d35a10, {{593.0, 661.0}, {134.0, 35.0}}, label: 'Manga and Comics'
+                                            StaticText, 0x106d35b40, {{756.0, 661.0}, {168.0, 35.0}}, label: 'Nov 11, 2026'
+                                            Image, 0x106d35c70, {{553.0, 707.0}, {29.0, 29.0}}, identifier: 'checkmark.circle.fill', label: 'Selected', Selected
+                                            StaticText, 0x106d35da0, {{593.0, 704.0}, {91.0, 35.0}}, label: 'Korean'
+                                            StaticText, 0x106d35ed0, {{756.0, 704.0}, {168.0, 35.0}}, label: 'Nov 11, 2026'
+                                        Other, 0x106d36000, {{80.0, 787.0}, {1046.0, 203.0}}, identifier: 'stats.hiddenStats'
+                                          StaticText, 0x106d36130, {{80.0, 787.0}, {94.0, 37.0}}, label: 'Secret'
+                                          Other, 0x106d36260, {{80.0, 832.0}, {1046.0, 158.0}}
+                                            StaticText, 0x106d36390, {{80.0, 832.0}, {333.0, 158.0}}, identifier: 'stats.hidden.marathon', label: 'Marathon, 2h 10m', Focused
+                                              StaticText, 0x106d364c0, {{104.0, 856.0}, {136.0, 37.0}}, label: 'Marathon'
+                                              StaticText, 0x106d365f0, {{104.0, 897.0}, {202.0, 69.0}}, label: '2h 10m'
+                                            StaticText, 0x106d36720, {{437.0, 832.0}, {333.0, 158.0}}, identifier: 'stats.hidden.webtoonDistance', label: 'Webtoon Distance, 0.7 mi'
+                                              StaticText, 0x106d36850, {{461.0, 856.0}, {259.0, 37.0}}, label: 'Webtoon Distance'
+                                              StaticText, 0x106d36980, {{461.0, 897.0}, {160.0, 69.0}}, label: '0.7 mi'
+                                            StaticText, 0x106d36ab0, {{794.0, 832.0}, {332.0, 158.0}}, identifier: 'stats.hidden.timeTraveler', label: 'Time Traveler, 66 years'
+                                              StaticText, 0x106d36be0, {{818.0, 856.0}, {192.0, 37.0}}, label: 'Time Traveler'
+                                              StaticText, 0x106d36d10, {{818.0, 897.0}, {224.0, 69.0}}, label: '66 years'
+                                        Other, 0x106d36e40, {{80.0, 111.0}, {1760.0, 909.0}}
+                                      Other, 0x106d36f70, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x106d370a0, {{1834.0, 278.0}, {3.0, 739.0}}
+                                      Other, 0x106d371d0, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x106d37300, {{1834.0, 278.0}, {3.0, 739.0}}
+                Other, 0x106d37430, {{0.0, -127.0}, {1920.0, 68.0}}
+                  TabBar, 0x106d37560, {{0.0, -127.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x106d37690, {{80.0, -127.0}, {200.0, 68.0}}
+                      Other, 0x106d377c0, {{80.0, -127.0}, {200.0, 68.0}}
+                    Other, 0x106d378f0, {{280.0, -127.0}, {1360.0, 68.0}}
+                      Other, 0x106d37a20, {{854.5, -118.5}, {183.0, 51.0}}
+                    Other, 0x106d37b50, {{554.5, -127.0}, {811.0, 68.0}}
+                      ScrollView, 0x106d37c80, {{554.5, -127.0}, {811.0, 68.0}}
+                        Button, 0x106d37db0, {{593.5, -108.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x106d37ee0, {{732.5, -108.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x106d38010, {{884.5, -108.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x106d38140, {{1072.5, -108.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x106d38270, {{1224.5, -108.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x106d383a0, {{1640.0, -127.0}, {200.0, 68.0}}
+                      Other, 0x106d384d0, {{1640.0, -127.0}, {200.0, 68.0}}
+              Other, 0x106d38600, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106d38730, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106d38860, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106d38990, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x106d313b0, pid: 48512, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x106c710c0, pid: 48512, label: 'Ato Reader'
+  }
+)

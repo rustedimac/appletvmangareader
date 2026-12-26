@@ -1,0 +1,71 @@
+Optional(Attributes: Application, 0x101ca9d70, pid: 25811, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x101ca9d70, pid: 25811, label: 'Ato Reader'
+    Window (Main), 0x101ca9950, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x101ce84e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x101ceb540, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x101ce8d20, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x101ca9530, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x101cee9f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x101ca4950, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x101cf3390, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x101c972d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x101ca55b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x101cf15d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x101caa5d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x101caa700, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x101caa830, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x101caa960, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x101caaa90, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    ScrollView, 0x101caabc0, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'browse.genres'
+                                      Other, 0x101caacf0, {{0.0, 157.0}, {1840.0, 666.0}}
+                                        StaticText, 0x101caae20, {{80.0, 157.0}, {163.0, 58.0}}, label: 'Genres'
+                                        Other, 0x101caaf50, {{76.0, 251.0}, {1764.0, 512.0}}
+                                          Button, 0x101cab080, {{76.0, 251.0}, {328.0, 105.0}}, identifier: 'browse.genre.Adventure', label: 'Adventure', Focused
+                                          Button, 0x101cab1b0, {{440.0, 255.0}, {320.0, 97.0}}, identifier: 'browse.genre.Comedy', label: 'Comedy'
+                                          Button, 0x101cab2e0, {{800.0, 255.0}, {320.0, 97.0}}, identifier: 'browse.genre.Drama', label: 'Drama'
+                                          Button, 0x101c97970, {{1160.0, 255.0}, {320.0, 97.0}}, identifier: 'browse.genre.Fantasy', label: 'Fantasy'
+                                          Button, 0x101c97aa0, {{1520.0, 255.0}, {320.0, 97.0}}, identifier: 'browse.genre.Historical', label: 'Historical'
+                                          Button, 0x101c97bd0, {{80.0, 392.0}, {320.0, 97.0}}, identifier: 'browse.genre.Horror', label: 'Horror'
+                                          Button, 0x101c97d00, {{440.0, 392.0}, {320.0, 97.0}}, identifier: 'browse.genre.Martial Arts', label: 'Martial Arts'
+                                          Button, 0x101c97e30, {{800.0, 392.0}, {320.0, 97.0}}, identifier: 'browse.genre.Mystery', label: 'Mystery'
+                                          Button, 0x101c7f910, {{1160.0, 392.0}, {320.0, 97.0}}, identifier: 'browse.genre.Psychological', label: 'Psychological'
+                                          Button, 0x101c7fa40, {{1520.0, 392.0}, {320.0, 97.0}}, identifier: 'browse.genre.Romance', label: 'Romance'
+                                          Button, 0x101c7fb70, {{80.0, 529.0}, {320.0, 97.0}}, identifier: 'browse.genre.School Life', label: 'School Life'
+                                          Button, 0x101c7fca0, {{440.0, 529.0}, {320.0, 97.0}}, identifier: 'browse.genre.Sci-Fi', label: 'Sci-Fi'
+                                          Button, 0x101c7fdd0, {{800.0, 529.0}, {320.0, 97.0}}, identifier: 'browse.genre.Slice of Life', label: 'Slice of Life'
+                                          Button, 0x101c7ff00, {{1160.0, 529.0}, {320.0, 97.0}}, identifier: 'browse.genre.Sports', label: 'Sports'
+                                          Button, 0x101c80030, {{1520.0, 529.0}, {320.0, 97.0}}, identifier: 'browse.genre.Supernatural', label: 'Supernatural'
+                                          Button, 0x101c80160, {{80.0, 666.0}, {320.0, 97.0}}, identifier: 'browse.genre.Thriller', label: 'Thriller'
+                                        Other, 0x101c80290, {{80.0, 157.0}, {1760.0, 666.0}}
+                                      Other, 0x101c803c0, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x101c804f0, {{1834.0, 357.0}, {3.0, 660.0}}
+                                      Other, 0x101c80620, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x101c80750, {{1834.0, 357.0}, {3.0, 660.0}}
+                Other, 0x101c80880, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x101c809b0, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x101c80ae0, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x101c80c10, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x101c80d40, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x101c80e70, {{1042.5, 54.5}, {147.0, 51.0}}
+                    Other, 0x101c80fa0, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x101c810d0, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x101c81200, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x101c81330, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x101c81460, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x101c81590, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x101c816c0, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x101c817f0, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x101c81920, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x101c81a50, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101c81b80, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101c81cb0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101c81de0, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x101ca9d70, pid: 25811, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x1020d6480, pid: 25811, label: 'Ato Reader'
+  }
+)

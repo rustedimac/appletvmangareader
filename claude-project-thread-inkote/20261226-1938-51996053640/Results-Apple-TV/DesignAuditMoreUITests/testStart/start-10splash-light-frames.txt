@@ -1,0 +1,64 @@
+Optional(Attributes: Application, 0x1020f8450, pid: 37833, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x1020f8450, pid: 37833, label: 'Ato Reader'
+    Window (Main), 0x1020eebd0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x1020c43c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x1020c44f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x1020c4120, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x1020c4250, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x1020c4620, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x1020c4750, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x1020c4880, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x1020c49b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x101d81280, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x101d3f5d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x101d91100, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x101d758e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x101d76540, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x101d86af0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x101d1b0a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    ScrollView, 0x101d269c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                      Other, 0x101d93920, {{0.0, 157.0}, {1840.0, 524.0}}
+                                        Image, 0x101d6b920, {{925.0, 223.0}, {70.0, 65.0}}, label: 'Home'
+                                        StaticText, 0x101d791d0, {{778.0, 318.0}, {364.0, 58.0}}, label: 'Nothing here yet'
+                                        StaticText, 0x101cad510, {{556.0, 400.0}, {809.0, 35.0}}, label: 'Series you read, favorite or add to your servers show up here.'
+                                        Button, 0x101cca9d0, {{794.0, 555.0}, {332.0, 66.0}}, identifier: 'home.customize', label: 'Customize Home'
+                                          StaticText, 0x101cecc50, {{794.0, 555.0}, {332.0, 66.0}}, label: 'Customize Home'
+                                          Image, 0x101cb0270, {{826.0, 573.0}, {30.0, 30.0}}, label: 'Rows'
+                                        Other, 0x101cae590, {{80.0, 157.0}, {1760.0, 524.0}}
+                                      Other, 0x101cac330, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x101cacf90, {{1834.0, 763.0}, {3.0, 254.0}}
+                                      Other, 0x101cad930, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x101cabaf0, {{1834.0, 763.0}, {3.0, 254.0}}
+                Other, 0x101cab6d0, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x101c8f330, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x101cd3390, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x101ceaa70, {{80.0, 46.0}, {200.0, 68.0}}
+                        Image, 0x101ced490, {{80.0, 57.0}, {113.0, 46.0}}, identifier: 'tvTabMark', label: 'Ato Reader'
+                          Other, 0x101ced070, {{80.0, 57.0}, {113.0, 46.0}}
+                    Other, 0x101cabf10, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x101cae9b0, {{559.5, 50.5}, {142.0, 59.0}}
+                    Other, 0x101cee3b0, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x101c8ef00, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x101cf0650, {{591.3, 64.1}, {78.4, 31.8}}, label: 'Home', Focused
+                        Button, 0x101cf0780, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x101cf08b0, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x101cf09e0, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x101cf0b10, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x101cf0c40, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x101cf0d70, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x1020c4ae0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101cf0ea0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101cf0fd0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101cf1100, {{80.0, 60.0}, {1760.0, 960.0}}
+              StaticText, 0x101cf1230, {{571.0, 913.0}, {779.0, 67.0}}, identifier: 'launchSplash.serverNotice', label: 'Can't connect to Demo Kavita and Demo Suwayomi'
+                StaticText, 0x101cf1360, {{598.0, 929.0}, {728.0, 35.0}}, label: 'Can't connect to Demo Kavita and Demo Suwayomi'
+                Image, 0x101cf1490, {{598.0, 933.0}, {30.0, 27.0}}, identifier: 'exclamationmark.triangle.fill', label: 'Warning'
+Path to element:
+ →Application, 0x1020f8450, pid: 37833, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x101dd6ec0, pid: 37833, label: 'Ato Reader'
+  }
+)

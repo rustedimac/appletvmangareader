@@ -1,0 +1,70 @@
+Optional(Attributes: Application, 0x1020accd0, pid: 13397, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x1020accd0, pid: 13397, label: 'Ato Reader'
+    Window (Main), 0x1020c1cd0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x106d26d30, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x1020c0be0, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x1020aa8f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x1020affd0, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x1020b1890, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x1020bc470, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x1020ad680, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x1020aef10, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x1020fe7f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x1020a9650, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x1020ad020, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x1020c0160, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x1020ada60, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x1020ae2a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x1020ade80, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    ScrollView, 0x1020ab9d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                      Other, 0x1020a1460, {{0.0, 157.0}, {1840.0, 640.0}}
+                                        Other, 0x1020bfd40, {{80.0, 177.0}, {998.0, 82.0}}, identifier: 'collection.sections'
+                                          Button, 0x106d82890, {{88.0, 185.0}, {178.0, 66.0}}, identifier: 'collection.section.favorites', label: 'Favorites', Disabled
+                                          Button, 0x106d1afb0, {{274.0, 185.0}, {168.0, 66.0}}, identifier: 'collection.section.updates', label: 'Updates', Disabled
+                                          Button, 0x106d27ae0, {{450.0, 185.0}, {116.0, 66.0}}, identifier: 'collection.section.lists', label: 'Lists', Selected
+                                          Button, 0x106d26910, {{574.0, 185.0}, {207.0, 66.0}}, identifier: 'collection.section.bookmarks', label: 'Bookmarks', Disabled
+                                          Button, 0x106d1b3d0, {{789.0, 185.0}, {151.0, 66.0}}, identifier: 'collection.section.history', label: 'History', Disabled
+                                          Button, 0x106d264f0, {{948.0, 185.0}, {122.0, 66.0}}, identifier: 'collection.section.stats', label: 'Stats', Disabled
+                                        Button, 0x106d83f30, {{80.0, 295.0}, {231.0, 67.0}}, identifier: 'lists.new', label: 'New List'
+                                          StaticText, 0x106d83b10, {{80.0, 295.0}, {231.0, 67.0}}, label: 'New List'
+                                          Image, 0x106d28960, {{115.0, 316.0}, {26.0, 26.0}}, label: 'Plus'
+                                        Button, 0x106d28540, {{351.0, 295.0}, {322.0, 67.0}}, identifier: 'lists.newSmart', label: 'New Smart List'
+                                          StaticText, 0x106d830d0, {{351.0, 295.0}, {322.0, 67.0}}, label: 'New Smart List'
+                                          Image, 0x106d82cb0, {{383.0, 314.0}, {31.0, 26.0}}, label: 'Smart Filter'
+                                        Image, 0x106d28120, {{932.0, 472.0}, {61.0, 53.0}}, label: 'List'
+                                        StaticText, 0x106d2c290, {{839.0, 555.0}, {242.0, 58.0}}, label: 'No lists yet'
+                                        StaticText, 0x106d0b2f0, {{527.0, 637.0}, {866.0, 70.0}}, label: 'Make a list for anything you want to find fast, then add series to it from a series page or by holding a poster.'
+                                        Other, 0x106d22e20, {{80.0, 157.0}, {1760.0, 640.0}}
+                                        Other, 0x106d0fe30, {{80.0, 259.0}, {1760.0, 538.0}}
+                                      Other, 0x106d29c60, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x106d29d90, {{1834.0, 383.0}, {3.0, 634.0}}
+                                      Other, 0x106d29ec0, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x106d29ff0, {{1834.0, 383.0}, {3.0, 634.0}}
+                Other, 0x106d2a120, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x106d2a250, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x106d2a380, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x106d2a4b0, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x106d2a5e0, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x106d2a710, {{850.5, 50.5}, {191.0, 59.0}}
+                    Other, 0x106d2a840, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x106d2a970, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x106d2aaa0, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x106d2abd0, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x106d2ad00, {{881.8, 64.3}, {128.4, 31.3}}, label: 'Collection', Focused
+                        Button, 0x106d2ae30, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x106d2af60, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x106d2b090, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x106d2b1c0, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x106d2b2f0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106d2b420, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106d2b550, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106d2b680, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x1020accd0, pid: 13397, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x106d2e1f0, pid: 13397, label: 'Ato Reader'
+  }
+)

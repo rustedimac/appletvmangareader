@@ -1,0 +1,209 @@
+Optional(Attributes: Application, 0x101d2bc70, pid: 41603, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x101d2bc70, pid: 41603, label: 'Ato Reader'
+    Window (Main), 0x101d2d5d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x101d2d9a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x101d2dad0, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x101d2d700, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x101d2d830, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x101d2dc00, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x101d2dd30, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x101d2de60, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x101d2df90, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x101d2e0c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x101d2e1f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x101d2e320, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x101d2e450, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x101d2e580, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x101d2e6b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x101d2e7e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    ScrollView, 0x101d2e910, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                      Other, 0x101d2ea40, {{0.0, 123.0}, {1840.0, 3036.0}}
+                                        Other, 0x101d2eb70, {{80.0, 143.0}, {997.0, 82.0}}, identifier: 'collection.sections'
+                                          Button, 0x101d2eca0, {{88.0, 151.0}, {178.0, 66.0}}, identifier: 'collection.section.favorites', label: 'Favorites', Disabled
+                                          Button, 0x101d2edd0, {{274.0, 151.0}, {168.0, 66.0}}, identifier: 'collection.section.updates', label: 'Updates', Disabled
+                                          Button, 0x101d2ef00, {{450.0, 151.0}, {114.0, 66.0}}, identifier: 'collection.section.lists', label: 'Lists', Disabled
+                                          Button, 0x101d2f030, {{572.0, 151.0}, {207.0, 66.0}}, identifier: 'collection.section.bookmarks', label: 'Bookmarks', Disabled
+                                          Button, 0x101d2f160, {{787.0, 151.0}, {151.0, 66.0}}, identifier: 'collection.section.history', label: 'History', Disabled
+                                          Button, 0x101d2f290, {{946.0, 151.0}, {123.0, 66.0}}, identifier: 'collection.section.stats', label: 'Stats', Selected
+                                        Other, 0x101d2f3c0, {{80.0, 265.0}, {690.0, 231.0}}
+                                          StaticText, 0x101d2f4f0, {{80.0, 265.0}, {333.0, 231.0}}, identifier: 'stats.today', label: 'Today, 18m'
+                                            StaticText, 0x101d2f620, {{104.0, 289.0}, {87.0, 37.0}}, label: 'Today'
+                                            StaticText, 0x101d2f750, {{104.0, 330.0}, {121.0, 69.0}}, label: '18m'
+                                          Other, 0x101d2f880, {{437.0, 265.0}, {333.0, 231.0}}, identifier: 'stats.streak', label: 'Streak, 3 days, 6 of 7 days read this week'
+                                            StaticText, 0x101d2f9b0, {{461.0, 289.0}, {92.0, 37.0}}, label: 'Streak'
+                                            StaticText, 0x101d2fae0, {{461.0, 330.0}, {171.0, 69.0}}, label: '3 days'
+                                            Other, 0x101d2fc10, {{472.0, 411.0}, {268.0, 61.0}}, label: '6 of 7 days read this week'
+                                              StaticText, 0x101d2fd40, {{474.0, 444.0}, {15.0, 28.0}}, label: 'S'
+                                              StaticText, 0x101d2fe70, {{512.0, 444.0}, {20.0, 28.0}}, label: 'M'
+                                              StaticText, 0x101d2ffa0, {{555.0, 444.0}, {15.0, 28.0}}, label: 'T'
+                                              StaticText, 0x101d300d0, {{592.0, 444.0}, {22.0, 28.0}}, label: 'W'
+                                              StaticText, 0x101d30200, {{636.0, 444.0}, {15.0, 28.0}}, label: 'T'
+                                              StaticText, 0x101d30330, {{678.0, 444.0}, {13.0, 28.0}}, label: 'F'
+                                              StaticText, 0x101d30460, {{718.0, 444.0}, {15.0, 28.0}}, label: 'S'
+                                        Other, 0x101d30590, {{80.0, 520.0}, {1760.0, 184.0}}, identifier: 'stats.goals'
+                                          StaticText, 0x101d306c0, {{80.0, 520.0}, {868.0, 158.0}}, identifier: 'stats.goals.daily', label: '18 of 30 min, Today's Goal'
+                                            StaticText, 0x101d307f0, {{200.0, 544.0}, {326.0, 110.0}}, label: '18 of 30 min, Today's Goal'
+                                              StaticText, 0x101d30920, {{200.0, 544.0}, {326.0, 69.0}}, label: '18 of 30 min'
+                                              StaticText, 0x101d30a50, {{200.0, 617.0}, {180.0, 37.0}}, label: 'Today's Goal'
+                                            Other, 0x101d30b80, {{104.0, 563.0}, {72.0, 72.0}}
+                                          StaticText, 0x101d30cb0, {{972.0, 520.0}, {868.0, 184.0}}, identifier: 'stats.goals.yearly', label: '18 of 500, Chapters This Year, 475 Behind Pace'
+                                            StaticText, 0x102020bd0, {{996.0, 544.0}, {521.0, 110.0}}, label: '18 of 500, Chapters This Year, 475 Behind Pace'
+                                              StaticText, 0x10205d0c0, {{996.0, 544.0}, {257.0, 69.0}}, label: '18 of 500'
+                                              StaticText, 0x10206d3d0, {{996.0, 617.0}, {521.0, 37.0}}, label: 'Chapters This Year, 475 Behind Pace'
+                                            Other, 0x102033e00, {{996.0, 662.0}, {820.0, 18.0}}
+                                        Other, 0x10208ca00, {{80.0, 728.0}, {504.0, 82.0}}, identifier: 'stats.ranges'
+                                          Button, 0x10203ed60, {{88.0, 736.0}, {127.0, 66.0}}, identifier: 'stats.range.week', label: 'Week', Disabled
+                                          Button, 0x1020784e0, {{223.0, 736.0}, {141.0, 66.0}}, identifier: 'stats.range.month', label: 'Month', Selected
+                                          Button, 0x10209d050, {{372.0, 736.0}, {112.0, 66.0}}, identifier: 'stats.range.year', label: 'Year', Disabled
+                                          Button, 0x1020686c0, {{492.0, 736.0}, {84.0, 66.0}}, identifier: 'stats.range.all', label: 'All', Disabled
+                                        Button, 0x102086b10, {{76.0, 830.0}, {375.0, 74.0}}, identifier: 'stats.period', label: 'December 2026', Focused
+                                          Image, 0x102045610, {{110.3, 854.9}, {14.2, 25.3}}, identifier: 'chevron.left', label: 'Back'
+                                          StaticText, 0x10207fe70, {{153.8, 849.8}, {219.4, 35.4}}, label: 'December 2026'
+                                          Image, 0x102097e30, {{402.5, 854.9}, {14.2, 25.3}}, identifier: 'chevron.right', label: 'Forward'
+                                        StaticText, 0x10209d4c0, {{487.0, 849.0}, {232.0, 37.0}}, label: 'Dec 1 – 26, so far'
+                                        Other, 0x102085480, {{80.0, 924.0}, {1403.0, 158.0}}
+                                          StaticText, 0x102068fc0, {{80.0, 924.0}, {333.0, 158.0}}, identifier: 'stats.range.time', label: 'Time Read, 4h 49m'
+                                            StaticText, 0x10202fdc0, {{104.0, 948.0}, {150.0, 37.0}}, label: 'Time Read'
+                                            StaticText, 0x102076e50, {{104.0, 989.0}, {202.0, 69.0}}, label: '4h 49m'
+                                          StaticText, 0x102082780, {{437.0, 924.0}, {333.0, 158.0}}, identifier: 'stats.range.pages', label: 'Pages Read, 721'
+                                            StaticText, 0x101c92730, {{461.0, 948.0}, {167.0, 37.0}}, label: 'Pages Read'
+                                            StaticText, 0x101c64480, {{461.0, 989.0}, {109.0, 69.0}}, label: '721'
+                                          StaticText, 0x101c65520, {{794.0, 924.0}, {332.0, 158.0}}, identifier: 'stats.range.days', label: 'Days Read, 10 of 26'
+                                            StaticText, 0x101c920f0, {{818.0, 948.0}, {150.0, 37.0}}, label: 'Days Read'
+                                            StaticText, 0x101c63a20, {{818.0, 989.0}, {220.0, 69.0}}, label: '10 of 26'
+                                          StaticText, 0x101c63e40, {{1150.0, 924.0}, {333.0, 158.0}}, identifier: 'stats.range.best', label: 'Best Day, Dec 15, 1h 4m'
+                                            StaticText, 0x101c65d80, {{1174.0, 948.0}, {236.0, 37.0}}, label: 'Best Day, Dec 15'
+                                            StaticText, 0x101c65eb0, {{1174.0, 989.0}, {166.0, 69.0}}, label: '1h 4m'
+                                        Button, 0x101c65fe0, {{80.0, 1106.0}, {254.0, 67.0}}, identifier: 'stats.hideTitles', label: 'Hide Titles'
+                                          StaticText, 0x101c66110, {{80.0, 1106.0}, {254.0, 67.0}}, label: 'Hide Titles'
+                                          Image, 0x101c66240, {{111.0, 1124.0}, {39.0, 31.0}}, label: 'Hidden'
+                                        Other, 0x101c66370, {{80.0, 1197.0}, {580.0, 516.0}}, identifier: 'stats.calendar'
+                                          StaticText, 0x101c664a0, {{80.0, 1197.0}, {257.0, 37.0}}, label: 'Time Read by Day'
+                                          StaticText, 0x101c665d0, {{109.0, 1258.0}, {18.0, 35.0}}, label: 'S'
+                                          StaticText, 0x101c66700, {{189.0, 1258.0}, {26.0, 35.0}}, label: 'M'
+                                          StaticText, 0x101c66830, {{277.0, 1258.0}, {19.0, 35.0}}, label: 'T'
+                                          StaticText, 0x101c66960, {{356.0, 1258.0}, {28.0, 35.0}}, label: 'W'
+                                          StaticText, 0x101c66a90, {{445.0, 1258.0}, {19.0, 35.0}}, label: 'T'
+                                          StaticText, 0x101c66bc0, {{530.0, 1258.0}, {17.0, 35.0}}, label: 'F'
+                                          StaticText, 0x101c66cf0, {{613.0, 1258.0}, {18.0, 35.0}}, label: 'S'
+                                          Other, 0x101c66e20, {{80.0, 1301.0}, {76.0, 76.0}}
+                                          Other, 0x101c66f50, {{164.0, 1301.0}, {76.0, 76.0}}
+                                          StaticText, 0x101c67080, {{276.0, 1321.0}, {20.0, 37.0}}, identifier: 'stats.day.2026-12-01', label: 'December 1, 2026', value: Nothing read
+                                          StaticText, 0x101cc7f90, {{360.0, 1321.0}, {20.0, 37.0}}, identifier: 'stats.day.2026-12-02', label: 'December 2, 2026', value: Nothing read
+                                          StaticText, 0x101cc80c0, {{444.0, 1321.0}, {20.0, 37.0}}, identifier: 'stats.day.2026-12-03', label: 'December 3, 2026', value: Nothing read
+                                          StaticText, 0x101cc81f0, {{528.0, 1321.0}, {20.0, 37.0}}, identifier: 'stats.day.2026-12-04', label: 'December 4, 2026', value: Nothing read
+                                          StaticText, 0x101cc8320, {{612.0, 1321.0}, {20.0, 37.0}}, identifier: 'stats.day.2026-12-05', label: 'December 5, 2026', value: Nothing read
+                                          StaticText, 0x101cc8450, {{108.0, 1405.0}, {20.0, 37.0}}, identifier: 'stats.day.2026-12-06', label: 'December 6, 2026', value: Nothing read
+                                          StaticText, 0x101cc8580, {{192.0, 1405.0}, {20.0, 37.0}}, identifier: 'stats.day.2026-12-07', label: 'December 7, 2026', value: Nothing read
+                                          StaticText, 0x101cc86b0, {{276.0, 1405.0}, {20.0, 37.0}}, identifier: 'stats.day.2026-12-08', label: 'December 8, 2026', value: Nothing read
+                                          StaticText, 0x101cc87e0, {{360.0, 1405.0}, {20.0, 37.0}}, identifier: 'stats.day.2026-12-09', label: 'December 9, 2026', value: Nothing read
+                                          StaticText, 0x101cc8910, {{435.0, 1405.0}, {39.0, 37.0}}, identifier: 'stats.day.2026-12-10', label: 'December 10, 2026', value: Nothing read
+                                          StaticText, 0x101cc8a40, {{519.0, 1405.0}, {39.0, 37.0}}, identifier: 'stats.day.2026-12-11', label: 'December 11, 2026', value: Nothing read
+                                          StaticText, 0x101cc8b70, {{603.0, 1405.0}, {39.0, 37.0}}, identifier: 'stats.day.2026-12-12', label: 'December 12, 2026', value: Nothing read
+                                          Button, 0x101cc8ca0, {{80.0, 1469.0}, {76.0, 76.0}}, identifier: 'stats.day.2026-12-13', label: 'December 13, 2026', value: 15 minutes
+                                          Button, 0x101cc8dd0, {{248.0, 1469.0}, {76.0, 76.0}}, identifier: 'stats.day.2026-12-15', label: 'December 15, 2026', value: 1 hour, 4 minutes
+                                          Button, 0x101cc8f00, {{416.0, 1469.0}, {76.0, 76.0}}, identifier: 'stats.day.2026-12-17', label: 'December 17, 2026', value: 20 minutes
+                                          Button, 0x101cc9030, {{500.0, 1469.0}, {76.0, 76.0}}, identifier: 'stats.day.2026-12-18', label: 'December 18, 2026', value: 30 minutes
+                                          StaticText, 0x101cc9160, {{183.0, 1489.0}, {39.0, 37.0}}, identifier: 'stats.day.2026-12-14', label: 'December 14, 2026', value: Nothing read
+                                          StaticText, 0x101cc93e0, {{351.0, 1489.0}, {39.0, 37.0}}, identifier: 'stats.day.2026-12-16', label: 'December 16, 2026', value: Nothing read
+                                          StaticText, 0x101cc9510, {{603.0, 1489.0}, {39.0, 37.0}}, identifier: 'stats.day.2026-12-19', label: 'December 19, 2026', value: Nothing read
+                                          Button, 0x101cc9640, {{80.0, 1553.0}, {76.0, 76.0}}, identifier: 'stats.day.2026-12-20', label: 'December 20, 2026', value: 8 minutes
+                                          Button, 0x101cc9770, {{164.0, 1553.0}, {76.0, 76.0}}, identifier: 'stats.day.2026-12-21', label: 'December 21, 2026', value: 55 minutes
+                                          Button, 0x101cc98a0, {{248.0, 1553.0}, {76.0, 76.0}}, identifier: 'stats.day.2026-12-22', label: 'December 22, 2026', value: 12 minutes
+                                          Button, 0x101cc99d0, {{416.0, 1553.0}, {76.0, 76.0}}, identifier: 'stats.day.2026-12-24', label: 'December 24, 2026', value: 25 minutes
+                                          Button, 0x101cc9b00, {{500.0, 1553.0}, {76.0, 76.0}}, identifier: 'stats.day.2026-12-25', label: 'December 25, 2026', value: 42 minutes
+                                          Button, 0x101cc9c30, {{584.0, 1553.0}, {76.0, 76.0}}, identifier: 'stats.day.2026-12-26', label: 'December 26, 2026', value: 18 minutes
+                                          StaticText, 0x101cc9d60, {{351.0, 1573.0}, {39.0, 37.0}}, identifier: 'stats.day.2026-12-23', label: 'December 23, 2026', value: Nothing read
+                                          Other, 0x101cc9e90, {{500.0, 1637.0}, {76.0, 76.0}}
+                                          Other, 0x101cc9fc0, {{584.0, 1637.0}, {76.0, 76.0}}
+                                          StaticText, 0x101cca0f0, {{99.0, 1657.0}, {39.0, 37.0}}, label: '27'
+                                          StaticText, 0x101cca220, {{183.0, 1657.0}, {39.0, 37.0}}, label: '28'
+                                          StaticText, 0x101cca350, {{267.0, 1657.0}, {39.0, 37.0}}, label: '29'
+                                          StaticText, 0x101cca480, {{351.0, 1657.0}, {39.0, 37.0}}, label: '30'
+                                          StaticText, 0x101cca5b0, {{435.0, 1657.0}, {39.0, 37.0}}, label: '31'
+                                        StaticText, 0x101cc9290, {{700.0, 1197.0}, {314.0, 37.0}}, label: 'Minutes Read per Day'
+                                        Other, 0x101ccab00, {{700.0, 1242.0}, {1140.0, 471.0}}, identifier: 'stats.chart'
+                                          Other, 0x101ccac30, {{628.6, 1242.0}, {250.0, 439.0}}, label: 'Nov 29, 2026 at 12 AM to Dec 6, 2026 at 12 AM', value: 0 the entire time,...
+                                          Other, 0x101ccad60, {{878.5, 1242.0}, {250.0, 439.0}}, label: 'Dec 6, 2026 at 12 AM to Dec 13, 2026 at 12 AM', value: 0 the entire time,...
+                                          Other, 0x101ccae90, {{1128.5, 1242.0}, {250.0, 439.0}}, label: 'Dec 13, 2026 at 12 AM to Dec 20, 2026 at 12 AM', value: starts at 15, vari...
+                                          Other, 0x101ccafc0, {{1378.5, 1242.0}, {250.0, 439.0}}, label: 'Dec 20, 2026 at 12 AM to Dec 27, 2026 at 12 AM', value: starts at 8, varie...
+                                          Other, 0x101ccb0f0, {{1628.5, 1242.0}, {250.0, 439.0}}, label: 'Dec 27, 2026 at 12 AM to Jan 3, 2027 at 12 AM', value: 0 the entire time,...
+                                        Other, 0x101ccb220, {{80.0, 1737.0}, {1760.0, 693.0}}, identifier: 'stats.mostRead'
+                                          StaticText, 0x101ccb350, {{80.0, 1737.0}, {153.0, 37.0}}, label: 'Most Read'
+                                          Button, 0x101ccb480, {{80.0, 1782.0}, {1760.0, 120.0}}, identifier: 'stats.mostRead.2', label: 'Harbor Chronicles 2, 300 pages · Demo Kavita, 2h'
+                                            Other, 0x101ccb5b0, {{110.0, 1797.0}, {60.0, 90.0}}
+                                            StaticText, 0x101ccb6e0, {{194.0, 1804.0}, {264.0, 35.0}}, label: 'Harbor Chronicles 2'
+                                            StaticText, 0x101ccb810, {{1772.0, 1824.0}, {38.0, 37.0}}, label: '2h'
+                                            StaticText, 0x101ccb940, {{194.0, 1843.0}, {353.0, 37.0}}, label: '300 pages · Demo Kavita'
+                                          Button, 0x101ccba70, {{80.0, 1914.0}, {1760.0, 120.0}}, identifier: 'stats.mostRead.1', label: 'Ember Chronicles 1, 167 pages · Demo Kavita, 1h 7m'
+                                            Other, 0x101ccbba0, {{110.0, 1929.0}, {60.0, 90.0}}
+                                            StaticText, 0x101ccbcd0, {{194.0, 1936.0}, {253.0, 35.0}}, label: 'Ember Chronicles 1'
+                                            StaticText, 0x101ccbe00, {{1719.0, 1956.0}, {91.0, 37.0}}, label: '1h 7m'
+                                            StaticText, 0x101ccbf30, {{194.0, 1975.0}, {346.0, 37.0}}, label: '167 pages · Demo Kavita'
+                                          Button, 0x101ccc060, {{80.0, 2046.0}, {1760.0, 120.0}}, identifier: 'stats.mostRead.4', label: 'Meadow Chronicles 4, 112 pages · Demo Kavita, 45m'
+                                            Other, 0x101ccc190, {{110.0, 2061.0}, {60.0, 90.0}}
+                                            StaticText, 0x101ccc2c0, {{194.0, 2068.0}, {287.0, 35.0}}, label: 'Meadow Chronicles 4'
+                                            StaticText, 0x101ccc3f0, {{1744.0, 2088.0}, {66.0, 37.0}}, label: '45m'
+                                            StaticText, 0x101ccc520, {{194.0, 2107.0}, {342.0, 37.0}}, label: '112 pages · Demo Kavita'
+                                          Button, 0x101ccc650, {{80.0, 2178.0}, {1760.0, 120.0}}, identifier: 'stats.mostRead.5', label: 'Orbit Chronicles 5, 80 pages · Demo Kavita, 32m'
+                                            Other, 0x101ccc780, {{110.0, 2193.0}, {60.0, 90.0}}
+                                            StaticText, 0x101ccc8b0, {{194.0, 2200.0}, {239.0, 35.0}}, label: 'Orbit Chronicles 5'
+                                            StaticText, 0x101ccc9e0, {{1744.0, 2220.0}, {66.0, 37.0}}, label: '32m'
+                                            StaticText, 0x101cccb10, {{194.0, 2239.0}, {334.0, 37.0}}, label: '80 pages · Demo Kavita'
+                                          Button, 0x101cccc40, {{80.0, 2310.0}, {1760.0, 120.0}}, identifier: 'stats.mostRead.3', label: 'Lantern Chronicles 3, 62 pages · Demo Kavita, 25m'
+                                            Other, 0x101cccd70, {{110.0, 2325.0}, {60.0, 90.0}}
+                                            StaticText, 0x101cccea0, {{194.0, 2332.0}, {274.0, 35.0}}, label: 'Lantern Chronicles 3'
+                                            StaticText, 0x101cccfd0, {{1744.0, 2352.0}, {66.0, 37.0}}, label: '25m'
+                                            StaticText, 0x101ccd100, {{194.0, 2371.0}, {334.0, 37.0}}, label: '62 pages · Demo Kavita'
+                                        Button, 0x101ccd230, {{80.0, 2454.0}, {336.0, 66.0}}, identifier: 'stats.monthlyRecap', label: 'December Recap'
+                                          StaticText, 0x101ccd360, {{80.0, 2454.0}, {336.0, 66.0}}, label: 'December Recap'
+                                          Image, 0x101ccd490, {{114.0, 2473.0}, {29.0, 27.0}}, identifier: 'calendar', label: 'Calendar'
+                                        Button, 0x101ccd5c0, {{80.0, 2544.0}, {312.0, 66.0}}, identifier: 'stats.yearInReview', label: '2026 in Review'
+                                          StaticText, 0x101ccd6f0, {{80.0, 2544.0}, {312.0, 66.0}}, label: '2026 in Review'
+                                          Image, 0x101ccd820, {{114.0, 2563.0}, {29.0, 27.0}}, identifier: 'calendar', label: 'Calendar'
+                                        Other, 0x101ccd950, {{80.0, 2634.0}, {1760.0, 434.0}}, identifier: 'stats.more'
+                                          StaticText, 0x101ce2ed0, {{80.0, 2634.0}, {188.0, 46.0}}, label: 'More Stats'
+                                          Button, 0x101ce3000, {{80.0, 2688.0}, {1760.0, 66.0}}, identifier: 'stats.more.patterns', label: 'Reading Patterns'
+                                          Button, 0x101ce3130, {{80.0, 2766.0}, {1760.0, 66.0}}, identifier: 'stats.more.whatYouRead', label: 'What You Read'
+                                          Button, 0x101ce3260, {{80.0, 2844.0}, {1760.0, 66.0}}, identifier: 'stats.more.goals', label: 'Goals'
+                                          Button, 0x101ce3390, {{80.0, 2922.0}, {1760.0, 67.0}}, identifier: 'stats.more.achievements', label: 'Achievements, 4 earned'
+                                            StaticText, 0x101ce34c0, {{110.0, 2938.0}, {188.0, 35.0}}, label: 'Achievements'
+                                            StaticText, 0x101ce35f0, {{1683.0, 2937.0}, {127.0, 37.0}}, label: '4 earned'
+                                          Button, 0x101ce3720, {{80.0, 3001.0}, {1760.0, 67.0}}, identifier: 'stats.more.allTime', label: 'Totals, 21 chapters'
+                                            StaticText, 0x101ce3850, {{110.0, 3017.0}, {80.0, 35.0}}, label: 'Totals'
+                                            StaticText, 0x101ce3980, {{1638.0, 3016.0}, {172.0, 37.0}}, label: '21 chapters'
+                                        StaticText, 0x101ce3ab0, {{80.0, 3092.0}, {884.0, 37.0}}, identifier: 'stats.footnote', label: 'Reading time and pages are counted since November 11, 2026.'
+                                        Other, 0x101ce3be0, {{80.0, 123.0}, {1760.0, 3036.0}}
+                                        Other, 0x101ce3d10, {{80.0, 225.0}, {1760.0, 2934.0}}
+                                      Other, 0x101ce3e40, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x101ce3f70, {{1834.0, 169.0}, {3.0, 285.0}}
+                                      Other, 0x101ce40a0, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x101ce41d0, {{1834.0, 169.0}, {3.0, 285.0}}
+                Other, 0x101ce4300, {{0.0, 12.0}, {1920.0, 68.0}}
+                  TabBar, 0x101ce4430, {{0.0, 12.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x101ce4560, {{80.0, 12.0}, {200.0, 68.0}}
+                      Other, 0x101ce4690, {{80.0, 12.0}, {200.0, 68.0}}
+                    Other, 0x101ce47c0, {{280.0, 12.0}, {1360.0, 68.0}}
+                      Other, 0x101ce48f0, {{854.5, 20.5}, {183.0, 51.0}}
+                    Other, 0x101ce4a20, {{554.5, 12.0}, {811.0, 68.0}}
+                      ScrollView, 0x101ce4b50, {{554.5, 12.0}, {811.0, 68.0}}
+                        Button, 0x101ce4c80, {{593.5, 31.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x101ce4db0, {{732.5, 31.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x101ce4ee0, {{884.5, 31.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x101ce5010, {{1072.5, 31.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x101ce5140, {{1224.5, 31.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x101ce5270, {{1640.0, 12.0}, {200.0, 68.0}}
+                      Other, 0x101ce53a0, {{1640.0, 12.0}, {200.0, 68.0}}
+              Other, 0x101ce54d0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101ce5600, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101ce5730, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101ce5860, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x101d2bc70, pid: 41603, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x10207b5b0, pid: 41603, label: 'Ato Reader'
+  }
+)

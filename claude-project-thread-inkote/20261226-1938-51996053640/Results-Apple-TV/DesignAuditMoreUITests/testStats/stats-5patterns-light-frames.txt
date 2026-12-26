@@ -1,0 +1,137 @@
+Optional(Attributes: Application, 0x1020d15d0, pid: 45778, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x1020d15d0, pid: 45778, label: 'Ato Reader'
+    Window (Main), 0x106da5250, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10dd6ad10, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x10dd6a870, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x10dd6a030, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x10dd6a450, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x10dd6c7a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x10dd6c8d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x10dd6ca00, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x10dd6cb30, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x10dd6cc60, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x10dd6cd90, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x10dd6cec0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x10dd6cff0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x10dd6d120, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x10dd6d250, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x10dd6d380, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    ScrollView, 0x10dd6d4b0, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'stats.page.patterns'
+                                      Other, 0x10dd6d5e0, {{0.0, 157.0}, {1840.0, 1717.0}}
+                                        StaticText, 0x10dd6d710, {{80.0, 197.0}, {387.0, 58.0}}, label: 'Reading Patterns'
+                                        Other, 0x10dd6d840, {{80.0, 324.0}, {504.0, 82.0}}, identifier: 'stats.ranges'
+                                          Button, 0x10dd6d970, {{88.0, 332.0}, {127.0, 66.0}}, identifier: 'stats.range.week', label: 'Week'
+                                          Button, 0x10dd6daa0, {{223.0, 332.0}, {141.0, 66.0}}, identifier: 'stats.range.month', label: 'Month', Focused, Selected
+                                          Button, 0x10dd6dbd0, {{372.0, 332.0}, {112.0, 66.0}}, identifier: 'stats.range.year', label: 'Year'
+                                          Button, 0x10dd6dd00, {{492.0, 332.0}, {84.0, 66.0}}, identifier: 'stats.range.all', label: 'All'
+                                        Button, 0x10dd6de30, {{80.0, 430.0}, {367.0, 66.0}}, identifier: 'stats.period', label: 'December 2026'
+                                          Image, 0x10dd6df60, {{112.0, 451.0}, {14.0, 25.0}}, identifier: 'chevron.left', label: 'Back'
+                                          StaticText, 0x10dd6e090, {{155.0, 446.0}, {217.0, 35.0}}, label: 'December 2026'
+                                          Image, 0x10dd6e1c0, {{401.0, 451.0}, {14.0, 25.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        StaticText, 0x10dd6e2f0, {{487.0, 445.0}, {232.0, 37.0}}, label: 'Dec 1 – 26, so far'
+                                        Other, 0x10dd6e420, {{80.0, 520.0}, {1403.0, 158.0}}
+                                          StaticText, 0x10dd6e550, {{80.0, 520.0}, {333.0, 158.0}}, identifier: 'stats.patterns.sittings', label: 'Sittings, 11'
+                                            StaticText, 0x10dd6e680, {{104.0, 544.0}, {107.0, 37.0}}, label: 'Sittings'
+                                            StaticText, 0x10dd6e7b0, {{104.0, 585.0}, {73.0, 69.0}}, label: '11'
+                                          StaticText, 0x10dd6e8e0, {{437.0, 520.0}, {333.0, 158.0}}, identifier: 'stats.patterns.average', label: 'Average Sitting, 26m'
+                                            StaticText, 0x10dd6ea10, {{461.0, 544.0}, {215.0, 37.0}}, label: 'Average Sitting'
+                                            StaticText, 0x10dd6eb40, {{461.0, 585.0}, {121.0, 69.0}}, label: '26m'
+                                          StaticText, 0x10dd6ec70, {{794.0, 520.0}, {332.0, 158.0}}, identifier: 'stats.patterns.longest', label: 'Longest, Dec 15, 1h 4m'
+                                            StaticText, 0x10dd6eda0, {{818.0, 544.0}, {226.0, 37.0}}, label: 'Longest, Dec 15'
+                                            StaticText, 0x10dd6eed0, {{818.0, 585.0}, {166.0, 69.0}}, label: '1h 4m'
+                                          StaticText, 0x106db91f0, {{1150.0, 520.0}, {333.0, 158.0}}, identifier: 'stats.patterns.pace', label: 'Pages a Minute, 2.5'
+                                            StaticText, 0x106da4e30, {{1174.0, 544.0}, {217.0, 37.0}}, label: 'Pages a Minute'
+                                            StaticText, 0x106d92390, {{1174.0, 585.0}, {86.0, 69.0}}, label: '2.5'
+                                        StaticText, 0x106db6570, {{80.0, 702.0}, {89.0, 37.0}}, label: 'Books'
+                                        Other, 0x106dc3e10, {{80.0, 747.0}, {690.0, 158.0}}
+                                          StaticText, 0x106dc5bb0, {{80.0, 747.0}, {333.0, 158.0}}, identifier: 'stats.books.words', label: 'Words Read, 25,200'
+                                            StaticText, 0x106dc5ce0, {{104.0, 771.0}, {170.0, 37.0}}, label: 'Words Read'
+                                            StaticText, 0x106dc5e10, {{104.0, 812.0}, {195.0, 69.0}}, label: '25,200'
+                                          StaticText, 0x106dc5f40, {{437.0, 747.0}, {333.0, 158.0}}, identifier: 'stats.books.wordsPace', label: 'Words a Minute, 210'
+                                            StaticText, 0x106dc6070, {{461.0, 771.0}, {220.0, 37.0}}, label: 'Words a Minute'
+                                            StaticText, 0x106dc61a0, {{461.0, 812.0}, {109.0, 69.0}}, label: '210'
+                                        Other, 0x106dc62d0, {{80.0, 929.0}, {1760.0, 915.0}}, identifier: 'stats.patterns'
+                                          Other, 0x106dc6400, {{80.0, 929.0}, {868.0, 532.0}}, identifier: 'stats.weekdays'
+                                            StaticText, 0x106dc6530, {{80.0, 929.0}, {251.0, 37.0}}, label: 'Days of the Week'
+                                            Other, 0x106dc6660, {{104.0, 998.0}, {820.0, 49.0}}, identifier: 'stats.pattern.weekday.1', label: 'Sunday', value: 23 minutes
+                                              StaticText, 0x106dc6790, {{104.0, 1000.0}, {99.0, 35.0}}, label: 'Sunday'
+                                              StaticText, 0x106dc68c0, {{858.0, 998.0}, {66.0, 37.0}}, label: '23m'
+                                            Other, 0x106dc69f0, {{104.0, 1063.0}, {820.0, 49.0}}, identifier: 'stats.pattern.weekday.2', label: 'Monday', value: 55 minutes
+                                              StaticText, 0x106dc6b20, {{104.0, 1065.0}, {107.0, 35.0}}, label: 'Monday'
+                                              StaticText, 0x106dc6c50, {{858.0, 1063.0}, {66.0, 37.0}}, label: '55m'
+                                            Other, 0x106dc6d80, {{104.0, 1128.0}, {820.0, 49.0}}, identifier: 'stats.pattern.weekday.3', label: 'Tuesday', value: 1 hour, 16 minutes
+                                              StaticText, 0x106dc6eb0, {{104.0, 1130.0}, {112.0, 35.0}}, label: 'Tuesday'
+                                              StaticText, 0x106dc6fe0, {{813.0, 1128.0}, {111.0, 37.0}}, label: '1h 16m'
+                                            Other, 0x106dc7110, {{104.0, 1193.0}, {820.0, 49.0}}, identifier: 'stats.pattern.weekday.4', label: 'Wednesday', value: 0 minutes
+                                              StaticText, 0x106dc7240, {{104.0, 1195.0}, {156.0, 35.0}}, label: 'Wednesday'
+                                              StaticText, 0x106dc7370, {{878.0, 1193.0}, {46.0, 37.0}}, label: '0m'
+                                            Other, 0x106dc74a0, {{104.0, 1258.0}, {820.0, 49.0}}, identifier: 'stats.pattern.weekday.5', label: 'Thursday', value: 45 minutes
+                                              StaticText, 0x106dc75d0, {{104.0, 1260.0}, {125.0, 35.0}}, label: 'Thursday'
+                                              StaticText, 0x106dc7700, {{858.0, 1258.0}, {66.0, 37.0}}, label: '45m'
+                                            Other, 0x106dc7830, {{104.0, 1323.0}, {820.0, 49.0}}, identifier: 'stats.pattern.weekday.6', label: 'Friday', value: 1 hour, 12 minutes
+                                              StaticText, 0x106dc7960, {{104.0, 1325.0}, {82.0, 35.0}}, label: 'Friday'
+                                              StaticText, 0x106dc7a90, {{813.0, 1323.0}, {111.0, 37.0}}, label: '1h 12m'
+                                            Other, 0x106dc7bc0, {{104.0, 1388.0}, {820.0, 49.0}}, identifier: 'stats.pattern.weekday.7', label: 'Saturday', value: 18 minutes
+                                              StaticText, 0x106dc7cf0, {{104.0, 1390.0}, {119.0, 35.0}}, label: 'Saturday'
+                                              StaticText, 0x106dc7e20, {{858.0, 1388.0}, {66.0, 37.0}}, label: '18m'
+                                          Other, 0x106dc7f50, {{972.0, 929.0}, {868.0, 337.0}}, identifier: 'stats.dayParts'
+                                            StaticText, 0x106dc8080, {{972.0, 929.0}, {171.0, 37.0}}, label: 'Time of Day'
+                                            Other, 0x106dc81b0, {{996.0, 998.0}, {820.0, 49.0}}, identifier: 'stats.pattern.morning', label: 'Morning', value: 4 hours, 49 minutes
+                                              StaticText, 0x106dc82e0, {{996.0, 1000.0}, {110.0, 35.0}}, label: 'Morning'
+                                              StaticText, 0x106dc8410, {{1705.0, 998.0}, {111.0, 37.0}}, label: '4h 49m'
+                                            Other, 0x106dc8540, {{996.0, 1063.0}, {820.0, 49.0}}, identifier: 'stats.pattern.afternoon', label: 'Afternoon', value: 0 minutes
+                                              StaticText, 0x106dc8670, {{996.0, 1065.0}, {133.0, 35.0}}, label: 'Afternoon'
+                                              StaticText, 0x106dc87a0, {{1770.0, 1063.0}, {46.0, 37.0}}, label: '0m'
+                                            Other, 0x106dc88d0, {{996.0, 1128.0}, {820.0, 49.0}}, identifier: 'stats.pattern.evening', label: 'Evening', value: 0 minutes
+                                              StaticText, 0x106dc8a00, {{996.0, 1130.0}, {105.0, 35.0}}, label: 'Evening'
+                                              StaticText, 0x106dc8b30, {{1770.0, 1128.0}, {46.0, 37.0}}, label: '0m'
+                                            Other, 0x106dc8c60, {{996.0, 1193.0}, {820.0, 49.0}}, identifier: 'stats.pattern.night', label: 'Night', value: 0 minutes
+                                              StaticText, 0x106dc8d90, {{996.0, 1195.0}, {72.0, 35.0}}, label: 'Night'
+                                              StaticText, 0x106dc8ec0, {{1770.0, 1193.0}, {46.0, 37.0}}, label: '0m'
+                                          Other, 0x106dc8ff0, {{80.0, 1485.0}, {1760.0, 359.0}}, identifier: 'stats.weekdayHours'
+                                            StaticText, 0x106dc9120, {{80.0, 1485.0}, {252.0, 37.0}}, label: 'Weekday by Hour'
+                                            Other, 0x106dc9250, {{80.0, 1530.0}, {1760.0, 314.0}}, identifier: 'stats.weekdayHours.grid', label: 'Weekday by Hour. Most reading: Tuesday, 11 AM'
+                                              StaticText, 0x106dc9380, {{104.0, 1554.0}, {44.0, 30.0}}, label: 'Sun'
+                                              StaticText, 0x106dc94b0, {{104.0, 1588.0}, {51.0, 30.0}}, label: 'Mon'
+                                              StaticText, 0x106dc95e0, {{104.0, 1622.0}, {42.0, 30.0}}, label: 'Tue'
+                                              StaticText, 0x106dc9710, {{104.0, 1656.0}, {52.0, 30.0}}, label: 'Wed'
+                                              StaticText, 0x106dc9840, {{104.0, 1690.0}, {45.0, 30.0}}, label: 'Thu'
+                                              StaticText, 0x106dc9970, {{104.0, 1724.0}, {29.0, 30.0}}, label: 'Fri'
+                                              StaticText, 0x106dc9aa0, {{104.0, 1758.0}, {38.0, 30.0}}, label: 'Sat'
+                                              StaticText, 0x106dc9bd0, {{172.0, 1792.0}, {62.0, 28.0}}, label: '12 AM'
+                                              StaticText, 0x106dc9d00, {{584.0, 1792.0}, {53.0, 28.0}}, label: '6 AM'
+                                              StaticText, 0x106dc9e30, {{996.0, 1792.0}, {61.0, 28.0}}, label: '12 PM'
+                                              StaticText, 0x106dc9f60, {{1408.0, 1792.0}, {51.0, 28.0}}, label: '6 PM'
+                                        Other, 0x106dca090, {{80.0, 284.0}, {1760.0, 1590.0}}
+                                      Other, 0x106dca1c0, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x106dca2f0, {{1834.0, 160.0}, {3.0, 479.0}}
+                                      Other, 0x106dca420, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x106dca550, {{1834.0, 160.0}, {3.0, 479.0}}
+                Other, 0x106dca680, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x106dca7b0, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x106dca8e0, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x106dcaa10, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x106dcab40, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x106dcac70, {{854.5, 54.5}, {183.0, 51.0}}
+                    Other, 0x106dcada0, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x106dcaed0, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x106dcb000, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x106dcb130, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x106dcb260, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x106dcb390, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x106dcb4c0, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x106dcb5f0, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x106dcb720, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x106dcb850, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106dcb980, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106dcbab0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106dcbbe0, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x1020d15d0, pid: 45778, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x106dcc590, pid: 45778, label: 'Ato Reader'
+  }
+)

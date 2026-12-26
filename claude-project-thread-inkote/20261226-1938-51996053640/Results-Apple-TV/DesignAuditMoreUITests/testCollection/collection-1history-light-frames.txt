@@ -1,0 +1,87 @@
+Optional(Attributes: Application, 0x101c9d9e0, pid: 8487, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x101c9d9e0, pid: 8487, label: 'Ato Reader'
+    Window (Main), 0x102050d10, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10203f620, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x10209af60, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x10207d580, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x10207c2e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x1020858f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x1020970e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x1020268d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x10205c330, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x102004080, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x101d1f7c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x10206f7d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x102091690, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x102090490, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x102068b30, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x102064620, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    ScrollView, 0x101d4cd40, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                      Other, 0x101d403d0, {{0.0, 157.0}, {1840.0, 1293.0}}
+                                        Other, 0x101d620e0, {{80.0, 177.0}, {998.0, 82.0}}, identifier: 'collection.sections'
+                                          Button, 0x101d63160, {{88.0, 185.0}, {178.0, 66.0}}, identifier: 'collection.section.favorites', label: 'Favorites', Disabled
+                                          Button, 0x101d65680, {{274.0, 185.0}, {168.0, 66.0}}, identifier: 'collection.section.updates', label: 'Updates', Disabled
+                                          Button, 0x101d3e240, {{450.0, 185.0}, {114.0, 66.0}}, identifier: 'collection.section.lists', label: 'Lists', Disabled
+                                          Button, 0x101d57b00, {{572.0, 185.0}, {207.0, 66.0}}, identifier: 'collection.section.bookmarks', label: 'Bookmarks', Disabled
+                                          Button, 0x101d4ddc0, {{787.0, 185.0}, {153.0, 66.0}}, identifier: 'collection.section.history', label: 'History', Selected
+                                          Button, 0x101d62900, {{948.0, 185.0}, {122.0, 66.0}}, identifier: 'collection.section.stats', label: 'Stats', Disabled
+                                        Other, 0x101d4f260, {{80.0, 299.0}, {1760.0, 888.0}}
+                                          TextField, 0x101d4ee40, {{118.0, 298.8}, {1726.0, 72.3}}, identifier: 'history.search', placeholderValue: 'Search History'
+                                          Image, 0x101d4ea20, {{83.0, 320.0}, {30.0, 30.0}}, label: 'Search'
+                                          StaticText, 0x101d4e600, {{80.0, 421.0}, {106.0, 46.0}}, identifier: 'history.group.today', label: 'Today'
+                                          Button, 0x101d576e0, {{80.0, 479.0}, {1760.0, 120.0}}, identifier: 'history.1', label: 'Ember Chronicles 1, 3 chapters read · Demo Kavita, 5:43 PM'
+                                            Other, 0x101d58760, {{110.0, 494.0}, {60.0, 90.0}}
+                                            StaticText, 0x101d58340, {{194.0, 501.0}, {253.0, 35.0}}, label: 'Ember Chronicles 1'
+                                            StaticText, 0x101d57f20, {{1694.0, 521.0}, {116.0, 37.0}}, label: '5:43 PM'
+                                            StaticText, 0x101d54380, {{194.0, 540.0}, {425.0, 37.0}}, label: '3 chapters read · Demo Kavita'
+                                          StaticText, 0x101d54be0, {{80.0, 649.0}, {173.0, 46.0}}, identifier: 'history.group.yesterday', label: 'Yesterday'
+                                          Button, 0x101d56980, {{80.0, 707.0}, {1760.0, 120.0}}, identifier: 'history.2', label: 'Harbor Chronicles 2, 1 chapter read · Demo Kavita, 9:00 PM'
+                                            Other, 0x101d53f60, {{110.0, 722.0}, {60.0, 90.0}}
+                                            StaticText, 0x101d1b0a0, {{194.0, 729.0}, {264.0, 35.0}}, label: 'Harbor Chronicles 2'
+                                            StaticText, 0x101d64e20, {{1694.0, 749.0}, {116.0, 37.0}}, label: '9:00 PM'
+                                            StaticText, 0x101d4e1e0, {{194.0, 768.0}, {403.0, 37.0}}, label: '1 chapter read · Demo Kavita'
+                                          StaticText, 0x101d1fb40, {{80.0, 877.0}, {200.0, 46.0}}, identifier: 'history.group.week', label: 'Last 7 Days'
+                                          Button, 0x101da7f10, {{80.0, 935.0}, {1760.0, 120.0}}, identifier: 'history.3', label: 'Lantern Chronicles 3, Started · Demo Kavita, Wednesday'
+                                            Other, 0x101d624e0, {{110.0, 950.0}, {60.0, 90.0}}
+                                            StaticText, 0x101d572c0, {{194.0, 957.0}, {274.0, 35.0}}, label: 'Lantern Chronicles 3'
+                                            StaticText, 0x101d205c0, {{1644.0, 977.0}, {166.0, 37.0}}, label: 'Wednesday'
+                                            StaticText, 0x101d64a00, {{194.0, 996.0}, {307.0, 37.0}}, label: 'Started · Demo Kavita'
+                                          Button, 0x101d519b0, {{80.0, 1067.0}, {1760.0, 120.0}}, identifier: 'history.4', label: 'Meadow Chronicles 4, 6 chapters read · Demo Kavita, Monday'
+                                            Other, 0x101d4fce0, {{110.0, 1082.0}, {60.0, 90.0}}
+                                            StaticText, 0x101d4fe10, {{194.0, 1089.0}, {287.0, 35.0}}, label: 'Meadow Chronicles 4'
+                                            StaticText, 0x101d51f70, {{1696.0, 1109.0}, {114.0, 37.0}}, label: 'Monday'
+                                            StaticText, 0x101d520a0, {{194.0, 1128.0}, {424.0, 37.0}}, label: '6 chapters read · Demo Kavita'
+                                        Other, 0x101d521d0, {{80.0, 157.0}, {1760.0, 1293.0}}
+                                        Other, 0x101d52300, {{80.0, 259.0}, {1760.0, 1191.0}}
+                                      Other, 0x101d52430, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x101d52560, {{1834.0, 160.0}, {3.0, 615.0}}
+                                      Other, 0x101d52690, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x101d527c0, {{1834.0, 160.0}, {3.0, 615.0}}
+                Other, 0x101d528f0, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x101d52a20, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x101d52b50, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x101d52c80, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x101d52db0, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x101d52ee0, {{850.5, 50.5}, {191.0, 59.0}}
+                    Other, 0x101d53010, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x101d53140, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x101d53270, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x101d533a0, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x101d534d0, {{881.8, 64.3}, {128.4, 31.3}}, label: 'Collection', Focused
+                        Button, 0x101d53600, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x101d53730, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x101d53860, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x101d53990, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x101d591e0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101d59310, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101d59440, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101d59570, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x101c9d9e0, pid: 8487, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x102037930, pid: 8487, label: 'Ato Reader'
+  }
+)

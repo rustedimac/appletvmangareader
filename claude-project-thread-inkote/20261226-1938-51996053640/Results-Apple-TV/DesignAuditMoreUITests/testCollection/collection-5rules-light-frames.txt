@@ -1,0 +1,131 @@
+Optional(Attributes: Application, 0x1020aa8f0, pid: 10189, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x1020aa8f0, pid: 10189, label: 'Ato Reader'
+    Window (Main), 0x1020c0be0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x1020aef10, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x1020ae370, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x1020b1890, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x1020ad330, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x1020a9670, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x1020adf50, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x1020adb30, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x1020ad710, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x1020accd0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x1020ab9d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x1020a1460, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x1020bfd40, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x1020c0160, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x1020fe7f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x1020ad0f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    Table, 0x1020c3d20, {{800.0, 0.0}, {1000.0, 1080.0}}, identifier: 'settingsPage.form'
+                                      Cell, 0x1020c3e50, {{800.0, 192.0}, {1000.0, 66.0}}, label: 'Only Favorites'
+                                        Other, 0x1020c3f80, {{800.0, 192.0}, {1000.0, 66.0}}
+                                          Other, 0x1020c40b0, {{800.0, 192.0}, {1000.0, 66.0}}
+                                            Switch, 0x1020c41e0, {{820.0, 208.0}, {960.0, 35.0}}, identifier: 'smartList.onlyFavorites', label: 'Only Favorites', value: 1
+                                              StaticText, 0x1020c0fa0, {{820.0, 208.0}, {960.0, 35.0}}, label: 'Only Favorites'
+                                              StaticText, 0x1020c10d0, {{820.0, 208.0}, {189.0, 35.0}}, label: 'Only Favorites'
+                                        Other, 0x1020c1200, {{800.0, 192.0}, {1000.0, 66.0}}
+                                          Other, 0x1020c1330, {{800.0, 192.0}, {1000.0, 66.0}}
+                                          Other, 0x1020c1460, {{800.0, 192.0}, {1000.0, 66.0}}
+                                            Image, 0x1020c1590, {{790.0, 182.0}, {1020.0, 86.0}}
+                                      Cell, 0x1020c16c0, {{800.0, 272.0}, {1000.0, 66.0}}, label: 'Limit'
+                                        Other, 0x1020c17f0, {{800.0, 272.0}, {1000.0, 66.0}}
+                                          Other, 0x1020c1920, {{800.0, 272.0}, {1000.0, 66.0}}
+                                            Button, 0x1020c1a50, {{820.0, 288.0}, {959.0, 35.0}}, identifier: 'smartList.limit', label: 'Limit', value: No Limit
+                                              StaticText, 0x1020c1b80, {{820.0, 288.0}, {64.0, 35.0}}, label: 'Limit'
+                                              StaticText, 0x1020c1cb0, {{1638.0, 288.0}, {109.0, 35.0}}, label: 'No Limit'
+                                              Image, 0x1020af310, {{1767.0, 295.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Other, 0x1020af440, {{800.0, 272.0}, {1000.0, 66.0}}
+                                          Other, 0x1020af570, {{800.0, 272.0}, {1000.0, 66.0}}
+                                          Other, 0x1020af6a0, {{800.0, 272.0}, {1000.0, 66.0}}
+                                            Image, 0x1020af7d0, {{790.0, 262.0}, {1020.0, 86.0}}
+                                      Cell, 0x1020af900, {{800.0, 352.0}, {1000.0, 66.0}}, label: 'Matches'
+                                        Other, 0x1020afa30, {{800.0, 352.0}, {1000.0, 66.0}}
+                                          Other, 0x1020afb60, {{800.0, 352.0}, {1000.0, 66.0}}
+                                            Other, 0x1020afc90, {{820.0, 368.0}, {960.0, 35.0}}, identifier: 'smartList.matches', label: 'Matches', value: 2 series
+                                              StaticText, 0x1020afdc0, {{820.0, 368.0}, {960.0, 35.0}}, label: 'Matches, 2 series'
+                                              StaticText, 0x1020afef0, {{820.0, 368.0}, {115.0, 35.0}}, label: 'Matches'
+                                        Other, 0x1020b0020, {{800.0, 352.0}, {1000.0, 66.0}}
+                                          Other, 0x1020bbbf0, {{800.0, 352.0}, {1000.0, 66.0}}
+                                          Other, 0x1020bbd20, {{800.0, 352.0}, {1000.0, 66.0}}
+                                            Image, 0x1020bbe50, {{790.0, 342.0}, {1020.0, 86.0}}
+                                      Other, 0x1020bbf80, {{800.0, 432.0}, {1000.0, 82.0}}
+                                        Other, 0x1020bc0b0, {{800.0, 432.0}, {1000.0, 82.0}}
+                                          Other, 0x1020bc1e0, {{800.0, 432.0}, {1000.0, 82.0}}
+                                            StaticText, 0x1020bc310, {{820.0, 438.0}, {877.0, 70.0}}, label: 'Series come from your Favorites. A limit keeps the first ones in the list's sort.'
+                                      Cell, 0x1020bc440, {{800.0, 535.0}, {1000.0, 66.0}}, label: 'Match'
+                                        Other, 0x1020a9a70, {{800.0, 535.0}, {1000.0, 66.0}}
+                                          Other, 0x1020a9ba0, {{800.0, 535.0}, {1000.0, 66.0}}
+                                            Button, 0x1020a9cd0, {{820.0, 551.0}, {959.0, 35.0}}, identifier: 'smartList.match', label: 'Match', value: All Rules
+                                              StaticText, 0x1020a9e00, {{820.0, 551.0}, {84.0, 35.0}}, label: 'Match'
+                                              StaticText, 0x1020a9f30, {{1635.0, 551.0}, {112.0, 35.0}}, label: 'All Rules'
+                                              Image, 0x1020aa060, {{1767.0, 558.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Other, 0x1020aa190, {{800.0, 535.0}, {1000.0, 66.0}}
+                                          Other, 0x1020aa2c0, {{800.0, 535.0}, {1000.0, 66.0}}
+                                          Other, 0x106d04080, {{800.0, 535.0}, {1000.0, 66.0}}
+                                            Image, 0x106d041b0, {{790.0, 525.0}, {1020.0, 86.0}}
+                                      Other, 0x106d042e0, {{800.0, 615.0}, {1000.0, 47.0}}
+                                        Other, 0x106d04410, {{800.0, 615.0}, {1000.0, 47.0}}
+                                          Other, 0x106d04540, {{800.0, 615.0}, {1000.0, 47.0}}
+                                            StaticText, 0x106d04670, {{820.0, 621.0}, {446.0, 35.0}}, label: 'Series match when every rule fits.'
+                                      Other, 0x106d047a0, {{800.0, 676.0}, {1000.0, 89.0}}
+                                        Other, 0x106d048d0, {{800.0, 676.0}, {1000.0, 89.0}}
+                                          Other, 0x106d04a00, {{800.0, 676.0}, {1000.0, 89.0}}
+                                            StaticText, 0x106d04b30, {{820.0, 706.0}, {79.0, 37.0}}, label: 'Rules'
+                                      Cell, 0x106d04c60, {{800.0, 765.0}, {1000.0, 66.0}}, label: 'Unread Chapters'
+                                        Other, 0x106d04d90, {{800.0, 765.0}, {1000.0, 66.0}}
+                                          Other, 0x106d04ec0, {{800.0, 765.0}, {1000.0, 66.0}}
+                                            Button, 0x106d04ff0, {{820.0, 781.0}, {960.0, 35.0}}, identifier: 'smartList.rule.unread', label: 'Unread Chapters', value: At Least 5
+                                              StaticText, 0x106d05120, {{820.0, 781.0}, {225.0, 35.0}}, label: 'Unread Chapters'
+                                              StaticText, 0x106d05250, {{1614.0, 781.0}, {133.0, 35.0}}, label: 'At Least 5'
+                                              Image, 0x106d05380, {{1767.0, 788.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Other, 0x106d054b0, {{800.0, 765.0}, {1000.0, 66.0}}
+                                          Other, 0x106d055e0, {{800.0, 765.0}, {1000.0, 66.0}}
+                                          Other, 0x106d05710, {{800.0, 765.0}, {1000.0, 66.0}}
+                                            Image, 0x106d05840, {{790.0, 755.0}, {1020.0, 86.0}}
+                                      Cell, 0x106d05970, {{800.0, 845.0}, {1000.0, 66.0}}, label: 'Add Rule'
+                                        Other, 0x106d05aa0, {{800.0, 845.0}, {1000.0, 66.0}}
+                                          Other, 0x106d05bd0, {{800.0, 845.0}, {1000.0, 66.0}}
+                                            Button, 0x106d05d00, {{820.0, 861.0}, {959.0, 35.0}}, identifier: 'smartList.add', label: 'Add Rule'
+                                              StaticText, 0x106d05e30, {{820.0, 861.0}, {959.0, 35.0}}, label: 'Add Rule'
+                                              Image, 0x106d05f60, {{1767.0, 868.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                              StaticText, 0x106d06090, {{0.0, 0.0}, {0.0, 0.0}}
+                                        Other, 0x106d061c0, {{800.0, 845.0}, {1000.0, 66.0}}
+                                          Other, 0x106d062f0, {{800.0, 845.0}, {1000.0, 66.0}}
+                                          Other, 0x106d06420, {{800.0, 845.0}, {1000.0, 66.0}}
+                                            Image, 0x106d06550, {{790.0, 835.0}, {1020.0, 86.0}}
+                                      Other, 0x106d06680, {{800.0, 925.0}, {1000.0, 47.0}}
+                                        Other, 0x106d067b0, {{800.0, 925.0}, {1000.0, 47.0}}
+                                          Other, 0x106d068e0, {{800.0, 925.0}, {1000.0, 47.0}}
+                                            StaticText, 0x106d06a10, {{820.0, 931.0}, {529.0, 35.0}}, label: 'A rule with nothing picked yet is left out.'
+                                      Other, 0x106d06b40, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x106d06c70, {{1794.0, 992.0}, {3.0, 25.0}}
+                                    Image, 0x106d06da0, {{285.0, 450.0}, {270.0, 180.0}}, label: 'Filter'
+                                    StaticText, 0x106d06ed0, {{359.0, 670.0}, {123.0, 58.0}}, identifier: 'settingsPage.title', label: 'Rules'
+                Other, 0x106d07000, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x106d07130, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x106d07260, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x106d07390, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x106d074c0, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x106d075f0, {{850.5, 50.5}, {191.0, 59.0}}
+                    Other, 0x106d07720, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x106d07850, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x106d07980, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x106d07ab0, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x106d07be0, {{881.8, 64.3}, {128.4, 31.3}}, label: 'Collection', Focused
+                        Button, 0x106d07d10, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x106d07e40, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x106d07f70, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x106d080a0, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x106d081d0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106d08300, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106d08430, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106d08560, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x1020aa8f0, pid: 10189, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x101d6b380, pid: 10189, label: 'Ato Reader'
+  }
+)

@@ -1,0 +1,78 @@
+Optional(Attributes: Application, 0x1020fd7d0, pid: 28168, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x1020fd7d0, pid: 28168, label: 'Ato Reader'
+    Window (Main), 0x1020f0400, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x1020d53c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x1020a4340, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x1020e92a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x1020dc340, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x1020e8e80, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x1020acab0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x1020aced0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x1020d8e20, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x1020a36e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x1020d5c00, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x1020f2500, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x1020f79a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x1020aa520, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x1020bc9d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x1020aa940, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    ScrollView, 0x1020b4d90, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'browse.year'
+                                      Other, 0x1020dcfa0, {{0.0, 157.0}, {1840.0, 803.0}}
+                                        StaticText, 0x1020c3220, {{80.0, 157.0}, {102.0, 58.0}}, label: 'Year'
+                                        Other, 0x1020aa100, {{76.0, 251.0}, {1764.0, 512.0}}
+                                          Button, 0x1020a4fa0, {{76.0, 251.0}, {328.0, 105.0}}, identifier: 'browse.year.2026', label: '2026', Focused
+                                          Button, 0x1020ce040, {{440.0, 255.0}, {320.0, 97.0}}, identifier: 'browse.year.2025', label: '2025'
+                                          Button, 0x10209ff60, {{800.0, 255.0}, {320.0, 97.0}}, identifier: 'browse.year.2024', label: '2024'
+                                          Button, 0x1020f81e0, {{1160.0, 255.0}, {320.0, 97.0}}, identifier: 'browse.year.2023', label: '2023'
+                                          Button, 0x1020d1210, {{1520.0, 255.0}, {320.0, 97.0}}, identifier: 'browse.year.2022', label: '2022'
+                                          Button, 0x1020dc760, {{80.0, 392.0}, {320.0, 97.0}}, identifier: 'browse.year.2021', label: '2021'
+                                          Button, 0x1020e8a60, {{440.0, 392.0}, {320.0, 97.0}}, identifier: 'browse.year.2020', label: '2020'
+                                          Button, 0x1020dcb80, {{800.0, 392.0}, {320.0, 97.0}}, identifier: 'browse.year.2019', label: '2019'
+                                          Button, 0x1020a17f0, {{1160.0, 392.0}, {320.0, 97.0}}, identifier: 'browse.year.2018', label: '2018'
+                                          Button, 0x1020ad450, {{1520.0, 392.0}, {320.0, 97.0}}, identifier: 'browse.year.2017', label: '2017'
+                                          Button, 0x1020ad580, {{80.0, 529.0}, {320.0, 97.0}}, identifier: 'browse.year.2016', label: '2016'
+                                          Button, 0x1020ad6b0, {{440.0, 529.0}, {320.0, 97.0}}, identifier: 'browse.year.2015', label: '2015'
+                                          Button, 0x1020ad7e0, {{800.0, 529.0}, {320.0, 97.0}}, identifier: 'browse.year.2014', label: '2014'
+                                          Button, 0x1020ad910, {{1160.0, 529.0}, {320.0, 97.0}}, identifier: 'browse.year.2013', label: '2013'
+                                          Button, 0x1020ada40, {{1520.0, 529.0}, {320.0, 97.0}}, identifier: 'browse.year.2012', label: '2012'
+                                          Button, 0x1020adb70, {{80.0, 666.0}, {320.0, 97.0}}, identifier: 'browse.year.2011', label: '2011'
+                                          Button, 0x1020adca0, {{440.0, 666.0}, {320.0, 97.0}}, identifier: 'browse.year.2010', label: '2010'
+                                        Other, 0x1020addd0, {{80.0, 803.0}, {1760.0, 97.0}}
+                                          Button, 0x1020adf00, {{80.0, 803.0}, {320.0, 97.0}}, identifier: 'browse.year.2000s', label: '2000s'
+                                          Button, 0x1020ae030, {{440.0, 803.0}, {320.0, 97.0}}, identifier: 'browse.year.1990s', label: '1990s'
+                                          Button, 0x1020ae160, {{800.0, 803.0}, {320.0, 97.0}}, identifier: 'browse.year.1980s', label: '1980s'
+                                          Button, 0x1020ae290, {{1160.0, 803.0}, {320.0, 97.0}}, identifier: 'browse.year.1970s', label: '1970s'
+                                          Button, 0x1020ae3c0, {{1520.0, 803.0}, {320.0, 97.0}}, identifier: 'browse.year.Before 1970', label: 'Before 1970'
+                                        Other, 0x1020ae4f0, {{80.0, 157.0}, {1760.0, 803.0}}
+                                      Other, 0x1020ae620, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x1020ae750, {{1834.0, 220.0}, {3.0, 797.0}}
+                                      Other, 0x1020ae880, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x1020ae9b0, {{1834.0, 220.0}, {3.0, 797.0}}
+                Other, 0x1020aeae0, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x1020aec10, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x1020aed40, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x1020aee70, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x1020aefa0, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x1020af0d0, {{1042.5, 54.5}, {147.0, 51.0}}
+                    Other, 0x1020af200, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x1020af330, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x1020af460, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x1020af590, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x1020af6c0, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x1020af7f0, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x1020af920, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x1020afa50, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x1020afb80, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x1020afcb0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x1020afde0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x1020aff10, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x1020b0040, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x1020fd7d0, pid: 28168, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x101d644a0, pid: 28168, label: 'Ato Reader'
+  }
+)

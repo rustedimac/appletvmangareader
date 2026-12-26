@@ -1,0 +1,86 @@
+Optional(Attributes: Application, 0x101d3f590, pid: 35720, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x101d3f590, pid: 35720, label: 'Ato Reader'
+    Window (Main), 0x101d6b920, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x101d758e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x101d6c160, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x101d86af0, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x101d76540, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x101d86f10, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x101d70530, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x101d94a00, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x101d93920, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x101d791d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x101d76120, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x101d1b0a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x101d91100, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x101d269c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x101d7c300, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x101d73e30, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    ScrollView, 0x101d795f0, {{800.0, 0.0}, {1000.0, 1080.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x101d25d60, {{800.0, 157.0}, {1000.0, 894.0}}
+                                        TextField, 0x101d6f8b0, {{796.0, 196.7}, {1008.0, 72.6}}, identifier: 'profileEditor.name', placeholderValue: 'Name', value: Profile 3, Focused
+                                        StaticText, 0x101d79a10, {{800.0, 309.0}, {108.0, 46.0}}, label: 'Avatar'
+                                        Other, 0x101d26de0, {{800.0, 379.0}, {955.0, 344.0}}
+                                          Button, 0x101d25940, {{800.0, 379.0}, {88.0, 88.0}}, identifier: 'person.fill', label: 'Person'
+                                          Button, 0x101d27200, {{973.0, 379.0}, {88.0, 88.0}}, identifier: 'face.smiling', label: 'Smiling Face'
+                                          Button, 0x101d779e0, {{1147.0, 379.0}, {88.0, 88.0}}, identifier: 'star.fill', label: 'Star', Selected
+                                          Button, 0x101d28cc0, {{1320.0, 379.0}, {88.0, 88.0}}, identifier: 'heart.fill', label: 'Heart'
+                                          Button, 0x101d1ac80, {{1493.0, 379.0}, {88.0, 88.0}}, identifier: 'bolt.fill', label: 'Bolt'
+                                          Button, 0x101d78990, {{1667.0, 379.0}, {88.0, 88.0}}, identifier: 'flame.fill', label: 'Flame'
+                                          Button, 0x101d85800, {{800.0, 507.0}, {88.0, 88.0}}, identifier: 'leaf.fill', label: 'Leaf'
+                                          Button, 0x101d9b800, {{973.0, 507.0}, {88.0, 88.0}}, identifier: 'moon.fill', label: 'Moon'
+                                          Button, 0x101d9b930, {{1147.0, 507.0}, {88.0, 88.0}}, identifier: 'sun.max.fill', label: 'Sun'
+                                          Button, 0x101d9ba60, {{1320.0, 507.0}, {88.0, 88.0}}, identifier: 'cloud.fill', label: 'Cloud'
+                                          Button, 0x101d9bb90, {{1493.0, 507.0}, {88.0, 88.0}}, identifier: 'pawprint.fill', label: 'Paw Print'
+                                          Button, 0x101d9bcc0, {{1667.0, 507.0}, {88.0, 88.0}}, identifier: 'hare.fill', label: 'Hare'
+                                          Button, 0x101d9bdf0, {{800.0, 635.0}, {88.0, 88.0}}, identifier: 'tortoise.fill', label: 'Tortoise'
+                                          Button, 0x101d9bf20, {{973.0, 635.0}, {88.0, 88.0}}, identifier: 'bird.fill', label: 'Bird'
+                                          Button, 0x101d9c050, {{1147.0, 635.0}, {88.0, 88.0}}, identifier: 'fish.fill', label: 'Fish'
+                                          Button, 0x101d9c180, {{1320.0, 635.0}, {88.0, 88.0}}, identifier: 'gamecontroller.fill', label: 'Game Controller'
+                                          Button, 0x101d9c2b0, {{1493.0, 635.0}, {88.0, 88.0}}, identifier: 'book.fill', label: 'Book'
+                                          Button, 0x101d9c3e0, {{1667.0, 635.0}, {88.0, 88.0}}, identifier: 'crown.fill', label: 'Crown'
+                                        StaticText, 0x101d9c510, {{800.0, 763.0}, {91.0, 46.0}}, label: 'Color'
+                                        Other, 0x101d9c640, {{800.0, 833.0}, {982.0, 72.0}}
+                                          Button, 0x101d9c770, {{800.0, 833.0}, {72.0, 72.0}}, label: 'Red'
+                                          Button, 0x101d9c8a0, {{930.0, 833.0}, {72.0, 72.0}}, label: 'Blue'
+                                          Button, 0x101d9c9d0, {{1060.0, 833.0}, {72.0, 72.0}}, identifier: 'checkmark', label: 'Green', Selected
+                                          Button, 0x101d9cb00, {{1190.0, 833.0}, {72.0, 72.0}}, label: 'Amber'
+                                          Button, 0x101d9cc30, {{1320.0, 833.0}, {72.0, 72.0}}, label: 'Purple'
+                                          Button, 0x101d9cd60, {{1450.0, 833.0}, {72.0, 72.0}}, label: 'Teal'
+                                          Button, 0x101d9ce90, {{1580.0, 833.0}, {72.0, 72.0}}, label: 'Pink'
+                                          Button, 0x101d9cfc0, {{1710.0, 833.0}, {72.0, 72.0}}, label: 'Slate'
+                                        Button, 0x101d9d0f0, {{800.0, 945.0}, {740.0, 66.0}}, identifier: 'profileEditor.add', label: 'Add Profile'
+                                      Other, 0x101d9d220, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x101d9d350, {{1794.0, 160.0}, {3.0, 833.0}}
+                                      Other, 0x101d9d480, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x101d9d5b0, {{1794.0, 160.0}, {3.0, 833.0}}
+                                    Image, 0x101d9d6e0, {{300.0, 390.0}, {240.0, 240.0}}, identifier: 'star.fill', label: 'Favorite'
+                                    StaticText, 0x101d9d810, {{293.0, 670.0}, {254.0, 58.0}}, identifier: 'settingsPage.title', label: 'New Profile'
+                Other, 0x101d9d940, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x101d9da70, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x101d9dba0, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x101d9dcd0, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x101d9de00, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x101d9df30, {{1194.5, 54.5}, {162.0, 51.0}}
+                    Other, 0x101d9e060, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x101d9e190, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x101d9e2c0, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x101d9e3f0, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x101d9e520, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x101d9e650, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x101dd5bd0, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x101dd5d00, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x101dd5e30, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x101dd5f60, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101dd6090, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101dd61c0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101dd62f0, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x101d3f590, pid: 35720, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x1020f84d0, pid: 35720, label: 'Ato Reader'
+  }
+)

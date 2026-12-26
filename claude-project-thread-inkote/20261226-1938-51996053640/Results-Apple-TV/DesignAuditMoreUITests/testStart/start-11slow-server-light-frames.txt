@@ -1,0 +1,61 @@
+Optional(Attributes: Application, 0x101c78890, pid: 37833, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x101c78890, pid: 37833, label: 'Ato Reader'
+    Window (Main), 0x101c57a20, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x101c56dc0, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x101c569a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x101c571e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x101c57600, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x101c58f40, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x101c59070, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x101c591a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x101c592d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x101c59400, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x101c59530, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x101c59660, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x101c59790, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x101c598c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x101c599f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x101c59b20, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    ScrollView, 0x101c59c50, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                      Other, 0x101c59d80, {{0.0, 157.0}, {1840.0, 559.0}}
+                                        Image, 0x101c59eb0, {{925.0, 223.0}, {70.0, 65.0}}, label: 'Home'
+                                        StaticText, 0x101c59fe0, {{778.0, 318.0}, {364.0, 58.0}}, label: 'Nothing here yet'
+                                        StaticText, 0x101c5a110, {{535.0, 400.0}, {851.0, 70.0}}, label: 'Your servers' series show up here once they load. Library shows which servers have a problem.'
+                                        Button, 0x101c5a240, {{794.0, 590.0}, {332.0, 66.0}}, identifier: 'home.customize', label: 'Customize Home'
+                                          StaticText, 0x101c5a370, {{794.0, 590.0}, {332.0, 66.0}}, label: 'Customize Home'
+                                          Image, 0x101c5a4a0, {{826.0, 608.0}, {30.0, 30.0}}, label: 'Rows'
+                                        Other, 0x101c5a5d0, {{80.0, 157.0}, {1760.0, 559.0}}
+                                      Other, 0x101c5a700, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x101c5a830, {{1834.0, 763.0}, {3.0, 254.0}}
+                                      Other, 0x101c5a960, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x101c5aa90, {{1834.0, 763.0}, {3.0, 254.0}}
+                Other, 0x101c5abc0, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x101c5acf0, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x101c5ae20, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x101c5af50, {{80.0, 46.0}, {200.0, 68.0}}
+                        Image, 0x101c5b080, {{80.0, 57.0}, {113.0, 46.0}}, identifier: 'tvTabMark', label: 'Ato Reader'
+                          Other, 0x101c5b1b0, {{80.0, 57.0}, {113.0, 46.0}}
+                    Other, 0x101c5b2e0, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x101c5b410, {{551.5, 50.5}, {142.0, 59.0}}
+                    Other, 0x101c5b540, {{546.5, 46.0}, {827.0, 68.0}}
+                      ScrollView, 0x101c91010, {{546.5, 46.0}, {827.0, 68.0}}
+                        Button, 0x101c91140, {{583.3, 64.1}, {78.4, 31.8}}, label: 'Home', Focused
+                        Button, 0x101c91270, {{724.5, 65.0}, {103.0, 30.0}}, label: 'Library', value: !
+                        Button, 0x101c913a0, {{892.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x101c914d0, {{1080.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x101c91600, {{1232.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x101c91730, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x101c91860, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x101c91990, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101c98180, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101c982b0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101c983e0, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x101c78890, pid: 37833, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x101cabf10, pid: 37833, label: 'Ato Reader'
+  }
+)

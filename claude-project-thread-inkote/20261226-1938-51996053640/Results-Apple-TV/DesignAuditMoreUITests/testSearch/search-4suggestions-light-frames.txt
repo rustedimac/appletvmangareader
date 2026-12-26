@@ -1,0 +1,211 @@
+Optional(Attributes: Application, 0x101c61860, pid: 23080, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x101c61860, pid: 23080, label: 'Ato Reader'
+    Window (Main), 0x101c6b2d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x101c6bf10, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x101c6baf0, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x101c6c330, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x101c6c970, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x101c6b6d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x101c6ac90, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x101c6a870, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x101c6a450, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x101c6a030, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x101c69c10, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x101c697f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x101c6cd90, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x101c6cec0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x101c6cff0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x101c6d120, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    Other, 0x101c6d250, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                      Other, 0x101c6d380, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                      Other, 0x101c6d4b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                        Other, 0x101c6d5e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                          Other, 0x101c6d710, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                            Other, 0x101c6d840, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                              Other, 0x101c6d970, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                                Table, 0x101c6daa0, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'search.suggestions'
+                                                  Cell, 0x101c6dbd0, {{80.0, 438.0}, {1760.0, 66.0}}, label: 'Search “Lan”'
+                                                    Other, 0x101c6dd00, {{80.0, 438.0}, {1760.0, 66.0}}
+                                                      Other, 0x101c6de30, {{80.0, 438.0}, {1760.0, 66.0}}
+                                                        Button, 0x101c6df60, {{103.0, 453.0}, {225.0, 35.0}}, identifier: 'search.submitRow', label: 'Search “Lan”'
+                                                          StaticText, 0x101c6e090, {{103.0, 453.0}, {225.0, 35.0}}, label: 'Search “Lan”'
+                                                          Image, 0x101c6e1c0, {{103.0, 456.0}, {30.0, 30.0}}, label: 'Search'
+                                                    Other, 0x101c6e2f0, {{80.0, 438.0}, {1760.0, 66.0}}
+                                                      Other, 0x101c6e420, {{80.0, 438.0}, {1760.0, 66.0}}
+                                                      Other, 0x101c6e550, {{80.0, 438.0}, {1760.0, 66.0}}
+                                                        Image, 0x101c6e680, {{70.0, 428.0}, {1780.0, 86.0}}
+                                                  Other, 0x101c6e7b0, {{0.0, 525.0}, {1920.0, 89.0}}
+                                                    Other, 0x101c6e8e0, {{80.0, 525.0}, {1760.0, 89.0}}
+                                                      Other, 0x101c6ea10, {{80.0, 525.0}, {1760.0, 89.0}}
+                                                        StaticText, 0x101c6eb40, {{100.0, 555.0}, {81.0, 37.0}}, label: 'Titles'
+                                                  Cell, 0x101c6ec70, {{80.0, 614.0}, {1760.0, 66.0}}, label: 'Lantern Chronicles 3, Demo Kavita'
+                                                    Other, 0x101c6eda0, {{80.0, 614.0}, {1760.0, 66.0}}
+                                                      Other, 0x101c6eed0, {{80.0, 614.0}, {1760.0, 66.0}}
+                                                        Button, 0x101c6f000, {{100.0, 629.0}, {1720.0, 36.0}}, identifier: 'search.suggestion.title.Lantern Chronicles 3', label: 'Lantern Chronicles 3, Demo Kavita'
+                                                          StaticText, 0x101c6f130, {{102.0, 630.0}, {326.0, 35.0}}, label: 'Lantern Chronicles 3'
+                                                          Image, 0x101c6f260, {{102.0, 632.0}, {30.0, 28.0}}, label: 'Reader'
+                                                          StaticText, 0x101c6f390, {{1653.0, 630.0}, {167.0, 35.0}}, label: 'Demo Kavita'
+                                                    Other, 0x101c6f4c0, {{80.0, 614.0}, {1760.0, 66.0}}
+                                                      Other, 0x101c6f5f0, {{80.0, 614.0}, {1760.0, 66.0}}
+                                                      Other, 0x101c6f720, {{80.0, 614.0}, {1760.0, 66.0}}
+                                                        Image, 0x101d47030, {{70.0, 604.0}, {1780.0, 86.0}}
+                                                  Cell, 0x101d4cab0, {{80.0, 694.0}, {1760.0, 66.0}}, label: 'Lantern Chronicles 3, Demo Suwayomi'
+                                                    Other, 0x101d480f0, {{80.0, 694.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d47cd0, {{80.0, 694.0}, {1760.0, 66.0}}
+                                                        Button, 0x101d655e0, {{100.0, 709.0}, {1720.0, 36.0}}, identifier: 'search.suggestion.title.Lantern Chronicles 3', label: 'Lantern Chronicles 3, Demo Suwayomi'
+                                                          StaticText, 0x101d45eb0, {{102.0, 710.0}, {326.0, 35.0}}, label: 'Lantern Chronicles 3'
+                                                          Image, 0x101d48510, {{102.0, 712.0}, {30.0, 28.0}}, label: 'Reader'
+                                                          StaticText, 0x101d65e40, {{1599.0, 710.0}, {221.0, 35.0}}, label: 'Demo Suwayomi'
+                                                    Other, 0x101d65f70, {{80.0, 694.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d660a0, {{80.0, 694.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d661d0, {{80.0, 694.0}, {1760.0, 66.0}}
+                                                        Image, 0x101d66300, {{70.0, 684.0}, {1780.0, 86.0}}
+                                                  Cell, 0x101d66430, {{80.0, 774.0}, {1760.0, 66.0}}, label: 'Lantern Chronicles 11, Demo Kavita'
+                                                    Other, 0x101d66560, {{80.0, 774.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d66690, {{80.0, 774.0}, {1760.0, 66.0}}
+                                                        Button, 0x101d667c0, {{100.0, 789.0}, {1720.0, 36.0}}, identifier: 'search.suggestion.title.Lantern Chronicles 11', label: 'Lantern Chronicles 11, Demo Kavita'
+                                                          StaticText, 0x101d668f0, {{102.0, 790.0}, {334.0, 35.0}}, label: 'Lantern Chronicles 11'
+                                                          Image, 0x101d66a20, {{102.0, 792.0}, {30.0, 28.0}}, label: 'Reader'
+                                                          StaticText, 0x101d66b50, {{1653.0, 790.0}, {167.0, 35.0}}, label: 'Demo Kavita'
+                                                    Other, 0x101d66c80, {{80.0, 774.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d66db0, {{80.0, 774.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d66ee0, {{80.0, 774.0}, {1760.0, 66.0}}
+                                                        Image, 0x101d67010, {{70.0, 764.0}, {1780.0, 86.0}}
+                                                  Cell, 0x101d67140, {{80.0, 854.0}, {1760.0, 66.0}}, label: 'Lantern Chronicles 11, Demo Suwayomi'
+                                                    Other, 0x101d67270, {{80.0, 854.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d673a0, {{80.0, 854.0}, {1760.0, 66.0}}
+                                                        Button, 0x101d674d0, {{100.0, 869.0}, {1720.0, 36.0}}, identifier: 'search.suggestion.title.Lantern Chronicles 11', label: 'Lantern Chronicles 11, Demo Suwayomi'
+                                                          StaticText, 0x101d67600, {{102.0, 870.0}, {334.0, 35.0}}, label: 'Lantern Chronicles 11'
+                                                          Image, 0x101d67730, {{102.0, 872.0}, {30.0, 28.0}}, label: 'Reader'
+                                                          StaticText, 0x101d67860, {{1599.0, 870.0}, {221.0, 35.0}}, label: 'Demo Suwayomi'
+                                                    Other, 0x101d67990, {{80.0, 854.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d67ac0, {{80.0, 854.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d67bf0, {{80.0, 854.0}, {1760.0, 66.0}}
+                                                        Image, 0x101d67d20, {{70.0, 844.0}, {1780.0, 86.0}}
+                                                  Cell, 0x101d67e50, {{80.0, 934.0}, {1760.0, 66.0}}, label: 'Lantern Chronicles 19, Demo Kavita'
+                                                    Other, 0x101d67f80, {{80.0, 934.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d680b0, {{80.0, 934.0}, {1760.0, 66.0}}
+                                                        Button, 0x101d4bf80, {{100.0, 949.0}, {1720.0, 36.0}}, identifier: 'search.suggestion.title.Lantern Chronicles 19', label: 'Lantern Chronicles 19, Demo Kavita'
+                                                          StaticText, 0x101d4c0b0, {{102.0, 950.0}, {339.0, 35.0}}, label: 'Lantern Chronicles 19'
+                                                          Image, 0x101d4c1e0, {{102.0, 952.0}, {30.0, 28.0}}, label: 'Reader'
+                                                          StaticText, 0x101d4c310, {{1653.0, 950.0}, {167.0, 35.0}}, label: 'Demo Kavita'
+                                                    Other, 0x101d4c440, {{80.0, 934.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d4c570, {{80.0, 934.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d4c6a0, {{80.0, 934.0}, {1760.0, 66.0}}
+                                                        Image, 0x101d48930, {{70.0, 924.0}, {1780.0, 86.0}}
+                                                  Cell, 0x101d48a60, {{80.0, 1014.0}, {1760.0, 66.0}}, label: 'Lantern Chronicles 19, Demo Suwayomi'
+                                                    Other, 0x101d48b90, {{80.0, 1014.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d48cc0, {{80.0, 1014.0}, {1760.0, 66.0}}
+                                                        Button, 0x101d48df0, {{100.0, 1029.0}, {1720.0, 36.0}}, identifier: 'search.suggestion.title.Lantern Chronicles 19', label: 'Lantern Chronicles 19, Demo Suwayomi'
+                                                          StaticText, 0x101d48f20, {{102.0, 1030.0}, {339.0, 35.0}}, label: 'Lantern Chronicles 19'
+                                                          Image, 0x101d49050, {{102.0, 1032.0}, {30.0, 28.0}}, label: 'Reader'
+                                                          StaticText, 0x101d49180, {{1599.0, 1030.0}, {221.0, 35.0}}, label: 'Demo Suwayomi'
+                                                    Other, 0x101d492b0, {{80.0, 1014.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d493e0, {{80.0, 1014.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d49510, {{80.0, 1014.0}, {1760.0, 66.0}}
+                                                        Image, 0x101d49640, {{70.0, 1004.0}, {1780.0, 86.0}}
+                                                  Cell, 0x101d49770, {{80.0, 1094.0}, {1760.0, 66.0}}, label: 'Lantern Chronicles 27, Demo Kavita'
+                                                    Other, 0x101d498a0, {{80.0, 1033.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d499d0, {{80.0, 1033.0}, {1760.0, 66.0}}
+                                                        Button, 0x101d49b00, {{100.0, 1048.0}, {1720.0, 36.0}}, identifier: 'search.suggestion.title.Lantern Chronicles 27', label: 'Lantern Chronicles 27, Demo Kavita'
+                                                          StaticText, 0x101d49c30, {{102.0, 1049.0}, {342.0, 35.0}}, label: 'Lantern Chronicles 27'
+                                                          Image, 0x101d49d60, {{102.0, 1051.0}, {30.0, 28.0}}, label: 'Reader'
+                                                          StaticText, 0x101d49e90, {{1653.0, 1049.0}, {167.0, 35.0}}, label: 'Demo Kavita'
+                                                    Other, 0x101d49fc0, {{80.0, 1033.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d4a0f0, {{80.0, 1033.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d4a220, {{80.0, 1033.0}, {1760.0, 66.0}}
+                                                        Image, 0x101d4a350, {{70.0, 1023.0}, {1780.0, 86.0}}
+                                                  Cell, 0x101d4a480, {{80.0, 1174.0}, {1760.0, 66.0}}, label: 'Lantern Chronicles 27, Demo Suwayomi'
+                                                    Other, 0x101d4a5b0, {{0.0, 403.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d4a6e0, {{0.0, 403.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d4a810, {{0.0, 403.0}, {1760.0, 66.0}}
+                                                        Image, 0x101d4a940, {{0.0, 403.0}, {1780.0, 86.0}}
+                                                    Other, 0x101d4aa70, {{0.0, 403.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d4aba0, {{0.0, 403.0}, {1760.0, 66.0}}
+                                                        Button, 0x101d4acd0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'search.suggestion.title.Lantern Chronicles 27', label: 'Lantern Chronicles 27, Demo Suwayomi'
+                                                          StaticText, 0x101d4ae00, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Demo Suwayomi'
+                                                          StaticText, 0x101d4af30, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Lantern Chronicles 27'
+                                                          Image, 0x101d4b060, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Reader'
+                                                  Other, 0x101d4b190, {{0.0, 1261.0}, {1920.0, 89.0}}
+                                                    Other, 0x101d4b2c0, {{0.0, 1261.0}, {1920.0, 89.0}}
+                                                  Cell, 0x101d4b3f0, {{80.0, 1350.0}, {1760.0, 66.0}}, label: 'Mira Tolland, 20 series'
+                                                    Other, 0x101d4b520, {{0.0, 403.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d4b650, {{0.0, 403.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d4b780, {{0.0, 403.0}, {1760.0, 66.0}}
+                                                        Image, 0x101d4b8b0, {{0.0, 403.0}, {1780.0, 86.0}}
+                                                    Other, 0x101d4b9e0, {{0.0, 403.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d4bb10, {{0.0, 403.0}, {1760.0, 66.0}}
+                                                        Button, 0x101d69fa0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'search.suggestion.person.Mira Tolland', label: 'Mira Tolland, 20 series'
+                                                          StaticText, 0x101d6a0d0, {{0.0, 0.0}, {0.0, 0.0}}, label: '20 series'
+                                                          StaticText, 0x101d6a200, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Mira Tolland'
+                                                          Image, 0x101d6a330, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'person', label: 'Person Silhouette'
+                                                  Other, 0x101d6a460, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                                    Other, 0x101d6a590, {{1834.0, 992.0}, {3.0, 25.0}}
+                                          Other, 0x101d6a6c0, {{0.0, 157.0}, {1920.0, 245.5}}
+                                            Other, 0x101d6a7f0, {{80.0, 157.0}, {1760.0, 70.0}}
+                                              Other, 0x101d6a920, {{80.0, 157.0}, {1760.0, 70.0}}
+                                                SearchField, 0x101d6aa50, {{76.0, 156.8}, {1768.0, 70.3}}, label: 'Title, author or genre', placeholderValue: 'Title, author or genre', value: Lan, Keyboard Focused
+                                            Other, 0x101d6ab80, {{80.0, 262.0}, {1760.0, 66.0}}
+                                              Other, 0x101d6acb0, {{80.0, 262.0}, {1760.0, 66.0}}
+                                                Other, 0x101d6ade0, {{80.0, 262.0}, {1760.0, 66.0}}
+                                                  Keyboard, 0x101d6af10, {{80.0, 262.0}, {1760.0, 66.0}}, label: 'Keyboard', Focused
+                                                    Other, 0x101d6b040, {{80.0, 262.0}, {1760.0, 66.0}}
+                                                      Other, 0x101d6b170, {{80.0, 262.0}, {1760.0, 66.0}}, identifier: 'UIKeyboardLayoutStar Preview'
+                                                        Key, 0x101d6b2a0, {{117.0, 262.0}, {89.0, 64.0}}, label: 'Numbers'
+                                                        Key, 0x101d6b3d0, {{206.0, 262.0}, {119.0, 64.0}}, label: 'SPACE'
+                                                        Key, 0x101d6b500, {{325.0, 262.0}, {54.0, 64.0}}, label: 'a'
+                                                        Key, 0x101d6b630, {{379.0, 262.0}, {54.0, 64.0}}, label: 'b'
+                                                        Key, 0x101d6b760, {{433.0, 262.0}, {54.0, 64.0}}, label: 'c'
+                                                        Key, 0x101d6b890, {{487.0, 262.0}, {54.0, 64.0}}, label: 'd'
+                                                        Key, 0x101d6b9c0, {{541.0, 262.0}, {54.0, 64.0}}, label: 'e'
+                                                        Key, 0x101d6baf0, {{595.0, 262.0}, {54.0, 64.0}}, label: 'f'
+                                                        Key, 0x101d6bc20, {{649.0, 262.0}, {54.0, 64.0}}, label: 'g'
+                                                        Key, 0x101d6bd50, {{703.0, 262.0}, {54.0, 64.0}}, label: 'h'
+                                                        Key, 0x101d6be80, {{757.0, 262.0}, {54.0, 64.0}}, label: 'i'
+                                                        Key, 0x101d6bfb0, {{811.0, 262.0}, {54.0, 64.0}}, label: 'j'
+                                                        Key, 0x101d6c0e0, {{865.0, 262.0}, {54.0, 64.0}}, label: 'k'
+                                                        Key, 0x101d6c210, {{919.0, 262.0}, {54.0, 64.0}}, label: 'l'
+                                                        Key, 0x101d6c340, {{973.0, 262.0}, {54.0, 64.0}}, label: 'm'
+                                                        Key, 0x101d6c470, {{1027.0, 262.0}, {54.0, 64.0}}, label: 'n'
+                                                        Key, 0x101d6c5a0, {{1073.0, 254.0}, {70.0, 80.0}}, label: 'o'
+                                                        Key, 0x101d6c6d0, {{1135.0, 262.0}, {54.0, 64.0}}, label: 'p'
+                                                        Key, 0x101d6c800, {{1189.0, 262.0}, {54.0, 64.0}}, label: 'q'
+                                                        Key, 0x101d6c930, {{1243.0, 262.0}, {54.0, 64.0}}, label: 'r'
+                                                        Key, 0x101d6ca60, {{1297.0, 262.0}, {54.0, 64.0}}, label: 's'
+                                                        Key, 0x101d6cb90, {{1351.0, 262.0}, {54.0, 64.0}}, label: 't'
+                                                        Key, 0x101d6ccc0, {{1405.0, 262.0}, {54.0, 64.0}}, label: 'u'
+                                                        Key, 0x101d6cdf0, {{1459.0, 262.0}, {54.0, 64.0}}, label: 'v'
+                                                        Key, 0x101d6cf20, {{1513.0, 262.0}, {54.0, 64.0}}, label: 'w'
+                                                        Key, 0x101d6d050, {{1567.0, 262.0}, {54.0, 64.0}}, label: 'x'
+                                                        Key, 0x101d6d180, {{1621.0, 262.0}, {54.0, 64.0}}, label: 'y'
+                                                        Key, 0x101d6d400, {{1675.0, 262.0}, {54.0, 64.0}}, label: 'z'
+                                                        Key, 0x101d6d530, {{1729.0, 262.0}, {74.0, 64.0}}, label: 'delete'
+                                            Other, 0x101d6d860, {{80.0, 371.5}, {1760.0, 1.0}}
+                Other, 0x101d6d990, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x101d6dac0, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x101d6dbf0, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x101d6dd20, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x101d6de50, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x101d6df80, {{1042.5, 54.5}, {147.0, 51.0}}
+                    Other, 0x101d6e0b0, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x101d6e1e0, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x101d6e310, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x101d6e440, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x101d6e570, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x101d6e6a0, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x101d6e7d0, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x101d6e900, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x101d6ea30, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x101d6eb60, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101d6ec90, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101d6edc0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101d6eef0, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x101c61860, pid: 23080, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x1020c2940, pid: 23080, label: 'Ato Reader'
+  }
+)

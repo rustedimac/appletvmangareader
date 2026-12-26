@@ -1,0 +1,130 @@
+Optional(Attributes: Application, 0x106d28610, pid: 10189, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x106d28610, pid: 10189, label: 'Ato Reader'
+    Window (Main), 0x106d27fd0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x106d1afb0, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x106d27150, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x106d27790, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x106d27bb0, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x106d26d30, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x106d26910, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x106d264f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x106d1b3d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x106d0b2f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x106d0fe30, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x106d22e20, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x106d28c50, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x106d28d80, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x106d28eb0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x106d28fe0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    Table, 0x106d29110, {{800.0, 0.0}, {1000.0, 1080.0}}, identifier: 'settingsPage.form'
+                                      Cell, 0x106d29240, {{800.0, 192.0}, {1000.0, 66.0}}, label: 'Field', Focused
+                                        Other, 0x106d29370, {{796.0, 191.7}, {1008.0, 66.5}}
+                                          Other, 0x106d294a0, {{796.0, 191.7}, {1008.0, 66.5}}
+                                            Button, 0x106d295d0, {{816.2, 207.9}, {966.7, 35.3}}, identifier: 'smartRule.field', label: 'Field', value: Unread Chapters
+                                              StaticText, 0x106d29700, {{816.2, 207.9}, {64.5, 35.3}}, label: 'Field'
+                                              StaticText, 0x106d29830, {{1523.8, 207.9}, {226.8, 35.3}}, label: 'Unread Chapters'
+                                              Image, 0x106d29960, {{1770.7, 214.9}, {12.1, 21.2}}, identifier: 'chevron.right', label: 'Forward'
+                                        Other, 0x106d29a90, {{796.0, 191.7}, {1008.0, 66.5}}
+                                          Other, 0x106d29bc0, {{800.0, 192.0}, {1000.0, 66.0}}
+                                            Other, 0x106d29cf0, {{796.0, 188.0}, {1008.0, 74.0}}
+                                              Other, 0x106d29e20, {{796.0, 188.0}, {1008.0, 74.0}}
+                                                Other, 0x106d29f50, {{796.0, 188.0}, {1008.0, 74.0}}
+                                                  Other, 0x106d2a080, {{796.0, 188.0}, {1008.0, 74.0}}
+                                                    Other, 0x106d2a1b0, {{796.0, 188.0}, {1008.0, 74.0}}
+                                                      Other, 0x106d2a2e0, {{796.0, 188.0}, {1008.0, 74.0}}
+                                                    Other, 0x106d2a410, {{796.0, 188.0}, {1008.0, 74.0}}
+                                                      Other, 0x106d2a540, {{796.0, 188.0}, {1008.0, 74.0}}
+                                                    Other, 0x106d2a670, {{796.0, 188.0}, {1008.0, 74.0}}
+                                                      Other, 0x106d2a7a0, {{796.0, 188.0}, {1008.0, 74.0}}
+                                                        Other, 0x106d2a8d0, {{796.0, 188.0}, {1008.0, 74.0}}
+                                              Other, 0x106d2aa00, {{796.0, 188.0}, {1008.0, 74.0}}
+                                              Other, 0x106d2ab30, {{796.0, 191.7}, {1008.0, 66.5}}
+                                                Other, 0x106d2ac60, {{796.0, 191.7}, {1008.0, 66.5}}
+                                                  Other, 0x106d2ad90, {{796.0, 191.7}, {1008.0, 66.5}}
+                                                    Other, 0x106d2aec0, {{796.0, 191.7}, {1008.0, 66.5}}
+                                                      Button, 0x106d2aff0, {{816.2, 207.9}, {966.7, 35.3}}, identifier: 'smartRule.field', label: 'Field', value: Unread Chapters
+                                                        StaticText, 0x106d2b120, {{816.2, 207.9}, {64.5, 35.3}}, label: 'Field'
+                                                        StaticText, 0x106d2b250, {{1523.8, 207.9}, {226.8, 35.3}}, label: 'Unread Chapters'
+                                                        Image, 0x106d2b380, {{1770.7, 214.9}, {12.1, 21.2}}, identifier: 'chevron.right', label: 'Forward'
+                                            Other, 0x106d2b4b0, {{796.0, 188.0}, {1008.0, 74.0}}
+                                              Other, 0x106d2b5e0, {{796.0, 188.0}, {1008.0, 74.0}}
+                                                Other, 0x106d2b710, {{796.0, 188.0}, {1008.0, 74.0}}
+                                            Other, 0x106d2b840, {{796.0, 188.0}, {1008.0, 74.0}}
+                                      Cell, 0x106d2b970, {{800.0, 272.0}, {1000.0, 66.0}}, label: 'Comparison'
+                                        Other, 0x106d2baa0, {{800.0, 272.0}, {1000.0, 66.0}}
+                                          Other, 0x106d2bbd0, {{800.0, 272.0}, {1000.0, 66.0}}
+                                            Button, 0x106d2bd00, {{820.0, 288.0}, {959.0, 35.0}}, identifier: 'smartRule.comparison', label: 'Comparison', value: At Least
+                                              StaticText, 0x106d2be30, {{820.0, 288.0}, {160.0, 35.0}}, label: 'Comparison'
+                                              StaticText, 0x106d2bf60, {{1638.0, 288.0}, {109.0, 35.0}}, label: 'At Least'
+                                              Image, 0x106d2c090, {{1767.0, 295.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Other, 0x106d2c1c0, {{800.0, 272.0}, {1000.0, 66.0}}
+                                          Other, 0x106d2c2f0, {{800.0, 272.0}, {1000.0, 66.0}}
+                                          Other, 0x106d2c420, {{800.0, 272.0}, {1000.0, 66.0}}
+                                            Image, 0x106d2c550, {{790.0, 262.0}, {1020.0, 86.0}}
+                                      Cell, 0x106d2c680, {{800.0, 352.0}, {1000.0, 66.0}}, label: 'Unread Chapters'
+                                        Other, 0x106d2c7b0, {{800.0, 352.0}, {1000.0, 66.0}}
+                                          Other, 0x106d2c8e0, {{800.0, 352.0}, {1000.0, 66.0}}
+                                            Button, 0x106d2ca10, {{820.0, 368.0}, {959.0, 35.0}}, identifier: 'smartRule.number', label: 'Unread Chapters', value: 5
+                                              StaticText, 0x106d2cb40, {{820.0, 368.0}, {225.0, 35.0}}, label: 'Unread Chapters'
+                                              StaticText, 0x106d2cc70, {{1729.0, 368.0}, {18.0, 35.0}}, label: '5'
+                                              Image, 0x106d2cda0, {{1767.0, 375.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Other, 0x106d2ced0, {{800.0, 352.0}, {1000.0, 66.0}}
+                                          Other, 0x106d2d000, {{800.0, 352.0}, {1000.0, 66.0}}
+                                          Other, 0x106d2d130, {{800.0, 352.0}, {1000.0, 66.0}}
+                                            Image, 0x106d2d260, {{790.0, 342.0}, {1020.0, 86.0}}
+                                      Cell, 0x106d2d390, {{800.0, 432.0}, {1000.0, 66.0}}, label: 'Matches'
+                                        Other, 0x106d2d4c0, {{800.0, 432.0}, {1000.0, 66.0}}
+                                          Other, 0x106d2d5f0, {{800.0, 432.0}, {1000.0, 66.0}}
+                                            Other, 0x106d2d720, {{820.0, 448.0}, {960.0, 35.0}}, identifier: 'smartList.matches', label: 'Matches', value: 2 series
+                                              StaticText, 0x106d2d850, {{820.0, 448.0}, {960.0, 35.0}}, label: 'Matches, 2 series'
+                                              StaticText, 0x106d2d980, {{820.0, 448.0}, {115.0, 35.0}}, label: 'Matches'
+                                        Other, 0x106d2dab0, {{800.0, 432.0}, {1000.0, 66.0}}
+                                          Other, 0x106d2dbe0, {{800.0, 432.0}, {1000.0, 66.0}}
+                                          Other, 0x106d2dd10, {{800.0, 432.0}, {1000.0, 66.0}}
+                                            Image, 0x106d2de40, {{790.0, 422.0}, {1020.0, 86.0}}
+                                      Other, 0x106d2df70, {{800.0, 512.0}, {1000.0, 47.0}}
+                                        Other, 0x106d2e0a0, {{800.0, 512.0}, {1000.0, 47.0}}
+                                          Other, 0x106d2e1d0, {{800.0, 512.0}, {1000.0, 47.0}}
+                                            StaticText, 0x106d2e300, {{820.0, 518.0}, {354.0, 35.0}}, label: 'Unread Chapters at least 5'
+                                      Cell, 0x106d2e430, {{800.0, 580.0}, {1000.0, 66.0}}, label: 'Delete Rule'
+                                        Other, 0x106d2e560, {{800.0, 580.0}, {1000.0, 66.0}}
+                                          Other, 0x106d2e690, {{800.0, 580.0}, {1000.0, 66.0}}
+                                            Button, 0x106d2e7c0, {{831.0, 596.0}, {215.0, 35.0}}, identifier: 'smartRule.delete', label: 'Delete Rule'
+                                              StaticText, 0x106d2e8f0, {{831.0, 596.0}, {215.0, 35.0}}, label: 'Delete Rule'
+                                              Image, 0x106d2ea20, {{831.0, 598.0}, {30.0, 30.0}}, label: 'Trash'
+                                        Other, 0x106d2eb50, {{800.0, 580.0}, {1000.0, 66.0}}
+                                          Other, 0x106d2ec80, {{800.0, 580.0}, {1000.0, 66.0}}
+                                          Other, 0x106d2edb0, {{800.0, 580.0}, {1000.0, 66.0}}
+                                            Image, 0x106d2eee0, {{790.0, 570.0}, {1020.0, 86.0}}
+                                      Other, 0x106d2f010, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x106d2f140, {{1794.0, 512.0}, {3.0, 505.0}}
+                                    Image, 0x106d2f270, {{285.0, 450.0}, {270.0, 180.0}}, label: 'Filter'
+                                    StaticText, 0x106d2f3a0, {{231.0, 670.0}, {379.0, 58.0}}, identifier: 'settingsPage.title', label: 'Unread Chapters'
+                Other, 0x106d2f4d0, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x106d2f600, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x106d2f730, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x106d2f860, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x106d2f990, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x106d2fac0, {{854.5, 54.5}, {183.0, 51.0}}
+                    Other, 0x106d2fbf0, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x106d2fd20, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x106d2fe50, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x106d2ff80, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x106d300b0, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x106d301e0, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x106d30310, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x106d30440, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x106d30570, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x106d306a0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106d307d0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106d30900, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106d30a30, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x106d28610, pid: 10189, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x101cdfd70, pid: 10189, label: 'Ato Reader'
+  }
+)

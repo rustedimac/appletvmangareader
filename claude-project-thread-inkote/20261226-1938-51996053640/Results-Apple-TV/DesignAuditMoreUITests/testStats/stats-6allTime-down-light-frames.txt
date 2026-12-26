@@ -1,0 +1,71 @@
+Optional(Attributes: Application, 0x10be11410, pid: 52153, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10be11410, pid: 52153, label: 'Ato Reader'
+    Window (Main), 0x10dd15390, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10dd43780, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x106ce85d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x106cea020, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x106c76840, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x106c774a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x106c76420, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x106ccb630, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x106cdc3f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x106c790d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x106ce9ba0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x106ce9cd0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x106ce9e00, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x106ceac60, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x106cead90, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x106ceaec0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    ScrollView, 0x106ceaff0, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'stats.page.allTime'
+                                      Other, 0x106ceb120, {{0.0, 157.0}, {1840.0, 416.0}}
+                                        StaticText, 0x106ceb250, {{80.0, 197.0}, {139.0, 58.0}}, label: 'Totals'
+                                        Other, 0x106ceb380, {{80.0, 324.0}, {1760.0, 158.0}}
+                                          StaticText, 0x106ce7970, {{80.0, 324.0}, {333.0, 158.0}}, identifier: 'stats.chapters', label: 'Chapters Read, 21'
+                                            StaticText, 0x106ce7aa0, {{104.0, 348.0}, {210.0, 37.0}}, label: 'Chapters Read'
+                                            StaticText, 0x106ce7bd0, {{104.0, 389.0}, {73.0, 69.0}}, label: '21'
+                                          StaticText, 0x106ce7d00, {{437.0, 324.0}, {333.0, 158.0}}, identifier: 'stats.series', label: 'Series Read, 6'
+                                            StaticText, 0x106ce7e30, {{461.0, 348.0}, {168.0, 37.0}}, label: 'Series Read'
+                                            StaticText, 0x106ce7f60, {{461.0, 389.0}, {37.0, 69.0}}, label: '6'
+                                          StaticText, 0x106ce8090, {{794.0, 324.0}, {332.0, 158.0}}, identifier: 'stats.caughtUp', label: 'Up to Date, 1'
+                                            StaticText, 0x106ce81c0, {{818.0, 348.0}, {151.0, 37.0}}, label: 'Up to Date'
+                                            StaticText, 0x106ce6d10, {{818.0, 389.0}, {37.0, 69.0}}, label: '1'
+                                          StaticText, 0x106ce6e40, {{1150.0, 324.0}, {333.0, 158.0}}, identifier: 'stats.favorites', label: 'Favorites, 4'
+                                            StaticText, 0x106ce6f70, {{1174.0, 348.0}, {130.0, 37.0}}, label: 'Favorites'
+                                            StaticText, 0x106ce70a0, {{1174.0, 389.0}, {37.0, 69.0}}, label: '4'
+                                          StaticText, 0x106ce71d0, {{1507.0, 324.0}, {333.0, 158.0}}, identifier: 'stats.bookmarks', label: 'Bookmarks, 2'
+                                            StaticText, 0x106ce7300, {{1531.0, 348.0}, {159.0, 37.0}}, label: 'Bookmarks'
+                                            StaticText, 0x106ce7430, {{1531.0, 389.0}, {37.0, 69.0}}, label: '2'
+                                        StaticText, 0x106ce7560, {{80.0, 506.0}, {1702.0, 37.0}}, identifier: 'stats.allTime.footnote', label: 'Chapters, series and Up to Date come from what each series has marked read, so they include reading from before Stats.'
+                                        Other, 0x106ce64d0, {{80.0, 284.0}, {1760.0, 289.0}}
+                                      Other, 0x106ce6600, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x106ce6730, {{1834.0, 607.0}, {3.0, 410.0}}
+                                      Other, 0x106ce6860, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x106ce6990, {{1834.0, 607.0}, {3.0, 410.0}}
+                Other, 0x106ce8e10, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x106ce8f40, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x106ce9070, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x106ce91a0, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x106ce92d0, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x106ce9400, {{850.5, 50.5}, {191.0, 59.0}}
+                    Other, 0x106ce9530, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x106ce9660, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x106ce9790, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x106ce5c70, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x106ce5da0, {{881.8, 64.3}, {128.4, 31.3}}, label: 'Collection', Focused
+                        Button, 0x106ce5ed0, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x106ce6000, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x106ceb700, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x106ceb830, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x106ceb960, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106ceba90, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106cebbc0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x106cebcf0, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x10be11410, pid: 52153, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x10dd15bd0, pid: 52153, label: 'Ato Reader'
+  }
+)
