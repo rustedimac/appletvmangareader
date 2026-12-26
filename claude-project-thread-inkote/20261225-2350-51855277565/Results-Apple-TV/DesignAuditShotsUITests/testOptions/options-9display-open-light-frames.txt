@@ -1,0 +1,181 @@
+Optional(Attributes: Application, 0x1058cf290, pid: 16804, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x1058cf290, pid: 16804, label: 'Ato Reader'
+    Window (Main), 0x1058cec50, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x1058cdff0, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x1058cdbd0, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x1058ce410, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x1058ce830, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x1058c9a10, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'reader.paged', label: 'Page 1 of 6', Disabled
+                Other, 0x1058c5350, {{0.0, 0.0}, {1920.0, 1080.0}}, Disabled
+                Other, 0x1058c8150, {{0.0, 0.0}, {1920.0, 1080.0}}, Disabled
+                Other, 0x1058c8db0, {{0.0, 0.0}, {1920.0, 1080.0}}, Disabled
+                Other, 0x1058c91d0, {{600.0, 0.0}, {720.0, 1080.0}}, identifier: 'reader.page.0', label: 'Page 1', value: loaded, Disabled
+                Image, 0x1058c95f0, {{600.0, 0.0}, {720.0, 1080.0}}, Disabled
+                StaticText, 0x1058c8570, {{934.0, 984.0}, {53.0, 30.0}}, identifier: 'reader.pageIndicator', label: '1 / 6', value: zoom 1.00 x 1.00 y..., Disabled
+              Other, 0x1058cf8d0, {{1020.0, 0.0}, {900.0, 1080.0}}, identifier: 'reader.menu'
+                ScrollView, 0x1058cfa00, {{1020.0, 0.0}, {900.0, 890.0}}
+                  Other, 0x1058cfb30, {{1020.0, -708.0}, {900.0, 4538.0}}
+                    StaticText, 0x1058cfc60, {{1080.0, -648.0}, {219.0, 46.0}}, identifier: 'reader.menu.title', label: 'Demo Series'
+                    StaticText, 0x1058cfd90, {{1080.0, -594.0}, {136.0, 37.0}}, label: 'Chapter 1'
+                    StaticText, 0x1058cfec0, {{1232.0, -594.0}, {9.0, 37.0}}, label: '·'
+                    StaticText, 0x1058cfff0, {{1257.0, -594.0}, {156.0, 37.0}}, identifier: 'reader.menu.position', label: 'Page 1 of 6'
+                    Button, 0x1058d0120, {{1080.0, -537.0}, {396.0, 85.0}}, identifier: 'reader.menu.bookmark', label: 'Bookmark This Page', value: off
+                      StaticText, 0x1058d0250, {{1080.0, -537.0}, {396.0, 85.0}}, label: 'Bookmark This Page'
+                      Image, 0x1058d0380, {{1116.0, -511.0}, {23.0, 33.0}}, label: 'Bookmark'
+                    Button, 0x1058d04b0, {{1516.0, -536.0}, {196.0, 84.0}}, identifier: 'reader.menu.browsePages', label: 'Pages'
+                      StaticText, 0x1058d05e0, {{1516.0, -536.0}, {196.0, 84.0}}, label: 'Pages'
+                      Image, 0x1058d0710, {{1548.0, -510.0}, {32.0, 32.0}}, label: 'Rows'
+                    Other, 0x1058d0840, {{1080.0, -420.0}, {633.0, 82.0}}, identifier: 'reader.menu.tabs'
+                      Button, 0x1058d0970, {{1088.0, -412.0}, {184.0, 66.0}}, identifier: 'reader.menu.tab.settings', label: 'Settings', Selected
+                      Button, 0x1058d0aa0, {{1280.0, -412.0}, {194.0, 66.0}}, identifier: 'reader.menu.tab.chapters', label: 'Chapters', Disabled
+                      Button, 0x1058d0bd0, {{1482.0, -412.0}, {223.0, 66.0}}, identifier: 'reader.menu.tab.bookmarks', label: 'Bookmarks', Disabled
+                    Button, 0x1058d0d00, {{1080.0, -286.0}, {760.0, 72.0}}, identifier: 'reader.menu.mode', label: 'Reading Mode', value: Paged
+                      StaticText, 0x1058d0e30, {{1110.0, -267.0}, {190.0, 35.0}}, label: 'Reading Mode'
+                      StaticText, 0x1058d0f60, {{1693.0, -267.0}, {84.0, 35.0}}, label: 'Paged'
+                      Image, 0x1058d1090, {{1797.0, -260.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x1058d11c0, {{1080.0, -212.0}, {760.0, 72.0}}, identifier: 'reader.menu.layout', label: 'Page Layout', value: Two Pages
+                      StaticText, 0x1058d12f0, {{1110.0, -193.0}, {163.0, 35.0}}, label: 'Page Layout'
+                      StaticText, 0x1058d1420, {{1633.0, -193.0}, {144.0, 35.0}}, label: 'Two Pages'
+                      Image, 0x1058d1550, {{1797.0, -186.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x1058d1680, {{1080.0, -138.0}, {760.0, 72.0}}, identifier: 'reader.menu.direction', label: 'Direction', value: Right to Left
+                      StaticText, 0x1058d17b0, {{1110.0, -119.0}, {119.0, 35.0}}, label: 'Direction'
+                      StaticText, 0x1058d18e0, {{1615.0, -119.0}, {162.0, 35.0}}, label: 'Right to Left'
+                      Image, 0x1058d1a10, {{1797.0, -112.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x1058d1b40, {{1080.0, -64.0}, {760.0, 72.0}}, identifier: 'reader.menu.firstPageAlone', label: 'Cover on Its Own Page', value: On
+                      StaticText, 0x1058d1c70, {{1110.0, -45.0}, {300.0, 35.0}}, label: 'Cover on Its Own Page'
+                      StaticText, 0x1058d1da0, {{1772.0, -45.0}, {38.0, 35.0}}, label: 'On'
+                    Button, 0x1058d1ed0, {{1080.0, 10.0}, {760.0, 72.0}}, identifier: 'reader.menu.fit', label: 'Page Fit', value: Fit Screen
+                      StaticText, 0x1058d2000, {{1110.0, 29.0}, {107.0, 35.0}}, label: 'Page Fit'
+                      StaticText, 0x1058d2130, {{1644.0, 29.0}, {133.0, 35.0}}, label: 'Fit Screen'
+                      Image, 0x1058d2260, {{1797.0, 36.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x1058d2390, {{1080.0, 84.0}, {760.0, 72.0}}, identifier: 'reader.menu.picture.brightness', label: 'Brightness', value: 0
+                      StaticText, 0x1058d24c0, {{1110.0, 103.0}, {142.0, 35.0}}, label: 'Brightness'
+                      StaticText, 0x1058d25f0, {{1759.0, 103.0}, {18.0, 35.0}}, label: '0'
+                      Image, 0x1058d2720, {{1797.0, 110.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x1058d2850, {{1080.0, 180.0}, {760.0, 72.0}}, identifier: 'reader.menu.section.display', label: 'Page Display', value: Open
+                      StaticText, 0x1058d2980, {{1080.0, 180.0}, {760.0, 72.0}}, label: 'Page Display'
+                      Image, 0x1058d2ab0, {{1113.0, 202.0}, {28.0, 28.0}}, label: 'Pages'
+                      Image, 0x1058d2be0, {{1786.0, 210.0}, {21.0, 12.0}}, identifier: 'chevron.up', label: 'Go Up'
+                    Button, 0x1058d2d10, {{1080.0, 252.0}, {760.0, 72.0}}, identifier: 'reader.menu.cropBorders', label: 'Crop Borders', value: Off
+                      StaticText, 0x1058d2e40, {{1160.0, 271.0}, {175.0, 35.0}}, label: 'Crop Borders'
+                      StaticText, 0x1058d2f70, {{1768.0, 271.0}, {42.0, 35.0}}, label: 'Off'
+                    Button, 0x1058d30a0, {{1080.0, 326.0}, {760.0, 72.0}}, identifier: 'reader.menu.background', label: 'Background', value: Automatic, Focused
+                      StaticText, 0x1058d31d0, {{1160.0, 345.0}, {159.0, 35.0}}, label: 'Background'
+                      StaticText, 0x1058d3300, {{1641.0, 345.0}, {136.0, 35.0}}, label: 'Automatic'
+                      Image, 0x1058d3430, {{1797.0, 352.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x1058d3560, {{1080.0, 400.0}, {760.0, 72.0}}, identifier: 'reader.menu.dimInDarkMode', label: 'Dim in Dark Mode', value: Off
+                      StaticText, 0x1058d3690, {{1160.0, 419.0}, {233.0, 35.0}}, label: 'Dim in Dark Mode'
+                      StaticText, 0x1058d37c0, {{1768.0, 419.0}, {42.0, 35.0}}, label: 'Off'
+                    Button, 0x1058d38f0, {{1080.0, 474.0}, {760.0, 72.0}}, identifier: 'reader.menu.directionCue', label: 'Direction Arrow', value: On
+                      StaticText, 0x1058d3a20, {{1160.0, 493.0}, {205.0, 35.0}}, label: 'Direction Arrow'
+                      StaticText, 0x1058d3b50, {{1772.0, 493.0}, {38.0, 35.0}}, label: 'On'
+                    Button, 0x1058d3c80, {{1080.0, 548.0}, {760.0, 72.0}}, identifier: 'reader.menu.autoScroll', label: 'Page Timer', value: Slow
+                      StaticText, 0x1058d3db0, {{1160.0, 567.0}, {150.0, 35.0}}, label: 'Page Timer'
+                      StaticText, 0x1058d3ee0, {{1713.0, 567.0}, {64.0, 35.0}}, label: 'Slow'
+                      Image, 0x1058d4010, {{1797.0, 574.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x1058d4140, {{1080.0, 622.0}, {760.0, 72.0}}, identifier: 'reader.menu.pageTimerBorder', label: 'Timer Border', value: Orange
+                      StaticText, 0x1058d4270, {{1160.0, 641.0}, {173.0, 35.0}}, label: 'Timer Border'
+                      StaticText, 0x1058d43a0, {{1679.0, 641.0}, {98.0, 35.0}}, label: 'Orange'
+                      Image, 0x1058d44d0, {{1797.0, 648.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                    Button, 0x1058d4600, {{1080.0, 718.0}, {760.0, 72.0}}, identifier: 'reader.menu.section.touch', label: 'Zoom', value: Closed
+                      StaticText, 0x1058d4730, {{1080.0, 718.0}, {760.0, 72.0}}, label: 'Zoom'
+                      Image, 0x1058d4860, {{1113.0, 739.0}, {30.0, 30.0}}, label: 'Zoom'
+                      Image, 0x1058d4990, {{1786.0, 748.0}, {21.0, 12.0}}, identifier: 'chevron.down', label: 'Go Down'
+                    Button, 0x1058d4ac0, {{1080.0, 814.0}, {760.0, 72.0}}, identifier: 'reader.menu.picture', label: 'Picture', value: Closed
+                      StaticText, 0x1058d4bf0, {{1080.0, 814.0}, {760.0, 72.0}}, label: 'Picture'
+                      Image, 0x1058d4d20, {{1110.0, 835.0}, {34.0, 31.0}}, label: 'Image'
+                      Image, 0x1058d4e50, {{1786.0, 844.0}, {21.0, 12.0}}, identifier: 'chevron.down', label: 'Go Down'
+                    Button, 0x1058d4f80, {{1080.0, 910.0}, {760.0, 72.0}}, identifier: 'reader.menu.makeDefault', label: 'Set as Default'
+                    Button, 0x1058d50b0, {{1080.0, 984.0}, {760.0, 72.0}}, identifier: 'reader.menu.resetToDefault', label: 'Reset to Default'
+                    StaticText, 0x1058d51e0, {{1110.0, 1074.0}, {315.0, 35.0}}, identifier: 'reader.menu.isDefault', label: 'Same as your default'
+                      StaticText, 0x1058d5310, {{1110.0, 1074.0}, {278.0, 35.0}}, label: 'Same as your default'
+                      Image, 0x1058d5440, {{1400.0, 1079.0}, {25.0, 25.0}}, identifier: 'checkmark', label: 'Selected', Selected
+                    StaticText, 0x1058d5570, {{1080.0, 1133.0}, {147.0, 46.0}}, identifier: 'reader.menu.controls', label: 'Controls'
+                    StaticText, 0x1058d56a0, {{1110.0, 1203.0}, {164.0, 37.0}}, label: 'Siri Remote'
+                    StaticText, 0x1058d5920, {{1110.0, 1256.0}, {634.0, 37.0}}, identifier: 'controls.reader.remote.Hold Play/Pause', label: 'Hold Play/Pause, Reader options'
+                      StaticText, 0x1058d5a50, {{1110.0, 1256.0}, {232.0, 37.0}}, label: 'Hold Play/Pause'
+                      StaticText, 0x1058d5b80, {{1530.0, 1256.0}, {214.0, 37.0}}, label: 'Reader options'
+                    StaticText, 0x1058d5cb0, {{1110.0, 1309.0}, {696.0, 74.0}}, identifier: 'controls.reader.remote.Play/Pause', label: 'Play/Pause, Turn pages on a timer (start or stop)'
+                      StaticText, 0x1058d5de0, {{1110.0, 1309.0}, {158.0, 37.0}}, label: 'Play/Pause'
+                      StaticText, 0x1058d5f10, {{1530.0, 1309.0}, {276.0, 74.0}}, label: 'Turn pages on a timer (start or stop)'
+                    StaticText, 0x1058d6040, {{1110.0, 1399.0}, {608.0, 74.0}}, identifier: 'controls.reader.remote.Tap the touch surface', label: 'Tap the touch surface, Show the page number'
+                      StaticText, 0x1058d6170, {{1110.0, 1399.0}, {314.0, 37.0}}, label: 'Tap the touch surface'
+                      StaticText, 0x1058d62a0, {{1530.0, 1399.0}, {188.0, 74.0}}, label: 'Show the page number'
+                    StaticText, 0x1058d63d0, {{1110.0, 1489.0}, {700.0, 111.0}}, identifier: 'controls.reader.remote.Swipe or click left or right', label: 'Swipe or click left or right, Turn the page (follows the reading direction)'
+                      StaticText, 0x1058d6500, {{1110.0, 1489.0}, {366.0, 37.0}}, label: 'Swipe or click left or right'
+                      StaticText, 0x1058d6630, {{1530.0, 1489.0}, {280.0, 111.0}}, label: 'Turn the page (follows the reading direction)'
+                    StaticText, 0x1058d6760, {{1110.0, 1616.0}, {699.0, 111.0}}, identifier: 'controls.reader.remote.Hold left or right', label: 'Hold left or right, Flip through pages, faster the longer it's held'
+                      StaticText, 0x1058d6890, {{1110.0, 1616.0}, {233.0, 37.0}}, label: 'Hold left or right'
+                      StaticText, 0x105aa2030, {{1530.0, 1616.0}, {279.0, 111.0}}, label: 'Flip through pages, faster the longer it's held'
+                    StaticText, 0x105aa07e0, {{1110.0, 1743.0}, {656.0, 111.0}}, identifier: 'controls.reader.remote.Click up', label: 'Click up, Bookmark the page, or remove the bookmark'
+                      StaticText, 0x105a8b4d0, {{1110.0, 1743.0}, {116.0, 37.0}}, label: 'Click up'
+                      StaticText, 0x105aa6bc0, {{1530.0, 1743.0}, {236.0, 111.0}}, label: 'Bookmark the page, or remove the bookmark'
+                    StaticText, 0x105aa10f0, {{1110.0, 1870.0}, {655.0, 37.0}}, identifier: 'controls.reader.remote.Click down', label: 'Click down, Page thumbnails'
+                      StaticText, 0x105aa25c0, {{1110.0, 1870.0}, {159.0, 37.0}}, label: 'Click down'
+                      StaticText, 0x105aa8300, {{1530.0, 1870.0}, {235.0, 37.0}}, label: 'Page thumbnails'
+                    StaticText, 0x105aa8430, {{1110.0, 1923.0}, {700.0, 111.0}}, identifier: 'controls.reader.remote.Click down / up, Half Page zoom', label: 'Click down / up, Half Page zoom, Next / previous half page; past the last half, the next page'
+                      StaticText, 0x105aa8560, {{1110.0, 1923.0}, {301.0, 74.0}}, label: 'Click down / up, Half Page zoom'
+                      StaticText, 0x105aa8690, {{1530.0, 1923.0}, {280.0, 111.0}}, label: 'Next / previous half page; past the last half, the next page'
+                    StaticText, 0x105aa87c0, {{1110.0, 2050.0}, {687.0, 185.0}}, identifier: 'controls.reader.remote.Swipe while zoomed', label: 'Swipe while zoomed, Move the view the way your finger goes (Natural Scrolling reverses it)'
+                      StaticText, 0x105aa88f0, {{1110.0, 2050.0}, {294.0, 37.0}}, label: 'Swipe while zoomed'
+                      StaticText, 0x105aa8a20, {{1530.0, 2050.0}, {267.0, 185.0}}, label: 'Move the view the way your finger goes (Natural Scrolling reverses it)'
+                    StaticText, 0x105aa8b50, {{1110.0, 2251.0}, {674.0, 74.0}}, identifier: 'controls.reader.remote.Hold Select', label: 'Hold Select, Zoom in (no need to let go)'
+                      StaticText, 0x105aa8c80, {{1110.0, 2251.0}, {165.0, 37.0}}, label: 'Hold Select'
+                      StaticText, 0x105aa8db0, {{1530.0, 2251.0}, {254.0, 74.0}}, label: 'Zoom in (no need to let go)'
+                    StaticText, 0x105aa8ee0, {{1110.0, 2341.0}, {700.0, 111.0}}, identifier: 'controls.reader.remote.Click', label: 'Click, Zoom out, or retry a page that didn't load'
+                      StaticText, 0x105aa9010, {{1110.0, 2341.0}, {72.0, 37.0}}, label: 'Click'
+                      StaticText, 0x105aa9140, {{1530.0, 2341.0}, {280.0, 111.0}}, label: 'Zoom out, or retry a page that didn't load'
+                    StaticText, 0x105aa9270, {{1110.0, 2468.0}, {670.0, 74.0}}, identifier: 'controls.reader.remote.Click after jumping pages', label: 'Click after jumping pages, Go back to the page you were on'
+                      StaticText, 0x105aa93a0, {{1110.0, 2468.0}, {365.0, 37.0}}, label: 'Click after jumping pages'
+                      StaticText, 0x105aa94d0, {{1530.0, 2468.0}, {250.0, 74.0}}, label: 'Go back to the page you were on'
+                    StaticText, 0x105aa9600, {{1110.0, 2558.0}, {694.0, 111.0}}, identifier: 'controls.reader.remote.Menu (Back)', label: 'Menu (Back), Close what's open, zoom out, then close the reader'
+                      StaticText, 0x105aa9730, {{1110.0, 2558.0}, {182.0, 37.0}}, label: 'Menu (Back)'
+                      StaticText, 0x105229870, {{1530.0, 2558.0}, {274.0, 111.0}}, label: 'Close what's open, zoom out, then close the reader'
+                    StaticText, 0x105229e60, {{1110.0, 2693.0}, {235.0, 37.0}}, label: 'Game Controller'
+                    StaticText, 0x1052345a0, {{1110.0, 2746.0}, {634.0, 37.0}}, identifier: 'controls.reader.gamepad.☰ Menu / Options / Start', label: '☰ Menu / Options / Start, Reader options'
+                      StaticText, 0x105235460, {{1110.0, 2746.0}, {352.0, 37.0}}, label: '☰ Menu / Options / Start'
+                      StaticText, 0x105235590, {{1530.0, 2746.0}, {214.0, 37.0}}, label: 'Reader options'
+                    StaticText, 0x1052356c0, {{1110.0, 2799.0}, {684.0, 185.0}}, identifier: 'controls.reader.gamepad.D-pad', label: 'D-pad, Navigate: turn pages (page reader; hold to flip fast) or scroll (vertical reader)'
+                      StaticText, 0x1052357f0, {{1110.0, 2799.0}, {90.0, 37.0}}, label: 'D-pad'
+                      StaticText, 0x105235920, {{1530.0, 2799.0}, {264.0, 185.0}}, label: 'Navigate: turn pages (page reader; hold to flip fast) or scroll (vertical reader)'
+                    StaticText, 0x105235c70, {{1110.0, 3000.0}, {699.0, 185.0}}, identifier: 'controls.reader.gamepad.A', label: 'A, Hold to zoom in (page reader); press to zoom out or retry a page that didn't load'
+                      StaticText, 0x105235da0, {{1110.0, 3000.0}, {22.0, 37.0}}, label: 'A'
+                      StaticText, 0x105235ed0, {{1530.0, 3000.0}, {279.0, 185.0}}, label: 'Hold to zoom in (page reader); press to zoom out or retry a page that didn't load'
+                    StaticText, 0x105236000, {{1110.0, 3201.0}, {688.0, 148.0}}, identifier: 'controls.reader.gamepad.B', label: 'B, Back: close what's open, zoom out, stop playing, then close the reader'
+                      StaticText, 0x105236130, {{1110.0, 3201.0}, {20.0, 37.0}}, label: 'B'
+                      StaticText, 0x105236260, {{1530.0, 3201.0}, {268.0, 148.0}}, label: 'Back: close what's open, zoom out, stop playing, then close the reader'
+                    StaticText, 0x105236390, {{1110.0, 3365.0}, {695.0, 37.0}}, identifier: 'controls.reader.gamepad.Y', label: 'Y, Bookmark the page'
+                      StaticText, 0x1052364c0, {{1110.0, 3365.0}, {21.0, 37.0}}, label: 'Y'
+                      StaticText, 0x1052365f0, {{1530.0, 3365.0}, {275.0, 37.0}}, label: 'Bookmark the page'
+                    StaticText, 0x105236720, {{1110.0, 3418.0}, {693.0, 74.0}}, identifier: 'controls.reader.gamepad.X', label: 'X, Auto-scroll, or turn pages on a timer'
+                      StaticText, 0x105236850, {{1110.0, 3418.0}, {21.0, 37.0}}, label: 'X'
+                      StaticText, 0x105236980, {{1530.0, 3418.0}, {273.0, 74.0}}, label: 'Auto-scroll, or turn pages on a timer'
+                    StaticText, 0x105236ab0, {{1110.0, 3508.0}, {599.0, 74.0}}, identifier: 'controls.reader.gamepad.L1 / R1 (LB / RB)', label: 'L1 / R1 (LB / RB), Previous or next chapter'
+                      StaticText, 0x105236be0, {{1110.0, 3508.0}, {221.0, 37.0}}, label: 'L1 / R1 (LB / RB)'
+                      StaticText, 0x105236d10, {{1530.0, 3508.0}, {179.0, 74.0}}, label: 'Previous or next chapter'
+                    StaticText, 0x105236e40, {{1110.0, 3598.0}, {608.0, 74.0}}, identifier: 'controls.reader.gamepad.View / Share / Select', label: 'View / Share / Select, Show the page number'
+                      StaticText, 0x105236f70, {{1110.0, 3598.0}, {297.0, 37.0}}, label: 'View / Share / Select'
+                      StaticText, 0x1052370a0, {{1530.0, 3598.0}, {188.0, 74.0}}, label: 'Show the page number'
+                    StaticText, 0x1052371d0, {{1110.0, 3688.0}, {647.0, 74.0}}, identifier: 'controls.reader.gamepad.Either stick', label: 'Either stick, Scroll smoothly (vertical reader)'
+                      StaticText, 0x105237300, {{1110.0, 3688.0}, {161.0, 37.0}}, label: 'Either stick'
+                      StaticText, 0x105237430, {{1530.0, 3688.0}, {227.0, 74.0}}, label: 'Scroll smoothly (vertical reader)'
+                  Other, 0x105237560, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                    Other, 0x105237690, {{1914.0, 156.0}, {3.0, 192.0}}
+                  Other, 0x1052377c0, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                    Other, 0x1052378f0, {{1914.0, 156.0}, {3.0, 192.0}}
+                StaticText, 0x105237a20, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'reader.menu.help'
+              Other, 0x105237b50, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x105237c80, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x105237db0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x105237ee0, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x105238010, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x105238140, {{960.0, 540.0}, {0.0, 0.0}}
+Path to element:
+ →Application, 0x1058cf290, pid: 16804, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x105240d80, pid: 16804, label: 'Ato Reader'
+  }
+)

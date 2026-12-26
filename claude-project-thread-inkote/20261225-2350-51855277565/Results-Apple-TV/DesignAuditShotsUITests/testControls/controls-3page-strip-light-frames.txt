@@ -1,0 +1,50 @@
+Optional(Attributes: Application, 0x10523e6a0, pid: 6893, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10523e6a0, pid: 6893, label: 'Ato Reader'
+    Window (Main), 0x10523d1c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x105227450, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x105227580, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x10523dc20, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x105238980, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x1052276b0, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'reader.paged', label: 'Page 1 of 6', Disabled
+                Other, 0x1052277e0, {{0.0, 0.0}, {1920.0, 1080.0}}, Disabled
+                Other, 0x105227910, {{0.0, 0.0}, {1920.0, 1080.0}}, Disabled
+                Other, 0x105227a40, {{0.0, 0.0}, {1920.0, 1080.0}}, Disabled
+                Other, 0x105227b70, {{600.0, 0.0}, {720.0, 1080.0}}, identifier: 'reader.page.0', label: 'Page 1', value: loaded, Disabled
+                Image, 0x105227ca0, {{600.0, 0.0}, {720.0, 1080.0}}, Disabled
+                StaticText, 0x10523a240, {{934.0, 984.0}, {53.0, 30.0}}, identifier: 'reader.pageIndicator', label: '1 / 6', value: zoom 1.00 x 1.00 y..., Disabled
+              Other, 0x10523a370, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10523a4a0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10523a5d0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x10523a700, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x10523a830, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x10523a960, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x10523aa90, {{0.0, 552.0}, {1920.0, 528.0}}, identifier: 'reader.scrubber'
+                StaticText, 0x1052395e0, {{80.0, 592.0}, {198.0, 46.0}}, identifier: 'reader.scrubber.label', label: 'Page 1 of 6'
+                StaticText, 0x105239710, {{318.0, 598.0}, {136.0, 37.0}}, label: 'Chapter 1'
+                StaticText, 0x105239840, {{1554.0, 600.0}, {286.0, 35.0}}, label: 'Up or down: 10 pages'
+                Other, 0x105239970, {{80.0, 662.0}, {1760.0, 8.0}}, identifier: 'reader.scrubber.progress', label: 'Chapter progress', value: Page 1 of 6
+                ScrollView, 0x105239aa0, {{0.0, 694.0}, {1920.0, 386.0}}
+                  Other, 0x105239bd0, {{0.0, 694.0}, {1480.0, 326.0}}
+                    Other, 0x105239d00, {{80.0, 698.0}, {1333.3, 298.0}}
+                      Button, 0x105239e30, {{1226.7, 698.0}, {186.7, 280.0}}, identifier: 'reader.scrubber.page.0', label: 'Page 1', Focused, Selected
+                      Button, 0x105238da0, {{80.0, 718.0}, {160.0, 240.0}}, identifier: 'reader.scrubber.page.5', label: 'Page 6'
+                      Button, 0x105238ed0, {{280.0, 718.0}, {160.0, 240.0}}, identifier: 'reader.scrubber.page.4', label: 'Page 5'
+                      Button, 0x105239000, {{480.0, 718.0}, {320.0, 240.0}}, identifier: 'reader.scrubber.page.3', label: 'Page 4'
+                      Button, 0x105239130, {{840.0, 718.0}, {160.0, 240.0}}, identifier: 'reader.scrubber.page.2', label: 'Page 3'
+                      Button, 0x105239260, {{1040.0, 718.0}, {160.0, 240.0}}, identifier: 'reader.scrubber.page.1', label: 'Page 2'
+                      StaticText, 0x105237d20, {{152.0, 966.0}, {16.0, 30.0}}, identifier: 'reader.scrubber.caption.5', label: '6'
+                      StaticText, 0x105237e50, {{352.0, 966.0}, {16.0, 30.0}}, identifier: 'reader.scrubber.caption.4', label: '5'
+                      StaticText, 0x105237f80, {{632.0, 966.0}, {16.0, 30.0}}, identifier: 'reader.scrubber.caption.3', label: '4'
+                      StaticText, 0x1052380b0, {{912.0, 966.0}, {16.0, 30.0}}, identifier: 'reader.scrubber.caption.2', label: '3'
+                      StaticText, 0x1052381e0, {{1112.0, 966.0}, {16.0, 30.0}}, identifier: 'reader.scrubber.caption.1', label: '2'
+                      StaticText, 0x105238310, {{1277.0, 966.0}, {87.0, 30.0}}, identifier: 'reader.scrubber.caption.0', label: '1 · Now'
+                Other, 0x105238440, {{960.0, 816.0}, {0.0, 0.0}}
+Path to element:
+ →Application, 0x10523e6a0, pid: 6893, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x105889380, pid: 6893, label: 'Ato Reader'
+  }
+)

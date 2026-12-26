@@ -1,0 +1,34 @@
+Optional(Attributes: Application, 0x105223cb0, pid: 6893, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x105223cb0, pid: 6893, label: 'Ato Reader'
+    Window (Main), 0x10522b400, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x105236240, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x105236370, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x1052364a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x10522a5a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x105232020, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'reader.paged', label: 'Page 1 of 6'
+                Other, 0x10522adc0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x10522a360, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x1052353c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x1052354f0, {{600.0, 0.0}, {720.0, 1080.0}}, identifier: 'reader.page.0', label: 'Page 1', value: loaded
+                Image, 0x105235620, {{600.0, 0.0}, {720.0, 1080.0}}
+                StaticText, 0x105235750, {{934.0, 984.0}, {53.0, 30.0}}, identifier: 'reader.pageIndicator', label: '1 / 6', value: zoom 1.00 x 1.00 y..., Focused
+              StaticText, 0x105235880, {{763.0, 40.0}, {394.0, 61.0}}, identifier: 'reader.hud.title', label: 'Demo Series · Chapter 1'
+              Other, 0x1052359b0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x105235ae0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x105235c10, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x105234b80, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x105234cb0, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x105234de0, {{960.0, 540.0}, {0.0, 0.0}}
+              StaticText, 0x105234f10, {{60.0, 992.0}, {179.0, 64.0}}, identifier: 'reader.hud.clock', label: 'Time', value: 11:55 PM
+              Other, 0x105235040, {{1530.0, 992.0}, {330.0, 64.0}}, identifier: 'reader.hud.hint', label: 'Hold Play/Pause for options'
+                Image, 0x105234340, {{1553.0, 1007.0}, {45.0, 34.0}}, label: 'Playpause'
+                StaticText, 0x105234470, {{1612.0, 1006.0}, {226.0, 37.0}}, label: 'Hold for options'
+Path to element:
+ →Application, 0x105223cb0, pid: 6893, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x1052347c0, pid: 6893, label: 'Ato Reader'
+  }
+)

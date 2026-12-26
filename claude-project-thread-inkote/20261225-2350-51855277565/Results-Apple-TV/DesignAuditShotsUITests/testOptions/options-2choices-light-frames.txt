@@ -1,0 +1,45 @@
+Optional(Attributes: Application, 0x105a1f960, pid: 16804, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x105a1f960, pid: 16804, label: 'Ato Reader'
+    Window (Main), 0x105a5ed80, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x105a12cd0, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x105a4add0, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x105a41000, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x105a511b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x105a4ffb0, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'reader.paged', label: 'Page 1 of 6', Disabled
+                Other, 0x105a44b10, {{0.0, 0.0}, {1920.0, 1080.0}}, Disabled
+                Other, 0x105a43950, {{0.0, 0.0}, {1920.0, 1080.0}}, Disabled
+                Other, 0x105a2e9f0, {{0.0, 0.0}, {1920.0, 1080.0}}, Disabled
+                Other, 0x105a3b500, {{600.0, 0.0}, {720.0, 1080.0}}, identifier: 'reader.page.0', label: 'Page 1', value: loaded, Disabled
+                Image, 0x105a28f50, {{600.0, 0.0}, {720.0, 1080.0}}, Disabled
+                StaticText, 0x105a1fdf0, {{934.0, 984.0}, {53.0, 30.0}}, identifier: 'reader.pageIndicator', label: '1 / 6', value: zoom 1.00 x 1.00 y..., Disabled
+              Other, 0x105a8bab0, {{1020.0, 0.0}, {900.0, 1080.0}}, identifier: 'reader.menu'
+                ScrollView, 0x105a41e10, {{1020.0, 0.0}, {900.0, 890.0}}, Disabled
+                  Other, 0x105a52cf0, {{1020.0, 0.0}, {900.0, 4096.0}}
+                ScrollView, 0x105a51f40, {{1200.0, 0.0}, {720.0, 1080.0}}, identifier: 'choicePanel'
+                  Other, 0x105a5e480, {{1200.0, 0.0}, {720.0, 427.0}}
+                    StaticText, 0x105a38cf0, {{1260.0, 60.0}, {249.0, 46.0}}, identifier: 'reader.menu.mode.title', label: 'Reading Mode'
+                    Button, 0x105a32580, {{1256.0, 126.0}, {588.0, 89.0}}, identifier: 'reader.menu.mode.paged', label: 'Paged', Focused, Selected
+                      StaticText, 0x105a56070, {{1256.0, 126.0}, {588.0, 89.0}}, label: 'Paged'
+                      Image, 0x105a5acc0, {{1781.6, 157.9}, {26.2, 25.2}}, identifier: 'checkmark', label: 'Selected', Selected
+                    Button, 0x105a30eb0, {{1260.0, 227.0}, {580.0, 81.0}}, identifier: 'reader.menu.mode.webtoon', label: 'Vertical Scroll'
+                    StaticText, 0x105a54a50, {{1260.0, 332.0}, {569.0, 35.0}}, label: 'Press Menu to go back without changing it.'
+                  Other, 0x105a31c80, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                    Other, 0x105a45410, {{1914.0, 1052.0}, {3.0, 25.0}}
+                  Other, 0x105a48a30, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                    Other, 0x105a3e790, {{1914.0, 1052.0}, {3.0, 25.0}}
+                StaticText, 0x105a40270, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'reader.menu.help', Disabled
+              Other, 0x105a545c0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x105a300e0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x105a34ed0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x105a2f2f0, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x105a43030, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x105a40700, {{960.0, 540.0}, {0.0, 0.0}}
+Path to element:
+ →Application, 0x105a1f960, pid: 16804, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x105a0f600, pid: 16804, label: 'Ato Reader'
+  }
+)
