@@ -134,11 +134,21 @@ struct ReaderMenu: View {
             .tvFocusSection()
             .defaultFocus($focus, initialFocus)
             .onAppear {
-                if session.menuTab == Tab.chapters.rawValue {
-                    tab = .chapters
+                if let asked = session.menuTab.flatMap(Tab.init) {
+                    tab = asked
+                    session.menuTab = nil
                 } else {
                     setFocus(initialFocus)
                 }
+            }
+            // The Mac's Bookmarks key, with the options already open.
+            .onChange(of: session.menuTab) { _, asked in
+                guard let asked = asked.flatMap(Tab.init) else { return }
+                tab = asked
+                session.menuTab = nil
+                #if os(iOS)
+                pages = []
+                #endif
             }
             // Menu closes an open list of choices first, then the drawer
             // (`ReaderSession.back()`). `ReaderRemoteCatcher` takes Menu while

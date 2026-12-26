@@ -207,6 +207,10 @@ bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
   (`MacPageMenu`) both act on that `MacReader`.
 - Plain keys (Space, the arrows, Escape) stay with `ReaderKeyCatcher`, not the
   menus: a menu's key would not repeat and would win over a text field.
+- Every menu key is in MangaCore's `MacKey`; `MacKeyTests` fails when two in a
+  window are the same, or when Help leaves one out.
+- What the front page can do reaches the menus as focused scene values
+  (`macSeries`, `macRefresh`, `macInk`, `macWord`).
 - `MacPageScroll` turns scrolls into page turns, for the page and book readers.
   A sideways one is handed on as the one-finger drag it stands for. The
   vertical reader's own pan takes scrolls (`WebtoonStripController`).

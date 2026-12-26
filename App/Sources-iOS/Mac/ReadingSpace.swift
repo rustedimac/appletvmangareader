@@ -1,5 +1,6 @@
 #if targetEnvironment(macCatalyst)
 import SwiftUI
+import MangaCore
 
 /// The sizes a reading window comes in (docs/MAC.md, "Reading spaces"). Each
 /// is where a window starts: it can be dragged to any size from there, and
@@ -31,15 +32,14 @@ enum ReadingSpace: String, CaseIterable, Identifiable {
         }
     }
 
-    /// With ⌥⌘.
-    var key: KeyEquivalent {
+    var key: MacKey {
         switch self {
-        case .oneWord: "1"
-        case .oneSentence: "2"
-        case .mini: "3"
-        case .tall: "4"
-        case .onePage: "5"
-        case .twoPages: "6"
+        case .oneWord: .oneWord
+        case .oneSentence: .oneSentence
+        case .mini: .mini
+        case .tall: .tall
+        case .onePage: .onePage
+        case .twoPages: .twoPages
         }
     }
 

@@ -112,14 +112,27 @@ public enum ReaderControls {
     /// The Mac's shortcuts, by subject (Help > Keyboard Shortcuts).
     public static let mac: [(title: String, entries: [Entry])] = [
         ("Reading", [
-            Entry("Space / ⇧Space", "Next or previous page"),
             Entry("← / →", "Turn the page on that side"),
+            Entry("Space / ⇧Space", "Next or previous page"),
+            Entry("Home / End", "First or last page"),
             Entry("⌘] / ⌘[", "Next or previous chapter"),
-            Entry("⌘+ / ⌘− / ⌘0", "Zoom in, out, fit; in a book, bigger or smaller text"),
-            Entry("⌘D", "Bookmark this page"),
-            Entry("⌃⌘D", "Look Up at the pointer"),
+            Entry("⌥⌘G", "Go to a printed page, in books that have them"),
+            Entry("⌥⌘P", "Pages; in a book, Chapters"),
+            Entry("⌥⌘B", "Bookmarks"),
             Entry("⌘F", "Find in a book or PDF"),
+            Entry("⌘+ / ⌘- / ⌘0", "Zoom in, out, fit; in a book, bigger or smaller text"),
+            Entry("⇧⌘P", "Start or stop the page timer or auto-scroll"),
+            Entry("⌥⌘R", "Read aloud, or pause, in books and PDFs"),
+            Entry("⌥⌘I", "Open or close Reader Options"),
             Entry("Esc", "Close what's open, then the reader"),
+        ]),
+        ("Marks and words", [
+            Entry("⌘D", "Bookmark this page"),
+            Entry("⇧⌘A", "Annotate, or stop"),
+            Entry("⌃⌘H", "Highlight the picked text"),
+            Entry("⌘C", "Copy the picked text"),
+            Entry("⌃⌘D", "Look Up at the pointer"),
+            Entry("⌥⌘L", "Add the word you looked up to the Word List"),
         ]),
         ("Reading window", [
             Entry("⌥⌘1 / ⌥⌘2", "One Word or One Sentence, in books"),
@@ -138,10 +151,19 @@ public enum ReaderControls {
         ]),
         ("Library", [
             Entry("⌘1 / ⌘2 / ⌘3", "Home, Library or Collection"),
+            Entry("⌘4 to ⌘9", "The sidebar's Collection rows, from the top"),
             Entry("⌘← / ⌘[", "Back"),
             Entry("⌘F", "Search all servers"),
+            Entry("⌘R", "Refresh a library, Favorites or Updates"),
+            Entry("⌘N", "New list"),
+            Entry("⌘Z", "Undo, while it's offered"),
             Entry("⌃⌘S", "Show or hide the sidebar"),
             Entry("⌘,", "Settings"),
+        ]),
+        ("Series page", [
+            Entry("⌘L", "Add to Favorites, or remove"),
+            Entry("⇧⌘U", "Mark the series as read or unread"),
+            Entry("⇧⌘D", "Download the next 5 unread chapters"),
         ]),
     ]
 

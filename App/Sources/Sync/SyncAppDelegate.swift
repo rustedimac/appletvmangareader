@@ -14,6 +14,22 @@ final class SyncAppDelegate: UIResponder, UIApplicationDelegate {
     override func buildMenu(with builder: any UIMenuBuilder) {
         super.buildMenu(with: builder)
         for menu in [UIMenu.Identifier.find, .open, .openRecent, .document] { builder.remove(menu: menu) }
+        // While the Undo notice shows (`UndoCenter` builds the menus again).
+        if ShortcutRouter.shared.model?.undoCenter.notice != nil {
+            let undo = UIKeyCommand(title: "Undo", action: #selector(undoNotice), input: "z", modifierFlags: .command)
+            builder.replaceChildren(ofMenu: .undoRedo) { [undo] + $0.dropFirst() }
+        }
+    }
+
+    /// While typing or drawing, ⌘Z is the text's or the ink's.
+    @objc private func undoNotice() {
+        let first = UIResponder.withTheKeys
+        // PencilKit's canvas hands the question on to its overlay.
+        if first is UITextField || first is UITextView || first is InkCanvasView || first is InkOverlayView {
+            first?.undoManager?.undo()
+        } else {
+            ShortcutRouter.shared.model?.undoCenter.undo()
+        }
     }
     #endif
 

@@ -146,6 +146,9 @@ private struct ServerListView: View {
 /// grid or list, with an A–Z jump bar beside title-sorted ones.
 struct ServerLibraryView: View {
     @Environment(AppModel.self) private var model
+    #if targetEnvironment(macCatalyst)
+    @State private var macRefresh = MacAction()
+    #endif
     let server: ServerConfig
     /// The library or category to open on, by name (the series page's
     /// location line); nil or unknown opens the first.
@@ -251,6 +254,11 @@ struct ServerLibraryView: View {
             // scroll indicator (it ran through the category tabs, John
             // 2026-11-28, and over the posters).
             scrollContent(proxy)
+                #if targetEnvironment(macCatalyst)
+                .macPageValue(\.macRefresh, macRefresh)
+                // Again after an edit: Settings is a window beside this one.
+                .onChange(of: server, initial: true) { macRefresh.run = { Task { await refresh() } } }
+                #endif
                 .environment(\.seriesSelection, selection)
                 .environment(\.openSeriesSwipe, $openSwipeRow)
                 .onScrollPhaseChange { _, phase in if phase == .interacting { openSwipeRow = nil } }

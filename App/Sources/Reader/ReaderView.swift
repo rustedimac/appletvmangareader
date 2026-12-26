@@ -346,6 +346,7 @@ struct ReaderView: View {
         }
         .onChange(of: window?.timesInFront) { if let session, tutorialMode == nil { takeControls(session) } }
         .macReader(session.map(MacReader.pages), bars: $chromeVisible, close: closeReader)
+        .focusedSceneValue(\.macInk, annotations)
         #endif
         .readerKeyboardShortcuts(session: session, isActive: remoteIsOurs, yieldsKeys: annotations.isAnnotating,
                                  chromeVisible: $chromeVisible, onClose: closeReader)
