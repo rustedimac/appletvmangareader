@@ -32,7 +32,7 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | Tap the touch surface | Show the page number and reading info; they stay up through page turns and zoom until the next tap (or Menu) |
 | Swipe or click left / right | Turn the page (follows the reading direction); pans first when zoomed |
 | Hold left / right | Flip through pages: after half a second about 3 pages a second, then 5, then 10. The page number shows while flipping. Stops on the chapter's first or last page |
-| Click up | Bookmark the page, or remove the bookmark (pans up first when zoomed). A swipe never bookmarks |
+| Click up | Bookmark the page, or remove the bookmark (pans up first when zoomed). The notice reads "Bookmarked page 3 · Press Up again to remove". A swipe never bookmarks |
 | Click down | Page thumbnails (pans down first when zoomed). A swipe never opens them |
 | Click down / up, zoomed with Half Page | Next / previous half page, in reading order. Down on the last half turns the page and opens the next one on its first half; Up on the first half goes back to the previous page's last half |
 | Swipe while zoomed (or Fit Width / Fit Height) | The view moves the way your finger goes (swipe right to see more of the right side); it stops at the page's own edges, never showing the black bars beside it. With Natural Scrolling on, the page follows your finger instead |
@@ -48,8 +48,8 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | Hold Play/Pause | Reader options (stops auto-scroll) |
 | Play/Pause | Start or stop auto-scroll |
 | Tap the touch surface | Show the page number and reading info; they stay up while you scroll until the next tap (or Menu) |
-| Swipe up / down | Scroll, with momentum. While auto-scrolling: faster / slower. |
-| Click up / down | Scroll a step; hold to keep scrolling. While auto-scrolling: faster / slower. |
+| Swipe up / down | Scroll, with momentum. The strip trails the finger closely and evenly; the little roll of a finger lifting off is ignored, and only a real flick coasts. While auto-scrolling: faster / slower. |
+| Click up / down | Scroll a step; clicks in a row add up without the strip changing speed abruptly; hold to keep scrolling, and letting go eases to a stop. While auto-scrolling: faster / slower, for this reading only (the options save a speed). |
 | Click left / right | Previous / next page |
 | Click | Retry a page that didn't load |
 | Click after jumping pages | Go back to the page you were on, while "Click to go back to page 12" shows |
@@ -162,16 +162,40 @@ the options are open. With Reduce Motion it steps every half second.
 | --- | --- |
 | Hold Play/Pause | Reader options |
 | Swipe or click left / right | Turn the page |
+| Click up | Bookmark the page, or remove its bookmark; a notice says "Bookmarked · Press Up again to remove". A swipe or a controller's d-pad never bookmarks |
 | Click down | Contents, with the chapter you're in focused: Up / Down to the chapter before or after, click to open it. A swipe never opens it |
-| Menu (Back) | Close the options, then close the book |
+| Hold Select (page with a picture) | Zoom the page's first picture: fitted to the screen (a small one at its own size). Click: 1.5x, 2x, back. Left / right: the page's other pictures. Swipe: pan when it's bigger than the screen. Menu: back to the book |
+| Menu (Back) | Close the zoomed picture or the options, then close the book |
 
 On a game controller L1 / R1 go to the previous / next chapter of the
-book (its Contents entries). On iPhone and iPad the bottom bar is the
+book (its Contents entries) and Y bookmarks the page. The options'
+Bookmarks tab lists the series' book bookmarks with their first words. On iPhone and iPad the bottom bar is the
 image readers' bar with Chapters in place of Pages, plus Images: Chapters
 slides up the Contents list with Previous and Next Chapter, Images the
 book's pictures (tap one to open its page). The slider moves through the
 whole book. Esc closes an open panel first, then the options, then the
 book.
+
+**Pictures** (iPhone and iPad). Text never zooms. A pinch on a picture
+lifts it out of the page and it follows the fingers; let go near its own
+size and it goes back, let go bigger and it stays full screen. Holding a
+finger on a picture, or a double tap on it, opens it full screen too. In
+full screen: pinch, pan, double tap to zoom in or back; a tap, a swipe
+down or Esc puts it back in the page (BOOKS-AND-PDF.md, "Picture zoom").
+
+**Slide for Brightness** (iPhone and iPad, off by default). With it on in the
+book's options (the page reader's setting: per series, default in Default
+Reader Settings), sliding up or down on the left or right quarter of the page
+sets the screen's brightness, with the level pill, as in the page reader; it
+never turns the page or closes the book. In the middle half a swipe down still
+closes, and sideways swipes, taps, a hold on text and pictures work as before.
+
+**VoiceOver** (iPhone and iPad). Swipe through the page's paragraphs,
+headings, links and pictures; the rotor's Headings, Links and Images
+jump between them. A three-finger swipe turns the page and says where you
+are; Read All turns the pages itself. A double tap on text shows or hides
+the bars. The two-finger double tap starts or pauses Read Aloud
+(BOOKS-AND-PDF.md, "VoiceOver").
 
 **PDFs with chapters.** When a PDF has an outline (its own chapter list),
 the reader options' Chapters tab lists them first ("In This Book"), and on
@@ -288,7 +312,10 @@ so once they're up they stay up until you tap the middle again (John,
 moves (about a millimetre, the same start the swipe down to close has), with
 the next page's picture right against the current one's, with no gap at any
 speed, even when the pages are narrower than the screen (John, 2026-12-06:
-seamless, like the vertical reader). Let go past a fifth of the width, or flick, and the
+seamless, like the vertical reader), as long as the art runs to both facing
+edges. Where either facing edge is a blank white or black margin (deeper than
+1.5% of the page), the pages keep the space beside them and slide a screen
+apart (John, 2026-12-13). Halves of a split wide page always join. Let go past a fifth of the width, or flick, and the
 next page slides in, carrying the flick's speed; flick back and it returns. A
 touch stops a page that's still sliding right where it is: the next swipe
 starts at once, so pages turn as fast as you can swipe, like Photos (John,
@@ -302,7 +329,10 @@ is and fades, so the screen the reader was opened from shows through, like
 closing a photo in Photos (John, 2026-12-04 and 2026-12-06). In the book
 reader the paper is the page, so it moves and fades with the text. Let go far
 enough down (or quickly) and the page carries on down until it's off the
-screen, then the reader closes; otherwise it springs back (`ReaderCloseDrag`). It only counts when the swipe leans clearly vertical (a slanted swipe
+screen, then the reader closes; otherwise it springs back (`ReaderCloseDrag`).
+When the close leaves the series On Deck, the reader instead closes into the
+On Deck bar from where the finger left it, shrinking onto it as one card
+(docs/ON_DECK.md, "Opening from and closing into the bar"). It only counts when the swipe leans clearly vertical (a slanted swipe
 turns the page), never while the page is zoomed in or bigger than the screen
 (on the left and right quarters an up-or-down slide sets the screen
 brightness instead, when Slide for Brightness is on; John, 2026-12-01)
@@ -337,7 +367,8 @@ while the finger is still down. The only hold on a page is Look Up's, on
 Japanese text (below); a hold anywhere else does nothing
 (John, 2026-12-02: no hold to bookmark; bookmark with the top bar's
 button). **Share Page** is the share button at the top
-right of the reader options. Lifting the finger afterwards does nothing
+right of the reader options; for a PDF it opens a menu with Share Page and
+Share Book… (the whole PDF, docs/BOOKS-AND-PDF.md). Lifting the finger afterwards does nothing
 more: it doesn't turn the page or show the bars. Long-press menus
 elsewhere (posters, chapters, bookmarks) are the system's context menus,
 which work the same way.
@@ -372,7 +403,7 @@ panels) and, on Apple TV, `onRemoteExit` / `ReaderSession.back()`.
 
 | What it is | iPhone and iPad | Mac (and a keyboard on iPad) | Apple TV |
 | --- | --- | --- | --- |
-| A pushed page (series, a server's library, collections, search results, Settings pages, server editor, PIN gates) | Back button, or swipe from the left edge (iOS 26: from anywhere on the page). The app never hides the system back button, so the swipe always works | Back button | Menu goes back one page; at a tab's top Menu moves to the tab bar; from Library, Collection, Search or Settings there it goes to Home, and only Menu on Home leaves the app (below). On Home, Library (the server list and a server's page), Collection, series pages and Search results (also author, tag and genre results), Menu on a scrolled-down page first scrolls it to the top and puts focus on the top left item; the next Menu does the above (`backScrollsToTop()`, Apple TV's stand-in for tapping the status bar) |
+| A pushed page (series, a server's library, collections, search results, Settings pages, server editor, PIN gates) | Back button, or swipe from the left edge (iOS 26: from anywhere on the page). The app never hides the system back button, so the swipe always works, except while picking items with Select: then the back button hides, so a sideways slide picks items instead of going back, and Done ends the selection (docs/IOS.md, "Selecting several") | Back button | Menu goes back one page; at a tab's top Menu moves to the tab bar; from Library, Collection, Search or Settings there it goes to Home, and only Menu on Home leaves the app (below). On Home, Library (the server list and a server's page), Collection, series pages and Search results (also author, tag and genre results), Menu on a scrolled-down page first scrolls it to the top and puts focus on the top left item; the next Menu does the above (`backScrollsToTop()`, Apple TV's stand-in for tapping the status bar) |
 | A slide-up sheet (Sort & View, reader options on iPhone, Pages, Look Up on iPhone) | Drag down by the grabber, or tap anywhere outside it; that tap does nothing else | Escape | Menu (Sort & View drawer, reader options, thumbnails) |
 | A popover (reader options on iPad and sideways iPhone, the full title) | Tap outside | Escape, click outside | – |
 | Collection's Downloads sheet | Drag down | Escape | – |
@@ -487,6 +518,8 @@ the root, which shows the reader over whatever screen is open.
 | Move right to **…**, then click | Mark as Read, Mark as Unread, Mark Previous as Read |
 | Hold Select on a chapter | The same items |
 | **More** (top of the page) | Mark Series as Read / Unread |
+| Hold Down (or Up) | Moves faster the longer you hold. After about 30 chapters it stops for a second and shows "Up or down: 10 chapters" |
+| Up / Down while that shows | Jump 10 chapters at a time. Rest the remote for 5 seconds after the list stops moving and it goes back to one row |
 
 ## Settings with choices (everywhere)
 
@@ -517,13 +550,15 @@ Only when the parental PIN was set as **Remote Buttons**
 ## Undo and confirmations (every screen)
 
 A feature you didn't ask for should never act on you (audit 2026-12-04).
-One rule for actions that change many things at once:
+One rule for actions that change or remove saved things:
 
 | The action | iPhone and iPad | Apple TV |
 | --- | --- | --- |
-| Can be put back exactly: Mark Series as Read / Unread and Mark Previous as Read on the series page, Reset to Defaults (Default Reader Settings, Library Defaults) | Happens at once; a notice with **Undo** shows at the bottom, above the tab bar or the iPad menu, for about 6 seconds. A swipe down puts it away; it never blocks a tap elsewhere (`UndoCenter`, `UndoBar`) | Asks first, with Cancel |
+| Can be put back exactly: Mark Series as Read / Unread, Mark Previous as Read and a chapter's Mark as Read / Unread on the series page, Reset to Defaults (Default Reader Settings, Library Defaults) | Happens at once; a notice with **Undo** shows at the bottom, above the tab bar or the iPad menu, for about 6 seconds. A swipe down puts it away; it never blocks a tap elsewhere (`UndoCenter`, `UndoBar`) | Asks first, with Cancel |
+| Takes one thing out of a list: Remove from Continue Reading, Remove from History, removing a favorite (the heart or a menu), Remove from List, Remove Bookmark (its note goes with it), Remove on a Word List word | Happens at once, with the same **Undo** notice (`AppModel.offerUndo`); Undo puts it back exactly, in its old place | Remove from History asks first, with Cancel (John 2026-12-13); the rest happen at once (Remove from Continue Reading is undone by reading the series again) |
 | Set as Default in the reader options | Happens at once; "Now the default for every series" with Undo shows in place of the buttons. Set as Default and Reset to Default are greyed while the series already uses the default | Asks first, with Cancel |
-| A swipe on a chapter row (series page) | Never acts by itself: the row slides open on a Download (or Delete) button, and only a tap on that button does it (`ChapterSwipeAction`) | No swipe; the row's menu has the items |
+| A full swipe right on a chapter row (series page) | Marks it read (Mark as Read), or unread on a read chapter, with the system's own swipe action, and Undo like the menu items; nothing stays open, nothing downloads | No swipe; the row's menu has the items |
+| Swiping the On Deck bar away (iPhone and iPad) | Happens at once, with no Undo notice (John 2026-12-14: it only clears a shortcut; reading the series again brings it back) | No On Deck bar |
 | Can't be put back: Remove Server, Remove Free Library, Clear History & Stats, Delete (n) downloads, Delete All Downloads, Delete Downloads on the series page, Mark Series as Unread from a poster or list row, Delete Profile, Delete the Look Up dictionary, Sign Out of a tracker | Asks first: an alert that names what is lost, with Cancel (`confirmDestructive`) | The system dialog, with Cancel |
 
 Undo of a read-state change restores this device's read marks and resume

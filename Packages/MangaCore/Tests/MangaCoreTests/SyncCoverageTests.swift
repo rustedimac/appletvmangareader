@@ -20,7 +20,8 @@ final class SyncCoverageTests: XCTestCase {
         // historyCleared. Only its own device id stays local.
         "activity",
         // Collection > Lists: readingList (one record per list, with its
-        // series' titles) and readingListSort (the default sort).
+        // series' titles), readingListSort (the default sort) and
+        // readingListSkipsFinished (Start Reading's default).
         "readingLists",
     ]
 
@@ -51,6 +52,15 @@ final class SyncCoverageTests: XCTestCase {
         // to its other iPhones, iPads and Apple TVs; its SyncMapper domain comes
         // with the release choices sync PR. Until then it stays on this device.
         "releases",
+        // Reading goals belong to the profile on every device; they have
+        // no SyncMapper domain, so a goal stays on the device it was set on.
+        "goals",
+        // Pause Stats and Show Stats are this device's choices for the
+        // profile; they have no SyncMapper domain.
+        "stats",
+        // Book highlights and their notes follow the profile; they have no
+        // SyncMapper domain yet, so they stay on the device they were made on.
+        "bookHighlights",
     ]
 
     /// `AppState` top-level fields.
@@ -111,7 +121,8 @@ final class SyncCoverageTests: XCTestCase {
         let kinds = Set(SyncMapper.payloads(from: state).values.map { $0.kind })
         for kind in [SyncKind.serverSettings, .favorite, .progress, .readerDefaults, .readerOverride, .browse,
                      .bookmark, .bookSettings, .favoritesSort, .autoScroll,
-                     .readingDay, .readingSessions, .historyHidden, .historyCleared, .readingList, .readingListSort] {
+                     .readingDay, .readingSessions, .historyHidden, .historyCleared, .readingList, .readingListSort,
+                     .readingListSkipsFinished] {
             XCTAssertTrue(kinds.contains(kind), "no \(kind) record")
         }
     }
@@ -258,7 +269,12 @@ final class SyncCoverageTests: XCTestCase {
                                 sort: .shuffled(seed: 7), createdAt: Date(timeIntervalSince1970: 1_700_000_100),
                                 modifiedAt: Date(timeIntervalSince1970: 1_700_000_200))],
             series: [ref.storageKey: series],
-            defaultSort: ReadingListSort(key: .title, ascending: true))
+            defaultSort: ReadingListSort(key: .title, ascending: true),
+            skipsFinished: false)
+        data.goals = ReadingGoals(dailyMinutes: 30, yearlyChapters: 500)
+        data.stats = StatsPreferences(hidesSection: true)
+        data.bookHighlights = [BookHighlight(series: series, chapterID: "c1", chapterTitle: "Chapter 1", section: 2,
+                                             start: 10, end: 40, text: "a passage", color: .green, note: "why")]
         return data
     }
 

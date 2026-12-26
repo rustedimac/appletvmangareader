@@ -501,14 +501,14 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(paged.map(\.items), [
             [.mode, .direction],
             [.layout, .firstPageAlone, .splitWidePages],
-            [.fit, .cropBorders, .background, .directionCue, .orientationLock],
+            [.fit, .cropBorders, .background, .directionCue, .progressStrip, .orientationLock],
             [.tapZones, .tapZoneInvert, .brightnessSlide, .lookUp, .doubleTapZoom, .zoom],
         ])
         let webtoon = ReaderMenuOptions.touchSections(for: .webtoonDefault)
         XCTAssertEqual(webtoon.map(\.section), [.reading, .display, .touch, .verticalScroll])
         XCTAssertEqual(webtoon.map(\.items), [
             [.mode],
-            [.background, .directionCue, .orientationLock],
+            [.background, .directionCue, .progressStrip, .orientationLock],
             [.tapZones, .tapZoneInvert, .lookUp],
             [.webtoonWidth, .autoScroll],
         ])
@@ -545,7 +545,8 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(ReaderMenuItem.doubleTapZoom.touchTitle, "Double Tap to Zoom")
     }
 
-    /// Apple TV's rows are as they were: no touch rows, same order.
+    /// Apple TV's rows are as they were: no touch rows, same order (no
+    /// chapter progress bar there, John 2026-12-16).
     func testAppleTVRowsUnchanged() {
         XCTAssertEqual(ReaderMenuOptions.items(for: ReaderSettings(layout: .double)),
                        [.mode, .layout, .direction, .firstPageAlone, .fit, .cropBorders, .zoom, .keepZoom,

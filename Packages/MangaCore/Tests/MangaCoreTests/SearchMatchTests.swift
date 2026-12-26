@@ -25,6 +25,18 @@ final class SearchMatchTests: XCTestCase {
         XCTAssertNil(SearchMatch.titleRank("Harbor", query: "  "))
     }
 
+    /// Korean keeps whole syllables when folded, typed as syllables or as
+    /// separate letters (John, 2026-12-09), and still matches titles.
+    func testFoldKeepsHangulSyllables() {
+        let syllables = "한국"
+        XCTAssertEqual(Array(SearchMatch.fold(syllables).unicodeScalars), Array(syllables.unicodeScalars))
+        let letters = "\u{1112}\u{1161}\u{11AB}\u{1100}\u{116E}\u{11A8}"
+        XCTAssertEqual(Array(SearchMatch.fold(letters).unicodeScalars), Array(syllables.unicodeScalars))
+        XCTAssertEqual(SearchMatch.fold("Café Ｌｕｍｉèｒｅ"), "cafe lumiere", "accents and width still fold")
+        XCTAssertEqual(SearchMatch.titleRank("한국의 등불", query: letters), 1)
+        XCTAssertTrue(SearchMatch.nameMatches("김하늘", query: "하늘"))
+    }
+
     func testGenreNeedsWholeNameOrThreeLetters() {
         XCTAssertTrue(SearchMatch.genreMatches("Romance", query: "romance"))
         XCTAssertTrue(SearchMatch.genreMatches("Romance", query: "rom"))

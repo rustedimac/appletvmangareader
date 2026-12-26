@@ -18,6 +18,15 @@ public struct EPUBDetails: Hashable, Sendable {
         case unspecified
         case leftToRight
         case rightToLeft
+
+        /// nil when the book doesn't say.
+        public var readingDirection: ReadingDirection? {
+            switch self {
+            case .unspecified: return nil
+            case .leftToRight: return .leftToRight
+            case .rightToLeft: return .rightToLeft
+            }
+        }
     }
 
     /// `rendition:layout`.

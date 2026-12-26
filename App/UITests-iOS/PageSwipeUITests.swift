@@ -2,7 +2,8 @@ import XCTest
 
 /// The paged reader's swipe to turn on iPhone and iPad (MangaCore
 /// `PageSwipe`, John 2026-12-05): the spread sliding in touches the one
-/// sliding out, no gap (John 2026-12-06), and quick swipes back to back
+/// sliding out, no gap where art meets art (John 2026-12-06, 2026-12-13;
+/// blank margins keep their space), and quick swipes back to back
 /// each turn a page. On the right-to-left demo series forward is a swipe
 /// to the right. Run on iPhone, iPad and iPad mini, upright and sideways:
 /// each test attaches a screenshot of the spread held mid-swipe.
@@ -61,8 +62,8 @@ final class PageSwipeUITests: XCTestCase {
                 let neighbor = element("reader.slot.neighbor")
                 XCTAssertTrue(neighbor.waitForExistence(slow: 5),
                               "No neighbor drawn mid-swipe:\n\(app.debugDescription)")
-                let a = current.frame, b = neighbor.frame
-                let gap = hold < 0 ? b.minX - a.maxX : a.minX - b.maxX
+                // The pages' edges are measured just after they load.
+                let (a, b, gap) = heldFrames(hold, until: { abs($0) <= 0.5 })
                 XCTAssertEqual(gap, 0, accuracy: 0.5, "Gap \(gap) pt, \(orientation.rawValue) hold \(hold)")
                 XCTAssertEqual(a.size.height, b.size.height, accuracy: 0.5)
                 XCTAssertEqual(a.minY, b.minY, accuracy: 0.5)
@@ -73,6 +74,37 @@ final class PageSwipeUITests: XCTestCase {
                 attachScreenshot("mid-swipe \(orientation == .portrait ? "upright" : "sideways") \(hold)")
                 app.terminate()
             }
+        }
+    }
+
+    /// Frames of the current and neighbor pictures held mid-swipe and the
+    /// space between them, polled for up to 3 s until `done` holds.
+    private func heldFrames(_ hold: Int, until done: (CGFloat) -> Bool) -> (CGRect, CGRect, CGFloat) {
+        let deadline = Date().addingTimeInterval(3 * ciSlow)
+        while true {
+            let a = element("reader.slot.current").frame, b = element("reader.slot.neighbor").frame
+            let gap = hold < 0 ? b.minX - a.maxX : a.minX - b.maxX
+            if done(gap) || Date() > deadline { return (a, b, gap) }
+            usleep(100_000)
+        }
+    }
+
+    /// Pages with blank margins at their sides keep the space beside them
+    /// mid-swipe, sideways where pages are narrower than the screen (John,
+    /// 2026-12-13: seamless only where the art meets at the edge).
+    func testBlankMarginsKeepTheirSpace() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        for hold in [-150, 150] {
+            launch(["-readerDemoMargins", "1", "-uiTestingSwipeHold", "\(hold)"])
+            XCTAssertTrue(element("reader.slot.neighbor").waitForExistence(slow: 5),
+                          "No neighbor drawn mid-swipe:\n\(app.debugDescription)")
+            let (a, _, gap) = heldFrames(hold, until: { $0 > 1 })
+            // The neighbor's chapter card counts as the whole screen; a page
+            // beside it still leaves the current page's own space.
+            XCTAssertGreaterThan(gap, 1, "Pages joined across blank margins, hold \(hold)")
+            XCTAssertLessThan(a.width, app.windows.firstMatch.frame.width - 1)
+            attachScreenshot("margins mid-swipe sideways \(hold)")
+            app.terminate()
         }
     }
 

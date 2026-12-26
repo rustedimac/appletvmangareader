@@ -28,6 +28,26 @@ final class AppStateTests: XCTestCase {
         XCTAssertTrue(s.serverSettings(profile: third, server: kavita.id).syncProgressToServer)
     }
 
+    /// Suwayomi keeps one progress per server: exactly one profile owns it.
+    func testOneProfileOwnsASuwayomiServersProgress() {
+        var s = AppState.initial()
+        let owner = s.profiles[0].id
+        let kid = s.addProfile(name: "Kid").id
+        s.addServer(suwayomi)
+        // Both turned on the old way, as data from before the picker may be.
+        var on = s.serverSettings(profile: kid, server: suwayomi.id)
+        on.syncProgressToServer = true
+        on.selectedCategoryIDs = ["2"]
+        s.setServerSettings(on, profile: kid, server: suwayomi.id)
+        XCTAssertEqual(s.progressOwner(of: suwayomi.id), owner, "the first in profile order")
+
+        s.setProgressOwner(kid, server: suwayomi.id)
+        XCTAssertEqual(s.profilesSyncing(to: suwayomi.id).map(\.id), [kid])
+        XCTAssertEqual(s.serverSettings(profile: kid, server: suwayomi.id).selectedCategoryIDs, ["2"], "other settings stay")
+        s.setProgressOwner(nil, server: suwayomi.id)
+        XCTAssertNil(s.progressOwner(of: suwayomi.id))
+    }
+
     func testFavoritesAreSeparatePerProfile() {
         var s = AppState.initial()
         s.addServer(kavita)

@@ -148,7 +148,7 @@ actor PageTextRecognizer {
             UIColor.white.setFill()
             context.fill(CGRect(origin: .zero, size: size))
             ("日本語" as NSString).draw(at: CGPoint(x: 20, y: 14), withAttributes: [
-                .font: UIFont.systemFont(ofSize: 44, weight: .bold), .foregroundColor: UIColor.black,
+                .font: UIFont.systemFont(ofSize: 44, weight: .bold), .foregroundColor: UIColor.black, // font-ok: a test image for text recognition, never shown
             ])
         }
         return image.cgImage
@@ -314,7 +314,7 @@ actor PageTextRecognizer {
     }
 
     /// Vision's points have their origin at the bottom-left; page fractions start at the top-left.
-    private static func box(_ points: [NormalizedPoint]) -> TextBox {
+    static func box(_ points: [NormalizedPoint]) -> TextBox {
         let xs = points.map { Double($0.x) }, ys = points.map { 1 - Double($0.y) }
         let x = xs.min() ?? 0, y = ys.min() ?? 0
         return TextBox(x: x, y: y, width: (xs.max() ?? 0) - x, height: (ys.max() ?? 0) - y)

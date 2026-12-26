@@ -29,12 +29,27 @@ extension AppModel {
     }
 
     func exportBackup() -> Data {
-        MangaBackup.export(state: savedState, appVersion: appVersion)
+        #if os(iOS)
+        let words = WordListModel.backupLists(profiles: savedState.profiles.map(\.id))
+        #else
+        let words: [UUID: WordList] = [:]
+        #endif
+        return MangaBackup.export(state: savedState, wordLists: words, appVersion: appVersion)
     }
 
-    /// Restores (merges) a backup file. Returns a summary for the person.
+    /// Restores (merges) a backup file, Word Lists included. Returns a
+    /// summary for the person.
     func restoreBackup(_ data: Data) throws -> String {
-        applyRestore(restorePatch(try MangaBackup.parse(data)))
+        let records = try MangaBackup.parse(data)
+        let patch = restorePatch(records)
+        let effects = applySync(patch)
+        var words = 0
+        #if os(iOS)
+        if !isGuest {
+            words = WordListModel.shared.restore(MangaBackup.wordLists(in: records), remap: patch.remap, model: self)
+        }
+        #endif
+        return MangaBackup.summary(effects, savedWords: words)
     }
 
     /// What restoring these backup records would change here.

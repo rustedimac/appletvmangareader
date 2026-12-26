@@ -201,6 +201,11 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
         return try? await http.get("api/v1/libraries/\(Self.pathSegment(id))")
     }
 
+    /// Komga keeps a thumbnail for every book, PDFs and EPUBs too.
+    public func chapterCoverURL(for chapter: Chapter) async -> URL? {
+        try? http.url("api/v1/books/\(Self.pathSegment(chapter.id))/thumbnail")
+    }
+
     public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
         let id = Self.pathSegment(chapter.id)
         let pages: [KomgaPageDTO] = try await http.get("api/v1/books/\(id)/pages")
@@ -254,6 +259,8 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
                               chapterCount: dto.booksCount, countUnit: .book)
         // Series listings carry the books' authors.
         s.authors = dto.booksMetadata.map { Self.uniqueAuthors($0.authors ?? []) }
+        s.serverAddedAt = dto.created
+        s.serverReadingStyle = ServerReadingStyle.komga(dto.metadata?.readingDirection)
         return s
     }
 
@@ -364,5 +371,9 @@ extension KomgaClient: DownloadsBookFiles {
 
     public func bookSection(_ index: Int, of chapter: Chapter) async throws -> BookSection {
         try await download(chapter).section(index)
+    }
+
+    public func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument? {
+        try await download(chapter).document(index)
     }
 }

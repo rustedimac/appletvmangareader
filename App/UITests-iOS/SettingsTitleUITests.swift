@@ -1,10 +1,10 @@
 import XCTest
 
-/// Pages pushed from Settings keep a small title that never jumps on scroll (John 2026-12-01, iPad Customize Home), the Settings tab's title is level with the other tabs', and Add Server's Server Type picker has no card behind it. TESTING_GUIDE IOS-52.
+/// The Look update's titles: pages pushed from Settings have the small title in the bar beside Back, never a large title under it, and it stays put through a scroll (John 2026-12-08); the Settings tab has no title of its own (the profile card is the top of the screen) but VoiceOver still has a "Settings" heading; Add Server's Server Type picker has no card behind it. TESTING_GUIDE IOS-52.
 final class SettingsTitleUITests: XCTestCase {
     private var app: XCUIApplication!
 
-    /// A small (inline) title is about 17 pt tall; a large title is ~41 pt.
+    /// A small (bar) title is about 17-22 pt tall; a large title is ~41 pt.
     private static let smallTitleHeight: CGFloat = 30
     private static let jumpTolerance: CGFloat = 2
     /// Per channel, out of 255.
@@ -18,58 +18,41 @@ final class SettingsTitleUITests: XCTestCase {
         XCTAssertTrue(tab("Home").waitForExistence(slow: 15), "No Home tab:\n\(app.debugDescription)")
     }
 
-    // MARK: Small titles on pushed pages
+    // MARK: Small bar titles on pushed pages
 
-    func testPushedSettingsPagesKeepASmallTitle() {
+    func testPushedSettingsPagesHaveASmallBarTitle() {
         openFromSettings("settings.customizeHome")
-        checkSmallTitle("Customize Home")
-        goBack()
-
-        openFromSettings("settings.addServer")
-        checkSmallTitle("Add Server")
+        checkBarTitle("Customize Home")
         goBack()
 
         openFromSettings("settings.readerDefaults")
-        checkSmallTitle("Default Reader Settings")
+        checkBarTitle("Default Reader Settings")
+        goBack()
+
+        openFromSettings("settings.servers")
+        checkBarTitle("Servers")
         goBack()
     }
 
-    // MARK: Settings' own title, level with the other tabs
+    // MARK: Settings' root: no title, a heading for VoiceOver
 
-    /// The Settings tab's title sits where Home's, Library's and
-    /// Collection's do: same height, same leading line, same size. Its
-    /// system large title used to sit on a row under the bar, about 50 pt
-    /// lower (John 2026-12-02, iPhone). Where the iPad tab bar names the
-    /// screen, tab roots draw no title and there is nothing to compare.
-    func testSettingsTitleIsLevelWithTheOtherTabs() throws {
-        var others: [(String, CGRect)] = []
-        for name in ["Home", "Library", "Collection"] {
-            open(name)
-            if let frame = barTitleFrame(name) { others.append((name, frame)) }
-        }
-        guard !others.isEmpty else { throw XCTSkip("Tab roots draw no title here (the tab bar names them)") }
+    /// The Settings tab draws no title and no bar: the profile card is the
+    /// first thing under the status bar. The screen still has a "Settings"
+    /// heading for VoiceOver.
+    func testSettingsRootHasNoTitleButAHeading() {
         open("Settings")
-        guard let settings = barTitleFrame("Settings") else {
-            XCTFail("No Settings title in the bar (the other tabs have one):\n\(app.debugDescription)")
-            return
-        }
-        for (name, frame) in others {
-            XCTAssertEqual(settings.minY, frame.minY, accuracy: 1,
-                           "Settings title top \(settings.minY), \(name) \(frame.minY)")
-            XCTAssertEqual(settings.minX, frame.minX, accuracy: 1,
-                           "Settings title leading \(settings.minX), \(name) \(frame.minX)")
-            XCTAssertEqual(settings.height, frame.height, accuracy: 1,
-                           "Settings title height \(settings.height), \(name) \(frame.height)")
-        }
-    }
-
-    /// The frame of a tab root's drawn bar title, nil if it draws none.
-    private func barTitleFrame(_ title: String) -> CGRect? {
-        let text = app.navigationBars.staticTexts
-            .matching(NSPredicate(format: "label == %@ AND identifier == 'browseBar.title'", title)).firstMatch
-        guard text.waitForExistence(slow: 5) else { return nil }
-        sleep(1)  // the title moves onto the content line after layout
-        return text.frame
+        let card = app.descendants(matching: .any)["settings.profileCard"]
+        XCTAssertTrue(card.waitForExistence(slow: 10), "No profile card:\n\(app.debugDescription)")
+        for _ in 0..<4 { formElement().swipeDown() }
+        sleep(1)
+        XCTAssertFalse(app.navigationBars.staticTexts["Settings"].exists,
+                       "Settings draws a title in its bar:\n\(app.debugDescription)")
+        let window = app.windows.firstMatch.frame
+        XCTAssertLessThan(card.frame.minY, window.minY + 140,
+                          "The profile card starts \(card.frame.minY) pt down, not right under the status bar")
+        let heading = app.descendants(matching: .any)["tabScreen.heading"]
+        XCTAssertTrue(heading.exists, "No VoiceOver heading on Settings")
+        XCTAssertEqual(heading.label, "Settings")
     }
 
     // MARK: Server Type picker
@@ -80,7 +63,7 @@ final class SettingsTitleUITests: XCTestCase {
     /// On an iPhone in portrait the type is a menu row (a card row, not a
     /// segmented track), so there is no track to check there.
     func testServerTypePickerHasNoCard() throws {
-        openFromSettings("settings.addServer")
+        openAddServer()
         XCTAssertTrue(app.textFields["serverEditor.name"].waitForExistence(slow: 5), "Add Server didn't open")
         sleep(1)
 
@@ -118,9 +101,10 @@ final class SettingsTitleUITests: XCTestCase {
 
     // MARK: Helpers
 
-    /// The title in the navigation bar stays small and in place when the
-    /// form scrolls down and back up.
-    private func checkSmallTitle(_ title: String, file: StaticString = #filePath, line: UInt = #line) {
+    /// The page opens with the small title in the bar, level with the
+    /// Back button, and after a scroll down and back up it is still small
+    /// and in the same place.
+    private func checkBarTitle(_ title: String, file: StaticString = #filePath, line: UInt = #line) {
         let bar = app.navigationBars[title]
         XCTAssertTrue(bar.waitForExistence(slow: 10), "\(title) didn't open:\n\(app.debugDescription)",
                       file: file, line: line)
@@ -130,7 +114,14 @@ final class SettingsTitleUITests: XCTestCase {
         sleep(1)
         let before: CGRect = text.frame
         XCTAssertLessThan(before.height, Self.smallTitleHeight,
-                          "\(title): title is \(before.height) pt tall, not a small title", file: file, line: line)
+                          "\(title): title is \(before.height) pt tall, a large title", file: file, line: line)
+        let back = bar.buttons.firstMatch
+        if back.exists {
+            let backFrame: CGRect = back.frame
+            XCTAssertEqual(before.midY, backFrame.midY, accuracy: 6,
+                           "\(title): title at \(before.midY), not level with Back at \(backFrame.midY)",
+                           file: file, line: line)
+        }
 
         let form = formElement()
         form.swipeUp()
@@ -144,9 +135,9 @@ final class SettingsTitleUITests: XCTestCase {
                       file: file, line: line)
         let afterFrame: CGRect = after.frame
         XCTAssertLessThan(afterFrame.height, Self.smallTitleHeight,
-                          "\(title): title is \(afterFrame.height) pt tall after scrolling", file: file, line: line)
+                          "\(title): title is \(afterFrame.height) pt tall after scrolling back", file: file, line: line)
         XCTAssertEqual(afterFrame.minY, before.minY, accuracy: Self.jumpTolerance,
-                       "\(title): title jumped from \(before.minY) to \(afterFrame.minY) on scroll",
+                       "\(title): title moved from \(before.minY) to \(afterFrame.minY) after scrolling back",
                        file: file, line: line)
     }
 
@@ -169,6 +160,15 @@ final class SettingsTitleUITests: XCTestCase {
         let button = tab(title)
         XCTAssertTrue(button.waitForExistence(slow: 5), "No \(title) tab")
         button.tap()
+    }
+
+    /// Settings > Servers > Add Server (the server list is its own page).
+    private func openAddServer(file: StaticString = #filePath, line: UInt = #line) {
+        openFromSettings("settings.servers", file: file, line: line)
+        let add = app.descendants(matching: .any)["settings.addServer"]
+        XCTAssertTrue(add.waitForExistence(slow: 5), "No Add Server row on the Servers page:\n\(app.debugDescription)",
+                      file: file, line: line)
+        add.tap()
     }
 
     /// Opens the Settings tab, scrolls back to its top, scrolls to the row

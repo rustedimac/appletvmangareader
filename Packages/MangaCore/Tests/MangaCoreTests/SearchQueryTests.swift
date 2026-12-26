@@ -89,6 +89,57 @@ final class SearchQueryTests: XCTestCase {
         check("genre:romance hand", true)          // the app can't tell: that part is skipped
     }
 
+    // MARK: Wave 2
+
+    func testWave2Operators() {
+        XCTAssertEqual(root("added:30d"), .since(.added, days: 30))
+        XCTAssertEqual(root("updated:2w"), .since(.updated, days: 14))
+        XCTAssertEqual(root("added:1y"), .since(.added, days: 365))
+        XCTAssertEqual(root("added:soon"), .term("added:soon", quoted: false), "a bad age is a word")
+        XCTAssertEqual(root("added:99999999999999999y"), .term("added:99999999999999999y", quoted: false),
+                       "a huge age is a word, not an overflow")
+        XCTAssertEqual(root("list:\"to read\""), .filter(.list, "to read", quoted: true))
+        XCTAssertEqual(root("shelf:later"), .filter(.list, "later", quoted: false))
+        XCTAssertEqual(root("has:notes"), .state(.notes))
+        XCTAssertEqual(root("has:bookmark"), .state(.bookmarks))
+        XCTAssertEqual(root("is:notes"), .term("is:notes", quoted: false), "has: values aren't is:")
+        XCTAssertEqual(root("has:favorite"), .term("has:favorite", quoted: false))
+        XCTAssertEqual(SearchQuery("is:hiatus OR is:canceled").facets, [.status(.hiatus), .status(.cancelled)])
+        XCTAssertTrue(SearchQuery("list:later").needsLocalSeries, "lists are the profile's own series")
+        XCTAssertTrue(SearchQuery("updated:7d").needsLocalSeries)
+        XCTAssertFalse(SearchQuery("lantern updated:7d").needsLocalSeries)
+
+        let now = Date(timeIntervalSince1970: 100 * 86_400)
+        var book = series("The Left Hand")
+        book.serverAddedAt = now.addingTimeInterval(-40 * 86_400)
+        book.latestChapterAt = now.addingTimeInterval(-3 * 86_400)
+        let context = SearchQuery.Context(state: { state, _ in state == .notes },
+                                          inList: { name, _ in name == "later" }, now: now)
+        func check(_ text: String, _ expected: Bool, line: UInt = #line) {
+            XCTAssertEqual(SearchQuery(text).matches(book, context: context), expected, text, line: line)
+        }
+        check("updated:7d", true)
+        check("added:30d", false)
+        check("added:6w", true)
+        check("list:later has:notes", true)
+        check("list:other", false)
+        check("-has:notes", false)
+        check("hand updated:1d", false)
+        XCTAssertFalse(SearchQuery("added:1d").matches(series("Undated"), context: context),
+                       "no date: not known to be recent")
+    }
+
+    func testWave2Suggestions() {
+        let suggest = { (text: String) in
+            OperatorSuggestions.build(text: text, tagNames: [], serverNames: [], people: [], listNames: ["To Read", "Later"])
+        }
+        XCTAssertEqual(suggest("list:to").items.map(\.label), ["list:\"To Read\""])
+        XCTAssertEqual(suggest("has:").items.map(\.label), ["has:bookmarks", "has:notes", "has:highlights"])
+        XCTAssertEqual(suggest("high").items.map(\.label), ["has:highlights"], "a has: value's name finds has:")
+        XCTAssertEqual(suggest("upd").items.map(\.label), ["updated:"])
+        XCTAssertEqual(suggest("added:").items.map(\.label), ["added:7d", "added:30d", "added:1y"])
+    }
+
     // MARK: Running
 
     private func demo(_ count: Int) -> SampleLibraryServer {
@@ -156,5 +207,24 @@ final class OperatorSuggestionsTests: XCTestCase {
         XCTAssertEqual(build("author:\"lana s").items.map(\.label), ["author:\"Lana Sample\""], "an open quote is one word")
         XCTAssertTrue(build("Re:Ze").items.isEmpty, "an unknown field suggests nothing")
         XCTAssertTrue(build("is:unread").items.isEmpty, "a finished value isn't offered again")
+    }
+
+    func testGenrePickedMidQueryJoinsTheQuery() {
+        XCTAssertEqual(OperatorSuggestions.facetWord(of: "lantern myst"), "myst")
+        XCTAssertEqual(OperatorSuggestions.facetWord(of: "lantern -myst"), "myst")
+        XCTAssertNil(OperatorSuggestions.facetWord(of: "myst"), "one word opens the genre's page")
+        XCTAssertNil(OperatorSuggestions.facetWord(of: "lantern "))
+        XCTAssertNil(OperatorSuggestions.facetWord(of: "lantern genre:myst"), "a field gets its own values")
+        XCTAssertEqual(OperatorSuggestions.facetCompletion(text: "lantern myst", name: "Mystery", kind: .genre),
+                       "lantern genre:Mystery ")
+        XCTAssertEqual(OperatorSuggestions.facetCompletion(text: "is:unread -time", name: "Time Travel", kind: .tag),
+                       "is:unread -tag:\"Time Travel\" ", "a tag, quoted, minus kept")
+        XCTAssertEqual(OperatorSuggestions.facetCompletion(text: "lantern sho", name: "Shounen", kind: .demographic),
+                       "lantern genre:Shounen ")
+        XCTAssertNil(OperatorSuggestions.facetCompletion(text: "myst", name: "Mystery", kind: .genre))
+        // The written query finds the genre.
+        let query = SearchQuery("lantern genre:Mystery ")
+        XCTAssertTrue(query.usesOperators)
+        XCTAssertEqual(query.textSearches, ["lantern"])
     }
 }

@@ -85,4 +85,58 @@ final class KavitaBookTests: XCTestCase {
         XCTAssertEqual(detail.chapters.map(\.format), [.epub, .pdf, .epub])
         XCTAssertEqual(detail.chapters.first?.lastPageRead, 5)
     }
+
+    /// Shape from a real Kavita 0.9.1.4 save by its own web reader.
+    func testScrollMarkFromProgressAndWhenItWins() async throws {
+        mock.on("GET", "get-progress?chapterId=2665", body: #"{"volumeId":472,"chapterId":2665,"pageNum":9,"seriesId":295,"libraryId":2,"bookScrollId":"id(\"wrap\")/p[1]","lastModifiedUtc":"2025-12-05T10:53:29.3145525"}"#)
+        let chapter = Chapter(id: "2665", seriesRef: ref, title: "Volume 1", number: 1, pageCount: 27, format: .epub)
+        let found = await client.bookScrollMark(for: chapter)
+        let mark = try XCTUnwrap(found)
+        XCTAssertEqual(mark.section, 9)
+        XCTAssertEqual(mark.path, #"id("wrap")/p[1]"#)
+        XCTAssertEqual(mark.anchorID, "wrap")
+        let savedAt = try XCTUnwrap(mark.savedAt)
+        XCTAssertEqual(savedAt.timeIntervalSince1970, 1_764_932_009, accuracy: 1)
+
+        XCTAssertTrue(mark.wins(resumeSection: 9, saved: nil))
+        XCTAssertFalse(mark.wins(resumeSection: 8, saved: nil))
+        XCTAssertTrue(mark.wins(resumeSection: 9, saved: BookPosition(section: 8, fraction: 0.5, updatedAt: savedAt + 60)))
+        XCTAssertTrue(mark.wins(resumeSection: 9, saved: BookPosition(section: 9, fraction: 0.5, updatedAt: savedAt - 60)))
+        XCTAssertFalse(mark.wins(resumeSection: 9, saved: BookPosition(section: 9, fraction: 0.5, updatedAt: savedAt + 60)))
+
+        mock.on("GET", "get-progress?chapterId=2666", body: #"{"chapterId":2666,"pageNum":3,"bookScrollId":null}"#)
+        let unmarked = Chapter(id: "2666", seriesRef: ref, title: "Volume 2", number: 2, pageCount: 27, format: .epub)
+        let none = await client.bookScrollMark(for: unmarked)
+        XCTAssertNil(none)
+        XCTAssertNil(BookScrollMark(section: 0, path: "//body/p[2]").anchorID)
+    }
+
+    /// The app's own place goes back in the form Kavita writes, and reads
+    /// back the same way.
+    func testBookPlacePathAndSave() async throws {
+        let path = try XCTUnwrap(BookScrollMark.kavitaPath(id: "wrap", steps: [("P", 3), ("span", 1)]))
+        XCTAssertEqual(path, #"id("wrap")/p[3]/span[1]"#)
+        XCTAssertEqual(BookScrollMark.kavitaPath(id: "wrap", steps: []), #"id("wrap")"#)
+        XCTAssertEqual(BookScrollMark(section: 2, path: path).anchorID, "wrap")
+        XCTAssertNil(BookScrollMark.kavitaPath(id: #"a"b"#, steps: []))
+        XCTAssertNil(BookScrollMark.kavitaPath(id: "", steps: [("p", 1)]))
+        // No id on the way up: Kavita's descoped form, which only the web
+        // page can find (no id for Apple TV).
+        let bodyPath = try XCTUnwrap(BookScrollMark.kavitaPath(id: nil, steps: [("div", 2), ("p", 1)]))
+        XCTAssertEqual(bodyPath, "//body/div[2]/p[1]")
+        XCTAssertNil(BookScrollMark(section: 0, path: bodyPath).anchorID)
+        XCTAssertNil(BookScrollMark.kavitaPath(id: nil, steps: []))
+        XCTAssertNil(BookScrollMark.kavitaPath(id: "wrap", steps: [("p", 0)]))
+
+        mock.on("POST", "api/Reader/progress", body: "")
+        let chapter = Chapter(id: "2665", seriesRef: ref, volumeID: "472", title: "Volume 1", number: 1, pageCount: 27, format: .epub)
+        try await client.saveBookPlace(chapter: chapter, libraryID: "2", section: 9, path: path)
+        let request = try XCTUnwrap(mock.lastRequest(containing: "api/Reader/progress"))
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [String: Any])
+        XCTAssertEqual(body["pageNum"] as? Int, 9)
+        XCTAssertEqual(body["bookScrollId"] as? String, path)
+        try await client.saveProgress(chapter: chapter, libraryID: "2", page: 10, completed: false)
+        let plain = try XCTUnwrap(mock.lastRequest(containing: "api/Reader/progress"))
+        XCTAssertFalse(String(decoding: plain.httpBody ?? Data(), as: UTF8.self).contains("bookScrollId"))
+    }
 }

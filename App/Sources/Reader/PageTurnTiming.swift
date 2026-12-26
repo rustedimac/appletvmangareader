@@ -22,7 +22,12 @@ final class PageTurnTiming {
     private var pages: [Int] = []
     private var started: CFTimeInterval = 0
 
-    static let logPath = UserDefaults.standard.string(forKey: "turnTimingLog")
+    /// A bare file name lands in the app's Documents folder (a device run,
+    /// where the test can't name a path inside the app's container).
+    static let logPath: String? = UserDefaults.standard.string(forKey: "turnTimingLog").map { path in
+        path.hasPrefix("/") ? path
+            : FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(path).path
+    }
 
     /// A turn landed on `pages` (the new spread).
     func begin(pages: [Int]) {

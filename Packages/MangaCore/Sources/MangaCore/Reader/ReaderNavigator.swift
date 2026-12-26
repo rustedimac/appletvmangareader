@@ -41,6 +41,17 @@ public extension ReadingDirection {
         default: return false
         }
     }
+
+    /// The side of the screen the chapter across `edge` lies on: a
+    /// right-to-left book's next chapter is to the left and its previous
+    /// one to the right, so the chapter card's arrow points the way the
+    /// page turns (John, 2026-12-14).
+    func screenSide(across edge: ChapterEdge) -> ScreenDirection {
+        switch (self, edge) {
+        case (.leftToRight, .end), (.rightToLeft, .start): return .right
+        case (.rightToLeft, .end), (.leftToRight, .start): return .left
+        }
+    }
 }
 
 /// Position within one chapter for the paged reader: which spread is on

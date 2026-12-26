@@ -41,7 +41,6 @@ struct IPadTabMenu: View {
         HStack(spacing: 0) { ForEach(items) { item in button(item) } }
         .padding(IPadTabMenuMetrics.inset)
         .glassChrome(in: RoundedRectangle(cornerRadius: IPadTabMenuMetrics.groupRadius, style: .continuous))
-        .shadow(color: .black.opacity(Glass.isAvailable ? 0 : 0.15), radius: 8, y: 2)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ipadMenu.tabs")
     }
@@ -63,7 +62,7 @@ struct IPadTabMenu: View {
                         if item.badged { badge }
                     }
                 Text(item.title)
-                    .font(.caption.weight(.semibold))
+                    .font(.caption.weight(.semibold)) // font-ok: tab labels stay SF, like the iPhone tab bar
                     .lineLimit(1) // full-text: fixed label
             }
             .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
@@ -96,7 +95,6 @@ struct IPadTabMenu: View {
         }
         .buttonStyle(.plain)
         .glassChrome(in: Circle())
-        .shadow(color: .black.opacity(Glass.isAvailable ? 0 : 0.15), radius: 8, y: 2)
         .accessibilityLabel(search.title)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("ipadMenu.tab.\(search.value)")
@@ -104,7 +102,7 @@ struct IPadTabMenu: View {
 
     private var badge: some View {
         Text("!")
-            .font(.caption2.bold())
+            .font(AppFont.ui(.caption2, weight: .bold))
             .foregroundStyle(.white)
             .frame(width: 16, height: 16)
             .background(Color.red, in: Circle())

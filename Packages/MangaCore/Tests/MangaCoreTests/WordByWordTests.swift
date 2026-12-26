@@ -1,0 +1,68 @@
+import XCTest
+@testable import MangaCore
+
+final class WordByWordTests: XCTestCase {
+    /// Ranges of the given pieces, in order, as a word tokenizer returns them.
+    private func ranges(_ pieces: [String], in text: String) -> [Range<String.Index>] {
+        var from = text.startIndex
+        return pieces.map { piece in
+            let r = text.range(of: piece, range: from..<text.endIndex)!
+            from = r.upperBound
+            return r
+        }
+    }
+
+    func testWordsKeepTheirPunctuationAndQuotesMoveOn() {
+        let text = "He said, \"Stop.\" Then left"
+        let cards = WordByWord.cards(in: text, words: ranges(["He", "said", "Stop", "Then", "left"], in: text))
+        XCTAssertEqual(cards.map(\.text), ["He", "said,", "\"Stop.\"", "Then", "left"])
+        XCTAssertEqual(cards.map(\.pause), [.none, .comma, .sentence, .none, .paragraph])
+    }
+
+    func testJapaneseJoinsIntoChunksWhereHiraganaEnds() {
+        let text = "吾輩は猫である。名前はまだ無い。"
+        let words = ranges(["吾輩", "は", "猫", "で", "ある", "名前", "は", "まだ", "無い"], in: text)
+        let cards = WordByWord.cards(in: text, words: words)
+        XCTAssertEqual(cards.map(\.text), ["吾輩は", "猫である。", "名前はまだ", "無い。"])
+        XCTAssertEqual(cards[1].pause, .sentence)
+        XCTAssertEqual(cards[1].offset, 3)
+        // Japanese characters weigh 2.5 letters; the focus is mid-chunk.
+        XCTAssertEqual(cards[0].weight, 7.5)
+        XCTAssertEqual(cards[0].focus, 1)
+    }
+
+    func testOpeningBracketsGoToTheNextChunk() {
+        let text = "彼は「はい」と言った。"
+        let words = ranges(["彼", "は", "はい", "と", "言っ", "た"], in: text)
+        XCTAssertEqual(WordByWord.cards(in: text, words: words).map(\.text), ["彼は", "「はい」と", "言った。"])
+    }
+
+    func testFocusLetterSitsAboutAThirdIn() {
+        XCTAssertEqual(WordByWord.focusIndex("a"), 0)
+        XCTAssertEqual(WordByWord.focusIndex("word"), 1)
+        XCTAssertEqual(WordByWord.focusIndex("reading"), 2)
+        XCTAssertEqual(WordByWord.focusIndex("\"remarkable"), 4)
+    }
+
+    func testLongWordsAndSentenceEndsStayUpLonger() {
+        let short = WordCard(text: "cat", focus: 1, weight: 3, pause: .none)
+        let long = WordCard(text: "extraordinarily", focus: 4, weight: 15, pause: .none)
+        let end = WordCard(text: "cat.", focus: 1, weight: 3, pause: .sentence)
+        XCTAssertEqual(WordByWord.duration(of: short, speed: 300, byLength: false), 0.2, accuracy: 0.0001)
+        XCTAssertEqual(WordByWord.duration(of: short, speed: 300, byLength: true), 0.168, accuracy: 0.0001)
+        XCTAssertEqual(WordByWord.duration(of: long, speed: 300, byLength: true), 0.36, accuracy: 0.0001)
+        XCTAssertGreaterThan(WordByWord.duration(of: end, speed: 300, byLength: false), 0.4)
+    }
+
+    func testSpeedPerSeriesFallsBackToTheDefault() throws {
+        let series = SeriesRef(serverID: UUID(), seriesID: "7")
+        var s = BookSettings()
+        XCTAssertEqual(s.wordsPerMinute(for: series), 300)
+        s = s.withWordsPerMinute(450, for: series)
+        XCTAssertEqual(s.wordsPerMinute(for: series), 450)
+        XCTAssertEqual(s.withWordsPerMinute(nil, for: series).wordsPerMinute(for: series), 300)
+        let old = try JSONDecoder().decode(BookSettings.self, from: Data("{}".utf8))
+        XCTAssertTrue(old.timesWordLength)
+        XCTAssertEqual(old.wordsPerMinute, 300)
+    }
+}

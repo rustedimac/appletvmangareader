@@ -80,6 +80,33 @@ final class UntrackedCategoryTests: XCTestCase {
         XCTAssertEqual(grid.first??.map(\.ref.seriesID), ["2"])
     }
 
+    /// One switch for the whole server: every series there, a known
+    /// library or not, and nothing on another server. The libraries' own
+    /// switches come back as they were.
+    func testAWholeServerCanBeUntracked() async throws {
+        untrack("2")
+        var rules = state.rules
+        rules.setServerUntracked(true, server: server.id)
+        state.setContentRules(rules)
+        XCTAssertTrue(state.rules.isUntracked(series("1", library: "3")))
+        let unknown = SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: "9"), title: "Loose", coverURL: nil)
+        XCTAssertTrue(state.rules.isUntracked(unknown))
+        let other = SeriesSummary(ref: SeriesRef(serverID: UUID(), seriesID: "1"), title: "Other", coverURL: nil, libraryID: "2")
+        XCTAssertFalse(state.rules.isUntracked(other))
+
+        let feed = [series("1", library: "3"), unknown]
+        let stub = FeedServer(config: server, continueReading: feed, newlyAdded: feed)
+        let source = HomeSource(server: stub, untrackedCategoryIDs: state.rules.untrackedCategoryIDs(server: server.id))
+        let section = await HomeLoader.load(source, limit: 10)
+        XCTAssertEqual(section.rows.first { $0.feed == .continueReading }?.series ?? [], [])
+
+        XCTAssertEqual(try JSONDecoder().decode(ContentRules.self, from: JSONEncoder().encode(state.rules)), state.rules)
+        rules.setServerUntracked(false, server: server.id)
+        XCTAssertFalse(rules.isServerUntracked(server.id))
+        XCTAssertTrue(rules.isUntracked(series("1", library: "2")), "the library's own switch is kept")
+        XCTAssertFalse(rules.isUntracked(series("1", library: "3")))
+    }
+
     func testRulesSaveMergeAndDropWithTheServer() throws {
         var rules = ContentRules()
         rules.setUntracked(true, category: "2", server: server.id)

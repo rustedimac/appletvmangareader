@@ -87,11 +87,13 @@ final class ProgressSyncTests: XCTestCase {
         XCTAssertEqual(s.seriesWithPending(server: server, profile: p), [])
     }
 
+    /// Page changes are capped; finished marks aren't (OnDeckTests
+    /// `testFinishedMarksDontPushOutQueuedPages`).
     func testQueueIsCapped() {
         var s = AppState.initial()
         let p = s.profiles[0].id
         for i in 0..<(AppState.maxPendingPerSeries + 5) {
-            s.queuePending(PendingProgress(chapterID: "\(i)", page: 0, completed: true, at: t0.addingTimeInterval(Double(i))),
+            s.queuePending(PendingProgress(chapterID: "\(i)", page: 1, completed: false, at: t0.addingTimeInterval(Double(i))),
                            for: ref, profile: p)
         }
         let pending = s.pending(ref, profile: p)

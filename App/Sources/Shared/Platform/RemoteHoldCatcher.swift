@@ -24,6 +24,16 @@ struct RemoteHoldCatcher: UIViewRepresentable {
     var isEnabled: () -> Bool = { true }
     var onStep: (MoveCommandDirection, _ held: Double) -> Double?
     var onEnd: () -> Void = {}
+    /// The focus engine gets no part of a press this catcher may take: it
+    /// sees a press only once the catcher has failed (the arrow came up
+    /// before `holdDelay`), and never one the catcher took. A list whose
+    /// steps move focus themselves (the chapter list) needs it, or the
+    /// engine's own accelerating repeat runs alongside them. A short
+    /// press then moves on release rather than on press.
+    var blocksFocusEngine = false
+    /// Whether a press of this arrow is the catcher's at all (checked when
+    /// it starts). One it turns down goes on to the focus engine as usual.
+    var accepts: (MoveCommandDirection) -> Bool = { _ in true }
 
     func makeUIView(context: Context) -> CatcherView {
         let view = CatcherView()
@@ -83,7 +93,7 @@ struct RemoteHoldCatcher: UIViewRepresentable {
                 // Recognized, the press is cancelled for the views: the
                 // focus engine stops repeating it.
                 hold.cancelsTouchesInView = true
-                hold.delaysTouchesBegan = false
+                hold.delaysTouchesBegan = handlers.blocksFocusEngine
                 hold.delegate = self
                 window.addGestureRecognizer(hold)
                 recognizers.append((hold, arrow))
@@ -145,12 +155,21 @@ struct RemoteHoldCatcher: UIViewRepresentable {
         // MARK: UIGestureRecognizerDelegate
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive press: UIPress) -> Bool {
-            handlers.isEnabled()
+            guard handlers.isEnabled() else { return false }
+            guard let arrow = recognizers.first(where: { $0.0 === gestureRecognizer })?.1 else { return true }
+            return handlers.accepts(arrow)
         }
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                                shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-            true
+            !handlers.blocksFocusEngine
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+            // The engine's and the views' press recognizers wait for this
+            // one; other catchers don't.
+            handlers.blocksFocusEngine && !(other.delegate is Coordinator)
         }
     }
 }

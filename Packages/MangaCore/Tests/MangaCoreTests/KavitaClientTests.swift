@@ -302,6 +302,45 @@ final class KavitaClientTests: XCTestCase {
         XCTAssertEqual(body["pageNum"] as? Int, 20)
     }
 
+    /// Kavita's reading history names the client and device from two
+    /// headers; without an identity neither is sent.
+    func testProgressNamesTheAppAndDevice() async throws {
+        mock.on("POST", "api/Reader/progress", body: "")
+        let chapter = Chapter(id: "77", seriesRef: SeriesRef(serverID: config.id, seriesID: "5"), volumeID: "3",
+                              title: "1", number: 1, pageCount: 20)
+        try await client.saveProgress(chapter: chapter, libraryID: "1", page: 4, completed: false)
+        XCTAssertNil(mock.lastRequest(containing: "api/Reader/progress")?.value(forHTTPHeaderField: "X-Kavita-Client"))
+
+        KavitaClient.identity = KavitaClientIdentity(version: "1.0", kind: "TV", screenWidth: 1920, screenHeight: 1080,
+                                                     deviceID: "D-1")
+        defer { KavitaClient.identity = nil }
+        try await client.saveProgress(chapter: chapter, libraryID: "1", page: 5, completed: false)
+        let request = mock.lastRequest(containing: "api/Reader/progress")
+        XCTAssertEqual(request?.value(forHTTPHeaderField: "X-Kavita-Client"),
+                       "web-app/1.0 (AtoReader/1.0; Ios; TV; 1920x1080; landscape)")
+        XCTAssertEqual(request?.value(forHTTPHeaderField: "X-Device-Id"), "D-1")
+        XCTAssertEqual(request?.value(forHTTPHeaderField: "x-api-key"), "KEY")
+    }
+
+    /// The line must match Kavita's own parser (ClientInfoMiddleware,
+    /// v0.9.1.4), or Kavita keeps only a bare user agent.
+    func testClientLineMatchesKavitasParser() throws {
+        let pattern = #"web-app/(?<appVersion>[^\s]+) \((?<browser>[^/]+)/(?<browserVersion>[^;]+); (?<platform>[^;]+); (?<deviceType>[^;]+); (?<screenWidth>\d+)x(?<screenHeight>\d+)(?:; (?<orientation>[^\)]+))?\)"#
+        let regex = try NSRegularExpression(pattern: pattern)
+        let lines = [
+            KavitaClientIdentity(version: "1.0", kind: "TV", screenWidth: 1920, screenHeight: 1080, deviceID: "a"),
+            KavitaClientIdentity(version: "2.3 beta (45)", kind: "Mobile", screenWidth: 402, screenHeight: 874, deviceID: "b"),
+            KavitaClientIdentity(version: "", kind: "Tablet", screenWidth: 1032, screenHeight: 1376, deviceID: "c"),
+        ].map(\.clientLine)
+        for line in lines {
+            let range = NSRange(line.startIndex..., in: line)
+            let match = try XCTUnwrap(regex.firstMatch(in: line, range: range), line)
+            XCTAssertEqual(match.range, range, line)
+            XCTAssertEqual((line as NSString).substring(with: match.range(withName: "platform")), "Ios")
+        }
+        XCTAssertEqual(lines[1], "web-app/2.3beta45 (AtoReader/2.3beta45; Ios; Mobile; 402x874; portrait)")
+    }
+
     func testOlderServerFallsBackToJWT() async throws {
         // The key header is turned down once; the client switches to a JWT.
         let flaky = FlakyTransport(inner: mock)
@@ -427,5 +466,49 @@ extension KavitaClientTests {
         let json = #"{"id":1,"name":"A","created":"2026-11-20T19:00:00","createdUtc":"2026-11-20T10:00:00Z"}"#
         let dto = try HTTPClient.decode(KavitaSeriesDTO.self, from: Data(json.utf8))
         XCTAssertEqual(dto.createdUtc ?? dto.created, DateParsing.parse("2026-11-20T10:00:00Z"))
+    }
+}
+
+extension KavitaClientTests {
+    /// `latestReadDate` is the server's clock time with no zone: 10:00 on an
+    /// Eastern server is 15:00 UTC in December, not 10:00 UTC.
+    func testLatestReadDateIsServerClockTime() throws {
+        let eastern = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+        XCTAssertEqual(KavitaClient.readDate("2026-12-13T10:00:00.1234567", zone: eastern),
+                       DateParsing.parse("2026-12-13T15:00:00.1234567Z"))
+        XCTAssertEqual(KavitaClient.readDate("2026-12-13T10:00:00Z", zone: eastern), DateParsing.parse("2026-12-13T10:00:00Z"),
+                       "a time with a zone is taken as sent")
+        XCTAssertNil(KavitaClient.realDate(KavitaClient.readDate("0001-01-01T00:00:00", zone: eastern)), "\"never\" stays never")
+    }
+
+    /// The offset comes from the server, not this device: a Pacific server
+    /// reads right from anywhere (Indiana, Illinois, or abroad).
+    func testServerZoneComesFromKavitasOwnPair() throws {
+        let json = """
+        [{"id":1,"name":"Paper Kites","lastChapterAdded":"2026-12-01T09:00:00","lastChapterAddedUtc":"2026-12-01T17:00:00",
+          "latestReadDate":"2026-12-13T10:00:00"},
+         {"id":2,"name":"Salt Road","lastChapterAdded":"0001-01-01T00:00:00","lastChapterAddedUtc":"0001-01-01T00:00:00"}]
+        """
+        let items = try HTTPClient.decoder.decode([KavitaSeriesDTO].self, from: Data(json.utf8))
+        let zone = KavitaClient.serverZone(items)
+        XCTAssertEqual(zone.secondsFromGMT(for: try XCTUnwrap(DateParsing.parse("2026-12-01T17:00:00Z"))), -8 * 3600)
+        XCTAssertEqual(KavitaClient.readDate(items[0].latestReadDate, zone: zone), DateParsing.parse("2026-12-13T18:00:00Z"))
+        XCTAssertEqual(KavitaClient.serverZone([items[1]]), .current, "no usable pair: this device's zone")
+    }
+
+    /// Pairs from summer and winter pin down the daylight-saving rules, so a
+    /// summer read on a Pacific server converts with summer's offset even
+    /// though the newest pair is from winter.
+    func testServerZoneKeepsDaylightSaving() throws {
+        let json = """
+        [{"id":1,"name":"Paper Kites","lastChapterAdded":"2026-12-01T09:00:00","lastChapterAddedUtc":"2026-12-01T17:00:00"},
+         {"id":2,"name":"Salt Road","lastChapterAdded":"2026-07-01T09:00:00","lastChapterAddedUtc":"2026-07-01T16:00:00"}]
+        """
+        let items = try HTTPClient.decoder.decode([KavitaSeriesDTO].self, from: Data(json.utf8))
+        let zone = KavitaClient.serverZone(items)
+        XCTAssertEqual(KavitaClient.readDate("2026-08-10T10:00:00", zone: zone), DateParsing.parse("2026-08-10T17:00:00Z"),
+                       "summer: UTC-7")
+        XCTAssertEqual(KavitaClient.readDate("2026-12-13T10:00:00", zone: zone), DateParsing.parse("2026-12-13T18:00:00Z"),
+                       "winter: UTC-8")
     }
 }

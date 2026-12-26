@@ -153,7 +153,8 @@ final class WebtoonAutoScrollUITests: XCTestCase {
         remote.holdPlayPause()
         XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5))
         wait(badge, "exists == false")
-        // The menu shows the speed just set (saved for the profile).
+        // The menu shows the speed just set, for this reading (a remote
+        // press isn't saved for the profile; the menu's steppers are).
         XCTAssertEqual(menuItem("autoScroll.value").label, "Medium")
     }
 }

@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import CoreText
 import MangaCore
 
 /// A self-contained reader for UI tests: launching with `-readerDemo` opens
@@ -19,6 +20,7 @@ import MangaCore
 /// - `-readerDemoLongChapter <n>`: chapter 1 has n pages
 /// - `-readerDirectionCueOff 1` turns the opening direction arrow off (the
 ///   arrow itself only shows under `-uiTesting` with `-readerDirectionCue`)
+/// - `-readerProgressStripOff 1` turns the chapter progress bar off
 /// - `-readerStartChapter <n>` (1-based) and `-readerStartPage <n>` (0-based)
 /// - `-readerPageFaults "1.2=fail3,2.0=hang1"`: make pages fail (see
 ///   `DemoPageFaults`), with `-readerAttemptTimeout <seconds>` (default 1.5)
@@ -26,7 +28,8 @@ import MangaCore
 ///   with `-preloadConditions constrained|limited` to fake a slow network
 /// - `-readerBook` opens the book reader on `DemoBookServer` instead
 /// - `-readerDemoPDF 1`: chapter 1 is a PDF with an outline (Contents tab,
-///   chapter buttons; `DemoMangaServer.pdfFileRequest`)
+///   chapter buttons; `DemoMangaServer.pdfFileRequest`) and a line of text
+///   on each page for search ("lighthouse" on pages 4 and 6)
 /// - `-readerDemoJapanese 1`: chapter 1's first two pages carry drawn
 ///   Japanese text, vertical and horizontal, for Look Up (docs/LOOKUP.md),
 ///   and the first page a bubble of English ("HELLO");
@@ -107,9 +110,10 @@ enum ReaderDemo {
                     // Menu (Back) behaves there.
                     Button("Open Reader") { coverOpen = true }
                         .accessibilityIdentifier("demo.openReader")
-                        .fullScreenCover(isPresented: $coverOpen) { reader }
+                        .fullScreenCover(isPresented: $coverOpen) { reader.readerKnowsAppLook() }
                 } else if ready {
-                    reader
+                    // Like ReaderHost: Automatic needs the app's look.
+                    reader.readerKnowsAppLook()
                 }
             }
             .onAppear {
@@ -144,6 +148,7 @@ enum ReaderDemo {
                     settings.tapZoneInvert = i
                 }
                 if defaults.string(forKey: "readerDirectionCueOff") == "1" { settings.showsDirectionCue = false }
+                if defaults.string(forKey: "readerProgressStripOff") == "1" { settings.showsProgressStrip = false }
                 if let keep = defaults.string(forKey: "readerKeepZoom") { settings.keepZoom = keep == "1" }
                 if let natural = defaults.string(forKey: "readerNaturalScrolling") {
                     settings.naturalScrolling = natural == "1"
@@ -263,14 +268,20 @@ struct DemoMangaServer: MangaServer {
 
 extension DemoMangaServer: PDFFileSource {
     /// A drawn PDF of chapter 1's page count whose outline is
-    /// `DemoMangaServer.outline`, written to a temporary file.
+    /// `DemoMangaServer.outline`, with a line of text on each page
+    /// (`pdfText`), written to a temporary file.
     func pdfFileRequest(for chapter: Chapter) async throws -> URLRequest {
         guard Self.pdf, chapter.id == Self.chapters[0].id else { throw MangaError.notFound }
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("demo-outline.pdf")
         var box = CGRect(x: 0, y: 0, width: 400, height: 600)
         guard let ctx = CGContext(url as CFURL, mediaBox: &box, nil) else { throw MangaError.notFound }
-        for _ in Self.layouts[0].sizes {
+        let font = CTFontCreateWithName("Helvetica" as CFString, 18, nil)
+        for index in Self.layouts[0].sizes.indices {
             ctx.beginPDFPage(nil)
+            let text = NSAttributedString(string: Self.pdfText(page: index),
+                                          attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font])
+            ctx.textPosition = CGPoint(x: 24, y: 540)
+            CTLineDraw(CTLineCreateWithAttributedString(text), ctx)
             ctx.endPDFPage()
         }
         func node(_ title: String, _ page: Int, _ children: [[String: Any]] = []) -> [String: Any] {
@@ -285,6 +296,16 @@ extension DemoMangaServer: PDFFileSource {
         CGPDFContextSetOutline(ctx, outline as CFDictionary)
         ctx.closePDF()
         return URLRequest(url: url)
+    }
+
+    /// The words on a demo PDF page (zero-based): "lighthouse" on pages 4
+    /// and 6, for the search tests.
+    static func pdfText(page: Int) -> String {
+        switch page {
+        case 3: return "Page 4. A lighthouse shows through the rain."
+        case 5: return "Page 6. The lighthouse keeper waves from the shore."
+        default: return "Page \(page + 1). The ship sails on."
+        }
     }
 }
 
@@ -383,6 +404,10 @@ enum DemoJapanesePage {
          Bubble(columns: ["学長に行く"], vertical: false, x: 0.10, y: 0.44, ruby: [(0, 2, "がっこう")])],
     ]
 
+    /// A drawn panel border per page (fractions of the page): Share Panel
+    /// snaps its frame to it (`SharePanelUITests`). Around the horizontal bubble.
+    static let panels: [Int: CGRect] = [0: CGRect(x: 0.03, y: 0.53, width: 0.92, height: 0.30)]
+
     static func pngData(page: Int, size: CGSize) -> Data {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -394,6 +419,13 @@ enum DemoJapanesePage {
         return UIGraphicsImageRenderer(size: size, format: format).pngData { context in
             UIColor(hue: page == 0 ? 0.58 : 0.08, saturation: 0.25, brightness: 0.85, alpha: 1).setFill()
             context.fill(CGRect(origin: .zero, size: size))
+            if let panel = panels[page] {
+                let border = UIBezierPath(rect: CGRect(x: panel.minX * size.width, y: panel.minY * size.height,
+                                                       width: panel.width * size.width, height: panel.height * size.height))
+                border.lineWidth = size.width * 0.008
+                UIColor.black.setStroke()
+                border.stroke()
+            }
             for bubble in pages[page] {
                 let longest = CGFloat(bubble.columns.map(\.count).max() ?? 0)
                 let lines = CGFloat(bubble.columns.count)

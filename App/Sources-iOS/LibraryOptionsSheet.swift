@@ -116,6 +116,7 @@ struct LibraryOptionsSheet: View {
             } footer: {
                 Text(filter.statuses.isEmpty ? "Tick one or more to show only those."
                                              : "Series without a status are hidden.")
+                    .font(TextStyle.fineDetail)
             }
         }
         if support.contains(.readProgress) {
@@ -182,6 +183,7 @@ struct LibraryOptionsSheet: View {
                  ? "Random shuffles the whole library once, so the order stays put while you scroll. Tap Random again, or the shuffle button, for a new order."
                  : sort.isTitleOrder ? "The A–Z index beside the grid jumps to a letter."
                  : sort == .authorAscending ? "Series without an author go last. A big library takes a moment to sort the first time." : "")
+                .font(TextStyle.fineDetail)
         }
     }
 
@@ -213,6 +215,7 @@ struct LibraryOptionsSheet: View {
             SettingsHeader("This Library")
         } footer: {
             Text("Series in \(category.name) open in this reading direction unless a series has its own settings.")
+                .font(TextStyle.fineDetail)
         }
         Section {
             Toggle("Show Percentage Read", isOn: Binding(
@@ -227,6 +230,7 @@ struct LibraryOptionsSheet: View {
             SettingsHeader("Every Library")
         } footer: {
             Text("Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title.")
+                .font(TextStyle.fineDetail)
         }
     }
 
@@ -282,14 +286,14 @@ struct LibraryOptionsSheet: View {
         } header: {
             HStack(alignment: .firstTextBaseline, spacing: Space.m) {
                 Text(scope.isOwn ? scope.own : scope.usingDefaults)
-                    .font(.footnote)
+                    .font(AppFont.ui(.footnote))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if scope.isOwn {
                     Button("Reset to Default") {
                         model.updateLibraryOptions(server, category, scope.reset)
                     }
-                    .font(.footnote.weight(.semibold))
+                    .font(AppFont.ui(.footnote, weight: .semibold))
                     .buttonStyle(.borderless)
                     .frame(minHeight: Size.minTarget)
                     .accessibilityIdentifier("libraryOptions.reset.\(scope.identifier)")
@@ -303,6 +307,7 @@ struct LibraryOptionsSheet: View {
             .textCase(nil)
         } footer: {
             Text("What every library without its own settings uses.")
+                .font(TextStyle.fineDetail)
         }
     }
 }
@@ -313,45 +318,21 @@ enum LibraryOptionsSheetMetrics {
     /// sort options without scrolling (half height showed four on a 13-inch
     /// iPad, 2026-12-02); the large detent stays for the longer Filter tab.
     static let regularDetent: PresentationDetent = .height(600)
-    /// Before iOS 26: how far under the header the rows fade out.
-    static let fadeHeight: CGFloat = Space.l
 }
 
-/// The sheet's own header above its form. On iOS 26 and later it's a
-/// safe-area bar, so the form gets the system's soft scroll edge under it,
-/// like a navigation bar's. The header is solid on every iOS: with no
+/// The sheet's own header above its form: a safe-area bar, so the form
+/// gets the system's soft scroll edge under it, like a navigation bar's.
+/// The header is solid: with no
 /// background of its own, rows scrolling under it stayed readable through
-/// the tabs ("Title Z–A" over "Filter"). Before iOS 26 it also fades into
-/// the rows below it.
+/// the tabs ("Title Z–A" over "Filter").
 private struct SheetHeaderBar<Header: View>: ViewModifier {
     @ViewBuilder let header: Header
 
     func body(content: Content) -> some View {
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *) {
-            content
-                .scrollEdgeEffectStyle(.soft, for: .top)
-                .safeAreaBar(edge: .top, spacing: 0) {
-                    header.background(Color(uiColor: .systemGroupedBackground))
-                }
-        } else {
-            content.safeAreaInset(edge: .top, spacing: 0) { solidHeader }
-        }
-        #else
-        content.safeAreaInset(edge: .top, spacing: 0) { solidHeader }
-        #endif
-    }
-
-    private var solidHeader: some View {
-        let background = Color(uiColor: .systemGroupedBackground)
-        return header
-            .background(background)
-            .overlay(alignment: .bottom) {
-                LinearGradient(colors: [background, background.opacity(0)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: LibraryOptionsSheetMetrics.fadeHeight)
-                    .offset(y: LibraryOptionsSheetMetrics.fadeHeight)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+        content
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            .safeAreaBar(edge: .top, spacing: 0) {
+                header.background(Color(uiColor: .systemGroupedBackground))
             }
     }
 }
@@ -374,7 +355,7 @@ struct OptionRow: View {
             // link rows of the sheet; the target reaches into its padding.
             HStack(spacing: Space.m) {
                 Image(panelName: symbol)
-                    .font(.title3)
+                    .font(AppFont.ui(.title3))
                     .foregroundStyle(isOn ? Color.accentColor : Color.secondary)
                     // No height of its own: the title sets the row's height
                     // (the larger symbol made these rows 53 pt beside 52).

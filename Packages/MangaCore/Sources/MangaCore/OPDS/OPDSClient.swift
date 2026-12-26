@@ -192,6 +192,10 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
         return Paged(items: feed.entries.compactMap { summary($0, category: category.id) }, hasMore: feed.nextURL != nil)
     }
 
+    /// Page n is found by following `next` links, so asking for several at
+    /// once would walk the same links again.
+    public var loadsPagesInParallel: Bool { false }
+
     /// Page `n` of a section, following `next` links from the last known page.
     func pageURL(category: String, page: Int) async throws -> URL? {
         guard let first = URL(string: category) else { throw MangaError.invalidURL(category) }
@@ -327,6 +331,16 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
         let genres = Array(Set(books.flatMap(\.categories))).sorted()
         return SeriesDetail(summary: summary, synopsis: synopsis, authors: authors, genres: genres, status: nil,
                             chapters: chapters)
+    }
+
+    /// A streamed book's first page (OPDS-PSE), built from its template.
+    /// The entry's cover isn't kept in the chapter id; a book read from its
+    /// file gets no picture rather than a download.
+    public func chapterCoverURL(for chapter: Chapter) async -> URL? {
+        guard let book = OPDSBook(chapterID: chapter.id), !book.isBookFile,
+              let template = book.stream, (book.count ?? 0) > 0 else { return nil }
+        return URL(string: template.replacingOccurrences(of: "{pageNumber}", with: "0")
+            .replacingOccurrences(of: "{maxWidth}", with: String(Self.pseMaxWidth)))
     }
 
     public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
@@ -527,6 +541,11 @@ extension OPDSClient: DownloadsBookFiles {
     public func bookSection(_ index: Int, of chapter: Chapter) async throws -> BookSection {
         guard let book = OPDSBook(chapterID: chapter.id), let download = download(book) else { throw MangaError.notFound }
         return try await download.section(index)
+    }
+
+    public func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument? {
+        guard let book = OPDSBook(chapterID: chapter.id), let download = download(book) else { throw MangaError.notFound }
+        return try await download.document(index)
     }
 }
 

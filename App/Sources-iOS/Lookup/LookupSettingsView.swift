@@ -31,6 +31,7 @@ struct LookupSettingsView: View {
                 SettingsHeader("Dictionary")
             } footer: {
                 Text("The dictionary is downloaded once, about 20 MB, and takes about 65 MB on this \(Platform.deviceName). The app looks for a newer one once a month while Look Up is in use.")
+                    .font(TextStyle.fineDetail)
             }
 
             Section {
@@ -100,6 +101,10 @@ struct LookupSourcesView: View {
                text: "Stroke order drawings come from KanjiVG, copyright Ulrich Apel, released under the Creative Commons Attribution-ShareAlike 3.0 licence. They are a separate download that keeps that licence.",
                links: [("KanjiVG", "https://kanjivg.tagaini.net"),
                        ("CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0/")]),
+        Source(id: "krdict", title: "Korean meanings",
+               text: "Korean meanings come from the Basic Korean Dictionary (한국어기초사전) of the National Institute of Korean Language, released under the Creative Commons Attribution-ShareAlike 2.0 Korea licence. Its Korean words list their Japanese equivalents, which are matched to JMdict's words here. The same Korean words' human translations give the Vietnamese, Thai, Indonesian, Mongolian and Arabic meanings, each marked \"via Korean\" with the Korean word it came through. They are separate downloads that keep that licence.",
+               links: [("한국어기초사전", "https://krdict.korean.go.kr"),
+                       ("CC BY-SA 2.0 KR", "https://creativecommons.org/licenses/by-sa/2.0/kr/")]),
         Source(id: "database", title: "The dictionary file",
                text: "The dictionary file this app downloads is built from the sources above and is distributed under CC BY-SA 4.0. The files were converted to JSON by the jmdict-simplified project.",
                links: [("CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"),
@@ -109,17 +114,22 @@ struct LookupSourcesView: View {
 
     var body: some View {
         Form {
+            // Each source's words are its section's header, text on the
+            // page, so its links are one rounded card under them
+            // (`SettingsInfoHeader`).
             ForEach(Self.sources) { source in
-                Section(settingsHeader: source.title) {
-                    Text(source.text)
-                        .settingsInfoText()
-                        .accessibilityIdentifier("lookupSources.\(source.id)")
+                Section {
                     ForEach(source.links, id: \.1) { title, address in
                         if let url = URL(string: address) {
                             Link(destination: url) {
-                                Label(title, panelImage: "arrow.up.right.square")
+                                RowActionLabel(title, systemImage: "arrow.up.right.square")
                             }
                         }
+                    }
+                } header: {
+                    SettingsInfoHeader(source.title) {
+                        Text(source.text)
+                            .accessibilityIdentifier("lookupSources.\(source.id)")
                     }
                 }
             }
@@ -170,6 +180,7 @@ struct LookupVoiceSettingsView: View {
                 SettingsHeader("Speak")
             } footer: {
                 Text("Speak uses the voices installed on this \(Platform.deviceName). Enhanced and Premium voices sound much more natural than the default one. Siri's voices aren't available to apps, and the robotic Eloquence voices (Eddy, Flo and others) are left out.")
+                    .font(TextStyle.fineDetail)
             }
 
             if voices.allSatisfy({ $0.quality == .default }) {
@@ -201,5 +212,63 @@ struct LookupVoiceSettingsView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             voices = LookupVoices.voices(for: LookupVoices.japanese)
         }
+    }
+}
+
+/// Settings > Default Reader Settings > Japanese Look Up > Word Chip Colors
+/// (Look mockup, John 2026-12-07): each colouring with sample chips under
+/// it, so you see what you pick. A tap applies it at once.
+struct LookupChipColorsPage: View {
+    @AppStorage(LookupChipColors.key) private var chipColors = LookupChipColors.standard
+
+    /// Sample words and what colours them in each choice.
+    private static let samples: [LookupChipColors: [(String, Color?)]] = [
+        .partOfSpeech: [("枕元", LookupWordColors.color(.noun)), ("坐って", LookupWordColors.color(.verb)),
+                        ("静か", LookupWordColors.color(.adjective)), ("もう", LookupWordColors.color(.adverb))],
+        .jlpt: [("枕元", LookupWordColors.color(2)), ("坐って", LookupWordColors.color(3)),
+                ("いる", LookupWordColors.color(5)), ("静か", LookupWordColors.color(4))],
+        .none: [("枕元", nil), ("坐って", nil), ("静か", nil), ("と", nil)],
+    ]
+
+    var body: some View {
+        Form {
+            Section {
+                // The mockup's order, default first (allCases lists JLPT first).
+                ForEach([LookupChipColors.partOfSpeech, .jlpt, .none]) { option in
+                    Button { chipColors = option } label: { row(option) }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("chipColors.\(option.rawValue)")
+                        .accessibilityAddTraits(chipColors == option ? .isSelected : [])
+                }
+            } footer: {
+                SettingsFooter("Color never carries the meaning alone: the ⓘ after the chips names what each color means, and VoiceOver reads it with the word. The colors are cool hues, so orange stays reading progress and red stays problems.")
+            }
+        }
+        .settingsPage("Word Chip Colors", systemImage: "paintpalette")
+    }
+
+    private func row(_ option: LookupChipColors) -> some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            HStack {
+                Text(option.title)
+                Spacer(minLength: Space.m)
+                if chipColors == option {
+                    Image(panelName: "checkmark").checkMarkStyle(true)
+                        .accessibilityHidden(true)
+                }
+            }
+            Text(option.subtitle)
+                .font(TextStyle.detail)
+                .foregroundStyle(.secondary)
+            LookupFlowLayout(spacing: Space.s, lineSpacing: Space.s) {
+                ForEach(Self.samples[option] ?? [], id: \.0) { word, tint in
+                    Text(word).chipFace(tint: tint)
+                }
+            }
+            .padding(.top, Space.xs)
+            .accessibilityHidden(true)
+        }
+        .padding(.vertical, Space.xs)
+        .contentShape(Rectangle())
     }
 }

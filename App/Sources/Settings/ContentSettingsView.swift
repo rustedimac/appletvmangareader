@@ -52,7 +52,8 @@ struct ContentSettingsView: View {
     private var profile: Profile { model.activeProfile }
     private var editsOwn: Bool { target == .own && !model.ownServers.isEmpty }
     private var filter: ContentFilter { editsOwn ? model.ownContentFilter : model.contentRules.filter }
-    /// The servers the page is about: every shared one, or the profile's own.
+    /// The servers whose genres, tags and age limit the page edits: every
+    /// shared one, or the profile's own.
     private var scopedServers: [ServerConfig] {
         editsOwn ? model.ownServers : model.servers.filter { !model.state.isPrivate($0.id, to: profile.id) }
     }
@@ -63,10 +64,19 @@ struct ContentSettingsView: View {
             // and iPad keep the filters but have no PIN setup.
             #if os(tvOS)
             pinSection
-            #endif
             targetSection
             ageSection
             librariesSection
+            #else
+            // iPhone and iPad (the Look update, mockup frame "Content
+            // Filters"): Applies To, Libraries, Age, then the parental PIN
+            // rows shown but turned off (John 2026-12-08: no PIN on iPhone
+            // and iPad for now; the rows stay, disabled, not removed).
+            targetSection
+            librariesSection
+            ageSection
+            disabledPINSection
+            #endif
             // Below the libraries: the genres listed come only from the
             // libraries and categories that show.
             listSection(title: "Genres", names: facets?.genres, kind: "genre",
@@ -188,9 +198,11 @@ struct ContentSettingsView: View {
 
     @ViewBuilder
     private var librariesSection: some View {
-        if !scopedServers.isEmpty {
+        // Every server the profile reads from, shared or its own, whichever
+        // set Applies To edits: library levels are per server either way.
+        if !model.servers.isEmpty {
             Section {
-                ForEach(scopedServers) { server in
+                ForEach(model.servers) { server in
                     let summary = model.contentRules.categorySummary(server: server.id)
                     #if os(tvOS)
                     // The same value row as the genres below, so the value
@@ -265,6 +277,22 @@ struct ContentSettingsView: View {
                  : "Set a parental PIN to stop anyone else changing what profiles on this \(Platform.deviceName) can see. It applies to every profile.")
         }
     }
+
+    #if os(iOS)
+    /// The parental PIN rows on iPhone and iPad: shown greyed out as plain
+    /// text (nothing to press), never active.
+    private var disabledPINSection: some View {
+        Section {
+            Label("Set Parental PIN", panelImage: "lock")
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("content.setPIN")
+        } header: {
+            SettingsHeader("Parental PIN")
+        } footer: {
+            SettingsFooter("A parental PIN can't be set on this \(Platform.deviceName). These filters apply as they are.")
+        }
+    }
+    #endif
 
     // MARK: Age limit
 

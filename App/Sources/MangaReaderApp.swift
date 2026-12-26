@@ -11,10 +11,12 @@ struct MangaReaderApp: App {
     init() {
         FrameTimingLog.startIfAsked()
         AudioSessionSetup.configure()
+        AppFont.assertRegistered()
         #if os(iOS)
         FolderBookmarks.install()
-        AppFont.assertRegistered()
+        PageTitleAppearance.install()
         #endif
+        KavitaClient.identity = KavitaIdentity.current()
         let model = AppModel.live()
         let cloudSync = CloudSyncController(model: model)
         model.onStateChange = { [weak cloudSync] in cloudSync?.stateDidChange() }
@@ -29,6 +31,13 @@ struct MangaReaderApp: App {
             if old.profiles != new.profiles { MangaReaderShortcuts.updateAppShortcutParameters() }
         }
         MangaReaderShortcuts.updateAppShortcutParameters()
+        #if os(iOS)
+        // A book web view made ahead, so books open into a warm one.
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1))
+            await BookWebPool.shared.prewarm()
+        }
+        #endif
         _model = State(initialValue: model)
         _cloudSync = State(initialValue: cloudSync)
     }

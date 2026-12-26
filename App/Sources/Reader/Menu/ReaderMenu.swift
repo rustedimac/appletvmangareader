@@ -46,6 +46,8 @@ struct ReaderMenu: View {
         case settings
         case chapters
         case bookmarks
+        /// Apple TV, PDF chapters: search in the PDF's words.
+        case search
 
         var id: String { rawValue }
         var title: String {
@@ -53,8 +55,19 @@ struct ReaderMenu: View {
             case .settings: return "Settings"
             case .chapters: return "Chapters"
             case .bookmarks: return "Bookmarks"
+            case .search: return "Search"
             }
         }
+    }
+
+    /// Search is a tab on Apple TV, for a PDF chapter. iPhone and iPad
+    /// search a PDF from the Pages panel's magnifier: four tabs didn't fit
+    /// an iPhone sheet.
+    private var tabs: [Tab] {
+        #if os(tvOS)
+        if session.canSearchText { return Tab.allCases }
+        #endif
+        return Tab.allCases.filter { $0 != .search }
     }
 
 
@@ -131,7 +144,7 @@ struct ReaderMenu: View {
             panel
                 .frame(width: 900)
                 .frame(maxHeight: .infinity, alignment: .top)
-                .glassChromePanel(fallback: .thickMaterial)
+                .glassChromePanel()
                 // A row's choices slide in over the drawer; the rows behind
                 // keep their place, so focus returns to the same row.
                 .choicePanel(isPresented: session.menuPicker != nil) {
@@ -184,7 +197,7 @@ struct ReaderMenu: View {
                         // directly above them inside the scroll view.
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .tvFocusSection()
-                    SectionTabBar(tabs: Tab.allCases, selection: $tab, title: \.title,
+                    SectionTabBar(tabs: tabs, selection: $tab, title: \.title,
                                   identifier: { "reader.menu.tab.\($0.rawValue)" },
                                   focus: $focus, focusKey: { "tab.\($0.rawValue)" },
                                   trackIdentifier: "reader.menu.tabs")
@@ -204,6 +217,9 @@ struct ReaderMenu: View {
                         }
                     case .bookmarks:
                         BookmarkListPane(session: session, focus: $focus)
+                    case .search:
+                        // Inside the drawer's own scroll view.
+                        ReaderTextSearchPane(session: session, scrolls: false)
                     }
                 }
                 .padding(.leading, MenuMetrics.leadingInset)
@@ -212,6 +228,8 @@ struct ReaderMenu: View {
             }
             // An open list of choices belongs to the Settings tab.
             .onChange(of: tab) { _, _ in session.menuPicker = nil }
+            // Search goes when the open chapter isn't a PDF any more.
+            .onChange(of: session.canSearchText) { _, can in if !can, tab == .search { tab = .settings } }
             .onChange(of: focus) { _, key in
                 // Focus moving up onto the tabs only scrolls them into view;
                 // bring the title back too.
@@ -281,7 +299,7 @@ struct ReaderMenu: View {
     private var headerText: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(session.series.title)
-                .font(.headline)
+                .font(AppFont.ui(.headline))
                 .fullTextWraps(1)
                 .accessibilityIdentifier("reader.menu.title")
             HStack(spacing: 16) {
@@ -293,7 +311,7 @@ struct ReaderMenu: View {
                     Text(position).accessibilityIdentifier("reader.menu.position")
                 }
             }
-            .font(.callout)
+            .font(AppFont.ui(.callout))
             .foregroundStyle(.secondary)
             .fullTextWraps(1)
             // iPhone/iPad: the top bar has Bookmark and the page bar has
@@ -326,7 +344,7 @@ struct ReaderMenu: View {
             session.toggleBookmark()
         } label: {
             Label(on ? "Remove Bookmark" : "Bookmark This Page", panelImage: on ? "bookmark.fill" : "bookmark")
-                .font(.callout)
+                .font(AppFont.ui(.callout))
                 .lineLimit(1) // full-text: fixed label
                 .padding(.vertical, RowMetrics.textInset)
         }
@@ -342,7 +360,7 @@ struct ReaderMenu: View {
             session.openScrubber()
         } label: {
             Label("Pages", panelImage: "square.grid.3x1.below.line.grid.1x2")
-                .font(.callout)
+                .font(AppFont.ui(.callout))
                 .lineLimit(1) // full-text: fixed label
                 .padding(.vertical, RowMetrics.textInset)
         }
@@ -420,21 +438,23 @@ struct ReaderMenu: View {
         groupHeader(group.group,
                     changed: ReaderMenuOptions.differs(group.items, settings: settings, defaults: seriesDefaults))
         if openGroups.contains(group.group.rawValue) {
-            ForEach(group.items.filter {
-                ($0 != .orientationLock || Platform.canLockOrientation) && $0 != .pageTimerBorder
-            }) { item in
-                row(item)
-            }
-            // The page timer turns pages: with the page rows, as
-            // Auto-Scroll sits with the vertical reader's.
-            if group.group == .display, settings.mode == .paged {
-                stepperSection("Page Timer") { playControls }
-                #if os(iOS)
-                PanelFootnote(playCaption)
-                #endif
-                // Its border's colour, right under the timer's speed.
-                if group.items.contains(.pageTimerBorder) {
-                    row(.pageTimerBorder)
+            SettingsGroupRows {
+                ForEach(group.items.filter {
+                    ($0 != .orientationLock || Platform.canLockOrientation) && $0 != .pageTimerBorder
+                }) { item in
+                    row(item)
+                }
+                // The page timer turns pages: with the page rows, as
+                // Auto-Scroll sits with the vertical reader's.
+                if group.group == .display, settings.mode == .paged {
+                    stepperSection("Page Timer") { playControls }
+                    #if os(iOS)
+                    PanelFootnote(playCaption, leading: MenuMetrics.footnoteLeading).helpTextSpacing()
+                    #endif
+                    // Its border's colour, right under the timer's speed.
+                    if group.items.contains(.pageTimerBorder) {
+                        row(.pageTimerBorder)
+                    }
                 }
             }
         }
@@ -455,8 +475,15 @@ struct ReaderMenu: View {
             ReaderMenuGroups.save(openGroups)
         } label: {
             HStack(spacing: Space.s) {
+                #if os(iOS)
+                // The icon on the edge, the title on the rows' text line.
+                Image(panelName: group.icon)
+                    .font(AppFont.ui(.body))
+                    .frame(width: SettingsGroupMetrics.iconWidth)
+                    .accessibilityHidden(true)
+                #endif
                 Text(title)
-                    .font(.headline)
+                    .font(AppFont.ui(.headline))
                     .lineLimit(1) // full-text: fixed label
                 Spacer(minLength: 0)
                 if marked {
@@ -466,7 +493,7 @@ struct ReaderMenu: View {
                         .lineLimit(1) // full-text: fixed label
                 }
                 Image(panelName: isOpen ? "chevron.up" : "chevron.down")
-                    .font(.body.weight(.semibold))
+                    .font(AppFont.ui(.body, weight: .semibold))
                     .imageScale(.small)
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
@@ -489,7 +516,7 @@ struct ReaderMenu: View {
             pickerRow(.setting(item))
         case .doubleTapZoom:
             pickerRow(.setting(item))
-            PanelFootnote(settings.doubleTapZoom.detail, leading: MenuMetrics.footnoteLeading)
+            PanelFootnote(settings.doubleTapZoom.detail, leading: MenuMetrics.footnoteLeading).helpTextSpacing()
                 .accessibilityIdentifier("reader.menu.doubleTapZoom.hint")
         case .firstPageAlone:
             // The one pairing control. It is saved per series, so it also
@@ -498,41 +525,47 @@ struct ReaderMenu: View {
             toggleRow(item, isOn: settings.showsFirstPageAlone) {
                 session.updateSettings(settings.withFirstPageAlone(!settings.showsFirstPageAlone))
             }
-            PanelFootnote("If the two halves of a spread land on different screens, switch this.", leading: MenuMetrics.footnoteLeading)
+            PanelFootnote("If the two halves of a spread land on different screens, switch this.", leading: MenuMetrics.footnoteLeading).helpTextSpacing()
                 .accessibilityIdentifier("reader.menu.firstPageAlone.hint")
         case .cropBorders:
             toggleRow(item, isOn: settings.cropBorders) { set(\.cropBorders, !settings.cropBorders) }
         case .keepZoom:
             toggleRow(item, isOn: settings.keepZoom) { set(\.keepZoom, !settings.keepZoom) }
             PanelFootnote("Stays zoomed in when the page turns, starting the next page at its first corner.",
-                          leading: MenuMetrics.footnoteLeading)
+                          leading: MenuMetrics.footnoteLeading).helpTextSpacing()
         case .naturalScrolling:
             toggleRow(item, isOn: settings.naturalScrolling) { set(\.naturalScrolling, !settings.naturalScrolling) }
             PanelFootnote(settings.naturalScrolling
                           ? "A swipe on a zoomed page drags the page with your finger, like a phone."
                           : "A swipe on a zoomed page moves the view the way your finger goes.",
-                          leading: MenuMetrics.footnoteLeading)
+                          leading: MenuMetrics.footnoteLeading).helpTextSpacing()
         case .splitWidePages:
             toggleRow(item, isOn: settings.splitWidePages) { set(\.splitWidePages, !settings.splitWidePages) }
-            PanelFootnote("Shows a scanned two-page spread one half at a time, in reading order.", leading: MenuMetrics.footnoteLeading)
+            PanelFootnote("Shows a scanned two-page spread one half at a time, in reading order.", leading: MenuMetrics.footnoteLeading).helpTextSpacing()
         case .directionCue:
             toggleRow(item, isOn: settings.showsDirectionCue) {
                 set(\.showsDirectionCue, !settings.showsDirectionCue)
             }
-            PanelFootnote("Shows which way the book reads for a moment when it opens.", leading: MenuMetrics.footnoteLeading)
+            PanelFootnote("Shows which way the book reads for a moment when it opens.", leading: MenuMetrics.footnoteLeading).helpTextSpacing()
+        case .progressStrip:
+            toggleRow(item, isOn: settings.showsProgressStrip) {
+                set(\.showsProgressStrip, !settings.showsProgressStrip)
+            }
+            PanelFootnote("A thin line at the bottom shows how far you are in the chapter while the controls are hidden.",
+                          leading: MenuMetrics.footnoteLeading).helpTextSpacing()
         case .brightnessSlide:
             toggleRow(item, isOn: settings.brightnessSlide) {
                 set(\.brightnessSlide, !settings.brightnessSlide)
             }
         case .lookUp:
             toggleRow(item, isOn: settings.lookUp) { set(\.lookUp, !settings.lookUp) }
-            PanelFootnote("Tap Japanese text on a page to look up its words.", leading: MenuMetrics.footnoteLeading)
+            PanelFootnote("Tap Japanese text on a page to look up its words.", leading: MenuMetrics.footnoteLeading).helpTextSpacing()
         case .webtoonWidth:
             stepperSection(item.title) { widthStepper }
         case .autoScroll:
             stepperSection(item.title) { playControls }
             #if os(iOS)
-            PanelFootnote(playCaption)
+            PanelFootnote(playCaption, leading: MenuMetrics.footnoteLeading).helpTextSpacing()
             #endif
         }
     }
@@ -653,7 +686,7 @@ struct ReaderMenu: View {
                             selected: settings.pageTimerBorder,
                             footnote: ReaderMenuOptions.pageTimerBorderFootnote) { set(\.pageTimerBorder, $0) }
             case .firstPageAlone, .cropBorders, .keepZoom, .naturalScrolling, .splitWidePages, .directionCue,
-                 .brightnessSlide,
+                 .progressStrip, .brightnessSlide,
                  .webtoonWidth, .autoScroll, .lookUp:
                 // Toggles and steppers never open a list.
                 return PickerSpec(key: item.rawValue, title: item.title, choices: [], selected: "", pick: { _ in })
@@ -712,7 +745,7 @@ struct ReaderMenu: View {
     private func sectionTitle(_ title: String, identifier: String, changed: Bool = false) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.s) {
             Text(title)
-                .font(.headline)
+                .font(AppFont.ui(.headline))
                 .lineLimit(1) // full-text: fixed label
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier(identifier)
@@ -752,7 +785,7 @@ struct ReaderMenu: View {
         #if os(tvOS)
         VStack(alignment: .leading, spacing: MenuMetrics.titleToControl) {
             Text(title)
-                .font(.callout.weight(.semibold))
+                .font(AppFont.ui(.callout, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .lineLimit(1) // full-text: fixed label
             content()
@@ -785,7 +818,7 @@ struct ReaderMenu: View {
             .accessibilityIdentifier("reader.menu.webtoonWidth.decrease")
 
             Text(ReaderMenuOptions.widthLabel(width))
-                .font(.callout.monospacedDigit())
+                .font(AppFont.numbers(.callout))
                 .frame(minWidth: MenuMetrics.stepperValue)
                 .accessibilityIdentifier("reader.menu.webtoonWidth.value")
 
@@ -830,7 +863,7 @@ struct ReaderMenu: View {
                 .accessibilityIdentifier("reader.menu.autoScroll.slower")
 
                 Text(WebtoonAutoScroll.label(level))
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .frame(minWidth: MenuMetrics.stepperValue)
                     .accessibilityIdentifier("reader.menu.autoScroll.value")
 
@@ -869,7 +902,7 @@ struct ReaderMenu: View {
                 .accessibilityIdentifier("reader.menu.autoScroll.slower")
 
                 Text(WebtoonAutoScroll.label(level))
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .frame(minWidth: MenuMetrics.speedValue)
                     .accessibilityIdentifier("reader.menu.autoScroll.value")
 
@@ -883,7 +916,7 @@ struct ReaderMenu: View {
                 .accessibilityLabel("Faster")
                 .accessibilityIdentifier("reader.menu.autoScroll.faster")
             }
-            .font(.callout)
+            .font(AppFont.ui(.callout))
             Text(webtoon
                  ? (Platform.isTV ? "Play/Pause starts and stops it. While it runs, swipe up or down to change speed."
                                   : "The Play button starts and stops it. While it runs, tap the sides to change speed.")
@@ -935,7 +968,7 @@ struct ReaderMenu: View {
                         model.setMenuDefaultReaderSettings(replaced)
                         replacedDefault = nil
                     }
-                        .font(.callout)
+                        .font(AppFont.ui(.callout))
                         .frame(minHeight: Size.minTarget)
                         .accessibilityIdentifier("reader.menu.undoDefault")
                 }
@@ -960,7 +993,7 @@ struct ReaderMenu: View {
                 // default; greyed out rather than a tap that does nothing.
                 // (Apple TV keeps them focusable so focus never jumps.)
                 .disabled(!Platform.isTV && profileDefault == settings)
-                .font(.callout)
+                .font(AppFont.ui(.callout))
             }
             if profileDefault == settings {
                 // Text first, checkmark after it: a symbol's ink starts 3 pt
@@ -993,19 +1026,21 @@ struct ReaderMenu: View {
                         changed: ReaderMenuOptions.differs(ReaderMenuOptions.annotationItems(for: settings, pad: Platform.isPad),
                                                            settings: settings, defaults: seriesDefaults))
             if openGroups.contains(ReaderMenuGroup.annotations.rawValue) {
-                PanelValueRow(title: "Show Annotations", isOn: annotations.showsAnnotations) {
-                    annotations.setShowsAnnotations(!annotations.showsAnnotations)
-                }
-                .accessibilityIdentifier("reader.menu.showAnnotations")
-                PanelValueRow(title: "Layers", value: annotations.layersSummary) { pages.append(.layers) }
-                    .accessibilityIdentifier("reader.menu.layers")
-                PanelValueRow(title: "Show Annotation Gestures", value: "") { annotations.showsDemo = true }
-                    .accessibilityIdentifier("reader.menu.annotationGestures")
-                ForEach(ReaderMenuOptions.annotationItems(for: settings, pad: Platform.isPad)) { item in
-                    pickerRow(.setting(item))
-                    PanelFootnote("Always draws the moment the Pencil touches a page. While Annotating draws only while Annotate is on.",
-                                  leading: MenuMetrics.footnoteLeading)
-                        .accessibilityIdentifier("reader.menu.\(item.rawValue).hint")
+                SettingsGroupRows {
+                    PanelValueRow(title: "Show Annotations", isOn: annotations.showsAnnotations) {
+                        annotations.setShowsAnnotations(!annotations.showsAnnotations)
+                    }
+                    .accessibilityIdentifier("reader.menu.showAnnotations")
+                    PanelValueRow(title: "Layers", value: annotations.layersSummary) { pages.append(.layers) }
+                        .accessibilityIdentifier("reader.menu.layers")
+                    PanelValueRow(title: "Show Annotation Gestures", value: "") { annotations.showsDemo = true }
+                        .accessibilityIdentifier("reader.menu.annotationGestures")
+                    ForEach(ReaderMenuOptions.annotationItems(for: settings, pad: Platform.isPad)) { item in
+                        pickerRow(.setting(item))
+                        PanelFootnote("Always draws the moment the Pencil touches a page. While Annotating draws only while Annotate is on.",
+                                      leading: MenuMetrics.footnoteLeading).helpTextSpacing()
+                            .accessibilityIdentifier("reader.menu.\(item.rawValue).hint")
+                    }
                 }
             }
         }
@@ -1023,30 +1058,32 @@ struct ReaderMenu: View {
         VStack(alignment: .leading, spacing: Space.s) {
             groupHeader(.picture, changed: picture.onThisDevice != seriesDefaults.picture.onThisDevice)
             if openGroups.contains(ReaderMenuGroup.picture.rawValue) {
-                // Brightness isn't here: Apple TV has it with the everyday
-                // rows, and on iPhone and iPad a slide up or down on the
-                // page sets the screen's brightness (ReaderBrightness.swift).
-                ForEach(ReaderMenuOptions.pictureItems(for: settings, brightness: false)) { item in
-                    pictureRow(item)
+                SettingsGroupRows {
+                    // Brightness isn't here: Apple TV has it with the everyday
+                    // rows, and on iPhone and iPad a slide up or down on the
+                    // page sets the screen's brightness (ReaderBrightness.swift).
+                    ForEach(ReaderMenuOptions.pictureItems(for: settings, brightness: false)) { item in
+                        pictureRow(item)
+                    }
+                    Button {
+                        // iPhone and iPad have no Brightness row; the value saved
+                        // for Apple TV stays as it is.
+                        var reset = PictureSettings.default
+                        if !Platform.isTV { reset.brightness = picture.brightness }
+                        set(\.picture, reset)
+                    } label: {
+                        Text("Reset Picture").lineLimit(1).padding(.vertical, RowMetrics.textInset) // full-text: fixed label
+                    }
+                        .disabled(picture.onThisDevice.isDefault)
+                        .font(AppFont.ui(.callout))
+                        .focused($focus, equals: "picture.reset")
+                        .accessibilityIdentifier("reader.menu.picture.reset")
+                        // A full-width section, so pressing down from any option
+                        // above (even the right-most) lands here rather than on
+                        // the defaults buttons further down.
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .tvFocusSection()
                 }
-                Button {
-                    // iPhone and iPad have no Brightness row; the value saved
-                    // for Apple TV stays as it is.
-                    var reset = PictureSettings.default
-                    if !Platform.isTV { reset.brightness = picture.brightness }
-                    set(\.picture, reset)
-                } label: {
-                    Text("Reset Picture").lineLimit(1).padding(.vertical, RowMetrics.textInset) // full-text: fixed label
-                }
-                    .disabled(picture.onThisDevice.isDefault)
-                    .font(.callout)
-                    .focused($focus, equals: "picture.reset")
-                    .accessibilityIdentifier("reader.menu.picture.reset")
-                    // A full-width section, so pressing down from any option
-                    // above (even the right-most) lands here rather than on
-                    // the defaults buttons further down.
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .tvFocusSection()
             }
         }
     }
@@ -1076,21 +1113,21 @@ struct ReaderMenu: View {
             pickerRow(.picture(item))
             #if os(iOS)
             // The system pop-up menu has no room for the footnote.
-            PanelFootnote(PictureFootnotes.tint, leading: MenuMetrics.footnoteLeading)
+            PanelFootnote(PictureFootnotes.tint, leading: MenuMetrics.footnoteLeading).helpTextSpacing()
             #endif
         case .denoise:
             pickerRow(.picture(item))
             #if os(iOS)
             // The system pop-up menu has no room for the choice panel's
             // footnotes, so iPhone and iPad explain both clean-up rows here.
-            PanelFootnote(PictureFootnotes.cleanUp, leading: MenuMetrics.footnoteLeading)
+            PanelFootnote(PictureFootnotes.cleanUp, leading: MenuMetrics.footnoteLeading).helpTextSpacing()
             #endif
         case .upscaling:
             pickerRow(.picture(item))
             PanelFootnote(Platform.isTV
                           ? "Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen with crisper line art."
                           : "Sharp (Lanczos) enlarges low-resolution scans to fill the screen with crisper line art.",
-                          leading: MenuMetrics.footnoteLeading)
+                          leading: MenuMetrics.footnoteLeading).helpTextSpacing()
         }
     }
 
@@ -1109,7 +1146,7 @@ struct ReaderMenu: View {
             .accessibilityIdentifier("reader.menu.picture.\(item.rawValue).decrease")
 
             Text(label)
-                .font(.callout.monospacedDigit())
+                .font(AppFont.numbers(.callout))
                 .frame(minWidth: MenuMetrics.stepperValue)
                 .accessibilityIdentifier("reader.menu.picture.\(item.rawValue).value")
 
@@ -1161,7 +1198,7 @@ struct OptionButton: View {
                     .lineLimit(1) // full-text: fixedSize, never cut
                     .fixedSize()
             }
-            .font(.callout)
+            .font(AppFont.ui(.callout))
             .padding(.vertical, RowMetrics.textInset)
         }
         .accessibilityLabel(title)
@@ -1215,7 +1252,7 @@ private struct ChapterListPane: View {
                     Image(panelName: "checkmark").foregroundStyle(.secondary)
                 }
             }
-            .font(.callout)
+            .font(AppFont.ui(.callout))
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .focused(focus, equals: "chapter.\(chapter.id)")
@@ -1231,7 +1268,7 @@ private struct PaneHeading: View {
 
     var body: some View {
         Text(title)
-            .font(.callout.weight(.semibold))
+            .font(AppFont.ui(.callout, weight: .semibold))
             .foregroundStyle(.secondary)
             .accessibilityAddTraits(.isHeader)
     }
@@ -1263,7 +1300,7 @@ private struct OutlineListPane: View {
                         }
                     }
                     .padding(.leading, CGFloat(min(stop.level, 4)) * platformValue(tv: 36, touch: 16))
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .id("outline.\(stop.index)")
@@ -1305,7 +1342,7 @@ private struct BookmarkListPane: View {
                 BookmarkSearchField(query: $query, identifier: "reader.menu.bookmarks.search")
                 if bookmarks.isEmpty {
                     Text("No bookmarks match \u{201C}\(query)\u{201D}.")
-                        .font(.callout)
+                        .font(AppFont.ui(.callout))
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("reader.menu.bookmarks.noMatch")
                 }
@@ -1313,7 +1350,7 @@ private struct BookmarkListPane: View {
             if all.isEmpty {
                 Text(Platform.isTV ? "No bookmarks in this series yet. Choose Bookmark This Page, or in the page reader press up on the remote."
                                    : "No bookmarks in this series yet. Choose Bookmark This Page, or tap the bookmark at the top of the reader.")
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("reader.menu.bookmarks.empty")
@@ -1335,7 +1372,7 @@ private struct BookmarkListPane: View {
             noteTarget = BookmarkNoteTarget(bookmark: bookmark)
         } label: {
             Image(panelName: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
-                .font(.callout)
+                .font(AppFont.ui(.callout))
                 .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
         }
         #if os(iOS)
@@ -1360,7 +1397,7 @@ private struct BookmarkListPane: View {
                 Spacer(minLength: 20)
                 Text(bookmark.pageLabel).foregroundStyle(.secondary)
             }
-            .font(.callout)
+            .font(AppFont.ui(.callout))
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .disabled(!available)
@@ -1373,7 +1410,7 @@ private struct BookmarkListPane: View {
                     noteTarget = BookmarkNoteTarget(bookmark: bookmark)
                 }
             }
-            Button("Remove Bookmark", role: .destructive) { session.model.removeBookmark(bookmark) }
+            Button("Remove Bookmark", role: .destructive) { session.model.removeBookmark(bookmark, undoable: true) }
         }
     }
 }
@@ -1412,7 +1449,7 @@ struct ReaderControlsLegend: View {
         // text on the rows' text line.
         VStack(alignment: .leading, spacing: Space.xs) {
             Text("Controls")
-                .font(.headline)
+                .font(AppFont.ui(.headline))
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("reader.menu.controls")
             // No spacing: each stop pads itself by half a row gap, so the
@@ -1454,7 +1491,7 @@ private struct ReaderControlsLegendStop: View {
         VStack(alignment: .leading, spacing: Space.s) {
             if let title {
                 Text(title)
-                    .font(.callout.weight(.semibold))
+                    .font(AppFont.ui(.callout, weight: .semibold))
                     .foregroundStyle(.secondary)
             }
             ControlsLegend(entries: entries, id: id)
@@ -1506,6 +1543,18 @@ enum ReaderMenuGroups {
         case .display, .touch: return "reader.menu.section.\(group.rawValue)"
         case .annotations: return "reader.menu.annotations"
         case .picture: return "reader.menu.picture"
+        }
+    }
+}
+
+extension ReaderMenuGroup {
+    /// The Panel icon on the group's title row (iPhone and iPad).
+    var icon: String {
+        switch self {
+        case .display: return "square.grid.2x2"      // panel.pages
+        case .touch: return "hand.tap"               // panel.tap
+        case .annotations: return "pencil"           // panel.pencil
+        case .picture: return "photo.on.rectangle"   // panel.image
         }
     }
 }

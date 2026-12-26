@@ -43,7 +43,7 @@ struct BlindPINPadView: View {
                     .font(.system(size: 50))
                     .foregroundStyle(.secondary)
                 Text(title)
-                    .font(.title2.weight(.semibold))
+                    .font(AppFont.ui(.title2, weight: .semibold))
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier("pin.title")
                 if let message {
@@ -70,7 +70,7 @@ struct BlindPINPadView: View {
             .accessibilityValue("\(entry.count)")
 
             Text(error ?? " ")
-                .foregroundStyle(.red)
+                .foregroundStyle(AppColor.errorText)
                 .accessibilityIdentifier("pin.message")
                 .opacity(error == nil ? 0 : 1)
 

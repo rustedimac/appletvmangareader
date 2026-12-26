@@ -6,15 +6,22 @@ struct ReadingListRoute: Hashable {
     let id: UUID
 }
 
+/// Opens a list's Reorder page (iPhone and iPad).
+struct ReadingListReorderRoute: Hashable {
+    let id: UUID
+}
+
 /// The name prompt for a list: a new one (optionally with the series that
-/// asked for it, which goes straight in) or a rename.
+/// asked for it, which goes straight in), a new smart list, or a rename.
 enum ListNamePrompt: Identifiable, Equatable {
     case new(adding: SeriesSummary?)
+    case newSmart
     case rename(UUID)
 
     var id: String {
         switch self {
         case .new(let series): "new.\(series?.ref.storageKey ?? "")"
+        case .newSmart: "newSmart"
         case .rename(let id): "rename.\(id.uuidString)"
         }
     }
@@ -63,10 +70,96 @@ extension AppModel {
         update { $0.setReadingListSort(sort, list: id, profile: profile) }
     }
 
-    /// Shuffle: Random order with a new seed.
+    /// Shuffle: Random order with a new seed. iPhone and iPad offer Undo,
+    /// which brings back the list's sort before it (its own, or the default).
     func shuffleList(_ id: UUID) {
         let profile = activeProfile.id
+        let before = readingList(id)?.sort
         update { $0.shuffleReadingList(id, profile: profile) }
+        guard !Platform.isTV else { return }
+        undoCenter.post("List shuffled") { [weak self] in
+            self?.setListSort(before, list: id)
+        }
+    }
+
+    /// The series Start Reading opens: the first one in the list's sort,
+    /// passing over finished series when the list skips them.
+    func listStartSeries(_ id: UUID) -> SeriesSummary? {
+        let profile = activeProfile.id
+        let entries = state.visibleReadingListEntries(id, profile: profile, gates: contentGates)
+        return state.readingListStart(state.sorted(entries, list: id, profile: profile), list: id, profile: profile)?.series
+    }
+
+    /// The list's own Start Reading choice: nil follows Settings > Lists.
+    func listOwnSkipsFinished(_ id: UUID) -> Bool? {
+        readingList(id)?.skipsFinished
+    }
+
+    func setListSkipsFinished(_ skips: Bool?, list id: UUID) {
+        let profile = activeProfile.id
+        update { $0.setReadingListSkipsFinished(skips, list: id, profile: profile) }
+    }
+
+    // MARK: Settings > Lists
+
+    /// The sort of lists that don't pick their own.
+    var listDefaultSort: ReadingListSort { state.readingListDefaultSort(profile: activeProfile.id) }
+
+    func setListDefaultSort(_ sort: ReadingListSort) {
+        let profile = activeProfile.id
+        update { $0.setReadingListDefaultSort(sort, profile: profile) }
+    }
+
+    /// Whether Start Reading passes over finished series in lists that don't say.
+    var listDefaultSkipsFinished: Bool { state.readingListDefaultSkipsFinished(profile: activeProfile.id) }
+
+    func setListDefaultSkipsFinished(_ skips: Bool) {
+        let profile = activeProfile.id
+        update { $0.setReadingListDefaultSkipsFinished(skips, profile: profile) }
+    }
+
+    // MARK: Moving series by hand
+
+    /// The list's series the profile sees (Blurred ones too), in list order.
+    private func shownListRefs(_ id: UUID) -> [SeriesRef] {
+        state.visibleReadingListEntries(id, profile: activeProfile.id, gates: contentGates).map(\.series.ref)
+    }
+
+    /// The moves a series' hold menu offers on its list's page: only while
+    /// the list is in List Order, and only those that change something.
+    func listMoves(for ref: SeriesRef, in id: UUID) -> [ReadingListMove] {
+        let sort = listSort(id)
+        guard sort.key == .listOrder, readingList(id)?.isSmart == false else { return [] }
+        return ReadingListMove.available(for: ref, in: shownListRefs(id), ascending: sort.ascending)
+    }
+
+    func moveInList(_ ref: SeriesRef, _ move: ReadingListMove, list id: UUID) {
+        let sort = listSort(id)
+        guard sort.key == .listOrder,
+              let target = move.target(of: ref, in: shownListRefs(id), ascending: sort.ascending) else { return }
+        let profile = activeProfile.id
+        update { $0.moveSeries(ref, to: target, inReadingList: id, profile: profile) }
+    }
+
+    /// The Reorder page's rows: the list's series in List Order, the way
+    /// the list shows them (Last to First stays that way; any other sort
+    /// shows First to Last, the order a move switches the list to).
+    func listReorderRows(_ id: UUID) -> (series: [SeriesSummary], ascending: Bool) {
+        let sort = listSort(id)
+        let ascending = sort.key == .listOrder ? sort.ascending : true
+        let series = state.visibleReadingListEntries(id, profile: activeProfile.id, gates: contentGates).map(\.series)
+        return (ascending ? series : series.reversed(), ascending)
+    }
+
+    /// A drag on the Reorder page: the row at `from` dropped before the
+    /// row at `to`. Puts the list in List Order.
+    func dragInList(_ id: UUID, from: Int, to: Int) {
+        let rows = listReorderRows(id)
+        guard rows.series.indices.contains(from),
+              let target = ReadingListMoveTarget.drag(from: from, to: to, in: rows.series.map(\.ref),
+                                                      ascending: rows.ascending) else { return }
+        let ref = rows.series[from].ref, profile = activeProfile.id
+        update { $0.moveSeries(ref, to: target, inReadingList: id, profile: profile) }
     }
 
     /// Makes a list. A name another list has gets a number ("Mine 2"), so
@@ -81,6 +174,49 @@ extension AppModel {
             if let made, let series { state.setSeries(series, inReadingList: made.id, true, profile: profile) }
         }
         return made
+    }
+
+    /// Makes a smart list: the profile's Favorites that match `rules`
+    /// (Search's genre filter saves one with `SmartListRules.genres`). A
+    /// taken name gets a number, as with `createList`. Nil for an empty
+    /// name.
+    @discardableResult
+    func createSmartList(named raw: String, rules: SmartListRules, sort: ReadingListSort? = nil) -> ReadingList? {
+        let profile = activeProfile.id
+        guard let name = freeListName(raw, except: nil) else { return nil }
+        var made: ReadingList?
+        update { made = $0.createSmartList(named: name, rules: rules, sort: sort, profile: profile) }
+        return made
+    }
+
+    /// The names the rule editor's value picker offers for a field, most
+    /// used first (`AppState.smartListSuggestions`).
+    func smartListSuggestions(_ field: SmartListField) -> [SmartListSuggestion] {
+        state.smartListSuggestions(for: field, profile: activeProfile.id)
+    }
+
+    func setSmartListRules(_ rules: SmartListRules, list id: UUID) {
+        let profile = activeProfile.id
+        update { $0.setSmartListRules(rules, list: id, profile: profile) }
+    }
+
+    /// Deletes rules from a smart list and offers Undo, which puts the
+    /// list's rules back as they were.
+    func deleteSmartListRules(_ ids: Set<UUID>, list id: UUID) {
+        guard var rules = readingList(id)?.rules else { return }
+        let before = rules
+        rules.rules.removeAll { ids.contains($0.id) }
+        guard rules != before else { return }
+        setSmartListRules(rules, list: id)
+        undoCenter.post(ids.count == 1 ? "Rule deleted" : "\(ids.count) rules deleted") { [weak self] in
+            self?.setSmartListRules(before, list: id)
+        }
+    }
+
+    /// Whether any favorite matches a smart list's rules, hidden ones too
+    /// (an empty page says "No favorites match" or "Nothing to show").
+    func smartListHasMatches(_ id: UUID) -> Bool {
+        !state.readingListEntries(id, profile: activeProfile.id).isEmpty
     }
 
     func renameList(_ id: UUID, to raw: String) {
@@ -102,7 +238,13 @@ extension AppModel {
     /// Puts a series in a list or takes it out. Never touches Favorites.
     func setSeries(_ series: SeriesSummary, inList id: UUID, _ member: Bool) {
         let profile = activeProfile.id
+        let old = state.readingList(id, profile: profile)
         update { $0.setSeries(series, inReadingList: id, member, profile: profile) }
+        if let old, !member, old.contains(series.ref) {
+            offerUndo("Removed from \u{201C}\(old.name)\u{201D}") { [weak self] in
+                self?.update { $0.restoreSeries(series, inReadingList: old, profile: profile) }
+            }
+        }
     }
 
     /// The cleaned name, numbered when another list (not `id`) has it.

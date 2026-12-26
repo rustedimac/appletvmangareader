@@ -1,0 +1,55 @@
+import XCTest
+@testable import MangaCore
+
+/// Home's Pick Up Again row: started, not read for 60 days, not finished
+/// (TESTING_GUIDE HOM-13).
+final class PickUpAgainTests: XCTestCase {
+    private let server = ServerConfig(kind: .kavita, name: "Shelf", baseURL: URL(string: "http://shelf.example")!)
+    private var state = AppState.initial()
+    private var me: UUID { state.activeProfile!.id }
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    override func setUp() {
+        state = AppState.initial()
+        state.servers.append(server)
+    }
+
+    private func series(_ id: String, unread: Int? = nil, chapters: Int? = nil) -> SeriesSummary {
+        SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: id), title: "Series \(id)", coverURL: nil,
+                      unreadCount: unread, chapterCount: chapters)
+    }
+
+    private func read(_ s: SeriesSummary, daysAgo: Int) {
+        state.recordProgress(s.ref, chapterID: "c1", page: 2, completed: false, profile: me,
+                             now: now.addingTimeInterval(-Double(daysAgo) * 86_400), series: s)
+    }
+
+    private var row: [String] { state.pickUpAgain(profile: me, now: now).map(\.ref.seriesID) }
+
+    func testListsWhatWasLeftSixtyDaysAgoMostRecentFirst() {
+        read(series("recent"), daysAgo: 59)
+        read(series("old"), daysAgo: 200)
+        read(series("just"), daysAgo: 61)
+        XCTAssertEqual(row, ["just", "old"])
+        read(series("old"), daysAgo: 0)
+        XCTAssertEqual(row, ["just"], "read again: back in Continue Reading, out of this row")
+    }
+
+    func testLeavesOutFinishedAndRemovedOnes() {
+        read(series("done", unread: 0, chapters: 10), daysAgo: 90)
+        read(series("upToDate"), daysAgo: 90)
+        read(series("removed"), daysAgo: 90)
+        read(series("waiting", unread: 3, chapters: 10), daysAgo: 90)
+        state.updateBrowse(profile: me) { prefs in
+            prefs.caughtUp = [CaughtUpEntry(series: self.series("upToDate"), chapterCount: 3, caughtUpAt: self.now)]
+            prefs.dismissFromContinueReading(self.series("removed").ref, at: self.now)
+        }
+        XCTAssertEqual(row, ["waiting"])
+    }
+
+    func testAServerThatIsGoneTakesItsSeriesAlong() {
+        read(series("1"), daysAgo: 90)
+        state.servers = []
+        XCTAssertEqual(row, [])
+    }
+}

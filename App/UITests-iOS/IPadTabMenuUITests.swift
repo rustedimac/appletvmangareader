@@ -146,7 +146,11 @@ final class IPadTabMenuUITests: XCTestCase {
             let top: CGFloat = first.frame.minY
             for _ in 0..<6 { app.swipeUp() }
             sleep(1)
-            if !first.exists || first.frame.minY < top - 100 {
+            // Any scroll counts: the iPad mini's demo Home is 83 pt taller than
+            // the screen in portrait, and a scroll left there would carry into
+            // landscape's top. (An app-wide swipeDown to reset it drags the app
+            // into a window on the iPad mini in landscape.)
+            if !first.exists || first.frame.minY < top - 20 {
                 scrolled += 1
                 tabButton("home").tap()
                 let back = expectation(for: NSPredicate { _, _ in first.exists && abs(first.frame.minY - top) < 2 },

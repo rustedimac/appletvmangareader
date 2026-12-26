@@ -58,6 +58,10 @@ struct PagedReaderView: View {
     #if os(iOS)
     /// How far the spread follows a finger swiping to turn.
     @State private var swipeOffset: CGFloat = 0
+    /// Each pair's join decision (`swipePitch`), fixed from a slide's first
+    /// frame until it rests, so a page measured mid-slide doesn't jump. A
+    /// plain box: writing it doesn't redraw.
+    @State private var swipeJoins = SwipeJoins()
     /// The pinch under way (MangaCore `PinchZoom`): zooms around the
     /// fingers and pans with them, like Photos.
     @State private var pinchZoom: PinchZoom?
@@ -306,11 +310,12 @@ struct PagedReaderView: View {
         #if os(iOS)
         var result = [Slot(item: current, viewport: viewport, transform: pinchDrawn, x: swipeOffset)]
         // Dragging left brings in what's on the right, like pressing right,
-        // its picture against the current one's with no gap (John,
-        // 2026-12-06), `swipePitch` away. Both slots sit on whole device
-        // pixels, so no hairline of background shows between them.
+        // `swipePitch` away: its picture against the current one's where
+        // art meets art (John, 2026-12-06, 2026-12-13), else a screen away.
+        // Both slots sit on whole device pixels, so no hairline shows.
         let x = (swipeOffset * displayScale).rounded() / displayScale
         result[0].x = x
+        if swipeOffset == 0 { swipeJoins.decided.removeAll() }
         if swipeOffset != 0, width > 0 {
             let toward: ScreenDirection = swipeOffset < 0 ? .right : .left
             if let neighbor = swipeNeighbor(toward: toward), let pitch = swipePitch(toward: toward) {
@@ -334,13 +339,41 @@ struct PagedReaderView: View {
         return (neighbor, forward ? .start(settings.direction) : .end(settings.direction))
     }
 
-    /// How far the neighbor toward `side` sits from the current spread so
-    /// their pictures touch (MangaCore `PageSwipe.pitch(toward:current:neighbor:)`).
+    /// How far the neighbor toward `side` sits from the current spread:
+    /// pictures touching where art meets art on the facing edges, else a
+    /// screen apart, keeping the space beside each (`PageSwipe.joins`).
     private func swipePitch(toward side: ScreenDirection) -> Double? {
         guard let current = currentItem, let neighbor = swipeNeighbor(toward: side),
               container.width > 0 else { return nil }
+        let back: ScreenDirection = side == .right ? .left : .right
+        let key = SwipeJoins.Key(current: current, neighbor: neighbor.item)
+        let measured = PageSwipe.joins(currentEdgeBlank: edgeIsBlank(current, side: side),
+                                       neighborEdgeBlank: edgeIsBlank(neighbor.item, side: back))
+        // A test's held swipe has no slide to keep steady: it shows the
+        // decision once the pages are measured.
+        let joins = UITestingSeed.swipeHold == nil ? swipeJoins.decided[key, default: measured] : measured
+        swipeJoins.decided[key] = joins
+        guard joins else {
+            return PageSwipe.pitch(width: Double(container.width))
+        }
         return PageSwipe.pitch(toward: side, current: drawnSpan(current, viewport: viewport),
                                neighbor: drawnSpan(neighbor.item, viewport: neighbor.viewport))
+    }
+
+    final class SwipeJoins {
+        struct Key: Hashable { var current: PageNeighbor; var neighbor: PageNeighbor }
+        var decided: [Key: Bool] = [:]
+    }
+
+    /// Whether a spread's `side` edge is a blank margin, nil until known.
+    /// The fold of a split wide page and the chapter card (it fills its
+    /// screen) are never blank.
+    private func edgeIsBlank(_ item: PageNeighbor, side: ScreenDirection) -> Bool? {
+        guard case .spread(let spread) = item else { return false }
+        let order = spread.screenOrder(settings.direction)
+        guard let page = side == .right ? order.last : order.first else { return nil }
+        if let half = spread.half, half != (side == .right ? .right : .left) { return false }
+        return session.blankSides(ofPage: page)?.isBlank(side)
     }
 
     /// Where a spread's picture is drawn across the screen, in points from
@@ -362,15 +395,11 @@ struct PagedReaderView: View {
         switch item {
         case .transition(let edge):
             #if os(iOS)
-            if edge == .end {
-                // The chapter-finished card; its ring plays once the card is
-                // the page on screen, not while it waits beside it.
-                ReaderFinishedCard(session: session, isOnScreen: session.edge == .end)
-                    .frame(width: size.width, height: size.height)
-            } else {
-                ChapterTransitionCard(session: session, edge: edge)
-                    .frame(width: size.width, height: size.height)
-            }
+            // One card at both ends of the chapter; the end card's ring
+            // plays once the card is the page on screen, not while it waits
+            // beside it.
+            ReaderChapterCard(session: session, edge: edge, isOnScreen: session.edge == edge)
+                .frame(width: size.width, height: size.height)
             #else
             ChapterTransitionCard(session: session, edge: edge)
                 .frame(width: size.width, height: size.height)
@@ -584,7 +613,7 @@ struct PagedReaderView: View {
         case .none:
             // Up with nothing above to pan to bookmarks the page (again
             // removes it). Only a press of Up, never a swipe.
-            if press == .up, !isSwipe { remoteOnly { session.toggleBookmark() } }
+            if press == .up, !isSwipe { remoteOnly { session.toggleBookmark(hint: "Press Up again to remove") } }
         }
     }
 
@@ -1134,20 +1163,20 @@ struct PagedReaderView: View {
             pipeline.prefetch(Array(halfURLs), server: reader.server, targetSize: halves.targetSize,
                               onPixelSize: onSize)
         }
-        guard settings.cropBorders else { return }
+        guard reader.detectsMargins else { return }
         for url in urls where cropTasks[url] == nil {
-            guard let index = byURL[url], reader.crop(ofPage: index) == nil else { continue }
+            guard let index = byURL[url], reader.blankSides(ofPage: index) == nil else { continue }
             if let hit = PageCropCache.shared.cached(url) {
-                reader.reportCrop(hit, forPage: index)
+                reader.reportMargins(hit, forPage: index)
                 continue
             }
             let images = halfURLs.contains(url) ? halves : whole
             cropTasks[url] = Task {
                 defer { cropTasks[url] = nil }
                 guard let page = try? await images.load(url), !Task.isCancelled else { return }
-                let crop = await PageCropCache.shared.crop(for: url, image: page.cgImage)
+                let margins = await PageCropCache.shared.margins(for: url, image: page.cgImage)
                 guard reader.chapter.id == chapterID else { return }
-                reader.reportCrop(crop, forPage: index)
+                reader.reportMargins(margins, forPage: index)
             }
         }
     }
@@ -1366,7 +1395,7 @@ private struct PageImageView: View {
             // Keeps the page's picture for a hold; nothing is read until a
             // finger holds the page (VoiceOver reads it whole for its elements).
             .task(id: LookupKey(page: lookupPage, loaded: loaded != nil, voiceOver: voiceOver)) {
-                guard let lookupPage, let loaded else { return }
+                guard let lookupPage, let loaded, session.settings.lookUp else { return }
                 session.lookup.register(page: lookupPage, source: .image(loaded.cgImage))
                 if voiceOver { await session.lookup.recognizeForVoiceOver(page: lookupPage) }
             }
@@ -1383,8 +1412,9 @@ private struct PageImageView: View {
     #if os(iOS)
     /// The page's identity unless Hold Text to Look Up is off; nil then, and
     /// nothing of Look Up runs: no picture kept, no hold on text.
+    /// A PDF's pages are placed for text selection with Look Up off too (`PDFTextSelection`).
     private var lookupPage: String? {
-        guard !session.isTutorial, session.settings.lookUp, let id = session.page(index)?.url.absoluteString else { return nil }
+        guard !session.isTutorial, session.settings.lookUp || session.chapter.format == .pdf, let id = session.page(index)?.url.absoluteString else { return nil }
         return id
     }
 
@@ -1505,10 +1535,15 @@ private struct PageImageView: View {
         }
     }
 
+    /// Finds the page's margins. With Crop Borders on the page waits for
+    /// them; otherwise (only the swipe's blank sides need them) it doesn't.
     private func detectCrop(_ url: URL, _ page: LoadedImage) async {
-        guard session.settings.cropBorders, session.crop(ofPage: index) == nil else { return }
-        let crop = await PageCropCache.shared.crop(for: url, image: page.cgImage)
-        session.reportCrop(crop, forPage: index)
+        guard session.detectsMargins, session.blankSides(ofPage: index) == nil else { return }
+        let session = session, index = index
+        let find = Task {
+            session.reportMargins(await PageCropCache.shared.margins(for: url, image: page.cgImage), forPage: index)
+        }
+        if session.settings.cropBorders { await find.value }
     }
 }
 
@@ -1525,12 +1560,12 @@ struct PageFailureCard: View {
     var body: some View {
         VStack(spacing: 16) {
             Image(panelName: "exclamationmark.triangle")
-                .font(.title2)
+                .font(AppFont.ui(.title2))
                 .foregroundStyle(.secondary)
             Text("Page \(page) didn't load")
-                .font(.headline)
+                .font(AppFont.ui(.headline))
             Text(message)
-                .font(.callout)
+                .font(AppFont.ui(.callout))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fullTextWraps(3)
@@ -1556,7 +1591,7 @@ struct PageFailureCard: View {
 
     private var pill: some View {
         Text("Try Again")
-            .font(.headline)
+            .font(AppFont.ui(.headline))
             .foregroundStyle(.black)
             .padding(.horizontal, 36)
             .padding(.vertical, 10)
@@ -1684,7 +1719,8 @@ private struct HalfMap: View {
     }
 }
 
-/// Shown between chapters. Names where the next press goes, Mihon style.
+/// Apple TV: shown between chapters. Names where the next press goes.
+/// (iPhone and iPad use `ReaderChapterCard`.)
 struct ChapterTransitionCard: View {
     let session: ReaderSession
     let edge: ChapterEdge
@@ -1716,38 +1752,38 @@ struct ChapterTransitionCard: View {
             }
             #endif
             Text(edge == .end ? "Finished" : "Current")
-                .font(.headline)
+                .font(AppFont.ui(.headline))
                 .foregroundStyle(.secondary)
             Text(session.chapter.title)
-                .font(.title2)
+                .font(AppFont.ui(.title2))
                 .fullTextWraps(2)
                 .fullTextMenu(session.chapter.title)
             Divider().frame(maxWidth: 400)
             if let other {
                 Text(edge == .end ? "Next" : "Previous")
-                    .font(.headline)
+                    .font(AppFont.ui(.headline))
                     .foregroundStyle(.secondary)
                 Text(other.title)
-                    .font(.title2)
+                    .font(AppFont.ui(.title2))
                     .fullTextWraps(2)
                     .fullTextMenu(other.title)
                     .accessibilityIdentifier("reader.transition.target")
                 // Leaving (or coming back to) the picked release.
                 if edge == .end, let note = session.releaseNote {
                     Label(note, panelImage: "person.2")
-                        .font(.callout)
+                        .font(AppFont.ui(.callout))
                         .foregroundStyle(.tint)
                         .accessibilityIdentifier("reader.transition.release")
                 }
                 Text("Press \(edge == .end ? forwardKey : backKey) again to continue")
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
             } else {
                 Text(edge == .end ? "No more chapters" : "This is the first chapter")
-                    .font(.title3)
+                    .font(AppFont.ui(.title3))
                     .accessibilityIdentifier("reader.transition.none")
                 Text(Platform.isTV ? "Press Menu to close the reader" : "Tap Close at the top to leave the reader")
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
             }
         }

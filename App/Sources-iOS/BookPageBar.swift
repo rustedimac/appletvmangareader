@@ -3,13 +3,16 @@ import MangaCore
 
 /// The book reader's bottom bar on iPhone and iPad: the same bar as the
 /// image readers' (`ReaderPageBar`), with Chapters where they have Pages
-/// and Images next to it (John, 2026-12-04), then the position slider, how
-/// far through the book you are, and Reader Options at the right end.
+/// and Read Aloud next to it, then the position slider, how far through the
+/// book you are, and Reader Options at the right end.
 ///
 /// - **Chapters** slides a panel up above the bar: the book's Contents
 ///   with the current chapter in the middle, and Previous / Next Chapter.
-/// - **Images** slides up a strip of the book's illustrations, like the
-///   Pages strip; a tap opens the page a picture is on.
+/// - **Images** (in the Chapters panel's header) slides up a strip of the
+///   book's illustrations, like the Pages strip; a tap opens the page a
+///   picture is on (John, 2026-12-15).
+/// - **Read Aloud** (Play) reads the book from the page in view and
+///   becomes Pause while it reads (`BookReadAloud`).
 /// - The **slider** runs over the whole book (`BookScrubber`). While a
 ///   finger is on it a label shows the chapter and percent it would open;
 ///   the book jumps on release.
@@ -33,13 +36,14 @@ struct BookPageBar: View {
     var body: some View {
         let position = dragging.map { $0 / Self.steps } ?? session.bookPosition
         HStack(spacing: 0) {
-            // Chapters and Images touch, grouped narrow (`groupedWidth`),
+            // Chapters and Read Aloud touch, grouped narrow (`groupedWidth`),
             // where the image readers have Play and Pages.
             HStack(spacing: 0) {
                 panelButton(.chapters, symbol: "list.bullet", label: "Chapters", id: "book.bar.chapters")
-                panelButton(.images, symbol: "photo.on.rectangle", label: "Images", id: "book.bar.images")
+                readAloudButton
+                wordByWordButton
             }
-            .font(.body.weight(.semibold))
+            .font(AppFont.ui(.body, weight: .semibold))
             .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
             .accessibilityShowsLargeContentViewer()
             ReaderPageSlider(value: Binding(get: { dragging ?? (session.bookPosition * Self.steps).rounded() },
@@ -52,6 +56,8 @@ struct BookPageBar: View {
                     }
                 }
             }
+            // Fills from the right in a right-to-left book.
+            .environment(\.layoutDirection, session.readingDirection == .rightToLeft ? .rightToLeft : .leftToRight)
             .accessibilityIdentifier("book.bar.slider")
             .accessibilityValue("\(BookScrubber.percent(position)) percent")
             BookPercentCounter(percent: BookScrubber.percent(position))
@@ -61,8 +67,7 @@ struct BookPageBar: View {
             }
         }
         .readerBarSurface(leading: ReaderBarMetrics.groupedEndInset,
-                          trailing: options == nil ? ReaderBarMetrics.textTrailing : ReaderBarMetrics.groupedEndInset,
-                          fallback: EdgeInsets(top: Space.s, leading: Space.l, bottom: Space.s, trailing: Space.l))
+                          trailing: options == nil ? ReaderBarMetrics.textTrailing : ReaderBarMetrics.groupedEndInset)
         // While the slider moves, the place it would open.
         .overlay(alignment: .top) {
             if let dragging {
@@ -79,6 +84,39 @@ struct BookPageBar: View {
         .opacity(Self.shows(session) ? 1 : 0)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("book.bar")
+    }
+
+    private var readAloud: BookReadAloud { .shared }
+
+    /// Read Aloud from the page in view; Pause while it reads this book
+    /// (docs/READ_ALOUD.md).
+    private var readAloudButton: some View {
+        let playing = readAloud.isPlaying(chapter: session.chapter, series: session.series.ref)
+        return Button {
+            if playing { readAloud.pause() } else { readAloud.play(from: session) }
+        } label: {
+            Image(panelName: playing ? "pause.fill" : "play.fill")
+                .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(playing ? "Pause Read Aloud" : "Read Aloud")
+        .accessibilityIdentifier("book.bar.readAloud")
+    }
+
+    /// Word by Word from the page in view (docs/WORD_BY_WORD.md).
+    private var wordByWordButton: some View {
+        Button {
+            let player = BookWordByWord(session: session)
+            session.panel = nil
+            session.wordByWord = player
+            Task { await player.start() }
+        } label: {
+            Image(panelName: "text.word.spacing")
+                .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Word by Word")
+        .accessibilityIdentifier("book.bar.wordByWord")
     }
 
     /// Tapping a panel's button again slides it back down, as Pages does.
@@ -105,11 +143,12 @@ struct BookPercentCounter: View {
     var body: some View {
         ZStack(alignment: .trailing) {
             Text(verbatim: "100%").hidden()
+            // VoiceOver says "35%" as "35 percent" by itself; a longer
+            // label of our own made the audit call the text clipped.
             Text(verbatim: "\(percent)%")
-                .accessibilityLabel("\(percent) percent")
                 .accessibilityIdentifier("book.bar.percent")
         }
-        .font(.footnote.monospacedDigit())
+        .font(AppFont.numbers(.footnote))
         .lineLimit(1) // full-text: fixed label
         .fixedSize()
         // Large text sizes would squeeze the slider to nothing.
@@ -127,9 +166,9 @@ private struct BookSliderLabel: View {
     var body: some View {
         VStack(spacing: Space.xxs) {
             if let title, !title.isEmpty {
-                Text(title).font(.subheadline.weight(.semibold)).lineLimit(1) // full-text: shown while dragging; the Contents list has the whole title (long-press menu)
+                Text(title).font(AppFont.ui(.subheadline, weight: .semibold)).lineLimit(1) // full-text: shown while dragging; the Contents list has the whole title (long-press menu)
             }
-            Text(verbatim: "\(percent)%").font(.caption.monospacedDigit())
+            Text(verbatim: "\(percent)%").font(AppFont.numbers(.caption))
         }
         .padding(.horizontal, Space.m)
         .padding(.vertical, Space.s)
@@ -172,6 +211,12 @@ struct BookBarPanel: View {
             case .images:
                 BookImageStrip(session: session, onHeaderDrag: { drag = max(0, $0) },
                                onHeaderDragEnd: { end($0, predicted: $1) })
+            case .search:
+                BookSearchPanel(session: session, onHeaderDrag: { drag = max(0, $0) },
+                                onHeaderDragEnd: { end($0, predicted: $1) })
+            case .marks:
+                BookMarksList(session: session, onHeaderDrag: { drag = max(0, $0) },
+                              onHeaderDragEnd: { end($0, predicted: $1) })
             }
         }
         .glassChrome(in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
@@ -179,11 +224,11 @@ struct BookBarPanel: View {
         .offset(y: drag)
         .accessibilityAction(.escape) { session.panel = nil }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(panel == .chapters ? "book.chaptersPanel" : "book.imagesPanel")
+        .accessibilityIdentifier("book.\(panel)Panel")
     }
 
     private var dismissDrag: some Gesture {
-        DragGesture(minimumDistance: 6)
+        DragGesture(minimumDistance: 6, coordinateSpace: .global)
             .onChanged { drag = max(0, $0.translation.height) }
             .onEnded { end($0.translation.height, predicted: $0.predictedEndTranslation.height) }
     }
@@ -198,8 +243,9 @@ struct BookBarPanel: View {
 }
 
 /// A panel's header: title over a detail line on the left, controls on the
-/// right; dragging it moves the panel (its grab area).
-private struct BookPanelHeader<Trailing: View>: View {
+/// right; dragging it moves the panel (its grab area). The image readers'
+/// search panel (`ReaderTextSearchPanel`) uses it too.
+struct BookPanelHeader<Trailing: View>: View {
     let title: String
     let detail: String
     let detailIdentifier: String
@@ -210,9 +256,9 @@ private struct BookPanelHeader<Trailing: View>: View {
     var body: some View {
         HStack(spacing: Space.s) {
             VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(title).font(.headline)
+                Text(title).font(AppFont.ui(.headline))
                 Text(detail)
-                    .font(.caption)
+                    .font(AppFont.ui(.caption))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
                     .lineLimit(1) // full-text: long-press menu
@@ -226,7 +272,7 @@ private struct BookPanelHeader<Trailing: View>: View {
         .padding(.bottom, Space.s)
         .contentShape(Rectangle())
         .fullTextMenu(title, detail)
-        .gesture(DragGesture(minimumDistance: 6)
+        .gesture(DragGesture(minimumDistance: 6, coordinateSpace: .global)
             .onChanged { onDrag($0.translation.height) }
             .onEnded { onDragEnd($0.translation.height, $0.predictedEndTranslation.height) })
     }
@@ -252,6 +298,30 @@ private struct BookChaptersList: View {
         VStack(spacing: 0) {
             BookPanelHeader(title: "Chapters", detail: detail(stops), detailIdentifier: "book.chapters.label",
                             onDrag: onHeaderDrag, onDragEnd: onHeaderDragEnd) {
+                Button { session.panel = .search } label: {
+                    Image(panelName: "magnifyingglass")
+                        .font(AppFont.ui(.body, weight: .semibold))
+                        .frame(width: Size.minTarget, height: Size.minTarget)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Search in Book")
+                .accessibilityIdentifier("book.chapters.search")
+                Button { session.panel = .images } label: {
+                    Image(panelName: "photo.on.rectangle")
+                        .font(AppFont.ui(.body, weight: .semibold))
+                        .frame(width: Size.minTarget, height: Size.minTarget)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Images")
+                .accessibilityIdentifier("book.chapters.images")
+                Button { session.panel = .marks } label: {
+                    Image(panelName: "bookmark")
+                        .font(AppFont.ui(.body, weight: .semibold))
+                        .frame(width: Size.minTarget, height: Size.minTarget)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Bookmarks and Highlights")
+                .accessibilityIdentifier("book.chapters.marks")
                 if session.hasChapterNav {
                     arrow(forward: false)
                     arrow(forward: true)
@@ -295,12 +365,12 @@ private struct BookChaptersList: View {
         } label: {
             HStack(spacing: Space.s) {
                 Text(stop.entry.title)
-                    .font(isCurrent ? .body.weight(.semibold) : .body)
+                    .font(AppFont.ui(.body, weight: isCurrent ? .semibold : .regular))
                     .lineLimit(1) // full-text: long-press menu
                 Spacer(minLength: Space.s)
                 if isCurrent {
                     Text("Now")
-                        .font(.caption)
+                        .font(AppFont.ui(.caption))
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
                 }
@@ -323,7 +393,7 @@ private struct BookChaptersList: View {
             Task { await session.goToChapter(forward: forward) }
         } label: {
             Image(panelName: forward ? "forward.end.fill" : "backward.end.fill")
-                .font(.body.weight(.semibold))
+                .font(AppFont.ui(.body, weight: .semibold))
                 .frame(width: Size.minTarget, height: Size.minTarget)
                 .contentShape(Rectangle())
         }
@@ -331,6 +401,28 @@ private struct BookChaptersList: View {
         .accessibilityLabel(forward ? "Next Chapter" : "Previous Chapter")
         .accessibilityValue(target?.entry.title ?? "")
         .accessibilityIdentifier(forward ? "book.chapter.next" : "book.chapter.previous")
+    }
+}
+
+/// Search in the book (`BookSearchPane`) above the bar; picking a place
+/// opens its page and closes the panel.
+private struct BookSearchPanel: View {
+    let session: BookReaderSession
+    var onHeaderDrag: (CGFloat) -> Void
+    var onHeaderDragEnd: (CGFloat, CGFloat) -> Void
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    var body: some View {
+        VStack(spacing: 0) {
+            BookPanelHeader(title: "Search", detail: session.chapter.title, detailIdentifier: "book.search.label",
+                            onDrag: onHeaderDrag, onDragEnd: onHeaderDragEnd) { EmptyView() }
+            BookSearchPane(session: session) { session.panel = nil }
+                .frame(maxHeight: verticalSizeClass == .compact ? 160 : 340)
+                .padding(.horizontal, Space.l)
+                .padding(.bottom, Space.s)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("book.search")
     }
 }
 
@@ -372,7 +464,7 @@ private struct BookImageStrip: View {
             .overlay {
                 if images.isEmpty, session.galleryState == .loaded {
                     Text("This book has no pictures.")
-                        .font(.callout)
+                        .font(AppFont.ui(.callout))
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("book.images.empty")
                 }
@@ -407,7 +499,7 @@ private struct BookImageStrip: View {
                         }
                     }
                 Text(isCurrent ? "\(number) · Now" : "\(number)")
-                    .font(.caption)
+                    .font(AppFont.ui(.caption))
                     .monospacedDigit()
                     .lineLimit(1) // full-text: fixed label
                     .fixedSize()

@@ -131,10 +131,11 @@ final class ProgressSyncUITests: XCTestCase {
                       "Kid's Suwayomi read shows in Continue Reading")
     }
 
-    /// Captions under Continue Reading posters ("Server · Library") naming Demo Suwayomi.
+    /// Lines in Continue Reading naming Demo Suwayomi: under a poster
+    /// ("Server · Library") or on the first entry's card (its server line).
     private var suwayomiContinueReadingCaptions: XCUIElementQuery {
         app.descendants(matching: .any)["shelfRow.continueReading"].staticTexts.matching(NSPredicate(
-            format: "(identifier BEGINSWITH 'poster.place.' OR identifier BEGINSWITH 'poster.server.') AND label CONTAINS 'Demo Suwayomi'"))
+            format: "(identifier BEGINSWITH 'poster.place.' OR identifier BEGINSWITH 'poster.server.' OR identifier BEGINSWITH 'continueCard.place.' OR identifier BEGINSWITH 'continueCard.server.') AND label CONTAINS 'Demo Suwayomi'"))
     }
 
     // MARK: Helpers

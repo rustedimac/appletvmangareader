@@ -232,7 +232,7 @@ no series page to ask on.
 | Favorites tab | Listed | Listed, blurred | Listed, blurred |
 | Collections and smart filters | Listed | Listed, blurred | Listed, blurred |
 | Series page | Opens | Opens | Asks for the PIN on every visit before anything loads (cover, chapters, bookmarks) |
-| Home: Continue Reading, Recently Updated, Newly Added, Favorites, Up to Date | Left out | Left out | Left out |
+| Home: Continue Reading, Recently Updated, Newly Added, Favorites, Pick Up Again, Up to Date | Left out | Left out | Left out |
 | Top Shelf | Left out | Left out | Left out (and a stale shelf link asks for the PIN) |
 | Bookmarks tab | Listed | Listed | Left out (they open the reader on a page); its bookmarks show on its series page after the PIN |
 | History | Listed | Listed, blurred | Left out |

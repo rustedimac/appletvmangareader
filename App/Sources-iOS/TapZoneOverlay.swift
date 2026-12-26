@@ -26,7 +26,7 @@ struct TapZoneOverlay: View {
                     // L-shape's top band and left square) read as two.
                     Rectangle().strokeBorder(.white.opacity(0.7), lineWidth: 1)
                     Text(area.action.title)
-                        .font(.headline)
+                        .font(AppFont.ui(.headline))
                         .foregroundStyle(.white)
                         .lineLimit(1) // full-text: fixed label
                         .minimumScaleFactor(0.6)

@@ -8,10 +8,21 @@ viewer to the bottom row right above the menu in a widget form."
 
 - Closing the reader anywhere but the last page of the last chapter leaves
   the series **On Deck**: a glass capsule with the cover, the title, and
-  "Author · where you stopped". Nothing else (no progress bar, no buttons),
-  except Read Aloud's controls for an EPUB when a Read Aloud player is set.
+  "where you stopped · Author" (the place first, so a narrow bar cuts the
+  author, never the chapter; John, 2026-12-13). Nothing else (no progress
+  bar, no buttons), except Read Aloud's controls for an EPUB when a Read
+  Aloud player is set.
 - A tap opens the reader on that chapter at its saved page (through
   `DeepLinkView`, which also asks for the PIN for a Blurred and Locked series).
+- Holding it opens its menu (John, 2026-12-13): the whole title and line
+  with Copy (`FullTextSection`), then **Go to Series** (the series page over
+  the tabs with a ✕, as from Siri or a link; a Blurred and Locked series asks
+  for the PIN), **Favorite**, **Add to List** (`CollectionMenuItems`),
+  **Download** (Next 5 Unread, Next 10 Unread, Unread Chapters, from where the
+  series continues; not for a guest) and **Mark as Read** (the chapter on
+  deck; the bar moves on to the next chapter from its start, or comes off
+  after the last one, `OnDeckRule.next(after:chapters:)`; a spinner shows while the server answers, and the Undo notice puts the read mark and the bar back). An Ask Siri item, if
+  one shows, comes from iOS itself: the app adds no Siri items to its menus.
 - A sideways swipe puts it away (VoiceOver: the "Remove from On Deck" action):
   it keeps moving off the way it was swiped and fades out as it goes, never
   sliding back to its place (John, 2026-12-09). Reduce Motion: it goes at once.
@@ -20,6 +31,53 @@ viewer to the bottom row right above the menu in a widget form."
   closed, Continue Reading is the list of everything started.
 - Apple TV: not for now (John, 2026-12-05). Its readers don't record entries.
 
+## Opening from and closing into the bar (`OnDeckZoom`)
+
+Like Music's mini player and its full player (John, 2026-12-13 to
+2026-12-15, with recordings of Music as the reference). Music's player is
+one card that grows out of the mini player while its parts move on their
+own, which Apple's zoom transition (a flat picture of the whole screen,
+scaled) can't do, so the app draws it (`OnDeckZoomCover`). The reader's
+full-screen cover comes up with no animation and a clear background, and
+one progress, from the bar (0) to full screen (1), draws in step:
+
+- **The card** grows from the bar's capsule to the whole window in the
+  reader's page color (the app's background for a book), its corners
+  rounding up to about a screen's curve (`OnDeckZoom.cardRadius`) and
+  flattening as it lands. The screen behind dims (`OnDeckZoom.dimOpacity`)
+  and the card casts a shadow, so it shows over a page of the same color.
+- **The cover** flies from the bar's thumbnail to the middle of the screen,
+  one picture the whole way.
+- **The bar's own row** (a picture of the bar taken at the tap) rides the
+  card's top edge and is gone by a quarter of the way.
+- **The reader** fades in over the full card once it shows its page
+  (`readerShowedPage`, from the image readers, the book reader and the
+  link's error page), at most 4 s after opening. Its bars never ride up
+  mid-screen.
+
+Closing (Close, swipe, ⌘W) before the last page of the last chapter runs it
+backwards: the reader calls `readerClosesIntoOnDeck` instead of dismissing,
+and the card comes back over it with a picture of the reader as it was left
+(`OnDeckZoom.keepPicture`), which gives way to the cover as the card
+shrinks; the card thins out over the last stretch so the bar itself takes
+over, then the cover goes with no animation of its own.
+
+- **Swipe to close** (down, or right in the vertical reader) is the
+  reader's own (`ReaderCloseDrag`). Opened from the bar, the reader comes
+  away as one solid rounded card, its ground with it, over the screen
+  behind dimmed (`ReaderCloseDrag.isCard`). A swipe that closes hands the
+  card to the shrink from where the finger let it go
+  (`OnDeckZoom.closeFrom`), with no spring back to full screen first.
+- **Reduce Motion:** no card; the reader opens and closes with the
+  system's usual presentation.
+- A series that asks for the PIN opens as before (the PIN screen isn't the
+  reader).
+- A reader opened elsewhere (Home, a series page) opens and closes as
+  before; the bar then comes up from the bottom.
+- A close that doesn't leave the series On Deck (end of the last chapter,
+  On Deck off) has no bar to go into: the reader closes as it would from
+  anywhere else.
+
 ## Where it sits
 
 - **iPhone** (and iPad in Split View, which has the system tab bar): as wide
@@ -27,8 +85,16 @@ viewer to the bottom row right above the menu in a widget form."
   it. The tab bar is measured (`TabBarProbe`): in landscape its safe area
   starts higher than its top, and a fixed inset left the bar 40 pt up and
   wider than the tab bar.
-  It is each tab's bottom safe-area inset, so every page scrolls its end
-  clear of it, as in Apple Music.
+  It floats over the tab's pages, and while it shows every page leaves
+  room at its end for it (`ipadTabMenuClearance`, set to the bar's height
+  above the safe area plus `phoneAir`, applied by each page's margin rule
+  inside its NavigationStack), so the last row scrolls clear of it, as in
+  Apple Music (John, 2026-12-13). A safe-area inset on the tab didn't reach
+  Forms, Lists or pushed pages. Its place follows the tab bar only once
+  the tab bar settles for a layout (window and text size): following the
+  tab bar's bounce on every tab tap made it shake (John, 2026-12-13).
+  The settled frame isn't re-read while the layout stays the same, so a tab
+  bar that minimizes on scroll (none does today) would need a new trigger.
 - **iPad** (floating menu, `IPadTabMenu`): always the left of the bottom row
   (John, 2026-12-05), on the menu's line and as tall as it, from the leading
   edge (`IPadTabMenuMetrics.edge`). Its width is the room up to the menu's
@@ -36,6 +102,12 @@ viewer to the bottom row right above the menu in a widget form."
   `padMaximumWidth`; on iPad mini upright that is about 272 pt and the text
   truncates. Never above or over the menu, so tabs need no extra room.
 - Hidden while the keyboard is up, like the tab bar.
+- **Legible over any page:** both lines are primary text (grey is faint on
+  glass). On iOS 26 or later the page's end room is an empty safe-area bar
+  (`BottomClearance`) with the soft scroll edge, so what scrolls under the
+  bar (and the iPad menu) is softened as under the tab bar; in landscape
+  poster titles had shown through the glass beside the bar's text
+  (2026-12-13).
 
 ## Where it says you are (`OnDeckLabel`)
 
@@ -66,8 +138,8 @@ viewer to the bottom row right above the menu in a widget form."
 ## Read Aloud (EPUB)
 
 The bar has a slot for a Read Aloud player: `ReadAloudSlot.shared.player`
-(`ReadAloudPlaying`). None is set in the app today, so EPUBs on deck show no
-controls. With a player set, EPUBs on deck get back / play or pause / forward; play starts reading from where the reader stopped, also when nothing
+(`ReadAloudPlaying`), set at launch to `BookReadAloud` (docs/READ_ALOUD.md).
+EPUBs on deck get back / play or pause / forward; play starts reading from where the reader stopped, also when nothing
 was playing. Back re-reads the sentence; pressed again within 2 s of that
 press (`ReadAloudBackRule.window`) it goes to the sentence before and reads on,
 like a music player's Back. The window counts only from a press, never from a
@@ -79,4 +151,8 @@ alone, so the title stays readable. `-demoReadAloud` installs a stand-in for tes
 
 - `-demoOnDeck` puts Demo Kavita's series 1, chapter 3 On Deck; `-demoOnDeck epub`
   marks it an EPUB. UI tests start with nothing On Deck (in-memory store).
-- MangaCore `OnDeckTests`, iOS `OnDeckUITests`, TESTING_GUIDE IOS-67.
+- `-slowOnDeckZoom`: the card's motion runs ten times slower and starts a
+  second and a half after the tap on the bar or the Close (a UI test's tap
+  waits for animations to end), for screenshots of the card
+  (`OnDeckZoomUITests`).
+- MangaCore `OnDeckTests`, iOS `OnDeckUITests` and `OnDeckZoomUITests`, TESTING_GUIDE IOS-67 and IOS-72.

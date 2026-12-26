@@ -8,7 +8,7 @@ import SwiftUI
 /// colours, a violet tint, orange only for reading progress. Apple TV
 /// uses Brand surfaces: midnight and ivory grounds as well. The tint
 /// itself is the catalog's AccentColor, so `.tint` and `Color.accentColor`
-/// already follow it. Status colours stay Apple's (`.green`, `.red`, ...).
+/// already follow it. Status text and glyphs use `successText` / `errorText`, not `.green` / `.red`.
 enum AppColor {
     /// Fill of a filled (prominent) button. Deeper than the tint so a label on it passes 4.5:1.
     static let tintFill = Color("TintFill")
@@ -34,9 +34,9 @@ enum AppColor {
     static let onBadge = Color("OnBadge")
     /// Orange text (reading progress words, "3 new").
     static let accentText = Color("AccentText")
-    /// Green text for a good status (signed in, up to date): Apple's green, deepened in Light so it passes 4.5:1 as text. Glyphs use `.green`. John, 2026-12-06.
+    /// Green text for a good status (signed in, up to date): Apple's green, deepened in Light so it passes 4.5:1 as text. Status glyphs use it too, never `.green`. John, 2026-12-06.
     static let successText = Color("SuccessText")
-    /// Red text for warnings and failures ("Not signed in", a failed download): Apple's red, deepened in Light so it passes 4.5:1 as text. Glyphs use `.red`. John, 2026-12-06: warnings are red, orange stays reading progress.
+    /// Red text for warnings and failures ("Not signed in", a failed download): Apple's red, deepened in Light so it passes 4.5:1 as text. Status glyphs use it too, never `.red`. John, 2026-12-06: warnings are red, orange stays reading progress.
     static let errorText = Color("ErrorText")
 
     #if os(tvOS)

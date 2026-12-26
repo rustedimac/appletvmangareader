@@ -6,6 +6,33 @@ import Foundation
 public enum GatedFeature: String, CaseIterable, Sendable {
     /// Look Up's Share Panel: a crop of the page around a bubble, on a card.
     case sharePanel
+    /// Collection > Stats, Reading Patterns: weekdays, time of day,
+    /// sittings and pace.
+    case statsPatterns
+    /// Camera Look Up: Look Up on a photo of a printed page.
+    case cameraLookUp
+    /// Making and editing smart lists (New Smart List, Edit Rules). Smart
+    /// lists already made stay readable either way; plain lists aren't gated.
+    case smartLists
+    /// Collection > Stats, What You Read: Reading, Paused and Finished
+    /// tiles and the time by format, server and author.
+    case statsBreakdowns
+    /// Reading goals: Settings > History and Stats > Reading Goals and
+    /// their cards on Collection > Stats.
+    case statsGoals
+    /// Collection > Stats, Hidden Stats: tiles that stay locked until the
+    /// reading log reaches their milestone.
+    case statsHidden
+    /// Read Aloud's Live Activity (Lock Screen and Dynamic Island). Read
+    /// Aloud itself and its Now Playing controls aren't gated.
+    case readAloudLiveActivity
+    /// Collection > Stats, Share: a picture of the open range's numbers
+    /// (iPhone and iPad).
+    case statsShareCard
+    /// The book reader's Bookmarks and Highlights list, Share: the book's
+    /// highlights, bookmarks and notes as Markdown. The marks themselves
+    /// aren't gated.
+    case bookNotesExport
 }
 
 /// Answers whether a gated feature can be used. Views get it from their

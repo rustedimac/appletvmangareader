@@ -65,6 +65,21 @@ public enum OnDeckRule {
     public static func keeps(chapterFinished: Bool, isLastChapter: Bool) -> Bool {
         !(chapterFinished && isLastChapter)
     }
+
+    /// After the chapter on deck is marked read (the bar's hold menu): the
+    /// next chapter, from its start, or nil after the last one (the bar
+    /// comes off, as finishing the last chapter in the reader does).
+    /// `chapters` is in reading order.
+    public static func next(after entry: OnDeckEntry, chapters: [Chapter]) -> OnDeckEntry? {
+        guard let index = chapters.firstIndex(where: { $0.id == entry.chapterID }),
+              index + 1 < chapters.count else { return nil }
+        let chapter = chapters[index + 1]
+        var next = entry
+        next.chapterID = chapter.id
+        next.label = OnDeckLabel.make(chapter: chapter, chapterCount: chapters.count, page: 0, pageCount: 0)
+        next.format = chapter.format ?? entry.format
+        return next
+    }
 }
 
 /// The bar's second line: where the reader stopped.

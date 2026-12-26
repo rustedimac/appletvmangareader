@@ -83,7 +83,7 @@ struct ReaderPageStrip: View {
                 .overlay {
                     if pages.isEmpty {
                         Text("No bookmarked pages in this chapter.")
-                            .font(.callout)
+                            .font(AppFont.ui(.callout))
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -155,7 +155,7 @@ struct ReaderPageStrip: View {
                             Image(panelName: "list.bullet").imageScale(.small)
                             Text(session.currentOutlineStop?.title ?? "Contents").lineLimit(1) // full-text: long-press menu
                         }
-                        .font(.headline)
+                        .font(AppFont.ui(.headline))
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -164,15 +164,27 @@ struct ReaderPageStrip: View {
                     .accessibilityIdentifier("reader.scrubber.contents")
                     .fullTextMenu(session.currentOutlineStop?.title ?? "Contents")
                 } else {
-                    Text("Pages").font(.headline)
+                    Text("Pages").font(AppFont.ui(.headline))
                 }
                 Text(PageScrubber.label(page: current, pageCount: session.pageCount))
-                    .font(.caption)
+                    .font(AppFont.ui(.caption))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("reader.scrubber.label")
             }
             Spacer(minLength: Space.s)
+            // Search in a PDF's words, where the book reader's Chapters
+            // panel has its magnifier.
+            if session.canSearchText {
+                Button { session.showsTextSearch = true } label: {
+                    Image(panelName: "magnifyingglass")
+                        .font(AppFont.ui(.body, weight: .semibold))
+                        .frame(width: Size.minTarget, height: Size.minTarget)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Search in PDF")
+                .accessibilityIdentifier("reader.scrubber.search")
+            }
             if session.hasOutline {
                 outlineButton(forward: false)
                 outlineButton(forward: true)
@@ -199,7 +211,7 @@ struct ReaderPageStrip: View {
         .padding(.top, Space.xs)
         .padding(.bottom, Space.s)
         .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance: 6)
+        .gesture(DragGesture(minimumDistance: 6, coordinateSpace: .global)
             .onChanged { onHeaderDrag($0.translation.height) }
             .onEnded { onHeaderDragEnd($0.translation.height, $0.predictedEndTranslation.height) })
     }
@@ -211,7 +223,7 @@ struct ReaderPageStrip: View {
             session.goToOutline(forward: forward)
         } label: {
             Image(panelName: forward ? "forward.end.fill" : "backward.end.fill")
-                .font(.body.weight(.semibold))
+                .font(AppFont.ui(.body, weight: .semibold))
                 .frame(width: Size.minTarget, height: Size.minTarget)
                 .contentShape(Rectangle())
         }
@@ -241,7 +253,7 @@ struct ReaderPageStrip: View {
                     .overlay(alignment: .topTrailing) {
                         if bookmarked {
                             Image(panelName: "bookmark.fill")
-                                .font(.caption)
+                                .font(AppFont.ui(.caption))
                                 .foregroundStyle(Color.accentColor)
                                 .padding(Space.xs)
                                 .accessibilityHidden(true)
@@ -252,14 +264,14 @@ struct ReaderPageStrip: View {
                     .overlay(alignment: .topLeading) {
                         if annotated {
                             Image(panelName: "pencil")
-                                .font(.caption.weight(.bold))
+                                .font(AppFont.ui(.caption, weight: .bold))
                                 .foregroundStyle(Color.accentColor)
                                 .padding(Space.xs)
                                 .accessibilityHidden(true)
                         }
                     }
                 Text(isCurrent ? "\(page + 1) · Now" : "\(page + 1)")
-                    .font(.caption)
+                    .font(AppFont.ui(.caption))
                     .monospacedDigit()
                     .lineLimit(1) // full-text: fixed label
                     .fixedSize()
@@ -310,9 +322,15 @@ struct ReaderPagePanel: View {
                 .contentShape(Rectangle())
                 .gesture(dismissDrag)
                 .accessibilityHidden(true)
-            ReaderPageStrip(session: session,
-                           onHeaderDrag: { drag = max(0, $0) },
-                           onHeaderDragEnd: { end($0, predicted: $1) })
+            if session.showsTextSearch {
+                ReaderTextSearchPanel(session: session,
+                                      onHeaderDrag: { drag = max(0, $0) },
+                                      onHeaderDragEnd: { end($0, predicted: $1) })
+            } else {
+                ReaderPageStrip(session: session,
+                               onHeaderDrag: { drag = max(0, $0) },
+                               onHeaderDragEnd: { end($0, predicted: $1) })
+            }
         }
         // A dark plate under the thumbnails and their numbers, inside the
         // glass, so they read over a white page as well as a black one
@@ -329,7 +347,7 @@ struct ReaderPagePanel: View {
     }
 
     private var dismissDrag: some Gesture {
-        DragGesture(minimumDistance: 6)
+        DragGesture(minimumDistance: 6, coordinateSpace: .global)
             .onChanged { drag = max(0, $0.translation.height) }
             .onEnded { end($0.translation.height, predicted: $0.predictedEndTranslation.height) }
     }
@@ -344,5 +362,29 @@ struct ReaderPagePanel: View {
 
     private func close() {
         session.isMenuPresented = false
+    }
+}
+
+/// Search in the PDF (`ReaderTextSearchPane`) in the Pages panel, opened
+/// from the strip's magnifier: the same panel as the book reader's search
+/// (`BookPanelHeader`, the same heights). Picking a place opens its page
+/// and closes the panel; the Pages button brings the strip back.
+private struct ReaderTextSearchPanel: View {
+    let session: ReaderSession
+    var onHeaderDrag: (CGFloat) -> Void
+    var onHeaderDragEnd: (CGFloat, CGFloat) -> Void
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    var body: some View {
+        VStack(spacing: 0) {
+            BookPanelHeader(title: "Search", detail: session.chapter.title, detailIdentifier: "reader.search.label",
+                            onDrag: onHeaderDrag, onDragEnd: onHeaderDragEnd) { EmptyView() }
+            ReaderTextSearchPane(session: session)
+                .frame(maxHeight: verticalSizeClass == .compact ? 160 : 340)
+                .padding(.horizontal, Space.l)
+                .padding(.bottom, Space.s)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("reader.search")
     }
 }

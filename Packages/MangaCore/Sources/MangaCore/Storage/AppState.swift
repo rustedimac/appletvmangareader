@@ -12,10 +12,13 @@ public struct Favorite: Codable, Hashable, Identifiable, Sendable {
     public var unreadChapters: Int?
     /// When `latestChapterAt` and `unreadChapters` were last refreshed.
     public var refreshedAt: Date?
+    /// Authors, genres, tags, language, status and ratings as of the last
+    /// refresh, for smart lists. Nil until the series detail first loads.
+    public var facts: SeriesFacts?
 
     public var id: SeriesRef { series.ref }
 
-    private enum CodingKeys: String, CodingKey { case series, addedAt, latestChapterAt, unreadChapters, refreshedAt }
+    private enum CodingKeys: String, CodingKey { case series, addedAt, latestChapterAt, unreadChapters, refreshedAt, facts }
 
     /// A favorite saved without a date (or with one this build can't read)
     /// is kept and sorts as the oldest.
@@ -26,15 +29,17 @@ public struct Favorite: Codable, Hashable, Identifiable, Sendable {
         latestChapterAt = c.tolerant(.latestChapterAt)
         unreadChapters = c.tolerant(.unreadChapters)
         refreshedAt = c.tolerant(.refreshedAt)
+        facts = c.tolerant(.facts)
     }
 
     public init(series: SeriesSummary, addedAt: Date = Date(), latestChapterAt: Date? = nil,
-                unreadChapters: Int? = nil, refreshedAt: Date? = nil) {
+                unreadChapters: Int? = nil, refreshedAt: Date? = nil, facts: SeriesFacts? = nil) {
         self.series = series
         self.addedAt = addedAt
         self.latestChapterAt = latestChapterAt
         self.unreadChapters = unreadChapters
         self.refreshedAt = refreshedAt
+        self.facts = facts
     }
 }
 
@@ -154,6 +159,12 @@ public struct ProfileData: Codable, Hashable, Sendable {
     /// The profile's own lists of series (Collection > Lists, see
     /// `ReadingLists`). Nil until the first list is made.
     public var readingLists: ReadingLists? = nil
+    /// Reading goals the profile set (Collection > Stats); nil = none.
+    public var goals: ReadingGoals? = nil
+    /// Pause Stats and Show Stats (`StatsPreferences`). Nil until changed.
+    public var stats: StatsPreferences? = nil
+    /// Passages marked in books, with notes (`BookHighlight`).
+    public var bookHighlights: [BookHighlight] = []
 
     public init(serverSettings: [String: ProfileServerSettings] = [:],
                 favorites: [Favorite] = [],
@@ -183,7 +194,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case serverSettings, favorites, progress, defaultReaderSettings, readerOverrides, bookSettings, bookmarks, favoritesSort, webtoonAutoScrollLevel, recentSeries, browse, welcomeCompleted,
-             contentFilter, requiresPINToOpen, downloads, activity, releases, search, readingLists
+             contentFilter, requiresPINToOpen, downloads, activity, releases, search, readingLists, goals, stats,
+             bookHighlights
     }
 
     // State saved by older versions lacks the newer fields.
@@ -216,6 +228,11 @@ public struct ProfileData: Codable, Hashable, Sendable {
         search = c.tolerant(.search)
         // A list this build can't read costs that list, never the profile.
         readingLists = c.tolerant(.readingLists)
+        // Goals this build can't read are off, never the profile.
+        goals = c.tolerant(.goals)
+        stats = c.tolerant(.stats)
+        // A highlight this build can't read costs that highlight only.
+        bookHighlights = c.tolerantArray(.bookHighlights)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -239,6 +256,9 @@ public struct ProfileData: Codable, Hashable, Sendable {
         try c.encodeIfPresent(releases, forKey: .releases)
         try c.encodeIfPresent(search, forKey: .search)
         try c.encodeIfPresent(readingLists, forKey: .readingLists)
+        try c.encodeIfPresent(goals, forKey: .goals)
+        try c.encodeIfPresent(stats, forKey: .stats)
+        if !bookHighlights.isEmpty { try c.encode(bookHighlights, forKey: .bookHighlights) }
     }
 }
 
@@ -546,6 +566,15 @@ public struct AppState: Codable, Hashable, Sendable {
         mutateData(profile) { data in
             data.favorites.removeAll { $0.series.ref == series.ref }
             if favorite { data.favorites.append(Favorite(series: series, addedAt: now)) }
+        }
+    }
+
+    /// Undo for removing a favorite: it comes back exactly as it was
+    /// (date favorited and sort details included).
+    public mutating func restoreFavorite(_ favorite: Favorite, profile: UUID) {
+        mutateData(profile) { data in
+            data.favorites.removeAll { $0.series.ref == favorite.series.ref }
+            data.favorites.append(favorite)
         }
     }
 

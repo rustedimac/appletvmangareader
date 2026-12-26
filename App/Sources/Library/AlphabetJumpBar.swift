@@ -149,7 +149,7 @@ struct AlphabetJumpBar: View {
                     onPick(letter)
                 } label: {
                     Text(letter)
-                        .font(.system(size: 23, weight: AlphabetIndex.group(of: letter) == .hangul ? .bold : .semibold)) // design-ok: fixed 28 pt rows so 27 letters fit; 23 pt is the HIG minimum
+                        .font(.system(size: 23, weight: AlphabetIndex.group(of: letter) == .hangul ? .bold : .semibold)) // design-ok: fixed 28 pt rows so 27 letters fit; 23 pt is the HIG minimum; font-ok: the A-Z index stays SF
                         .scaleEffect(AlphabetJumpBar.glyphScale(letter))
                         .frame(width: AlphabetJumpBar.tvLetterWidth, height: 28)
                         // A folded script: outlined, so it reads as more
@@ -280,7 +280,7 @@ struct AlphabetJumpBubble: View {
 
     var body: some View {
         Text(letter)
-            .font(.largeTitle.weight(AlphabetIndex.group(of: letter) == .hangul ? .heavy : .bold))
+            .font(.largeTitle.weight(AlphabetIndex.group(of: letter) == .hangul ? .heavy : .bold)) // font-ok: the A-Z index stays SF
             .scaleEffect(AlphabetJumpBar.glyphScale(letter))
             .foregroundStyle(.primary)
             .frame(minWidth: AlphabetJumpMetrics.bubble, minHeight: AlphabetJumpMetrics.bubble)

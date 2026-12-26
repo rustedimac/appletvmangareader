@@ -14,6 +14,7 @@ struct ReaderDefaultsView: View {
     @AppStorage(LookupHold.key) private var lookupHold = LookupHold.standard
     @AppStorage(LookupModelPick.key) private var lookupModelPick = LookupModelPick.standard
     @AppStorage(LookupChipColors.key) private var lookupChipColors = LookupChipColors.standard
+    @AppStorage(LookupRecents.key) private var lookupRecents = LookupRecents.standard
     #endif
 
     private var settings: Binding<ReaderSettings> {
@@ -43,6 +44,7 @@ struct ReaderDefaultsView: View {
                 SettingsPicker(ReaderMenuItem.direction.title, selection: settings.direction, options: ReadingDirection.allCases,
                                systemImage: "arrow.left.arrow.right") { $0.title }
                     .accessibilityIdentifier("readerDefaults.direction")
+                bookDirectionRow
                 SettingsPicker(ReaderMenuItem.background.title, selection: settings.background, options: ReaderBackground.allCases,
                                systemImage: "circle.lefthalf.filled") { $0.title }
                     .accessibilityIdentifier("readerDefaults.background")
@@ -51,7 +53,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Reading")
             } footer: {
-                SettingsFooter("Direction Arrow shows which way a book reads for a moment when it opens. Series you change in the reader keep their own setting.")
+                SettingsFooter("Book Direction is for EPUB and text books; Automatic follows a Japanese book's own direction. Direction Arrow shows which way a book reads for a moment when it opens. Series you change in the reader keep their own setting.")
             }
 
             Section {
@@ -158,10 +160,25 @@ struct ReaderDefaultsView: View {
                 SettingsPicker(ReaderMenuItem.direction.title, selection: settings.direction, options: ReadingDirection.allCases,
                                systemImage: "arrow.left.arrow.right") { $0.title }
                     .accessibilityIdentifier("readerDefaults.direction")
+                bookDirectionRow
+                SettingsPicker("Word by Word Speed",
+                               selection: Binding(get: { model.bookSettings.wordsPerMinute },
+                                                  set: { var s = model.bookSettings; s.wordsPerMinute = $0; model.setBookSettings(s) }),
+                               options: WordByWord.speeds, systemImage: "text.word.spacing") { "\($0) wpm" }
+                    .accessibilityIdentifier("readerDefaults.wordsPerMinute")
+                Toggle("Timing by Word Length",
+                       isOn: Binding(get: { model.bookSettings.timesWordLength },
+                                     set: { var s = model.bookSettings; s.timesWordLength = $0; model.setBookSettings(s) }))
+                    .accessibilityIdentifier("readerDefaults.timesWordLength")
+                SettingsPicker("Book Writing",
+                               selection: Binding(get: { model.bookSettings.writing },
+                                                  set: { var s = model.bookSettings; s.writing = $0; model.setBookSettings(s) }),
+                               options: BookWriting.allCases, systemImage: "character.textbox") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.bookWriting")
             } header: {
                 SettingsHeader(ReaderMenuSection.reading.title)
             } footer: {
-                SettingsFooter("Series you change in the reader keep their own settings.")
+                SettingsFooter("Book Direction and Book Writing are for EPUB and text books; Automatic follows a Japanese book's own direction and vertical text, which turns right to left. Word by Word shows a book one word at a time; with Timing by Word Length, long words stay up longer. Series you change in the reader keep their own settings.")
             }
 
             Section {
@@ -189,6 +206,8 @@ struct ReaderDefaultsView: View {
                     .accessibilityIdentifier("readerDefaults.background")
                 Toggle(ReaderMenuItem.directionCue.title, isOn: settings.showsDirectionCue)
                     .accessibilityIdentifier("readerDefaults.directionCue")
+                Toggle(ReaderMenuItem.progressStrip.title, isOn: settings.showsProgressStrip)
+                    .accessibilityIdentifier("readerDefaults.progressStrip")
                 if Platform.canLockOrientation {
                     SettingsPicker(ReaderMenuItem.orientationLock.title, selection: settings.orientationLock,
                                    options: OrientationLock.allCases, systemImage: "rectangle.portrait.rotate") { $0.title }
@@ -198,8 +217,8 @@ struct ReaderDefaultsView: View {
                 SettingsHeader(ReaderMenuSection.display.title)
             } footer: {
                 SettingsFooter(Platform.canLockOrientation
-                     ? "Fit Width fills the screen's width and scrolls up and down. Crop Borders trims white or black margins. Direction Arrow shows which way a book reads for a moment when it opens. Orientation keeps the reader upright or sideways while it's open."
-                     : "Fit Width fills the screen's width and scrolls up and down. Crop Borders trims white or black margins. Direction Arrow shows which way a book reads for a moment when it opens.")
+                     ? "Fit Width fills the screen's width and scrolls up and down. Crop Borders trims white or black margins. Direction Arrow shows which way a book reads for a moment when it opens. Chapter Progress Bar shows a thin line at the bottom with how far you are in the chapter while the controls are hidden. Orientation keeps the reader upright or sideways while it's open."
+                     : "Fit Width fills the screen's width and scrolls up and down. Crop Borders trims white or black margins. Direction Arrow shows which way a book reads for a moment when it opens. Chapter Progress Bar shows a thin line at the bottom with how far you are in the chapter while the controls are hidden.")
             }
 
             Section {
@@ -261,15 +280,22 @@ struct ReaderDefaultsView: View {
                 SettingsPicker("Hold Time", selection: Binding(get: { LookupHold.nearest(lookupHold) }, set: { lookupHold = $0 }), options: LookupHold.options,
                                systemImage: "hand.tap") { LookupHold.label($0) }
                     .accessibilityIdentifier("readerDefaults.lookUpHold")
-                SettingsPicker("Word Colors", selection: $lookupChipColors, options: LookupChipColors.allCases,
-                               systemImage: "paintpalette") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.lookUpChipColors")
+                NavigationLink {
+                    LookupChipColorsPage()
+                } label: {
+                    SettingsValueLabel("Word Chip Colors", panelImage: "paintpalette", value: lookupChipColors.title)
+                }
+                .accessibilityIdentifier("readerDefaults.lookUpChipColors")
                 if LookupModelPick.isEligibleDevice {
                     Toggle(isOn: $lookupModelPick) {
                         Label("Apple Intelligence", panelImage: "apple.intelligence")
                     }
                     .accessibilityIdentifier("readerDefaults.lookUpModelPick")
                 }
+                Toggle(isOn: $lookupRecents) {
+                    Label("Keep Recently Looked Up", panelImage: "clock.arrow.circlepath")
+                }
+                .accessibilityIdentifier("readerDefaults.lookUpRecents")
                 NavigationLink {
                     LookupVoiceSettingsView()
                 } label: {
@@ -285,7 +311,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Japanese Look Up")
             } footer: {
-                SettingsFooter("Hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings; only the text you hold is read. Word Colors tints the word chips by JLPT level or part of speech, or leaves them grey; the ⓘ after the chips explains them. Taps still turn pages, and a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once." + (LookupModelPick.isEligibleDevice ? " Apple Intelligence (off unless you turn it on): Apple's on-device model reads the sentence and puts the meaning that likely fits first; nothing leaves this device." : ""))
+                SettingsFooter("Hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings; only the text you hold is read. Word Chip Colors tints the word chips by JLPT level or part of speech, or leaves them grey; the ⓘ after the chips explains them. Taps still turn pages, and a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. Keep Recently Looked Up lists the words you look up under Collection > Word List > Recent, on this \(Platform.deviceName) only; turning it off keeps what's there until you clear it. It needs a dictionary, downloaded once." + (LookupModelPick.isEligibleDevice ? " Apple Intelligence (off unless you turn it on): Apple's on-device model reads the sentence and puts the meaning that likely fits first; nothing leaves this device." : ""))
             }
 
             // Annotations (docs/ANNOTATIONS.md): the Pencil setting is for
@@ -374,6 +400,16 @@ struct ReaderDefaultsView: View {
             }
         }
         .settingsPage("Default Reader Settings", systemImage: "book")
+    }
+
+    /// Books (EPUB and text) keep their own default direction: Left to
+    /// Right, Right to Left, or Automatic (follows a Japanese book).
+    private var bookDirectionRow: some View {
+        SettingsPicker("Book Direction",
+                       selection: Binding(get: { model.bookSettings.direction },
+                                          set: { var s = model.bookSettings; s.direction = $0; model.setBookSettings(s) }),
+                       options: BookDirection.allCases, systemImage: "arrow.left.arrow.right") { $0.title }
+            .accessibilityIdentifier("readerDefaults.bookDirection")
     }
 
     /// Preset values, plus the current one if it isn't a preset, so the

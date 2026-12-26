@@ -2,8 +2,10 @@ import XCTest
 
 /// TV-SERIES-FOCUS: the Apple TV series page's focus map, Back and
 /// description (John, 2026-12-08).
-/// - Down from Continue and Favorite reaches the first bookmark; from the
-///   sort button and More, All Releases.
+/// - Down from Continue and Favorite reaches the first bookmark; from
+///   More, All Releases.
+/// - The chapter order button sits on the Chapters line right of Chapter
+///   Layout, not with Favorite and More (John, 2026-12-16).
 /// - From a bookmark Right is All Releases; from All Releases Left is the
 ///   bookmark and Up is More.
 /// - Left from Continue is the cover, even when the tags wrap.
@@ -115,10 +117,15 @@ final class SeriesFocusUITests: XCTestCase {
         // Up from All Releases is More, and Down from More is All Releases.
         press(.up, goesTo: more)
         press(.down, goesTo: release)
-        // The sort button goes down to All Releases too.
-        press(.up, goesTo: more)
-        press(.left, goesTo: sort)
-        press(.down, goesTo: release)
+        // The sort button is on the Chapters line: All Releases, Chapter
+        // Layout, then the order button, on one line.
+        press(.right, goesTo: app.buttons["series.chapterLayout"])
+        press(.right, goesTo: sort)
+        XCTAssertEqual(sort.frame.midY, release.frame.midY, accuracy: 4, "the order button left the Chapters line")
+        XCTAssertGreaterThan(sort.frame.minY, more.frame.maxY, "the order button is still with Favorite and More")
+        shot("order button focused")
+        press(.left, goesTo: app.buttons["series.chapterLayout"])
+        press(.left, goesTo: release)
         shot("All Releases focused")
 
         // Back: Continue first, then out of the page.
@@ -177,9 +184,22 @@ final class SeriesFocusUITests: XCTestCase {
 
     /// Left from Continue is the cover when the tags wrap to two or more
     /// rows and Continue sits below the cover's bottom edge (John,
-    /// 2026-12-08).
+    /// 2026-12-08). Three tags show before "+N", so the test opens the
+    /// rest first, then Back puts focus on Continue.
     func testLeftFromContinueReachesCoverWithWrappedTags() {
         open("series:Demo Kavita:3", extra: ["-demoManyTags"])
+        let more = app.buttons["series.tags.more"]
+        XCTAssertTrue(more.waitForExistence(timeout: 10), "no +N chip")
+        press(.up, goesTo: app.buttons["series.synopsis"])
+        remote.press(.up)
+        for _ in 0..<6 where !hasFocus(more) {
+            remote.press(.right)
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        waitForFocus(more)
+        remote.press(.select)
+        XCTAssertTrue(app.buttons["series.tags.less"].waitForExistence(timeout: 5), "+N didn't show the rest")
+        press(.menu, goesTo: continueButton)
         let tags = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'")).allElementsBoundByIndex
         XCTAssertGreaterThan(Set(tags.map { Int($0.frame.minY.rounded()) }).count, 1, "the tags didn't wrap")
         shot("tags wrapped")
@@ -215,11 +235,22 @@ final class SeriesFocusUITests: XCTestCase {
         XCTAssertEqual(synopsis.frame.height, collapsedFocused, accuracy: 2, "Less didn't close the description")
     }
 
-    /// Light and Dark: the page with the bookmark, All Releases focused,
-    /// for a look at both.
+    /// Light and Dark: the page's ground follows the appearance, and
+    /// shots of the page with the bookmark, All Releases focused, for a
+    /// look at both.
     func testLightAndDarkScreenshots() {
         for appearance in ["light", "dark"] {
             openReleaseSeries(appearance: appearance)
+            // The page's ground follows the appearance (a linked series
+            // opens on a full-screen cover, which once stayed black in
+            // Light under dark text).
+            let ground = AppearancePixels.medianLuminance(of: app.screenshot().image)
+            XCTAssertNotNil(ground, "no screenshot pixels")
+            if appearance == "light" {
+                XCTAssertGreaterThan(ground ?? 0, 0.6, "Light: the page ground is dark")
+            } else {
+                XCTAssertLessThan(ground ?? 1, 0.3, "Dark: the page ground is light")
+            }
             shot("\(appearance): Continue focused")
             press(.up, goesTo: app.buttons["series.synopsis"])
             remote.press(.select)

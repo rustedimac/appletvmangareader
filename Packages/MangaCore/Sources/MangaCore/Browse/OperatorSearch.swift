@@ -13,15 +13,20 @@ import Foundation
 public enum OperatorSearch {
     /// What the app knows about the profile's own series.
     public struct Local: Sendable {
-        /// Favorites, series with progress and downloaded series, for
-        /// queries that name only states.
+        /// Favorites, series with progress, downloads, list series and
+        /// series with bookmarks or highlights, for queries that name only
+        /// states or lists.
         public var series: [SeriesSummary]
         public var state: @Sendable (SearchQuery.State, SeriesSummary) -> Bool?
+        /// Whether a series is in the profile's list of that name (`list:`).
+        public var inList: @Sendable (String, SeriesSummary) -> Bool?
 
         public init(series: [SeriesSummary] = [],
-                    state: @escaping @Sendable (SearchQuery.State, SeriesSummary) -> Bool? = { _, _ in nil }) {
+                    state: @escaping @Sendable (SearchQuery.State, SeriesSummary) -> Bool? = { _, _ in nil },
+                    inList: @escaping @Sendable (String, SeriesSummary) -> Bool? = { _, _ in nil }) {
             self.series = series
             self.state = state
+            self.inList = inList
         }
     }
 
@@ -74,7 +79,8 @@ public enum OperatorSearch {
             },
             facet: { facet, series in facetLists[facet].map { $0.contains(series.ref) } },
             state: { state, series in local.state(state, series) },
-            serverName: { _ in config.name })
+            serverName: { _ in config.name },
+            inList: local.inList)
         var seen = Set<SeriesRef>()
         let matched = candidates.filter { seen.insert($0.ref).inserted && query.matches($0, context: context) }
         let ranked = SearchMatch.rank(matched, query: query.textSearches.first ?? "")

@@ -55,7 +55,9 @@ extension AppModel {
 
     /// With `-demoServers -demoLists`, makes two lists from "Demo Kavita"
     /// series for UI tests and screenshots: "Weekend Reads" (series 2, 5
-    /// and 1, in that order; 5 is not a favorite) and "Try Next" (series 6).
+    /// and 1, in that order; 5 is not a favorite) and "Try Next" (series 6),
+    /// and the smart list "Long Unread" (favorites with 5 or more unread
+    /// chapters: series 4 and 3 with `-demoFavorites`, newest favorite first).
     func installDemoLists() {
         guard let server = servers.first(where: { $0.name == "Demo Kavita" }) else { return }
         let profile = activeProfile.id
@@ -73,6 +75,9 @@ extension AppModel {
                             now: base.addingTimeInterval(Double(i + 1) * 3600))
             }
             s.setSeries(summary(6), inReadingList: next.id, true, profile: profile, now: base.addingTimeInterval(7200))
+            s.createSmartList(named: "Long Unread",
+                              rules: SmartListRules(rules: [SmartListRule(field: .unread, comparison: .atLeast, number: 5)]),
+                              profile: profile, now: base.addingTimeInterval(120))
             // List Order, so tests see the order the series were added in.
             s.setReadingListSort(ReadingListSort(key: .listOrder, ascending: true), list: weekend.id, profile: profile)
         }

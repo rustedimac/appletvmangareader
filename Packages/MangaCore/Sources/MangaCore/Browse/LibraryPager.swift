@@ -93,4 +93,23 @@ public struct LibraryPager<Item: Identifiable & Sendable>: Sendable where Item.I
     public func shouldLoadMore(afterShowing index: Int) -> Bool {
         hasMore && !isLoading && errorMessage == nil && index >= items.count - 1 - prefetchDistance
     }
+
+    /// Blank places to show after the loaded items, so the list is as long
+    /// as the whole category (`expected` series, from the library's count)
+    /// before every page has come. With them the scroll view knows the
+    /// full length from the start: its bar doesn't jump back each time a
+    /// page arrives, and a fast scroll can reach the real end (John
+    /// 2026-12-09). None once every page is in, while a load failed, or
+    /// when the count is unknown or already reached; at most `cap`.
+    public func reservedSlots(expected: Int?, cap: Int = 10_000) -> Int {
+        guard hasMore, errorMessage == nil, let expected, expected > items.count else { return 0 }
+        return min(expected - items.count, max(0, cap))
+    }
+
+    /// Whether a blank place at `index` (past the loaded items) on screen
+    /// needs more pages: true until the pages reach it, less the prefetch
+    /// distance, as long as there are pages left and none failed.
+    public func needsPages(toReach index: Int) -> Bool {
+        hasMore && errorMessage == nil && index >= items.count - 1 - prefetchDistance
+    }
 }

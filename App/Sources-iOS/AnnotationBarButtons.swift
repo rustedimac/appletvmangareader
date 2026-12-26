@@ -9,6 +9,8 @@ import SwiftUI
 /// "Annotating" frame): Undo and Redo at the top bar's start, Layers at its
 /// end beside Done (`parts`).
 struct AnnotationBarButtons: View {
+    /// The page's scheme (`readerChrome`), for the Layers popover.
+    @Environment(\.readerScheme) private var readerScheme
     enum Parts {
         case all
         case undoRedo
@@ -43,7 +45,7 @@ struct AnnotationBarButtons: View {
                 .popover(isPresented: $showsLayers, arrowEdge: .top) {
                     AnnotationLayersPanel(annotations: annotations, dismiss: { showsLayers = false })
                         .presentationCompactAdaptation(.popover)
-                        .preferredColorScheme(.dark)
+                        .preferredColorScheme(readerScheme)
                 }
             }
         }
@@ -59,7 +61,7 @@ struct AnnotationBarButtons: View {
     private func button(_ symbol: String, label: String, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(panelName: symbol)
-                .font(.body.weight(.semibold))
+                .font(AppFont.ui(.body, weight: .semibold))
                 .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
                 .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                 .contentShape(Rectangle())

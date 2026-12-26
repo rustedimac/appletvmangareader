@@ -54,7 +54,7 @@ extension AppModel {
         if syncsProgress(to: ref.serverID) {
             resolved = ProgressSync.reconcile(saved, pending: state.pending(ref, profile: profile)).detail
         } else {
-            let base = guestSession == nil ? saved : GuestSession.withoutServerProgress(saved)
+            let base = hidesServerProgress(ref.serverID) ? GuestSession.withoutServerProgress(saved) : saved
             resolved = state.applyingLocalProgress(to: base, profile: profile)
         }
         downloads.noteSavedCopy(ref, shown: true)
@@ -66,7 +66,7 @@ extension AppModel {
     func noteServerSeriesDetail(_ detail: SeriesDetail) {
         guard let downloads else { return }
         downloads.noteSavedCopy(detail.summary.ref, shown: false)
-        if !downloads.entries(of: detail.summary.ref).isEmpty { downloads.store.saveSeries(detail) }
+        if downloads.keepsSavedCopy(of: detail.summary.ref) { downloads.store.saveSeries(detail) }
     }
 
     /// `-downloadsDemo`: the demo servers stop answering, as if switched
@@ -133,7 +133,8 @@ extension AppModel {
         guard let downloads, downloads.canDownload else { return }
         let ref = detail.summary.ref
         let choice = keepNextUnread(for: ref)
-        guard KeepNextUnread.applies(choice, hasDownloads: !downloads.entries(of: ref).isEmpty),
+        let hasDownloads = !downloads.entries(of: ref).isEmpty || downloads.index.keepsNext(ref, for: activeProfile.id)
+        guard KeepNextUnread.applies(choice, hasDownloads: hasDownloads),
               showsDownload(of: detail.summary) else { return }
         let chapters = KeepNextUnread.chaptersToQueue(detail, count: choice.value, index: downloads.index,
                                                       profile: activeProfile.id)
@@ -147,6 +148,7 @@ extension AppModel {
         guard let downloads, downloads.canDownload else { return }
         let profile = activeProfile.id
         let downloaded = Set(downloads.index.entries(for: profile).map(\.key.seriesRef))
+            .union(downloads.index.keptForKeepNext(profile))
         let refs = downloaded.union(state.keepNextUnreadSeries(profile: profile))
             .filter { KeepNextUnread.applies(keepNextUnread(for: $0), hasDownloads: downloaded.contains($0)) }
             .sorted { $0.storageKey < $1.storageKey }
@@ -162,6 +164,8 @@ extension AppModel {
         guard guestSession == nil else { return }
         await syncPendingProgress()
         await syncAllBookmarks()
+        // A stop on a ride may be short: the Look-Ahead Cache goes first.
+        await topUpLookAheadCache()
         await keepNextUnreadForAll()
         await checkFavoritesForNewChapters()
     }

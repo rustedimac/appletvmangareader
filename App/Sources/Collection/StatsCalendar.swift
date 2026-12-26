@@ -22,7 +22,7 @@ struct StatsCalendar: View {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     if let month = block.month {
                         Text(month.formatted(.dateTime.month(.wide).year()))
-                            .font(.callout.weight(.semibold))
+                            .font(AppFont.ui(.callout, weight: .semibold))
                             .foregroundStyle(.secondary)
                             .lineLimit(1) // full-text: fixed label
                             .accessibilityAddTraits(.isHeader)
@@ -75,7 +75,7 @@ struct StatsCalendar: View {
     private func cell(_ day: LoggedDay) -> some View {
         let level = ReadingCalendar.level(day.reading, best: best)
         let number = Text(day.day.formatted(.dateTime.day()))
-            .font(.callout)
+            .font(AppFont.ui(.callout))
             .monospacedDigit()
             .lineLimit(1) // full-text: fixed label
             .frame(maxWidth: .infinity, maxHeight: .infinity)

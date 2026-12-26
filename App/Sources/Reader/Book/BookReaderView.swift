@@ -7,11 +7,11 @@ import MangaCore
 /// text.
 ///
 /// Siri Remote (`ReaderControls.bookRemote`): left/right (click or swipe)
-/// turns the page. A click of Down (not a swipe) opens Contents on the
-/// current chapter. Holding Play/Pause opens the settings drawer, as in the
+/// turns the page. A click of Up (not a swipe) bookmarks the page; a click
+/// of Down opens Contents on the current chapter. Holding Play/Pause opens the settings drawer, as in the
 /// image readers (`ReaderRemoteCatcher`). Menu closes the drawer, or saves
 /// progress and closes the book. Game controllers: L1/R1 previous and next
-/// chapter in the book (`GamepadMapping`).
+/// chapter in the book, Y bookmarks the page (`GamepadMapping`).
 ///
 /// iPhone/iPad: the bottom bar (`BookPageBar`) is the image readers' bar
 /// with Chapters where they have Pages, and Images: Chapters slides up the
@@ -21,6 +21,8 @@ struct BookReaderView: View {
     let series: SeriesSummary
     let chapters: [Chapter]
     let start: Chapter
+    /// Opens at a book bookmark instead of the saved place.
+    var startText: BookTextPlace? = nil
     /// Overrides the server client (UI tests and previews).
     var server: MangaServer? = nil
     /// Called instead of opening when a downloaded EPUB is all pictures
@@ -30,60 +32,169 @@ struct BookReaderView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.appIsDark) private var appIsDark
     @State private var session: BookReaderSession?
     @State private var unsupported = false
     #if os(iOS)
     @State private var chromeVisible = true
     /// Swipe down moves this whole reader, bars included.
     @State private var closeDrag = ReaderCloseDrag()
+    /// Picture zoom (`BookPictureViewer`): pinch, hold or double tap on a
+    /// picture.
+    @State private var pictureViewer = BookPictureViewer()
+    /// A single tap on a picture waits this long for a second one.
+    @State private var pendingPictureTap: (point: CGPoint, work: DispatchWorkItem)?
 
     private var barCoversPosition: Bool {
         guard let session else { return false }
         return barsVisible(session) && BookPageBar.shows(session)
     }
 
-    /// The bars stay up while the options or a panel is open.
+    /// The bars stay up while the options or a panel is open, and hide
+    /// while a picture is out of the page.
     private func barsVisible(_ session: BookReaderSession) -> Bool {
-        chromeVisible || session.isMenuPresented || session.panel != nil
+        !session.isPictureZoomed && (chromeVisible || session.isMenuPresented || session.panel != nil)
+    }
+
+    /// A single tap: a turn or the bars, by the Tap Zones. A tap on a
+    /// picture first waits for a second tap, which opens the picture (not
+    /// with Double Tap to Zoom off, where every tap acts at once).
+    private func tapped(_ location: TapLocation, session: BookReaderSession) {
+        guard !session.isMenuPresented, session.panel == nil, session.note == nil, session.openHighlightID == nil,
+              !session.isPictureZoomed else { return }
+        // The finger lifting off a hold isn't a tap; the next tap drops the pick.
+        if session.isSelectingText || Date.now.timeIntervalSince(session.selectionEndedAt) < 0.4 { return }
+        if session.textSelection != nil {
+            session.clearTextSelection()
+            return
+        }
+        let reader = model.defaultReaderSettings
+        // The tap is a fraction of the reader; the viewer covers it all.
+        let size = pictureViewer.bounds.size
+        let point = CGPoint(x: location.x * size.width, y: location.y * size.height)
+        // A tap on a highlight opens its card.
+        if let mark = session.highlight(at: point, in: pictureViewer) {
+            session.openHighlightID = mark.id
+            return
+        }
+        // Audio or video plays, and a link goes where it points, whatever the Tap Zones.
+        if let media = session.media(at: point, in: pictureViewer) {
+            Task { await session.play(media) }
+            return
+        }
+        if let (found, link) = session.link(at: point, in: pictureViewer) {
+            Task {
+                await session.activate(found, target: link)
+                if session.note != nil { chromeVisible = false }
+            }
+            return
+        }
+        if reader.doubleTapZoom != .off, let (web, picture) = session.picture(at: point, in: pictureViewer) {
+            if let pending = pendingPictureTap, hypot(pending.point.x - point.x, pending.point.y - point.y) < 44 {
+                pending.work.cancel()
+                pendingPictureTap = nil
+                pictureViewer.open(web, picture)
+                return
+            }
+            pendingPictureTap?.work.cancel()
+            let work = DispatchWorkItem { [session] in
+                pendingPictureTap = nil
+                act(on: location, session: session)
+            }
+            pendingPictureTap = (point, work)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
+            return
+        }
+        act(on: location, session: session)
+    }
+
+    private func act(on location: TapLocation, session: BookReaderSession) {
+        // The profile's reader Tap Zones apply, mirrored for a right-to-left book.
+        let reader = model.defaultReaderSettings
+        switch ReaderTouch.tap(location, zones: reader.tapZones, invert: reader.tapZoneInvert,
+                               mode: .paged, direction: session.readingDirection) {
+        case .turn(let side):
+            // The bars stay as they are (docs/CONTROLS.md).
+            Task { await session.turn(toward: side) }
+        case .toggleChrome: chromeVisible.toggle()
+        case .scroll, .none: break
+        }
     }
 
     /// "Page 4 of 12", after the chapter's name in the top bar.
     private func pageLabel(_ session: BookReaderSession) -> String? {
         let count = session.pageCount
         guard session.loadState == .loaded, session.edge == nil, count > 0 else { return nil }
-        return "Page \(min(session.cursor.page, count - 1) + 1) of \(count)"
+        let page = "Page \(min(session.cursor.page, count - 1) + 1) of \(count)"
+        return session.timeLeftLabel.map { "\(page) · \($0)" } ?? page
+    }
+
+    /// Opened out of the On Deck bar: closes back into it (`OnDeckZoom`).
+    @Environment(\.readerClosesIntoOnDeck) private var closesIntoOnDeck
+    @Environment(\.readerShowedPage) private var showedPage
+
+    /// Close, swipe down or ⌘W. Opened out of the On Deck bar and staying
+    /// On Deck, the book shrinks back into it (docs/ON_DECK.md).
+    private func closeBook() {
+        if let closesIntoOnDeck, session?.goesOnDeckOnClose == true {
+            if closeDrag.offset == .zero { OnDeckZoom.keepPicture(of: series.ref) }
+            session?.close()
+            OnDeckZoom.afterTestPause { closesIntoOnDeck() }
+            return
+        }
+        session?.close()
+        dismiss()
     }
     #endif
 
+    /// A page or the can't-open screen is up (the On Deck zoom's picture lifts).
+    private var showsSomething: Bool {
+        unsupported || (session.map { $0.loadState != .loading } ?? false)
+    }
+
     var body: some View {
         ZStack {
-            Color(uiColor: (session?.settings.theme ?? model.bookSettings.theme).backgroundColor)
+            Color(uiColor: (session?.settings.theme ?? model.bookSettings.theme(appIsDark: appIsDark)).backgroundColor)
                 .ignoresSafeArea()
             if let session {
                 BookReaderContent(session: session)
                     #if os(iOS)
-                    .readerTapRegions { location in
-                        guard !session.isMenuPresented, session.panel == nil else { return }
-                        // Books read left to right; the profile's reader
-                        // Tap Zones apply.
-                        let reader = model.defaultReaderSettings
-                        switch ReaderTouch.tap(location, zones: reader.tapZones, invert: reader.tapZoneInvert,
-                                               mode: .paged, direction: .leftToRight) {
-                        case .turn(let direction):
-                            // The bars stay as they are (docs/CONTROLS.md).
-                            Task { await session.turn(forward: direction == .right) }
-                        case .toggleChrome: chromeVisible.toggle()
-                        case .scroll, .none: break
-                        }
+                    .readerTapRegions(isEnabled: !session.isPictureZoomed) { location in
+                        tapped(location, session: session)
                     }
                     // Swipe down closes the book, as it closes the page
-                    // reader (docs/CONTROLS.md, "Closing and going back").
-                    .readerSwipeDownToClose(isEnabled: !session.isMenuPresented && session.panel == nil) { session.close(); dismiss() }
+                    // reader (docs/CONTROLS.md, "Closing and going back");
+                    // up and down on a side edge sets the brightness when
+                    // Slide for Brightness is on.
+                    .readerSwipeDownToClose(isEnabled: !session.isMenuPresented && session.panel == nil
+                                                && session.note == nil && session.openHighlightID == nil
+                                                && !session.isPictureZoomed
+                                                && !session.isSelectingText,
+                                            brightness: session.brightnessSlide) { closeBook() }
+                    // Sideways swipes turn, the page sliding with the finger.
+                    .bookSwipeToTurn(session: session, isEnabled: !session.isMenuPresented && session.panel == nil
+                                                && session.note == nil && session.openHighlightID == nil
+                                                && !session.isPictureZoomed
+                                                && !session.isSelectingText)
                     .ignoresSafeArea()
                     #endif
+                #if os(iOS)
+                // A hold on text picks it (Copy, Look Up, Share).
+                BookTextHoldLayer(session: session,
+                                  canStart: !session.isMenuPresented && session.panel == nil && session.note == nil
+                                      && session.openHighlightID == nil,
+                                  pictureAt: { point, view in session.picture(at: point, in: view) != nil })
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .allowsHitTesting(false)
+                    .ignoresSafeArea()
+                // Pictures lift out of the page over everything, bars too.
+                BookPictureViewerLayer(viewer: pictureViewer, session: session,
+                                       canStart: !session.isMenuPresented && session.panel == nil)
+                    .ignoresSafeArea()
+                #endif
             } else if unsupported {
                 VStack(spacing: 20) {
-                    Text("This server can't open books yet").font(.title3)
+                    Text("This server can't open books yet").font(AppFont.ui(.title3))
                     Text("\(start.format?.displayName ?? "This format") reading isn't available for this server.")
                         .foregroundStyle(.secondary)
                 }
@@ -93,11 +204,14 @@ struct BookReaderView: View {
             }
             #if os(iOS)
             if let session, barsVisible(session) {
-                // The chapter first, the series under it, as the page reader.
-                ReaderTouchChrome(title: session.currentTOCEntry?.title ?? session.chapter.title,
-                                  subtitle: series.title,
+                // The series first, the section under it, as the page reader.
+                ReaderTouchChrome(title: series.title,
+                                  subtitle: session.currentTOCEntry?.title ?? session.chapter.title,
                                   subtitleDetail: pageLabel(session),
-                                  onClose: { session.close(); dismiss() },
+                                  // Web pages only: a bookmark keeps a place in the text.
+                                  isBookmarked: session.canBookmark ? session.isShowingBookmarkedPage : nil,
+                                  onBookmark: { session.toggleBookmark() },
+                                  onClose: { closeBook() },
                                   optionsPresented: Binding(get: { session.isMenuPresented },
                                                             set: {
                                                                 if $0 { session.panel = nil }
@@ -108,6 +222,13 @@ struct BookReaderView: View {
                                       // Options goes back to the top bar
                                       // while the bar is clear (loading,
                                       // start and end cards).
+                                      if let back = session.linkReturn, BookPageBar.shows(session) {
+                                          let percent = BookScrubber.percent(session.position(of: back))
+                                          ReaderReturnCapsule(text: "\(percent)%", label: "Back to \(percent) percent",
+                                                              identifier: "book.linkReturn") {
+                                              Task { await session.returnFromLink() }
+                                          }
+                                      }
                                       BookPageBar(session: session, options: BookPageBar.shows(session) ? options : nil)
                                   },
                                   optionsAtBottom: BookPageBar.shows(session),
@@ -118,16 +239,78 @@ struct BookReaderView: View {
                                   // Light and Sepia pages wash out glass.
                                   opaqueOptions: session.settings.theme != .dark)
             }
+            if let player = session?.wordByWord {
+                WordByWordView(player: player)
+                    .transition(.opacity)
+            }
+            if let session, session.note != nil {
+                // A tap anywhere else closes the note.
+                Color.clear
+                    .contentShape(Rectangle())
+                    .ignoresSafeArea()
+                    .onTapGesture { session.note = nil }
+                    .accessibilityHidden(true)
+            }
+            if let session {
+                ReaderPanelSlot(panel: session.note.map { AnyView(BookNoteCard(session: session, note: $0)) })
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+            if let session, session.openHighlight != nil {
+                // A tap anywhere else closes the card (the note is kept).
+                Color.clear
+                    .contentShape(Rectangle())
+                    .ignoresSafeArea()
+                    .onTapGesture { session.openHighlightID = nil }
+                    .accessibilityHidden(true)
+            }
+            if let session {
+                ReaderPanelSlot(panel: session.openHighlight.map {
+                    AnyView(BookHighlightCard(session: session, highlight: $0).id($0.id))
+                })
+                .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+            // The brightness level while a finger slides on a side edge.
+            ReaderBrightnessIndicator()
+                .ignoresSafeArea()
             #endif
         }
         #if os(iOS)
         .readerCloseDragEffect(closeDrag)
+        // The On Deck zoom's picture over the loading screen lifts once a
+        // page shows (or the book can't open).
+        .onChange(of: showsSomething, initial: true) { _, shown in
+            if shown { showedPage?() }
+        }
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
-        .readerSystemOverlays(visible: chromeVisible)
+        .readerSystemOverlays(visible: chromeVisible && session?.isPictureZoomed != true)
+        .animation(.easeOut(duration: 0.2), value: session?.note)
+        .animation(.easeOut(duration: 0.2), value: session?.openHighlightID)
+        // A highlight added, recoloured, removed or put back: the marks follow.
+        .onChange(of: session?.chapterHighlights) { _, _ in session?.paintHighlights() }
+        // After following a link, the bars bring the way back (↩ above the bar).
+        .onChange(of: session?.linkReturn) { _, back in if back != nil { chromeVisible = true } }
+        .confirmationDialog("Open this link?",
+                            isPresented: Binding(get: { session?.webLink != nil }, set: { if !$0 { session?.webLink = nil } }),
+                            titleVisibility: .visible, presenting: session?.webLink) { url in
+            Button("Open") { UIApplication.shared.open(url) }
+            Button("Copy Link") { UIPasteboard.general.url = url }
+            Button("Cancel", role: .cancel) {}
+        } message: { url in
+            Text(verbatim: url.absoluteString)
+        }
+        .animation(.easeInOut(duration: 0.2), value: session?.isPictureZoomed)
         .bookReaderKeyboardShortcuts(session: session, chromeVisible: $chromeVisible,
-                                     onClose: { session?.close(); dismiss() })
+                                     onClose: { closeBook() })
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
+            // The brightness set by sliding belongs to the reader.
+            ReaderScreenBrightness.shared.readerClosed()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { ReaderScreenBrightness.shared.appLeft() }
+            if phase == .active { ReaderScreenBrightness.shared.appReturned() }
+        }
         .onChange(of: barCoversPosition, initial: true) { _, covered in session?.positionLineCovered = covered }
         #else
         .ignoresSafeArea()
@@ -138,10 +321,15 @@ struct BookReaderView: View {
                 ReaderRemoteCatcher(onPlayPause: {
                     // Nothing plays in a book; a press only closes the drawer.
                     if session.isMenuPresented { session.isMenuPresented = false }
-                }, onPlayPauseHold: { session.isMenuPresented.toggle() },
+                }, onPlayPauseHold: {
+                    // Not over a zoomed picture: Back returns to the book first.
+                    guard session.pictureZoom == nil else { return }
+                    session.isMenuPresented.toggle()
+                },
                 // Menu with the drawer open closes it (or its open choices),
-                // never the reader, whatever has focus.
-                takesMenu: { session.isMenuPresented },
+                // and over a zoomed picture returns to the book, never
+                // closing the reader, whatever has focus.
+                takesMenu: { session.isMenuPresented || session.pictureZoom != nil },
                 onMenu: { _ = session.back() })
             }
             #endif
@@ -156,12 +344,15 @@ struct BookReaderView: View {
         }
         .task {
             guard session == nil, !unsupported else { return }
+            BookOpenTiming.begin()
             var client = server ?? model.client(for: series.ref)
             #if os(iOS)
-            // A downloaded book reads from the device (docs/DOWNLOADS.md §7).
-            if let base = client, model.downloads?.isDownloaded(start) == true {
+            // A downloaded or Look-Ahead Cache book reads from the device
+            // (docs/DOWNLOADS.md §7, §6f).
+            if let base = client, model.downloads?.isReadableOffline(start) == true {
                 client = model.downloads?.offlineBookServer(base) ?? base
             }
+            model.noteReadingForLookAhead(series.ref)
             #endif
             guard let books = client?.unfiltered as? BookProviding else {
                 unsupported = true
@@ -172,20 +363,36 @@ struct BookReaderView: View {
                 onPictureBook()
                 return
             }
-            let s = BookReaderSession(model: model, server: books, series: series, chapters: chapters, start: start)
+            let s = BookReaderSession(model: model, server: books, series: series, chapters: chapters, start: start,
+                                      appIsDark: appIsDark)
             session = s
+            #if os(iOS)
+            // A swipe that closes into On Deck skips its slide off the
+            // screen: the card back into the bar takes it from there.
+            if closesIntoOnDeck != nil {
+                closeDrag.isCard = true
+                closeDrag.zoomsOnClose = { [weak s] in s?.goesOnDeckOnClose == true }
+                let ref = series.ref
+                closeDrag.willPull = { OnDeckZoom.keepPicture(of: ref) }
+            }
+            #endif
             GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
                 s?.handleController(button)
             }, onStick: { _, _ in })
-            await s.start()
+            await s.start(at: startText)
         }
         .onDisappear {
             session?.close()
+            #if os(iOS)
+            session?.releaseWebPages()
+            #endif
             if let session { GameControllerHub.shared.remove(owner: session) }
         }
+        // An Automatic theme follows the app turning light or dark.
+        .onChange(of: appIsDark) { _, dark in session?.setAppIsDark(dark) }
         // Home button or screen saver: save before tvOS may suspend the app.
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { session?.flushProgress() }
+            if phase != .active { session?.flushProgress(); session?.savePace() }
         }
     }
 }
@@ -196,6 +403,12 @@ private struct BookReaderContent: View {
     @FocusState private var focused: Bool
     /// Tells a click of Down from a swipe down (tvOS).
     @State private var touchActivity = TouchSurfaceActivity()
+    #if os(tvOS)
+    /// The reader's size, and the zoomed picture's pan when the finger went
+    /// down (picture zoom).
+    @State private var screen: CGSize = .zero
+    @State private var panStart: CGSize?
+    #endif
 
     var body: some View {
         ZStack {
@@ -211,11 +424,36 @@ private struct BookReaderContent: View {
                 // Keep focus inside the drawer while it's open.
                 .disabled(session.isMenuPresented)
             #if os(tvOS)
-            // Never pans (books don't zoom); only watches touches and
-            // arrow presses for `handleMove`.
-            TouchSurfacePan(isEnabled: false, activity: touchActivity, onChanged: { _ in }, onEnded: {})
+            // Pans only a zoomed picture bigger than the screen; otherwise
+            // just watches touches and arrow presses for `handleMove`.
+            TouchSurfacePan(isEnabled: session.pictureZoom?.overflows(screen) == true, activity: touchActivity,
+                            onChanged: { translation in
+                                let start = panStart ?? session.pictureZoom?.pan ?? .zero
+                                panStart = start
+                                session.panPictureZoom(to: CGSize(width: start.width + translation.width,
+                                                                  height: start.height + translation.height),
+                                                       screen: screen)
+                            }, onEnded: { panStart = nil })
                 .frame(width: 0, height: 0)
                 .accessibilityHidden(true)
+            // Holding Select on a page with a picture zooms it, while still
+            // held; clicks then step the zoom (`BookTVPictureZoom`).
+            SelectHoldCatcher(isEnabled: {
+                session.pictureZoom != nil || (!session.isMenuPresented && session.pageHasPicture)
+            }, onHold: {
+                if session.pictureZoom == nil { session.openPictureZoom() }
+            }, onClick: {
+                if session.pictureZoom != nil { session.stepPictureZoom() }
+            })
+            .frame(width: 0, height: 0)
+            .accessibilityHidden(true)
+            // The bookmark ribbon and "Bookmarked" notice, as in the page reader.
+            ReaderBookmarkOverlay(isBookmarked: { session.isShowingBookmarkedPage && !session.isMenuPresented },
+                                  notice: { session.notice })
+            if let zoom = session.pictureZoom {
+                BookTVPictureZoomView(session: session, zoom: zoom)
+                    .transition(.opacity)
+            }
             if session.isMenuPresented {
                 BookReaderMenu(session: session)
                     .transition(.panelSlide(from: .trailing, reduceMotion: reduceMotion))
@@ -223,31 +461,60 @@ private struct BookReaderContent: View {
             #endif
         }
         .animation(.easeInOut(duration: 0.2), value: session.isMenuPresented)
+        #if os(tvOS)
+        .animation(.easeInOut(duration: 0.2), value: session.pictureZoom == nil)
+        .animation(.easeInOut(duration: 0.2), value: session.notice)
+        .onGeometryChange(for: CGSize.self, of: { $0.size }) { screen = $0 }
+        #endif
         // A font downloaded for this book (Settings > Font): lay out again.
         .onChange(of: BookFontLibrary.shared.generation) { _, _ in session.fontsDidChange() }
     }
 
     private func handleMove(_ direction: RemoteMoveDirection) {
+        #if os(tvOS)
+        if let zoom = session.pictureZoom {
+            // Left and right pick the page's other pictures; a swipe pans
+            // a picture bigger than the screen instead.
+            guard direction == .left || direction == .right,
+                  !(zoom.overflows(screen) && touchActivity.moveIsSwipe()) else { return }
+            session.movePictureZoom(forward: direction == .right)
+            return
+        }
+        #endif
         switch direction {
-        case .left: Task { await session.turn(forward: false) }
-        case .right: Task { await session.turn(forward: true) }
+        case .left: Task { await session.turn(toward: .left) }
+        case .right: Task { await session.turn(toward: .right) }
+        case .up:
+            #if os(tvOS)
+            // Bookmarks the page (again removes it), as in the page reader: a
+            // press of Up on the Siri Remote, never a swipe or a d-pad.
+            guard !touchActivity.moveIsSwipe() else { return }
+            remoteOnly { session.toggleBookmark() }
+            #else
+            break
+            #endif
         case .down:
             #if os(tvOS)
             // Contents, like page thumbnails in the page reader: a press of
             // Down on the Siri Remote, never a swipe, and not a controller's
             // d-pad (which only navigates).
             guard session.loadState == .loaded, !touchActivity.moveIsSwipe() else { return }
-            if GameControllerHub.shared.hasExtendedGamepad {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
-                    if !GameControllerHub.shared.dpadRecentlyActive { session.openContents() }
-                }
-            } else {
-                session.openContents()
-            }
+            remoteOnly { session.openContents() }
             #else
             break
             #endif
         default: break
+        }
+    }
+}
+
+extension BookReaderContent {
+    /// Siri Remote only: a game controller's d-pad only navigates. Its
+    /// d-pad event can arrive just after the arrow press, so wait a moment.
+    private func remoteOnly(_ action: @escaping () -> Void) {
+        guard GameControllerHub.shared.hasExtendedGamepad else { return action() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
+            if !GameControllerHub.shared.dpadRecentlyActive { action() }
         }
     }
 }
@@ -260,11 +527,39 @@ private struct BookReaderSurface: View {
         GeometryReader { geo in
             ZStack {
                 Color(uiColor: session.settings.theme.backgroundColor)
+                #if os(iOS)
+                // WebKit pages: always here so pages load behind, shown
+                // only when the page in view is one of them.
+                let web = session.edge == nil && session.loadState == .loaded
+                    && session.currentLayout is BookWebSection
+                BookWebStageView(stage: session.webStage, visible: web)
+                    .accessibilityHidden(true)
+                if web {
+                    // What VoiceOver reads: the page's text, links and
+                    // pictures, in the book's order (`BookAccessibilityPage`).
+                    BookAccessibilityPageView(session: session)
+                    ForEach(Array((session.currentWebSection?.media ?? []).enumerated()), id: \.offset) { index, media in
+                        Color.clear
+                            .frame(width: media.rect.width, height: media.rect.height)
+                            .position(x: media.rect.midX, y: media.rect.midY)
+                            .accessibilityElement()
+                            .accessibilityLabel(media.accessibilityLabel)
+                            .accessibilityAddTraits(.startsMediaSession)
+                            .accessibilityIdentifier("book.media.\(index)")
+                            .accessibilityAction { Task { await session.play(media) } }
+                    }
+                    if let selection = session.textSelection {
+                        BookSelectionOverlay(session: session, selection: selection, size: geo.size)
+                    }
+                }
+                #endif
                 if let edge = session.edge {
                     BookEdgeCard(session: session, edge: edge)
-                } else if let layout = session.currentLayout, session.loadState == .loaded {
+                } else if let layout = session.currentLayout as? BookSectionLayout, session.loadState == .loaded {
                     let page = min(session.cursor.page, max(0, layout.pageCount - 1))
-                    BookPageCanvas(layout: layout, page: page, background: session.settings.theme.backgroundColor)
+                    BookPageCanvas(layout: layout, page: page, background: session.settings.theme.backgroundColor,
+                                   highlights: session.shownHighlights(section: layout.section),
+                                   dark: session.settings.theme == .dark)
                         .accessibilityElement()
                         .accessibilityIdentifier("book.page")
                         .accessibilityLabel(layout.text(onPage: page))
@@ -295,6 +590,8 @@ private struct BookPageCanvas: UIViewRepresentable {
     let layout: BookSectionLayout
     let page: Int
     let background: UIColor
+    let highlights: [BookHighlight]
+    let dark: Bool
 
     func makeUIView(context: Context) -> BookPageCanvasView {
         let view = BookPageCanvasView()
@@ -305,9 +602,12 @@ private struct BookPageCanvas: UIViewRepresentable {
 
     func updateUIView(_ view: BookPageCanvasView, context: Context) {
         view.backgroundColor = background
-        if view.layout !== layout || view.page != page {
+        if view.layout !== layout || view.page != page || view.highlights != highlights || view.dark != dark {
+            layout.paint(highlights, dark: dark)
             view.layout = layout
             view.page = page
+            view.highlights = highlights
+            view.dark = dark
             view.setNeedsDisplay()
         }
     }
@@ -316,6 +616,8 @@ private struct BookPageCanvas: UIViewRepresentable {
 final class BookPageCanvasView: UIView {
     var layout: BookSectionLayout?
     var page = 0
+    var highlights: [BookHighlight] = []
+    var dark = false
 
     override func draw(_ rect: CGRect) {
         layout?.draw(page: page)
@@ -343,7 +645,8 @@ private struct BookPositionLine: View {
     private var label: String {
         let count = session.pageCount
         guard count > 0 else { return "\(session.percent)%" }
-        return "Page \(min(session.cursor.page, count - 1) + 1) of \(count) · \(session.percent)%"
+        let line = "Page \(min(session.cursor.page, count - 1) + 1) of \(count) · \(session.percent)%"
+        return session.timeLeftLabel.map { "\(line) · \($0)" } ?? line
     }
 }
 
@@ -358,7 +661,7 @@ private struct BookEdgeCard: View {
                 .font(.system(size: 80))
             Text(edge == .end ? (other == nil ? "The End" : "End of \(session.chapter.title)")
                               : "Start of \(session.chapter.title)")
-                .font(.title2.bold())
+                .font(AppFont.ui(.title2, weight: .bold))
             if let other {
                 Text("\(edge == .end ? "Next" : "Previous"): \(other.title)")
                 Text(edge == .end ? "Press right to continue" : "Press left to go back")
@@ -381,7 +684,7 @@ private struct BookLoadStateView: View {
             ProgressView().accessibilityIdentifier("book.loading")
         case .failed(let message):
             VStack(spacing: 24) {
-                Text("Couldn't open \(session.chapter.title)").font(.title3)
+                Text("Couldn't open \(session.chapter.title)").font(AppFont.ui(.title3))
                 Text(message).foregroundStyle(.secondary)
                 Button("Try Again") { Task { await session.retry() } }
             }

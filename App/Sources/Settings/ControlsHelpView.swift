@@ -134,11 +134,11 @@ struct ControlsLegend: View {
             ForEach(entries) { entry in
                 HStack(alignment: .firstTextBaseline, spacing: Space.l) {
                     Text(entry.input)
-                        .font(.callout.weight(.semibold))
+                        .font(AppFont.ui(.callout, weight: .semibold))
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(width: Self.inputColumn, alignment: .leading)
                     Text(entry.action)
-                        .font(.callout)
+                        .font(AppFont.ui(.callout))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)

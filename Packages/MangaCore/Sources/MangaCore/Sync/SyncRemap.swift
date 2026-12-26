@@ -128,6 +128,9 @@ public struct SyncRemap: Sendable, Equatable {
             for i in d.bookmarks.indices {
                 d.bookmarks[i].series.ref.serverID = server(d.bookmarks[i].series.ref.serverID)
             }
+            for i in d.bookHighlights.indices {
+                d.bookHighlights[i].series.ref.serverID = server(d.bookHighlights[i].series.ref.serverID)
+            }
             d.progress = Dictionary(d.progress.map { (key($0.key), $0.value) },
                                     uniquingKeysWith: { $0.updatedAt >= $1.updatedAt ? $0 : $1 })
             d.readerOverrides = Dictionary(d.readerOverrides.map { (key($0.key), $0.value) }, uniquingKeysWith: { a, _ in a })
@@ -175,6 +178,9 @@ public struct SyncRemap: Sendable, Equatable {
                 for b in d.bookmarks where !existing.bookmarks.contains(where: { $0.id == b.id }) {
                     existing.bookmarks.append(b)
                 }
+                for h in d.bookHighlights where !existing.bookHighlights.contains(where: { $0.id == h.id }) {
+                    existing.bookHighlights.append(h)
+                }
                 if existing.browse == nil { existing.browse = d.browse }
                 existing.activity = ReadingActivity.merged(existing.activity, d.activity)
                 if let more = d.readingLists {
@@ -187,6 +193,7 @@ public struct SyncRemap: Sendable, Equatable {
                     }
                     lists.series.merge(more.series) { a, _ in a }
                     if lists.defaultSort == nil { lists.defaultSort = more.defaultSort }
+                    if lists.skipsFinished == nil { lists.skipsFinished = more.skipsFinished }
                     lists.normalize(renumber: false)
                     existing.readingLists = lists.isEmpty ? nil : lists
                 }

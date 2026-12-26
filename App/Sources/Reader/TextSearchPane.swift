@@ -1,0 +1,135 @@
+import SwiftUI
+import MangaCore
+
+/// Search in a book or a PDF: a field, then every place found with the
+/// words around it (the match in bold) under a heading (the chapter in a
+/// book, the page in a PDF). Picking one opens it, then calls `onOpen`
+/// (which closes the drawer or panel).
+///
+/// The book reader's `BookSearchPane` and the image readers' PDF search
+/// (`ReaderTextSearchPane`) are both this view, so they look and behave
+/// the same: Apple TV shows it in the drawer's Search tab, iPhone and iPad
+/// in a panel above the bar.
+///
+/// Identifiers, under `identifier` (`book.search`, `reader.search`):
+/// `.field`, `.status`, `.hit.<section>.<n>`.
+struct TextSearchPane: View {
+    /// The field's placeholder: "Search in Book", "Search in PDF".
+    let placeholder: String
+    let identifier: String
+    /// The query as searched (bolded in the results).
+    let query: String
+    let hits: [BookSearchHit]
+    let status: String?
+    var search: (String) -> Void
+    var heading: (BookSearchHit) -> String
+    var open: (BookSearchHit) async -> Void
+    var onOpen: () -> Void
+    /// False inside a view that already scrolls (the image readers' Apple
+    /// TV drawer): the places are a plain list in it.
+    var scrolls = true
+    @State private var text = ""
+    @FocusState private var fieldFocused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            TextField(placeholder, text: $text)
+                .font(SettingsFieldFont.text)
+                .autocorrectionDisabled()
+                #if os(iOS)
+                .textInputAutocapitalization(.never)
+                .textFieldStyle(.roundedBorder)
+                .submitLabel(.search)
+                #endif
+                .focused($fieldFocused)
+                .onSubmit { search(text) }
+                .accessibilityIdentifier("\(identifier).field")
+            if let status {
+                Text(status)
+                    .font(AppFont.ui(.callout))
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("\(identifier).status")
+            }
+            if scrolls {
+                ScrollView { places.padding(.vertical, Space.xs) }
+            } else {
+                places
+            }
+        }
+        .onAppear {
+            text = query
+            #if os(iOS)
+            if hits.isEmpty { fieldFocused = true }
+            #endif
+        }
+    }
+
+    private var places: some View {
+        LazyVStack(alignment: .leading, spacing: platformValue(tv: 16, touch: Space.s)) {
+            ForEach(hits) { hit in
+                Button {
+                    Task {
+                        await open(hit)
+                        onOpen()
+                    }
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(heading(hit))
+                            .font(AppFont.ui(.callout))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1) // full-text: the hit opens the chapter or page
+                        Text(highlighted(hit.snippet))
+                            .lineLimit(2) // full-text: the hit opens the page with the whole text
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                #if os(iOS)
+                .buttonStyle(.plain)
+                #endif
+                .accessibilityIdentifier("\(identifier).hit.\(hit.id)")
+            }
+        }
+    }
+
+    private func highlighted(_ snippet: String) -> AttributedString {
+        var text = AttributedString(snippet)
+        for range in BookSearch.ranges(of: query, in: snippet) {
+            if let r = Range(range, in: text) { text[r].font = AppFont.ui(.body, weight: .bold) }
+        }
+        return text
+    }
+}
+
+/// The line under the search field, the same words in a book and a PDF.
+enum TextSearchStatus {
+    /// `searching`: places are still being looked for. `notFound`: "Not
+    /// found in this book", "Not found in this PDF".
+    static func text(searching: Bool, count: Int, notFound: String) -> String {
+        if searching { return count == 0 ? "Searching…" : "Searching… \(count) found" }
+        if count == 0 { return notFound }
+        if count >= BookSearch.maxHits { return "First \(count) places" }
+        return count == 1 ? "1 place" : "\(count) places"
+    }
+}
+
+/// Search in the open PDF chapter of the image readers
+/// (`ReaderSession.textSearch`): places under their page ("Page 12", with
+/// the PDF's own chapter when it has some). Picking one opens that page and
+/// closes the drawer or panel. Apple TV: the drawer's Search tab, for PDF
+/// chapters. iPhone/iPad: the Pages panel's magnifier.
+///
+/// Identifiers: `reader.search.field`, `reader.search.status`,
+/// `reader.search.hit.<page>.<n>`.
+struct ReaderTextSearchPane: View {
+    let session: ReaderSession
+    var scrolls = true
+
+    var body: some View {
+        let search = session.textSearch
+        TextSearchPane(placeholder: "Search in PDF", identifier: "reader.search",
+                       query: search.query, hits: search.hits, status: search.status,
+                       search: { session.searchText($0) }, heading: { session.textSearchHeading($0) },
+                       open: { session.jump(toPage: $0.section) }, onOpen: {}, scrolls: scrolls)
+    }
+}

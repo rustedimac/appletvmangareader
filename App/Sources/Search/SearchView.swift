@@ -5,7 +5,8 @@ import MangaCore
 /// (`SearchMatch`), in steps (John, 2026-12-05):
 /// - the search field selected and empty: the profile's recent searches
 ///   (`SearchPreferences`), each removable (swipe left or Clear All on
-///   iPhone and iPad; hold Select > Remove, or Clear All, on Apple TV);
+///   iPhone and iPad; hold Select > Remove, or Clear All, on Apple TV).
+///   On iPad the list stays once the field is let go (`recentsStay`);
 /// - while typing: suggestions, titles first, then authors and artists,
 ///   then genres and tags (`SearchSuggestions`); Return searches the text
 ///   (Apple TV, whose keyboard has no Return: a first "Search “…”" row);
@@ -15,6 +16,9 @@ import MangaCore
 /// top of the series page (`SeriesQuery.search`), so Back returns to it.
 struct SearchView: View {
     @Environment(AppModel.self) private var model
+    #if os(iOS)
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    #endif
     @State private var query = ""
     /// Clear All waits for OK: the list can't be put back.
     @State private var confirmsClearRecents = false
@@ -31,23 +35,20 @@ struct SearchView: View {
     @State private var loadedContentKey: String?
     /// Whether the search field is selected (`isSearching`, read below it).
     @State private var fieldSelected = false
+    /// iPad only: the Recent list stays on the page after the field is let
+    /// go. iPadOS 26 and later end the search on any touch outside a
+    /// selected, empty field and only then hand that touch to what is
+    /// under it, so a list that left with the search would never get the
+    /// tap, swipe or Clear All meant for it. It stays until a search
+    /// runs, the list is cleared or Search is left.
+    @State private var recentsStay = false
     #if os(iOS)
     @State private var voice = VoiceSearch()
     #endif
 
     var body: some View {
         NavigationStack(path: $path) {
-            page
-                .background { SearchFieldReader(selected: $fieldSelected) }
-                #if os(iOS)
-                // Always shown under the title: the default drawer stays hidden
-                // until the content is pulled down, and an empty Search page
-                // has nothing to pull (John, 2026-11-28).
-                .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Self.prompt)
-                #else
-                .searchable(text: $query, prompt: Self.prompt)
-                #endif
-                .onSubmit(of: .search) { submit(query) }
+            searchPage
                 .characterLimit(.search, text: $query)
                 #if os(iOS)
                 .browseBar("Search") { microphone }
@@ -58,7 +59,10 @@ struct SearchView: View {
                 .seriesNavigation(path: $path)
         }
         #if os(iOS)
-        .onDisappear { voice.stop() }
+        .onDisappear {
+            voice.stop()
+            recentsStay = false
+        }
         // Words said into the microphone are searched once it stops.
         .onChange(of: voice.isListening) { _, listening in
             if !listening { submit(query) }
@@ -66,6 +70,28 @@ struct SearchView: View {
         #endif
         .resetsNavigationWhenLeft(path: $path)
         .task(id: "\(model.contentKey)|\(query)|\(submitted ?? "")") { await load() }
+    }
+
+    /// The page under the search field.
+    @ViewBuilder
+    private var searchPage: some View {
+        #if os(tvOS)
+        // UIKit's search field, not `.searchable`, which broke Korean
+        // syllables as they were typed (`TVSearchField`, John 2026-12-09).
+        TVSearchField(text: $query, prompt: Self.prompt, onSubmit: { submit(query) }) {
+            page.environment(\.openSeriesFromPoster, { path.append($0) })
+        }
+        .ignoresSafeArea()
+        #else
+        page
+            .background { SearchFieldReader(changed: fieldSelectionChanged) }
+            // Always shown under the title: the default drawer stays hidden
+            // until the content is pulled down, and an empty Search page
+            // has nothing to pull (John, 2026-11-28).
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Self.prompt)
+            .searchPresentationToolbarBehavior(Self.toolbarBehavior)
+            .onSubmit(of: .search) { submit(query) }
+        #endif
     }
 
     // MARK: Steps
@@ -77,23 +103,55 @@ struct SearchView: View {
     private var step: Step {
         if model.servers.isEmpty { return .noServers }
         guard let q = CrossServerSearch.normalize(query) else {
-            // Apple TV's search keyboard is always on screen above the page.
-            let selected = fieldSelected || Platform.isTV
-            return selected && !model.recentSearches.isEmpty ? .recents : .idle
+            // Apple TV's keyboard is always up: its recents are part of
+            // Discover (`tvRecents`).
+            return (fieldSelected || recentsStay) && !Platform.isTV && !model.recentSearches.isEmpty ? .recents : .idle
         }
         return q == submitted ? .results : .suggestions
     }
+
+    /// The search field was selected or let go. On iPad, letting go of it
+    /// over the Recent list keeps the list (`recentsStay`), decided in the
+    /// same update that records the field as let go, so the list is never
+    /// taken away in between.
+    private func fieldSelectionChanged(_ selected: Bool) {
+        if selected {
+            recentsStay = false
+        } else if Platform.isPad, fieldSelected, step == .recents {
+            recentsStay = true
+        }
+        fieldSelected = selected
+    }
+
+    #if os(iOS)
+    /// iPad keeps the title and the microphone in place while the field is
+    /// selected: the bar would otherwise hide them, then bring them back
+    /// when the search ends and move the page under the finger that ended
+    /// it. iPhone keeps the system's behaviour.
+    private static var toolbarBehavior: SearchPresentationToolbarBehavior {
+        Platform.isPad ? .avoidHidingContent : .automatic
+    }
+    #endif
 
     @ViewBuilder
     private var page: some View {
         switch step {
         case .noServers:
             scrolling {
-                BrowseMessage(title: "No servers yet", message: "Add a server in Settings to search it.",
-                              systemImage: "server.rack")
+                BrowseMessage(title: "No servers yet", message: "Add a server to search it.",
+                              systemImage: "server.rack", offersAddServer: true)
             }
         case .idle:
-            scrolling { hint }
+            scrolling {
+                // Not kept as recent searches: nothing was searched.
+                DiscoverSections(recents: { tvRecents }, openTag: { path.append(SeriesQuery.tag($0)) },
+                                 openSeries: { path.append($0) }, openBrowse: { path.append($0) })
+                if showsHint { hint }
+            }
+            .confirmDestructive("Clear recent searches?", isPresented: $confirmsClearRecents,
+                                action: "Clear All", actionID: "search.confirmClearRecents") {
+                model.clearRecentSearches()
+            }
         case .recents:
             SearchRecentsList(recents: model.recentSearches, open: open,
                               remove: { model.removeRecentSearch($0) },
@@ -101,12 +159,13 @@ struct SearchView: View {
                 .confirmDestructive("Clear recent searches?", isPresented: $confirmsClearRecents,
                                     action: "Clear All", actionID: "search.confirmClearRecents") {
                     model.clearRecentSearches()
+                    recentsStay = false
                 }
         case .suggestions:
             SearchSuggestionsList(query: CrossServerSearch.normalize(query) ?? query, suggestions: suggestions,
                                   isLoading: typed?.query != CrossServerSearch.normalize(query),
                                   operators: operatorSuggestions,
-                                  search: { submit(query) }, open: open, complete: { query = $0 })
+                                  search: { submit(query) }, open: open, pickTag: pick, complete: { query = $0 })
         case .results:
             scrolling { resultsContent }
         }
@@ -123,6 +182,43 @@ struct SearchView: View {
             .backScrollsToTop()
         }
         .screenMargins()
+    }
+
+    /// Apple TV: the recent searches at the top of Discover. Hold Select
+    /// for Remove or Clear All.
+    @ViewBuilder
+    private var tvRecents: some View {
+        #if os(tvOS)
+        if !model.recentSearches.isEmpty {
+            VStack(alignment: .leading, spacing: Space.m) {
+                SettingsHeader("Recent")
+                ForEach(model.recentSearches) { entry in
+                    Button { open(entry) } label: { SearchRow(entry: entry) }
+                        .accessibilityIdentifier("search.recent.\(entry.text)")
+                        .playOpensReader(entry.kind == .series ? entry.series : nil)
+                        .contextMenu {
+                            Button(role: .destructive) { model.removeRecentSearch(entry.id) } label: { Label("Remove", panelImage: "trash") }
+                            Button(role: .destructive) { confirmsClearRecents = true } label: { Label("Clear All", panelImage: "trash") }
+                        }
+                }
+                Button("Clear All", role: .destructive) { confirmsClearRecents = true }
+                    .accessibilityIdentifier("search.clearRecents")
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("search.recents")
+            .tvFocusSection()
+        }
+        #endif
+    }
+
+    /// iPhone landscape has no room for the hint under Browse (it ended
+    /// under the tab bar); the field's prompt says the same.
+    private var showsHint: Bool {
+        #if os(iOS)
+        verticalSizeClass != .compact
+        #else
+        true
+        #endif
     }
 
     private var hint: some View {
@@ -177,8 +273,8 @@ struct SearchView: View {
 
     private func serverError(_ name: String, _ message: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(name).font(.headline).foregroundStyle(.secondary)
-            Text(message).font(.callout).foregroundStyle(.secondary)
+            Text(name).font(AppFont.ui(.headline)).foregroundStyle(.secondary)
+            Text(message).font(AppFont.ui(.callout)).foregroundStyle(.secondary)
         }
     }
 
@@ -191,7 +287,28 @@ struct SearchView: View {
             group.series = group.series.filter { !$0.isBlurred }
             return group
         }
-        return SearchSuggestions.build(query: typed.text, results: shown, tagNames: tagNames ?? [])
+        var built = SearchSuggestions.build(query: typed.text, results: shown, tagNames: tagNames ?? [])
+        #if os(iOS)
+        // Mid-query, genres and tags match the last word, and picking one
+        // writes it into the query (`facetCompletion`).
+        if let word = OperatorSuggestions.facetWord(of: query) {
+            built.tags = SearchSuggestions.build(query: word, results: [], tagNames: tagNames ?? []).tags
+        }
+        #endif
+        return built
+    }
+
+    /// A genre or tag suggestion picked: mid-query on iPhone and iPad it
+    /// joins the query as `genre:` or `tag:` (John, 2026-12-15); otherwise
+    /// its page opens across servers.
+    private func pick(_ tag: SearchSuggestions.Tag) {
+        #if os(iOS)
+        if let completion = OperatorSuggestions.facetCompletion(text: query, name: tag.name, kind: tag.kind) {
+            query = completion
+            return
+        }
+        #endif
+        open(RecentSearch(kind: .tag, text: tag.name))
     }
 
     private var isListening: Bool {
@@ -238,7 +355,7 @@ struct SearchView: View {
     private var operatorSuggestions: (items: [OperatorSuggestion], isValue: Bool) {
         #if os(iOS)
         OperatorSuggestions.build(text: query, tagNames: tagNames ?? [], serverNames: model.servers.map(\.name),
-                                  people: suggestions.people.map(\.name))
+                                  people: suggestions.people.map(\.name), listNames: model.readingLists.map(\.name))
         #else
         ([], false)
         #endif
@@ -252,6 +369,7 @@ struct SearchView: View {
         guard let q = CrossServerSearch.normalize(text) else { return }
         if query != q { query = q }
         submitted = q
+        recentsStay = false
         model.recordRecentSearch(RecentSearch(kind: .query, text: q))
         // The results behind the suggestions are the same search.
         if let typed, typed.query == q, typed.text == q, loadedContentKey == model.contentKey {
@@ -323,17 +441,20 @@ struct SearchView: View {
     }
 }
 
+#if os(iOS)
 /// Reports whether the search field above is selected: `isSearching` can
-/// only be read below `.searchable`.
+/// only be read below `.searchable`. Apple TV's keyboard is always on
+/// screen, so its field counts as selected (`step`).
 private struct SearchFieldReader: View {
     @Environment(\.isSearching) private var isSearching
-    @Binding var selected: Bool
+    let changed: (Bool) -> Void
 
     var body: some View {
         Color.clear
-            .onChange(of: isSearching, initial: true) { _, value in selected = value }
+            .onChange(of: isSearching, initial: true) { _, value in changed(value) }
     }
 }
+#endif
 
 /// The recent list, shown while the search field is selected and empty.
 private struct SearchRecentsList: View {
@@ -371,7 +492,7 @@ private struct SearchRecentsList: View {
                     #if os(iOS)
                     Spacer()
                     Button("Clear All", action: clearAll)
-                        .font(.callout)
+                        .font(AppFont.ui(.callout))
                         .textCase(nil)
                         .accessibilityIdentifier("search.clearRecents")
                     #endif
@@ -393,6 +514,8 @@ private struct SearchSuggestionsList: View {
     let operators: (items: [OperatorSuggestion], isValue: Bool)
     let search: () -> Void
     let open: (RecentSearch) -> Void
+    /// A genre or tag picked: opens its page or joins the query.
+    let pickTag: (SearchSuggestions.Tag) -> Void
     /// Rewrites the query with a picked operator.
     let complete: (String) -> Void
 
@@ -440,7 +563,7 @@ private struct SearchSuggestionsList: View {
             if !suggestions.tags.isEmpty {
                 Section(settingsHeader: "Genres and Tags") {
                     ForEach(suggestions.tags, id: \.name) { tag in
-                        Button { open(RecentSearch(kind: .tag, text: tag.name)) } label: {
+                        Button { pickTag(tag) } label: {
                             SearchRow(entry: RecentSearch(kind: .tag, text: tag.name), detail: tag.kind.rowTitle)
                         }
                         .accessibilityIdentifier("search.suggestion.tag.\(tag.name)")

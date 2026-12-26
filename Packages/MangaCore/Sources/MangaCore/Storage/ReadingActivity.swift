@@ -438,10 +438,11 @@ public struct ReadingClock: Sendable {
 public extension AppState {
     /// Adds reading to the profile's log (see `ReadingActivity`).
     /// With `series`, the time also goes to that series' sitting, which is
-    /// what per-series stats are made of.
+    /// what per-series stats are made of. Nothing is added while the
+    /// profile has Pause Stats on (`StatsPreferences`).
     mutating func recordReading(_ reading: ReadingDay, series: SeriesRef? = nil, profile: UUID,
                                 at date: Date = Date(), calendar: Calendar = .current) {
-        guard !reading.isEmpty else { return }
+        guard !reading.isEmpty, !statsPreferences(profile: profile).pausesRecording else { return }
         mutateData(profile) { data in
             var activity = data.activity ?? ReadingActivity()
             activity.add(reading, series: series?.storageKey, at: date, calendar: calendar)

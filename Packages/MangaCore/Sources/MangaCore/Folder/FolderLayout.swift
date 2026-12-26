@@ -192,6 +192,8 @@ public enum FolderURL {
     enum Target: Equatable {
         case file(String)
         case cover(String)
+        /// A chapter's first page (`chapterCover`), with the file's version.
+        case chapterCover(String, version: String?)
     }
 
     static func file(server: UUID, path: String, version: String?) -> URL {
@@ -200,6 +202,12 @@ public enum FolderURL {
 
     static func cover(server: UUID, seriesID: String, version: String?) -> URL {
         make(server: server, kind: "cover", key: "s", value: seriesID, version: version)
+    }
+
+    /// The first page of a chapter (a picture folder or a book file), for
+    /// its tile in a series page's chapter grid.
+    static func chapterCover(server: UUID, chapterID: String, version: String?) -> URL {
+        make(server: server, kind: "chapter", key: "c", value: chapterID, version: version)
     }
 
     static func make(server: UUID, kind: String, key: String, value: String, version: String?) -> URL {
@@ -219,6 +227,7 @@ public enum FolderURL {
         switch c.path {
         case "/file": return value("p").map { (server, .file($0)) }
         case "/cover": return value("s").map { (server, .cover($0)) }
+        case "/chapter": return value("c").map { (server, .chapterCover($0, version: value("v"))) }
         default: return nil
         }
     }

@@ -15,17 +15,20 @@ extension Layout {
     /// iPhone Pro), 20 pt in wider ones (Plus / Pro Max phones) and in
     /// regular width (iPad, also in Split View and Stage Manager). An
     /// iPhone in landscape beside the Dynamic Island or notch
-    /// (`sideSafeArea` > 0) has 16 pt from the safe area's edge, as system
-    /// forms do on iOS 26 (78 pt from the window edge on an iPhone 17 Pro,
-    /// 62 + 16; before iOS 26 forms there keep 20 pt, so content does too);
-    /// an iPhone SE in landscape has no side safe area and keeps 20 pt.
+    /// (`sideSafeArea` > 0) is as far from the safe area's edge as system
+    /// forms are: 8 pt on iOS 27 (70 pt from the window edge on an iPhone
+    /// 17 Pro, 62 + 8), 16 pt on iOS 26 (78 pt). An iPhone SE in landscape
+    /// has no side safe area and keeps 20 pt.
     /// The iPad sidebar is a side safe area too, but iPads keep 20 pt.
     /// Follows the window, not the device, except for that phone case.
     static func contentMargin(width: CGFloat, sizeClass: UserInterfaceSizeClass?,
                               sideSafeArea: CGFloat = 0) -> CGFloat {
-        // iOS 26 forms sit 16 pt from a phone's side safe area; before
-        // iOS 26 they keep the width rule (20 pt in landscape).
-        if #available(iOS 26.0, *), sideSafeArea > 0, UIDevice.current.userInterfaceIdiom == .phone { return 16 }
+        // Forms sit 8 pt (iOS 27) or 16 pt (iOS 26) from a phone's side
+        // safe area.
+        if sideSafeArea > 0, UIDevice.current.userInterfaceIdiom == .phone {
+            if #available(iOS 27.0, *) { return 8 }
+            return 16
+        }
         return sizeClass == .regular || width >= wideCompactWidth ? 20 : 16
     }
 
@@ -119,6 +122,8 @@ enum ReadingFallback {
     case readableColumn
 }
 
+// Apple TV Search hosts its page apart: a value read under it must also be
+// passed in `TVSearchField.hosted` (that list is kept by hand).
 extension EnvironmentValues {
     /// This screen's side margin (`Layout.contentMargin`), set by
     /// `screenMargins()` so rows and chips inside can line up with it.
@@ -133,9 +138,10 @@ extension EnvironmentValues {
     /// bottom trailing corner (`IPadTabMenu`), so the top of the screen is
     /// the screen's own (Collection puts its sections there).
     @Entry var usesIPadTabMenu = false
-    /// How much of the bottom the iPad tab menu takes (0 without it).
-    /// Scroll views get it as a safe-area inset already; overlays pinned to
-    /// a screen edge (the library's A–Z index) stop above it themselves.
+    /// How much of the bottom the iPad tab menu takes, or on iPhone the On
+    /// Deck bar while it shows (0 without either). Each page's margin rule
+    /// leaves it as room at the end; overlays pinned to a screen edge (the
+    /// library's A–Z index) stop above it themselves.
     @Entry var ipadTabMenuClearance: CGFloat = 0
     /// The page is laid out on the iPad reading column
     /// (`iPadReadingFormColumn()` / `iPadReadingScrollColumn()`): its bar
@@ -196,7 +202,7 @@ private struct MarginRule: ViewModifier {
             // page itself ends above it. A safe-area inset on the tab, outside
             // its NavigationStack, didn't reach the scroll views (Settings
             // ended at the window's bottom, under the menu).
-            .safeAreaPadding(.bottom, menuClearance)
+            .modifier(BottomClearance(height: menuClearance))
             // Strips and rows inside line up with the column's edge.
             .environment(\.contentMargin, leadingLine(margin: margin))
             .onGeometryChange(for: Room.self) { proxy in
@@ -290,6 +296,28 @@ private struct MarginRule: ViewModifier {
             .pageScrollIndicatorHidden()
             .safeAreaPadding(.leading, margin)
             .safeAreaPadding(.trailing, trailing)
+    }
+}
+#endif
+
+#if os(iOS)
+/// A page's room at its end for the floating bottom chrome (the iPad menu,
+/// the iPhone On Deck bar): an empty safe-area bar with the soft scroll
+/// edge, so what scrolls under the floating glass is softened as under the
+/// tab bar (On Deck text had poster captions showing through it in
+/// landscape). The same view at every height: the room goes to 0 and
+/// back when On Deck's entry comes or goes and while the keyboard shows,
+/// and a different view there would rebuild the page (scroll position,
+/// state and a field's focus lost).
+private struct BottomClearance: ViewModifier {
+    let height: CGFloat
+
+    func body(content: Content) -> some View {
+        content
+            .scrollEdgeEffectStyle(height > 0 ? .soft : .automatic, for: .bottom)
+            .safeAreaBar(edge: .bottom, spacing: 0) {
+                Color.clear.frame(height: height).allowsHitTesting(false)
+            }
     }
 }
 #endif
@@ -460,6 +488,37 @@ struct RowCard<Content: View>: View {
 }
 
 extension View {
+    /// The card color behind content that isn't a list of rows (a stat
+    /// tile, a card of bars), so it matches the row cards on its page:
+    /// `RowCard`'s color on iPhone and iPad. A tint of the text color is
+    /// darker than those cards in Dark and was hard to tell from the page
+    /// on a dimmed screen (John, 2026-12-14, Collection > Stats). Apple TV
+    /// has no card color (its rows are focus platters) and keeps that
+    /// tint, the one the section tabs' track uses.
+    func cardBackground() -> some View {
+        modifier(CardBackground())
+    }
+}
+
+private struct CardBackground: ViewModifier {
+    #if os(iOS)
+    @Environment(\.isGroupedPage) private var isGroupedPage
+    #endif
+
+    func body(content: Content) -> some View {
+        content.background(color, in: RoundedRectangle(cornerRadius: Radius.card))
+    }
+
+    private var color: Color {
+        #if os(tvOS)
+        return Color.primary.opacity(0.08)
+        #else
+        return Color(uiColor: isGroupedPage ? .secondarySystemGroupedBackground : .secondarySystemBackground)
+        #endif
+    }
+}
+
+extension View {
     /// One row of a card drawn row by row, for long lazy lists (a series'
     /// chapters) where `RowCard` would build every row at once: the card
     /// color behind the row, rounded corners on the first and last row, and
@@ -525,10 +584,10 @@ struct RowCardHeader: View {
 
     var body: some View {
         #if os(tvOS)
-        Text(title).font(.headline).foregroundStyle(.secondary)
+        Text(title).font(AppFont.ui(.headline)).foregroundStyle(.secondary)
         #else
         Text(title)
-            .font(.callout.weight(.semibold))
+            .font(AppFont.ui(.callout, weight: .semibold))
             .foregroundStyle(.secondary)
             .padding(.horizontal, RowCardMetrics.inset)
             .accessibilityAddTraits(.isHeader)
@@ -599,7 +658,7 @@ extension View {
             self
             Spacer(minLength: 0)
             Image(panelName: "chevron.right")
-                .font(.caption.weight(.semibold))
+                .font(AppFont.ui(.caption, weight: .semibold))
                 .foregroundStyle(.tertiary)
                 .accessibilityHidden(true)
         }
@@ -668,7 +727,23 @@ struct ChipButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.callout.weight(isSelected ? .semibold : .regular))
+            .chipFace(selected: isSelected, tentative: isTentative, tint: tint)
+            .padding(.vertical, (Size.minTarget - ChipMetrics.height) / 2)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+enum ChipMetrics {
+    static let height: CGFloat = 36
+}
+
+extension View {
+    /// The chip's look without the button: `ChipButtonStyle`'s face, and the
+    /// sample chips on Settings > Word Chip Colors.
+    func chipFace(selected isSelected: Bool = false, tentative isTentative: Bool = false, tint: Color? = nil) -> some View {
+        self
+            .font(AppFont.ui(.callout, weight: isSelected ? .semibold : .regular))
             // full-text: a chip is one short word or filter name; a Look Up chip opens its word whole in the panel
             .lineLimit(1)
             .foregroundStyle(isSelected ? AppColor.onTintFill : Color.primary)
@@ -678,25 +753,18 @@ struct ChipButtonStyle: ButtonStyle {
                                                   : tint.map { AnyShapeStyle($0.opacity(0.2)) }
                                                     ?? AnyShapeStyle(Color(uiColor: .secondarySystemFill))))
             .overlay {
-                if let tint, !isSelected { Capsule().strokeBorder(tint.opacity(0.75), lineWidth: 1) }
+                if let tint, !isSelected { Capsule().strokeBorder(tint.opacity(0.75), lineWidth: 1) } // chrome-ok: ChipButtonStyle's face; its only other use is a sample chip inside a tappable row
             }
             .overlay {
                 if isTentative {
                     // The open one keeps its dashes too, in white just inside
                     // the accent fill, so a lone unknown word still reads as one.
-                    Capsule().strokeBorder(isSelected ? Color.white.opacity(0.9) : Color.secondary,
+                    Capsule().strokeBorder(isSelected ? Color.white.opacity(0.9) : Color.secondary, // chrome-ok: ChipButtonStyle's face
                                            style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
                         .padding(isSelected ? 2 : 0)
                 }
             }
-            .padding(.vertical, (Size.minTarget - ChipMetrics.height) / 2)
-            .contentShape(Rectangle())
-            .opacity(configuration.isPressed ? 0.6 : 1)
     }
-}
-
-enum ChipMetrics {
-    static let height: CGFloat = 36
 }
 #endif
 
