@@ -88,6 +88,8 @@ final class MacSeriesPage {
         }
     }
 
+    var hasCovers: Bool { shown.values.contains { !$0.series.isEmpty } }
+
     private var ordered: [(id: String, block: Block)] {
         shown.map { ($0.key, $0.value) }.sorted { (tops[$0.0] ?? .infinity, $0.0) < (tops[$1.0] ?? .infinity, $1.0) }
     }
@@ -393,7 +395,7 @@ struct MacSeriesPageHost: ViewModifier {
             .overlay { if let box { MacBox(rect: box) } }
             .background {
                 MacPageKeys(step: page.step, read: page.readLead, clear: page.clear,
-                            selectAll: page.selectAll, secondary: page.secondary, turns: page.keyTurns)
+                            selectAll: page.selectAll, secondary: page.secondary, hasCovers: { page.hasCovers }, turns: page.keyTurns)
                     .accessibilityHidden(true)
             }
             .onDisappear { page.isOnScreen = false }

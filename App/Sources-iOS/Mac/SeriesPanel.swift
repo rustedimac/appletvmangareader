@@ -144,7 +144,7 @@ private struct SeveralSeriesPanel: View {
                 }
                 Menu { AddSeriesToListItems(page: page, series: series) } label: { label("Add to List…", "text.badge.plus") }
                     .buttonStyle(.plain)
-                if model.downloads?.canDownload == true {
+                if model.downloads?.canDownload == true, series.contains(where: { !BooksLibrary.isBooks($0.ref.serverID) }) {
                     button("Download Unread", "arrow.down.circle") { page.download(.unread, of: series, model) }
                 }
             }

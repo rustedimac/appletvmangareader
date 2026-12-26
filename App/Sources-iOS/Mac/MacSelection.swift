@@ -227,6 +227,9 @@ struct MacPageKeys: UIViewRepresentable {
     let selectAll: () -> Void
     /// A right-click in the window, before its menu opens.
     let secondary: (_ at: CGPoint, _ isOnPage: Bool) -> Void
+    /// Without covers the keys are the page's own: Escape closes one opened
+    /// from a link.
+    let hasCovers: () -> Bool
     /// Goes up when the page should have the keys again.
     let turns: Int
 
@@ -270,6 +273,7 @@ struct MacPageKeys: UIViewRepresentable {
                                      UIKeyCommand.inputUpArrow, UIKeyCommand.inputDownArrow]
 
         override var keyCommands: [UIKeyCommand]? {
+            guard keys?.hasCovers() == true else { return nil }
             let arrows = Self.arrows.flatMap { arrow in
                 [UIKeyCommand(input: arrow, modifierFlags: [], action: #selector(arrow(_:))),
                  UIKeyCommand(input: arrow, modifierFlags: .shift, action: #selector(arrow(_:)))]
