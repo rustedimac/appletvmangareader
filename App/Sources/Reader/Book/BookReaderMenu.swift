@@ -1,14 +1,21 @@
+import AVFoundation
 import SwiftUI
 import MangaCore
 
 /// The book reader's drawer, on the right like the image reader's menu so
 /// the page stays in view and changes show behind it as they're made.
 ///
-/// Settings, in three groups: text (size, language, font), color (theme,
-/// text color) and layout (line spacing, columns, justification). They
+/// Settings, in three groups: text (size, language, font, bold, publisher
+/// styles), color (theme, with Automatic following the app and its Light
+/// and Dark Theme rows, text color) and layout (direction, margins,
+/// indent, line, character and word spacing, columns, justification,
+/// hyphenation). They
 /// apply live and are saved for the profile. Fonts are kept per language
 /// (the Font row picks for the book's language), text colors per theme,
-/// and Language per series (Automatic follows the book). Contents (Apple
+/// and Language, Direction and the `BookSeriesStyle` rows per series
+/// (Automatic follows the book;
+/// Direction's Default is Settings > Default Reader Settings > Book
+/// Direction). Contents (Apple
 /// TV): the book's table of contents (or its sections when it has none);
 /// picking one jumps there and closes the drawer. On iPhone and iPad the
 /// chapter list is the bottom bar's Chapters panel instead (`BookPageBar`;
@@ -35,10 +42,19 @@ struct BookReaderMenu: View {
         nonmutating set { session.menuPicker = newValue }
     }
     @FocusState private var focus: String?
+    @Environment(\.dynamicTypeSize) private var textSize
+    // Read Aloud's settings are the whole app's, not the book's.
+    @AppStorage(LookupVoices.rateKey) private var speechRate = 1.0
+    @AppStorage(ReadAloudHighlight.key) private var highlight = ReadAloudHighlight.sentences.rawValue
+    /// The Voice row's value is kept per language, so no @AppStorage: a pick bumps this.
+    @State private var voicePicks = 0
 
     typealias Tab = BookMenuTab
 
+    /// As this series reads them, for what the rows show; edits start from
+    /// `saved`, the profile's.
     private var settings: BookSettings { session.settings }
+    private var saved: BookSettings { session.saved }
 
     /// tvOS: a drawer on the right. iPhone/iPad: the options popover/sheet.
     @ViewBuilder
@@ -49,11 +65,11 @@ struct BookReaderMenu: View {
             panel
                 .frame(width: 900)
                 .frame(maxHeight: .infinity, alignment: .top)
-                .glassChromePanel(fallback: .thickMaterial)
+                .glassChromePanel()
                 // Light and Sepia pages would show through the glass and
                 // wash out the rows: a dark ground under it (John, 2026-12-04).
                 // (tvOS has no systemBackground; this is its dark ground.)
-                .background(settings.theme == .dark ? Color.clear : Color(white: 0.11))
+                .background(settings.theme.isDark ? Color.clear : Color(white: 0.11))
                 // A row's choices slide in over the drawer; the rows behind
                 // keep their place, so focus returns to the same row.
                 .choicePanel(isPresented: openSpec != nil) {
@@ -68,6 +84,7 @@ struct BookReaderMenu: View {
                 }
         }
         .ignoresSafeArea()
+        .readableButtons()
         #else
         panel
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -100,14 +117,7 @@ struct BookReaderMenu: View {
 
     private var panel: some View {
         VStack(alignment: .leading, spacing: ReaderMenu.MenuMetrics.sectionSpacing) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(session.series.title).font(.headline).fullTextWraps(1)
-                Text(session.manifest?.title ?? session.chapter.title)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fullTextWraps(1)
-            }
-            .fullTextMenu(session.series.title, session.manifest?.title ?? session.chapter.title)
+            if !textSize.stacksRows { header }
             #if os(tvOS)
             SectionTabBar(tabs: Tab.allCases, selection: Binding(get: { tab }, set: { tab = $0 }), title: \.title,
                           identifier: { "book.menu.tab.\($0.rawValue)" },
@@ -116,6 +126,8 @@ struct BookReaderMenu: View {
             switch tab {
             case .settings: settingsPane
             case .contents: BookContentsPane(session: session)
+            case .bookmarks: BookBookmarksPane(session: session)
+            case .search: BookSearchPane(session: session) { session.isMenuPresented = false }
             }
             #else
             settingsPane
@@ -125,26 +137,75 @@ struct BookReaderMenu: View {
         .padding(.top, platformValue(tv: 60, touch: Space.m))
     }
 
+    private var header: some View {
+        #if os(iOS)
+        // Share Book… at the header's trailing end, where the image reader
+        // has Share Page.
+        HStack(alignment: .top, spacing: Space.s) {
+            headerText
+            Spacer(minLength: 0)
+            BookShareButton(chapter: session.chapter, seriesTitle: session.series.title)
+        }
+        #else
+        headerText
+        #endif
+    }
+
+    private var headerText: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(session.series.title).font(AppFont.ui(.headline)).fullTextWraps(1)
+            Text(session.manifest?.title ?? session.chapter.title)
+                .font(AppFont.ui(.callout))
+                .foregroundStyle(.secondary)
+                .fullTextWraps(1)
+        }
+        .fullTextMenu(session.series.title, session.manifest?.title ?? session.chapter.title)
+    }
+
     /// Text size keeps its stepper; every other setting is one row (name
     /// left, value right) that opens its choices on the slide-in panel (see
     /// `layout`), or flips with a click (Justify).
     private var settingsPane: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.s) {
+                // Held above, it would leave the settings a line or two.
+                if textSize.stacksRows { header }
+                #if os(tvOS)
+                // iPhone and iPad have these on the page's bar.
+                PanelValueRow(title: session.isReadingAloud ? "Pause Read Aloud" : "Read Aloud", value: "") {
+                    session.isMenuPresented = false
+                    session.toggleReadAloud()
+                }
+                .focused($focus, equals: "readAloud")
+                .accessibilityIdentifier("book.menu.readAloud")
+                PanelValueRow(title: "Word by Word", value: "") {
+                    session.isMenuPresented = false
+                    BookWordByWord.open(over: session)
+                }
+                .focused($focus, equals: "wordByWord")
+                .accessibilityIdentifier("book.menu.wordByWord")
+                groupDivider
+                #endif
                 row("Text Size") {
-                    Button { set(settings.smaller()) } label: {
+                    Button { set(saved.smaller()) } label: {
                         Image(panelName: "textformat.size.smaller").lineHeightLabel()
+                            // A 44 pt target on touch screens.
+                            .frame(minWidth: RowMetrics.minHeight, minHeight: RowMetrics.minHeight)
+                            .contentShape(Rectangle())
                     }
                     .disabled(!settings.canShrink)
                     .focused($focus, equals: "size.smaller")
                     .accessibilityLabel("Smaller text")
                     .accessibilityIdentifier("book.menu.size.smaller")
                     Text("\(Int((settings.fontSize * Double(BookPageGeometry.textScale)).rounded())) pt")
-                        .font(.callout.monospacedDigit())
+                        .font(AppFont.numbers(.callout))
                         .frame(minWidth: ReaderMenu.MenuMetrics.stepperValue)
                         .accessibilityIdentifier("book.menu.size.value")
-                    Button { set(settings.larger()) } label: {
+                    Button { set(saved.larger()) } label: {
                         Image(panelName: "textformat.size.larger").lineHeightLabel()
+                            // A 44 pt target on touch screens.
+                            .frame(minWidth: RowMetrics.minHeight, minHeight: RowMetrics.minHeight)
+                            .contentShape(Rectangle())
                     }
                     .disabled(!settings.canGrow)
                     .focused($focus, equals: "size.larger")
@@ -155,20 +216,65 @@ struct BookReaderMenu: View {
                 pickerRow("language")
                 pickerRow("font")
                 fontFootnote
+                pickerRow("boldText")
+                pickerRow("publisherStyles")
                 groupDivider
                 pickerRow("theme")
+                // Automatic's themes while the app is light and dark; only
+                // shown under Automatic, below its switch (DESIGN_GUIDE).
+                if settings.automaticTheme {
+                    pickerRow("lightTheme")
+                    pickerRow("darkTheme")
+                }
                 pickerRow("color")
+                PanelValueRow(title: "Dim Pictures on Dark", isOn: settings.dimsPictures) {
+                    var s = saved; s.dimsPictures.toggle(); set(s)
+                }
+                .focused($focus, equals: "dimPictures")
+                .accessibilityIdentifier("book.menu.dimPictures")
+                #if os(iOS) && !targetEnvironment(macCatalyst)
+                // The screen's light, beside the page's colours; the same
+                // setting as the page reader's (Default Reader Settings).
+                PanelValueRow(title: ReaderMenuItem.brightnessSlide.title, isOn: session.brightnessSlide) {
+                    session.setBrightnessSlide(!session.brightnessSlide)
+                }
+                .accessibilityIdentifier("book.menu.brightnessSlide")
+                #endif
                 groupDivider
+                pickerRow("direction")
+                #if os(iOS)
+                pickerRow("writing")
+                #endif
+                pickerRow("margins")
+                pickerRow("firstLineIndent")
                 pickerRow("spacing")
+                pickerRow("characterSpacing")
+                // Japanese and Chinese have no spaces between words.
+                if session.script.spacesWords {
+                    pickerRow("wordSpacing")
+                }
                 pickerRow("columns")
                 PanelValueRow(title: "Justify", isOn: settings.justified) {
-                    var s = settings; s.justified.toggle(); set(s)
+                    var s = saved; s.justified.toggle(); set(s)
                 }
                 .focused($focus, equals: "justify")
                 .accessibilityIdentifier("book.menu.justify")
+                // Chinese, Japanese and Korean lines don't hyphenate.
+                if !session.script.isCJK {
+                    pickerRow("hyphenation")
+                }
+                groupDivider
+                pickerRow("voice")
+                PanelFootnote(voiceFootnote, leading: ReaderMenu.MenuMetrics.footnoteLeading)
+                    .accessibilityIdentifier("book.menu.voice.hint")
+                pickerRow("speechRate")
+                pickerRow("highlight")
             }
             .padding(.vertical, 20)
             .padding(.bottom, 40)
+            // A long name or value ("Dim Pictures on Dark", "Default:
+            // Left to Right") shrinks a little before it would be cut.
+            .minimumScaleFactor(platformValue(tv: 1, touch: 0.8))
         }
     }
 
@@ -185,11 +291,11 @@ struct BookReaderMenu: View {
             switch library.downloads[pending.id] {
             case .failed?:
                 PanelFootnote("Couldn't download \(pending.title). Pick it again to try again.",
-                              leading: ReaderMenu.MenuMetrics.footnoteLeading)
+                              leading: ReaderMenu.MenuMetrics.footnoteLeading).helpTextSpacing()
                     .accessibilityIdentifier("book.menu.font.hint")
             default:
                 PanelFootnote("Downloading \(pending.title)… The page changes when it's ready.",
-                              leading: ReaderMenu.MenuMetrics.footnoteLeading)
+                              leading: ReaderMenu.MenuMetrics.footnoteLeading).helpTextSpacing()
                     .accessibilityIdentifier("book.menu.font.hint")
             }
         } else {
@@ -197,7 +303,7 @@ struct BookReaderMenu: View {
             PanelFootnote(settings.language(for: session.series.ref) == nil
                           ? "Found: \(script.title). Fonts are kept per language."
                           : "Fonts are kept per language.",
-                          leading: ReaderMenu.MenuMetrics.footnoteLeading)
+                          leading: ReaderMenu.MenuMetrics.footnoteLeading).helpTextSpacing()
                 .accessibilityIdentifier("book.menu.font.hint")
         }
     }
@@ -206,9 +312,22 @@ struct BookReaderMenu: View {
         session.updateSettings(s)
     }
 
+    private var voiceFootnote: String {
+        #if os(tvOS)
+        "Read Aloud in \(languageName). Each language keeps its own voice."
+        #else
+        "Read Aloud in \(languageName). Each language keeps its own voice; more in Settings > Accessibility > Read & Speak > Voices."
+        #endif
+    }
+
+    private var languageName: String {
+        Locale.current.localizedString(forLanguageCode: LookupLanguage.normalized(session.speechLanguage))
+            ?? session.speechLanguage
+    }
+
     private func row<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: ReaderMenu.MenuMetrics.titleToControl) {
-            Text(title).font(.callout.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1) // full-text: fixed label
+            Text(title).font(AppFont.ui(.callout, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1) // full-text: fixed label
             HStack(spacing: platformValue(tv: 20, touch: Space.s)) { content() }
         }
         .tvFocusSection()
@@ -261,6 +380,24 @@ struct BookReaderMenu: View {
             return makeSpec(key, "Language", options, selected: settings.language(for: session.series.ref)?.rawValue ?? "auto") {
                 session.setLanguage(BookScript(rawValue: $0))
             }
+        case "direction":
+            // This series; Default follows Settings > Default Reader
+            // Settings > Book Direction.
+            let options: [(String, String, String)] = [("default", "default", "Default: \(settings.direction.title)")]
+                + BookDirection.allCases.map { ($0.rawValue, $0.rawValue, $0.title) }
+            return makeSpec(key, "Direction", options,
+                            selected: settings.seriesDirection(for: session.series.ref)?.rawValue ?? "default") {
+                session.setDirection(BookDirection(rawValue: $0))
+            }
+        case "writing":
+            // This series; Default follows Settings > Default Reader
+            // Settings > Book Writing. Vertical turns right to left.
+            let options: [(String, String, String)] = [("default", "default", "Default: \(settings.writing.title)")]
+                + BookWriting.allCases.map { ($0.rawValue, $0.rawValue, $0.title) }
+            return makeSpec(key, "Writing", options,
+                            selected: settings.seriesWriting(for: session.series.ref)?.rawValue ?? "default") {
+                session.setWriting(BookWriting(rawValue: $0))
+            }
         case "font":
             let library = BookFontLibrary.shared
             let script = session.script
@@ -275,21 +412,83 @@ struct BookReaderMenu: View {
                 + BookTextColor.choices(for: settings.theme).map { ($0.id, $0.id, $0.title) }
             return makeSpec(key, "Text Color", options,
                             selected: settings.textColor(for: settings.theme)?.id ?? BookTextColor.themeID) {
-                set(settings.withTextColor($0, for: settings.theme))
+                set(saved.withTextColor($0, for: settings.theme))
             }
         case "spacing":
             return makeSpec(key, "Line Spacing", BookLineSpacing.allCases.map { ($0, $0.rawValue, $0.title) },
                           selected: settings.lineSpacing) {
-                var s = settings; s.lineSpacing = $0; set(s)
+                var s = saved; s.lineSpacing = $0; set(s)
+            }
+        case "characterSpacing":
+            return makeSpec(key, "Character Spacing", BookTextSpacing.allCases.map { ($0, $0.rawValue, $0.title) },
+                            selected: settings.characterSpacing) {
+                var s = saved; s.characterSpacing = $0; set(s)
+            }
+        case "wordSpacing":
+            return makeSpec(key, "Word Spacing", BookTextSpacing.allCases.map { ($0, $0.rawValue, $0.title) },
+                            selected: settings.wordSpacing) {
+                var s = saved; s.wordSpacing = $0; set(s)
             }
         case "theme":
-            return makeSpec(key, "Theme", BookTheme.allCases.map { ($0, $0.rawValue, $0.title) }, selected: settings.theme) {
-                var s = settings; s.theme = $0; set(s)
+            // Automatic follows the app: the Light Theme pick while it's
+            // light, the Dark Theme pick while it's dark.
+            return styleSpec(key, "Theme", BookThemeChoice.allCases.map { ($0, $0.rawValue, $0.title) },
+                             \.theme, standard: saved.themeChoice)
+        case "boldText":
+            return styleSpec(key, "Bold Text", Self.onOff, \.boldText, standard: saved.boldText)
+        case "publisherStyles":
+            return styleSpec(key, "Publisher Styles", Self.onOff, \.publisherStyles, standard: saved.publisherStyles)
+        case "hyphenation":
+            return styleSpec(key, "Hyphenation", Self.onOff, \.hyphenation, standard: saved.hyphenation)
+        case "margins":
+            return styleSpec(key, "Margins", BookMargins.allCases.map { ($0, $0.rawValue, $0.title) },
+                             \.margins, standard: saved.margins)
+        case "firstLineIndent":
+            return styleSpec(key, "First-line Indent", BookIndent.allCases.map { ($0, $0.rawValue, $0.title) },
+                             \.firstLineIndent, standard: saved.firstLineIndent)
+        case "darkTheme":
+            return makeSpec(key, "Dark Theme", BookTheme.darkThemes.map { ($0, $0.rawValue, $0.title) },
+                            selected: settings.darkTheme) {
+                var s = saved; s.darkTheme = $0; set(s)
             }
+        case "lightTheme":
+            return makeSpec(key, "Light Theme", BookTheme.lightThemes.map { ($0, $0.rawValue, $0.title) },
+                            selected: settings.lightTheme) {
+                var s = saved; s.lightTheme = $0; set(s)
+            }
+        case "voice":
+            // Best (the best installed voice) or one of the book's
+            // language's installed voices; listed once they're read.
+            _ = voicePicks
+            let language = session.speechLanguage
+            return makeSpec(key, "Voice", LookupVoices.choices(for: language), selected: LookupVoices.chosen(for: language)) {
+                UserDefaults.standard.set($0, forKey: LookupVoices.voiceKey(for: language))
+                voicePicks += 1
+            }
+        case "speechRate":
+            return makeSpec(key, "Speaking Rate", LookupVoices.rates.map { ($0, "\($0)", LookupVoices.rateLabel($0)) },
+                            selected: speechRate) { speechRate = $0 }
+        case "highlight":
+            return makeSpec(key, "Highlight", ReadAloudHighlight.allCases.map { ($0.rawValue, $0.rawValue, $0.title) },
+                            selected: highlight) { highlight = $0 }
         default:
-            return makeSpec(key, "Columns", [(1, "1", "One"), (2, "2", "Two")], selected: settings.clampedColumns) {
-                var s = settings; s.columns = $0; set(s)
+            return makeSpec(key, "Columns", [(BookSettings.automaticColumns, "auto", "Automatic"), (1, "1", "One"), (2, "2", "Two")],
+                            selected: settings.columnsChoice) {
+                var s = saved; s.columns = $0; set(s)
             }
+        }
+    }
+
+    private static let onOff: [(Bool, String, String)] = [(true, "on", "On"), (false, "off", "Off")]
+
+    /// A row for this series alone; Default follows Settings > Default
+    /// Reader Settings > Books.
+    private func styleSpec<T: Equatable>(_ key: String, _ title: String, _ options: [(T, String, String)],
+                                         _ path: WritableKeyPath<BookSeriesStyle, T?>, standard: T) -> ChoiceSpec {
+        let name = options.first { $0.0 == standard }?.2 ?? ""
+        let all: [(T?, String, String)] = [(nil, "default", "Default: \(name)")] + options.map { ($0.0, $0.1, $0.2) }
+        return makeSpec(key, title, all, selected: saved.seriesStyle(for: session.series.ref)[keyPath: path]) {
+            set(saved.withSeriesStyle(path, $0, for: session.series.ref))
         }
     }
 
@@ -315,27 +514,14 @@ private struct BookContentsPane: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 16) {
+                    ForEach(session.manifest?.landmarkEntries ?? []) { entry in
+                        row(entry).accessibilityIdentifier("book.toc.\(entry.title)")
+                    }
                     ForEach(stops, id: \.index) { stop in
-                        Button {
-                            Task {
-                                await session.jump(to: stop.entry)
-                                session.isMenuPresented = false
-                            }
-                        } label: {
-                            HStack(spacing: 16) {
-                                Image(panelName: stop.index == currentID ? "bookmark.fill" : "text.alignleft")
-                                    .frame(width: 36)
-                                Text(stop.entry.title).fullTextOnFocus(1)
-                                Spacer(minLength: 0)
-                            }
-                            .padding(.leading, CGFloat(stop.level) * 36)
-                            .font(.callout)
-                        }
-                        .id(stop.index)
-                        .focused($focused, equals: stop.index)
-                        .accessibilityIdentifier("book.toc.\(stop.index)")
-                        .fullTextMenu(stop.entry.title)
-                        .accessibilityAddTraits(stop.index == currentID ? .isSelected : [])
+                        row(stop.entry, level: stop.level, isCurrent: stop.index == currentID)
+                            .id(stop.index)
+                            .focused($focused, equals: stop.index)
+                            .accessibilityIdentifier("book.toc.\(stop.index)")
                     }
                 }
                 .padding(.vertical, 20)
@@ -349,4 +535,86 @@ private struct BookContentsPane: View {
             }
         }
     }
+
+    private func row(_ entry: BookTOCEntry, level: Int = 0, isCurrent: Bool = false) -> some View {
+        Button {
+            Task {
+                await session.jump(to: entry)
+                session.isMenuPresented = false
+            }
+        } label: {
+            HStack(spacing: 16) {
+                Image(panelName: isCurrent ? "bookmark.fill" : "text.alignleft")
+                    .frame(width: 36)
+                Text(entry.title).fullTextOnFocus(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.leading, CGFloat(level) * 36)
+            .font(AppFont.ui(.callout))
+        }
+        .fullTextMenu(entry.title)
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
+    }
 }
+
+#if os(tvOS)
+/// The drawer's Bookmarks tab (Apple TV): this series' book bookmarks, each
+/// with the first words of its page, its chapter and its note (notes are
+/// read-only on Apple TV). Select opens the page with that text; a hold
+/// offers Remove Bookmark.
+private struct BookBookmarksPane: View {
+    let session: BookReaderSession
+
+    var body: some View {
+        let bookmarks = session.seriesBookmarks
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 16) {
+                if bookmarks.isEmpty {
+                    Text("No bookmarks in this series yet. Press up on the remote to bookmark the page on screen.")
+                        .font(AppFont.ui(.callout))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("book.bookmarks.empty")
+                }
+                ForEach(bookmarks) { row($0) }
+            }
+            .padding(.vertical, 20)
+        }
+    }
+
+    private func row(_ bookmark: Bookmark) -> some View {
+        let available = session.chapters.contains { $0.id == bookmark.chapterID }
+        return Button {
+            Task { await session.open(bookmark) }
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 16) {
+                Image(panelName: "bookmark.fill").foregroundStyle(.red).frame(width: 36)
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text(bookmark.pageLabel).fullTextOnFocus(2)
+                    Text(chapterTitle(bookmark)).foregroundStyle(.secondary).fullTextOnFocus(1)
+                    BookmarkNoteLine(note: bookmark.note)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .font(AppFont.ui(.callout))
+        }
+        .disabled(!available)
+        .accessibilityIdentifier("book.bookmark.\(bookmark.page).\(bookmark.bookOffset ?? 0)")
+        .contextMenu {
+            FullTextSection(bookmark.pageLabel)
+            Button("Remove Bookmark", role: .destructive) { session.model.removeBookmark(bookmark, undoable: true) }
+        }
+    }
+
+    /// The book's own chapter name for a bookmark in the open book, else the
+    /// book's title.
+    private func chapterTitle(_ bookmark: Bookmark) -> String {
+        if bookmark.chapterID == session.chapter.id,
+           let stop = BookChapterNav.current(in: session.chapterStops, at: BookCursor(section: bookmark.page, page: 0)) {
+            return stop.entry.title
+        }
+        return bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle
+    }
+}
+#endif

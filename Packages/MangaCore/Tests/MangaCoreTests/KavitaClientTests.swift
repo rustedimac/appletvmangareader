@@ -46,14 +46,14 @@ final class KavitaClientTests: XCTestCase {
     }
 
     func testSeriesInLibrarySendsFilter() async throws {
-        mock.on("POST", "api/Series/v2", body: #"[{"id":5,"name":"Vinland Saga","localizedName":"","pages":200,"pagesRead":50,"libraryId":1,"created":"2024-05-01T12:34:56.1234567"}]"#)
+        mock.on("POST", "api/Series/v2", body: #"[{"id":5,"name":"Lantern Courier","localizedName":"","pages":200,"pagesRead":50,"libraryId":1,"created":"2024-05-01T12:34:56.1234567"}]"#)
         let page = try await client.series(in: MangaCategory(id: "1", name: "Manga"), page: 1, pageSize: 1)
-        XCTAssertEqual(page.items.first?.title, "Vinland Saga")
+        XCTAssertEqual(page.items.first?.title, "Lantern Courier")
         XCTAssertEqual(page.items.first?.unreadCount, 150)
         XCTAssertEqual(page.items.first?.libraryID, "1")
         XCTAssertTrue(page.hasMore)
         let cover = try XCTUnwrap(page.items.first?.coverURL?.absoluteString)
-        XCTAssertEqual(cover, "http://kavita.local:5000/api/Image/series-cover?apiKey=KEY&seriesId=5")
+        XCTAssertEqual(cover, "http://kavita.local:5000/api/Image/series-cover?seriesId=5")
 
         let req = mock.lastRequest(containing: "api/Series/v2")
         let body = jsonBody(req)
@@ -65,9 +65,7 @@ final class KavitaClientTests: XCTestCase {
     }
 
     func testRecentlyUpdatedDedupesSeries() async throws {
-        mock.on("POST", "recently-updated-series", body: """
-        [{"seriesId":1,"seriesName":"A","libraryId":1},{"seriesId":1,"seriesName":"A","libraryId":1},{"seriesId":2,"seriesName":"B","libraryId":1}]
-        """)
+        mock.on("POST", "recently-updated-series", body: loadFixture("kavita-recently-updated-repeated"))
         let items = try await client.feed(.recentlyUpdated, limit: 10)
         XCTAssertEqual(items.map(\.title), ["A", "B"])
     }
@@ -83,45 +81,32 @@ final class KavitaClientTests: XCTestCase {
     }
 
     func testSeriesDetailOrdersVolumesAndChapters() async throws {
-        mock.on("GET", "api/Series/5", body: #"{"id":5,"name":"Berserk","libraryId":1}"#)
-        mock.on("GET", "api/Series/metadata", body: #"{"summary":"Guts.","genres":[{"title":"Dark Fantasy"}],"tags":[{"id":3,"title":"Mercenaries"},{"id":4,"title":"Action"}],"writers":[{"name":"Kentaro Miura"}],"publicationStatus":0}"#)
-        mock.on("GET", "api/Series/volumes", body: """
-        [
-          {"id":30,"minNumber":100000,"name":"Specials","chapters":[{"id":300,"range":"Art Book","minNumber":100000,"sortOrder":1,"pages":40,"pagesRead":0,"isSpecial":true,"title":"Art Book","volumeId":30}]},
-          {"id":20,"minNumber":-100000,"name":"-100000","chapters":[
-            {"id":202,"range":"12","minNumber":12,"sortOrder":12,"pages":20,"pagesRead":5,"volumeId":20},
-            {"id":201,"range":"11","minNumber":11,"sortOrder":11,"pages":20,"pagesRead":20,"volumeId":20,"titleName":"The Black Swordsman"}
-          ]},
-          {"id":10,"minNumber":1,"name":"1","chapters":[{"id":100,"range":"-100000","minNumber":-100000,"sortOrder":-100000,"pages":180,"pagesRead":180,"volumeId":10}]}
-        ]
-        """)
+        mock.on("GET", "api/Series/5", body: #"{"id":5,"name":"Lantern Courier","libraryId":1}"#)
+        mock.on("GET", "api/Series/metadata", body: #"{"summary":"Letters by night.","genres":[{"title":"Dark Fantasy"}],"tags":[{"id":3,"title":"Mercenaries"},{"id":4,"title":"Action"}],"writers":[{"name":"Fixture Author"}],"publicationStatus":0,"releaseYear":1998}"#)
+        mock.on("GET", "api/Series/volumes", body: loadFixture("kavita-volumes-mixed"))
         let detail = try await client.seriesDetail("5")
         XCTAssertEqual(detail.chapters.map(\.id), ["100", "201", "202", "300"])
-        XCTAssertEqual(detail.chapters.map(\.title), ["Volume 1", "Chapter 11: The Black Swordsman", "Chapter 12", "Art Book"])
+        XCTAssertEqual(detail.chapters.map(\.title), ["Volume 1", "Chapter 11: Night Market", "Chapter 12", "Art Book"])
         XCTAssertEqual(detail.chapters.map(\.isRead), [true, true, false, false])
         XCTAssertEqual(detail.chapters[2].lastPageRead, 5)
         XCTAssertEqual(detail.chapters[2].volumeID, "20")
         XCTAssertEqual(detail.continueChapter?.id, "202")
-        XCTAssertEqual(detail.authors, ["Kentaro Miura"])
+        XCTAssertEqual(detail.authors, ["Fixture Author"])
         // Tags join the chips; "Action" is a genre in the app's list, so it comes first.
         XCTAssertEqual(detail.genres, ["Action", "Dark Fantasy", "Mercenaries"])
         XCTAssertEqual(detail.status, "Ongoing")
-        XCTAssertEqual(detail.synopsis, "Guts.")
+        XCTAssertEqual(detail.releaseYear, 1998)
+        XCTAssertEqual(detail.synopsis, "Letters by night.")
     }
 
     func testChapterCountUsesVolumesOnly() async throws {
-        mock.on("GET", "api/Series/volumes", body: """
-        [
-          {"id":20,"minNumber":-100000,"name":"-100000","chapters":[
-            {"id":202,"range":"12","minNumber":12,"sortOrder":12,"pages":20,"volumeId":20},
-            {"id":201,"range":"11","minNumber":11,"sortOrder":11,"pages":20,"volumeId":20}
-          ]},
-          {"id":10,"minNumber":1,"name":"1","chapters":[{"id":100,"range":"-100000","minNumber":-100000,"pages":180,"volumeId":10}]}
-        ]
-        """)
+        mock.on("GET", "api/Series/volumes", body: loadFixture("kavita-volumes-count"))
         let count = try await client.chapterCount(seriesID: "5")
         // No chapter names a writer: known to have none (not "unknown").
-        XCTAssertEqual(count, SeriesCount(count: 3, unit: .chapter, unread: 3, authors: []))
+        var expected = SeriesCount(count: 3, unit: .chapter, unread: 3, authors: [])
+        expected.pages = 220
+        expected.chapterVolumes = 1
+        XCTAssertEqual(count, expected)
         XCTAssertNil(mock.lastRequest(containing: "api/Series/5"), "no series or metadata request")
         XCTAssertNil(mock.lastRequest(containing: "metadata"))
     }
@@ -132,10 +117,15 @@ final class KavitaClientTests: XCTestCase {
             KavitaVolumeDTO(id: 1, minNumber: 1, name: "1", chapters: [chapterDTO(10, minNumber: -100000)]),
             KavitaVolumeDTO(id: 2, minNumber: 2, name: "2", chapters: [chapterDTO(20, minNumber: -100000)]),
         ]
-        XCTAssertEqual(KavitaClient.count(volumes, seriesRef: ref), SeriesCount(count: 2, unit: .volume, unread: 2, authors: []))
+        func counted(_ list: [KavitaVolumeDTO], _ format: ContentFormat? = nil) -> SeriesCount {
+            let c = KavitaClient.count(list, seriesRef: ref, seriesFormat: format)
+            return SeriesCount(count: c.count, unit: c.unit, unread: c.unread, authors: c.authors)
+        }
+        XCTAssertEqual(counted(volumes), SeriesCount(count: 2, unit: .volume, unread: 2, authors: []))
         let mixed = volumes + [KavitaVolumeDTO(id: 3, minNumber: -100000, name: nil, chapters: [chapterDTO(30, minNumber: 21)])]
-        XCTAssertEqual(KavitaClient.count(mixed, seriesRef: ref), SeriesCount(count: 3, unit: .chapter, unread: 3, authors: []))
-        XCTAssertEqual(KavitaClient.count(volumes, seriesRef: ref, seriesFormat: .epub), SeriesCount(count: 2, unit: .book, unread: 2, authors: []))
+        XCTAssertEqual(counted(mixed), SeriesCount(count: 3, unit: .chapter, unread: 3, authors: []))
+        XCTAssertEqual(counted(volumes, .epub), SeriesCount(count: 2, unit: .book, unread: 2, authors: []))
+        XCTAssertEqual(KavitaClient.count(mixed, seriesRef: ref).volumes, 2, "search's volumes: the loose chapter is in none")
     }
 
     private func chapterDTO(_ id: Int, minNumber: Double) -> KavitaChapterDTO {
@@ -145,10 +135,7 @@ final class KavitaClientTests: XCTestCase {
     }
 
     func testPagesUseFileDimensions() async throws {
-        mock.on("GET", "file-dimensions", body: """
-        [{"width":800,"height":1200,"pageNumber":0,"fileName":"001.jpg","isWide":false},
-         {"width":1600,"height":1200,"pageNumber":1,"fileName":"002.jpg","isWide":true}]
-        """)
+        mock.on("GET", "file-dimensions", body: loadFixture("kavita-file-dimensions"))
         let ref = SeriesRef(serverID: config.id, seriesID: "5")
         let chapter = Chapter(id: "77", seriesRef: ref, volumeID: "3", title: "1", number: 1, pageCount: 3)
         let pages = try await client.pages(for: chapter)
@@ -157,7 +144,7 @@ final class KavitaClientTests: XCTestCase {
         XCTAssertTrue(pages[1].size?.isWide ?? false)
         XCTAssertNil(pages[2].size)
         XCTAssertEqual(pages[0].url.absoluteString,
-                       "http://kavita.local:5000/api/Reader/image?apiKey=KEY&chapterId=77&extractPdf=true&page=0")
+                       "http://kavita.local:5000/api/Reader/image?chapterId=77&extractPdf=true&page=0")
     }
 
     func testSaveProgressNeedsOnlyTheChapter() async throws {
@@ -176,12 +163,7 @@ final class KavitaClientTests: XCTestCase {
 
     func testChapterLastReadDate() throws {
         let ref = SeriesRef(serverID: config.id, seriesID: "5")
-        let json = """
-        [{"id":1,"minNumber":1,"name":"1","chapters":[
-          {"id":10,"range":"1","minNumber":1,"sortOrder":1,"pages":20,"pagesRead":7,"volumeId":1,"lastReadingProgressUtc":"2026-11-20T10:00:00.1234567"},
-          {"id":11,"range":"2","minNumber":2,"sortOrder":2,"pages":20,"pagesRead":0,"volumeId":1,"lastReadingProgressUtc":"0001-01-01T00:00:00"}
-        ]}]
-        """
+        let json = loadFixture("kavita-volumes-last-read")
         let volumes = try HTTPClient.decode([KavitaVolumeDTO].self, from: Data(json.utf8))
         let chapters = KavitaClient.chapters(from: volumes, seriesRef: ref)
         let expected = try XCTUnwrap(DateParsing.parse("2026-11-20T10:00:00.1234567"))
@@ -190,11 +172,7 @@ final class KavitaClientTests: XCTestCase {
 
         // Marked unread elsewhere: pagesRead 0 but a real date, which beats
         // an older change queued on this device.
-        let unread = """
-        [{"id":1,"minNumber":1,"name":"1","chapters":[
-          {"id":12,"range":"3","minNumber":3,"sortOrder":3,"pages":20,"pagesRead":0,"volumeId":1,"lastReadingProgressUtc":"2026-12-10T10:00:00"}
-        ]}]
-        """
+        let unread = loadFixture("kavita-volumes-marked-unread")
         let marked = KavitaClient.chapters(from: try HTTPClient.decode([KavitaVolumeDTO].self, from: Data(unread.utf8)),
                                            seriesRef: ref)
         XCTAssertNotNil(marked[0].lastReadAt)
@@ -205,13 +183,7 @@ final class KavitaClientTests: XCTestCase {
 
     func testChaptersCarryTranslatorAndNumber() throws {
         let ref = SeriesRef(serverID: config.id, seriesID: "5")
-        let json = """
-        [{"id":1,"minNumber":1,"name":"1","chapters":[
-          {"id":10,"range":"3","minNumber":3,"sortOrder":3,"pages":20,"pagesRead":0,"volumeId":1,"translators":[{"name":"Alpha Scans"}]},
-          {"id":11,"range":"4","minNumber":4,"sortOrder":4,"pages":20,"pagesRead":0,"volumeId":1,"teams":[{"name":"Beta Team"}]},
-          {"id":12,"range":"Special","minNumber":100000,"sortOrder":100000,"pages":10,"pagesRead":0,"volumeId":1,"isSpecial":true}
-        ]}]
-        """
+        let json = loadFixture("kavita-volumes-translators")
         let volumes = try HTTPClient.decode([KavitaVolumeDTO].self, from: Data(json.utf8))
         let chapters = KavitaClient.chapters(from: volumes, seriesRef: ref)
         func chapter(_ id: String) -> Chapter? { chapters.first { $0.id == id } }
@@ -225,11 +197,7 @@ final class KavitaClientTests: XCTestCase {
 
     func testSignInReusesTheAppsKey() async throws {
         let m = MockTransport()
-        m.on("POST", "api/Account/login", body: """
-        {"username":"John","token":"jwt","refreshToken":"r","apiKey":"OPDS","authKeys":[
-          {"id":1,"key":"OPDS","name":"opds","expiresAtUtc":"2026-12-25T00:00:00Z"},
-          {"id":2,"key":"APPKEY","name":"Apple TV Manga Reader","expiresAtUtc":null}]}
-        """)
+        m.on("POST", "api/Account/login", body: loadFixture("kavita-login-with-app-key"))
         let credential = try await KavitaClient.signIn(baseURL: config.baseURL, username: " john ", password: "pw", transport: m)
         XCTAssertEqual(credential, ServerCredential(apiKey: "APPKEY", username: "John"))
         XCTAssertNil(credential.password, "the password is never kept")
@@ -302,6 +270,45 @@ final class KavitaClientTests: XCTestCase {
         XCTAssertEqual(body["pageNum"] as? Int, 20)
     }
 
+    /// Kavita's reading history names the client and device from two
+    /// headers; without an identity neither is sent.
+    func testProgressNamesTheAppAndDevice() async throws {
+        mock.on("POST", "api/Reader/progress", body: "")
+        let chapter = Chapter(id: "77", seriesRef: SeriesRef(serverID: config.id, seriesID: "5"), volumeID: "3",
+                              title: "1", number: 1, pageCount: 20)
+        try await client.saveProgress(chapter: chapter, libraryID: "1", page: 4, completed: false)
+        XCTAssertNil(mock.lastRequest(containing: "api/Reader/progress")?.value(forHTTPHeaderField: "X-Kavita-Client"))
+
+        KavitaClient.identity = KavitaClientIdentity(version: "1.0", kind: "TV", screenWidth: 1920, screenHeight: 1080,
+                                                     deviceID: "D-1")
+        defer { KavitaClient.identity = nil }
+        try await client.saveProgress(chapter: chapter, libraryID: "1", page: 5, completed: false)
+        let request = mock.lastRequest(containing: "api/Reader/progress")
+        XCTAssertEqual(request?.value(forHTTPHeaderField: "X-Kavita-Client"),
+                       "web-app/1.0 (AtoReader/1.0; Ios; TV; 1920x1080; landscape)")
+        XCTAssertEqual(request?.value(forHTTPHeaderField: "X-Device-Id"), "D-1")
+        XCTAssertEqual(request?.value(forHTTPHeaderField: "x-api-key"), "KEY")
+    }
+
+    /// The line must match Kavita's own parser (ClientInfoMiddleware,
+    /// v0.9.1.4), or Kavita keeps only a bare user agent.
+    func testClientLineMatchesKavitasParser() throws {
+        let pattern = #"web-app/(?<appVersion>[^\s]+) \((?<browser>[^/]+)/(?<browserVersion>[^;]+); (?<platform>[^;]+); (?<deviceType>[^;]+); (?<screenWidth>\d+)x(?<screenHeight>\d+)(?:; (?<orientation>[^\)]+))?\)"#
+        let regex = try NSRegularExpression(pattern: pattern)
+        let lines = [
+            KavitaClientIdentity(version: "1.0", kind: "TV", screenWidth: 1920, screenHeight: 1080, deviceID: "a"),
+            KavitaClientIdentity(version: "2.3 beta (45)", kind: "Mobile", screenWidth: 402, screenHeight: 874, deviceID: "b"),
+            KavitaClientIdentity(version: "", kind: "Tablet", screenWidth: 1032, screenHeight: 1376, deviceID: "c"),
+        ].map(\.clientLine)
+        for line in lines {
+            let range = NSRange(line.startIndex..., in: line)
+            let match = try XCTUnwrap(regex.firstMatch(in: line, range: range), line)
+            XCTAssertEqual(match.range, range, line)
+            XCTAssertEqual((line as NSString).substring(with: match.range(withName: "platform")), "Ios")
+        }
+        XCTAssertEqual(lines[1], "web-app/2.3beta45 (AtoReader/2.3beta45; Ios; Mobile; 402x874; portrait)")
+    }
+
     func testOlderServerFallsBackToJWT() async throws {
         // The key header is turned down once; the client switches to a JWT.
         let flaky = FlakyTransport(inner: mock)
@@ -343,7 +350,47 @@ final class KavitaClientTests: XCTestCase {
     func testBasePathPrefixIsKept() throws {
         let c = KavitaClient(config: ServerConfig(kind: .kavita, name: "K", baseURL: URL(string: "https://example.com/kavita/")!),
                              apiKey: "K", transport: mock)
-        XCTAssertEqual(c.coverURL(seriesID: 1)?.absoluteString, "https://example.com/kavita/api/Image/series-cover?apiKey=K&seriesId=1")
+        XCTAssertEqual(c.coverURL(seriesID: 1)?.absoluteString, "https://example.com/kavita/api/Image/series-cover?seriesId=1")
+    }
+
+    /// Covers are saved with favorites and lists and go into backups, so
+    /// their addresses hold no key. It goes on as the request is made.
+    func testImageAddressesHoldNoKeyUntilRequested() throws {
+        let urls = [client.coverURL(seriesID: 5), client.chapterCoverURL(102), client.readingListCoverURL(3),
+                    client.collectionCoverURL(7), try client.pageURL(chapterID: "77", page: 0)].compactMap { $0 }
+        XCTAssertEqual(urls.count, 5)
+        XCTAssertFalse(urls.contains { $0.absoluteString.contains("KEY") }, "\(urls)")
+        let sent = [
+            "http://kavita.local:5000/api/Image/series-cover?apiKey=KEY&seriesId=5",
+            "http://kavita.local:5000/api/Image/chapter-cover?apiKey=KEY&chapterId=102",
+            "http://kavita.local:5000/api/Image/readinglist-cover?apiKey=KEY&readingListId=3",
+            "http://kavita.local:5000/api/Image/collection-cover?apiKey=KEY&collectionTagId=7",
+            "http://kavita.local:5000/api/Reader/image?apiKey=KEY&chapterId=77&extractPdf=true&page=0",
+        ]
+        XCTAssertEqual(urls.map { client.imageRequest($0).url?.absoluteString }, sent)
+        // The reader's and downloads' wrapper passes it on.
+        let wrapped = OfflineServer(base: client) { _ in nil }
+        XCTAssertEqual(urls.map { wrapped.imageRequest($0).url?.absoluteString }, sent)
+    }
+
+    func testTheKeyGoesOnlyToThisServer() throws {
+        func sent(_ url: String, by c: KavitaClient) throws -> String? {
+            c.imageRequest(try XCTUnwrap(URL(string: url))).url?.absoluteString
+        }
+        let saved = "http://kavita.local:5000/api/Image/series-cover?seriesId=5"
+        XCTAssertEqual(try sent(saved, by: client),
+                       "http://kavita.local:5000/api/Image/series-cover?apiKey=KEY&seriesId=5")
+        let odd = KavitaClient(config: config, apiKey: "a+b/c=&d", transport: mock)
+        XCTAssertEqual(try sent(saved, by: odd),
+                       "http://kavita.local:5000/api/Image/series-cover?apiKey=a%2Bb%2Fc%3D%26d&seriesId=5")
+        for other in ["http://cdn.example/x.jpg", "http://kavita.local:8080/x.jpg", "https://kavita.local:5000/x.jpg"] {
+            XCTAssertEqual(try sent(other, by: client), other)
+        }
+        // A book's pictures come with an image-only key of their own.
+        let picture = "http://kavita.local:5000/api/book/42/book-resources?apiKey=IMG&file=a.png"
+        XCTAssertEqual(try sent(picture, by: client), picture)
+        // Not signed in: nothing to add.
+        XCTAssertEqual(try sent(saved, by: KavitaClient(config: config, apiKey: "", transport: mock)), saved)
     }
 
     func testOPDSParsing() {
@@ -427,5 +474,54 @@ extension KavitaClientTests {
         let json = #"{"id":1,"name":"A","created":"2026-11-20T19:00:00","createdUtc":"2026-11-20T10:00:00Z"}"#
         let dto = try HTTPClient.decode(KavitaSeriesDTO.self, from: Data(json.utf8))
         XCTAssertEqual(dto.createdUtc ?? dto.created, DateParsing.parse("2026-11-20T10:00:00Z"))
+    }
+}
+
+extension KavitaClientTests {
+    /// `latestReadDate` is the server's clock time with no zone: 10:00 on an
+    /// Eastern server is 15:00 UTC in December, not 10:00 UTC.
+    func testLatestReadDateIsServerClockTime() throws {
+        let eastern = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+        XCTAssertEqual(KavitaClient.readDate("2026-12-13T10:00:00.1234567", zone: eastern),
+                       DateParsing.parse("2026-12-13T15:00:00.1234567Z"))
+        XCTAssertEqual(KavitaClient.readDate("2026-12-13T10:00:00Z", zone: eastern), DateParsing.parse("2026-12-13T10:00:00Z"),
+                       "a time with a zone is taken as sent")
+        XCTAssertNil(KavitaClient.realDate(KavitaClient.readDate("0001-01-01T00:00:00", zone: eastern)), "\"never\" stays never")
+    }
+
+    /// The offset comes from the server, not this device: a Pacific server
+    /// reads right from anywhere (Indiana, Illinois, or abroad).
+    func testServerZoneComesFromKavitasOwnPair() throws {
+        let json = loadFixture("kavita-series-dates")
+        let items = try HTTPClient.decoder.decode([KavitaSeriesDTO].self, from: Data(json.utf8))
+        let zone = KavitaClient.serverZone(items)
+        XCTAssertEqual(zone.secondsFromGMT(for: try XCTUnwrap(DateParsing.parse("2026-12-01T17:00:00Z"))), -8 * 3600)
+        XCTAssertEqual(KavitaClient.readDate(items[0].latestReadDate, zone: zone), DateParsing.parse("2026-12-13T18:00:00Z"))
+        XCTAssertEqual(KavitaClient.serverZone([items[1]]), .current, "no usable pair: this device's zone")
+    }
+
+    func testServerZoneLeavesOutABrokenPair() throws {
+        let json = """
+        [{"id":1,"name":"Paper Kites","lastChapterAdded":1e300,"lastChapterAddedUtc":"2026-12-02T17:00:00"},
+         {"id":2,"name":"Salt Road","lastChapterAdded":"2026-12-01T09:00:00","lastChapterAddedUtc":"2026-12-01T17:00:00"},
+         {"id":3,"name":"Tin Lantern","lastChapterAdded":1e300,"lastChapterAddedUtc":1e300}]
+        """
+        let items = try HTTPClient.decoder.decode([KavitaSeriesDTO].self, from: Data(json.utf8))
+        XCTAssertEqual(KavitaClient.serverZone(items).secondsFromGMT(for: try XCTUnwrap(DateParsing.parse("2026-12-01T17:00:00Z"))),
+                       -8 * 3600)
+        XCTAssertEqual(KavitaClient.serverZone([items[0]]), .current, "no usable pair: this device's zone")
+    }
+
+    /// Pairs from summer and winter pin down the daylight-saving rules, so a
+    /// summer read on a Pacific server converts with summer's offset even
+    /// though the newest pair is from winter.
+    func testServerZoneKeepsDaylightSaving() throws {
+        let json = loadFixture("kavita-series-dates-daylight-saving")
+        let items = try HTTPClient.decoder.decode([KavitaSeriesDTO].self, from: Data(json.utf8))
+        let zone = KavitaClient.serverZone(items)
+        XCTAssertEqual(KavitaClient.readDate("2026-08-10T10:00:00", zone: zone), DateParsing.parse("2026-08-10T17:00:00Z"),
+                       "summer: UTC-7")
+        XCTAssertEqual(KavitaClient.readDate("2026-12-13T10:00:00", zone: zone), DateParsing.parse("2026-12-13T18:00:00Z"),
+                       "winter: UTC-8")
     }
 }

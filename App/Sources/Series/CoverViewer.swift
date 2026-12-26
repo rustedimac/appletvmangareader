@@ -53,7 +53,7 @@ struct CoverViewer: View {
                     // limits (the other way round it filled the width).
                     .aspectRatio(2 / 3, contentMode: .fit)
                     .frame(maxWidth: maxWidth, maxHeight: maxHeight)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
                     .shadow(color: .black.opacity(0.5), radius: 24, y: 8)
                     .scaleEffect(zoom)
                     .offset(offset)
@@ -68,7 +68,7 @@ struct CoverViewer: View {
                     .accessibilityElement()
                     .accessibilityLabel("Cover of \(title)")
                     .accessibilityAddTraits(.isImage)
-                    .accessibilityHint("Tap outside the cover to close")
+                    .accessibilityHint(DeviceName.words("Tap outside the cover to close"))
                     .accessibilityIdentifier("series.coverViewer.image")
                     #if os(tvOS)
                     // Back closes it, and so does the center button (John,
@@ -206,7 +206,8 @@ struct CoverViewer: View {
                 guard pinchZoom == nil else { return }
                 guard zoom > 1.01 else {
                     let dx = Double(value.translation.width), dy = Double(value.translation.height)
-                    pull = ReaderTouch.isCloseDrag(dx: dx, dy: dy) ? value.translation.height : 0
+                    // From where it counts as a pull (12 points), so it doesn't hop.
+                    pull = ReaderTouch.isCloseDrag(dx: dx, dy: dy) ? value.translation.height - 12 : 0
                     return
                 }
                 let start = dragStart ?? offset

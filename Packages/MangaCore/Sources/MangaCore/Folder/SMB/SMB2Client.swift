@@ -487,7 +487,7 @@ actor SMB2Client {
         guard r.status == Status.success else {
             switch r.status {
             case Status.objectNameNotFound, Status.objectPathNotFound:
-                throw FolderError("“\(path.replacingOccurrences(of: "\\", with: "/"))” isn't on the share any more.")
+                throw FolderError("“\(path.replacingOccurrences(of: "\\", with: "/"))” isn't on the share any more.", isRefusal: true)
             case Status.notADirectory, Status.fileIsADirectory:
                 throw FolderError("“\(path.replacingOccurrences(of: "\\", with: "/"))” isn't a \(directory ? "folder" : "file").")
             default:
@@ -691,7 +691,7 @@ actor SMB2Client {
         case Status.accountRestriction, Status.passwordExpired, Status.accountDisabled:
             return FolderError("The server didn't let this account sign in (it may be disabled, or its password expired).")
         case Status.accessDenied:
-            return FolderError("This account isn't allowed to read that on the server.")
+            return FolderError("This account isn't allowed to read that on the server.", isRefusal: true)
         default:
             return FolderError("The server answered with error 0x\(String(status, radix: 16, uppercase: true)) while \(what).")
         }

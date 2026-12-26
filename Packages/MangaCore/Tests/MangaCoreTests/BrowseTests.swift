@@ -23,6 +23,39 @@ final class LibraryPagerTests: XCTestCase {
         XCTAssertFalse(pager.isEmpty)
     }
 
+    func testReservedSlotsFillTheListToTheCategoryCount() {
+        var pager = LibraryPager<Item>(pageSize: 2, prefetchDistance: 1)
+        XCTAssertEqual(pager.reservedSlots(expected: 5), 5, "before the first page, the whole count")
+        let t1 = pager.beginLoad()!
+        pager.finish(t1, Paged(items: [Item(id: 1), Item(id: 2)], hasMore: true))
+        XCTAssertEqual(pager.reservedSlots(expected: 5), 3)
+        XCTAssertEqual(pager.reservedSlots(expected: nil), 0, "unknown count: no blank places")
+        XCTAssertEqual(pager.reservedSlots(expected: 2), 0, "count already reached")
+        XCTAssertEqual(pager.reservedSlots(expected: 5, cap: 2), 2)
+        let t2 = pager.beginLoad()!
+        pager.fail(t2, message: "offline")
+        XCTAssertEqual(pager.reservedSlots(expected: 5), 0, "a failed load shows its message instead")
+        pager.retry()
+        let t3 = pager.beginLoad()!
+        pager.finish(t3, Paged(items: [Item(id: 3)], hasMore: false))
+        XCTAssertEqual(pager.reservedSlots(expected: 5), 0, "every page in: the list is what it is")
+    }
+
+    func testBlankPlacesOnScreenAskForPagesUntilReached() {
+        var pager = LibraryPager<Item>(pageSize: 2, prefetchDistance: 1)
+        let t1 = pager.beginLoad()!
+        pager.finish(t1, Paged(items: [Item(id: 1), Item(id: 2)], hasMore: true))
+        XCTAssertTrue(pager.needsPages(toReach: 9))
+        let t2 = pager.beginLoad()!
+        XCTAssertTrue(pager.needsPages(toReach: 9), "still needed while a page loads")
+        pager.finish(t2, Paged(items: (3...10).map(Item.init), hasMore: true))
+        XCTAssertFalse(pager.needsPages(toReach: 7), "reached, with the prefetch distance to spare")
+        XCTAssertTrue(pager.needsPages(toReach: 8))
+        let t3 = pager.beginLoad()!
+        pager.fail(t3, message: "offline")
+        XCTAssertFalse(pager.needsPages(toReach: 20), "no more tries after a failure")
+    }
+
     func testEmptyPageEndsPagingEvenIfServerSaysMore() {
         var pager = LibraryPager<Item>(pageSize: 2)
         let t = pager.beginLoad()!

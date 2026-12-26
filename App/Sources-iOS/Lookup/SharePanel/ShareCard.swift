@@ -38,13 +38,13 @@ struct ShareCard: View {
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small))
                 if let sentence {
                     Text(sentence)
-                        .font(.title3)
+                        .font(AppFont.shared(.title3))
                         .foregroundStyle(Self.ivory)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let word {
                     Text(word)
-                        .font(.callout)
+                        .font(AppFont.shared(.callout))
                         .foregroundStyle(Self.ivory.opacity(0.78))
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -55,7 +55,7 @@ struct ShareCard: View {
             HStack(alignment: .center, spacing: Space.m) {
                 if let source {
                     Text(source)
-                        .font(.caption)
+                        .font(AppFont.shared(.caption))
                         .foregroundStyle(Self.ivory.opacity(0.72))
                         .lineLimit(2) // full-text: a shared picture; the page names the chapter in full
                 }
@@ -82,11 +82,14 @@ struct ShareCard: View {
 
     /// The card as a PNG file to share, named so it saves sensibly.
     @MainActor
-    func file() -> URL? {
-        guard let data = image()?.pngData() else { return nil }
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("SharePanel", isDirectory: true)
+    func file() -> URL? { Self.write(image(), folder: "SharePanel", name: "Panel.png") }
+
+    /// Writes a card's picture as the only file of a temporary folder.
+    static func write(_ image: UIImage?, folder: String, name: String) -> URL? {
+        guard let data = image?.pngData() else { return nil }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(folder, isDirectory: true)
         try? FileManager.default.removeItem(at: folder)
-        let url = folder.appendingPathComponent("Panel.png")
+        let url = folder.appendingPathComponent(name)
         guard (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil,
               (try? data.write(to: url)) != nil else { return nil }
         return url
@@ -115,48 +118,4 @@ struct ShareCardBracket: View {
         }
         .accessibilityHidden(true)
     }
-}
-
-/// The ato。 mark (v6.40 lettering and ring, the lockup's own spacing) in
-/// ivory with the orange ring, sized to the frame it's given.
-struct AtoMark: View {
-    /// Width over height of the mark.
-    static var aspect: CGFloat { bounds.height > 0 ? bounds.width / bounds.height : 2.4 }
-
-    var body: some View {
-        Canvas { context, size in
-            let b = Self.bounds
-            guard b.width > 0, b.height > 0 else { return }
-            let s = min(size.width / b.width, size.height / b.height)
-            var c = context
-            c.translateBy(x: (size.width - b.width * s) / 2, y: (size.height - b.height * s) / 2)
-            c.scaleBy(x: s, y: s)
-            c.translateBy(x: -b.minX, y: -b.minY)
-            let colors = LaunchSplashMotion.Colors(.dark)
-            c.fill(Self.letters, with: .color(colors.lettering), style: FillStyle(eoFill: true))
-            var ring = c
-            ring.translateBy(x: Self.ringAt.x, y: Self.ringAt.y)
-            ring.stroke(LaunchSplashMotion.Shapes.ring,
-                        with: .linearGradient(colors.ring, startPoint: CGPoint(x: 0, y: 15), endPoint: CGPoint(x: 0, y: 87)),
-                        lineWidth: 14)
-        }
-    }
-
-    /// Where the ring sits in the lockup's units (`LaunchSplashMotion.draw`).
-    private static let ringAt = CGPoint(x: 558.652, y: 475.087)
-
-    /// a, t and o in the lockup's units.
-    private static let letters: Path = {
-        var p = Path()
-        p.addPath(LaunchSplashMotion.Shapes.a, transform: CGAffineTransform(translationX: 180, y: 406))
-        p.addPath(LaunchSplashMotion.Shapes.t, transform: CGAffineTransform(translationX: 350, y: 368))
-        p.addPath(LaunchSplashMotion.Shapes.o, transform: CGAffineTransform(translationX: 435, y: 406))
-        return p
-    }()
-
-    /// The lettering and the ring's outer edge (its centre line ± 7).
-    private static let bounds: CGRect = {
-        let ring = CGRect(x: ringAt.x + 15, y: ringAt.y + 15, width: 72, height: 72)
-        return letters.boundingRect.union(ring)
-    }()
 }

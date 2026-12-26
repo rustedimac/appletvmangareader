@@ -28,14 +28,24 @@ final class LookupLanguageTests: XCTestCase {
         XCTAssertEqual(LookupLanguage.jmdictCode(for: "de-CH"), "ger")
         XCTAssertEqual(LookupLanguage.jmdictCode(for: "en"), "eng")
         XCTAssertEqual(LookupLanguage.jmdictCode(for: "sl"), "slv")
-        XCTAssertNil(LookupLanguage.jmdictCode(for: "ko"))
+        XCTAssertEqual(LookupLanguage.jmdictCode(for: "ko-KR"), "kor")
+        // Through Korean (KRDict).
+        XCTAssertEqual(LookupLanguage.jmdictCode(for: "vi-VN"), "vie")
+        XCTAssertEqual(LookupLanguage.jmdictCode(for: "th"), "tha")
+        XCTAssertEqual(LookupLanguage.jmdictCode(for: "id"), "ind")
+        XCTAssertEqual(LookupLanguage.jmdictCode(for: "mn"), "mon")
+        XCTAssertEqual(LookupLanguage.jmdictCode(for: "ar-SA"), "ara")
+        // Chinese Wiktionary: one file for both scripts.
+        XCTAssertEqual(LookupLanguage.jmdictCode(for: "zh-Hans"), "zho")
+        XCTAssertEqual(LookupLanguage.jmdictCode(for: "zh-TW"), "zho")
+        XCTAssertNil(LookupLanguage.jmdictCode(for: "it"))
     }
 
     func testTargetsHaveNoJapaneseAndNoDuplicates() {
         let targets = LookupLanguage.targets(available: ["de-DE", "ja", "zh-Hant-TW", "en-GB"])
         XCTAssertFalse(targets.contains("ja"))
         XCTAssertEqual(Set(targets).count, targets.count)
-        for code in ["de", "zh-Hant", "en", "hu", "sl", "sv"] { XCTAssertTrue(targets.contains(code), code) }
+        for code in ["de", "zh-Hant", "en", "hu", "sl", "sv", "vi", "th", "id", "mn", "ar"] { XCTAssertTrue(targets.contains(code), code) }
     }
 
     // MARK: Panel words
@@ -45,6 +55,20 @@ final class LookupLanguageTests: XCTestCase {
         for key in LookupText.Key.allCases {
             XCTAssertNotNil(LookupText.table[key.rawValue], "no row for \(key)")
         }
+    }
+
+    /// The ⓘ legend's title names the colouring in use, in every panel
+    /// language (it once said JLPT level over part-of-speech rows).
+    func testWordColorTitlesNameTheirColouring() {
+        for language in LookupText.languages {
+            let text = LookupText(language)
+            let jlpt = text(.wordColorsJLPT), kinds = text(.wordColorsPartOfSpeech), plain = text(.wordColors)
+            XCTAssertTrue(jlpt.contains("JLPT"), "\(language): \(jlpt)")
+            XCTAssertFalse(kinds.contains("JLPT"), "\(language): \(kinds)")
+            XCTAssertNotEqual(kinds, plain, language)
+            XCTAssertTrue(jlpt.hasPrefix(plain) && kinds.hasPrefix(plain), "\(language): \(plain) / \(jlpt) / \(kinds)")
+        }
+        XCTAssertEqual(LookupText("ko")(.wordColorsPartOfSpeech), "단어 색: 품사")
     }
 
     func testEveryPartOfSpeechAndNoteIsTranslated() {
@@ -102,6 +126,28 @@ final class LookupLanguageTests: XCTestCase {
         XCTAssertFalse(card.meaningSource.isFallback)
     }
 
+    /// Chinese Wiktionary mixes the scripts: the card shows the reader's.
+    func testChineseMeaningsShowInTheReadersScript() throws {
+        XCTAssertEqual(LookupChineseScript(target: "zh-Hans-CN"), .simplified)
+        XCTAssertEqual(LookupChineseScript(target: "zh-HK"), .traditional)
+        XCTAssertNil(LookupChineseScript(target: "ja"))
+        XCTAssertEqual(LookupChineseScript.simplified.convert("學校，貓"), "学校，猫")
+        XCTAssertEqual(LookupChineseScript.traditional.convert("学校，猫"), "學校，貓")
+
+        let finder = LookupTestDictionary.finder
+        let match = try XCTUnwrap(finder.lookup("猫").first)
+        let chinese = try glosses("zho", [match.entry.id: [LookupSense(partsOfSpeech: [], glosses: ["貓"]),
+                                                          LookupSense(partsOfSpeech: [], glosses: ["猫"])]])
+        let simplified = LookupCard(match: match, dictionary: LookupTestDictionary.dictionary, meaningLanguage: "zho",
+                                    glosses: chinese, script: .simplified)
+        XCTAssertEqual(simplified.meaningSource, .target)
+        // The two spellings are one meaning once converted.
+        XCTAssertEqual(simplified.senses.map(\.glosses), [["猫"]])
+        let traditional = LookupCard(match: match, dictionary: LookupTestDictionary.dictionary, meaningLanguage: "zho",
+                                     glosses: chinese, script: .traditional)
+        XCTAssertEqual(traditional.senses.map(\.glosses), [["貓"]])
+    }
+
     func testCardSaysWhyItShowsEnglish() throws {
         let finder = LookupTestDictionary.finder
         let match = try XCTUnwrap(finder.lookup("猫").first)
@@ -129,11 +175,7 @@ final class LookupLanguageTests: XCTestCase {
         XCTAssertEqual(files.database.lastPathComponent, "glosses-ger.sqlite")
         XCTAssertEqual(files.manifestFile.lastPathComponent, "glosses-ger.json")
         XCTAssertEqual(files.schema, LookupGlossSchema.version)
-        XCTAssertEqual(LookupGlossRelease.manifestName("ger"), "learner-gloss-ger.json")
-
-        let manifest = #"{"schema":"g1","version":"20261130","file":"learner-gloss-ger.sqlite.gz","compressedBytes":10,"bytes":20,"sha256":"\#(String(repeating: "a", count: 64))"}"#
-        XCTAssertNoThrow(try LookupDictionaryFiles.decodeManifest(Data(manifest.utf8), schema: LookupGlossSchema.version))
-        XCTAssertThrowsError(try LookupDictionaryFiles.decodeManifest(Data(manifest.utf8)))
+        XCTAssertEqual(files.assetName, "learner-gloss-ger.sqlite.gz")
     }
 
     func testReaderSettingsKeepTheLanguageAndOldSavesDecode() throws {

@@ -39,7 +39,7 @@ final class FullTextUITests: XCTestCase {
         row.press(forDuration: 1.2)
         // Menu items show their label, not always their identifier.
         let copy = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier == 'fullText.copy' OR label == 'Copy'")).firstMatch
+            .matching(NSPredicate(format: "identifier == 'fullText.copy' OR label == 'Copy Text'")).firstMatch
         let shown = copy.waitForExistence(slow: 5)
         snapshot("fulltext-menu")
         XCTAssertTrue(shown, "The long-press menu has no Copy for the whole text:\n\(app.debugDescription)")

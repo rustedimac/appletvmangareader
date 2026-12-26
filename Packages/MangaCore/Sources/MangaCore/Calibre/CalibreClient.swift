@@ -40,7 +40,7 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
     static let batchSize = 200
     /// The biggest library read whole; more books than this are left out
     /// (newest first).
-    static let maxBooks = 20_000
+    public static let maxBooks = 20_000
     /// How long a library's book list is kept before it's read again.
     static let indexLifetime: TimeInterval = 300
 
@@ -99,12 +99,13 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
     }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort) async throws -> Paged<SeriesSummary> {
-        let groups = Self.sorted(try await index(category.id).groups, by: sort)
+        let books = try await index(category.id)
+        let groups = Self.sorted(books.groups, by: sort)
         let size = max(1, pageSize)
         let start = (max(1, page) - 1) * size
-        guard start < groups.count else { return Paged(items: [], hasMore: false) }
+        guard start < groups.count else { return Paged(items: [], hasMore: false, leftOut: books.leftOut) }
         let slice = groups[start..<min(groups.count, start + size)]
-        return Paged(items: slice.map(summary), hasMore: start + size < groups.count)
+        return Paged(items: slice.map(summary), hasMore: start + size < groups.count, leftOut: books.leftOut)
     }
 
     public func feed(_ feed: HomeFeed, limit: Int) async throws -> [SeriesSummary] {
@@ -140,7 +141,8 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
         let chapters = group.books.enumerated().map { index, book in
             Chapter(id: CalibreChapterID(library: id.library, book: book.id).rawValue, seriesRef: ref(seriesID),
                     title: Self.chapterTitle(book, in: group), number: Double(index + 1), pageCount: 0,
-                    updatedAt: book.modified ?? book.added, format: Self.preferredFormat(book)?.kind.contentFormat)
+                    updatedAt: book.modified ?? book.added, format: Self.preferredFormat(book)?.kind.contentFormat,
+                    volume: Self.place(of: book, in: group))
         }
         var people = Set<String>()
         let authors = group.books.flatMap(\.authors).filter { people.insert($0).inserted }
@@ -160,6 +162,12 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
 
     public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
         try await download(chapter).pages()
+    }
+
+    /// The book's own cover from the library index, as for posters.
+    public func chapterCoverURL(for chapter: Chapter) async -> URL? {
+        guard let id = CalibreChapterID(chapter.id), let index = try? await index(id.library) else { return nil }
+        return coverURL(index.books[id.book])
     }
 
     public func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws {
@@ -193,6 +201,7 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
 
     public func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String> {
         guard filter.isActive else { return [] }
+        if filter.isUnreadable { throw MangaError.contentFilterUnsupported }
         var hidden = Set<String>()
         for library in try await allLibraries() {
             for group in try await index(library.id).groups
@@ -244,7 +253,9 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
                 add()
             }
         }
-        return CalibreIndex(library: library, order: ids, books: books)
+        var index = CalibreIndex(library: library, order: ids, books: books)
+        if ids.count >= Self.maxBooks { index.leftOut = max(0, total - ids.count) }
+        return index
     }
 
     func books(_ ids: [Int], library: String) async throws -> [Int: CalibreBookDTO] {
@@ -270,6 +281,9 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
                               format: formats.count == 1 ? formats.first! : nil)
         var people = Set<String>()
         s.authors = group.books.flatMap(\.authors).filter { people.insert($0).inserted }
+        // A group is "added" with its first book and "updated" with its newest.
+        s.serverAddedAt = group.books.compactMap(\.added).min()
+        s.latestChapterAt = group.added
         return s
     }
 
@@ -305,8 +319,15 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
     static func chapterTitle(_ book: CalibreBookDTO, in group: CalibreGroup) -> String {
         guard group.isSeries, book.title.caseInsensitiveCompare(group.title) == .orderedSame,
               let index = book.seriesIndex else { return book.title }
-        let number = index == index.rounded() ? String(Int(index)) : String(index)
-        return "\(group.title) \(number)"
+        return "\(group.title) \(OnDeckLabel.format(index))"
+    }
+
+    /// The book's place in its Calibre series. Nil when two books share it:
+    /// Calibre gives every book place 1 until someone sets it.
+    static func place(of book: CalibreBookDTO, in group: CalibreGroup) -> Double? {
+        guard group.isSeries, let place = book.seriesIndex, place > 0,
+              group.books.filter({ $0.seriesIndex == place }).count == 1 else { return nil }
+        return place
     }
 
     /// Calibre comments are HTML; the synopsis is plain text.
@@ -343,13 +364,17 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
         func byTitle(_ a: CalibreGroup, _ b: CalibreGroup) -> Bool {
             AlphabetIndex.areInIncreasingOrder(a.sortTitle, b.sortTitle)
         }
+        func byDate(_ date: (CalibreGroup) -> Date?) -> [CalibreGroup] {
+            groups.sorted { a, b in
+                let x = date(a) ?? .distantPast, y = date(b) ?? .distantPast
+                return x != y ? (x < y) == sort.ascending : byTitle(a, b)
+            }
+        }
         switch sort {
-        case .titleAscending, .recentlyRead, .random, .authorAscending: return groups.sorted(by: byTitle)
+        case .titleAscending, .recentlyRead, .oldestRead, .random, .authorAscending, .authorDescending: return groups.sorted(by: byTitle)
         case .titleDescending: return groups.sorted { byTitle($1, $0) }
-        case .recentlyAdded:
-            return groups.sorted { ($0.added ?? .distantPast, $1.sortTitle) > ($1.added ?? .distantPast, $0.sortTitle) }
-        case .recentlyUpdated:
-            return groups.sorted { ($0.updated ?? .distantPast, $1.sortTitle) > ($1.updated ?? .distantPast, $0.sortTitle) }
+        case .recentlyAdded, .oldestAdded: return byDate(\.added)
+        case .recentlyUpdated, .oldestUpdated: return byDate(\.updated)
         }
     }
 }
@@ -361,6 +386,10 @@ extension CalibreClient: DownloadsBookFiles {
 
     public func bookSection(_ index: Int, of chapter: Chapter) async throws -> BookSection {
         try await download(chapter).section(index)
+    }
+
+    public func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument? {
+        try await download(chapter).document(index)
     }
 }
 
@@ -449,6 +478,8 @@ struct CalibreIndex: Sendable {
     var library: String
     var books: [Int: CalibreBookDTO]
     var groups: [CalibreGroup]
+    /// Older books past `maxBooks`, not read.
+    var leftOut = 0
 
     init(library: String, order: [Int], books: [Int: CalibreBookDTO]) {
         self.library = library

@@ -91,6 +91,7 @@ struct PINPadView: View {
             dots(.tv)
             errorLine
             keypad(metrics: .tv)
+                .readableButtons()
                 .tvFocusSection()
         }
         .padding(60)
@@ -113,7 +114,7 @@ struct PINPadView: View {
                 if metrics.sideBySide {
                     HStack(spacing: 24) {
                         VStack(spacing: metrics.blockSpacing) {
-                            heading(metrics)
+                            scrollingHeading(metrics)
                             dots(metrics)
                             errorLine
                         }
@@ -123,7 +124,7 @@ struct PINPadView: View {
                     }
                 } else {
                     VStack(spacing: metrics.blockSpacing) {
-                        heading(metrics)
+                        scrollingHeading(metrics)
                         dots(metrics)
                         errorLine
                         keypad(metrics: metrics)
@@ -136,6 +137,15 @@ struct PINPadView: View {
         #endif
     }
 
+    /// Scrolls only where it doesn't fit (large text), so the keys stay on
+    /// the screen.
+    private func scrollingHeading(_ metrics: PINPadMetrics) -> some View {
+        ViewThatFits(in: .vertical) {
+            heading(metrics)
+            ScrollView { heading(metrics).frame(maxWidth: .infinity) }
+        }
+    }
+
     private func heading(_ metrics: PINPadMetrics) -> some View {
         VStack(spacing: metrics.headingSpacing) {
             if metrics.showsLock {
@@ -144,8 +154,9 @@ struct PINPadView: View {
                     .foregroundStyle(.secondary)
             }
             Text(title)
-                .font(.title2.weight(.semibold))
+                .font(AppFont.ui(.title2, weight: .semibold))
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("pin.title")
             if let message {
                 Text(message)
@@ -176,7 +187,7 @@ struct PINPadView: View {
 
     private var errorLine: some View {
         Text(error ?? " ")
-            .foregroundStyle(.red)
+            .foregroundStyle(AppColor.errorText)
             .multilineTextAlignment(.center)
             .accessibilityIdentifier("pin.message")
             .opacity(error == nil ? 0 : 1)
@@ -193,7 +204,7 @@ struct PINPadView: View {
                 Button {
                     entry.deleteLast()
                 } label: {
-                    keyFace(metrics) { Image(panelName: "delete.left").font(.title2) }
+                    keyFace(metrics) { Image(panelName: "delete.left").font(AppFont.ui(.title2)) }
                 }
                 .pinKeyStyle()
                 .accessibilityIdentifier("pin.delete")
@@ -207,7 +218,7 @@ struct PINPadView: View {
         Button {
             press(digit)
         } label: {
-            keyFace(metrics) { Text("\(digit)").font(.title2.monospacedDigit()) }
+            keyFace(metrics) { Text("\(digit)").font(AppFont.numbers(.title2)) }
         }
         .pinKeyStyle()
         .accessibilityIdentifier("pin.key.\(digit)")
@@ -224,8 +235,8 @@ struct PINPadView: View {
         symbol()
             .foregroundStyle(.primary)
             .frame(width: metrics.key.width, height: metrics.key.height)
-            .background(Color.primary.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .background(Color.primary.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.inner, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Radius.inner, style: .continuous))
         #endif
     }
 
@@ -237,8 +248,17 @@ struct PINPadView: View {
         entry.clear()
         if case .reject(let message) = onComplete(pin) {
             error = message
+            AccessibilityNotification.Announcement(message).post()
         }
     }
+}
+
+/// An open `PINGate` with another page on top of it. The stack keeps that
+/// page when the gate closes, so `AppModel.lockAll` closes it: the tab goes
+/// back to its first screen.
+@MainActor
+final class CoveredPINGate {
+    var close: () -> Void = {}
 }
 
 /// Shows `content` once the parental PIN is entered here, or right away
@@ -261,6 +281,9 @@ struct PINGate<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     @State private var visit = PINVisit()
+    @State private var covered = CoveredPINGate()
+    @Environment(NavigationReset.self) private var reset: NavigationReset?
+    @Environment(\.navigationResetTab) private var tab
 
     var body: some View {
         Group {
@@ -271,7 +294,16 @@ struct PINGate<Content: View>: View {
                     .modalExit(identifier: "pin.cancel", perform: onCancel)
             }
         }
-        .onAppear(perform: refreshVisit)
+        .onAppear {
+            model.coveredGates.remove(covered)
+            refreshVisit()
+        }
+        .onDisappear {
+            // Also with no PIN yet: one may be set on the page on top.
+            guard visit.isOpen(hasPIN: true, generation: model.lockGeneration), let reset, let tab else { return }
+            covered.close = { reset.reset(tab) }
+            model.coveredGates.add(covered)
+        }
         .onChange(of: model.pinRevision) { refreshVisit() }
         .onChange(of: model.lockGeneration) { refreshVisit() }
     }
@@ -328,8 +360,10 @@ struct PINSetupView: View {
             PINEntryView(kind: kind, length: length, title: "Enter it again",
                          message: "Confirm the new parental PIN.") { pin in
                 guard pin == first else {
-                    notice = kind == .buttons ? "The two didn't match. Press your sequence again."
-                                              : "The PINs didn't match. Choose a PIN again."
+                    let message = kind == .buttons ? "The two didn't match. Press your sequence again."
+                                                   : "The PINs didn't match. Choose a PIN again."
+                    notice = message
+                    AccessibilityNotification.Announcement(message).post()
                     stage = .enter
                     return .accept
                 }
@@ -376,10 +410,10 @@ struct PINSetupView: View {
         .settingsPage("Choose a Parental PIN", systemImage: "lock")
     }
 
-    static let digitsExplanation = "Four digits on a number pad on screen. Anyone watching the TV can follow the highlight and read it. Choose Remote Buttons for a PIN that doesn't show on screen."
+    static let digitsExplanation = "Anyone watching the TV can read this PIN as you enter it. Remote Buttons doesn't show it on screen."
 
     static func buttonsExplanation(length: Int) -> String {
         let count = ProfilePIN.buttonCombinations(length: length).formatted()
-        return "Your PIN is a sequence of presses on the remote: Up, Down, Left, Right and the center button. The screen shows only dots, so nobody watching the TV can read it. Keep the remote out of sight while you press. A longer sequence is harder to guess: \(length) presses have \(count) possible sequences."
+        return "Press Up, Down, Left, Right or the center button; the screen shows only dots. \(length) presses have \(count) possible sequences."
     }
 }

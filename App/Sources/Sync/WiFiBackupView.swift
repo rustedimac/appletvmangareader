@@ -27,15 +27,15 @@ struct WiFiBackupView: View {
             }
 
             VStack(alignment: .leading, spacing: 24) {
-                Text("Back Up and Restore over Wi‑Fi").font(.title3)
+                Text("Back Up and Restore over Wi‑Fi").font(AppFont.ui(.title3))
                 if let address {
                     Text("On a phone or computer on the same network, scan the code or open:")
                         .foregroundStyle(.secondary)
                     Text(address)
-                        .font(.headline.monospaced())
+                        .font(.headline.monospaced()) // font-ok: a code to type, in monospaced SF
                         .accessibilityIdentifier("backup.address")
-                    Text("You can download a backup file there, or upload one to restore. Restoring merges: nothing is deleted, the furthest reading position wins, and settings take the backup's values. Logins and API keys aren't included.")
-                        .font(.callout)
+                    Text("Download a backup there, or upload one to restore. Nothing is deleted, and settings come from the backup. Logins, API keys and servers with a login or key in their address aren't included.")
+                        .font(AppFont.ui(.callout))
                         .foregroundStyle(.secondary)
                 } else if let problem {
                     Text(problem).foregroundStyle(.secondary).accessibilityIdentifier("backup.problem")

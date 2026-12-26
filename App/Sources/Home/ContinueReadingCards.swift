@@ -1,23 +1,24 @@
 import SwiftUI
 import MangaCore
 
-/// Sizes of a Continue Reading card. The corner radii are concentric: the
-/// cover's radius is the card's minus the padding between them.
+/// Sizes of a Continue Reading card. Its cover has the one cover radius
+/// (`Radius.cover`), as every cover does.
 enum ContinueCardMetrics {
-    /// Card edge to the cover and the text.
-    static let padding: CGFloat = Space.m
+    /// Card edge to the cover and the text. Apple TV: a thin frame round
+    /// the cover (the mockup's Home card, look job 12).
+    static let padding: CGFloat = platformValue(tv: Space.xs, touch: Space.m)
     /// The card's corners (iPhone, iPad). Apple TV's card button draws its
     /// own.
-    static let radius: CGFloat = Radius.panel
-    static var coverRadius: CGFloat { platformValue(tv: Radius.small, touch: radius - padding) }
-    static let coverWidth: CGFloat = platformValue(tv: 150, touch: 76)
+    static let radius: CGFloat = Radius.group
+    static var coverRadius: CGFloat { Radius.cover }
+    /// Apple TV: a full poster, as wide as the posters beside it.
+    static let coverWidth: CGFloat = platformValue(tv: Grid.posterWidth, touch: 76)
     static var coverHeight: CGFloat { coverWidth * 1.5 }
     /// Cover to the text column.
     static let gap: CGFloat = Space.m
-    /// Apple TV: two cards across, and the third card's cover peeking in
-    /// up to the start of its text (760 cut the third card through its
-    /// title: the row runs on past the 80 pt margin to the screen edge).
-    static let tvWidth: CGFloat = 784
+    /// Apple TV: the mockup's 640 pt card (look job 12); with Card picked,
+    /// two cards and part of a third fit across.
+    static let tvWidth: CGFloat = 640
     /// iPhone and iPad: a card is never narrower than this (the text column
     /// needs it) nor wider than `maxWidth`.
     static let minWidth: CGFloat = 320
@@ -29,7 +30,7 @@ enum ContinueCardMetrics {
     static let spacing: CGFloat = platformValue(tv: Space.l, touch: Space.m)
     /// The Resume capsule's height (iPhone, iPad); its touch area is
     /// `Size.minTarget`.
-    static let actionHeight: CGFloat = platformValue(tv: 50, touch: 32)
+    static let actionHeight: CGFloat = platformValue(tv: 60, touch: 32)
 
     /// A card's width in a row `available` points wide. iPhone and iPad:
     /// as many whole cards as fit at `minWidth` or wider, sized so that
@@ -92,7 +93,7 @@ struct ContinueReadingCards: View {
                 .id(width)
                 .padding(.vertical, platformValue(tv: 30, touch: Space.s))
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
             .scrollClipDisabled()
         }
         // minWidth 0: takes the width it's offered, never the cards' own.
@@ -126,9 +127,6 @@ struct ContinueReadingCard: View {
     var onResume: (ReaderRoute) -> Void
     /// Apple TV's Play/Pause (`PlaySeriesHost`).
     @Environment(\.playSeries) private var playSeries
-    @State private var markError: String?
-    /// Mark Series as Unread waits for OK (`ConfirmSeriesUnread`).
-    @State private var confirmsSeriesUnread = false
     /// The text column's height at the default text size (iPhone, iPad):
     /// title, place, bar and the capsule row. Grows with Dynamic Type, and
     /// the card with it once it passes the cover's height.
@@ -153,32 +151,19 @@ struct ContinueReadingCard: View {
     private var route: ReaderRoute? {
         guard let detail, let card else { return nil }
         #if os(iOS)
-        // Offline, only a downloaded chapter opens.
+        // Offline, only a chapter on the device opens.
         if let downloads = model.downloads, downloads.isShowingSavedCopy(series.ref),
-           !downloads.isDownloaded(card.chapter) {
+           !downloads.isReadableOffline(card.chapter) {
             return nil
         }
         #endif
-        return ReaderRoute(series: series, chapters: detail.chapters, start: card.chapter)
+        return ReaderRoute(series: series, chapters: detail.chapters, start: card.chapter, tags: detail.genres + (detail.tags ?? []),
+                           continues: !card.chapter.isRead) // Read Again starts over
     }
 
     var body: some View {
         content
             .frame(width: width)
-            .alert("Couldn't mark as unread", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(markError ?? "")
-            }
-            .modifier(ConfirmSeriesUnread(isPresented: $confirmsSeriesUnread) {
-                Task {
-                    do {
-                        try await model.markSeriesUnread(series.ref)
-                    } catch {
-                        markError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-                    }
-                }
-            })
             .onAppear(perform: requestLibraryNameIfNeeded)
             // Again after every Home reload: reading moves the page.
             .task(id: CardLoad(key: key, generation: model.home.generation, isLocked: isLocked)) {
@@ -197,6 +182,8 @@ struct ContinueReadingCard: View {
             if let route { onResume(route) } else { onOpenSeries() }
         } label: {
             face(card, action: route == nil ? nil : card?.action)
+                // In the card button's own corners.
+                .focusRing(in: RoundedRectangle(cornerRadius: Radius.poster))
         }
         .buttonStyle(.card)
         .accessibilityLabel(accessibilityTitle(card))
@@ -208,12 +195,12 @@ struct ContinueReadingCard: View {
         .onPlayButton {
             if let route { onResume(route) } else { playSeries?(series) }
         }
-        .contextMenu {
+        .seriesMenu(series, title: [series.title]) {
             Button(action: onOpenSeries) {
                 Label("Open Series", panelImage: "book")
             }
             .accessibilityIdentifier("continueCard.menu.openSeries")
-            menuItems
+            removeItem
         }
         #else
         ZStack(alignment: .bottomTrailing) {
@@ -224,10 +211,7 @@ struct ContinueReadingCard: View {
             .accessibilityLabel(accessibilityTitle(card))
             .accessibilityValue(accessibilityValue(card))
             .accessibilityIdentifier("continueCard.\(series.ref.seriesID)")
-            .contextMenu {
-                FullTextSection(series.title, placeLine(card), serverName)
-                menuItems
-            }
+            .seriesMenu(series, title: [series.title, placeLine(card), serverName]) { removeItem }
             if let route, let card {
                 // Over the label's hidden copy of the capsule, so the two
                 // buttons aren't nested. The touch area is 44 pt tall.
@@ -251,7 +235,8 @@ struct ContinueReadingCard: View {
     }
 
     /// The card's look: cover, title, where the profile is, the bar, and
-    /// what's left beside the action capsule (`action` nil: no capsule).
+    /// what's left (beside the action capsule on iPhone and iPad, above the
+    /// bar on Apple TV; `action` nil: no capsule).
     private func face(_ card: ContinueCard?, action: String?) -> some View {
         HStack(alignment: .top, spacing: ContinueCardMetrics.gap) {
             PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: "",
@@ -280,17 +265,18 @@ struct ContinueReadingCard: View {
                         .accessibilityIdentifier("continueCard.server.\(series.ref.seriesID)")
                 }
                 Spacer(minLength: Space.s)
+                #if os(tvOS)
+                // Pages left above the bar: beside Resume it didn't fit.
+                remainingText(card)
+                    .padding(.bottom, Space.xs)
+                #endif
                 TitleProgressBar(fraction: card?.fraction ?? 0)
                     .padding(.bottom, Space.s)
                 HStack(spacing: Space.s) {
-                    Text(card?.remaining ?? " ")
-                        .font(Self.remainingFont)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1) // full-text: fixed label
-                        // "12 chapters left" beside Read Again on a narrow card.
-                        .minimumScaleFactor(platformValue(tv: 1, touch: 0.85))
-                        .accessibilityIdentifier("continueCard.remaining.\(series.ref.seriesID)")
+                    #if os(iOS)
+                    remainingText(card)
                     Spacer(minLength: 0)
+                    #endif
                     if let action {
                         ActionCapsule(title: action)
                             #if os(iOS)
@@ -303,6 +289,11 @@ struct ContinueReadingCard: View {
                 .frame(minHeight: ContinueCardMetrics.actionHeight)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            #if os(tvOS)
+            // The mockup's text inset inside the card's frame.
+            .padding(.vertical, Space.s)
+            .padding(.trailing, Space.s)
+            #endif
         }
         // The cover's height, so the capsule row ends on the cover's bottom
         // edge; taller only when large text needs it.
@@ -326,7 +317,7 @@ struct ContinueReadingCard: View {
         if let card { return card.place }
         let server = model.posterServerLabel == .off ? nil : model.state.server(series.ref.serverID)?.name
         let library = model.libraryNames.name(server: series.ref.serverID, library: series.libraryID)
-        let place = [server, library].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        let place = [server, library == server ? nil : library].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
         return place.isEmpty ? " " : place
     }
 
@@ -350,23 +341,17 @@ struct ContinueReadingCard: View {
         return parts.joined(separator: ", ")
     }
 
-    @ViewBuilder
-    private var menuItems: some View {
+    /// The card's own item in the shared series menu.
+    private var removeItem: some View {
         Button(role: .destructive, action: onRemove) {
             Label("Remove from Continue Reading", panelImage: "minus.circle")
         }
         .accessibilityIdentifier("poster.menu.removeFromContinueReading")
-        Button {
-            confirmsSeriesUnread = true
-        } label: {
-            Label("Mark Series as Unread", panelImage: "circle")
-        }
-        .accessibilityIdentifier("poster.menu.seriesUnread")
     }
 
     private static var titleFont: Font {
         #if os(tvOS)
-        .body.weight(.semibold)
+        AppFont.ui(.headline, weight: .semibold)
         #else
         .headline
         #endif
@@ -380,9 +365,24 @@ struct ContinueReadingCard: View {
         #endif
     }
 
+    private func remainingText(_ card: ContinueCard?) -> some View {
+        Text(card?.remaining ?? " ")
+            .font(Self.remainingFont)
+            #if os(tvOS)
+            // Pages left is reading progress: orange.
+            .foregroundStyle(AppColor.accentText)
+            #else
+            .foregroundStyle(.secondary)
+            #endif
+            .lineLimit(1) // full-text: fixed label
+            // "12 chapters left" beside Read Again on a narrow card.
+            .minimumScaleFactor(platformValue(tv: 1, touch: 0.85))
+            .accessibilityIdentifier("continueCard.remaining.\(series.ref.seriesID)")
+    }
+
     private static var remainingFont: Font {
         #if os(tvOS)
-        TextStyle.detail
+        TextStyle.detail(weight: .semibold)
         #else
         .caption.weight(.semibold)
         #endif
@@ -414,8 +414,9 @@ private struct CardLoad: Hashable {
 
 /// "▶ Resume" in a filled capsule. iPhone and iPad: the Resume button's
 /// label, in the app's tint. Apple TV: a label on the card, which is the
-/// button; flat, so it doesn't read as a second control.
-private struct ActionCapsule: View {
+/// button, in the filled-button colours (the mockup's Home card).
+/// The Read / Resume play capsule (the Continue card's; a list's Read).
+struct ActionCapsule: View {
     let title: String
 
     var body: some View {
@@ -427,8 +428,8 @@ private struct ActionCapsule: View {
             .padding(.horizontal, platformValue(tv: Space.m, touch: Space.m)) // margin-ok: inside a capsule
             .frame(height: ContinueCardMetrics.actionHeight)
             #if os(tvOS)
-            .foregroundStyle(.primary)
-            .background(.quaternary, in: Capsule())
+            .foregroundStyle(AppColor.onTintFill)
+            .background(AppColor.tintFill, in: Capsule())
             #else
             .foregroundStyle(.white)
             .background(.tint, in: Capsule())

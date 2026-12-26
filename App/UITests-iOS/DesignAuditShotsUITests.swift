@@ -44,7 +44,7 @@ final class DesignAuditShotsUITests: XCTestCase {
         point(x, y1).press(forDuration: 0.05, thenDragTo: point(x, y2), withVelocity: .default, thenHoldForDuration: 0.2)
     }
     private func tab(_ title: String) {
-        let inBar = app.auditTab(title)
+        let inBar = app.tabInBar(title)
         let b = inBar.exists ? inBar : app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
         if b.waitForExistence(slow: 5) { b.tap() } else { note("no tab \(title)") }
     }
@@ -64,8 +64,10 @@ final class DesignAuditShotsUITests: XCTestCase {
         each(sideways) { look in
             launch(demo + ["-demoOnDeck"], look); posterReady(); sleep(2)
             snap("home-1top")
-            drag(0.75, 0.3); snap("home-2middle")
-            for _ in 0..<5 { drag(0.75, 0.25) }
+            // Sideways the lower part is On Deck and the tab bar.
+            let from: CGFloat = sideways ? 0.55 : 0.75
+            drag(from, sideways ? 0.15 : 0.3); snap("home-2middle")
+            for _ in 0..<(sideways ? 8 : 5) { drag(from, sideways ? 0.1 : 0.25) }
             snap("home-3end")
             guard look == "light" else { return }
             launch(demo + ["-continueReadingStyle", "card"], look); posterReady()
@@ -92,7 +94,7 @@ final class DesignAuditShotsUITests: XCTestCase {
             snap("library-2grid")
             drag(0.8, 0.3); snap("library-3scrolled")
             drag(0.3, 0.85); drag(0.3, 0.85)
-            if tap("library.sort.menu") { snap("library-4sort"); app.auditClose(el("library.sort.random")) }
+            if tap("library.sort.menu") { snap("library-4sort"); app.closePopover(el("library.sort.random")) }
             if tap("library.options") {
                 snap("library-5filter")
                 let tabs = app.segmentedControls["libraryOptions.tabs"]
@@ -137,7 +139,7 @@ final class DesignAuditShotsUITests: XCTestCase {
             launch(["-demoServers", "-demoProgress", "-uiTestingOpenLink", "series:Demo Kavita:1"], look)
             _ = el("series.title").waitForExistence(slow: 20)
             let c = app.buttons["chapter.1-3"]
-            if c.auditScroll(in: app) { c.press(forDuration: 1.2); snap("series-11chapter-menu") }
+            if c.scrolledIntoView(in: app) { c.press(forDuration: 1.2); snap("series-11chapter-menu") }
         }
     }
     func testSeriesUp() { series(false) }
@@ -158,7 +160,10 @@ final class DesignAuditShotsUITests: XCTestCase {
             if tap("reader.chrome.pages") { snap("controls-3pages"); point(0.5, 0.2).tap(); sleep(1) }
             guard look == "light" else { return }
             showBars()
-            if tap("reader.chrome.titleButton") { snap("controls-4title"); point(0.05, 0.6).tap(); sleep(1) }
+            // Pressed by place: sideways the button's reported frame has no point to press.
+            let bookmark = el("reader.chrome.bookmark").frame
+            app.windows.firstMatch.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: bookmark.minX - 60, dy: bookmark.midY)).tap()
+            snap("controls-4title"); point(0.05, 0.6).tap(); sleep(1)
             showBars()
             if tap("reader.chrome.play") { sleep(2); snap("controls-5page-timer") }
             launch(["-readerDemo", "-readerLayout", "double"], look)
@@ -383,7 +388,7 @@ final class DesignAuditUseUITests: XCTestCase {
         } else { log("no letters") }
         tap("library.sort.menu"); sleep(1); tap("library.sort.authorAscending"); sleep(2); snap("4-sorted")
         p(0.03, 0.7).tap(); sleep(1)
-        let lib = app.auditTab("Library"); if lib.exists { log("Library pressed again"); lib.tap(); sleep(2); snap("5-tab-again"); lib.tap(); sleep(2); snap("6-tab-twice") }
+        let lib = app.tabInBar("Library"); if lib.exists { log("Library pressed again"); lib.tap(); sleep(2); snap("5-tab-again"); lib.tap(); sleep(2); snap("6-tab-twice") }
     }
 
     /// The series page: description, tags, order, layout, a swipe on a row.
@@ -413,28 +418,5 @@ final class DesignAuditUseUITests: XCTestCase {
         if tap("settings.appearance") { sleep(1); snap("2-appearance"); let d = app.buttons["Dark"].firstMatch; if d.waitForExistence(slow: 3) { d.tap(); sleep(2); snap("3-dark") } }
         for _ in 0..<4 { app.swipeUp() }
         snap("4-end")
-    }
-}
-
-private extension XCUIElement {
-    func auditScroll(in app: XCUIApplication) -> Bool {
-        let w = app.windows.firstMatch
-        for _ in 0..<6 where !(exists && isHittable && frame.maxY < w.frame.maxY * 0.8) {
-            w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
-                .press(forDuration: 0.05, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: 0.2)
-        }
-        return exists && isHittable
-    }
-}
-private extension XCUIApplication {
-    func auditClose(_ content: XCUIElement) {
-        windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.7)).tap()
-        _ = content.waitForNonExistence(timeout: 5)
-    }
-    func auditTab(_ title: String) -> XCUIElement {
-        let tab = tabBars.buttons[title]
-        let folded = tabBars.buttons.matching(NSPredicate(format: "label != 'Search'")).firstMatch
-        if !tab.exists, folded.exists { folded.tap(); _ = tab.waitForExistence(timeout: 5) }
-        return tab
     }
 }

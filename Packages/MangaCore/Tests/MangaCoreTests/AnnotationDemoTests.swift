@@ -12,6 +12,12 @@ final class AnnotationDemoTests: XCTestCase {
         for step in pad + phone { XCTAssertFalse(step.caption.isEmpty) }
     }
 
+    func testAMacHasNoFingerTaps() {
+        let mac = AnnotationDemo.steps(pad: false, mac: true)
+        XCTAssertEqual(mac.map(\.id), ["draw", "undo", "settings", "layers", "toggle"])
+        XCTAssertFalse(mac.contains { ($0.input + $0.caption).contains("finger") || ($0.input + $0.caption).contains("Tap") })
+    }
+
     func testSeenIsPerProfile() {
         let a = UUID(), b = UUID()
         XCTAssertNotEqual(AnnotationDemo.seenKey(profile: a), AnnotationDemo.seenKey(profile: b))

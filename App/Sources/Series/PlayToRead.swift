@@ -25,6 +25,8 @@ private struct PlaySeriesKey: EnvironmentKey {
     static let defaultValue: PlaySeriesAction? = nil
 }
 
+// Apple TV Search hosts its page apart: a value read under it must also be
+// passed in `TVSearchField.hosted` (that list is kept by hand).
 extension EnvironmentValues {
     /// Set by `PlaySeriesHost`; nil where no reader can open (iPhone and
     /// iPad, which have no Play button).
@@ -95,6 +97,7 @@ private struct PlaySeriesHost: ViewModifier {
             })
             .fullScreenCover(item: $request) { request in
                 PlayReaderView(series: request.series)
+                    .opened(from: request.id)
                     // tvOS gives a full-screen cover no background of its
                     // own: the screen behind showed through while the
                     // series loaded (as DeepLinkHost found). The tvOS app
@@ -104,21 +107,47 @@ private struct PlaySeriesHost: ViewModifier {
     }
 }
 
-private struct PlayRequest: Identifiable {
+#endif
+
+/// A series to open the reader for: from Play on Apple TV, or a list's
+/// Start Reading.
+struct PlayRequest: Identifiable {
     let id = UUID()
     let series: SeriesSummary
+    /// A list's Start Reading: after each series' last chapter (or the
+    /// list's number of chapters), reading moves on to the list's next series.
+    var queue: ListPlayQueue? = nil
+}
+
+extension PlayRequest: OpensReader {
+    var readerSeries: SeriesRef? { series.ref }
+    // A list's Start Reading brings the list's order along.
+    var continues: Bool { queue == nil }
 }
 
 /// Loads the series, then shows the reader at its Continue chapter, asking
-/// for the parental PIN first on a Blurred series. Menu while it loads, or
-/// on its message, goes back to where Play was pressed.
-private struct PlayReaderView: View {
-    let series: SeriesSummary
+/// for the parental PIN first on a Blurred and Locked series. Menu (✕ on iPhone and
+/// iPad) while it loads, or on its message, goes back to where Play or
+/// Start Reading was pressed.
+struct PlayReaderView: View {
+    /// The series to open first.
+    let first: SeriesSummary
+    /// A list's Start Reading: what comes after each series.
+    var queue: ListPlayQueue?
 
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
+    @ReaderDismiss private var dismiss
     @State private var detail: SeriesDetail?
     @State private var errorMessage: String?
+    /// The series open now: `first`, then each next one in the list.
+    @State private var playing: SeriesSummary?
+
+    init(series: SeriesSummary, queue: ListPlayQueue? = nil) {
+        self.first = series
+        self.queue = queue
+    }
+
+    private var series: SeriesSummary { playing ?? first }
 
     var body: some View {
         Group {
@@ -137,7 +166,28 @@ private struct PlayReaderView: View {
         }
         // No accessibilityIdentifier on this Group: it would land on each
         // child and replace theirs (the reader's "reader.paged").
-        .task { await load() }
+        // A new series is a new reader and a new load.
+        .id(series.ref)
+        .task(id: series.ref) { await load() }
+        .environment(\.readerUpNext, upNext)
+    }
+
+    /// In a list's Start Reading: the list's next series once this one's
+    /// last chapter (or the list's Move to Next Series count) is open, which opens at its Continue chapter (the first
+    /// unread one) in place of this reader.
+    private var upNext: ReaderUpNext? {
+        guard let queue else { return nil }
+        let current = series.ref
+        return ReaderUpNext(next: { [model] in model.listPlayNext(queue, after: current) },
+                            open: { next in
+                                detail = nil
+                                errorMessage = nil
+                                playing = next
+                                #if targetEnvironment(macCatalyst)
+                                MacReaders.shared.movedOn(from: first.ref)
+                                #endif
+                            },
+                            moveOnAfter: model.listMoveOnAfter(queue.list))
     }
 
     @ViewBuilder
@@ -147,7 +197,7 @@ private struct PlayReaderView: View {
         let shown = detail.filtered(by: model.releaseChoice(for: series.ref))
         let summary = summary(detail)
         if let chapter = shown.continueAction?.chapter {
-            if model.isBlurred(summary) && model.hasParentalPIN {
+            if model.asksPIN(toOpen: summary) {
                 PINGate(reason: "Enter the parental PIN to open \(summary.title).", onCancel: { dismiss() }) {
                     reader(summary, chapters: shown.chapters, start: chapter)
                 }
@@ -186,4 +236,3 @@ private struct PlayReaderView: View {
         }
     }
 }
-#endif

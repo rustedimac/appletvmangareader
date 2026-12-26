@@ -34,8 +34,16 @@ public struct EPUBPackage: Hashable, Sendable {
     public var details: EPUBDetails
 
     public var manifest: BookManifest {
-        BookManifest(title: title, sectionCount: sections.count, toc: toc, isImageOnly: imagePages != nil,
-                     language: language)
+        var manifest = BookManifest(title: title, sectionCount: sections.count, toc: toc, isImageOnly: imagePages != nil,
+                                    language: language, pageProgression: details.pageProgression.readingDirection)
+        let root = folder.standardizedFileURL.resolvingSymlinksInPath().path
+        manifest.sectionPaths = sections.map { item in
+            let path = item.url.standardizedFileURL.resolvingSymlinksInPath().path
+            return path.hasPrefix(root) ? String(path.dropFirst(root.count).drop { $0 == "/" }) : ""
+        }
+        manifest.fixedPages = fixedPages
+        manifest.details = details
+        return manifest
     }
 
     public enum EPUBError: Error, LocalizedError, Equatable {
@@ -93,6 +101,7 @@ public struct EPUBPackage: Hashable, Sendable {
         imagePages = Self.imageOnlyPages(sections, folder: folder)
         self.folder = folder
         details = EPUBDetails(opf: extra, opfURL: opfURL, folder: folder, sections: sections)
+        if details.hasDRM { throw BookImportError.copyProtected }
     }
 
     /// Section `index` as blocks, images pointing at files in the folder.
@@ -125,6 +134,10 @@ public struct EPUBPackage: Hashable, Sendable {
         if let html = htmlAttributes {
             if section.language == nil, let lang = html["xml:lang"] ?? html["lang"], !lang.isEmpty { section.language = lang }
             if html["dir"]?.lowercased() == "rtl" { section.isRightToLeft = true }
+        }
+        if var overlay = mediaOverlay(forSection: index) {
+            overlay.clips = overlay.clips.filter { Self.key($0.textURL) == Self.key(item.url) }
+            if !overlay.clips.isEmpty { section.narration = overlay }
         }
         return section
     }

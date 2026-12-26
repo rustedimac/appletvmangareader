@@ -2,8 +2,8 @@ import SwiftUI
 import MangaCore
 
 /// "Library Defaults": the sort, filters and grid order every library uses
-/// until its own Sort & View sets something else. Opened from Settings,
-/// Customize Home and each library's Sort & View.
+/// until it sets something else itself. Opened from Settings, Customize
+/// Home and each library's own options.
 struct LibraryDefaultsView: View {
     @Environment(AppModel.self) private var model
     /// Apple TV: Reset to Defaults waits for OK.
@@ -25,18 +25,26 @@ struct LibraryDefaultsView: View {
     var body: some View {
         let defaults = model.libraryDefaults
         Form {
-            Section(settingsHeader: "Sort By") {
-                ForEach(LibrarySort.allCases) { sort in
-                    ChoiceRow(title: sort.title, isSelected: defaults.sort == sort,
-                              identifier: "libraryDefaults.sort.\(sort.rawValue)") {
+            Section {
+                SettingsPicker("Sort By", selection: Binding(get: { defaults.sort.field }, set: { field in
+                    model.updateLibraryDefaults { $0.sort = $0.sort.selecting(field) }
+                }), options: LibrarySort.fields, systemImage: "arrow.up.arrow.down") { $0.title }
+                    .accessibilityIdentifier("libraryDefaults.sort")
+                if defaults.sort.directionLabel != nil {
+                    SettingsPicker("Order", selection: Binding(get: { defaults.sort }, set: { sort in
                         model.updateLibraryDefaults { $0.sort = sort }
+                    }), options: [defaults.sort.field, defaults.sort.field.reversed], systemImage: "list.number") {
+                        $0.directionLabel ?? ""
                     }
+                    .accessibilityIdentifier("libraryDefaults.sort.direction")
                 }
+            } header: {
+                SettingsHeader("Sort")
             }
 
             // Genres are per library, so the default has none.
-            LibraryFilterSections<EmptyView>(filter: defaults.filter, support: [.status, .readProgress],
-                                             change: { change in model.updateLibraryDefaults { change(&$0.filter) } })
+            LibraryFilterSections(filter: defaults.filter, support: [.status, .readProgress],
+                                  change: { change in model.updateLibraryDefaults { change(&$0.filter) } })
 
             Section {
                 ForEach(GridOrder.allCases) { order in
@@ -48,7 +56,7 @@ struct LibraryDefaultsView: View {
             } header: {
                 SettingsHeader("Shelf Direction")
             } footer: {
-                SettingsFooter("Right to left puts the first series at the top right, the way manga shelves read.")
+                SettingsFooter("Right to left starts each shelf at the top right, like manga.")
             }
 
             Section {
@@ -59,10 +67,10 @@ struct LibraryDefaultsView: View {
                     Button("Reset", role: .destructive) { model.updateLibraryDefaults { $0 = .default } }
                     Button("Cancel", role: .cancel) {}
                 } message: {
-                    Text("A library's own Sort & View choices stay as they are.")
+                    Text("A library's own choices win over these. Filters need Kavita, Komga or Suwayomi.")
                 }
             } footer: {
-                SettingsFooter("A library's own Sort & View choices override these. Filters apply on Kavita, Komga and Suwayomi; genres are picked per library.")
+                SettingsFooter("A library's own choices win over these. Filters need Kavita, Komga or Suwayomi.")
             }
         }
         .settingsPage("Library Defaults", systemImage: "square.grid.3x3")

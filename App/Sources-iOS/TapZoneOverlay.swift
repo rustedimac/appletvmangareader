@@ -6,8 +6,8 @@ import MangaCore
 /// it shows or hides the controls, each area labeled. It draws MangaCore's
 /// `TapZoneGrid`, the same grid the reader hit-tests taps with, so it
 /// already follows the reading direction and Invert Tap Zones. A tap
-/// on the page while it shows only puts it away (the reader's catcher
-/// under the bars; John, 2026-11-30): no page turn, no bars.
+/// on the page while it shows only puts it away (`ReaderView.handleTap`;
+/// John, 2026-11-30): no page turn, no bars. Swipes work as ever.
 struct TapZoneOverlay: View {
     let grid: TapZoneGrid
 
@@ -17,22 +17,21 @@ struct TapZoneOverlay: View {
                 let frame = CGRect(x: area.x * geo.size.width, y: area.y * geo.size.height,
                                    width: area.width * geo.size.width, height: area.height * geo.size.height)
                 ZStack {
-                    // An even dark layer first, so a zone looks the same
-                    // over a white page and over the black margins around
-                    // it (a see-through fill alone splits a band in two).
-                    Rectangle().fill(.black.opacity(0.5))
+                    // Light, see-through tints (John, 2026-12-21): the page
+                    // stays readable under them.
                     Rectangle().fill(Self.fill(area.action))
-                    // Thin edges, so two areas with the same action (the
+                    // Faint edges, so two areas with the same action (the
                     // L-shape's top band and left square) read as two.
-                    Rectangle().strokeBorder(.white.opacity(0.7), lineWidth: 1)
+                    Rectangle().strokeBorder(.white.opacity(0.3), lineWidth: 1)
+                    // Dark text in a light halo reads over a white page and
+                    // over a black one.
                     Text(area.action.title)
-                        .font(.headline)
-                        .foregroundStyle(.white)
+                        .font(AppFont.ui(.headline))
+                        .foregroundStyle(.black)
+                        .shadow(color: .white, radius: 1)
+                        .shadow(color: .white, radius: 2)
                         .lineLimit(1) // full-text: fixed label
                         .minimumScaleFactor(0.6)
-                        .padding(.horizontal, Space.s)
-                        .padding(.vertical, Space.xxs)
-                        .background(.black.opacity(0.6), in: Capsule())
                         .padding(Space.xs)
                 }
                 .frame(width: frame.width, height: frame.height)
@@ -50,9 +49,9 @@ struct TapZoneOverlay: View {
 
     static func fill(_ action: TapZoneAction) -> Color {
         switch action {
-        case .previous: return Color.red.opacity(0.6)
-        case .next: return Color.green.opacity(0.6)
-        case .menu: return Color.gray.opacity(0.6)
+        case .previous: return Color.red.opacity(0.3)
+        case .next: return Color.green.opacity(0.3)
+        case .menu: return Color.gray.opacity(0.4)
         }
     }
 }
@@ -78,11 +77,10 @@ struct TapZoneOverlayModifier: ViewModifier {
         content
             .overlay {
                 if visible, let session {
-                    // Drawn over everything but takes no touches: the
-                    // reader's catcher under the bars (`tapZonesShowing`)
-                    // takes a tap on the page and puts the zones away, so a
-                    // bar button still works. Left alone, they go after
-                    // `duration`.
+                    // Drawn under the bars and takes no touches: the page's
+                    // own tap puts it away (`tapZonesShowing`), so a swipe
+                    // or a bar button still works. Left alone, it goes
+                    // after `duration`.
                     TapZoneOverlay(grid: Self.grid(session.settings))
                         .transition(.opacity)
                 }

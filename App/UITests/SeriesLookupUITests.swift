@@ -1,10 +1,10 @@
 import XCTest
 
 /// TV-SERIES-LOOKUP: on Apple TV the series page's title, authors and tags
-/// take focus and search the app, and the description shows two lines with
-/// More (John, 2026-11-29: the iPhone features on Apple TV too). Demo
+/// take focus and search the app, and the description shows three lines
+/// with More (John, 2026-11-29: the iPhone features on Apple TV too). Demo
 /// servers: every series is by "Demo Author", tagged "Demo", and has a
-/// description longer than two lines.
+/// description longer than three lines.
 final class SeriesLookupUITests: XCTestCase {
     private var app: XCUIApplication!
     private let remote = XCUIRemote.shared
@@ -94,8 +94,15 @@ final class SeriesLookupUITests: XCTestCase {
                       file: file, line: line)
     }
 
+    /// Up from the synopsis lands on the nearest chip, not always on Demo.
+    private func selectDemoTag() {
+        focus(app.buttons["series.synopsis"], .up)
+        remote.press(.up)
+        select(app.buttons["series.tag.Demo"], .left)
+    }
+
     func testTagChipShowsEverySeriesWithTheTag() {
-        select(app.buttons["series.tag.Demo"], .up)
+        selectDemoTag()
         XCTAssertTrue(results.waitForExistence(timeout: 10), "Tag didn't open results")
         XCTAssertTrue(app.element("seriesQuery.title").label.hasPrefix("Demo · "))
         XCTAssertTrue(resultPosters.firstMatch.waitForExistence(timeout: 10), "No series for the tag")
@@ -105,6 +112,45 @@ final class SeriesLookupUITests: XCTestCase {
         assertBackReturnsToSeries(focusing: app.buttons["series.tag.Demo"])
     }
 
+    /// Past three tags a "+N" chip brings in the rest, focus moves to the
+    /// first of them, and the chip turns into "Less" (John, 2026-12-04).
+    func testTagsPastThreeSitBehindAMoreChip() {
+        app.terminate()
+        app = XCUIApplication.launched(extra: ["-demoServers", "-demoManyTags"])
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
+            .firstMatch.waitForExistence(timeout: 15), "No posters on Home")
+        openFocusedPoster(app)
+        XCTAssertTrue(app.buttons["series.continue"].waitForExistence(timeout: 10))
+        let tags = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'"))
+        let more = app.buttons["series.tags.more"]
+        XCTAssertTrue(more.waitForExistence(timeout: 10), "No +N chip after the tags")
+        XCTAssertEqual(tags.count, 3, "Three tags show before +N")
+        XCTAssertTrue(app.buttons["series.author.Demo Author"].exists, "The author chip always shows")
+        XCTAssertEqual(more.frame.midY, tags.element(boundBy: 0).frame.midY, accuracy: 1, "+N isn't on the tags' line")
+        // +N is at the end of the chip line: up to the line, then right.
+        focus(app.buttons["series.synopsis"], .up)
+        remote.press(.up)
+        select(more, .right)
+        let less = app.buttons["series.tags.less"]
+        XCTAssertTrue(less.waitForExistence(timeout: 5), "+N didn't show the rest")
+        XCTAssertGreaterThan(tags.count, 3)
+        waitFor(tags.element(boundBy: 3), "hasFocus == true")
+    }
+
+    /// The location line ("Demo Kavita · All Series") opens that server's
+    /// library page on the series' library; Menu comes back (John,
+    /// 2026-12-05).
+    func testLocationOpensTheServersLibrary() {
+        let location = app.buttons["series.location"]
+        select(location, .up)
+        let library = app.buttons["category.all"]
+        XCTAssertTrue(library.waitForExistence(timeout: 10), "The location didn't open the library. Focus: \(focusedDescription())")
+        waitFor(library, "value == 'selected'")
+        remote.press(.menu)
+        XCTAssertTrue(location.waitForExistence(timeout: 5), "Menu didn't go back to the series")
+        waitFor(location, "hasFocus == true")
+    }
+
     /// A tag's results: the first series has focus, not the tab bar, so
     /// Back goes back a page instead of leaving the app. A series opened
     /// from the results stays open (it bounced back to the results, and
@@ -112,7 +158,7 @@ final class SeriesLookupUITests: XCTestCase {
     /// (John, 2026-12-03).
     func testTagResultsFocusTheFirstSeriesAndOpenedSeriesStays() {
         let tag = app.buttons["series.tag.Demo"]
-        select(tag, .up)
+        selectDemoTag()
         XCTAssertTrue(results.waitForExistence(timeout: 10), "Tag didn't open results")
         let focusedPoster = results.buttons
             .matching(NSPredicate(format: "identifier BEGINSWITH 'poster.' AND hasFocus == true")).firstMatch

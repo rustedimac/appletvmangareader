@@ -1,0 +1,74 @@
+{
+  "about": "Progress deleted on one device and read again there. No file holds the deletion anymore, but the new value remembers when it was (clearedAt), so the older marks in the other file stay gone.",
+  "files": [
+    {
+      "format": "ato-sync",
+      "version": 1,
+      "device": {
+        "id": "device-a",
+        "name": "Device A",
+        "platform": "iOS",
+        "app": "1.0"
+      },
+      "records": [
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|1",
+          "kind": "progress",
+          "modifiedAtMs": 1797932446000,
+          "deviceID": "device-a",
+          "value": {
+            "chapterID": "c7",
+            "page": 1,
+            "positionAt": 819625246,
+            "marks": {},
+            "clearedAt": 819624946
+          }
+        }
+      ]
+    },
+    {
+      "format": "ato-sync",
+      "version": 1,
+      "device": {
+        "id": "device-b",
+        "name": "Device B",
+        "platform": "tvOS",
+        "app": "1.0"
+      },
+      "records": [
+        {
+          "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|1",
+          "kind": "progress",
+          "modifiedAtMs": 1797931846000,
+          "deviceID": "device-b",
+          "value": {
+            "chapterID": "c2",
+            "page": 4,
+            "positionAt": 819624646,
+            "marks": {
+              "c1": {
+                "read": true,
+                "at": 819624646
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "expected": [
+    {
+      "key": "progress/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222|1",
+      "kind": "progress",
+      "modifiedAtMs": 1797932446000,
+      "deviceID": "device-a",
+      "value": {
+        "chapterID": "c7",
+        "page": 1,
+        "positionAt": 819625246,
+        "marks": {},
+        "clearedAt": 819624946
+      }
+    }
+  ]
+}

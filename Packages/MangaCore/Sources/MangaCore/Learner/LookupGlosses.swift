@@ -2,7 +2,10 @@ import Foundation
 
 // Meanings in other languages (docs/LOOKUP.md, "Target language"). JMdict
 // carries meanings in Dutch, French, German, Hungarian, Russian, Slovenian,
-// Spanish and Swedish next to English, for fewer words. Each language is a
+// Spanish and Swedish next to English, for fewer words; Korean comes from
+// the Basic Korean Dictionary (KRDict) read the other way round: one sense
+// per Korean word, KRDict's Korean explanations under it; Vietnamese, Thai,
+// Indonesian, Mongolian and Arabic come through those Korean words (`via`). Each language is a
 // small optional download of its own (`learner-gloss-<code>.sqlite.gz`,
 // built by tools/learner-dict/build.py --gloss-langs), so nobody downloads
 // languages they don't read.
@@ -15,15 +18,6 @@ public enum LookupGlossSchema {
     CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID;
     CREATE TABLE gloss(entry INTEGER PRIMARY KEY, json TEXT NOT NULL);
     """
-}
-
-public enum LookupGlossRelease {
-    /// "learner-gloss-ger.json": a language's manifest in the dictionary's release.
-    public static func manifestName(_ code: String) -> String { "learner-gloss-\(code).json" }
-
-    public static func manifestURL(_ code: String) -> URL {
-        LookupDictionaryRelease.base.appendingPathComponent(manifestName(code))
-    }
 }
 
 /// One language's meanings: for each JMdict entry, its senses in that language.

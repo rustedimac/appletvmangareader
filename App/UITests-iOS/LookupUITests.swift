@@ -14,6 +14,10 @@ final class LookupUITests: XCTestCase {
     private static let fixture: String = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("Packages/MangaCore/Tests/MangaCoreTests/Fixtures/LookupDictionary/fixture.json").path
+    /// A published index of packs (`LookupPackIndex`).
+    private static var packIndex: String {
+        URL(fileURLWithPath: fixture).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("lookup-pack-index.json").path
+    }
     /// A made-up stroke drawing for 猫 (the real one comes from KanjiVG).
     private static var strokesFixture: String {
         (fixture as NSString).deletingLastPathComponent + "/strokes.json"
@@ -334,12 +338,7 @@ final class LookupUITests: XCTestCase {
 
     /// Vertical Japanese and a conjugated verb: the card shows the
     /// dictionary form, how the printed form is built and a hiragana reading.
-    /// The system's text recognition reads vertical lines from iOS 26; on
-    /// iOS 18 it returns nothing for them (docs/LOOKUP.md, "Which iOS").
     func testVerticalBubbleShowsTheDictionaryForm() throws {
-        guard #available(iOS 26, *) else {
-            throw XCTSkip("iOS 18's text recognition doesn't read vertical Japanese; Look Up reads it from iOS 26")
-        }
         launchReader(["-readerLookUp", "1"])
         waitForPage()
         open(spot(.vertical))
@@ -479,10 +478,127 @@ final class LookupUITests: XCTestCase {
         closePanel()
     }
 
-    /// Word Colors (John, 2026-12-07): by part of speech (the default) the chip says its
+    /// Stroke order draws one stroke after another, and Replay starts it over
+    /// at any point (John, 2026-12-14: it showed the whole character at once,
+    /// even after Replay). Slowed to 2 s a stroke so the test can watch it.
+    func testStrokeOrderDrawsAndReplays() {
+        launchReader(["-readerLookUp", "1", "-lookupStrokesFixture", Self.strokesFixture, "-lookupStrokeTime", "2",
+                      "-uiTestingAppearance", "dark"])
+        waitForPage()
+        open(spot(.horizontal))
+        let cat = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '猫'")).firstMatch
+        XCTAssertTrue(cat.waitForExistence(slow: 3), "No 猫 word")
+        cat.tap()
+        let kanji = app.buttons["lookup.kanji.猫"]
+        XCTAssertTrue(kanji.waitForExistence(slow: 3), "No 猫 kanji row:\n\(app.debugDescription)")
+        for _ in 0..<4 where !kanji.isHittable { element("lookup.panel").swipeUp() }
+        kanji.tap()
+        // "drawn/total": how many strokes are in so far.
+        let probe = element("lookup.kanjiDetail.strokesDrawn")
+        XCTAssertTrue(probe.waitForExistence(slow: 5), "No stroke order:\n\(app.debugDescription)")
+        func drawn() -> Int { Int(probe.label.split(separator: "/").first ?? "") ?? -1 }
+        func waitFor(_ count: Int, timeout: TimeInterval) -> Bool {
+            let end = Date().addingTimeInterval(timeout * ciSlow)
+            while Date() < end {
+                if drawn() >= count { return true }
+                usleep(200_000)
+            }
+            return false
+        }
+        XCTAssertTrue(probe.label.hasSuffix("/10"), "Strokes: \(probe.label)")
+        let first = drawn()
+        XCTAssertLessThan(first, 10, "The character was whole as soon as the page opened")
+        XCTAssertTrue(waitFor(min(first + 2, 10), timeout: 12), "The drawing didn't move: \(probe.label)")
+
+        // Midway: Replay starts again from the first stroke.
+        XCTAssertTrue(waitFor(4, timeout: 12), "Didn't get to stroke 4: \(probe.label)")
+        attachScreenshot("stroke-order-midway")
+        app.buttons["lookup.kanjiDetail.replay"].tap()
+        XCTAssertLessThan(drawn(), 4, "Replay didn't start over: \(probe.label)")
+
+        // Finished: Replay draws it again.
+        XCTAssertTrue(waitFor(10, timeout: 30), "The drawing never finished: \(probe.label)")
+        attachScreenshot("stroke-order-done")
+        app.buttons["lookup.kanjiDetail.replay"].tap()
+        XCTAssertLessThan(drawn(), 10, "Replay after the end didn't start over: \(probe.label)")
+        XCTAssertTrue(waitFor(10, timeout: 30), "The replay never finished: \(probe.label)")
+        app.buttons["lookup.kanjiDetail.close"].tap()
+        closePanel()
+    }
+
+    /// A page raised clear of the sheet keeps its background under it
+    /// (John, 2026-12-14: a zoomed page raised for a scan showed the screen
+    /// behind the reader). Light, so the page background is white and the
+    /// window behind the reader isn't. Read at the screen's bottom corner,
+    /// which the sheet leaves uncovered where it floats (iOS 26 and later).
+    /// On iPad the bottom panel covers the screen's bottom edge to edge, so
+    /// nothing behind the reader can show there: the picture is the check.
+    func testRaisedPageKeepsItsBackground() {
+        launchReader(["-readerLookUp", "1", "-uiTestingAppearance", "light"])
+        waitForPage()
+        let page = element("reader.page.0")
+        let restTop = page.frame.minY
+        let frame = window.frame
+        let corner = CGPoint(x: frame.minX + 2, y: frame.maxY - 3)
+        let restShot = app.screenshot().image
+        let atRest = column(in: restShot, window: frame)
+        attachScreenshot("raised-page-at-rest")
+
+        open(spot(.horizontal))
+        let end = Date().addingTimeInterval(5 * ciSlow)
+        while page.frame.minY > restTop - 10, Date() < end { usleep(200_000) }
+        XCTAssertLessThan(page.frame.minY, restTop - 10, "The page wasn't raised (top \(page.frame.minY), was \(restTop))")
+        sleep(1) // The move's 0.25 s animation.
+        let shot = app.screenshot().image
+        attachScreenshot("raised-page-backdrop")
+        let raised = column(in: shot, window: frame)
+        // Down the left edge, bottom 150 pt: colour every 6 pt, at rest and raised.
+        let probe = element("lookup.presentation.probe")
+        let layout = probe.exists ? probe.label : "no probe"
+        print("Raised page backdrop, page top \(restTop) pt at rest, moved \(restTop - page.frame.minY) pt (\(layout))\n  rest:   \(atRest)\n  raised: \(raised)")
+        if UIDevice.current.userInterfaceIdiom == .phone, !element("lookup.panel").frame.contains(corner),
+           let rest = pixel(at: corner, in: restShot, window: frame),
+           let now = pixel(at: corner, in: shot, window: frame) {
+            XCTAssertTrue(abs(rest.r - now.r) + abs(rest.g - now.g) + abs(rest.b - now.b) <= 9,
+                          "The corner under a raised page is \(now), at rest \(rest)\n  rest:   \(atRest)\n  raised: \(raised)")
+        }
+        closePanel()
+    }
+
+    private typealias RGB = (r: Int, g: Int, b: Int)
+
+    /// The left edge's colours, bottom 150 pt, every 6 pt, as "y:r,g,b".
+    private func column(in image: UIImage, window: CGRect) -> String {
+        stride(from: 150, through: 3, by: -6).compactMap { up -> String? in
+            let y = window.maxY - CGFloat(up)
+            guard let c = pixel(at: CGPoint(x: window.minX + 2, y: y), in: image, window: window) else { return nil }
+            return "\(Int(y)):\(c.r),\(c.g),\(c.b)"
+        }.joined(separator: " ")
+    }
+
+    /// The colour of a portrait screenshot at a point in window points (as
+    /// SettingsTitleUITests reads one).
+    private func pixel(at point: CGPoint, in image: UIImage, window: CGRect) -> RGB? {
+        guard let cg = image.cgImage, window.width > 0 else { return nil }
+        let scale = CGFloat(cg.width) / window.width
+        let spot = CGRect(x: ((point.x - window.minX) * scale).rounded(.down),
+                          y: ((point.y - window.minY) * scale).rounded(.down), width: 1, height: 1)
+        guard let crop = cg.cropping(to: spot) else { return nil }
+        var pixels = [UInt8](repeating: 0, count: 4)
+        let drawn: Bool = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: 1, height: 1, bitsPerComponent: 8,
+                                          bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            context.draw(crop, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            return true
+        }
+        return drawn ? (Int(pixels[0]), Int(pixels[1]), Int(pixels[2])) : nil
+    }
+
+    /// Word Chip Colors (John, 2026-12-07): by part of speech (the default) the chip says its
     /// kind, with no colour it says nothing about one, and the legend follows.
     func testWordColorsFollowTheSetting() {
-        launchReader(["-readerLookUp", "1"])
+        launchReader(["-readerLookUp", "1", "-uiTestingAppearance", "dark", "-lookup.chipColors", "partOfSpeech"])
         waitForPage()
         open(spot(.horizontal))
         let cat = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '猫'")).firstMatch
@@ -491,8 +607,12 @@ final class LookupUITests: XCTestCase {
         app.buttons["lookup.words.legend"].tap()
         let legend = element("lookup.words.legendText")
         XCTAssertTrue(legend.waitForExistence(timeout: 3), "No legend")
+        // Its title names the colouring in use (John, 2026-12-14: it said JLPT level here).
+        XCTAssertTrue(app.staticTexts["Word colors: part of speech"].exists, "Legend title:\n\(app.debugDescription)")
+        XCTAssertFalse(app.staticTexts["Word colors: JLPT level"].exists, "Legend still says JLPT level")
         XCTAssertTrue(app.staticTexts["Verb"].exists, "Legend lacks the parts of speech:\n\(app.debugDescription)")
         XCTAssertFalse(app.staticTexts["JLPT N5"].exists, "Legend still lists JLPT levels")
+        attachScreenshot("word-colors-legend-part-of-speech")
         closePanel()
 
         app.terminate()
@@ -536,7 +656,8 @@ final class LookupUITests: XCTestCase {
 
     /// Word List (docs/WORD_LIST.md): a tap on a saved word opens its
     /// dictionary card in Look Up, not the page (John, 2026-12-06). Saves in
-    /// the demo reader, then relaunches on Collection
+    /// the demo reader, then relaunches on Stats, whose Words page counts
+    /// the lookup and the save (FAV-32), and on Collection
     /// > Word List with the same list (`-wordListPersist`).
     func testTappingASavedWordOpensItsDictionaryCard() {
         launchReader(["-wordListPersist"])
@@ -548,6 +669,44 @@ final class LookupUITests: XCTestCase {
         if saveWord.label != "Saved" { saveWord.tap() }
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Saved'"), object: saveWord)],
                                         timeout: 3), .completed, "Save Word says \(saveWord.label)")
+        // A lookup counts once the word has been on the card for a second.
+        Thread.sleep(forTimeInterval: 1.5)
+        // The same word again, for Most Looked Up.
+        closePanel()
+        XCTAssertTrue(saveWord.waitForNonExistence(timeout: 5), "The panel stayed open")
+        open(spot(.horizontal))
+        XCTAssertTrue(saveWord.waitForExistence(timeout: 5), "No word the second time:\n\(app.debugDescription)")
+        Thread.sleep(forTimeInterval: 1.5)
+        app.terminate()
+
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-wordListPersist", "-demoServers", "-demoHistory", "-uiTestingTab", "stats"]
+        app.launch()
+        let wordsRow = app.buttons["stats.more.words"]
+        XCTAssertTrue(wordsRow.waitForExistence(timeout: 15), "No Words row:\n\(app.debugDescription)")
+        for _ in 0..<12 where !wordsRow.isHittable { app.swipeUp() }
+        wordsRow.tap()
+        XCTAssertTrue(element("stats.lookups.lookedUp").waitForExistence(timeout: 8), "Words didn't open or the lookup isn't counted:\n\(app.debugDescription)")
+        XCTAssertTrue(element("stats.chart").exists, "No bars")
+        // The demo page's words are N5.
+        XCTAssertTrue(element("stats.jlpt").exists, "No JLPT levels:\n\(app.debugDescription)")
+        attachScreenshot("stats-words")
+        XCTAssertTrue(element("stats.topWords").exists, "The word looked up twice isn't listed:\n\(app.debugDescription)")
+        // The tiles further down are only made once they scroll into view.
+        let count = element("stats.words.words")
+        for _ in 0..<6 where !count.exists { app.swipeUp() }
+        XCTAssertTrue(count.exists, "No Words Saved:\n\(app.debugDescription)")
+        XCTAssertFalse(count.label.hasSuffix(" 0"), "The saved word isn't counted: \(count.label)")
+        attachScreenshot("stats-words-top")
+        // Demo reading has a series in Japanese, two days ago: All, since
+        // that is last month on the first two days of a month.
+        for _ in 0..<6 where !app.buttons["stats.range.all"].isHittable { app.swipeDown() }
+        app.buttons["stats.range.all"].tap()
+        let pages = element("stats.japanese.pages")
+        for _ in 0..<8 where !pages.exists { app.swipeUp() }
+        XCTAssertTrue(pages.exists, "No pages in Japanese:\n\(app.debugDescription)")
+        app.swipeUp()
+        attachScreenshot("stats-words-japanese")
         app.terminate()
 
         app = XCUIApplication()
@@ -561,9 +720,9 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 5), "No dictionary card:\n\(app.debugDescription)")
         XCTAssertEqual(card.label, word)
         XCTAssertTrue(element("lookup.sentence").label.contains(word), "Sentence: \(element("lookup.sentence").label)")
-        // The demo is the tutorial, whose pages aren't saved with a word:
-        // no page to open, so no Open Page (a library page shows one).
-        XCTAssertFalse(app.buttons["wordList.lookup.openPage"].exists, "Open Page without a page")
+        // The demo reader's pages are placed (not the tutorial's), so the
+        // word keeps its page and the sheet offers Open Page.
+        XCTAssertTrue(app.buttons["wordList.lookup.openPage"].exists, "No Open Page:\n\(app.debugDescription)")
         attachScreenshot("word-list-lookup")
         // Saved here says so; a tap takes it out of the list, as in the reader.
         let saved = app.buttons["lookup.card.saveWord"]
@@ -573,6 +732,271 @@ final class LookupUITests: XCTestCase {
                                         timeout: 3), .completed, "Not removed: \(saved.label)")
         app.buttons["lookup.close"].tap()
         XCTAssertTrue(element("wordList.lookup").waitForNonExistence(timeout: 5), "The sheet stayed")
+    }
+
+    /// Word List (docs/WORD_LIST.md): a phrase saved from a book's text right
+    /// after launch, with no page or Word List opened first, is in Collection
+    /// > Word List at the next launch (`-wordListPersist`).
+    func testAPhraseSavedInABookIsInTheWordList() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook", "-wordListPersist",
+                               "-lookupDictionaryFixture", Self.fixture]
+        app.launch()
+        let page = element("book.page")
+        XCTAssertTrue(page.waitForExistence(slow: 15), "The book didn't load:\n\(app.debugDescription)")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH '1.1'"), object: page)],
+                                        timeout: 8 * ciSlow), .completed, "Not on the first page: \(String(describing: page.value))")
+        // The hold on text that BookPageBarUITests uses.
+        page.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.45)).press(forDuration: 0.8)
+        XCTAssertTrue(element("book.selection.menu").waitForExistence(slow: 5), "No menu after a hold:\n\(app.debugDescription)")
+        element("book.selection.lookUp").tap()
+        let savePhrase = app.buttons["lookup.savePhrase"]
+        XCTAssertTrue(savePhrase.waitForExistence(slow: 5), "No Save Phrase:\n\(app.debugDescription)")
+        let phrase = element("lookup.sentence").label
+        // Saved already when an earlier run on this simulator left it.
+        if savePhrase.label != "Saved" { savePhrase.tap() }
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Saved'"), object: savePhrase)],
+                                        timeout: 3 * ciSlow), .completed, "Save Phrase says \(savePhrase.label)")
+        app.terminate()
+
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-wordListPersist", "-uiTestingTab", "wordList",
+                               "-lookupDictionaryFixture", Self.fixture]
+        app.launch()
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.p|' AND label BEGINSWITH %@", phrase)).firstMatch
+        XCTAssertTrue(row.waitForExistence(slow: 15), "No \(phrase) row:\n\(app.debugDescription)")
+        // Leaves the kept list empty for the next run.
+        row.press(forDuration: 1)
+        app.buttons["Remove"].firstMatch.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5 * ciSlow), "Not removed")
+    }
+
+    /// Word List (docs/WORD_LIST.md): a note from the row's menu (a hold) shows
+    /// under the row; the Recent chip lists the word looked up in the demo
+    /// reader (without the note), and Clear empties it.
+    func testWordListNoteAndRecentChip() {
+        launchReader(["-wordListPersist"])
+        waitForPage()
+        open(spot(.horizontal))
+        let saveWord = app.buttons["lookup.card.saveWord"]
+        XCTAssertTrue(saveWord.waitForExistence(slow: 5), "No Save Word:\n\(app.debugDescription)")
+        let word = element("lookup.card.word").label
+        if saveWord.label != "Saved" { saveWord.tap() }
+        app.terminate()
+
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-wordListPersist", "-uiTestingTab", "wordList",
+                               "-lookupDictionaryFixture", Self.fixture]
+        app.launch()
+        // The row's menu opens with a hold (no ⋯ on every row).
+        let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|'")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(slow: 15), "No row menu:\n\(app.debugDescription)")
+        menu.press(forDuration: 1)
+        // Edit Note when an earlier run on this simulator left one.
+        let addNote = app.buttons.matching(NSPredicate(format: "label IN {'Add Note', 'Edit Note'}")).firstMatch
+        XCTAssertTrue(addNote.waitForExistence(slow: 5), "No Add Note:\n\(app.debugDescription)")
+        addNote.tap()
+        let field = element("wordNote.field")
+        XCTAssertTrue(field.waitForExistence(slow: 5), "No note field:\n\(app.debugDescription)")
+        field.tap()
+        if let old = field.value as? String, !old.isEmpty, old != "Add a note" {
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
+        }
+        field.typeText("Kansai ending")
+        app.buttons["wordNote.close"].tap()
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|' AND label CONTAINS 'Kansai ending'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(slow: 5), "The note isn't on the row:\n\(app.debugDescription)")
+        XCTAssertTrue(row.label.hasPrefix(word), "Row: \(row.label)")
+        attachScreenshot("word-list-note")
+
+        app.buttons["wordList.kind.recent"].tap()
+        let recent = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|' AND label BEGINSWITH %@", word)).firstMatch
+        XCTAssertTrue(recent.waitForExistence(slow: 5), "\(word) isn't in Recent:\n\(app.debugDescription)")
+        XCTAssertFalse(row.exists, "Recent shows the saved entry's note")
+        attachScreenshot("word-list-recent")
+        app.buttons["wordList.recent.clear"].tap()
+        XCTAssertTrue(element("wordList.noMatch").waitForExistence(slow: 5), "Clear left rows:\n\(app.debugDescription)")
+        app.buttons["wordList.kind.all"].tap()
+        XCTAssertTrue(row.waitForExistence(slow: 5), "All doesn't bring the list back")
+        // Leaves the kept list empty for the next run.
+        menu.press(forDuration: 1)
+        app.buttons["Remove"].firstMatch.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5 * ciSlow), "Not removed")
+    }
+
+    /// "Words from This Series" (docs/WORD_LIST.md, "Organize"), in the
+    /// series page's "…" menu and the reader options: the page or the reader
+    /// closes and the Word List shows only that series' word. Not in the
+    /// menu while the gate is locked.
+    func testWordsFromThisSeries() {
+        let base = ["-uiTesting", "-demoServers", "-demoWords", "-uiTestingOpenLink"]
+        func launch(_ extra: String...) {
+            app = XCUIApplication()
+            app.launchArguments = base + extra
+            app.launch()
+        }
+        func expectOnlyItsWords(_ name: String) {
+            let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.tag.' AND label ENDSWITH 'Chronicles 1'")).firstMatch
+            XCTAssertTrue(chip.waitForExistence(slow: 10), "No Word List with its tags:\n\(app.debugDescription)")
+            XCTAssertTrue(chip.isSelected, "The series' tag isn't picked")
+            let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.'"))
+            XCTAssertTrue(rows.firstMatch.waitForExistence(slow: 5), "No word")
+            XCTAssertEqual(rows.count, 1, "Another series' word shows")
+            XCTAssertTrue(rows.firstMatch.isHittable && chip.isHittable, "Something covers the Word List")
+            attachScreenshot(name)
+        }
+
+        launch("series:Demo Kavita:1")
+        let more = app.buttons["series.more"]
+        XCTAssertTrue(more.waitForExistence(slow: 15), "No series page:\n\(app.debugDescription)")
+        more.tap()
+        let item = app.buttons["Words from This Series"]
+        XCTAssertTrue(item.waitForExistence(slow: 5), "Not in the menu:\n\(app.debugDescription)")
+        attachScreenshot("series-words-menu")
+        item.tap()
+        expectOnlyItsWords("series-words-list")
+        app.terminate()
+
+        // The reader half in Dark, and on its side on iPad.
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
+        launch("read:Demo Kavita:1:1-2", "-uiTestingAppearance", "dark")
+        XCTAssertTrue(element("reader.paged").waitForExistence(slow: 15), "No reader:\n\(app.debugDescription)")
+        let options = element("reader.chrome.options")
+        if !options.waitForExistence(slow: 3) { window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+        XCTAssertTrue(options.waitForExistence(slow: 5), "No Reader Options button:\n\(app.debugDescription)")
+        options.tap()
+        let row = app.buttons["reader.menu.seriesWords"]
+        XCTAssertTrue(row.waitForExistence(slow: 5), "Not in the reader options:\n\(app.debugDescription)")
+        let panel = element("reader.options.panel").firstMatch
+        for _ in 0..<6 where !row.isHittable {
+            panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+                .press(forDuration: 0.05, thenDragTo: panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+        }
+        attachScreenshot("series-words-reader-options")
+        row.tap()
+        expectOnlyItsWords("series-words-from-reader")
+        app.terminate()
+
+        XCUIDevice.shared.orientation = .portrait
+        launch("series:Demo Kavita:1", "-featureGate", "locked")
+        XCTAssertTrue(more.waitForExistence(slow: 15), "No series page:\n\(app.debugDescription)")
+        more.tap()
+        XCTAssertTrue(app.buttons["Mark Series as Read"].waitForExistence(slow: 5), "No … menu")
+        XCTAssertFalse(item.exists, "Shows with the gate locked")
+    }
+
+    /// Word List organizing (docs/WORD_LIST.md, "Organize"): Tags in the
+    /// row menu adds one of your own, its chip narrows the list, and the
+    /// row says the status picked. With the gate locked the tools hide.
+    func testWordListTagsAndStatus() {
+        launchReader(["-wordListPersist"])
+        waitForPage()
+        open(spot(.horizontal))
+        let saveWord = app.buttons["lookup.card.saveWord"]
+        XCTAssertTrue(saveWord.waitForExistence(slow: 5), "No Save Word:\n\(app.debugDescription)")
+        if saveWord.label != "Saved" { saveWord.tap() }
+        app.terminate()
+
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-wordListPersist", "-uiTestingTab", "wordList",
+                               "-lookupDictionaryFixture", Self.fixture]
+        app.launch()
+        // The row's menu opens with a hold (no ⋯ on every row).
+        let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|'")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(slow: 15), "No row menu:\n\(app.debugDescription)")
+        app.buttons["wordList.sort.menu"].tap()
+        XCTAssertTrue(app.buttons["wordList.sort.kana"].waitForExistence(slow: 5), "The sort panel didn't open")
+        attachScreenshot("word-list-sort")
+        app.closePopover(app.buttons["wordList.sort.kana"])
+        menu.press(forDuration: 1)
+        app.buttons["Tags"].firstMatch.tap()
+        let field = element("wordTags.new")
+        XCTAssertTrue(field.waitForExistence(slow: 5), "No tag editor:\n\(app.debugDescription)")
+        field.tap()
+        field.typeText("Review\n")
+        XCTAssertTrue(element("wordTags.own.Review").waitForExistence(slow: 5), "Review wasn't added")
+        attachScreenshot("word-list-tags")
+        app.buttons["wordTags.close"].tap()
+        let chip = app.buttons["wordList.tag.Review"]
+        XCTAssertTrue(chip.waitForExistence(slow: 5), "No Review chip:\n\(app.debugDescription)")
+        chip.tap()
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(slow: 5), "The tagged word is filtered out")
+        menu.press(forDuration: 1)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Status'")).firstMatch.tap()
+        app.buttons["Known"].firstMatch.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|' AND label CONTAINS 'Known'")).firstMatch
+            .waitForExistence(slow: 5), "The row doesn't say Known:\n\(app.debugDescription)")
+        attachScreenshot("word-list-organize")
+        app.buttons["wordList.export"].tap()
+        XCTAssertTrue(element("wordList.export.csv").waitForExistence(slow: 5), "No Export as CSV:\n\(app.debugDescription)")
+        XCTAssertTrue(element("wordList.export.tsv").exists, "No Export as TSV")
+        attachScreenshot("word-list-export")
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
+        menu.press(forDuration: 1)
+        XCTAssertTrue(app.buttons["Send to Anki"].firstMatch.waitForExistence(slow: 5), "No Send to Anki")
+        app.terminate()
+
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-wordListPersist", "-uiTestingTab", "wordList", "-featureGate", "locked",
+                               "-lookupDictionaryFixture", Self.fixture]
+        app.launch()
+        XCTAssertTrue(app.buttons["wordList.export"].waitForExistence(slow: 15), "Export is free:\n\(app.debugDescription)")
+        XCTAssertFalse(app.buttons["wordList.sort.menu"].exists, "Sort shows with the gate locked")
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|'")).firstMatch.press(forDuration: 1)
+        XCTAssertTrue(app.buttons["Remove"].firstMatch.waitForExistence(slow: 5), "No row menu")
+        XCTAssertFalse(app.buttons["Send to Anki"].exists, "Send to Anki shows with the gate locked")
+        XCTAssertFalse(app.buttons["Tags"].exists, "Tags shows with the gate locked")
+        // Leaves the kept list empty for the next run.
+        app.buttons["Remove"].firstMatch.tap()
+    }
+
+    /// A playlist from the chip row, a word added from its menu (a hold), and the
+    /// open playlist showing it without Sort.
+    func testWordListPlaylist() {
+        launchReader(["-wordListPersist"])
+        waitForPage()
+        open(spot(.horizontal))
+        let saveWord = app.buttons["lookup.card.saveWord"]
+        XCTAssertTrue(saveWord.waitForExistence(slow: 5), "No Save Word:\n\(app.debugDescription)")
+        if saveWord.label != "Saved" { saveWord.tap() }
+        app.terminate()
+
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-wordListPersist", "-uiTestingTab", "wordList",
+                               "-lookupDictionaryFixture", Self.fixture]
+        app.launch()
+        let newPlaylist = app.buttons["wordList.playlist.new"]
+        XCTAssertTrue(newPlaylist.waitForExistence(slow: 15), "No New Playlist:\n\(app.debugDescription)")
+        newPlaylist.tap()
+        // An alert's field doesn't keep its identifier.
+        let field = app.alerts.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(slow: 5), "No name field:\n\(app.debugDescription)")
+        // Typed before the field had focus, a loaded CI Mac dropped letters ("Sty").
+        field.tap()
+        field.typeText("Study")
+        app.buttons["Create"].tap()
+        let chip = app.buttons["wordList.playlist.Study"]
+        XCTAssertTrue(chip.waitForExistence(slow: 5), "No Study chip:\n\(app.debugDescription)")
+        XCTAssertTrue(element("wordList.noMatch").waitForExistence(slow: 5), "The new playlist isn't open and empty")
+        XCTAssertFalse(app.buttons["wordList.sort.menu"].exists, "Sort shows in a playlist")
+        chip.tap()
+        // The row's menu opens with a hold (no ⋯ on every row).
+        let menu = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|'")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(slow: 5), "No row menu:\n\(app.debugDescription)")
+        menu.press(forDuration: 1)
+        app.buttons["Add to Playlist"].firstMatch.tap()
+        app.buttons["Study"].firstMatch.tap()
+        chip.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'wordList.entry.w|'")).firstMatch
+            .waitForExistence(slow: 5), "The word isn't in the playlist:\n\(app.debugDescription)")
+        attachScreenshot("word-list-playlist")
+        // Leaves the kept list empty for the next run.
+        chip.press(forDuration: 1)
+        app.buttons["Delete Playlist"].firstMatch.tap()
+        XCTAssertFalse(chip.waitForExistence(timeout: 3), "The playlist wasn't deleted")
+        menu.press(forDuration: 1)
+        app.buttons["Remove"].firstMatch.tap()
     }
 
     /// Every Japanese word is a chip (John, 2026-12-04: one kanji pair was
@@ -599,6 +1023,8 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(legend.exists, "No ⓘ for the word colours")
         legend.tap()
         XCTAssertTrue(element("lookup.words.legendText").waitForExistence(slow: 3), "No word colour legend")
+        XCTAssertTrue(app.staticTexts["Word colors: JLPT level"].exists, "Legend title:\n\(app.debugDescription)")
+        attachScreenshot("word-colors-legend-jlpt")
         let outside = app.otherElements["PopoverDismissRegion"]
         if outside.exists { outside.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap() }
         XCTAssertTrue(element("lookup.words.legendText").waitForNonExistence(timeout: 3), "The legend stayed")
@@ -712,12 +1138,20 @@ final class LookupUITests: XCTestCase {
 
     // MARK: Settings
 
-    /// Settings > Default Reader Settings > Japanese Look Up: the switch,
+    /// Settings > Default Reader Settings > All Readers > Japanese Look Up: the switch,
     /// the language, hold and voice rows, the dictionary page and the
     /// credits the dictionary's licences ask for.
     func testSettingsShowTheDictionaryAndItsSources() {
+        checkDictionarySettings(.portrait, "light")
+        checkDictionarySettings(.landscapeLeft, "dark")
+    }
+
+    private func checkDictionarySettings(_ orientation: UIDeviceOrientation, _ appearance: String) {
+        XCUIDevice.shared.orientation = orientation
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let way = "\(appearance) \(orientation == .portrait ? "portrait" : "landscape")"
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-lookupDictionaryFixture", Self.fixture]
+        app.launchArguments = ["-uiTesting", "-uiTestingAppearance", appearance, "-lookupDictionaryFixture", Self.fixture, "-lookupPackIndex", Self.packIndex]
         app.launch()
         let tab = app.tabBars.buttons["Settings"].exists ? app.tabBars.buttons["Settings"] : app.buttons["Settings"].firstMatch
         XCTAssertTrue(tab.waitForExistence(slow: 10), "No Settings tab")
@@ -725,29 +1159,89 @@ final class LookupUITests: XCTestCase {
         let readerDefaults = element("settings.readerDefaults")
         XCTAssertTrue(readerDefaults.waitForExistence(slow: 10), "No Default Reader Settings row")
         readerDefaults.tap()
-        let dictionary = element("readerDefaults.lookUpDictionary")
-        for _ in 0..<8 where !(dictionary.exists && dictionary.isHittable) { app.swipeUp() }
-        XCTAssertTrue(element("readerDefaults.lookUp").exists, "No Look Up switch")
-        for id in ["readerDefaults.lookUpLanguage", "readerDefaults.lookUpHold", "readerDefaults.lookUpVoice"] {
-            XCTAssertTrue(element(id).exists, "No \(id) row")
+        element("readerDefaults.allReaders").tap()
+        // Each row is checked as it comes on screen, top to bottom: the form
+        // drops rows that scroll away, so the switch can be gone by the time
+        // the Dictionary row shows (the form grew a row above it).
+        for id in ["readerDefaults.lookUp", "readerDefaults.lookUpLanguage", "readerDefaults.lookUpHold",
+                   "readerDefaults.lookUpVoice", "readerDefaults.lookUpDictionary"] {
+            let row = element(id)
+            XCTAssertTrue(row.scrolledIntoView(in: app, swipes: 14), id == "readerDefaults.lookUp" ? "No Look Up switch" : "No \(id) row")
         }
+        let dictionary = element("readerDefaults.lookUpDictionary")
         dictionary.tap()
         XCTAssertTrue(element("lookupSettings.installed").waitForExistence(slow: 5), "Test dictionary not shown as installed")
         // The test file can't be deleted.
         XCTAssertFalse(element("lookupSettings.delete").exists)
+        // Every language of the index, with its size and a Download button.
+        let meanings = element("lookupSettings.meanings")
+        XCTAssertTrue(meanings.scrolledIntoView(in: app), "No Meanings in Other Languages row")
+        meanings.tap()
+        XCTAssertTrue(element("lookupMeanings.ger.button").waitForExistence(slow: 5), "German isn't listed")
+        XCTAssertEqual(element("lookupMeanings.ger.status").label, "4.3 MB")
+        attachScreenshot("Meanings in Other Languages, \(way)")
+        app.navigationBars.buttons.firstMatch.tap()
         let sources = element("lookupSettings.sources")
-        for _ in 0..<4 where !(sources.exists && sources.isHittable) { app.swipeUp() }
+        XCTAssertTrue(sources.scrolledIntoView(in: app), "No Dictionary Sources row")
         sources.tap()
         // Checked as each one comes on screen: the form drops rows that scroll away.
         let credits = [("lookupSources.edrdg", "Electronic Dictionary Research and Development Group"),
                        ("lookupSources.kanjium", "Kanjium"), ("lookupSources.jlpt", "unofficial"),
-                       ("lookupSources.database", "CC BY-SA 4.0")]
+                       ("lookupSources.database", "CC BY-SA 4.0"),
+                       ("lookupSources.file.learner-gloss-kor.sqlite.gz", "National Institute of Korean Language")]
         for (id, text) in credits {
             let credit = element(id)
-            for _ in 0..<6 where !credit.exists { app.swipeUp() }
-            XCTAssertTrue(credit.exists, "No \(id) credit:\n\(app.debugDescription)")
+            XCTAssertTrue(credit.scrolledIntoView(in: app, swipes: 24), "No \(id) credit:\n\(app.debugDescription)")
             XCTAssertTrue(credit.label.contains(text), "\(id) reads: \(credit.label)")
         }
+        attachScreenshot("Dictionary Sources files, \(way)")
+    }
+
+    /// Settings > Default Reader Settings > All Readers > Japanese Look Up > Word Chip
+    /// Colors (Look mockup): three choices with sample chips; a tap picks one
+    /// at once and the row behind says it. Shot in both orientations, Light
+    /// and Dark.
+    func testWordChipColorsPage() {
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            defer { XCUIDevice.shared.orientation = .portrait }
+            for appearance in ["light", "dark"] {
+                // No -lookup.chipColors argument here: an argument beats what the
+                // page saves, so a tap would never show.
+                app = XCUIApplication()
+                app.launchArguments = ["-uiTesting", "-uiTestingAppearance", appearance]
+                app.launch()
+                let tab = app.tabBars.buttons["Settings"].exists ? app.tabBars.buttons["Settings"] : app.buttons["Settings"].firstMatch
+                XCTAssertTrue(tab.waitForExistence(slow: 10), "No Settings tab")
+                tab.tap()
+                let readerDefaults = element("settings.readerDefaults")
+                XCTAssertTrue(readerDefaults.waitForExistence(slow: 10), "No Default Reader Settings row")
+                readerDefaults.tap()
+                element("readerDefaults.allReaders").tap()
+                let row = element("readerDefaults.lookUpChipColors")
+                XCTAssertTrue(row.scrolledIntoView(in: app, swipes: 10), "No Word Chip Colors row")
+                row.tap()
+                let partOfSpeech = element("chipColors.partOfSpeech"), jlpt = element("chipColors.jlpt")
+                XCTAssertTrue(jlpt.waitForExistence(slow: 5), "No JLPT Level choice")
+                pick(partOfSpeech)
+                attachScreenshot("word-chip-colors-\(orientation == .portrait ? "portrait" : "landscape")-\(appearance)")
+                pick(jlpt)
+                XCTAssertFalse(partOfSpeech.isSelected)
+                app.navigationBars.buttons.firstMatch.tap()
+                XCTAssertTrue(row.waitForExistence(slow: 5))
+                XCTAssertTrue(row.label.contains("JLPT Level"), "Row reads: \(row.label)")
+                // Put the default back: the setting outlives the app.
+                row.tap()
+                pick(partOfSpeech)
+                app.terminate()
+            }
+        }
+    }
+
+    private func pick(_ choice: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        choice.tap()
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: choice)],
+                                        timeout: 3 * ciSlow), .completed, "\(choice.identifier) didn't take", file: file, line: line)
     }
 
     // MARK: Helpers

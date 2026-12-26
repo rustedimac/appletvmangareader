@@ -14,6 +14,8 @@ public enum ServerKind: String, Codable, CaseIterable, Sendable, Identifiable {
     /// Plain folders of books: an SMB or WebDAV share, a folder picked in the
     /// Files app, or the app's own files (docs/FOLDERS.md).
     case folder
+    /// Stump's own API. A Stump server added over OPDS stays `.opds`.
+    case stump
 
     public var id: String { rawValue }
 
@@ -26,11 +28,12 @@ public enum ServerKind: String, Codable, CaseIterable, Sendable, Identifiable {
         case .calibre: return "Calibre"
         case .freeLibrary: return "Free Library"
         case .folder: return "Folder"
+        case .stump: return "Stump"
         }
     }
 
     /// The kinds offered when adding a server, in picker order.
-    public static var userAddable: [ServerKind] { [.kavita, .komga, .suwayomi, .calibre, .opds, .folder] }
+    public static var userAddable: [ServerKind] { [.kavita, .komga, .stump, .suwayomi, .calibre, .opds, .folder] }
 }
 
 /// A saved server connection, shared by every profile. Credentials are not
@@ -263,6 +266,20 @@ public struct SeriesSummary: Codable, Hashable, Identifiable, Sendable {
     /// the server knows the series has none. Shown under the poster title
     /// and used by the Author sort (`AuthorOrder`).
     public var authors: [String]? = nil
+    /// The writers and artists apart, when the listing names an artist
+    /// (Suwayomi, Komga, the demo server), for Search's `writer:` and
+    /// `artist:` and its role labels. Nil when the listing doesn't say.
+    /// Never saved (not in `CodingKeys`).
+    public var writers: [String]? = nil
+    public var artists: [String]? = nil
+    /// When the series was added to its server, when the listing says
+    /// (Kavita `created`, Suwayomi `inLibraryAt`, Komga `created`, Calibre's
+    /// first book). The Date Added sort of Favorites and Lists.
+    public var serverAddedAt: Date? = nil
+    /// When the server last added a chapter, when the listing says (Kavita
+    /// `lastChapterAdded`, Suwayomi's newest fetched chapter, Calibre's
+    /// newest book). The Last Updated sort of Favorites and Lists.
+    public var latestChapterAt: Date? = nil
     /// Set by `ContentFilteredServer` on series the profile's filter puts
     /// at a partial level (Not on Home, Blurred, Blurred and Locked).
     /// Never saved (not in `CodingKeys`), so a favorite or Continue
@@ -272,10 +289,23 @@ public struct SeriesSummary: Codable, Hashable, Identifiable, Sendable {
 
     /// Whether the filter blurs this series' cover (`filterLevel`).
     public var isBlurred: Bool { filterLevel.blursCover }
+    /// Chapters read, counting a started chapter by its pages read (2.25
+    /// = two chapters and a quarter of the third), for series whose
+    /// poster measures chapters. Set from fresh progress after reading
+    /// (`SeriesProgressOverride`), so a series opened for the first time
+    /// gets its bar before a whole chapter is done (John, 2026-12-08).
+    /// Never saved (not in `CodingKeys`).
+    public var chaptersRead: Double? = nil
+    /// How the server says the series reads, when it says: Komga's
+    /// reading direction, or a Kavita library's type (a Comic library
+    /// reads left to right). Nil when the server doesn't say; the series
+    /// then starts right to left, as manga do (`ServerReadingStyle`).
+    public var serverReadingStyle: LibraryReadingStyle? = nil
 
     enum CodingKeys: String, CodingKey {
         case ref, title, coverURL, unreadCount, libraryID, format, categoryIDs, pageCount, pagesRead,
-             chapterCount, countUnit, unreadChapters, feedDate, authors
+             chapterCount, countUnit, unreadChapters, feedDate, authors, serverAddedAt, latestChapterAt,
+             serverReadingStyle
     }
 
     public var id: SeriesRef { ref }
@@ -315,6 +345,10 @@ public struct Chapter: Codable, Hashable, Identifiable, Sendable {
     public var lastPageRead: Int
     public var isRead: Bool
     public var updatedAt: Date?
+    /// When the chapter arrived on the server, where it says (Suwayomi's
+    /// `fetchedAt`, Kavita's and Komga's created date). `updatedAt` can be
+    /// the source's upload date or change with a rescan.
+    public var addedAt: Date?
     /// When the server last saw progress on this chapter, for this user.
     /// Nil when it was never read. Used to resolve sync conflicts.
     public var lastReadAt: Date?
@@ -329,11 +363,36 @@ public struct Chapter: Codable, Hashable, Identifiable, Sendable {
     /// the reading-order `number`. Two releases of the same chapter share
     /// it. Nil when unknown, or for specials.
     public var chapterNumber: Double?
+    /// This is a whole volume, whose `chapterNumber` counts volumes (Komga
+    /// numbers both alike), or false for a chapter there. Nil where the
+    /// server's numbers say which it is.
+    public var isWholeVolume: Bool?
+    /// The volume the chapter's file says it belongs to (ComicInfo
+    /// `Volume` through Kavita, "Vol 2" in a Folder or Suwayomi name).
+    /// Nil for chapters not gathered into a volume yet, and for specials.
+    /// See `VolumeSections`.
+    public var volume: Double?
+    /// The chapter's place in its source's list (Suwayomi's
+    /// `sourceOrder`), which its page addresses use. Nil elsewhere.
+    public var sourceOrder: Int?
+    /// Whether the server has the pages on its own disk (Suwayomi). Nil
+    /// when it doesn't say.
+    public var isDownloaded: Bool?
+
+    /// More pages than any chapter has: a server's bigger number is cut to
+    /// it, so page lists fit in memory and sums don't overflow.
+    public static let pageLimit = 100_000
 
     public init(id: String, seriesRef: SeriesRef, volumeID: String? = nil, title: String, number: Double,
                 pageCount: Int, lastPageRead: Int = 0, isRead: Bool = false, updatedAt: Date? = nil,
                 format: ContentFormat? = nil, lastReadAt: Date? = nil,
-                group: String? = nil, chapterNumber: Double? = nil) {
+                group: String? = nil, chapterNumber: Double? = nil, volume: Double? = nil,
+                sourceOrder: Int? = nil, isDownloaded: Bool? = nil, addedAt: Date? = nil, isWholeVolume: Bool? = nil) {
+        self.isWholeVolume = isWholeVolume
+        self.sourceOrder = sourceOrder
+        self.isDownloaded = isDownloaded
+        self.addedAt = addedAt
+        self.volume = volume
         self.group = group
         self.chapterNumber = chapterNumber
         self.format = format
@@ -342,8 +401,8 @@ public struct Chapter: Codable, Hashable, Identifiable, Sendable {
         self.volumeID = volumeID
         self.title = title
         self.number = number
-        self.pageCount = pageCount
-        self.lastPageRead = lastPageRead
+        self.pageCount = min(pageCount, Self.pageLimit)
+        self.lastPageRead = min(lastPageRead, Self.pageLimit)
         self.isRead = isRead
         self.updatedAt = updatedAt
         self.lastReadAt = lastReadAt
@@ -354,6 +413,11 @@ public struct SeriesDetail: Codable, Hashable, Sendable {
     public var summary: SeriesSummary
     public var synopsis: String?
     public var authors: [String]
+    /// The writers and artists apart, set when the server names an artist
+    /// (Kavita's pencillers, Suwayomi's artist). Nil otherwise: `authors`
+    /// then stands for everyone. See `credits`.
+    public var writers: [String]? = nil
+    public var artists: [String]? = nil
     public var genres: [String]
     public var status: String?
     /// Chapters sorted in reading order (first to last).
@@ -361,6 +425,9 @@ public struct SeriesDetail: Codable, Hashable, Sendable {
     /// When the server last added a chapter, if it tracks that (Kavita's
     /// `lastChapterAdded`). See `latestChapterDate`.
     public var latestChapterAt: Date? = nil
+    /// When the series was added to the server, if the client reads it
+    /// from series detail. See `serverAddedDate`.
+    public var serverAddedAt: Date? = nil
     /// Which libraries/categories of its server the series is in, when the
     /// client knows their names. See `SeriesPlacement`.
     public var placement: SeriesPlacement? = nil
@@ -373,6 +440,8 @@ public struct SeriesDetail: Codable, Hashable, Sendable {
     /// The series' language as the server gives it, usually a code ("en",
     /// "pt-BR"). See `SeriesFacts.languageName(_:)`.
     public var language: String? = nil
+    /// The year the series came out, when the server says (Kavita, Komga).
+    public var releaseYear: Int? = nil
     /// The server's rating on a 0 to 5 scale, when it has one.
     public var rating: Double? = nil
     /// The series' age rating, when the server sets one.
@@ -383,7 +452,7 @@ public struct SeriesDetail: Codable, Hashable, Sendable {
         let rated = ageRating.flatMap { $0 == .unknown || $0 == .notApplicable ? nil : $0.title }
         return SeriesFacts(authors: authors, genres: genres, tags: tags ?? [],
                            language: language.flatMap(SeriesFacts.languageName), status: status,
-                           rating: rating, ageRating: rated)
+                           rating: rating, ageRating: rated, chapterCount: chapters.isEmpty ? nil : chapters.count)
     }
 
     public init(summary: SeriesSummary, synopsis: String?, authors: [String], genres: [String],
@@ -465,10 +534,18 @@ public enum HomeFeed: String, CaseIterable, Sendable, Identifiable {
 public struct Paged<Item: Sendable>: Sendable {
     public var items: [Item]
     public var hasMore: Bool
+    /// Books the server has that the list leaves out (a Calibre library
+    /// past `CalibreClient.maxBooks`); 0 when the list is whole.
+    public var leftOut = 0
+    /// The last page this answer covers, when hidden ones were skipped
+    /// (`ContentFilteredServer`); nil: just the page asked for.
+    public var lastPage: Int?
 
-    public init(items: [Item], hasMore: Bool) {
+    public init(items: [Item], hasMore: Bool, leftOut: Int = 0, lastPage: Int? = nil) {
         self.items = items
         self.hasMore = hasMore
+        self.leftOut = leftOut
+        self.lastPage = lastPage
     }
 }
 
@@ -529,7 +606,9 @@ extension SeriesSummary {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         ref = try c.decode(SeriesRef.self, forKey: .ref)
         title = c.tolerant(.title, default: "")
-        coverURL = c.tolerant(.coverURL)
+        // Saved without a key, wherever it was read from.
+        let savedCover: URL? = c.tolerant(.coverURL)
+        coverURL = savedCover?.withoutCoverKey
         unreadCount = c.tolerant(.unreadCount)
         libraryID = c.tolerant(.libraryID)
         format = c.tolerant(.format)
@@ -541,6 +620,9 @@ extension SeriesSummary {
         feedDate = c.tolerant(.feedDate)
         unreadChapters = c.tolerant(.unreadChapters)
         authors = c.tolerant(.authors)
+        serverAddedAt = c.tolerant(.serverAddedAt)
+        latestChapterAt = c.tolerant(.latestChapterAt)
+        serverReadingStyle = c.tolerant(.serverReadingStyle)
     }
 }
 

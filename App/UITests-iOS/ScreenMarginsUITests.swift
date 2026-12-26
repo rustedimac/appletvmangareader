@@ -33,7 +33,7 @@ final class ScreenMarginsUITests: XCTestCase {
     }
 
     /// The same in landscape. On an iPhone beside the Dynamic Island the
-    /// bar's own margin (38 pt) is far from the content (safe area + 16 pt,
+    /// bar's own margin (38 pt) is far from the content (safe area + 8 pt on iOS 27,
     /// like system forms), so the title, the content and the system form
     /// cards in Settings must all start on one line; on an iPhone SE (no
     /// side safe area) that line is 20 pt.
@@ -42,15 +42,26 @@ final class ScreenMarginsUITests: XCTestCase {
         addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
         sleep(2)
         if UIDevice.current.userInterfaceIdiom == .phone {
-            // The system's own line in this orientation: a Form's card edge.
+            // The system's own line in this orientation: a Form's card edge,
+            // on a page pushed from Settings (it has a navigation bar, like
+            // the browse screens). The Settings tab's own cards must sit on
+            // the same line.
             open("Settings")
-            XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(slow: 10),
-                          "No Settings rows")
+            let readerDefaults = app.descendants(matching: .any)["settings.readerDefaults"]
+            XCTAssertTrue(readerDefaults.waitForExistence(slow: 10), "No Settings rows")
             sleep(1)
-            let snap = snapshot()
-            let card = Self.first(in: snap) { $0.elementType == .cell && $0.frame.width > 1 }
-            XCTAssertNotNil(card, "No form rows in Settings")
+            let rootCard = Self.first(in: snapshot()) { $0.elementType == .cell && $0.frame.width > 1 }
+            readerDefaults.tap()
+            XCTAssertTrue(app.navigationBars["Default Reader Settings"].waitForExistence(slow: 5))
+            sleep(1)
+            let card = Self.first(in: snapshot()) { $0.elementType == .cell && $0.frame.width > 1 }
+            XCTAssertNotNil(card, "No form rows in Default Reader Settings")
             phoneLandscapeLine = card?.frame.minX
+            if let line = phoneLandscapeLine, let rootCard {
+                XCTAssertEqual(rootCard.frame.minX, line, accuracy: Self.tolerance,
+                               "Settings' cards start at \(rootCard.frame.minX), its pages' at \(line)")
+            }
+            app.navigationBars.buttons.element(boundBy: 0).tap()
             open("Home")
         }
         checkBrowseScreens()
@@ -59,17 +70,17 @@ final class ScreenMarginsUITests: XCTestCase {
     private func checkBrowseScreens() {
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home")
-        checkLeadingEdge(title: "Home", content: { snap in
+        // Home's title is the ato。 mark, read as "Ato Reader".
+        checkLeadingEdge(title: "Ato Reader", content: { snap in
             Self.first(in: snap) { $0.elementType == .button && $0.identifier.hasPrefix("poster.") }
         })
 
         open("Library")
         let server = app.buttons["library.server.Demo Kavita"]
         XCTAssertTrue(server.waitForExistence(slow: 10), "No server list")
-        // The server rows are in a card; the row starts 16 pt inside it.
         checkLeadingEdge(title: "Library", content: { snap in
             Self.first(in: snap) { $0.identifier == "library.server.Demo Kavita" }
-        }, inset: 16, readableColumn: true)
+        }, readableColumn: true)
 
         open("Collection")
         XCTAssertTrue(poster.waitForExistence(slow: 10), "No favorites")
@@ -95,11 +106,6 @@ final class ScreenMarginsUITests: XCTestCase {
             checkLeadingEdge(title: "Collection", content: { snap in
                 Self.first(in: snap) { $0.elementType == .button && $0.identifier.hasPrefix("poster.") }
             })
-            // The section tabs' track starts on the same line as the posters.
-            // On a narrow iPhone the five tabs scroll sideways past the edge.
-            checkLeadingEdge(title: "Collection", content: { snap in
-                Self.first(in: snap) { $0.identifier == "collection.sections" }
-            }, scrolls: true)
         }
     }
 
@@ -113,7 +119,7 @@ final class ScreenMarginsUITests: XCTestCase {
         let firstLetter = app.buttons["library.jump.#"]
         XCTAssertTrue(firstLetter.waitForExistence(slow: 10), "No A–Z index:\n\(app.debugDescription)")
         // The category chips are the only thing in the strip on iPhone and
-        // iPad (Sort & View is in the bar).
+        // iPad (Filter & Display is in the bar).
         let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'category.'")).firstMatch
         XCTAssertTrue(chip.waitForExistence(slow: 5), "No category chip")
         sleep(1)
@@ -129,15 +135,22 @@ final class ScreenMarginsUITests: XCTestCase {
         open("Settings")
         let readerDefaults = app.descendants(matching: .any)["settings.readerDefaults"]
         XCTAssertTrue(readerDefaults.waitForExistence(slow: 10), "No Settings rows")
-        checkForm(title: "Settings")
+        // The Settings tab has no title (the profile card is the top of
+        // the screen): its column is centered on a wide window, and
+        // otherwise starts at the margin the rule gives this window.
+        // Pages pushed from it do the same.
+        checkCenteredForm(title: "Settings")
 
         readerDefaults.tap()
         XCTAssertTrue(app.navigationBars["Default Reader Settings"].waitForExistence(slow: 5))
-        // Pushed from Settings: a small title in the bar (#211), so the
-        // card starts at the margin the rule gives this window.
-        checkForm(title: "Default Reader Settings", pushed: true)
+        // Pushed from Settings: the small title in the bar (John
+        // 2026-12-08), so the column is centered on a wide window too.
+        checkCenteredForm(title: "Default Reader Settings")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
+        let servers = app.descendants(matching: .any)["settings.servers"]
+        XCTAssertTrue(scrollTo(servers), "No Servers row")
+        servers.tap()
         let add = app.descendants(matching: .any)["settings.addServer"]
         XCTAssertTrue(scrollTo(add), "No Add Server row")
         add.tap()
@@ -259,7 +272,7 @@ final class ScreenMarginsUITests: XCTestCase {
     /// Content edge (minus `inset`, the gap a row card has to its text) =
     /// title edge, within 1 pt.
     private func checkLeadingEdge(title: String, content: (XCUIElementSnapshot) -> XCUIElementSnapshot?,
-                                  inset: CGFloat = 0, readableColumn: Bool = false, scrolls: Bool = false,
+                                  inset: CGFloat = 0, readableColumn: Bool = false,
                                   file: StaticString = #filePath, line: UInt = #line) {
         sleep(1)  // let the large title settle
         let snap = snapshot()
@@ -287,47 +300,32 @@ final class ScreenMarginsUITests: XCTestCase {
             XCTAssertLessThanOrEqual(width, Self.readableColumn + Self.tolerance,
                                      "\(title): column is \(width) wide", file: file, line: line)
         }
-        // A sideways strip may run off the trailing edge; it scrolls.
-        if !scrolls {
-            XCTAssertLessThanOrEqual(element.frame.maxX, snap.frame.maxX + Self.tolerance,
-                                     "\(title): content ends past the window", file: file, line: line)
-        }
+        XCTAssertLessThanOrEqual(element.frame.maxX, snap.frame.maxX + Self.tolerance,
+                                 "\(title): content ends past the window", file: file, line: line)
     }
 
-    /// A form: its first card starts at the title edge, is at most
-    /// `readableColumn` wide on wide windows, and no card reaches past the
-    /// window.
-    /// `pushed`: a page pushed from Settings, whose title is small in the
-    /// bar; the card starts at the content margin.
-    private func checkForm(title: String, pushed: Bool = false, file: StaticString = #filePath, line: UInt = #line) {
+    /// A Settings form, which has no large title to line up with (the tab
+    /// root has none, pushed pages the small bar title): its cards start
+    /// on the form line (on iPad the shell's centered reading column) and
+    /// are at most the column wide.
+    private func checkCenteredForm(title: String, file: StaticString = #filePath, line: UInt = #line) {
         sleep(1)
         let snap = snapshot()
         let window: CGRect = snap.frame
-        guard let titleX = pushed ? formLine(window) : Self.titleEdge(title, in: snap) else {
-            XCTFail("No large title \(title):\n\(app.debugDescription)", file: file, line: line)
-            return
-        }
-        let cells: [XCUIElementSnapshot] = Self.all(in: snap) {
-            $0.elementType == .cell && $0.frame.width > 1 && $0.frame.maxX > titleX
-        }
+        let cells: [XCUIElementSnapshot] = Self.all(in: snap) { $0.elementType == .cell && $0.frame.width > 1 }
         guard let first = cells.first else {
             XCTFail("No form rows on \(title)", file: file, line: line)
             return
         }
         let card: CGRect = first.frame
-        // A page whose title is inline (centered in the bar) has no large
-        // title edge; use the margin the rule gives this window instead.
-        let largeTitle: Bool = titleX < window.midX / 2
-        let margin: CGFloat = largeTitle ? titleX : formLine(window)
+        XCTAssertEqual(card.minX - window.minX, formLine(window), accuracy: Self.tolerance,
+                       "\(title): form card starts at \(card.minX), the form line is \(formLine(window))",
+                       file: file, line: line)
+        XCTAssertLessThanOrEqual(card.width, Self.readableColumn + Self.tolerance,
+                                 "\(title): form is \(card.width) wide on a \(window.width) window", file: file, line: line)
         for cell in cells {
             XCTAssertLessThanOrEqual(cell.frame.maxX, window.maxX + Self.tolerance,
                                      "\(title): a row ends past the window at \(cell.frame.maxX)", file: file, line: line)
-        }
-        XCTAssertEqual(card.minX, margin, accuracy: Self.tolerance,
-                       "\(title): form card starts at \(card.minX), the title edge at \(margin)", file: file, line: line)
-        if Self.isWide(window, leading: margin, margin: expectedMargin(window)) {
-            XCTAssertLessThanOrEqual(card.width, Self.readableColumn + Self.tolerance,
-                                     "\(title): form is \(card.width) wide on a \(window.width) window", file: file, line: line)
         }
     }
 

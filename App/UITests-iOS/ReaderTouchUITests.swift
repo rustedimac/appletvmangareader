@@ -23,10 +23,12 @@ final class ReaderTouchUITests: XCTestCase {
 
     /// Scrolls the reader options until `target` can be tapped: a drag on
     /// the options panel (iOS 27.2 XCUITest can refuse `swipeUp()` on the
-    /// options' scroll view with "visible frame is empty").
+    /// options' scroll view with "visible frame is empty"). All of it must
+    /// clear the bottom edge: a row peeking in there already counts as hittable.
     private func revealInOptions(_ target: XCUIElement, tries: Int = 10) {
         let panel = element("reader.options.panel").firstMatch
-        for _ in 0..<tries where !(target.exists && target.isHittable) {
+        for _ in 0..<tries
+        where !(target.exists && target.isHittable && target.frame.maxY <= window.frame.maxY - 20) {
             let from = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
             let to = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
             from.press(forDuration: 0.05, thenDragTo: to)
@@ -42,6 +44,55 @@ final class ReaderTouchUITests: XCTestCase {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", text), object: label)
         XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5 * ciSlow), .completed,
                        "Expected \(text), got \(label.exists ? label.label : "<no page number>")", file: file, line: line)
+    }
+
+    private func ringPercent(_ timer: XCUIElement) -> Int {
+        Int(((timer.value as? String) ?? "").replacingOccurrences(of: "%", with: "")) ?? -1
+    }
+
+    /// The page timer on iPhone and iPad: just the ring, in the bottom
+    /// trailing corner (John, 2026-12-13). Play pauses it and the next Play
+    /// goes on from where it stopped; a page turned by hand while paused
+    /// switches it off, so Play starts afresh.
+    func testPageTimerRingInTheCornerPausesAndResumes() {
+        launch(["-readerLayout", "single"])
+        expectPage("1 / 6")
+        let play = element("reader.chrome.play")
+        let timer = element("reader.paged.pageTimer")
+        play.tap()
+        XCTAssertTrue(timer.waitForExistence(slow: 5), "No page timer:\n\(app.debugDescription)")
+        // The ring alone: a small round plate in the corner, not a badge.
+        let ring = timer.frame
+        XCTAssertLessThan(ring.width, 40, "the ring alone, no words: \(ring)")
+        XCTAssertEqual(ring.width, ring.height, accuracy: 1)
+        XCTAssertGreaterThan(ring.midX, window.frame.midX, "trailing side: \(ring)")
+        XCTAssertGreaterThan(ring.midY, window.frame.midY, "bottom: \(ring)")
+        XCTAssertLessThanOrEqual(ring.maxY, element("reader.chrome.play").frame.minY,
+                                 "the ring sits clear of the page bar: \(ring)")
+        sleep(4)
+        play.tap()
+        func shows(_ label: String) -> Bool {
+            let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", label), object: timer)
+            return XCTWaiter().wait(for: [exp], timeout: 5 * ciSlow) == .completed
+        }
+        XCTAssertTrue(shows("Page timer · Paused"), "Play didn't pause the timer")
+        let held = ringPercent(timer)
+        XCTAssertGreaterThan(held, 5, "the ring had filled before the pause (Slow is 20 s a page)")
+        sleep(3)
+        XCTAssertLessThanOrEqual(abs(ringPercent(timer) - held), 1, "a paused ring holds still")
+        expectPage("1 / 6")
+        play.tap()
+        XCTAssertTrue(shows("Page timer · Slow"), "Play didn't resume")
+        XCTAssertGreaterThanOrEqual(ringPercent(timer), held, "Play goes on from where it paused, not from empty")
+        // Paused, then a page turned by hand: the timer is off.
+        play.tap()
+        XCTAssertTrue(shows("Page timer · Paused"))
+        point(0.1, 0.5).tap() // right to left: the left side is the next page
+        expectPage("2 / 6")
+        XCTAssertTrue(timer.waitForNonExistence(timeout: 5), "a turn by hand while paused should switch the timer off")
+        play.tap()
+        XCTAssertTrue(shows("Page timer · Slow"))
+        XCTAssertLessThan(ringPercent(timer), held, "after a turn by hand, Play starts the ring afresh")
     }
 
     /// The arrow that shows which way the book reads (`ReaderDirectionCue`)
@@ -370,13 +421,14 @@ final class ReaderTouchUITests: XCTestCase {
         revealInOptions(tapZones)
         XCTAssertTrue(tapZones.exists, "No Tap Zones row:\n\(app.debugDescription)")
         tapZones.tap()
-        // The system pop-up menu: items are buttons named by their titles.
-        let off = app.buttons["Disabled"].firstMatch
-        XCTAssertTrue(off.waitForExistence(slow: 3), "No pop-up menu:\n\(app.debugDescription)")
+        // The Tap Zones page, inside the options: a card per layout.
+        let off = element("tapZones.layout.disabled")
+        XCTAssertTrue(off.waitForExistence(slow: 5), "No Tap Zones page:\n\(app.debugDescription)")
         off.tap()
-        // Picking Tap Zones closes the options by itself, so the zones show
-        // on the page; with Tap Zones disabled a side tap only toggles.
-        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Picking Tap Zones didn't close the options")
+        closeOptions()
+        // With Tap Zones disabled a side tap only toggles (or puts away the
+        // zones the overlay shows once the options close).
+        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Options didn't close")
         point(0.1, 0.5).tap()
         expectPageStays("1 / 6")
     }
@@ -472,7 +524,7 @@ final class ReaderTouchUITests: XCTestCase {
         let opened: CGRect = panel.frame
         if UIDevice.current.userInterfaceIdiom == .phone {
             XCTAssertGreaterThan(opened.minY, window.height * 0.4, "Options cover too much of the page: \(opened)")
-            let invert = element("reader.menu.tapZoneInvert")
+            let invert = element("reader.menu.brightnessSlide")
             revealInOptions(invert)
             XCTAssertTrue(invert.isHittable, "Couldn't scroll to the last rows")
             XCTAssertEqual(panel.frame.minY, opened.minY, accuracy: 2, "Scrolling grew the sheet over the page")
@@ -911,5 +963,46 @@ final class ReaderTouchUITests: XCTestCase {
         // Pages opens the page strip.
         element("reader.chrome.pages").tap()
         XCTAssertTrue(element("reader.scrubber").waitForExistence(slow: 5), "Pages didn't open the page strip")
+    }
+}
+
+extension ReaderTouchUITests {
+    /// iPad, sideways, Dark: the vertical reader's column is 60% of the
+    /// window, and both bars sit inside it, a content margin in from its
+    /// edges (they used to keep an 820 pt cap: 3 pt from the edges on a
+    /// 13-inch iPad, past them on an iPad mini). Screenshots with the bars
+    /// up and down show the top edge under the status bar.
+    func testVerticalBarsSitInsideTheColumnSideways() throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else {
+            throw XCTSkip("iPad only: on iPhone the bars span the screen")
+        }
+        launch(["-readerMode", "webtoon", "-uiTestingAppearance", "dark"])
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        sleep(2)
+        let close = element("reader.chrome.close")
+        if !close.exists { point(0.5, 0.5).tap() }
+        XCTAssertTrue(close.waitForExistence(slow: 5), "No bars:\n\(app.debugDescription)")
+        sleep(1)
+        let up = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        up.name = "vertical-landscape-bars-up"
+        up.lifetime = .keepAlways
+        add(up)
+
+        let w = window.frame
+        let columnMinX = w.minX + w.width * 0.2
+        let columnMaxX = w.maxX - w.width * 0.2
+        let options = element("reader.chrome.options")
+        // Glyph targets sit a few points inside their glass shapes.
+        XCTAssertGreaterThanOrEqual(close.frame.minX, columnMinX + 16, "Close isn't inside the column: \(close.frame) in \(w)")
+        XCTAssertLessThanOrEqual(options.frame.maxX, columnMaxX - 16, "Options isn't inside the column: \(options.frame) in \(w)")
+
+        point(0.5, 0.5).tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5), "The bars didn't hide")
+        sleep(1)
+        let down = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        down.name = "vertical-landscape-bars-down"
+        down.lifetime = .keepAlways
+        add(down)
     }
 }

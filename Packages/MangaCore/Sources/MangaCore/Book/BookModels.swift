@@ -37,14 +37,42 @@ public struct BookManifest: Hashable, Sendable {
     /// The language the book declares (EPUB `dc:language`), if any. The
     /// reader picks fonts by it (`BookScript`), else by the text itself.
     public var language: String?
+    /// The way the book says its pages turn (EPUB
+    /// `page-progression-direction`), nil when it doesn't say.
+    public var pageProgression: ReadingDirection?
+    /// Each section's file inside the unpacked book ("OEBPS/ch1.xhtml"),
+    /// for an EPUB read from its files; empty otherwise. A link tapped on
+    /// a web page names its file this way (`BookLink.tapped`).
+    public var sectionPaths: [String] = []
+    /// Each section's fixed-layout page, nil for a reflowable section;
+    /// empty when the book has no fixed pages (`BookFixedLayout`).
+    public var fixedPages: [BookFixedLayout.Page?] = []
+    /// What the package file says, for its landmarks and print pages;
+    /// empty for plain text and on Kavita, which sends no package file.
+    public var details = EPUBDetails()
 
     public init(title: String, sectionCount: Int, toc: [BookTOCEntry] = [], isImageOnly: Bool = false,
-                language: String? = nil) {
+                language: String? = nil, pageProgression: ReadingDirection? = nil) {
         self.title = title
         self.sectionCount = sectionCount
         self.toc = toc
         self.isImageOnly = isImageOnly
         self.language = language
+        self.pageProgression = pageProgression
+    }
+
+    /// Cover and Start of Text, for the top of the Contents list, from the
+    /// book's landmarks. No Cover when Contents already lists its page.
+    public var landmarkEntries: [BookTOCEntry] {
+        let cover = details.landmarks.first { $0.type.split(separator: " ").contains("cover") }
+        var entries: [BookTOCEntry] = []
+        if let cover, !BookTOCEntry.flatten(toc).contains(where: { $0.entry.section == cover.section }) {
+            entries.append(BookTOCEntry(title: "Cover", section: cover.section, anchor: cover.anchor))
+        }
+        if let start = details.startOfText {
+            entries.append(BookTOCEntry(title: "Start of Text", section: start.section, anchor: start.anchor))
+        }
+        return entries
     }
 }
 
@@ -319,6 +347,9 @@ public struct BookSection: Hashable, Sendable {
     /// Spacing, indents and sizes the book's styles give each block, by
     /// block index. Blocks without an entry use the reader's defaults.
     public var blockStyles: [Int: BookBlockStyle] = [:]
+    /// The book's recorded narration for this section (EPUB 3 media
+    /// overlay), when it has one; Read Aloud plays it instead of speaking.
+    public var narration: MediaOverlay?
 
     public init(index: Int, blocks: [BookBlock]) {
         self.index = index
@@ -355,4 +386,15 @@ public protocol BookProviding: MangaServer {
     /// Section `index` (zero-based) of a text chapter. Image URLs inside
     /// are absolute and load through `imageRequest(_:)`.
     func bookSection(_ index: Int, of chapter: Chapter) async throws -> BookSection
+    /// Section `index` as its own page for a web engine (iPhone and iPad),
+    /// or nil when this server only gives parsed sections.
+    func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument?
+    /// Where the server's own reader left off inside a section, if it
+    /// keeps that (Kavita's `bookScrollId`).
+    func bookScrollMark(for chapter: Chapter) async -> BookScrollMark?
+}
+
+extension BookProviding {
+    public func bookDocument(_ index: Int, of chapter: Chapter) async throws -> BookDocument? { nil }
+    public func bookScrollMark(for chapter: Chapter) async -> BookScrollMark? { nil }
 }

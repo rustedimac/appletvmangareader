@@ -29,6 +29,14 @@ final class ProgressPercentTests: XCTestCase {
         XCTAssertEqual(PosterBadges.percentText(-1), "0%")
     }
 
+    func testChaptersWithAbsurdPageCountsAddUp() {
+        let chapters = (1...2).map { chapter($0, pages: .max, lastPage: .max) }
+        let fresh = SeriesProgressOverride(detail: detail(chapters))
+        XCTAssertEqual(fresh.pageCount, 2 * Chapter.pageLimit)
+        XCTAssertEqual(fresh.pagesRead, 2 * Chapter.pageLimit)
+        XCTAssertEqual(chapters[0].lastPageRead, Chapter.pageLimit)
+    }
+
     func testSuwayomiPosterUpdatesAfterReading() {
         // The row loaded with nothing read: 11 unread, empty bar.
         let listed = SeriesSummary(ref: ref, title: "T", coverURL: nil, unreadCount: 11, chapterCount: 11)
@@ -39,9 +47,53 @@ final class ProgressPercentTests: XCTestCase {
         let fresh = SeriesProgressOverride(detail: detail(chapters)).applied(to: listed)
         let badges = PosterBadges(series: fresh, caption: .progress)
         XCTAssertEqual(badges.corner, .unread(9))
-        XCTAssertEqual(badges.titleProgress!, 2.0 / 11, accuracy: 0.0001)
-        XCTAssertEqual(PosterBadges.percentText(badges.titleProgress!), "18%")
+        // Two chapters and 8 of chapter 3's 20 pages.
+        XCTAssertEqual(badges.titleProgress!, 2.4 / 11, accuracy: 0.0001)
+        XCTAssertEqual(PosterBadges.percentText(badges.titleProgress!), "22%")
         XCTAssertNil(fresh.pagesRead, "a chapter-based listing stays chapter-based")
+    }
+
+    /// John, 2026-12-08: a series never read before showed no bar after
+    /// reading part of its first chapter, because a chapter-counted poster
+    /// only counted finished chapters.
+    func testFirstReadShowsABarBeforeAChapterIsDone() {
+        let listed = SeriesSummary(ref: ref, title: "T", coverURL: nil, unreadCount: 4, chapterCount: 4)
+        XCTAssertNil(PosterBadges(series: listed).progress, "nothing read yet: no bar")
+        let chapters = (1...4).map { n in chapter(n, lastPage: n == 1 ? 5 : 0) }
+        let fresh = SeriesProgressOverride(detail: detail(chapters)).applied(to: listed)
+        let badges = PosterBadges(series: fresh, caption: .progress)
+        XCTAssertEqual(badges.progress!, 0.25 / 4, accuracy: 0.0001, "the cover bar shows the first pages")
+        XCTAssertEqual(badges.titleProgress!, 0.25 / 4, accuracy: 0.0001)
+        XCTAssertEqual(badges.corner, .unread(4), "the chapter isn't finished")
+        XCTAssertEqual(PosterBadges.readFraction(fresh)!, 0.25 / 4, accuracy: 0.0001, "series page agrees")
+        // Only the listing came back (a new row load): finished chapters only.
+        XCTAssertNil(listed.chaptersRead)
+    }
+
+    func testFirstReadOnKavitaShowsPageProgress() {
+        let listed = SeriesSummary(ref: ref, title: "T", coverURL: nil, unreadCount: 80, pageCount: 80, pagesRead: 0)
+        XCTAssertNil(PosterBadges(series: listed).progress)
+        let chapters = (1...4).map { n in chapter(n, lastPage: n == 1 ? 5 : 0) }
+        let fresh = SeriesProgressOverride(detail: detail(chapters)).applied(to: listed)
+        XCTAssertEqual(PosterBadges(series: fresh).progress!, 5.0 / 80, accuracy: 0.0001)
+    }
+
+    func testStartedChaptersNeverMakeAFullBar() {
+        let listed = SeriesSummary(ref: ref, title: "T", coverURL: nil, unreadCount: 2, chapterCount: 2)
+        let chapters = [chapter(1, read: true), chapter(2, lastPage: 19)]
+        let fresh = SeriesProgressOverride(detail: detail(chapters)).applied(to: listed)
+        let badges = PosterBadges(series: fresh)
+        XCTAssertNotNil(badges.progress, "partway, so the bar shows")
+        XCTAssertLessThan(badges.progress!, 1)
+        XCTAssertEqual(badges.corner, .unread(1))
+    }
+
+    func testVolumeCountedPostersIgnoreStartedChapters() {
+        var listed = SeriesSummary(ref: ref, title: "T", coverURL: nil, unreadCount: 3, chapterCount: 3)
+        listed.countUnit = .volume
+        let fresh = SeriesProgressOverride(detail: detail((1...12).map { chapter($0, pages: 0, lastPage: 0) }
+                                                           + [chapter(13, lastPage: 4)])).applied(to: listed)
+        XCTAssertNil(fresh.chaptersRead, "chapters started don't measure volumes")
     }
 
     func testKavitaPosterKeepsPageProgress() {
@@ -101,5 +153,17 @@ final class ProgressPercentTests: XCTestCase {
             .showsProgressPercent)
         XCTAssertFalse(try JSONDecoder().decode(BrowsePreferences.self, from: Data(#"{"showsProgressPercent":"x"}"#.utf8))
             .showsProgressPercent, "bad values fall back to off")
+    }
+
+    /// The favorite heart on posters: on by default, saved only when off
+    /// (John, 2026-12-13).
+    func testFavoriteMarkIsOnByDefaultAndSavedOnlyWhenOff() throws {
+        XCTAssertTrue(BrowsePreferences().showsFavoriteMark)
+        XCTAssertTrue(try JSONDecoder().decode(BrowsePreferences.self, from: Data("{}".utf8)).showsFavoriteMark)
+        var prefs = BrowsePreferences()
+        prefs.showsFavoriteMark = false
+        let data = try JSONEncoder().encode(prefs)
+        XCTAssertEqual(String(decoding: data, as: UTF8.self), #"{"showsFavoriteMark":false}"#)
+        XCTAssertFalse(try JSONDecoder().decode(BrowsePreferences.self, from: data).showsFavoriteMark)
     }
 }

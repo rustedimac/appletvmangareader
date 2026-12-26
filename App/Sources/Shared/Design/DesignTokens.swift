@@ -46,6 +46,12 @@ enum Radius {
     static let poster: CGFloat = 12
     static let card: CGFloat = 20
     static let panel: CGFloat = 32
+    /// Every cover (DESIGN_GUIDE §5): what the card button style gives one.
+    static let cover: CGFloat = poster
+    /// Shared code's names for the touch tokens below; Apple TV keeps its
+    /// own card shapes (DESIGN_GUIDE §5).
+    static let group: CGFloat = card
+    static let inner: CGFloat = card
 }
 
 enum Size {
@@ -108,15 +114,23 @@ enum Space {
     static let xxl: CGFloat = 32
 }
 
+/// Shapes per layer (docs/DESIGN_GUIDE.md §5 "Shapes and corner radii"):
+/// chrome is `Capsule()` / `Circle()` and takes no token.
 enum Radius {
-    static let small: CGFloat = 4
-    static let poster: CGFloat = 8
-    static let card: CGFloat = 12
-    static let panel: CGFloat = 20
-    /// Cards and floating panels in the Look (docs/DESIGN_GUIDE.md §5
-    /// "Shapes and corner radii"): the reader's Pages panel and its
-    /// chapter-finished card.
+    /// Corner tags on covers and small marks: concentric with `cover`.
+    static let small: CGFloat = 6
+    /// Our own bottom sheets (Look Up), matching the system sheet.
+    static let sheet: CGFloat = 38
+    /// Cards, card groups and floating panels.
     static let group: CGFloat = 22
+    /// Tiles, keys and shapes inside a card.
+    static let inner: CGFloat = 14
+    /// Shared code's names for `group` (Apple TV keeps its own values).
+    static let card: CGFloat = group
+    static let panel: CGFloat = group
+    /// Every cover, poster or row thumbnail, at every size (DESIGN_GUIDE
+    /// §5, John 2026-12-06: one cover radius).
+    static let cover: CGFloat = 6
 }
 
 enum Size {
@@ -171,79 +185,51 @@ enum TextStyle {
     /// (12 pt) read too small under server names and in footers on iPad
     /// and iPhone.
     static var detail: Font {
-        #if os(tvOS)
-        .body
-        #else
-        AppFont.ui(.subheadline)
-        #endif
+        AppFont.ui(Platform.isTV ? .body : .subheadline)
     }
 
     /// `detail` in a heavier weight. Use this, not `detail.weight(_:)`:
     /// the UI font is a bundled face per weight (`AppFont`).
     static func detail(weight: Font.Weight) -> Font {
-        #if os(tvOS)
-        .body.weight(weight)
-        #else
-        AppFont.ui(.subheadline, weight: weight)
-        #endif
+        AppFont.ui(Platform.isTV ? .body : .subheadline, weight: weight)
     }
 
     /// Like `detail` where iPhone and iPad need a slightly smaller line
     /// (a long hint under a big title). Apple TV 29 pt (body); touch
     /// footnote (13 pt). Nothing a person reads goes below this on touch.
     static var fineDetail: Font {
-        #if os(tvOS)
-        .body
-        #else
-        AppFont.ui(.footnote)
-        #endif
+        AppFont.ui(Platform.isTV ? .body : .footnote)
     }
 
     /// `fineDetail` in a heavier weight (see `detail(weight:)`).
     static func fineDetail(weight: Font.Weight) -> Font {
-        #if os(tvOS)
-        .body.weight(weight)
-        #else
-        AppFont.ui(.footnote, weight: weight)
-        #endif
+        AppFont.ui(Platform.isTV ? .body : .footnote, weight: weight)
     }
 
     /// A row's trailing value or status, on the same line as its label
     /// ("john", "2 GB", "Can't connect"): body, like the system's trailing
     /// values in a Form. Apple TV 29 pt.
     static var value: Font {
-        #if os(tvOS)
-        .body
-        #else
         AppFont.ui(.body)
-        #endif
     }
 
     /// Text that labels artwork or floats on the reader: a poster's title,
     /// page numbers, the reader's info pills. Apple TV 25 pt.
     static var caption: Font {
-        #if os(tvOS)
-        .caption
-        #else
         AppFont.ui(.caption)
-        #endif
     }
 
     /// The smallest text: badges and the lines under a poster title.
     /// Apple TV 23 pt, the HIG minimum. Never go below it.
     static var badge: Font {
-        #if os(tvOS)
-        .caption2
-        #else
         AppFont.ui(.caption2)
-        #endif
     }
 
     /// `detail` for a number that changes in place (a character counter):
     /// the system font with monospaced digits (`AppFont.numbers`).
     static var detailNumbers: Font {
         #if os(tvOS)
-        Font.body.monospacedDigit()
+        AppFont.numbers(.body)
         #else
         AppFont.numbers(.subheadline)
         #endif
@@ -253,19 +239,19 @@ enum TextStyle {
     /// at caption2 (11 pt on iPhone and iPad, never smaller; 23 pt on Apple
     /// TV), so the column keeps SF's even letter widths.
     static func indexLetter(weight: Font.Weight) -> Font {
-        Font.caption2.weight(weight)
+        #if targetEnvironment(macCatalyst)
+        Font.system(size: AppFont.pointSize(.caption2), weight: weight) // font-ok: the A-Z index stays SF
+        #else
+        Font.caption2.weight(weight) // font-ok: the A-Z index stays SF
+        #endif
     }
 
     /// A page's title (Settings, Collection and the other pushed pages):
-    /// DM Serif Display at large-title size on iPhone and iPad. For a title
+    /// DM Serif Display at large-title size. For a title
     /// that may be Korean, Japanese or Chinese, use
     /// `AppFont.title(.largeTitle, for:)`, which falls back to the UI font.
     static var pageTitle: Font {
-        #if os(tvOS)
-        .largeTitle
-        #else
         AppFont.brandTitle(.largeTitle)
-        #endif
     }
 }
 
@@ -298,23 +284,14 @@ enum LargeCanvas {
     }
 
     static func font(_ role: Role, large: Bool) -> Font {
-        #if os(tvOS)
-        switch role {
-        case .caption: TextStyle.caption
-        case .badge: TextStyle.badge
-        case .readerTitle: .subheadline
-        case .readerSubtitle: .caption2
-        case .readerCounter: .footnote
-        }
-        #else
         AppFont.ui(Self.style(role, large: large))
-        #endif
     }
 
-    /// The text style `role` uses on iPhone and iPad.
+    /// The text style `role` uses (Apple TV is never a large canvas).
     static func style(_ role: Role, large: Bool) -> Font.TextStyle {
         switch role {
-        case .caption: large ? .footnote : .caption
+        // On the Mac `.caption` is as small as `.badge`.
+        case .caption: large || Platform.isMac ? .footnote : .caption
         case .badge: large ? .caption : .caption2
         case .readerTitle: large ? .headline : .subheadline
         case .readerSubtitle: large ? .caption : .caption2
@@ -325,21 +302,21 @@ enum LargeCanvas {
     /// `font(_:large:)` in `weight`, or in the system font with monospaced
     /// digits when `digits` is set (numbers that change in place).
     static func font(_ role: Role, large: Bool, weight: Font.Weight?, digits: Bool) -> Font {
-        #if os(tvOS)
-        var result = Self.font(role, large: large)
-        if let weight { result = result.weight(weight) }
-        return digits ? result.monospacedDigit() : result
-        #else
         let textStyle = Self.style(role, large: large)
         return digits ? AppFont.numbers(textStyle, weight: weight) : AppFont.ui(textStyle, weight: weight)
-        #endif
     }
 }
 
+// Apple TV Search hosts its page apart: a value read under it must also be
+// passed in `TVSearchField.hosted` (that list is kept by hand).
 extension EnvironmentValues {
     /// The window is a large canvas (`LargeCanvas.minWidth`), set by the iOS
     /// tab view from the window's width.
     @Entry var isLargeCanvas = false
+    /// The vertical reader's page column as a share of the window's width
+    /// (`ReaderSettings.webtoonWidth`, full width in portrait), so the
+    /// reader's bars can fit inside it; nil in the other readers.
+    @Entry var readerColumnFraction: CGFloat? = nil
 }
 
 extension View {

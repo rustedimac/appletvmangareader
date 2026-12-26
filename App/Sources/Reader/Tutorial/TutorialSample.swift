@@ -96,5 +96,8 @@ struct ReaderTutorialView: View {
     var body: some View {
         ReaderView(series: TutorialSample.series, chapters: [TutorialSample.chapter], start: TutorialSample.chapter,
                    startPage: 0, server: TutorialSample.server, tutorial: mode)
+            // Over a page or a reader, also on the Mac.
+            .environment(\.readerIsInWindow, false)
+            .environment(\.readerBarIsSmall, false)
     }
 }

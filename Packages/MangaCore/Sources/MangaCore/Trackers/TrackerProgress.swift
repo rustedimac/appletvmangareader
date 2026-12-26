@@ -9,20 +9,30 @@ public enum TrackerProgress {
         public var chapters: Int?
         /// Highest whole volume finished, when volumes are numbered.
         public var volumes: Int?
+        /// The books finished, for a service that tracks books: their
+        /// volume numbers, 0 for a book without one. Nil for the others.
+        public var books: [Double]?
+        /// A rating picked here and not sent yet (`TrackerSync.rate`).
+        public var stars: Int?
 
-        public init(chapters: Int? = nil, volumes: Int? = nil) {
+        public init(chapters: Int? = nil, volumes: Int? = nil, books: [Double]? = nil, stars: Int? = nil) {
             self.chapters = chapters
             self.volumes = volumes
+            self.books = books
+            self.stars = stars
         }
 
-        public var isEmpty: Bool { (chapters ?? 0) <= 0 && (volumes ?? 0) <= 0 }
+        /// No progress in it.
+        public var isEmpty: Bool { (chapters ?? 0) <= 0 && (volumes ?? 0) <= 0 && (books ?? []).isEmpty }
 
-        private enum CodingKeys: String, CodingKey { case chapters, volumes }
+        private enum CodingKeys: String, CodingKey { case chapters, volumes, books, stars }
 
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             chapters = c.tolerant(.chapters)
             volumes = c.tolerant(.volumes)
+            books = c.tolerant(.books)
+            stars = c.tolerant(.stars)
         }
     }
 
@@ -35,21 +45,11 @@ public enum TrackerProgress {
         public var volume: Double?
     }
 
+    /// Read with the Folder file-name rules (`FolderChapterName`), the
+    /// app's one chapter-number parser.
     public static func numbers(inTitle title: String) -> Numbers {
-        let t = title.lowercased()
-        var result = Numbers()
-        result.volume = firstNumber(in: t, after: ["volume", "vol.", "vol ", "v."])
-            ?? firstNumber(in: t, between: "第", and: ["巻"])
-            ?? firstNumber(in: t, between: "", and: ["권"])
-        result.chapter = firstNumber(in: t, after: ["chapter", "ch.", "ch ", "chap.", "episode", "ep.", "#"])
-            ?? firstNumber(in: t, between: "第", and: ["話", "话", "章"])
-            ?? firstNumber(in: t, between: "", and: ["화", "話"])
-        // A title that is only a number ("12", "12.5") is a chapter.
-        if result.chapter == nil, result.volume == nil,
-           let n = Double(t.trimmingCharacters(in: .whitespaces)), n >= 0 {
-            result.chapter = n
-        }
-        return result
+        let name = FolderChapterName(title, trailingNumber: false)
+        return Numbers(chapter: name.chapter, volume: name.volume)
     }
 
     /// Highest finished chapter and volume. Chapters 10.5 counts as 10
@@ -60,13 +60,45 @@ public enum TrackerProgress {
             let n = numbers(inTitle: chapter.title)
             // A title with no number in it ("The Storm", a folder's "c001")
             // falls back to the chapter's own number when the server knows
-            // it (Folder servers read it from file names).
-            if let c = n.chapter ?? chapter.chapterNumber { target.chapters = max(target.chapters ?? 0, Int(c.rounded(.down))) }
-            if let v = n.volume { target.volumes = max(target.volumes ?? 0, Int(v.rounded(.down))) }
+            // it (Folder servers read it from file names). 100,000 or more
+            // isn't a chapter (`FolderChapterName` has the same limit).
+            let own = chapter.chapterNumber.flatMap { (0..<100_000).contains($0) ? $0 : nil }, isVolume = chapter.isWholeVolume == true
+            if let c = n.chapter ?? (isVolume ? nil : own), (0..<100_000).contains(c) {
+                target.chapters = max(target.chapters ?? 0, Int(c.rounded(.down)))
+            }
+            if let v = n.volume ?? (isVolume ? own : nil) { target.volumes = max(target.volumes ?? 0, Int(v.rounded(.down))) }
         }
         if target.chapters == 0 { target.chapters = nil }
         if target.volumes == 0 { target.volumes = nil }
         return target
+    }
+
+    /// The finished books, for a service that tracks books: whole volumes
+    /// and book files. A chapter, even one inside a volume, finishes none.
+    public static func books(finished chapters: [Chapter]) -> [Double] {
+        var books = Set<Double>()
+        for chapter in chapters where chapter.isRead {
+            let n = numbers(inTitle: chapter.title)
+            let isBook = chapter.format == .epub || chapter.format == .text
+            // Komga numbers whole volumes too, and says which they are; a
+            // book file is one book either way.
+            let isWholeVolume = isBook ? nil : chapter.isWholeVolume
+            let volume = n.volume ?? chapter.volume ?? (isWholeVolume == true ? chapter.chapterNumber : nil)
+            // Elsewhere a title with only a volume ("Vol. 3") is one. Not on
+            // Suwayomi (the servers with a `sourceOrder`), where "Vol. 3
+            // Epilogue" is a chapter.
+            let isVolume = isWholeVolume ?? (n.volume != nil && n.chapter == nil && chapter.sourceOrder == nil)
+            let number = n.chapter ?? (isVolume ? nil : chapter.chapterNumber)
+            switch (volume, number) {
+            case (let v?, nil): books.insert(v)
+            // "Book 3.epub" numbers the book, "Chapter 3" of images doesn't.
+            case (nil, let n?): if isBook { books.insert(n) }
+            case (nil, nil): if isBook || chapter.format == .pdf { books.insert(0) }
+            // "Harbor #4" at place 4 of its Calibre series.
+            case (let v?, let n?): if isBook, v == n, chapter.chapterNumber == nil { books.insert(v) }
+            }
+        }
+        return books.sorted()
     }
 
     /// The entry to write, or nil when the tracker already has as much (or
@@ -97,59 +129,6 @@ public enum TrackerProgress {
         return next == current ? nil : next
     }
 
-    // MARK: Parsing
-
-    private static func firstNumber(in text: String, after markers: [String]) -> Double? {
-        for marker in markers {
-            var search = text.startIndex..<text.endIndex
-            while let r = text.range(of: marker, range: search) {
-                // A whole word: "much 5" has no chapter in it.
-                let startsWord = r.lowerBound == text.startIndex || !text[text.index(before: r.lowerBound)].isLetter
-                if startsWord, let n = leadingNumber(text[r.upperBound...]) { return n }
-                search = r.upperBound..<text.endIndex
-            }
-        }
-        return nil
-    }
-
-    /// A number written as prefix+number+suffix ("第12話"); an empty prefix
-    /// takes the number right before the suffix ("12화").
-    private static func firstNumber(in text: String, between prefix: String, and suffixes: [String]) -> Double? {
-        for suffix in suffixes {
-            guard let r = text.range(of: suffix) else { continue }
-            let before = text[..<r.lowerBound]
-            let digits = before.reversed().prefix { $0.isNumber || $0 == "." }
-            guard !digits.isEmpty else { continue }
-            let start = before.index(before.endIndex, offsetBy: -digits.count)
-            if !prefix.isEmpty, !before[..<start].hasSuffix(prefix) { continue }
-            if let n = Double(String(digits.reversed())) ?? Self.fullWidth(String(digits.reversed())) { return n }
-        }
-        return nil
-    }
-
-    private static func leadingNumber(_ s: Substring) -> Double? {
-        let trimmed = s.drop { $0 == " " || $0 == "." || $0 == ":" || $0 == "-" }
-        var digits = ""
-        for ch in trimmed {
-            if ch.isNumber { digits.append(ch) }
-            else if ch == ".", !digits.isEmpty, !digits.contains(".") { digits.append(ch) }
-            else { break }
-        }
-        while digits.hasSuffix(".") { digits.removeLast() }
-        guard !digits.isEmpty else { return nil }
-        return Double(digits) ?? fullWidth(digits)
-    }
-
-    /// "１２" (full-width digits) as 12.
-    private static func fullWidth(_ s: String) -> Double? {
-        let mapped = String(s.unicodeScalars.map { scalar -> Character in
-            if (0xFF10...0xFF19).contains(scalar.value), let ascii = Unicode.Scalar(scalar.value - 0xFF10 + 0x30) {
-                return Character(ascii)
-            }
-            return Character(scalar)
-        })
-        return Double(mapped)
-    }
 }
 
 /// Tracker entries named by a server's own metadata: Kavita and Komga keep
@@ -160,11 +139,20 @@ public enum TrackerWebLinks {
         for url in links {
             guard let host = url.host?.lowercased() else { continue }
             let parts = url.path.split(separator: "/").map(String.init)
+            // mangaupdates.com/series/auem2hr/yotsuba-to: the id in base 36.
+            if host == "mangaupdates.com" || host == "www.mangaupdates.com" {
+                if parts.count >= 2, parts[0].lowercased() == "series", let id = Int(parts[1], radix: 36), id > 0 {
+                    result[.mangaUpdates] = result[.mangaUpdates] ?? id
+                }
+                continue
+            }
             guard parts.count >= 2, parts[0].lowercased() == "manga", let id = Int(parts[1]), id > 0 else { continue }
             if host == "anilist.co" || host == "www.anilist.co" {
                 result[.aniList] = result[.aniList] ?? id
             } else if host == "myanimelist.net" || host == "www.myanimelist.net" {
                 result[.myAnimeList] = result[.myAnimeList] ?? id
+            } else if ["kitsu.app", "kitsu.io"].contains(host) {
+                result[.kitsu] = result[.kitsu] ?? id
             }
         }
         return result

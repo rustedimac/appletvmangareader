@@ -41,6 +41,17 @@ public extension ReadingDirection {
         default: return false
         }
     }
+
+    /// The side of the screen the chapter across `edge` lies on: a
+    /// right-to-left book's next chapter is to the left and its previous
+    /// one to the right, so the chapter card's arrow points the way the
+    /// page turns (John, 2026-12-14).
+    func screenSide(across edge: ChapterEdge) -> ScreenDirection {
+        switch (self, edge) {
+        case (.leftToRight, .end), (.rightToLeft, .start): return .right
+        case (.rightToLeft, .end), (.leftToRight, .start): return .left
+        }
+    }
 }
 
 /// Position within one chapter for the paged reader: which spread is on
@@ -60,6 +71,8 @@ public extension ReadingDirection {
 public struct ReaderNavigator: Hashable, Sendable {
     public private(set) var sizes: [PageSize?]
     public private(set) var settings: ReaderSettings
+    /// Pages that never share the screen (`ReaderSettings.layout(for:alone:)`).
+    public private(set) var alonePages: Set<Int> = []
     public private(set) var layout: SpreadLayout
     public private(set) var spreadIndex: Int
     /// Non-nil while a chapter transition card is on screen.
@@ -104,12 +117,19 @@ public struct ReaderNavigator: Hashable, Sendable {
     public var isOnLastSpread: Bool { !layout.spreads.isEmpty && spreadIndex == layout.spreads.count - 1 }
     public var isOnFirstSpread: Bool { spreadIndex == 0 }
 
+    /// Vertical reader: the bottom of the last image has been on screen, or
+    /// reading went on from it into the next chapter. One image can be many
+    /// screens tall.
+    public private(set) var stripFinished = false
+    public mutating func finishStrip() { stripFinished = true }
+
     /// True once the last page has been on screen (both halves, when the
-    /// last page is split).
+    /// last page is split); in the vertical reader once `stripFinished`.
     public var isChapterComplete: Bool {
         guard pageCount > 0 else { return false }
         if edge == .end { return true }
         guard progressPage >= pageCount - 1 else { return false }
+        if settings.mode == .webtoon { return stripFinished }
         return currentSpread?.half == nil || isOnLastSpread
     }
 
@@ -206,8 +226,19 @@ public struct ReaderNavigator: Hashable, Sendable {
         return relayout()
     }
 
+    /// Sets the pages that show on their own whatever the page layout. One
+    /// found behind the pages on screen waits until you read back to it:
+    /// pairing again from there would change the pages you're on.
+    @discardableResult
+    public mutating func setAlonePages(_ pages: Set<Int>) -> Bool {
+        let pages = pages.filter { $0 >= currentPage || alonePages.contains($0) }
+        guard pages != alonePages else { return false }
+        alonePages = pages
+        return relayout()
+    }
+
     private mutating func relayout() -> Bool {
-        let newLayout = settings.layout(for: sizes)
+        let newLayout = settings.layout(for: sizes, alone: alonePages)
         guard newLayout != layout else { return false }
         // The spread from before this run of re-layouts, not the one the
         // last re-layout landed on.

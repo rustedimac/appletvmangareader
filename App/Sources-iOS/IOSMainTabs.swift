@@ -28,8 +28,10 @@ import MangaCore
 /// device.
 ///
 /// On Deck (`OnDeckBar`): the reader, closed before the end, waits as a
-/// bar above the tab bar (iPhone) or on the menu's row (iPad), and every
-/// tab keeps that much room at its end. A tap opens the reader again.
+/// bar above the tab bar (iPhone: the tab bar's own accessory) or on the
+/// menu's row (iPad). A tap opens the reader again. On iPhone the tab bar
+/// folds while a page scrolls down, and On Deck drops into its line: iOS
+/// moves the two together (docs/ON_DECK.md).
 ///
 /// With the menu the tab view itself is told it's compact (its bottom bar
 /// is the one that can be hidden), while every screen keeps the real size
@@ -41,27 +43,46 @@ struct IOSMainTabs: View {
     @Environment(NavigationReset.self) private var navigationReset: NavigationReset?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var onDeckRoute: DeepLinkRoute?
-    /// Where the bottom chrome is, measured, for the On Deck bar and the
-    /// room each tab keeps at its end. Shared by reference, so each tab's
-    /// screen redraws when it changes.
+    /// Go to Series zooms out of the bar and back into it, so the system's
+    /// swipe down (and edge swipe) closes it, not only its ✕.
+    @Namespace private var seriesZoom
+    /// The On Deck bar's Add to List > New List… prompt. Kept here, outside
+    /// the bar: its keyboard hides the bar.
+    @State private var onDeckListPrompt: ListNamePrompt?
+    /// Where the iPad menu is, measured, for the On Deck bar beside it, and
+    /// whether the keyboard is up.
     @State private var bottom = BottomChrome()
     @State private var width: CGFloat = 0
+    /// A page is selecting: the iPad menu and On Deck step aside for its
+    /// actions, as the tab bar does (`SelectionChrome`).
+    @State private var selectionChrome = SelectionChrome()
 
     /// iPad in a regular-width window: the floating menu instead of a tab bar.
     private var usesMenu: Bool {
-        UIDevice.current.userInterfaceIdiom == .pad && sizeClass == .regular
+        Platform.isPad && sizeClass == .regular
     }
 
     var body: some View {
         tabs
+            // One presenter for the whole tab view, not one per tab.
+            .autoDownloadOffer(model)
+            .alert("Couldn't Load This Part of the Book",
+                   isPresented: Binding(get: { BookReadAloud.shared.couldNotLoad },
+                                        set: { BookReadAloud.shared.couldNotLoad = $0 })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Read Aloud stopped here and kept your place. Press Play to try again.")
+            }
             .environment(\.horizontalSizeClass, .compact)
             .environment(\.usesIPadTabMenu, usesMenu)
+            .environment(\.selectionChrome, selectionChrome)
             // Text that labels artwork and the reader's chrome goes one step
             // up on a 13-inch iPad and an iPad mini in landscape.
             .environment(\.isLargeCanvas, width >= LargeCanvas.minWidth)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .overlay {
-                if usesMenu {
+                // Not while a page selects: its actions take the bottom.
+                if usesMenu, !selectionChrome.isSelecting {
                     // A full-size layer that ignores the keyboard, so the
                     // menu stays at the bottom (under the keyboard) instead
                     // of riding up over Search's results.
@@ -74,24 +95,44 @@ struct IOSMainTabs: View {
                 }
             }
             .overlay {
-                if usesMenu, let entry = onDeckShown {
-                    padOnDeck(entry)
-                }
+                if usesMenu { floatingOnDeck }
             }
+            #if !targetEnvironment(macCatalyst)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bottom.window = $0 }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-                bottom.keyboardShown = true
+            #endif
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { note in
+                // Turning an open iPhone Duo, iOS announces one that never comes.
+                let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect ?? .zero
+                bottom.keyboardShown = (note.object as? UIScreen)?.bounds.intersects(frame) ?? true
             }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
                 bottom.keyboardShown = false
             }
             .animation(reduceMotion ? nil : .spring(duration: 0.35), value: onDeckShown?.series)
-            .task { DemoReadAloudPlayer.installIfAsked() }
-            .fullScreenCover(item: $onDeckRoute) { route in
+            .task {
+                DemoReadAloudPlayer.installIfAsked()
+                BookReadAloud.install(model: model)
+            }
+            .listNamePrompt($onDeckListPrompt)
+            .readerCover(item: $onDeckRoute) { route in
                 // Opens the chapter at its saved page; a Blurred series asks
                 // for the PIN first, as from its page.
-                DeepLinkView(link: route.link)
+                Group {
+                    if let source = route.seriesZoomSource {
+                        DeepLinkView(link: route.link)
+                            .navigationTransition(.zoom(sourceID: source, in: seriesZoom))
+                    } else {
+                        DeepLinkView(link: route.link)
+                            .modifier(OpensUnderReaderCard())
+                    }
+                }
+                .opened(from: route.id)
             }
+            // "Words from This Series" on a series page opened from the bar.
+            .onChange(of: ShortcutRouter.shared.collectionRequest) { _, request in
+                if request?.wordTag != nil { onDeckRoute = nil }
+            }
+            .onChange(of: usesMenu || Platform.isMac ? bottom.padFrame : nil, initial: true) { OnDeckZoom.padFrame = $1 }
     }
 
     // MARK: On Deck
@@ -102,8 +143,36 @@ struct IOSMainTabs: View {
         bottom.keyboardShown ? nil : model.onDeckEntry
     }
 
+    /// The entry the tab bar's accessory shows. Not while a page selects: its
+    /// actions take the tab bar's place, and hiding the tab bar leaves its
+    /// accessory.
+    private var phoneOnDeckEntry: OnDeckEntry? {
+        usesMenu || Platform.isMac || selectionChrome.isSelecting ? nil : onDeckShown
+    }
+
+    /// Opens the reader at the bar's chapter: it grows out of the bar as
+    /// Music's player does (`OnDeckZoom`).
     private func openOnDeck(_ entry: OnDeckEntry) {
-        onDeckRoute = DeepLinkRoute(link: .read(entry.series, chapterID: entry.chapterID, page: nil, profile: nil))
+        let route = DeepLinkRoute(link: .read(entry.series, chapterID: entry.chapterID, page: nil, profile: nil), continues: true)
+        // A series that asks for the PIN opens as before (the PIN screen
+        // isn't the reader), and so does Reduce Motion. The Mac opens a window.
+        if Platform.isMac || reduceMotion || model.asksPIN(toOpen: model.onDeckSummary(entry)) {
+            onDeckRoute = route
+        } else {
+            OnDeckZoom.open(entry, model: model) { onDeckRoute = route }
+        }
+    }
+
+    /// The hold menu's Go to Series: the series page over the tabs, with
+    /// a ✕, as from Siri or a link.
+    private func openOnDeckSeries(_ entry: OnDeckEntry) {
+        var route = DeepLinkRoute(link: .series(entry.series, profile: nil))
+        route.seriesZoomSource = OnDeckZoom.source
+        onDeckRoute = route
+    }
+
+    @ViewBuilder private var floatingOnDeck: some View {
+        if !selectionChrome.isSelecting, let entry = onDeckShown { padOnDeck(entry) }
     }
 
     /// iPad: on the menu's row at the leading edge, as tall as the menu,
@@ -112,13 +181,26 @@ struct IOSMainTabs: View {
     private func padOnDeck(_ entry: OnDeckEntry) -> some View {
         if bottom.padWidth > 0 {
             OnDeckBar(entry: entry, height: OnDeckMetrics.padHeight, onOpen: { openOnDeck(entry) },
-                      onDismiss: { dismissOnDeck() })
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                      onOpenSeries: { openOnDeckSeries(entry) }, onDismiss: { dismissOnDeck() },
+                      listPrompt: $onDeckListPrompt)
                 .frame(width: bottom.padWidth)
+                .matchedTransitionSource(id: OnDeckZoom.source, in: seriesZoom)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
                 .padding([.leading, .bottom], IPadTabMenuMetrics.edge)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 .ignoresSafeArea(.keyboard)
         }
+    }
+
+    /// iPhone (and iPad in a compact window): the tab bar's accessory, on
+    /// iOS's own glass, above the tabs or between them while they're folded.
+    private func phoneOnDeck(_ entry: OnDeckEntry) -> some View {
+        PhoneOnDeck { height in
+            OnDeckBar(entry: entry, height: height, onOpen: { openOnDeck(entry) },
+                      onOpenSeries: { openOnDeckSeries(entry) }, onDismiss: { dismissOnDeck() },
+                      hasGlass: false, listPrompt: $onDeckListPrompt)
+        }
+        .matchedTransitionSource(id: OnDeckZoom.source, in: seriesZoom)
     }
 
     private func dismissOnDeck() {
@@ -137,8 +219,27 @@ struct IOSMainTabs: View {
         IPadTabItem(value: "search", title: "Search", systemImage: "magnifyingglass")
     }
 
+    #if targetEnvironment(macCatalyst)
+    /// The sidebar and the page beside it, On Deck at the page's bottom
+    /// leading corner.
     private var tabs: some View {
-        TabView(selection: $tab) {
+        MacMainView(tab: $tab) { place, view in
+            screen(place.tab) { view.overlay(alignment: .bottom) { if place == .home { slowServersNote } } }
+                .overlay { floatingOnDeck }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bottom.fill($0) }
+        }
+        // `body` tells a tab view it's compact.
+        .environment(\.horizontalSizeClass, .regular)
+    }
+    #else
+    private var tabs: some View {
+        // A tap on Collection's own button while it's open goes back to
+        // Favorites; other tabs leave the reselect to the system's own pop
+        // and scroll to the top.
+        TabView(selection: Binding(get: { tab }, set: { new in
+            if new == tab, new == CollectionSection.tab { navigationReset?.reselect(new) }
+            tab = new
+        })) {
             Tab(value: "home") {
                 screen("home") { HomeView() }
                     // After the launch splash: the servers Home stopped
@@ -179,7 +280,12 @@ struct IOSMainTabs: View {
         }
         // Not `.sidebarAdaptable`: no sidebar button, no sidebar.
         .tabViewStyle(.tabBarOnly)
+        .tabBarMinimizeBehavior(usesMenu ? .never : .onScrollDown)
+        .bottomAccessory(isShown: phoneOnDeckEntry != nil) {
+            if let entry = phoneOnDeckEntry { phoneOnDeck(entry) }
+        }
     }
+    #endif
 
     @ViewBuilder
     private var slowServersNote: some View {
@@ -192,9 +298,19 @@ struct IOSMainTabs: View {
         }
         // iPad: stacked on the menu, its trailing edge on the menu's, the
         // menu's own gap between them. iPhone: centred over the tab bar.
-        .padding(.bottom, usesMenu ? IPadTabMenuMetrics.searchSize + IPadTabMenuMetrics.edge + IPadTabMenuMetrics.groupGap : Space.s)
+        // Mac: over On Deck.
+        .padding(.bottom, usesMenu || (Platform.isMac && onDeckShown != nil) ? IPadTabMenuMetrics.searchSize + IPadTabMenuMetrics.edge + IPadTabMenuMetrics.groupGap : Space.s)
         .padding(.horizontal, usesMenu ? IPadTabMenuMetrics.edge : Space.l) // margin-ok: floating note lines up with the menu or the tab bar
         .animation(.easeOut(duration: 0.3), value: note.names)
+        .onTabsHalf()
+    }
+
+    /// The room at each page's end: the iPad menu's, or the iPhone On Deck
+    /// bar's, which its safe area leaves out while the tabs are folded.
+    private var clearance: CGFloat {
+        if usesMenu { return IPadTabMenuMetrics.clearance }
+        if Platform.isMac { return onDeckShown == nil ? 0 : IPadTabMenuMetrics.clearance }
+        return phoneOnDeckEntry == nil ? 0 : OnDeckMetrics.phoneHeight + OnDeckMetrics.phoneGapAboveTabBar
     }
 
     /// A tab's screen: the window's real size class, and with the iPad menu
@@ -202,25 +318,39 @@ struct IOSMainTabs: View {
     /// (`ipadTabMenuClearance`, applied by the screen margin rules inside
     /// each scroll view) to scroll clear of the menu.
     private func screen<Content: View>(_ value: String, @ViewBuilder _ content: () -> Content) -> some View {
-        TabScreen(bottom: bottom, usesMenu: usesMenu, sizeClass: sizeClass,
-                  onOpen: openOnDeck, onDismiss: dismissOnDeck, content: content()
-                    .navigationResetTab(value)
-                    // Inside the tab's safe area, so on iPhone it sits above
-                    // the On Deck bar (John, 2026-12-07: Undo on top for its
-                    // 6 s), and above the menu's room on iPad.
-                    .undoBar())
+        content()
+            .navigationResetTab(value)
+            .environment(\.horizontalSizeClass, Platform.isMac ? .regular : sizeClass)
+            .environment(\.ipadTabMenuClearance, clearance)
+            // No system tab bar with the iPad menu, nor while a page
+            // selects: its action bar takes the bar's place (iPhone). Said
+            // here, at the tab's root: the pushed page's own `.hidden`
+            // (`SelectionChromeLink`) lost to this modifier on iPhone.
+            .toolbar(usesMenu || selectionChrome.isSelecting ? .hidden : .automatic, for: .tabBar)
+            // Stacked above On Deck (John, 2026-12-07: Undo on top for its
+            // 6 s). On iPad the menu row (and On Deck beside it) floats over
+            // the safe area, so the notice stacks above it with the menu's
+            // own gap, like the slow-servers note.
+            .undoBar(clearance: usesMenu || (Platform.isMac && onDeckShown != nil) ? IPadTabMenuMetrics.searchSize + IPadTabMenuMetrics.groupGap : 0)
     }
 }
 
 /// Where the bottom chrome sits, measured in window (global) coordinates:
-/// the window, the iPhone tab bar (`TabBarProbe`) and the iPad menu.
+/// the window and the iPad menu.
 @MainActor
 @Observable
 final class BottomChrome {
     var window: CGRect = .zero
-    var tabBar: CGRect = .zero
     var menuFrame: CGRect = .zero
     var keyboardShown = false
+
+    /// Mac: no menu, so the On Deck bar has the whole row of the page.
+    func fill(_ page: CGRect) {
+        window = page
+        menuFrame = CGRect(x: page.maxX - IPadTabMenuMetrics.edge + IPadTabMenuMetrics.groupGap,
+                           y: page.maxY - IPadTabMenuMetrics.edge - IPadTabMenuMetrics.searchSize,
+                           width: 1, height: IPadTabMenuMetrics.searchSize)
+    }
 
     /// iPad: the bar's width, on the menu's row from the leading edge up to
     /// the menu (John, 2026-12-05: always the left of the bottom row, sized
@@ -230,164 +360,44 @@ final class BottomChrome {
         let beside = menuFrame.minX - window.minX - IPadTabMenuMetrics.edge - IPadTabMenuMetrics.groupGap
         return min(max(beside, 0), OnDeckMetrics.padMaximumWidth)
     }
+
+    /// Where the On Deck bar sits, as `padOnDeck` places it, also while
+    /// nothing is on deck (`OnDeckZoom.landing`).
+    var padFrame: CGRect? {
+        guard padWidth > 0 else { return nil }
+        return CGRect(x: window.minX + IPadTabMenuMetrics.edge, y: menuFrame.maxY - OnDeckMetrics.padHeight,
+                      width: padWidth, height: OnDeckMetrics.padHeight)
+    }
 }
 
-/// One tab's screen: the window's real size class, the iPad menu's room
-/// (`ipadTabMenuClearance`; the On Deck bar shares the menu's row, so it
-/// needs none of its own), or the iPhone On Deck bar as the bottom inset. Reads the model and the
-/// measured chrome itself, so it redraws when either changes.
-private struct TabScreen<Content: View>: View {
-    let bottom: BottomChrome
-    let usesMenu: Bool
-    let sizeClass: UserInterfaceSizeClass?
-    let onOpen: (OnDeckEntry) -> Void
-    let onDismiss: () -> Void
-    let content: Content
-
-    @Environment(AppModel.self) private var model
-    @State private var insetFrame: CGRect = .zero
-
-    private var entry: OnDeckEntry? { bottom.keyboardShown ? nil : model.onDeckEntry }
+/// The On Deck bar as the tab bar's accessory, as tall as iOS makes it. It
+/// reports where it is, for the reader's card (`OnDeckZoom.landing`).
+private struct PhoneOnDeck<Bar: View>: View {
+    @ViewBuilder let bar: (CGFloat) -> Bar
+    @State private var height = OnDeckMetrics.phoneHeight
 
     var body: some View {
-        content
-            .environment(\.horizontalSizeClass, sizeClass)
-            .environment(\.ipadTabMenuClearance, usesMenu ? IPadTabMenuMetrics.clearance : 0)
-            .toolbar(usesMenu ? .hidden : .automatic, for: .tabBar)
-            .background { if !usesMenu { TabBarProbe { bottom.tabBar = $0 } } }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if !usesMenu, let entry {
-                    phoneBar(entry)
-                }
+        bar(height)
+            // Also lower than the bar in it (44 pt folded, sideways).
+            .frame(minHeight: 0, maxHeight: .infinity)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+                height = $0.height
+                OnDeckZoom.accessoryFrame = $0
             }
-    }
-
-    /// iPhone (and iPad in a compact window): as wide as the tab bar and
-    /// right above it, `phoneGapAboveTabBar` over it, as Apple Music's mini
-    /// player. The inset's bottom is where the tab bar's safe area starts,
-    /// which in landscape is higher than the bar's top: the measured
-    /// difference moves the bar down onto it. Until the tab bar is measured,
-    /// `phoneSideInset` from the sides.
-    private func phoneBar(_ entry: OnDeckEntry) -> some View {
-        let bar = bottom.tabBar
-        let measured = bar.width > 0 && insetFrame.width > 0
-        let fallback = min(insetFrame.width - 2 * OnDeckMetrics.phoneSideInset, OnDeckMetrics.phoneMaximumWidth)
-        let width = measured ? min(bar.width, insetFrame.width - 2 * OnDeckMetrics.phoneSideInset) : fallback
-        let dx = measured ? bar.midX - insetFrame.midX : 0
-        let lift = measured ? bar.minY - insetFrame.maxY : 0
-        return OnDeckBar(entry: entry, height: OnDeckMetrics.phoneHeight, onOpen: { onOpen(entry) },
-                         onDismiss: onDismiss)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
-            .frame(width: max(width, 0))
-            .offset(x: dx)
-            .padding(.bottom, OnDeckMetrics.phoneGapAboveTabBar - lift)
-            .frame(maxWidth: .infinity)
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { insetFrame = $0 }
-            // After a rotation the bar is redrawn at the tab bar's new width
-            // but VoiceOver (and UI tests) kept the old frame: tell it the
-            // layout changed.
-            .onChange(of: width) { UIAccessibility.post(notification: .layoutChanged, argument: nil) }
+            .onDisappear { OnDeckZoom.accessoryFrame = nil }
     }
 }
 
-/// Reports the window's tab bar frame (global coordinates) whenever this
-/// screen lays out, rotation included, so the On Deck bar can line up with
-/// it. A zero-size, untouchable view.
-private struct TabBarProbe: UIViewRepresentable {
-    let report: (CGRect) -> Void
-
-    func makeUIView(context: Context) -> ProbeView {
-        let view = ProbeView()
-        view.report = report
-        view.isUserInteractionEnabled = false
-        return view
-    }
-
-    func updateUIView(_ view: ProbeView, context: Context) {
-        view.report = report
-        view.setNeedsLayout()
-    }
-
-    final class ProbeView: UIView {
-        var report: ((CGRect) -> Void)?
-        private var last: CGRect = .null
-
-        override func layoutSubviews() {
-            super.layoutSubviews()
-            remeasure()
-        }
-
-        override func didMoveToWindow() {
-            super.didMoveToWindow()
-            NotificationCenter.default.removeObserver(self)
-            guard window != nil else { return }
-            NotificationCenter.default.addObserver(self, selector: #selector(remeasure),
-                                                   name: UIDevice.orientationDidChangeNotification, object: nil)
-            remeasure()
-        }
-
-        /// Now, and again while the tab bar settles: after a rotation its
-        /// glass animates to its new width (measured mid-way on iPhone
-        /// landscape, the bar came out 160 pt too wide).
-        @objc private func remeasure() {
-            measure()
-            for delay in [0.1, 0.35, 0.7, 1.2, 2.0] {
-                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.measure() }
-            }
-        }
-
-        private func measure() {
-            guard let window, let bar = Self.tabBar(in: window), !bar.isHidden else { return }
-            let frame = Self.glass(of: bar)
-            guard frame != last else { return }
-            last = frame
-            report?(frame)
-        }
-
-        /// The tab bar's visible shape: on iOS 26 the bar's own frame runs
-        /// the full width while its glass (the tabs' platter and the Search
-        /// circle) is inset from the sides, narrower still in landscape.
-        /// First the extent of the tab buttons themselves (the views that
-        /// VoiceOver reads as buttons: the tabs and Search, the same ones UI
-        /// tests see), then every view that stays within 12 pt of that
-        /// extent, which adds the platter around them but not the wider
-        /// containers (iPhone landscape has one 160 pt wider than the glass,
-        /// which an earlier size-based guess picked up). Never more than
-        /// 16 pt beyond the buttons on either side. Button-sized views stand in
-        /// if no view reads as a button; the bar's frame if neither is found.
-        static func glass(of bar: UITabBar) -> CGRect {
-            var all: [CGRect] = []
-            var buttons: [CGRect] = []
-            func walk(_ view: UIView, depth: Int) {
-                guard depth < 10 else { return }
-                for sub in view.subviews where !sub.isHidden && sub.alpha > 0.01 {
-                    let frame = sub.convert(sub.bounds, to: nil)
-                    if frame.width >= 30, frame.height >= 30 {
-                        all.append(frame)
-                        if sub.isAccessibilityElement, sub.accessibilityTraits.contains(.button) {
-                            buttons.append(frame)
-                        }
-                    }
-                    walk(sub, depth: depth + 1)
-                }
-            }
-            walk(bar, depth: 0)
-            // Fallback: button-sized views, if the tabs aren't separate
-            // accessibility elements in this release.
-            if buttons.isEmpty { buttons = all.filter { $0.width <= 140 && $0.height <= 100 } }
-            let extent = buttons.reduce(CGRect.null) { $0.union($1) }
-            guard !extent.isNull else { return bar.convert(bar.bounds, to: nil) }
-            let reach = extent.insetBy(dx: -12, dy: -12)
-            let glass = all.filter { reach.contains($0) }.reduce(extent) { $0.union($1) }
-            return glass.intersection(extent.insetBy(dx: -16, dy: -16))
-        }
-
-        private static func tabBar(in view: UIView) -> UITabBar? {
-            if let bar = view as? UITabBar { return bar }
-            for sub in view.subviews {
-                if let found = tabBar(in: sub) { return found }
-            }
-            return nil
+private extension View {
+    /// The tab bar's accessory, gone while `isShown` is false. iOS 26.0 has
+    /// no switch for it, but takes an empty one away by itself.
+    @ViewBuilder
+    func bottomAccessory(isShown: Bool, @ViewBuilder content: () -> some View) -> some View {
+        if #available(iOS 26.1, *) {
+            tabViewBottomAccessory(isEnabled: isShown, content: content)
+        } else {
+            let bar = content()
+            tabViewBottomAccessory { if isShown { bar } }
         }
     }
 }

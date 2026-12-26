@@ -2,8 +2,10 @@ import XCTest
 
 /// TV-SERIES-FOCUS: the Apple TV series page's focus map, Back and
 /// description (John, 2026-12-08).
-/// - Down from Continue and Favorite reaches the first bookmark; from the
-///   sort button and More, All Releases.
+/// - Down from Continue and Favorite reaches the first bookmark; from
+///   More, All Releases.
+/// - The chapter order button sits on the Chapters line right of Chapter
+///   Layout, not with Favorite and More (John, 2026-12-16).
 /// - From a bookmark Right is All Releases; from All Releases Left is the
 ///   bookmark and Up is More.
 /// - Left from Continue is the cover, even when the tags wrap.
@@ -115,10 +117,15 @@ final class SeriesFocusUITests: XCTestCase {
         // Up from All Releases is More, and Down from More is All Releases.
         press(.up, goesTo: more)
         press(.down, goesTo: release)
-        // The sort button goes down to All Releases too.
-        press(.up, goesTo: more)
-        press(.left, goesTo: sort)
-        press(.down, goesTo: release)
+        // The sort button is on the Chapters line: All Releases, Chapter
+        // Layout, then the order button, on one line.
+        press(.right, goesTo: app.buttons["series.chapterLayout"])
+        press(.right, goesTo: sort)
+        XCTAssertEqual(sort.frame.midY, release.frame.midY, accuracy: 4, "the order button left the Chapters line")
+        XCTAssertGreaterThan(sort.frame.minY, more.frame.maxY, "the order button is still with Favorite and More")
+        shot("order button focused")
+        press(.left, goesTo: app.buttons["series.chapterLayout"])
+        press(.left, goesTo: release)
         shot("All Releases focused")
 
         // Back: Continue first, then out of the page.
@@ -175,14 +182,115 @@ final class SeriesFocusUITests: XCTestCase {
         assertBackLeaves()
     }
 
+    /// Up and Down stop at every row of the header, whichever tag is focused:
+    /// Up from "+N", with nothing right above it, used to skip to the tab
+    /// bar or go nowhere, and Down from the tab bar landed on the title or
+    /// on Continue by chance (John, 2026-12-22).
+    func testHeaderRowsFromTheTabBarAndBack() {
+        continueAfterFailure = true
+        app = XCUIApplication.launched(extra: ["-demoServers", "-demoManyTags"])
+        openFocusedPoster(app)
+        waitForFocus(continueButton, timeout: 10)
+        let synopsis = app.buttons["series.synopsis"]
+        let firstTag = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'")).firstMatch
+        let moreTags = app.buttons["series.tags.more"]
+        let author = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.author.'")).firstMatch
+        let location = app.buttons["series.location"]
+        let tab = app.tabBars.buttons["Home"]
+        for _ in 0..<3 {
+            press(.up, goesTo: synopsis)
+            press(.up, goesTo: firstTag)
+            for _ in 0..<6 where !hasFocus(moreTags) {
+                remote.press(.right)
+                Thread.sleep(forTimeInterval: 0.4)
+            }
+            press(.up, goesTo: location)
+            press(.up, goesTo: author)
+            press(.up, goesTo: title)
+            press(.up, goesTo: tab)
+            // The page is still scrolling up; a Down in that moment is lost.
+            Thread.sleep(forTimeInterval: 0.5)
+            press(.down, goesTo: continueButton)
+            // It stays there.
+            Thread.sleep(forTimeInterval: 0.8)
+            waitForFocus(continueButton, timeout: 0.5)
+        }
+        for row in [synopsis, firstTag, location, author, title] { press(.up, goesTo: row) }
+        for row in [author, location, firstTag, synopsis] { press(.down, goesTo: row) }
+        press(.down, goesTo: continueButton)
+        shot("header")
+    }
+
+    /// Back from the chapters shows the page's whole top: focus on Continue,
+    /// the title back in place and the tab bar on screen (John, 2026-12-22).
+    func testBackToContinueShowsTheTabBar() {
+        app = XCUIApplication.launched(extra: ["-demoServers", "-demoLongSeries", "60"])
+        openFocusedPoster(app)
+        waitForFocus(continueButton, timeout: 10)
+        let tab = app.tabBars.buttons["Home"]
+        press(.up, goesTo: app.buttons["series.synopsis"])
+        for _ in 0..<5 where !hasFocus(tab) {
+            remote.press(.up)
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        let top = title.frame.midY, bar = tab.frame.midY
+        for presses in [3, 14] {
+            focus(continueButton)
+            for _ in 0..<presses {
+                remote.press(.down)
+                Thread.sleep(forTimeInterval: 0.4)
+            }
+            press(.menu, goesTo: continueButton)
+            Thread.sleep(forTimeInterval: 1.5)
+            XCTAssertTrue(continueButton.hasFocus, "Continue lost focus: \(focusedDescription())")
+            XCTAssertEqual(title.frame.midY, top, accuracy: 12, "the page isn't at its top after \(presses) rows")
+            XCTAssertEqual(tab.frame.midY, bar, accuracy: 12, "the tab bar isn't back after \(presses) rows")
+            shot("Back after \(presses) rows")
+        }
+    }
+
+    /// Pencil and paintbrush icons before the author buttons when the server
+    /// names an artist (John, 2026-12-20); series 7 has a long artist name.
+    func testWriterAndArtistRoles() {
+        for appearance in ["dark", "light"] {
+            open("series:Demo Kavita:7", extra: ["-demoAuthors"], appearance: appearance)
+            XCTAssertTrue(app.buttons["series.author.Pax Holloway"].waitForExistence(timeout: 10), "no writer")
+            let artist = app.buttons["series.author.Bartholomew Featherstonehaugh-Quill"]
+            XCTAssertTrue(artist.exists, "no artist")
+            XCTAssertTrue(artist.label.hasPrefix("Artist"), artist.label)
+            shot("series-credits-\(appearance)")
+        }
+    }
+
     /// Left from Continue is the cover when the tags wrap to two or more
     /// rows and Continue sits below the cover's bottom edge (John,
-    /// 2026-12-08).
+    /// 2026-12-08). Three tags show before "+N", so the test opens the
+    /// rest first, then Back puts focus on Continue.
     func testLeftFromContinueReachesCoverWithWrappedTags() {
-        open("series:Demo Kavita:3", extra: ["-demoManyTags"])
+        app = XCUIApplication.launched(extra: ["-demoServers", "-demoManyTags"])
+        openFocusedPoster(app)
+        waitForFocus(continueButton, timeout: 10)
+        let more = app.buttons["series.tags.more"]
+        XCTAssertTrue(more.waitForExistence(timeout: 10), "no +N chip")
+        let tab = app.tabBars.buttons["Home"]
+        let top = title.frame.midY, bar = tab.frame.midY
+        XCTAssertGreaterThan(title.frame.minY, tab.frame.maxY, "the page didn't open at its top")
+        press(.up, goesTo: app.buttons["series.synopsis"])
+        remote.press(.up)
+        for _ in 0..<6 where !hasFocus(more) {
+            remote.press(.right)
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        waitForFocus(more)
+        remote.press(.select)
+        XCTAssertTrue(app.buttons["series.tags.less"].waitForExistence(timeout: 5), "+N didn't show the rest")
+        press(.menu, goesTo: continueButton)
         let tags = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'")).allElementsBoundByIndex
         XCTAssertGreaterThan(Set(tags.map { Int($0.frame.minY.rounded()) }).count, 1, "the tags didn't wrap")
+        Thread.sleep(forTimeInterval: 1.2)
         shot("tags wrapped")
+        XCTAssertEqual(title.frame.midY, top, accuracy: 12, "Back didn't show the page's top")
+        XCTAssertEqual(tab.frame.midY, bar, accuracy: 12, "Back didn't show the tab bar")
         press(.left, goesTo: app.buttons["series.cover"])
     }
 
@@ -215,11 +323,22 @@ final class SeriesFocusUITests: XCTestCase {
         XCTAssertEqual(synopsis.frame.height, collapsedFocused, accuracy: 2, "Less didn't close the description")
     }
 
-    /// Light and Dark: the page with the bookmark, All Releases focused,
-    /// for a look at both.
+    /// Light and Dark: the page's ground follows the appearance, and
+    /// shots of the page with the bookmark, All Releases focused, for a
+    /// look at both.
     func testLightAndDarkScreenshots() {
         for appearance in ["light", "dark"] {
             openReleaseSeries(appearance: appearance)
+            // The page's ground follows the appearance (a linked series
+            // opens on a full-screen cover, which once stayed black in
+            // Light under dark text).
+            let ground = AppearancePixels.medianLuminance(of: app.screenshot().image)
+            XCTAssertNotNil(ground, "no screenshot pixels")
+            if appearance == "light" {
+                XCTAssertGreaterThan(ground ?? 0, 0.6, "Light: the page ground is dark")
+            } else {
+                XCTAssertLessThan(ground ?? 1, 0.3, "Dark: the page ground is light")
+            }
             shot("\(appearance): Continue focused")
             press(.up, goesTo: app.buttons["series.synopsis"])
             remote.press(.select)
@@ -227,9 +346,7 @@ final class SeriesFocusUITests: XCTestCase {
             shot("\(appearance): description open")
             remote.press(.select)
             Thread.sleep(forTimeInterval: 0.6)
-            // Down from the description lands on the button row.
-            remote.press(.down)
-            focus(continueButton, .left)
+            press(.down, goesTo: continueButton)
             press(.down, goesTo: bookmark)
             press(.right, goesTo: release)
             Thread.sleep(forTimeInterval: 0.5)

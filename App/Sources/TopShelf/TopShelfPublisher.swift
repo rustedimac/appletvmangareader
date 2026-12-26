@@ -148,6 +148,8 @@ final class TopShelfPublisher {
             await write(.empty)
             return
         }
+        // Someone else is reading now: their own publish is already scheduled.
+        guard model.activeProfile.id == profile else { return }
         let snapshot = TopShelfSnapshot.make(from: model.state, gates: gates,
                                              isPrivate: model.requiresPINToOpen(profile) && model.hasParentalPIN,
                                              homeContinueReading: model.homeContinueReading)
@@ -173,7 +175,7 @@ final class TopShelfPublisher {
         if changed { TVTopShelfContentProvider.topShelfContentDidChange() }
 
         var added = false
-        for cover in snapshot.covers where !store.hasCover(cover.file) {
+        for cover in snapshot.covers where store.needsCover(cover.file) {
             guard !Task.isCancelled else { return }
             guard let model, let server = model.state.server(cover.serverID) else { continue }
             let client = model.client(for: server)
@@ -200,9 +202,9 @@ extension AppModel {
         Self.topShelfStarted = true
         let publisher = TopShelfPublisher(store: store, model: self)
         Self.topShelfPublisher = publisher
-        stateObservers.append { old, new in
-            if old != new { publisher.schedule() }
-        }
+        // Not compared first: that walks the whole state on every page turn,
+        // and `write` skips a snapshot that didn't change.
+        stateObservers.append { _, _ in publisher.schedule() }
         // `update` skips the state observers while a guest reads, so a
         // guest session starting would leave the owner's shelf up.
         watchGuestSession(publisher)

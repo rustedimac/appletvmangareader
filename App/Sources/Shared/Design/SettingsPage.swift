@@ -12,7 +12,7 @@ import MangaCore
 ///
 /// ```swift
 /// Form { … }
-///     .settingsPage("Default Reader Settings", systemImage: "book")
+///     .settingsPage("Library Defaults", systemImage: "square.grid.3x3")
 /// ```
 struct SettingsPage<Hero: View, Content: View>: View {
     #if os(iOS)
@@ -34,20 +34,28 @@ struct SettingsPage<Hero: View, Content: View>: View {
         #if os(tvOS)
         tvBody
         #else
-        // iOS: a plain inset-grouped form; the Settings root under the
-        // browse bar's title like every tab, pushed pages under a small
-        // title (docs/IOS.md §1). No hero column.
+        // iOS: a plain inset-grouped form. A pushed page has its name as
+        // the small title in the bar beside Back (John 2026-12-08). A tab
+        // root has no title of its own (`SettingsTitleMode`). No hero column.
         content
             // Pages pushed from this one are never tab roots.
             .environment(\.isTabRoot, false)
             .formStyle(.grouped)
             .formRowTrailingLine()
+            #if targetEnvironment(macCatalyst)
+            // The Mac's own style sets icons 4 pt from their names.
+            .labelStyle(.settingsRow)
+            // On every page: a list resets it for the pages its rows open.
+            .environment(\.defaultMinListRowHeight, MacWindowMetrics.settingsRow)
+            #endif
             .iPadReadingFormColumn()
+            // Before the title mode: an identifier set after it also
+            // renamed the tab root's VoiceOver heading overlay.
+            .accessibilityIdentifier("settingsPage.form")
             .navigationTitle(title)
             .modifier(SettingsTitleMode(title: title, isTabRoot: isTabRoot))
             // iPad: the title sits on the reading column's edge.
             .onIPadReadingColumn()
-            .accessibilityIdentifier("settingsPage.form")
             .settingsNavigation(navigator)
         #endif
     }
@@ -63,7 +71,7 @@ struct SettingsPage<Hero: View, Content: View>: View {
                     .accessibilityHidden(true)
                 VStack(spacing: Space.s) {
                     Text(title)
-                        .font(.title3.weight(.semibold))
+                        .font(AppFont.ui(.title3, weight: .semibold))
                         .multilineTextAlignment(.center)
                         .fullTextWraps(3)
                         .fullTextMenu(title)
@@ -74,9 +82,15 @@ struct SettingsPage<Hero: View, Content: View>: View {
                 }
             }
             .frame(width: Size.heroColumn)
+            // Hangs below the title, so the title never moves with it.
+            .overlay(alignment: .bottom) {
+                SettingsHelpText(navigator: navigator)
+                    .alignmentGuide(.bottom) { $0[.top] - Space.l }
+            }
             .frame(maxHeight: .infinity)
 
             content
+                .readableRows()
                 .labelStyle(.settingsRow)
                 // A focused row grows about 10 %; the list would clip it at
                 // its own edges. The mask below does the clipping instead.
@@ -101,6 +115,111 @@ struct SettingsPage<Hero: View, Content: View>: View {
         .settingsNavigation(navigator)
     }
     #endif
+}
+
+#if os(tvOS)
+/// What the focused row of a `SettingsForm` does, under the page's title.
+/// Its own view, so only this text redraws as focus moves.
+private struct SettingsHelpText: View {
+    let navigator: SettingsNavigator
+
+    var body: some View {
+        if let help = navigator.help {
+            VStack(spacing: Space.xs) {
+                Text(help.title)
+                    .font(AppFont.ui(.body, weight: .semibold))
+                Text(help.text)
+                    .font(TextStyle.detail)
+                    .foregroundStyle(SettingsCardColor.detail)
+                    .accessibilityIdentifier("settingsPage.help")
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+#endif
+
+/// A settings page's sections. A plain `Form` on iPhone and iPad. On Apple
+/// TV each section is a `SettingsCard`: give its header an icon
+/// (`SettingsHeader(_:systemImage:)`) and put help on the rows
+/// (`settingsHelp`), because section footers aren't shown there. See
+/// docs/DESIGN_GUIDE.md, "Section cards on Apple TV".
+struct SettingsForm<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        #if os(tvOS)
+        ScrollView {
+            VStack(spacing: Space.l) {
+                Group(sections: content) { sections in
+                    ForEach(sections) { section in
+                        if section.header.isEmpty {
+                            SettingsCard(leading: SettingsCardMetrics.titleLeading) { section.content }
+                        } else {
+                            SettingsCard { section.content } header: { section.header }
+                        }
+                    }
+                }
+            }
+            .padding(.vertical, 40)
+        }
+        // Here and not only on the card: a section's rows take their styles
+        // from where the sections are read.
+        .buttonStyle(SettingsCardRowStyle(leading: SettingsCardMetrics.titleLeading))
+        .toggleStyle(SettingsCardToggleStyle())
+        .labelStyle(SettingsCardLabelStyle())
+        .settingsRowsOutsideForm()
+        #else
+        Form { content }
+        #endif
+    }
+}
+
+/// A settings row's name and what it does.
+struct SettingsHelp: Equatable {
+    let title: String
+    let text: String
+}
+
+private struct SettingsHelpKey: EnvironmentKey {
+    static let defaultValue: SettingsHelp? = nil
+}
+
+extension EnvironmentValues {
+    var settingsHelp: SettingsHelp? {
+        get { self[SettingsHelpKey.self] }
+        set { self[SettingsHelpKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// Apple TV: help for this row of a `SettingsForm`, shown under the
+    /// page's title while the row has focus. iPhone and iPad show the
+    /// section's footer instead.
+    @ViewBuilder
+    func settingsHelp(_ title: String, _ text: String?) -> some View {
+        #if os(tvOS)
+        environment(\.settingsHelp, text.map { SettingsHelp(title: title, text: $0) })
+            .accessibilityHint(text ?? "")
+        #else
+        self
+        #endif
+    }
+
+    /// The chevron of a `NavigationLink`'s label in a `SettingsForm`. A
+    /// `Form` draws its own.
+    @ViewBuilder
+    func settingsLinkChevron() -> some View {
+        #if os(tvOS)
+        HStack(spacing: Space.s) {
+            frame(maxWidth: .infinity, alignment: .leading)
+            SettingsChevron()
+        }
+        #else
+        self
+        #endif
+    }
 }
 
 extension SettingsPage where Hero == SettingsHeroSymbol {
@@ -145,6 +264,10 @@ struct SettingsRowLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: Space.m) {
             configuration.icon
+                .tvLargestText(.accessibility1)
+                #if targetEnvironment(macCatalyst)
+                .foregroundStyle(.tint)
+                #endif
                 .frame(width: Size.avatarRow)
             configuration.title
         }
@@ -159,16 +282,52 @@ extension LabelStyle where Self == SettingsRowLabelStyle {
 /// every page, whether the screen is a `Form` or a `List`: `Space.m` above
 /// it, so sections are clearly apart, and `Space.s` below, so the header
 /// sits with its own rows.
+///
+/// `systemImage`: the section is a card's (`SettingsForm`), and on Apple TV
+/// its header is the card's band: the icon, then the title at the rows' size.
 struct SettingsHeader: View {
     let title: String
+    let systemImage: String?
 
-    init(_ title: String) {
+    init(_ title: String, systemImage: String? = nil) {
         self.title = title
+        self.systemImage = systemImage
     }
 
     var body: some View {
+        #if os(iOS)
+        // iPhone and iPad: Apple's own group header, as the Look update's
+        // frames draw it: 13 pt capitals in the secondary label colour.
+        // The colour is concrete: `.secondary` inside a section header is
+        // dimmed twice and came out paler than the footers.
         Text(title)
-            .font(.callout.weight(.semibold))
+            .font(TextStyle.fineDetail)
+            .textCase(.uppercase)
+            .tracking(0.26)
+            .foregroundStyle(Color(uiColor: .secondaryLabel))
+            .fullTextWraps(1)
+            .fullTextMenu(title)
+            .accessibilityAddTraits(.isHeader)
+        #else
+        if let systemImage {
+            Label(title, panelImage: systemImage)
+                .labelStyle(SettingsCardLabelStyle())
+                .font(AppFont.ui(.body, weight: .semibold))
+                .lineLimit(1) // full-text: fixed label
+                .padding(.leading, SettingsCardMetrics.titleLeading)
+                .frame(maxWidth: .infinity, minHeight: SettingsCardMetrics.rowHeight, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+        } else {
+            formHeader
+        }
+        #endif
+    }
+
+    #if os(tvOS)
+    private var formHeader: some View {
+        Text(title)
+            .font(AppFont.ui(.callout, weight: .semibold))
             // A concrete color: Form headers otherwise get the system's dim
             // header style, which is hard to read across a room.
             .foregroundColor(Color(uiColor: .label).opacity(0.8))
@@ -179,13 +338,14 @@ struct SettingsHeader: View {
             .padding(.bottom, Space.s)
             .accessibilityAddTraits(.isHeader)
     }
+    #endif
 }
 
 /// A section footer in a settings form. On Apple TV it's body size
 /// (`TextStyle.detail`, 29 pt): the system footer style is caption size,
 /// too small to read from the couch (John, 2026-11-30). The color stays the
 /// system's footer color, so `.foregroundStyle(.red)` still works for an
-/// error. iPhone and iPad keep the system footer style.
+/// error.
 struct SettingsFooter: View {
     private let text: Text
     /// Set when the footer names the app, so "ato。Reader" is read as
@@ -204,15 +364,25 @@ struct SettingsFooter: View {
         if plain.contains(AppName.mark) { spokenLabel = AppName.spoken(plain) }
     }
 
-    /// `TextStyle.detail` everywhere: 29 pt on Apple TV (the system footer
-    /// is caption size there) and subheadline on iPhone and iPad (the
-    /// system footnote read too small, John 2026-12-01).
+    /// 29 pt on Apple TV (`TextStyle.detail`; the system footer is caption
+    /// size there). iPhone and iPad: 13 pt (`TextStyle.fineDetail`), the
+    /// size the Look update's signed-off frames give footers (2026-12-07;
+    /// before, subheadline, after "footnote read too small", 2026-12-01).
     var body: some View {
         if let spokenLabel {
-            text.font(TextStyle.detail).accessibilityLabel(spokenLabel)
+            text.font(Self.font).accessibilityLabel(spokenLabel)
         } else {
-            text.font(TextStyle.detail)
+            text.font(Self.font)
         }
+    }
+
+    private static var font: Font {
+        #if os(iOS)
+        // The Look update's group footer: 13 pt, under the card.
+        TextStyle.fineDetail
+        #else
+        TextStyle.detail
+        #endif
     }
 }
 
@@ -222,6 +392,50 @@ extension Section where Parent == SettingsHeader, Footer == EmptyView, Content: 
         self.init(content: content, header: { SettingsHeader(title) })
     }
 }
+
+#if os(iOS)
+/// The header of a section whose rows belong to a piece of information: a
+/// credit with its licence page and links, a dictionary source with its
+/// links. The words stay plain text on the page, like `settingsInfoText()`,
+/// and the section's rows are one rounded card right under them.
+///
+/// A cleared text row with real rows after it in the same section doesn't
+/// do this on iPhone and iPad: the grouped form rounds only a section's
+/// first and last rows, so the rows after the text came out as square
+/// strips, a divider under each (Acknowledgements, John 2026-12-14).
+///
+/// `title` is the `SettingsHeader` above the words, when the section starts
+/// a group or has a name of its own. Plain `Text` in `info` is body size in
+/// the label color; set supporting lines in `TextStyle.detail` and
+/// `Color(uiColor: .secondaryLabel)` (a header dims `.secondary` further).
+struct SettingsInfoHeader<Info: View>: View {
+    private let title: String?
+    private let info: Info
+
+    init(_ title: String? = nil, @ViewBuilder info: () -> Info) {
+        self.title = title
+        self.info = info()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let title {
+                SettingsHeader(title)
+            }
+            info
+                .font(AppFont.ui(.body))
+                // Concrete, like `SettingsHeader`: a form header is dim
+                // otherwise.
+                .foregroundStyle(Color(uiColor: .label))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                // The same gap to the rows as under a `SettingsHeader`.
+                .padding(.bottom, Space.s)
+        }
+        .textCase(nil)
+    }
+}
+#endif
 
 extension View {
     /// A text field row in a settings form. The row's own platter is
@@ -312,25 +526,27 @@ enum SettingsFieldFont {
 }
 
 #if os(iOS)
-/// A settings page's title. The Settings tab's root has the browse bar
-/// of every other tab (`browseBar`): its large title on the bar's row, on
-/// the content line, or none where the iPad tab bar names the screen. A
-/// system `.large` title sat on a second row under the bar, about 50 pt
-/// lower than Home, Library and Collection (John 2026-12-02, iPhone).
-///
-/// Pushed pages never use a large title. Pushed from a root whose bar was
-/// inline (the iPad top tab bar), `.large` opened small, grew on the first
-/// scroll down and sprang back and forth on the way up (Customize Home and
-/// Add Server, John 2026-12-01). A small title never moves.
+/// A settings page's title. A tab's root (Settings) has its name in the bar
+/// row like every other tab (`browseBar`, John 2026-12-20: every main tab
+/// has its header title or none does). A pushed page has the small title
+/// in the bar beside Back (John 2026-12-08).
 private struct SettingsTitleMode: ViewModifier {
     let title: String
     let isTabRoot: Bool
 
     func body(content: Content) -> some View {
         if isTabRoot {
-            content.browseBar(title)
+            // The profile card starts where the other tabs' content does
+            // under the bar, not a grouped list's extra space lower.
+            content
+                .browseBar(title)
+                .contentMargins(.top, Space.l + Space.xs, for: .scrollContent) // margin-ok: top only, level with Library's "Servers" header (measured 20 pt)
         } else {
-            content.navigationBarTitleDisplayMode(.inline)
+            // Every pushed page: the small title in the bar beside Back,
+            // never a large title under it (John 2026-12-08). A long title
+            // is cut short by the bar and VoiceOver reads it whole.
+            content
+                .navigationBarTitleDisplayMode(.inline)
         }
     }
 }
@@ -361,3 +577,4 @@ struct RowActionLabel: View {
         #endif
     }
 }
+

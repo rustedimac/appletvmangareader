@@ -1,0 +1,199 @@
+# Mac
+
+The Mac app is the iPhone and iPad target (`MangaReaderiOS`, [IOS.md](IOS.md))
+built with Mac Catalyst. Screens, readers, settings and saved data are the same
+code; this page lists only what differs.
+
+## How it's built
+
+| | What | Why |
+| --- | --- | --- |
+| Approach | Mac Catalyst (`SUPPORTS_MACCATALYST`), not a native AppKit target. | The touch readers, the web-based book reader and the page views are UIKit. Catalyst runs them as they are. |
+| Interface | `TARGETED_DEVICE_FAMILY 1,2,6`: the Mac idiom (`.mac`), at its own text and control sizes. | The iPad idiom scales the whole app to 77 %, which blurs text and shrinks every control. |
+| Bundle id | `com.rustedimac.MangaReader`, the same as the other apps. | One App Store listing and purchase. |
+| Sandbox | `App/MangaReaderMac.entitlements`, set for the Mac only: network client, folders the user picks (kept with security-scoped bookmarks), the microphone (voice search) and the camera (Camera Look Up). | Data lives in `~/Library/Containers/com.rustedimac.MangaReader`. The App Store requires it. |
+| Signing | "Sign to Run Locally", no team. | Runs on the Mac that built it. Logins then go to the file fallback in the sandbox (`KeychainSecretStore`), because the Keychain needs a team. |
+| Extensions | The widget extension has Reading Today only (no Live Activity) and its own `App/WidgetsMac.entitlements`. The notification extension is embedded on iOS only (`platformFilter: iOS`). | The held notification it draws is an iPhone and iPad gesture. |
+
+## Telling the Mac apart
+
+- `Platform.isMac` is the Mac. `Platform.isPadOrMac` is iPad-size layout:
+  covers, columns and menus.
+- Never test the idiom for `.pad` to pick a layout: on the Mac it is `.mac`.
+  `Platform.isPad` is for Apple Pencil and the iPad's floating menu only.
+- `Platform.deviceName` says "Mac" in text such as "kept on this Mac".
+
+## Windows
+
+- **Main window** (`MacMainView`): a sidebar with Home, each server and each
+  Collection section, and the page beside it, instead of the iPad's floating
+  menu. Pages use the iPad's regular-width layout at every size (1280 × 820 to
+  start, 800 × 600 at the smallest). On Deck floats at the page's bottom
+  leading corner, and Search ends every page's bar. There is one: File > Main
+  Window brings it back after it was closed.
+  Links (a click on the widget) and opened files always go to it.
+- A window's smallest size comes from `windowMinimum`: `.defaultSize` alone
+  makes that size the largest one too.
+- The **series page** shows the chapters beside the details once the page is
+  900 pt wide.
+- **Settings** (⌘, `MacSettingsWindow`) is its own window with a sidebar. Each
+  part shows the iPad's own pages and rows (`IOSSettingsRoot.macPage`), so a new
+  setting goes in the iPad's row and shows here too.
+- Each page draws its **own bar**, as on iPad (`preferredBehavioralStyle = .pad`,
+  `PageTitleAppearance`), under a title bar with no text. In the window's
+  toolbar, titles can't find their content line, a linked page keeps the main
+  window's buttons, and a corner drag to a small window drops the bar into the
+  page for good.
+- Every window says `isKeyWindow`. Use the window of a view, or
+  `MacCommands.mainScene` for the main one.
+- A sidebar row with a badge is picked by its `ForEach` id, not its `tag`: use
+  the `MacPlace` as the id.
+- **Reading windows** (`MacReadingWindow`): each series opens in a window of
+  its own, one per series and profile. A page opens one with `readerCover`,
+  which is a full-screen cover on iPhone, iPad and Apple TV. The windows close
+  when the profile changes or their server is removed. Continue (`OpensReader.continues`) only brings an
+  open window forward; a chapter or bookmark somebody picks opens in it. The
+  window's own buttons close it, so the reader's bar has no ✕, and swipes don't
+  close it. They sit level with the reader's top bar, which takes the title
+  bar's place.
+- What closes a reader calls `ReaderDismiss`: SwiftUI's `dismiss` does nothing
+  while that window is the app's only one. SwiftUI doesn't call `onDisappear`
+  when a window closes, and keeps its views in memory, so a reading window
+  empties itself when its scene disconnects.
+- A series behind the parental PIN closes its window when the app locks. A game
+  controller and Siri's reader commands go to the window in front.
+- A reading window has no `defaultSize`: SwiftUI sets it a moment after the
+  window has taken its place. The window stays invisible until then.
+- `pageWidth` tells the margin rules how wide a page is beside the sidebar.
+- `UIApplicationSupportsMultipleScenes` is on for the Mac only: a build script
+  sets it (`project.yml`), so the iPad keeps one window.
+
+## Text sizes
+
+A Mac is read closer than an iPad and its own body text is 13 pt, so
+`AppFont.pointSize` has a scale of its own here. No screen sets a size for the
+Mac by hand.
+
+| Style | Mac | iPhone and iPad |
+| --- | --- | --- |
+| Large title (page titles) | 26 | 34 |
+| Title (a series' title; title 2 on iPhone and iPad) | 22 | 28 |
+| Title 2 (Stats' figures) | 17 | 22 |
+| Title 3, headline (a linked page's title, shelf and group headers) | 15 | 20, 17 |
+| Body, callout | 13 | 17, 16 |
+| Subheadline, footnote | 12 | 15, 13 |
+| Caption, caption 2 | 11 | 12, 11 |
+
+11 pt is the smallest: the Mac's own footnotes are 10 pt, too small under a
+cover. The text of a book's page has its own size setting and isn't part of
+this. Rows follow the text: 30 pt in a sidebar, 38 pt in Settings
+(`MacWindowMetrics`, set on every page: a list resets it for the pages it
+opens). A sidebar's headers are 11 pt semibold, smaller than its
+rows. Section tabs and filter chips are 28 pt tall.
+
+**Pages.** A page opened from the sidebar has the large title; one opened from
+another page has the small one beside Back. Pages of covers fill the window;
+pages of text and cards keep the iPad's 700 pt column.
+
+**Search** ends every page's bar as a 180 pt button shaped like the field it
+opens. On a page under 900 pt wide it is only the icon, round like the bar's
+others, so the page's title and buttons keep their room.
+
+## Reading spaces
+
+A reading window's size and place, picked from the Space button in the reader's
+bar or the View menu (`ReadingSpace`). The window can be dragged to any size
+from there. Each series remembers its space, and its size and place in it.
+
+| Space | Keys | Starts at | Smallest |
+| --- | --- | --- | --- |
+| One Word (books) | ⌥⌘1 | 380 × 116, on top of other apps | 220 × 84 |
+| One Sentence (books) | ⌥⌘2 | 540 × 164, on top of other apps | 300 × 120 |
+| Mini | ⌥⌘3 | 300 × 427, on top of other apps | 220 × 300 |
+| Tall | ⌥⌘4 | 380 wide, the screen's height | 280 × 300 |
+| One Page | ⌥⌘5 | 596 × 848 | 280 × 300 |
+| Two Pages (not for vertical reading) | ⌥⌘6 | 1192 × 848 | 280 × 300 |
+
+- **One Word** is Word by Word ([WORD_BY_WORD.md](WORD_BY_WORD.md)) filling the
+  window: the word grows with it and never moves. **One Sentence** shows a
+  sentence at a time; a click, Space or an arrow goes on. Both open paused, and
+  their controls show only while the pointer is over the window
+  (`MacWordView`). A drag anywhere moves the window. Behind them the pages keep
+  One Page's size, so the saved place moves as in the page. The sentence it was
+  left at is kept too, for the same page (`BookWordByWord.placeKey`). A
+  sentence shrinks until all of it shows.
+- Two pages show only while both fit the window's height
+  (`ReaderTouch.isOnePageWindow`). Two Pages shows them whatever the series'
+  Page Layout is.
+- **Keep on Top** (⌥⌘T) floats a window above other apps, but not above another
+  app in full screen. Settings > Files > Keep Small Windows on Top is what a
+  small space starts with.
+- Under 520 pt wide or 420 pt tall the two bars become one along the bottom,
+  with the Space button in place of Play and Pages, and a book's text starts
+  higher.
+- Window level, saved frames, the window's buttons and full screen go through
+  `MacBridge.bundle` (`App/MacBridge`), because Mac Catalyst can't call AppKit.
+
+## Keys, trackpad and menus
+
+The keys are in [CONTROLS.md](CONTROLS.md), "Mac: trackpad, mouse and menu
+bar", and in Help > Keyboard Shortcuts (`ReaderControls.mac`).
+
+- `MacCommands` is the menu bar. The reader in a window hands itself over with
+  `macReader(_:bars:close:)`; the Reader menu and the right-click menu
+  (`MacPageMenu`) both act on that `MacReader`.
+- Plain keys (Space, the arrows, Escape) stay with `ReaderKeyCatcher`, not the
+  menus: a menu's key would not repeat and would win over a text field.
+- `MacPageScroll` turns scrolls into page turns, for the page and book readers.
+  A sideways one is handed on as the one-finger drag it stands for. The
+  vertical reader's own pan takes scrolls (`WebtoonStripController`).
+- The pointer hides two seconds after it stops while the bars are away
+  (Settings > Reader > Hide Pointer While Reading). In full screen the bars
+  come and go with it, and stay while it's on one.
+
+## What the Mac leaves out
+
+- Slide for Brightness: an app can't dim a Mac's screen.
+- The reader's Orientation setting: a window has no orientation.
+- The app's own folder as a Folder server: it sits inside the sandbox, where
+  Finder doesn't show it. Any other folder can be picked.
+- Read Aloud's Live Activity: Mac Catalyst has them only from macOS 27.3.
+- Send to Anki: it needs AnkiMobile.
+- Annotate's taps with two and three fingers: Undo and Redo are on the top bar.
+- PDFKit's `selectionForWord(at:)`: it stops the app, so `PDFTextSelection`
+  finds the word in the page's text.
+
+## Buttons and scroll bars
+
+- The Mac gives a `Button` with no style a grey box, so the app's root sets
+  `.borderless`, which is what iPad does by itself. A `Menu` then draws only
+  the first text or icon of its label: give one with more `.buttonStyle(.plain)`
+  (`MenuValueRow`).
+- The system's filled button turns grey in a window behind another, with a
+  white label on it: `filledButtonStyle` draws its own. `glassChrome` adds a
+  thin line, because glass loses its edge there.
+- With a mouse connected, `scrollIndicators(.hidden)` still shows them. Use
+  `.never`.
+
+## Full-screen covers and sheets
+
+Mac Catalyst runs their content once before it has the environment, so a screen
+that needs `AppModel` there crashed (Look Up in a small window).
+`App/Sources-iOS/Mac/MacCovers.swift` passes the model and the button looks to
+every `fullScreenCover` and `sheet`; call them as on iPhone and iPad. One that
+needs another required environment object must set it itself.
+
+A sheet can't be dragged down, and a click beside it does nothing, so
+`slideUpSheet` puts a ✕ on it. A popover closes with a click beside it.
+
+## Run it
+
+```
+xcodegen generate
+python3 ~/Developer/Agentic/_ci/mac_slot.py build -- xcodebuild build \
+  -project MangaReader.xcodeproj -scheme MangaReaderiOS \
+  -destination 'platform=macOS,variant=Mac Catalyst' -derivedDataPath <folder>
+open <folder>/Build/Products/Debug-maccatalyst/MangaReader.app
+```
+
+It needs no simulator. CI builds it in the iOS job ([CI.md](CI.md)).

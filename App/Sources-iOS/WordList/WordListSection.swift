@@ -1,17 +1,36 @@
 import SwiftUI
 import MangaCore
+import UniformTypeIdentifiers
 
 /// Collection > Word List (단어장, docs/WORD_LIST.md): words and phrases
 /// saved from Look Up, newest first. All / Words / Phrases chips and a
 /// search box narrow it; a row opens its dictionary card in Look Up
-/// (`WordLookupSheet`), and its ⋯ menu offers Open Page, Speak, Copy, Go
-/// to Series and Remove.
+/// (`WordLookupSheet`), and a hold opens its menu: Open Page, Speak, Copy, Add
+/// Note, Add to Playlist, Send to Anki, Go to Series and Remove; Export shares what it shows
+/// as CSV or TSV.
 /// Lives inside `CollectionView`'s scroll view and navigation stack.
 struct WordListSection: View {
     @Environment(AppModel.self) private var model
     @Binding var path: NavigationPath
     @State private var words = WordListModel.shared
     @State private var kind: WordListEntry.Kind?
+    /// Showing Recently Looked Up instead of the saved list.
+    @State private var showsRecent = false
+    // Organizing (gate studyOrganize, docs/WORD_LIST.md "Organize").
+    @Environment(\.featureAccess) private var featureAccess
+    @Environment(\.openURL) private var openURL
+    @State private var selectedTags: Set<String> = []
+    @State private var sort = WordListSort.newest
+    /// The order button turned `sort` around.
+    @State private var sortReversed = false
+    @State private var notSavedOnly = false
+    @State private var tagging: WordListEntry?
+    @State private var renaming: WordTag?
+    @State private var newName = ""
+    /// The open playlist (gate studyPlaylists); nil is the whole list.
+    @State private var playlist: UUID?
+    @State private var naming: PlaylistNaming?
+    @State private var playlistName = ""
     @State private var query = ""
     @State private var reader: ReaderRoute?
     @State private var opening: String?
@@ -19,6 +38,8 @@ struct WordListSection: View {
     /// The entry whose dictionary card is showing.
     @State private var lookingUp: WordListEntry?
     @State private var openAfterLookUp: WordListEntry?
+    /// The entry whose note is being edited.
+    @State private var noting: WordListEntry?
     /// Speaks entries with the Look Up voice; its speaker fills while talking.
     @State private var speaker: LookupSession?
     #if os(iOS)
@@ -27,16 +48,28 @@ struct WordListSection: View {
 
     var body: some View {
         Group {
-            if words.list.isEmpty {
+            if words.list.isEmpty, words.recent.isEmpty {
                 BrowseMessage(title: "No saved words yet",
-                              message: "While reading, hold a finger on Japanese text to look it up, then tap Save Word or Save Phrase.",
+                              message: DeviceName.words("While reading, hold a finger on Japanese text to look it up, then tap Save Word or Save Phrase."),
                               systemImage: "character.book.closed")
             } else {
-                let shown = words.list.filtered(kind, query: query)
+                let shown = shownEntries
                 LazyVStack(alignment: .leading, spacing: Space.l) {
-                    BookmarkSearchField(query: $query, identifier: "wordList.search",
-                                        prompt: "Search words, meanings and series")
+                    HStack(spacing: 0) {
+                        BookmarkSearchField(query: $query, identifier: "wordList.search",
+                                            prompt: "Search words, meanings and series")
+                        if !showsRecent, !words.list.isEmpty {
+                            if organizes, openPlaylist == nil { sortMenu }
+                            exportMenu(shown)
+                                // The icon, not its touch room, ends on the margin.
+                                .padding(.trailing, -Space.m)
+                        }
+                    }
                     kindChips
+                    if makesPlaylists, !showsRecent, !words.list.isEmpty { playlistChips }
+                    // The tags to narrow by (all picked ones must match).
+                    if organizes, !showsRecent, !words.list.isEmpty { tagChips }
+                    if showsRecent, !words.recent.isEmpty { recentHeader }
                     if let errorMessage {
                         Text(errorMessage)
                             .foregroundStyle(.secondary)
@@ -50,8 +83,8 @@ struct WordListSection: View {
                         // Drawn row by row: a list can hold thousands.
                         LazyVStack(alignment: .leading, spacing: 0) {
                             ForEach(shown) { entry in
-                                row(entry)
-                                    .cardRow(first: entry.id == shown.first?.id, last: entry.id == shown.last?.id)
+                                row(entry, recent: showsRecent)
+                                    .cardRow(last: entry.id == shown.last?.id)
                             }
                         }
                         .accessibilityIdentifier("wordList.rows")
@@ -62,7 +95,16 @@ struct WordListSection: View {
             }
         }
         .task(id: model.activeProfile.id) { words.bind(model) }
-        .fullScreenCover(item: $reader) { ReaderHost(route: $0) }
+        // "Words from This Series": that tag alone, whatever was picked before.
+        .onChange(of: ShortcutRouter.shared.collectionRequest, initial: true) { _, request in
+            guard let tag = request?.wordTag else { return }
+            kind = nil
+            showsRecent = false
+            playlist = nil
+            query = ""
+            selectedTags = [tag]
+        }
+        .readerCover(item: $reader) { ReaderHost(route: $0) }
         // Open Page in the sheet waits for it to close: a cover can't
         // come up while the sheet is still going down.
         .sheet(item: $lookingUp, onDismiss: {
@@ -74,13 +116,265 @@ struct WordListSection: View {
                 openAfterLookUp = entry
                 lookingUp = nil
             })
-            .slideUpSheet()
+            // Look Up has its own ✕.
+            .slideUpSheet(closeButton: false)
+        }
+        .sheet(item: $tagging) { entry in
+            WordTagEditor(id: entry.id, words: words)
+                .outsideTabMenu()
+        }
+        .alert(naming?.id == nil ? "New Playlist" : "Rename Playlist",
+               isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } })) {
+            TextField("Name", text: $playlistName) // design-ok: a system alert field
+                .accessibilityIdentifier("wordList.playlist.nameField")
+            Button(naming?.id == nil ? "Create" : "Rename") { namePlaylist() }
+            Button("Cancel", role: .cancel) {}
+        }
+        .alert("Rename Tag", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField("Name", text: $newName) // design-ok: a system alert field
+                .accessibilityIdentifier("wordList.tag.renameField")
+            Button("Rename") {
+                guard let tag = renaming else { return }
+                let old = words.list
+                words.renameTag(tag, to: newName)
+                model.offerUndo("Renamed \u{201C}\(tag.name)\u{201D}") { words.setList(old) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Renames the tag on every word.")
+        }
+        .sheet(item: $noting) { entry in
+            NoteEditor(isNew: entry.note == nil, header: entry.text,
+                       footer: "Notes stay in this app; they're searchable in Word List.",
+                       identifier: "wordNote",
+                       current: { words.entry(entry.id)?.note ?? "" },
+                       write: { words.setNote($0, for: entry.id) })
+                .outsideTabMenu()
         }
         .onDisappear { speaker?.stopSpeaking() }
     }
 
+    private var organizes: Bool { featureAccess.isUnlocked(.studyOrganize) }
+    private var makesPlaylists: Bool { featureAccess.isUnlocked(.studyPlaylists) }
+    /// The open playlist, while it exists and the gate is open.
+    private var openPlaylist: UUID? {
+        guard makesPlaylists, let playlist, words.list.playlist(playlist) != nil else { return nil }
+        return playlist
+    }
+
+    /// The rows: the list or Recent, searched, then (when organizing is
+    /// open) narrowed to the picked tags and sorted.
+    private var shownEntries: [WordListEntry] {
+        if showsRecent {
+            let found = words.recent.filtered(nil, query: query)
+            guard organizes, notSavedOnly else { return found }
+            return found.filter { !words.list.contains($0.id) }.sorted { $0.timesSeen > $1.timesSeen }
+        }
+        var found = words.list.filtered(kind, query: query)
+        if let open = openPlaylist {
+            let kept = Set(found.map(\.id))
+            found = words.list.entries(in: open).filter { kept.contains($0.id) }
+        }
+        guard organizes else { return found }
+        // A playlist keeps its own order.
+        let ordered = words.list.organized(found, tags: selectedTags, sort: openPlaylist == nil ? sort : .newest,
+                                           lookups: words.lookups)
+        return sortReversed && openPlaylist == nil ? ordered.reversed() : ordered
+    }
+
+    /// Exports what the list shows now (kind, search, tags and sort).
+    private func exportMenu(_ shown: [WordListEntry]) -> some View {
+        Menu {
+            ForEach(WordListExport.Format.allCases, id: \.self) { format in
+                ShareLink(item: WordListFile(entries: shown, format: format),
+                          preview: SharePreview(WordListFile.name(format))) {
+                    Label("Export as \(format.title)", panelImage: "doc.text")
+                }
+                .accessibilityIdentifier("wordList.export.\(format.rawValue)")
+            }
+        } label: {
+            searchIcon("Export", "square.and.arrow.up")
+        }
+        .disabled(shown.isEmpty)
+        .accessibilityIdentifier("wordList.export")
+    }
+
+    private var sortMenu: some View {
+        SortControl(identifier: "wordList.sort", fields: WordListSort.allCases, title: \.title, selected: sort,
+                    order: sort.directionLabel(reversed: sortReversed), ascending: (sort == .kana) != sortReversed,
+                    pick: { if $0 != sort { sort = $0; sortReversed = false } }, flip: { sortReversed.toggle() })
+    }
+
+    /// Sort and Export, beside the search field.
+    private func searchIcon(_ title: String, _ image: String) -> some View {
+        Label(title, panelImage: image)
+            .labelStyle(.iconOnly)
+            .imageScale(.large)
+            .frame(width: Size.minTarget, height: Size.minTarget)
+            .contentShape(Rectangle())
+    }
+
+    @ViewBuilder private var tagChips: some View {
+        let tags = words.list.allTags(lookups: words.lookups)
+        if !tags.isEmpty {
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Space.s) {
+                        ForEach(tags) { tag in
+                            let on = selectedTags.contains(tag.key)
+                            Button(tag.name) {
+                                if on { selectedTags.remove(tag.key) } else { selectedTags.insert(tag.key) }
+                            }
+                            .chipStyle(selected: on)
+                            .accessibilityAddTraits(on ? .isSelected : [])
+                            .accessibilityHint(tag.isAutomatic ? "Automatic tag" : "Your tag")
+                            .accessibilityIdentifier("wordList.tag.\(tag.key)")
+                            .contextMenu {
+                                Button {
+                                    newName = tag.name
+                                    renaming = tag
+                                } label: {
+                                    Label("Rename Tag", panelImage: "pencil")
+                                }
+                            }
+                        }
+                    }
+                }
+                .accessibilityIdentifier("wordList.tags")
+                // The series' chip can sit past the edge.
+                .onChange(of: ShortcutRouter.shared.collectionRequest, initial: true) { _, request in
+                    if let tag = request?.wordTag { proxy.scrollTo(tag) }
+                }
+            }
+        }
+    }
+
     private var emptyKindMessage: String {
-        kind == .phrase ? "No saved phrases yet." : "No saved words yet."
+        if showsRecent {
+            return LookupRecents.isOn ? "Words you look up while reading show here."
+                : "Keep Recently Looked Up is off (Settings > Default Reader Settings > All Readers > Japanese Look Up)."
+        }
+        if openPlaylist != nil { return "Nothing here yet. Add words from a row\u{2019}s \u{22EF} menu > Add to Playlist." }
+        return kind == .phrase ? "No saved phrases yet." : "No saved words yet."
+    }
+
+    /// How many words Recent holds, and Clear (with Undo).
+    private var recentHeader: some View {
+        HStack(spacing: Space.s) {
+            Text(words.recent.entries.count == 1 ? "1 word" : "\(words.recent.entries.count) words")
+                .font(TextStyle.detail)
+                .foregroundStyle(.secondary)
+            if organizes {
+                Button("Not Saved Yet") { notSavedOnly.toggle() }
+                    .chipStyle(selected: notSavedOnly)
+                    .accessibilityAddTraits(notSavedOnly ? .isSelected : [])
+                    .accessibilityIdentifier("wordList.recent.notSaved")
+            }
+            Spacer(minLength: 0)
+            Button("Clear", role: .destructive) {
+                let old = words.clearRecent()
+                model.offerUndo("Cleared Recently Looked Up and Its Stats") { words.setRecent(old) }
+            }
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("wordList.recent.clear")
+        }
+    }
+
+    // MARK: Playlists (gate studyPlaylists)
+
+    /// The person's playlists: a tap opens one (again closes it), a long
+    /// press renames or deletes it; New Playlist at the end.
+    private var playlistChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Space.s) {
+                ForEach(words.list.playlists ?? []) { list in
+                    let on = openPlaylist == list.id
+                    Button(list.name) { playlist = on ? nil : list.id }
+                        .chipStyle(selected: on)
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                        .accessibilityIdentifier("wordList.playlist.\(list.name)")
+                        .contextMenu {
+                            Button {
+                                playlistName = list.name
+                                naming = PlaylistNaming(id: list.id)
+                            } label: {
+                                Label("Rename Playlist", panelImage: "pencil")
+                            }
+                            Button(role: .destructive) {
+                                let old = words.list
+                                words.change { $0.removePlaylist(list.id) }
+                                model.offerUndo("Deleted \u{201C}\(list.name)\u{201D}") { words.setList(old) }
+                            } label: {
+                                Label("Delete Playlist", panelImage: "trash")
+                            }
+                        }
+                }
+                Button {
+                    playlistName = ""
+                    naming = PlaylistNaming()
+                } label: {
+                    Label("New Playlist", panelImage: "plus")
+                }
+                .chipStyle()
+                .accessibilityIdentifier("wordList.playlist.new")
+            }
+        }
+        .accessibilityIdentifier("wordList.playlists")
+    }
+
+    /// Creates (and opens, or adds the row's word to) a playlist, or renames one.
+    private func namePlaylist() {
+        guard let naming else { return }
+        let name = String(playlistName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(TextLimit.layerName.max))
+        guard !name.isEmpty else { return }
+        if let id = naming.id {
+            let old = words.list
+            words.change { $0.renamePlaylist(id, to: name) }
+            model.offerUndo("Renamed \u{201C}\(name)\u{201D}") { words.setList(old) }
+            return
+        }
+        var made: UUID?
+        words.change { list in
+            let id = list.addPlaylist(name)
+            if let entry = naming.entry { list.setEntry(entry, in: id, true) }
+            made = id
+        }
+        if naming.entry == nil { playlist = made }
+    }
+
+    @ViewBuilder private func playlistItems(_ entry: WordListEntry) -> some View {
+        Menu {
+            ForEach(words.list.playlists ?? []) { list in
+                let isIn = list.entryIDs.contains(entry.id)
+                Button {
+                    let old = words.list
+                    words.change { $0.setEntry(entry.id, in: list.id, !isIn) }
+                    if isIn { model.offerUndo("Took \u{201C}\(entry.text)\u{201D} out of \(list.name)") { words.setList(old) } }
+                } label: {
+                    if isIn { Label(list.name, panelImage: "checkmark") } else { Text(list.name) }
+                }
+            }
+            Button {
+                playlistName = ""
+                naming = PlaylistNaming(entry: entry.id)
+            } label: {
+                Label("New Playlist", panelImage: "plus")
+            }
+        } label: {
+            Label("Add to Playlist", panelImage: "text.badge.plus")
+        }
+        if let open = openPlaylist {
+            Button {
+                words.change { $0.move(entry.id, in: open, by: -1) }
+            } label: {
+                Label("Move Up", panelImage: "arrow.up")
+            }
+            Button {
+                words.change { $0.move(entry.id, in: open, by: 1) }
+            } label: {
+                Label("Move Down", panelImage: "arrow.down")
+            }
+        }
     }
 
     // MARK: Filter
@@ -90,51 +384,57 @@ struct WordListSection: View {
             chip("All", nil)
             chip("Words", .word)
             chip("Phrases", .phrase)
+            Button("Recent") { showsRecent = true }
+                .chipStyle(selected: showsRecent)
+                .accessibilityAddTraits(showsRecent ? .isSelected : [])
+                .accessibilityIdentifier("wordList.kind.recent")
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("wordList.kinds")
     }
 
     private func chip(_ title: String, _ value: WordListEntry.Kind?) -> some View {
-        Button(title) { kind = value }
-            .chipStyle(selected: kind == value)
-            .accessibilityAddTraits(kind == value ? .isSelected : [])
-            .accessibilityIdentifier("wordList.kind.\(value?.rawValue ?? "all")")
+        let selected = !showsRecent && kind == value
+        return Button(title) {
+            kind = value
+            showsRecent = false
+        }
+        .chipStyle(selected: selected)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("wordList.kind.\(value?.rawValue ?? "all")")
     }
 
     // MARK: Rows
 
-    private func row(_ entry: WordListEntry) -> some View {
-        HStack(alignment: .center, spacing: Space.s) {
-            Button {
-                lookingUp = entry
-            } label: {
-                WordListRow(entry: entry, opening: opening == entry.id)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .listRowButtonStyle()
-            .accessibilityHint("Shows it in the dictionary")
-            .accessibilityIdentifier("wordList.entry.\(entry.id)")
-            .contextMenu {
-                // The whole word, reading, meaning and source, which the
-                // row can cut.
-                FullTextSection(lines: WordListRow(entry: entry).fullTextLines)
-                menuItems(entry)
-            }
-            Menu {
-                menuItems(entry)
-            } label: {
-                Image(panelName: "ellipsis")
-                    .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("More")
-            .accessibilityIdentifier("wordList.menu.\(entry.id)")
+    /// A tap opens the word's card; a hold opens its menu. No ⋯ on every
+    /// row (Look update, John 2026-12-07).
+    private func row(_ entry: WordListEntry, recent: Bool) -> some View {
+        Button {
+            lookingUp = entry
+        } label: {
+            WordListRow(entry: entry, opening: opening == entry.id, countVerb: recent ? "looked up" : "seen")
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .listRowButtonStyle()
+        .accessibilityHint("Shows it in the dictionary")
+        .accessibilityIdentifier("wordList.entry.\(entry.id)")
+        .contextMenu {
+            // The whole word, reading, meaning and source, which the
+            // row can cut.
+            FullTextSection(lines: WordListRow(entry: entry).fullTextLines)
+            menuItems(entry, recent: recent)
         }
     }
 
     @ViewBuilder
-    private func menuItems(_ entry: WordListEntry) -> some View {
+    private func menuItems(_ entry: WordListEntry, recent: Bool) -> some View {
+        if recent, !words.list.contains(entry.id) {
+            Button {
+                words.save(entry, at: entry.latest)
+            } label: {
+                Label("Save Word", panelImage: "character.book.closed")
+            }
+        }
         if entry.latest != nil {
             Button {
                 Task { await open(entry) }
@@ -142,7 +442,7 @@ struct WordListSection: View {
                 Label("Open Page", panelImage: "book")
             }
         }
-        if LookupSession.canSpeak {
+        if LookupSession.canSpeak(LookupVoices.language(of: entry)) {
             Button {
                 speak(entry)
             } label: {
@@ -152,7 +452,46 @@ struct WordListSection: View {
         Button {
             UIPasteboard.general.string = entry.text
         } label: {
-            Label("Copy", panelImage: "doc.on.doc")
+            Label("Copy Word", panelImage: "doc.on.doc")
+        }
+        if !recent, organizes {
+            Menu {
+                Picker("Status", selection: Binding(get: { entry.status ?? .new }, set: { status in
+                    let old = words.list
+                    words.setStatus(status, for: entry.id)
+                    model.offerUndo("Marked \u{201C}\(entry.text)\u{201D} \(status.title)") { words.setList(old) }
+                })) {
+                    ForEach(WordStatus.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+            } label: {
+                Label("Status: \((entry.status ?? .new).title)", panelImage: "checklist")
+            }
+            Button {
+                tagging = entry
+            } label: {
+                Label("Tags", panelImage: "tag")
+            }
+        }
+        if !recent, makesPlaylists { playlistItems(entry) }
+        if !recent, !Platform.isMac, featureAccess.isUnlocked(.studyAnki), let url = WordListExport.ankiURL(entry) {
+            Button {
+                openURL(url) { sent in
+                    if sent {
+                        words.markSentToAnki(entry.id)
+                    } else {
+                        errorMessage = "Send to Anki needs AnkiMobile on this device."
+                    }
+                }
+            } label: {
+                Label("Send to Anki", panelImage: "rectangle.stack")
+            }
+        }
+        if !recent {
+            Button {
+                noting = entry
+            } label: {
+                Label(entry.note == nil ? "Add Note" : "Edit Note", panelImage: entry.note == nil ? "square.and.pencil" : "note.text")
+            }
         }
         if let series = entry.latest?.series {
             Button {
@@ -161,18 +500,23 @@ struct WordListSection: View {
                 Label("Go to Series", panelImage: "books.vertical")
             }
         }
-        Divider()
-        Button(role: .destructive) {
-            words.remove(entry.id)
-        } label: {
-            Label("Remove", panelImage: "trash")
+        if !recent {
+            Divider()
+            Button(role: .destructive) {
+                words.remove(entry.id)
+                model.offerUndo("Removed \u{201C}\(entry.text)\u{201D}") { words.restore(entry) }
+            } label: {
+                Label("Remove", panelImage: "trash")
+            }
         }
     }
 
     private func speak(_ entry: WordListEntry) {
         let speaker = self.speaker ?? LookupSession(isGuest: model.isGuest)
         self.speaker = speaker
-        speaker.speak(entry.reading ?? entry.text, key: entry.id)
+        // A Korean word is spoken as written: the voice knows how it sounds.
+        let korean = entry.language == "ko"
+        speaker.speak(korean ? entry.text : (entry.reading ?? entry.text), language: LookupVoices.language(of: entry), key: entry.id)
     }
 
     private func speakingSymbol(_ entry: WordListEntry) -> String {
@@ -194,7 +538,8 @@ struct WordListSection: View {
             errorMessage = nil
             var series = seen.series
             series.libraryID = series.libraryID ?? detail.summary.libraryID
-            reader = ReaderRoute(series: series, chapters: detail.chapters, start: chapter, startPage: seen.page)
+            reader = ReaderRoute(series: series, chapters: detail.chapters, start: chapter, startPage: seen.page,
+                                 tags: detail.genres + (detail.tags ?? []))
             await model.didLoadSeriesDetail(detail)
         } catch {
             errorMessage = "Couldn't open \(seen.series.title): \((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)"
@@ -207,45 +552,54 @@ struct WordListSection: View {
 struct WordListRow: View {
     let entry: WordListEntry
     var opening = false
+    /// "seen 4 times" in the Word List, "looked up 4 times" in Recent.
+    var countVerb = "seen"
 
     var body: some View {
         HStack(alignment: .center, spacing: Space.s) {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                     Text(entry.text)
-                        .font(entry.kind == .word ? Font.title3.weight(.semibold) : Font.body)
+                        .font(entry.kind == .word ? AppFont.ui(.title3, weight: .semibold, family: AppFont.family(forText: entry.language))
+                              : AppFont.ui(.body, family: AppFont.family(forText: entry.language)))
                         .lineLimit(entry.kind == .word ? 1 : 3) // full-text: long-press menu
-                    if let reading = entry.reading {
+                    if let pitch = entry.pitch {
+                        // The reading with its pitch lines, as on the Look Up card.
+                        PitchAccentView(pitch: pitch, showsName: false)
+                            .foregroundStyle(.secondary)
+                    } else if let reading = entry.reading {
                         Text(reading)
-                            .font(.subheadline)
+                            .font(AppFont.ui(.subheadline, family: AppFont.family(forText: entry.language)))
                             .foregroundStyle(.secondary)
                             .lineLimit(1) // full-text: long-press menu
                     }
                 }
+                // The meaning in the label colour, the source under it in
+                // the secondary one (the Look's Word List frame).
                 if let summary = entry.summary, !summary.isEmpty {
                     Text(summary)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .font(AppFont.ui(.subheadline))
                         .lineLimit(2) // full-text: long-press menu
                 }
                 if let source {
                     Text(source)
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
+                        .font(AppFont.ui(.footnote))
+                        .foregroundStyle(.secondary)
                         .lineLimit(1) // full-text: long-press menu
                 }
+                BookmarkNoteLine(note: entry.note ?? "")
             }
             .layoutPriority(1)
             Spacer(minLength: 0)
             if opening { ProgressView() }
         }
-        .padding(.vertical, Space.xs)
+        .padding(.vertical, Platform.isMac ? Space.s : Space.xs)
         .accessibilityElement(children: .combine)
     }
 
     /// Every line the row shows, whole, for its long-press menu.
     var fullTextLines: [String?] {
-        [[entry.text, entry.reading].compactMap { $0 }.joined(separator: " "), entry.summary, source]
+        [[entry.text, entry.reading].compactMap { $0 }.joined(separator: " "), entry.summary, source, entry.note]
     }
 
     /// "Series · Chapter 3 · p. 8 · seen 4 times".
@@ -254,7 +608,112 @@ struct WordListRow: View {
         var parts = [seen.series.title]
         if !seen.chapterTitle.isEmpty { parts.append(seen.chapterTitle) }
         parts.append(seen.pageLabel)
-        if entry.timesSeen > 1 { parts.append("seen \(entry.timesSeen) times") }
+        if entry.timesSeen > 1 { parts.append("\(countVerb) \(entry.timesSeen) times") }
+        if let status = entry.status { parts.append(status.title) }
         return parts.joined(separator: " · ")
     }
+}
+
+/// A Word List entry's tags (gate studyOrganize): its automatic tags, each
+/// with a switch to take it off or put it back, the person's own tags from
+/// the whole list to add or remove, and a field for a new one. Applies as
+/// it's changed; no Save.
+struct WordTagEditor: View {
+    let id: String
+    let words: WordListModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var newTag = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if let entry = words.entry(id) {
+                    let lookups = words.lookups(entry)
+                    let removed = Set(entry.removedTags ?? [])
+                    let automatic = WordList.automaticTagKeys(entry, lookups: lookups)
+                    Section {
+                        ForEach(automatic, id: \.self) { key in
+                            Toggle(words.list.renamedTags?[key] ?? key, isOn: Binding(
+                                get: { !removed.contains(key) },
+                                set: { words.setTag(key, on: $0, automatic: true, for: id) }))
+                            .accessibilityIdentifier("wordTags.auto.\(key)")
+                        }
+                    } header: {
+                        SettingsHeader("Automatic")
+                    } footer: {
+                        SettingsFooter("From the word itself: series, JLPT level, word type, status, and Keeps coming up after 3 lookups.")
+                    }
+                    Section {
+                        let own = Set(entry.tags ?? [])
+                        ForEach(yourTags(entry), id: \.self) { key in
+                            Toggle(words.list.renamedTags?[key] ?? key, isOn: Binding(
+                                get: { own.contains(key) },
+                                set: { words.setTag(key, on: $0, automatic: false, for: id) }))
+                            .accessibilityIdentifier("wordTags.own.\(key)")
+                        }
+                        TextField("New Tag", text: $newTag)
+                            .font(SettingsFieldFont.text)
+                            .characterLimit(.layerName, text: $newTag)
+                            .submitLabel(.done)
+                            .onSubmit(addTag)
+                            .accessibilityIdentifier("wordTags.new")
+                    } header: {
+                        SettingsHeader("Your Tags")
+                    }
+                }
+            }
+            .settingsPage(words.entry(id)?.text ?? "Tags", systemImage: "tag")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Label("Close", panelImage: "xmark")
+                    }
+                    .accessibilityIdentifier("wordTags.close")
+                }
+            }
+        }
+    }
+
+    /// Every tag of the person's on the list, then this entry's.
+    private func yourTags(_ entry: WordListEntry) -> [String] {
+        let all = words.list.allTags(lookups: words.lookups).filter { !$0.isAutomatic }.map(\.key)
+        return all + (entry.tags ?? []).filter { !all.contains($0) }
+    }
+
+    private func addTag() {
+        let tag = newTag.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !tag.isEmpty else { return }
+        words.setTag(tag, on: true, automatic: false, for: id)
+        newTag = ""
+    }
+}
+
+/// The shown Word List as a CSV or TSV file for the share sheet.
+struct WordListFile: Transferable, Sendable {
+    let entries: [WordListEntry]
+    let format: WordListExport.Format
+
+    static func name(_ format: WordListExport.Format) -> String { "Word List.\(format.rawValue)" }
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .commaSeparatedText) { try $0.write() }
+            .exportingCondition { $0.format == .csv }
+        FileRepresentation(exportedContentType: .tabSeparatedText) { try $0.write() }
+            .exportingCondition { $0.format == .tsv }
+    }
+
+    private func write() throws -> SentTransferredFile {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(Self.name(format))
+        try WordListExport.table(entries, format: format).write(to: url, atomically: true, encoding: .utf8)
+        return SentTransferredFile(url)
+    }
+}
+
+/// The playlist name alert: a new playlist (for a row's word, or opened
+/// when made from the chip row) or a rename.
+struct PlaylistNaming {
+    var id: UUID?
+    var entry: String?
 }

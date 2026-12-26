@@ -321,8 +321,15 @@ public enum ReaderTouch {
 
     /// The drag leans vertical and down enough to be (the start of) a swipe
     /// to close, so the page follows the finger down instead of sideways.
+    /// Not in the first 12 points: a sideways swipe can start downward, and
+    /// a reader that has been picked up doesn't turn its page.
+    /// Never on the Mac, where a window's own buttons close it.
     public static func isCloseDrag(dx: Double, dy: Double) -> Bool {
-        dy > 0 && dy >= abs(dx) * 1.5
+        #if targetEnvironment(macCatalyst)
+        false
+        #else
+        dy > 12 && dy >= abs(dx) * 1.5
+        #endif
     }
 
     /// Vertical reader: how far right (a fraction of the screen width) a
@@ -344,7 +351,11 @@ public enum ReaderTouch {
     /// The drag leans right enough to be (the start of) a swipe to close the
     /// vertical reader, so the strip follows the finger sideways.
     public static func isSideCloseDrag(dx: Double, dy: Double) -> Bool {
+        #if targetEnvironment(macCatalyst)
+        false
+        #else
         dx > 0 && dx >= abs(dy) * 1.5
+        #endif
     }
 
     /// How long a finger holds still before a hold acts (the page menu),
@@ -357,6 +368,29 @@ public enum ReaderTouch {
     public static func clampedZoom(_ zoom: Double) -> Double {
         guard zoom.isFinite else { return 1 }
         return min(maxZoom, max(1, zoom))
+    }
+
+    /// A trackpad scroll up or down turns the page once it goes this far.
+    public static let scrollTurnDistance = 60.0
+
+    public enum PageScroll { case drag, turn, nothing }
+
+    /// What a trackpad scroll does, by its first move: drags a page bigger
+    /// than the window, or one going sideways, or turns the page.
+    public static func pageScroll(dx: Double, dy: Double, pans: Bool, turnsPages: Bool) -> PageScroll {
+        if pans { return .drag }
+        guard turnsPages else { return .nothing }
+        return abs(dx) > abs(dy) ? .drag : .turn
+    }
+
+    /// Fingers going up, or the wheel rolled down.
+    public static func scrollGoesForward(dy: Double) -> Bool { dy < 0 }
+
+    /// Zoom In and Zoom Out in the Mac's Reader menu: a quarter more or
+    /// less each time, the last step out landing on exactly fit.
+    public static func steppedZoom(from zoom: Double, closer: Bool) -> Double {
+        let next = clampedZoom(closer ? zoom * 1.25 : zoom / 1.25)
+        return next < 1.05 ? 1 : next
     }
 
     /// A pinch that ends below this goes back to fit, so a page let go just
@@ -375,6 +409,13 @@ public enum ReaderTouch {
         currentZoom > 1.001 ? 1 : clampedZoom(zoomScale)
     }
 
+    /// Whether a Mac window is a one-page shape (`effectiveLayout`'s
+    /// portrait): until two pages fit side by side at its full height, or for
+    /// the vertical reader until its column has room to spare.
+    public static func isOnePageWindow(width: Double, height: Double, strip: Bool) -> Bool {
+        strip ? width < 700 : width < height * 1.36
+    }
+
     /// The layout drawn for the window's shape. Single Page and Two Pages
     /// are shown as set in either orientation; only Automatic follows the
     /// window (one page upright, two side by side when wide). The saved
@@ -385,8 +426,11 @@ public enum ReaderTouch {
 
     /// The vertical reader's column fills a portrait window (a phone held
     /// upright has no room to spare); landscape uses the Column Width
-    /// setting. The saved width is never changed.
-    public static func effectiveWebtoonWidth(_ width: Double, portrait: Bool) -> Double {
-        portrait ? 1.0 : width
+    /// setting. On a folding iPhone held open wide the default width is half
+    /// the screen, about as wide as the same phone closed; any other pick
+    /// is used as it is. The saved width is never changed.
+    public static func effectiveWebtoonWidth(_ width: Double, portrait: Bool, foldsWide: Bool = false) -> Double {
+        if portrait { return 1.0 }
+        return foldsWide && width == ReaderSettings().webtoonWidth ? 0.5 : width
     }
 }

@@ -56,7 +56,12 @@ struct TVTabBadge: UIViewControllerRepresentable {
         }
 
         private func applyNow() {
-            guard let items = tabBarController()?.tabBar.items,
+            let tabBar = tabBarController()?.tabBar
+            // With these settings the system writes the other tabs in white
+            // on its light bar in Light.
+            let needsLabelColor = traitCollection.accessibilityContrast == .high || UIAccessibility.isReduceTransparencyEnabled
+            tabBar?.unselectedItemTintColor = needsLabelColor ? .label : nil
+            guard let items = tabBar?.items,
                   items.indices.contains(badge.index) else { return }
             let item = items[badge.index]
             guard item.badgeValue != badge.value else { return }
@@ -69,7 +74,7 @@ struct TVTabBadge: UIViewControllerRepresentable {
             return Self.find(in: root)
         }
 
-        private static func find(in controller: UIViewController) -> UITabBarController? {
+        static func find(in controller: UIViewController) -> UITabBarController? {
             if let tabs = controller as? UITabBarController { return tabs }
             for child in controller.children {
                 if let tabs = find(in: child) { return tabs }

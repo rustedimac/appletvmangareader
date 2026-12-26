@@ -43,14 +43,49 @@ extension AppModel {
         }
     }
 
-    func removeBookmark(_ bookmark: Bookmark) {
+    /// Bookmarks a place in a book (`Bookmark.bookOffset`). Kept in the
+    /// app only: no server stores a place in a book's text.
+    func addBookBookmark(series: SeriesSummary, chapter: Chapter, section: Int, offset: Int, excerpt: String) {
+        var bookmark = Bookmark(series: series, chapter: chapter, page: section)
+        bookmark.bookOffset = offset
+        bookmark.excerpt = excerpt
+        bookmark.needsUpload = false
+        let profile = activeProfile.id
+        update { $0.setBookmark(bookmark, true, profile: profile) }
+    }
+
+    /// Removes a bookmark (its note goes with it). `undoable` offers Undo,
+    /// for the Remove Bookmark menu items; the reader's bookmark toggle
+    /// doesn't need one.
+    func removeBookmark(_ bookmark: Bookmark, undoable: Bool = false) {
         let profile = activeProfile.id
         update { $0.setBookmark(bookmark, false, profile: profile) }
-        guard !bookmark.needsUpload, let client = bookmarkClient(for: bookmark.series.ref) else { return }
-        let remaining = bookmarks(for: bookmark.series.ref)
-        guard BookmarkSync.shouldSendRemoval(of: bookmark, remaining: remaining,
-                                             granularity: client.bookmarkGranularity) else { return }
-        Task { try? await client.setBookmark(false, bookmark) }
+        var removal: Task<Void, Never>?
+        if !bookmark.needsUpload, let client = bookmarkClient(for: bookmark.series.ref),
+           BookmarkSync.shouldSendRemoval(of: bookmark, remaining: bookmarks(for: bookmark.series.ref),
+                                          granularity: client.bookmarkGranularity) {
+            removal = Task { try? await client.setBookmark(false, bookmark) }
+        }
+        if undoable {
+            offerUndo("Removed the bookmark") { [weak self] in
+                self?.restoreBookmark(bookmark, profile: profile, after: removal)
+            }
+        }
+    }
+
+    /// Undo for Remove Bookmark: it comes back with its note, and goes to
+    /// the server again once the removal sent there has finished (so the
+    /// two can't cross).
+    private func restoreBookmark(_ bookmark: Bookmark, profile: UUID, after removal: Task<Void, Never>?) {
+        var restored = bookmark
+        let client = profile == activeProfile.id && bookmark.bookOffset == nil ? bookmarkClient(for: bookmark.series.ref) : nil
+        if client != nil { restored.needsUpload = true }
+        update { $0.setBookmark(restored, true, profile: profile) }
+        guard let client else { return }
+        Task {
+            await removal?.value
+            await uploadPending([restored], client: client)
+        }
     }
 
     /// The client to sync a series' bookmarks with, or nil to keep them local.
@@ -101,7 +136,7 @@ extension AppModel {
         let profile = activeProfile.id
         var done = Set<String>()
         var chaptersSent = Set<String>()
-        for b in bookmarks where b.needsUpload {
+        for b in bookmarks where b.needsUpload && b.bookOffset == nil {
             // Chapter servers need one call per chapter.
             if client.bookmarkGranularity == .chapter {
                 let key = "\(b.series.ref.seriesID)|\(b.chapterID)"
@@ -147,19 +182,75 @@ extension AppModel {
         update { $0.setFavoritesSort(sort, profile: profile) }
     }
 
+    /// Shuffle: Random order with a new seed. iPhone and iPad offer Undo,
+    /// which brings back the order before it (Apple TV has no Undo bar; a
+    /// shuffle there is put back by picking the sort again).
+    func shuffleFavorites() {
+        let profile = activeProfile.id
+        let before = favoritesSort
+        update { $0.shuffleFavorites(profile: profile) }
+        guard !Platform.isTV else { return }
+        undoCenter.post("Favorites shuffled") { [weak self] in
+            self?.setFavoritesSort(before)
+        }
+    }
+
     /// The Favorites tab's series in the profile's chosen order.
     var sortedFavorites: [Favorite] {
         state.sorted(favorites, profile: activeProfile.id)
     }
 
-    /// Reloads series detail for favorites whose "Updated" and "Unread"
+    /// Reloads series detail for favorites whose Last Updated, Date Added and Unread
     /// values are missing or more than an hour old, four at a time.
     func refreshStaleFavorites(maxAge: TimeInterval = 3600) async {
         let profile = activeProfile.id
         let stale = state.favoritesNeedingRefresh(profile: profile, maxAge: maxAge)
         guard !stale.isEmpty else { return }
-        let refs = stale.map(\.series.ref)
-        let details = await withTaskGroup(of: SeriesDetail?.self, returning: [SeriesDetail].self) { group in
+        let (details, tried) = await loadDetails(stale.map(\.series.ref))
+        // Someone else is reading now: these load again when this person is back.
+        guard activeProfile.id == profile else { return }
+        // Series that failed to load still count as refreshed for a while,
+        // so an offline server isn't asked again on every visit, and a
+        // background check that ran out of time goes on with the others.
+        update { s in
+            for detail in details { s.updateFavorite(from: detail, profile: profile) }
+            for f in s.favoritesNeedingRefresh(profile: profile, maxAge: maxAge) where tried.contains(f.series.ref) {
+                s.markFavoriteRefreshed(f.series.ref, profile: profile)
+            }
+        }
+        #if os(iOS)
+        ChapterNotifier.shared.update(from: self)
+        #endif
+    }
+
+    /// Reloads series detail for a list's series that aren't favorites
+    /// (favorites refresh with `refreshStaleFavorites`) and weren't
+    /// reloaded in the last hour, while the list is sorted by Last
+    /// Updated or Date Added: their saved dates come from when they were
+    /// added or last opened, and a new chapter since would sort wrong.
+    func refreshListDates(_ id: UUID, maxAge: TimeInterval = 3600, now: Date = Date()) async {
+        guard [.latestChapter, .serverAdded].contains(listSort(id).key) else { return }
+        await refreshStaleFavorites(maxAge: maxAge)
+        let profile = activeProfile.id
+        let refs = state.visibleReadingListEntries(id, profile: profile).map(\.series.ref).filter { ref in
+            !isFavorite(ref) && (listedSeriesRefreshedAt[ref].map { now.timeIntervalSince($0) > maxAge } ?? true)
+        }
+        guard !refs.isEmpty else { return }
+        // Asked once an hour even when a server doesn't answer.
+        for ref in refs { listedSeriesRefreshedAt[ref] = now }
+        let details = await loadDetails(refs).loaded
+        guard !details.isEmpty else { return }
+        update { s in
+            for detail in details { s.refreshListedSeriesDates(from: detail, profile: profile) }
+        }
+    }
+
+    /// Series detail for `refs`, four at a time; ones that fail are left
+    /// out. When cancelled, or once someone else is reading, it starts no
+    /// more: `tried` are the ones it began.
+    private func loadDetails(_ refs: [SeriesRef]) async -> (loaded: [SeriesDetail], tried: Set<SeriesRef>) {
+        let profile = activeProfile.id
+        return await withTaskGroup(of: SeriesDetail?.self, returning: ([SeriesDetail], Set<SeriesRef>).self) { group in
             var nextIndex = 0
             while nextIndex < min(4, refs.count) {
                 let ref = refs[nextIndex]
@@ -169,21 +260,13 @@ extension AppModel {
             var loaded: [SeriesDetail] = []
             while let detail = await group.next() {
                 if let detail { loaded.append(detail) }
-                if nextIndex < refs.count {
+                if nextIndex < refs.count, !Task.isCancelled, activeProfile.id == profile {
                     let ref = refs[nextIndex]
                     group.addTask { [weak self] in try? await self?.seriesDetail(ref) }
                     nextIndex += 1
                 }
             }
-            return loaded
-        }
-        // Series that failed to load still count as refreshed for a while,
-        // so an offline server isn't asked again on every visit.
-        update { s in
-            for detail in details { s.updateFavorite(from: detail, profile: profile) }
-            for f in s.favoritesNeedingRefresh(profile: profile, maxAge: maxAge) {
-                s.markFavoriteRefreshed(f.series.ref, profile: profile)
-            }
+            return (loaded, Set(refs.prefix(nextIndex)))
         }
     }
 }

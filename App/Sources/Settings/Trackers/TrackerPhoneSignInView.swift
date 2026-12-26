@@ -37,7 +37,7 @@ struct TrackerPhoneSignInView: View {
             }
 
             VStack(alignment: .leading, spacing: Space.m) {
-                Text("Sign In to \(service.displayName)").font(.title3)
+                Text("Sign In to \(service.displayName)").font(AppFont.ui(.title3))
                 if let signedInAs {
                     Text("Signed in as \(signedInAs).")
                         .foregroundStyle(AppColor.successText)
@@ -46,10 +46,10 @@ struct TrackerPhoneSignInView: View {
                     Text("On a phone on the same network, scan the code or open:")
                         .foregroundStyle(.secondary)
                     Text(address)
-                        .font(.headline.monospaced())
+                        .font(.headline.monospaced()) // font-ok: a code to type, in monospaced SF
                         .accessibilityIdentifier("trackerSignIn.address")
                     Text(allowText)
-                        .font(.callout)
+                        .font(AppFont.ui(.callout))
                         .foregroundStyle(.secondary)
                         .accessibilityLabel(AppName.spoken(allowText))
                 } else if let problem {

@@ -5,12 +5,35 @@ import MangaCore
 struct DeepLinkRoute: Identifiable {
     let id = UUID()
     let link: DeepLink
+    /// The profile it opens in: it closes when another one is reading
+    /// (`RootView`). Nil in the tabs' own covers, which go with the tabs.
+    var profile: UUID? = nil
     /// A profile that asks for its PIN to open: the link waits for the PIN
     /// before switching to it.
     var unlocking: UUID? = nil
     /// Another profile than the one on screen: the link asks before
     /// switching to it (`DeepLinkGate`).
     var confirming: UUID? = nil
+    /// iPhone/iPad: the On Deck bar a Go to Series page zooms out of, so a
+    /// swipe down closes it (`IOSMainTabs`).
+    var seriesZoomSource: String? = nil
+    /// The On Deck bar's own chapter (`OpensReader`).
+    var continues = false
+}
+
+extension DeepLinkRoute: OpensReader {
+    /// A series page still covers the tabs.
+    var readerSeries: SeriesRef? {
+        if case .read = link { link.ref } else { nil }
+    }
+
+    var readerProfile: UUID? { profile }
+}
+
+extension EnvironmentValues {
+    /// Called once the reader shows its first page (or can't): the card it
+    /// opens under gives way to it then (`ReaderCard`).
+    @Entry var readerShowedPage: (() -> Void)? = nil
 }
 
 extension AppModel {
@@ -30,12 +53,12 @@ extension AppModel {
         case .reject:
             return nil
         case .unlock(let target):
-            return DeepLinkRoute(link: link, unlocking: target)
+            return DeepLinkRoute(link: link, profile: target, unlocking: target)
         case .confirm(let target):
-            return DeepLinkRoute(link: link, confirming: target)
+            return DeepLinkRoute(link: link, profile: target, confirming: target)
         case .open(let target):
             openForLink(target)
-            return DeepLinkRoute(link: link)
+            return DeepLinkRoute(link: link, profile: target)
         }
     }
 
@@ -56,7 +79,7 @@ struct DeepLinkHost: View {
     let route: DeepLinkRoute
 
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
+    @ReaderDismiss private var dismiss
     @State private var unlocked = false
 
     var body: some View {
@@ -100,7 +123,7 @@ struct DeepLinkSwitchConfirm: View {
                     .accessibilityHidden(true)
             }
             Text("Switch to \(name)?")
-                .font(.title2.bold())
+                .font(AppFont.ui(.title2, weight: .bold))
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("deepLink.switch.title")
@@ -118,9 +141,10 @@ struct DeepLinkSwitchConfirm: View {
                 Button(role: .cancel, action: onCancel) {
                     Text("Cancel").frame(minWidth: Size.minTarget * 4)
                 }
-                .buttonStyle(.bordered)
+                .borderedButtonStyle()
                 .accessibilityIdentifier("deepLink.switch.cancel")
             }
+            .readableButtons()
             .padding(.top, Space.s)
             .touchTargetHeight()
         }
@@ -156,13 +180,41 @@ private extension View {
     }
 }
 
+/// The ground of a reading link's loading and error pages: the page color
+/// and bar scheme the reader will open with (the series' Background, with
+/// Automatic resolved against the app's look), so the reader takes over
+/// with no change of color.
+private struct ReadLinkGround: ViewModifier {
+    let ref: SeriesRef
+
+    @Environment(AppModel.self) private var model
+
+    func body(content: Content) -> some View {
+        Ground(background: model.readerSettings(for: ref).background, content: content)
+            .readerKnowsAppLook()
+    }
+
+    private struct Ground: View {
+        let background: ReaderBackground
+        let content: Content
+        @Environment(\.appIsDark) private var appIsDark
+
+        var body: some View {
+            content
+                .background { background.color(appIsDark: appIsDark).ignoresSafeArea() }
+                .readerChrome(light: background.resolved(appIsDark: appIsDark) == .white)
+        }
+    }
+}
+
 /// Loads the series behind a link, then shows its detail page or opens the
 /// reader on the linked chapter. Menu goes back to where the app was.
 struct DeepLinkView: View {
     let link: DeepLink
 
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
+    @ReaderDismiss private var dismiss
+    @Environment(\.readerShowedPage) private var showedPage
     @State private var detail: SeriesDetail?
     @State private var errorMessage: String?
     /// The series page's own stack (a tag's series, a series from there).
@@ -173,19 +225,36 @@ struct DeepLinkView: View {
             if let detail {
                 content(detail)
             } else if let errorMessage {
-                BrowseMessage(title: "Couldn't open this series", message: errorMessage,
-                              systemImage: "exclamationmark.triangle") { Task { await load() } }
+                let message = BrowseMessage(title: "Couldn't open this series", message: errorMessage,
+                                            systemImage: "exclamationmark.triangle") { Task { await load() } }
                     .modalExit(identifier: "deepLink.close") { dismiss() }
+                if case .read = link {
+                    // The reader's cover is clear (the reader draws its own
+                    // page), so the error page needs its own ground too.
+                    message.modifier(ReadLinkGround(ref: link.ref))
+                } else {
+                    message
+                }
+            } else if case .read = link {
+                // The reader's own page color and bars from the first
+                // frame: on the system background it flashed white first.
+                loading.modifier(ReadLinkGround(ref: link.ref))
             } else {
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .accessibilityIdentifier("deepLink.loading")
-                    .modalExit(identifier: "deepLink.close") { dismiss() }
+                loading
             }
         }
         // No accessibilityIdentifier on this Group: it would land on each
         // child and replace theirs (the reader's "reader.paged").
         .task { await load() }
+        // The error shows from under the card it opens under.
+        .onChange(of: errorMessage != nil) { _, failed in if failed { showedPage?() } }
+    }
+
+    private var loading: some View {
+        ProgressView()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityIdentifier("deepLink.loading")
+            .modalExit(identifier: "deepLink.close") { dismiss() }
     }
 
     @ViewBuilder
@@ -197,6 +266,12 @@ struct DeepLinkView: View {
                     .seriesNavigation(path: $path)
                     .deepLinkCloseItem { dismiss() }
             }
+            #if targetEnvironment(macCatalyst)
+            // The cover's own ground goes while another cover is over it, and
+            // Home showed through the page behind an enlarged cover.
+            .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+            .environment(\.pageWidth, 0) // The page fills its cover: the reading column applies.
+            #endif
             // The tabs' Play host is behind this cover: posters on the
             // pages pushed here (a tag's series) open the reader from here.
             .playSeriesHost()
@@ -218,6 +293,9 @@ struct DeepLinkView: View {
                 }
             } else {
                 NavigationStack { SeriesDetailView(series: summary(detail)).deepLinkCloseItem { dismiss() } }
+                    #if targetEnvironment(macCatalyst)
+                    .environment(\.pageWidth, 0)
+                    #endif
             }
         }
     }
@@ -225,10 +303,9 @@ struct DeepLinkView: View {
     private func reader(_ series: SeriesSummary, detail: SeriesDetail, chapter: Chapter, chapterID: String,
                         page: Int?) -> some View {
         ReaderView(series: series, chapters: detail.chapters, start: chapter,
-                   startPage: chapter.id == chapterID ? page : nil)
-            // Always dark, like ReaderHost, without flipping the screen
-            // behind the cover.
-            .readerDarkAppearance()
+                   startPage: chapter.id == chapterID ? page : nil, seriesTags: detail.genres + (detail.tags ?? []))
+            // Like ReaderHost: the reader's bars follow the page.
+            .readerKnowsAppLook()
     }
 
     /// The server's summary, with the library id and cover the profile
@@ -259,17 +336,34 @@ private extension View {
     /// screens). Apple TV's Menu closes the cover by itself.
     @ViewBuilder func deepLinkCloseItem(_ action: @escaping () -> Void) -> some View {
         #if os(iOS)
-        toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button(action: action) {
-                    Label("Close", panelImage: "xmark")
-                }
-                .accessibilityIdentifier("deepLink.close")
-            }
-        }
-        .closesOnEscape(action)
+        modifier(DeepLinkCloseItem(action: action))
         #else
         self
         #endif
     }
 }
+
+#if os(iOS)
+/// The ✕ in a linked page's bar, gone while the page selects: Select All
+/// takes its place (`selectionTopBar`).
+private struct DeepLinkCloseItem: ViewModifier {
+    let action: () -> Void
+    @State private var selecting = false
+
+    func body(content: Content) -> some View {
+        content
+            .toolbar {
+                if !selecting {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button(action: action) {
+                            Label("Close", panelImage: "xmark")
+                        }
+                        .accessibilityIdentifier("deepLink.close")
+                    }
+                }
+            }
+            .onPreferenceChange(SelectingKey.self) { selecting = $0 }
+            .closesOnEscape(action)
+    }
+}
+#endif

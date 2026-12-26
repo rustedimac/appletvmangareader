@@ -16,10 +16,10 @@ final class PageRetryTouchUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    private func launch(faults: String, webtoon: Bool = false) {
+    private func launch(faults: String, webtoon: Bool = false, _ extra: [String] = []) {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-readerDemo", "-readerPageFaults", faults]
-            + (webtoon ? ["-readerMode", "webtoon"] : [])
+            + (webtoon ? ["-readerMode", "webtoon"] : []) + extra
         app.launch()
         let reader = element(webtoon ? "reader.webtoon.strip" : "reader.paged")
         XCTAssertTrue(reader.waitForExistence(slow: 15), "Reader did not appear:\n\(app.debugDescription)")
@@ -76,6 +76,43 @@ final class PageRetryTouchUITests: XCTestCase {
         XCTAssertTrue(button.waitForExistence(slow: 5))
         XCTAssertFalse(app.staticTexts["Tap to retry"].exists)
         attachScreenshot("paged-failure-landscape")
+    }
+
+    /// The next chapter's page list doesn't load. Try Again opens that
+    /// chapter where turning into it does: at its first page, not at the
+    /// page the reader was opened at.
+    func testTryAgainOpensTheNextChapterAtItsFirstPage() {
+        // Opens on chapter 1's last page; both automatic attempts for
+        // chapter 2's page list fail, and any third request loads.
+        launch(faults: "2.list=fail2", ["-readerLayout", "single", "-readerDirection", "leftToRight",
+                                        "-readerStartPage", "5"])
+        wait(element("reader.page.5"), value: "loaded")
+        let right = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+        right.tap()
+        XCTAssertTrue(element("reader.transition").waitForExistence(slow: 5),
+                      "No chapter-finished card:\n\(app.debugDescription)")
+        right.tap()
+        let button = app.buttons["Try Again"].firstMatch
+        XCTAssertTrue(button.waitForExistence(slow: 15), "No error card:\n\(app.debugDescription)")
+        button.tap()
+        wait(element("reader.page.0"), value: "loaded")
+    }
+
+    /// A chapter the server lists no pages for says so, and Try Again asks
+    /// for the list again.
+    func testAChapterWithNoPagesSaysSo() {
+        launch(faults: "2.list=empty1", ["-readerLayout", "single", "-readerDirection", "leftToRight",
+                                         "-readerStartPage", "5"])
+        wait(element("reader.page.5"), value: "loaded")
+        let right = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+        right.tap()
+        XCTAssertTrue(element("reader.transition").waitForExistence(slow: 5),
+                      "No chapter-finished card:\n\(app.debugDescription)")
+        right.tap()
+        XCTAssertTrue(app.staticTexts["The server listed no pages for this chapter."].waitForExistence(slow: 15),
+                      "Nothing says why the chapter is empty:\n\(app.debugDescription)")
+        app.buttons["Try Again"].firstMatch.tap()
+        wait(element("reader.page.0"), value: "loaded")
     }
 
     func testVerticalReaderRetriesFromTheButton() {

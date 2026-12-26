@@ -1,37 +1,38 @@
 import SwiftUI
 import MangaCore
 
-/// Sort & View for one library or category on iPhone and iPad: a sheet
+/// Filter & Display for one library or category on iPhone and iPad: a sheet
 /// from the library's bar that opens at half height, so the grid above
 /// stays visible and changes live as options change (no Save button). A
 /// tap outside the sheet closes it (`slideUpSheet()`).
-/// Three tabs: Filter, Sort, Display. Under each tab's options, a line
+/// Two tabs: Filter and Display. Sort has its own icon in the bar
+/// (`SortControl`). Under each tab's options, a line
 /// says whether the library uses Library Defaults for them or its own,
-/// with Reset to Default when it has its own. tvOS keeps `LibraryOptionsView`.
+/// with Reset to Default when it has its own. tvOS has `LibraryOptionsDrawer`.
 struct LibraryOptionsSheet: View {
     @Environment(AppModel.self) private var model
     let server: ServerConfig
     let category: MangaCategory
     /// The library's window is regular width (an iPad, not a narrow Split
-    /// View): the sheet opens tall enough for every sort row and the tabs
+    /// View): the sheet opens at a set height and the tabs
     /// are larger. iPhones keep the half-height sheet.
     var isRegularWidth = false
 
     enum Tab: String, CaseIterable, Identifiable {
         case filter = "Filter"
-        case sort = "Sort"
         case display = "Display"
         var id: String { rawValue }
     }
 
-    @State private var tab: Tab = .sort
+    @State private var tab: Tab = .filter
+    /// The library's genres; empty until the server lists them.
+    @State private var genres: [String] = []
 
     var body: some View {
         NavigationStack {
             Form {
                 switch tab {
                 case .filter: filterTab
-                case .sort: sortTab
                 case .display: displayTab
                 }
                 defaultsSection(scope)
@@ -53,11 +54,16 @@ struct LibraryOptionsSheet: View {
         // Half height, so the grid behind stays in view and changes live;
         // a tap on it (or anywhere outside the sheet) closes the sheet
         // (John, 2026-11-30), it doesn't open a series.
-        .slideUpSheet(isRegularWidth ? [LibraryOptionsSheetMetrics.regularDetent, .large] : [.medium, .large])
+        .slideUpSheet(isRegularWidth ? [LibraryOptionsSheetMetrics.regularDetent] : [.medium, .large])
         // Solid: the half-height sheet's default glass let the grid show
         // through the rows and made them hard to read.
         .presentationBackground(Color(uiColor: .systemGroupedBackground))
         .accessibilityIdentifier("libraryOptions.sheet")
+        .task {
+            let client = model.client(for: server)
+            guard client.libraryFilterSupport.contains(.genres) else { return }
+            genres = (try? await client.filterGenres(in: category)) ?? []
+        }
     }
 
     /// The tabs, centered. No Done button (John, 2026-12-01): drag the
@@ -97,57 +103,48 @@ struct LibraryOptionsSheet: View {
                     .foregroundStyle(.secondary)
             }
         }
-        if support.contains(.status) {
-            Section {
-                OptionRow(title: "Any Status", isOn: filter.statuses.isEmpty, style: .checkbox,
-                          identifier: "libraryFilter.status.any") {
-                    changeFilter { $0.statuses.removeAll() }
-                }
-                ForEach(PublicationStatus.allCases) { status in
-                    OptionRow(title: status.title, isOn: filter.statuses.contains(status), style: .checkbox,
-                              identifier: "libraryFilter.status.\(status.rawValue)") {
-                        changeFilter { f in
-                            if f.statuses.contains(status) { f.statuses.remove(status) } else { f.statuses.insert(status) }
-                        }
-                    }
-                }
-            } header: {
-                SettingsHeader("Status")
-            } footer: {
-                Text(filter.statuses.isEmpty ? "Tick one or more to show only those."
-                                             : "Series without a status are hidden.")
-            }
-        }
-        if support.contains(.readProgress) {
-            Section {
-                ForEach(ReadProgressFilter.allCases) { read in
-                    OptionRow(title: read.title, isOn: filter.readProgress == read, style: .radio,
-                              identifier: "libraryFilter.read.\(read.rawValue)") {
-                        changeFilter { $0.readProgress = read }
-                    }
-                }
-            } header: {
-                SettingsHeader("Read Progress")
-            }
-        }
+        LibraryFilterSections(filter: filter, support: support, change: changeFilter)
         if support.contains(.genres) {
+            let shown = genreChips(filter)
             Section {
-                NavigationLink {
-                    GenreFilterView(server: server, category: category)
-                } label: {
-                    HStack {
-                        Text("Genres")
-                        Spacer()
-                        Text(filter.genres.isEmpty ? "Any" : LibraryFilter.genreList(filter.genres).joined(separator: ", "))
-                            .lineLimit(1) // full-text: opens the genre list
-                            .foregroundStyle(.secondary)
-                    }
+                if !shown.isEmpty {
+                    FilterChips(choices: [FilterChoice(title: "Any", isOn: filter.genres.isEmpty,
+                                                       identifier: "libraryFilter.genre.any") {
+                        changeFilter { $0.genres = [] }
+                    }] + shown.map { genre in
+                        FilterChoice(title: genre, isOn: filter.includes(genre: genre),
+                                     identifier: "libraryFilter.genre.\(genre)") {
+                            changeFilter { $0.toggle(genre: genre) }
+                        }
+                    })
                 }
-                .accessibilityIdentifier("libraryFilter.genres")
+                if genres.isEmpty || genres.count > Self.genreLimit {
+                    // A plain link: as a card under the chips its top
+                    // corners were square.
+                    NavigationLink { GenreFilterView(server: server, category: category) } label: {
+                        Text("All Genres")
+                            .font(AppFont.ui(.footnote, weight: .semibold))
+                            .foregroundStyle(Color.accentColor)
+                    }
+                    .navigationLinkIndicatorVisibility(.hidden)
+                    .listRowBackground(Color.clear)
+                    .accessibilityIdentifier("libraryFilter.genres")
+                }
             } header: {
                 SettingsHeader("Genres")
             }
         }
+    }
+
+    /// How many genres are chips; more are on the All Genres page.
+    private static let genreLimit = 12
+
+    /// The library's genres as chips, known genres before a server's tags,
+    /// then any others picked on the All Genres page.
+    private func genreChips(_ filter: LibraryFilter) -> [String] {
+        let first = Array(GenreVocabulary.chipOrder(genres).prefix(Self.genreLimit))
+        let folded = Set(first.map(LibraryFilter.fold))
+        return first + LibraryFilter.genreList(filter.genres.filter { !folded.contains(LibraryFilter.fold($0)) })
     }
 
     private func changeFilter(_ change: (inout LibraryFilter) -> Void) {
@@ -155,33 +152,6 @@ struct LibraryOptionsSheet: View {
             var filter = options.filter ?? model.libraryDefaults.filter
             change(&filter)
             options.filter = filter
-        }
-    }
-
-    // MARK: Sort
-
-    @ViewBuilder
-    private var sortTab: some View {
-        let sort = options.sort ?? defaults.sort
-        Section {
-            ForEach(LibrarySort.allCases) { option in
-                OptionRow(title: option.title, isOn: sort == option, style: .radio,
-                          identifier: "libraryOptions.sort.\(option.rawValue)") {
-                    if option == .random && sort == .random {
-                        // Picking Random again shuffles again.
-                        model.reshuffle(server, category)
-                    } else {
-                        model.updateLibraryOptions(server, category) { $0.sort = option }
-                    }
-                }
-            }
-        } header: {
-            SettingsHeader("Sort By")
-        } footer: {
-            Text(sort == .random
-                 ? "Random shuffles the whole library once, so the order stays put while you scroll. Tap Random again, or the shuffle button, for a new order."
-                 : sort.isTitleOrder ? "The A–Z index beside the grid jumps to a letter."
-                 : sort == .authorAscending ? "Series without an author go last. A big library takes a moment to sort the first time." : "")
         }
     }
 
@@ -213,6 +183,7 @@ struct LibraryOptionsSheet: View {
             SettingsHeader("This Library")
         } footer: {
             Text("Series in \(category.name) open in this reading direction unless a series has its own settings.")
+                .font(TextStyle.fineDetail)
         }
         Section {
             Toggle("Show Percentage Read", isOn: Binding(
@@ -226,7 +197,8 @@ struct LibraryOptionsSheet: View {
         } header: {
             SettingsHeader("Every Library")
         } footer: {
-            Text("Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title.")
+            Text("The percentage shows on posters you've started.")
+                .font(TextStyle.fineDetail)
         }
     }
 
@@ -250,11 +222,6 @@ struct LibraryOptionsSheet: View {
                          usingDefaults: "Using Library Defaults: \(defaults.filter.limited(to: support).summary)",
                          own: "\(category.name) has its own filters.",
                          identifier: "filter") { $0.filter = nil }
-        case .sort:
-            return Scope(isOwn: options.sort != nil,
-                         usingDefaults: "Using Library Defaults: \(defaults.sort.title).",
-                         own: "\(category.name) has its own sort order.",
-                         identifier: "sort") { $0.sort = nil }
         case .display:
             return Scope(isOwn: options.display != nil || options.gridOrder != nil || options.readingStyle != nil,
                          usingDefaults: "Using your defaults for layout, shelf direction and reading direction.",
@@ -282,16 +249,19 @@ struct LibraryOptionsSheet: View {
         } header: {
             HStack(alignment: .firstTextBaseline, spacing: Space.m) {
                 Text(scope.isOwn ? scope.own : scope.usingDefaults)
-                    .font(.footnote)
+                    .font(AppFont.ui(.footnote))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if scope.isOwn {
-                    Button("Reset to Default") {
+                    Button {
                         model.updateLibraryOptions(server, category, scope.reset)
+                    } label: {
+                        // As tall as the line, so nothing moves when it
+                        // appears; the touch area reaches the card below.
+                        Text("Reset to Default").contentShape(MinTargetShape())
                     }
-                    .font(.footnote.weight(.semibold))
+                    .font(AppFont.ui(.footnote, weight: .semibold))
                     .buttonStyle(.borderless)
-                    .frame(minHeight: Size.minTarget)
                     .accessibilityIdentifier("libraryOptions.reset.\(scope.identifier)")
                 }
             }
@@ -301,101 +271,30 @@ struct LibraryOptionsSheet: View {
             // Last, so the header's capitals reach neither the text nor the
             // accessibility value (it read "OWN").
             .textCase(nil)
-        } footer: {
-            Text("What every library without its own settings uses.")
         }
     }
 }
 
 enum LibraryOptionsSheetMetrics {
     static let tabsMaxWidth: CGFloat = 320
-    /// iPad: the sheet's first height, tall enough for the tabs and all six
-    /// sort options without scrolling (half height showed four on a 13-inch
-    /// iPad, 2026-12-02); the large detent stays for the longer Filter tab.
+    /// iPad: the sheet's only height. Both tabs fit it, and a longer genre
+    /// list scrolls; full height was half empty (John, 2026-12-24).
     static let regularDetent: PresentationDetent = .height(600)
-    /// Before iOS 26: how far under the header the rows fade out.
-    static let fadeHeight: CGFloat = Space.l
 }
 
-/// The sheet's own header above its form. On iOS 26 and later it's a
-/// safe-area bar, so the form gets the system's soft scroll edge under it,
-/// like a navigation bar's. The header is solid on every iOS: with no
+/// The sheet's own header above its form: a safe-area bar, so the form
+/// gets the system's soft scroll edge under it, like a navigation bar's.
+/// The header is solid: with no
 /// background of its own, rows scrolling under it stayed readable through
-/// the tabs ("Title Z–A" over "Filter"). Before iOS 26 it also fades into
-/// the rows below it.
+/// the tabs ("Title Z–A" over "Filter").
 private struct SheetHeaderBar<Header: View>: ViewModifier {
     @ViewBuilder let header: Header
 
     func body(content: Content) -> some View {
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *) {
-            content
-                .scrollEdgeEffectStyle(.soft, for: .top)
-                .safeAreaBar(edge: .top, spacing: 0) {
-                    header.background(Color(uiColor: .systemGroupedBackground))
-                }
-        } else {
-            content.safeAreaInset(edge: .top, spacing: 0) { solidHeader }
-        }
-        #else
-        content.safeAreaInset(edge: .top, spacing: 0) { solidHeader }
-        #endif
-    }
-
-    private var solidHeader: some View {
-        let background = Color(uiColor: .systemGroupedBackground)
-        return header
-            .background(background)
-            .overlay(alignment: .bottom) {
-                LinearGradient(colors: [background, background.opacity(0)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: LibraryOptionsSheetMetrics.fadeHeight)
-                    .offset(y: LibraryOptionsSheetMetrics.fadeHeight)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+        content
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            .safeAreaBar(edge: .top, spacing: 0) {
+                header.background(Color(uiColor: .systemGroupedBackground))
             }
-    }
-}
-
-/// A row that turns an option on: a checkbox for options that combine
-/// (filters you can tick several of), a radio mark for one-of choices.
-/// The label stays in the primary color; it's a setting, not a link.
-struct OptionRow: View {
-    enum Style { case checkbox, radio }
-
-    let title: String
-    let isOn: Bool
-    let style: Style
-    let identifier: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            // The form gives the row its height, the same as the toggle and
-            // link rows of the sheet; the target reaches into its padding.
-            HStack(spacing: Space.m) {
-                Image(panelName: symbol)
-                    .font(.title3)
-                    .foregroundStyle(isOn ? Color.accentColor : Color.secondary)
-                    // No height of its own: the title sets the row's height
-                    // (the larger symbol made these rows 53 pt beside 52).
-                    .frame(width: Size.icon, height: 0)
-                    .accessibilityHidden(true)
-                Text(title)
-                    .foregroundStyle(.primary)
-                Spacer(minLength: 0)
-            }
-            .formRowTouchTarget()
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(identifier)
-        .accessibilityValue(isOn ? "selected" : "")
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-    }
-
-    private var symbol: String {
-        switch style {
-        case .checkbox: return isOn ? "checkmark.square.fill" : "square"
-        case .radio: return isOn ? "checkmark.circle.fill" : "circle"
-        }
     }
 }

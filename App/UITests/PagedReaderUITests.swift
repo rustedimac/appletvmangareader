@@ -59,6 +59,16 @@ final class PagedReaderUITests: XCTestCase {
         XCTAssertFalse(element("reader.transition").exists)
     }
 
+    /// What VoiceOver says for the reader, which is what has focus.
+    func testReaderIsNamedByItsPages() {
+        launch()
+        expectIndicator("1 / 6")
+        XCTAssertEqual(element("reader.paged").label, "Page 1 of 6")
+        press(.left)
+        expectIndicator("2–3 / 6")
+        XCTAssertEqual(element("reader.paged").label, "Pages 2 and 3 of 6")
+    }
+
     func testBackwardIntoPreviousChapterOpensOnLastSpread() {
         launch(["-readerStartChapter", "2"])
         expectIndicator("1 / 5")

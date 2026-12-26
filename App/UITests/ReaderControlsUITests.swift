@@ -71,7 +71,7 @@ final class ReaderControlsUITests: XCTestCase {
         wait(indicator, "label == '1 / 6'")
         remote.holdPlayPause()
         XCTAssertTrue(menu.waitForExistence(timeout: 5), "holding Play/Pause opens the options")
-        XCTAssertEqual(element("reader.menu.autoScroll.value").label, "Slow", "the page timer's named speed")
+        XCTAssertEqual(element("reader.menu.autoScroll").value as? String, "Slow", "the page timer's named speed")
         // A Play/Pause press closes the options.
         remote.press(.playPause)
         wait(menu, "exists == false")
@@ -87,14 +87,62 @@ final class ReaderControlsUITests: XCTestCase {
         XCTAssertEqual(timer.label, "Page timer · Slow")
         XCTAssertFalse(menu.exists, "a press plays; only a hold opens the options")
         Thread.sleep(forTimeInterval: 0.5)
+        // A second press pauses it: the ring stays, held.
         remote.press(.playPause)
-        wait(timer, "exists == false")
-        // Menu (Back) stops it too, before it would close the reader.
+        wait(timer, "label == 'Page timer · Paused'")
+        // Menu (Back) stops a running timer, before it would close the reader.
         remote.press(.playPause)
-        XCTAssertTrue(timer.waitForExistence(timeout: 5))
+        wait(timer, "label == 'Page timer · Slow'")
         remote.press(.menu)
         wait(timer, "exists == false")
         XCTAssertTrue(element("reader.paged").exists)
+    }
+
+    /// The screen saver stays away while the page timer turns pages, and
+    /// may come again once it's paused.
+    func testThePageTimerKeepsTheScreenOn() {
+        launchReader("paged", ["-readerLayout", "single", "-screenAwakeProbe"])
+        let screen = element("reader.screenAwake")
+        XCTAssertTrue(screen.waitForExistence(timeout: 5), "No probe")
+        XCTAssertEqual(screen.value as? String, "off")
+        remote.press(.playPause)
+        wait(screen, "value == 'on'")
+        Thread.sleep(forTimeInterval: 0.5)
+        remote.press(.playPause)
+        wait(screen, "value == 'off'")
+    }
+
+    /// Play/Pause pauses the timer and the next Play goes on from where the
+    /// ring stopped (John, 2026-12-13); a page turned by hand while paused
+    /// switches it off, so Play starts a fresh interval.
+    func testPagedPlayPausePausesAndResumesThePageTimer() {
+        launchReader("paged", ["-readerLayout", "single"])
+        let indicator = app.staticTexts["reader.pageIndicator"]
+        wait(indicator, "label == '1 / 6'")
+        let timer = element("reader.paged.pageTimer")
+        remote.press(.playPause)
+        XCTAssertTrue(timer.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 4)
+        remote.press(.playPause)
+        wait(timer, "label == 'Page timer · Paused'")
+        let held = ringPercent(timer)
+        XCTAssertGreaterThan(held, 5, "the ring had filled before the pause (Slow is 20 s a page)")
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertLessThanOrEqual(abs(ringPercent(timer) - held), 1, "a paused ring holds still")
+        XCTAssertEqual(indicator.label, "1 / 6", "a paused timer turns no pages")
+        remote.press(.playPause)
+        wait(timer, "label == 'Page timer · Slow'")
+        XCTAssertGreaterThanOrEqual(ringPercent(timer), held, "Play goes on from where it paused, not from empty")
+        // Paused, then a page turned by hand: the timer is off.
+        remote.press(.playPause)
+        wait(timer, "label == 'Page timer · Paused'")
+        remote.press(.left) // right to left: left is the next page
+        wait(indicator, "label == '2 / 6'")
+        wait(timer, "exists == false")
+        // Play then starts a fresh interval.
+        remote.press(.playPause)
+        wait(timer, "label == 'Page timer · Slow'")
+        XCTAssertLessThan(ringPercent(timer), held, "after a turn by hand, Play starts the ring afresh")
     }
 
     /// The badge's value is how full the countdown ring is (0-100); the
@@ -110,10 +158,15 @@ final class ReaderControlsUITests: XCTestCase {
         let filled = ringPercent(timer)
         XCTAssertGreaterThan(filled, 5, "the ring fills while the timer runs (Slow is 20 s a page)")
         XCTAssertLessThan(filled, 100)
-        // The badge sits in the row above the page number, clear of it.
-        XCTAssertGreaterThanOrEqual(indicator.frame.minY - timer.frame.maxY, 12,
-                                    "page timer \(timer.frame) is on the page number \(indicator.frame)")
-        XCTAssertEqual(timer.frame.midX, indicator.frame.midX, accuracy: 40)
+        // Just the ring, in the bottom trailing corner (John, 2026-12-13),
+        // in the row above the page number and the "Hold for options" hint.
+        let ring = timer.frame
+        let screen = app.windows.firstMatch.frame
+        XCTAssertEqual(ring.width, ring.height, accuracy: 1, "a round ring, no words: \(ring)")
+        XCTAssertLessThan(ring.width, 60, "the ring alone, no words: \(ring)")
+        XCTAssertEqual(screen.maxX - ring.maxX, 60, accuracy: 2, "trailing corner: \(ring)")
+        XCTAssertGreaterThanOrEqual(indicator.frame.minY - ring.maxY, 12,
+                                    "page timer \(ring) is on the page number \(indicator.frame)")
         // Turning the page yourself gives the new page a full interval.
         remote.press(.left) // right to left: left is the next page
         wait(indicator, "label == '2 / 6'")
@@ -123,6 +176,40 @@ final class ReaderControlsUITests: XCTestCase {
         XCTAssertTrue(menu.waitForExistence(timeout: 5))
         wait(timer, "exists == false")
         XCTAssertFalse(element("reader.menu.autoScroll.start").exists, "Play/Pause starts it, not a menu button")
+    }
+
+    /// With the page timer on, the end of a chapter holds the chapter
+    /// card for a few seconds and then opens the next chapter, still
+    /// playing (John, 2026-12-13). After the last chapter it stops there.
+    func testPageTimerGoesOnPastTheChapterCard() {
+        launchReader("paged", ["-readerLayout", "single", "-readerTimerSpeed", "9",
+                               "-readerStartChapter", "1", "-readerStartPage", "5"])
+        let indicator = app.staticTexts["reader.pageIndicator"]
+        wait(indicator, "label == '6 / 6'")
+        remote.press(.playPause)
+        let card = element("reader.transition")
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "the timer should turn onto the chapter card")
+        // It stays a moment (the ring's motion and a second more)...
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertTrue(card.exists, "the card should stay while its moment plays")
+        // ...then the next chapter opens on its first page, still playing.
+        wait(card, "exists == false", timeout: 8)
+        wait(indicator, "label == '1 / 5'", timeout: 8)
+        XCTAssertTrue(element("reader.paged.pageTimer").waitForExistence(timeout: 5),
+                      "the timer should carry on in the next chapter")
+    }
+
+    func testPageTimerStopsOnTheLastChaptersCard() {
+        launchReader("paged", ["-readerLayout", "single", "-readerTimerSpeed", "9",
+                               "-readerStartChapter", "3", "-readerStartPage", "3"])
+        let indicator = app.staticTexts["reader.pageIndicator"]
+        wait(indicator, "label == '4 / 4'")
+        remote.press(.playPause)
+        let card = element("reader.transition")
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 6)
+        XCTAssertTrue(card.exists, "after the last chapter the reader stays on its card")
+        XCTAssertFalse(element("reader.paged.pageTimer").exists)
     }
 
     /// The page timer's border fades in over the last 5 seconds (at Very

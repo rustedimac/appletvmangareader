@@ -62,3 +62,32 @@ extension KomgaClient {
         return hidden
     }
 }
+
+extension KomgaClient {
+    /// Publishers in the libraries the profile uses.
+    public func publishers() async throws -> [String] {
+        if scopedLibraryIDs?.isEmpty == true { return [] }
+        return try await http.get("api/v1/publishers", query: ["library_id": scopedLibraryIDs?.joined(separator: ",")])
+    }
+
+    /// Languages in the libraries the profile uses.
+    public func languages() async throws -> [String] {
+        if scopedLibraryIDs?.isEmpty == true { return [] }
+        return try await http.get("api/v1/languages", query: ["library_id": scopedLibraryIDs?.joined(separator: ",")])
+    }
+
+    /// Writers and artists (pencillers) of the libraries this profile
+    /// imports, from one unpaged `api/v2/authors` call.
+    public func people() async throws -> [Person] {
+        if scopedLibraryIDs?.isEmpty == true { return [] }
+        let page: KomgaPage<KomgaAuthorDTO> = try await http.get(
+            "api/v2/authors", query: ["unpaged": "true", "library_id": scopedLibraryIDs?.joined(separator: ",")])
+        return Person.merged([page.content.compactMap { author in
+            switch author.role?.lowercased() {
+            case "writer": return Person(name: author.name, roles: [.writer])
+            case "penciller", "artist": return Person(name: author.name, roles: [.artist])
+            default: return nil
+            }
+        }])
+    }
+}

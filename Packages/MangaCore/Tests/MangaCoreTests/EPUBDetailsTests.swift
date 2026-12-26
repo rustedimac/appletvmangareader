@@ -238,6 +238,16 @@ final class EPUBDetailsTests: XCTestCase {
         XCTAssertEqual(d.printPage(section: 1, anchorsSoFar: ["pg2"]), "1")
         XCTAssertEqual(d.printPage(section: 1, anchorsSoFar: ["pg2", "pg3"]), "2")
         XCTAssertEqual(d.printPage(section: 2), "3")
+
+        XCTAssertEqual(d.pageNumber(" I ")?.section, 0)
+        XCTAssertEqual(d.pageNumber("2")?.anchor, "pg3")
+        XCTAssertNil(d.pageNumber("4"))
+
+        var manifest = p.manifest
+        XCTAssertEqual(manifest.landmarkEntries.map(\.title), ["Start of Text"], "Contents already lists the cover's page")
+        manifest.toc.removeFirst()
+        XCTAssertEqual(manifest.landmarkEntries, [BookTOCEntry(title: "Cover", section: 0),
+                                                  BookTOCEntry(title: "Start of Text", section: 1, anchor: "start")])
     }
 
     func testEPUB2GuideGivesLandmarks() throws {
@@ -284,19 +294,33 @@ final class EPUBDetailsTests: XCTestCase {
         <enc:CipherData><enc:CipherReference URI="EPUB/fonts/Body.otf"/></enc:CipherData></enc:EncryptedData>
         </encryption>
         """)
-        var d = try package(itemrefs: [""]).details
+        let d = try package(itemrefs: [""]).details
         XCTAssertEqual(d.encrypted.count, 1)
         XCTAssertEqual(d.encrypted.keys.first?.lastPathComponent, "Body.otf")
         XCTAssertFalse(d.hasDRM)
+    }
 
+    /// Adobe's older font algorithm isn't DRM either.
+    func testAdobesObfuscatedFontsAreNotDRM() throws {
+        write("META-INF/encryption.xml", """
+        <encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#">
+        <enc:EncryptedData><enc:EncryptionMethod Algorithm="http://ns.adobe.com/pdf/enc#RC"/>
+        <enc:CipherData><enc:CipherReference URI="EPUB/fonts/Body.otf"/></enc:CipherData></enc:EncryptedData>
+        </encryption>
+        """)
+        XCTAssertFalse(try package(itemrefs: [""]).details.hasDRM)
+    }
+
+    func testACopyProtectedBookSaysSo() {
         write("META-INF/encryption.xml", """
         <encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#">
         <enc:EncryptedData><enc:EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#aes256-cbc"/>
         <enc:CipherData><enc:CipherReference URI="EPUB/p1.xhtml"/></enc:CipherData></enc:EncryptedData>
         </encryption>
         """)
-        d = try package(itemrefs: [""]).details
-        XCTAssertTrue(d.hasDRM)
+        XCTAssertThrowsError(try package(itemrefs: [""])) { error in
+            XCTAssertEqual(error as? BookImportError, .copyProtected)
+        }
     }
 
     func testAccessibilityMetadata() throws {
@@ -384,6 +408,53 @@ final class EPUBDetailsTests: XCTestCase {
         XCTAssertEqual(overlay.clipIndex(at: 100, in: b), 3)
     }
 
+    /// The W3C test book `mol-timing-synchronization` (w3c/epub-tests,
+    /// shortened: fewer spans and clips, one extra paragraph clip and two
+    /// broken ones added). Copyright W3C, W3C Software and Document License,
+    /// https://www.w3.org/Consortium/Legal/copyright-software. Text from
+    /// Moby-Dick (public domain). Word and sentence clips become Read
+    /// Aloud's pieces, placed in the section's spoken text.
+    func testNarrationPieces() throws {
+        write("EPUB/p2.xhtml", page("""
+        <section id="mobyexcerpt"><p>
+          <span id="c01w00001">Call</span>
+          <span id="c01w00002">me</span>
+          <span id="c01w00003">Ishmael.</span>
+          <span id="c01s0003">It is a way I have of driving off the spleen and regulating the circulation.</span>
+        </p>
+        <p id="c01p0002">There now is your insular city of the Manhattoes.</p></section>
+        """))
+        write("EPUB/mo/p2.smil", """
+        <smil xmlns="http://www.w3.org/ns/SMIL" version="3.0"><body><seq>
+          <par id="word1"><text src="../p2.xhtml#c01w00001"/><audio src="../audio/m.mp4" clipBegin="0:00:29.268" clipEnd="0:00:29.441"/></par>
+          <par id="word3"><text src="../p2.xhtml#c01w00003"/><audio src="../audio/m.mp4" clipBegin="0:00:29.640" clipEnd="0:00:30.397"/></par>
+          <par id="sentence3"><text src="../p2.xhtml#c01s0003"/><audio src="../audio/m.mp4" clipBegin="0:00:44.783" clipEnd="0:00:50.450"/></par>
+          <par id="para2"><text src="../p2.xhtml#c01p0002"/><audio src="../audio/m.mp4" clipBegin="0:00:50.450"/></par>
+          <par id="elsewhere"><text src="../p1.xhtml#s1"/><audio src="../audio/m.mp4"/></par>
+          <par id="missing"><text src="../p2.xhtml#nope"/><audio src="../audio/m.mp4"/></par>
+        </seq></body></smil>
+        """)
+        let p = try package(manifestExtra: """
+            <item id="smil2" href="mo/p2.smil" media-type="application/smil+xml"/>
+            """, itemrefs: ["", ""], itemAttributes: [2: "media-overlay=\"smil2\""])
+        XCTAssertNil(try p.section(0).narration)
+        let section = try p.section(1)
+        let overlay = try XCTUnwrap(section.narration)
+        XCTAssertEqual(overlay.clips.map(\.id), ["word1", "word3", "sentence3", "para2", "missing"],
+                       "a clip reading another page isn't this section's")
+        let pieces = ReadAloudText.narration(overlay, in: section)
+        XCTAssertEqual(pieces.map(\.sentence.text), [
+            "Call", "Ishmael.", "It is a way I have of driving off the spleen and regulating the circulation.",
+            "There now is your insular city of the Manhattoes.", "",
+        ])
+        let text = ReadAloudText.spokenBlocks(section.blocks).compactMap { $0 }.map(ReadAloudText.compact).joined()
+        for (sentence, _) in pieces.prefix(4) {
+            XCTAssertEqual(ReadAloudText.offset(of: ReadAloudText.compact(sentence.text), ordinal: 0, in: text), sentence.start,
+                           "\(sentence.text) starts where the text has it")
+        }
+        XCTAssertEqual(pieces[4].sentence.start, pieces[3].sentence.start, "a missing element keeps the place")
+    }
+
     func testClockValues() {
         XCTAssertEqual(SMILClock.seconds("0:00:29.268")!, 29.268, accuracy: 0.0001)
         XCTAssertEqual(SMILClock.seconds("1:02:03.5"), 3723.5)
@@ -397,6 +468,68 @@ final class EPUBDetailsTests: XCTestCase {
         XCTAssertNil(SMILClock.seconds("soon"))
         XCTAssertNil(SMILClock.seconds("-3s"))
         XCTAssertNil(SMILClock.seconds("1:2:3:4"))
+        XCTAssertNil(SMILClock.seconds("inf"))
+        XCTAssertNil(SMILClock.seconds("0:nan"))
+        XCTAssertNil(SMILClock.seconds("1e400s"))
+    }
+
+    // MARK: Pages for the web engine (BookDocument)
+
+    func testDocumentIsTheSpineItemsOwnFile() throws {
+        let book = try package(manifestExtra: #"<item id="pic" href="img/plate.jpg" media-type="image/jpeg"/>"#,
+                               itemrefs: ["", ""])
+        let doc = try book.document(1)
+        XCTAssertEqual(doc.section, 1)
+        guard case .file(let url, let root) = doc.source else { return XCTFail("file") }
+        XCTAssertEqual(url.lastPathComponent, "p2.xhtml")
+        XCTAssertEqual(root.standardizedFileURL, folder.standardizedFileURL)
+        XCTAssertThrowsError(try book.document(5))
+    }
+
+    func testTappedLinksFindTheirSection() throws {
+        let book = try package(itemrefs: ["", "", ""])
+        let paths = book.manifest.sectionPaths
+        XCTAssertEqual(paths, ["EPUB/p1.xhtml", "EPUB/p2.xhtml", "EPUB/p3.xhtml"])
+        func tap(_ href: String, _ address: String?, note: Bool = false) -> BookLink? {
+            BookLink.tapped(href: href, address: address.flatMap(URL.init(string:)), isNote: note, section: 0,
+                            sectionPaths: paths)
+        }
+        XCTAssertEqual(tap("#fn%201", "atobook://book/EPUB/p1.xhtml#fn%201", note: true),
+                       BookLink(.place(section: nil, anchor: "fn 1"), isNote: true))
+        XCTAssertEqual(tap("p3.xhtml#s3", "atobook://book/EPUB/p3.xhtml#s3"), BookLink(.place(section: 2, anchor: "s3")))
+        XCTAssertEqual(tap("p1.xhtml", "atobook://book/EPUB/p1.xhtml"), BookLink(.place(section: nil, anchor: nil)))
+        XCTAssertEqual(tap("https://example.org", "https://example.org"), BookLink(.web(URL(string: "https://example.org")!)))
+        XCTAssertNil(tap("style.css", "atobook://book/EPUB/style.css"))
+        XCTAssertEqual(BookLink.tapped(href: "", address: nil, kavitaPage: 4, kavitaPart: "", isNote: false, section: 0,
+                                       sectionPaths: []), BookLink(.place(section: 4, anchor: nil)))
+    }
+
+    func testNoteTextIsTheNoteOrItsParagraph() {
+        let section = HTMLBookParser().parse("""
+        <p id="a">Text<a epub:type="noteref" href="#n1">1</a>.</p>
+        <aside epub:type="footnote" id="n1"><p>The note itself.</p></aside>
+        """)
+        XCTAssertEqual(section.noteText("n1"), "The note itself.")
+        XCTAssertEqual(section.noteText("a"), "Text1.")
+        XCTAssertNil(section.noteText("missing"))
+    }
+
+    func testPlainTextBecomesEscapedParagraphs() {
+        let doc = BookDocument.plainText("One <b> & two.\n\nRoses are red\nViolets blue\n\n***", section: 3,
+                                         base: URL(fileURLWithPath: "/tmp"))
+        guard case .html(let html, _) = doc.source else { return XCTFail("html") }
+        XCTAssertTrue(html.contains("<p>One &lt;b&gt; &amp; two.</p>"))
+        XCTAssertTrue(html.contains("<p>Roses are red<br/>Violets blue</p>"))
+        XCTAssertTrue(html.contains("<hr/>"))
+        XCTAssertEqual(doc.section, 3)
+    }
+
+    func testPictureSectionIsAPageWithTheImage() {
+        let url = URL(fileURLWithPath: "/books/b/EPUB/img/a \"b\".jpg")
+        let doc = BookDocument.picture(url, section: 0, root: URL(fileURLWithPath: "/books/b"))
+        guard case .html(let html, let base) = doc.source else { return XCTFail("html") }
+        XCTAssertTrue(html.contains(#"src="a &quot;b&quot;.jpg""#))
+        XCTAssertEqual(base.path, "/books/b/EPUB/img")
     }
 
     /// A page's pictures come only from inside the book: not from the

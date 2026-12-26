@@ -5,7 +5,7 @@ import MangaCore
 // Hardware keys in the readers on iPhone and iPad: external keyboards,
 // Bluetooth page turners and foot pedals (they pair as a keyboard and send
 // arrows, Page Up / Page Down, Space or Enter), and a game controller's
-// d-pad, A and B. Which key does what is MangaCore's `ReaderKeyMapping`
+// d-pad and B. Which key does what is MangaCore's `ReaderKeyMapping`
 // (docs/CONTROLS.md, "Keyboards and page turners"); this file catches the
 // keys, repeats them while held and carries the actions out.
 
@@ -39,6 +39,12 @@ extension View {
         background {
             if let session {
                 ReaderKeyCatcher { key, shift, covered in
+                    // A picture out of the page: Escape puts it back, and
+                    // nothing else turns or closes under it.
+                    if session.isPictureZoomed {
+                        if key == .escape { session.closePicture?() }
+                        return nil
+                    }
                     if covered, !(key == .escape && session.isMenuPresented) { return nil }
                     return ReaderKeyboard.perform(key, shift: shift, book: session,
                                                   chromeVisible: chromeVisible, onClose: onClose)
@@ -70,13 +76,16 @@ enum ReaderKeyboard {
         case .jumpPage(let forward):
             session.jumpWebtoonPage(forward: forward)
         case .back:
-            // One layer at a time, like Menu on Apple TV: Look Up, then the
-            // options or Pages, then the reader.
+            // One layer at a time, like Menu on Apple TV: Look Up, the
+            // options or Pages, the zoom, auto-scroll or the page timer,
+            // then the reader.
             if session.lookup.isPanelPresented {
                 session.lookup.dismiss()
             } else if session.isMenuPresented {
                 session.isMenuPresented = false
-            } else {
+            } else if session.isZoomed, let zoomPage = session.zoomPage {
+                zoomPage(false)
+            } else if !session.back() {
                 onClose()
             }
         }
@@ -86,12 +95,16 @@ enum ReaderKeyboard {
     /// Carries out a key in the book reader.
     static func perform(_ key: ReaderKey, shift: Bool, book session: BookReaderSession,
                         chromeVisible: Binding<Bool>, onClose: () -> Void) -> ReaderKeyAction? {
+        if let player = session.wordByWord {
+            perform(key, shift: shift, words: player)
+            return nil
+        }
         guard let action = ReaderKeyMapping.action(for: key, shift: shift, mode: .paged,
-                                                   direction: .leftToRight,
+                                                   direction: session.readingDirection,
                                                    menuOpen: session.isMenuPresented || session.panel != nil) else { return nil }
         switch action {
-        case .turn(let direction):
-            Task { await session.turn(forward: direction == .right) }
+        case .turn(let side):
+            Task { await session.turn(toward: side) }
         case .back:
             // One layer at a time: the Chapters or Images panel, then the
             // options, then the book.
@@ -100,6 +113,25 @@ enum ReaderKeyboard {
             return nil
         }
         return action
+    }
+
+    /// Word by Word, over the page: Space plays, the arrows are Apple TV's.
+    /// In One Sentence (the Mac) every key that turns a page goes on or back.
+    private static func perform(_ key: ReaderKey, shift: Bool, words player: BookWordByWord) {
+        #if targetEnvironment(macCatalyst)
+        if player.bySentence, key != .escape {
+            let back = key == .left || key == .up || key == .pageUp || (key == .space && shift)
+            return back ? player.back() : player.goOn()
+        }
+        #endif
+        switch key {
+        case .space, .enter: player.togglePlay()
+        case .left, .pageUp: player.back()
+        case .right, .pageDown: player.forward()
+        case .up: player.step(1)
+        case .down: player.step(-1)
+        case .escape: player.close()
+        }
     }
 
     /// The reader key for a keyboard key, if it is one. Keys held with
@@ -146,6 +178,9 @@ struct ReaderKeyCatcher: UIViewRepresentable {
         context.coordinator.handle = handle
         view.takesKeys = takesKeys
         view.takeKeys()
+        #if targetEnvironment(macCatalyst)
+        context.coordinator.cameToFront(context.environment[MacReadingWindowModel.self]?.timesInFront ?? 0)
+        #endif
     }
 
     static func dismantleUIView(_ view: CatcherView, coordinator: Coordinator) {
@@ -167,6 +202,13 @@ struct ReaderKeyCatcher: UIViewRepresentable {
         required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
         override var canBecomeFirstResponder: Bool { true }
+
+        /// An empty view in place of the software keyboard: there is nothing
+        /// to type here, and iOS 27 raised one over a pop-up menu opened
+        /// while this view held the keys (reader options on an iPhone with
+        /// no hardware keyboard).
+        private let noKeyboard = UIView()
+        override var inputView: UIView? { noKeyboard }
 
         /// A key's release goes to the first responder: once another view
         /// takes the keys (the ink canvas when Annotate turns on, a field),
@@ -239,10 +281,7 @@ struct ReaderKeyCatcher: UIViewRepresentable {
         func attach() {
             guard !isAttached else { return }
             isAttached = true
-            // A game controller's d-pad, A and B arrive as keys too.
-            GameControllerHub.shared.pushKeys(owner: self) { [weak self] key, pressed in
-                if pressed { self?.keyDown(key, shift: false) } else { self?.keyUp(key) }
-            }
+            takeController()
             // A key still down when the app goes to the background never
             // reports its release.
             resignObserver = NotificationCenter.default.addObserver(
@@ -251,6 +290,24 @@ struct ReaderKeyCatcher: UIViewRepresentable {
                 MainActor.assumeIsolated { self?.stopRepeating() }
             }
         }
+
+        /// A game controller's d-pad and B arrive as keys too.
+        private func takeController() {
+            GameControllerHub.shared.pushKeys(owner: self) { [weak self] key, pressed in
+                if pressed { self?.keyDown(key, shift: false) } else { self?.keyUp(key) }
+            }
+        }
+
+        #if targetEnvironment(macCatalyst)
+        private var timesInFront = 0
+
+        /// With two books open, the controller follows the window in front.
+        func cameToFront(_ times: Int) {
+            guard times != timesInFront else { return }
+            timesInFront = times
+            if isAttached { takeController() }
+        }
+        #endif
 
         func detach() {
             stopRepeating()

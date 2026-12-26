@@ -182,13 +182,197 @@ enum SavedFormats {
         "appstate-v1-2026-12-09-content-levels",
         // Adds the Home layout's `seeAllLayout` (See All as a list, John
         // 2026-12-08), and Server Name Off where "On Cover" was (removed
-        // that day). Built on the content-levels fixture, so the newest
-        // covers everything.
+        // that day). Built on the content-levels fixture.
         "appstate-v1-2026-12-12-see-all-list",
         // Adds the shared `contentRules`' `adultCategories` (a library
         // marked Adult in Content & PIN). Built on the see-all-list
-        // fixture, so the newest covers everything.
+        // fixture.
         "appstate-v1-2026-12-12-adult",
+        // Adds browse's `showsFavoriteMark` (Show Favorite Mark: a heart on
+        // favorites' posters, saved only when off). Built on the adult
+        // fixture.
+        "appstate-v1-2026-12-13-favorite-mark",
+        // Adds `serverAddedAt` and `latestChapterAt` to series summaries
+        // (the Newly Added and Newly Updated sorts of Favorites and Lists)
+        // on a favorite and a listed series. Built on the favorite-mark
+        // fixture.
+        "appstate-v1-2026-12-12-server-dates",
+        // Adds a favorite's saved `facts` and a smart list (`rules`).
+        // Built on the server-dates fixture.
+        "appstate-v1-2026-12-13-smart-lists",
+        // Adds Start Reading's skipsFinished, the profile's default (Settings >
+        // Lists) and one list's own. Built on the smart-lists fixture.
+        "appstate-v1-2026-12-13-start-reading",
+        // Adds `direction` and `seriesDirections` to book settings (Book
+        // Direction default and each series' own). Built on the
+        // start-reading fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-book-direction",
+        // Adds `dimsPictures` to book settings (Dim Pictures on Dark). Built
+        // on the book-direction fixture.
+        "appstate-v1-2026-12-13-book-dim-pictures",
+        // Adds Random to the Favorites sort, with its shuffle `seed`. Built
+        // on the book-dim-pictures fixture.
+        "appstate-v1-2026-12-13-favorites-random",
+        // Adds the reader background `automatic` (white or black with the
+        // app's look) as the Kid profile's default. Built on the
+        // favorites-random fixture.
+        "appstate-v1-2026-12-14-background-automatic",
+        // Adds the book theme's `automaticTheme` and its `lightTheme` (Sepia)
+        // to bookSettings. Built on the background-automatic fixture, so the
+        // newest covers everything.
+        "appstate-v1-2026-12-14-book-theme-automatic",
+        // Adds `groupsByVolume` and `seriesGroupsByVolume` to browse (Group
+        // by Volume on series pages). Built on the book-theme-automatic
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-group-by-volume",
+        // Adds `chapterLayout` and `seriesChapterLayout` to browse (Chapter
+        // Layout: chapters as a grid of covers). Built on the group-by-volume
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-chapter-layout",
+        // Adds `showsProgressStrip` to reader settings (iPhone/iPad: the
+        // always-on chapter progress bar). Built on the chapter-layout
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-progress-strip",
+        // Shelf Direction defaults to Left to Right (John 2026-12-13); Match
+        // Reading is now written out ("automatic"). Built on the
+        // progress-strip fixture, so the newest covers everything.
+        "appstate-v1-2026-12-13-shelf-direction",
+        // Adds a profile's `goals` (reading goals: minutes a day, chapters
+        // a year). Built on the shelf-direction fixture, so the newest
+        // covers everything.
+        "appstate-v1-2026-12-14-goals",
+        // Adds `chaptersOldestFirst` to browse (Chapter Order: series pages
+        // open newest first unless set to oldest first). Built on the
+        // goals fixture, so the newest covers everything.
+        "appstate-v1-2026-12-14-chapter-order",
+        // Adds `characterSpacing` and `wordSpacing` to book settings
+        // (Character and Word Spacing). Built on the chapter-order fixture, so the
+        // newest covers everything.
+        "appstate-v1-2026-12-14-book-text-spacing",
+        // Adds a profile's `stats` (Pause Stats and Show Stats). Built on
+        // the book-text-spacing fixture, so the newest covers everything.
+        "appstate-v1-2026-12-15-stats-preferences",
+        // Adds `serverReadingStyle` to saved series summaries (the direction
+        // the server says a series reads in). Built on the stats-preferences
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-15-server-reading-style",
+        // Adds `wordsPerMinute`, `seriesWordsPerMinute` and
+        // `timesWordLength` to book settings (Word by Word). Built on the
+        // server-reading-style fixture, so the newest covers everything.
+        "appstate-v1-2026-12-15-word-by-word",
+        // Dim Pictures on Dark is off by default and saved as
+        // `dimsPicturesOnDark` (the old `dimsPictures` is ignored). Built on
+        // the word-by-word fixture, so the newest covers everything.
+        "appstate-v1-2026-12-15-book-dim-off",
+        // Adds a book bookmark (`bookOffset`, `excerpt`: a place in a book's
+        // text). Built on the book-dim-off fixture, so the newest covers
+        // everything.
+        "appstate-v1-2026-12-15-book-bookmarks",
+        // Adds a profile's `bookHighlights` (a passage marked in a book, with
+        // its colour and note). Built on the book-bookmarks fixture, so the
+        // newest covers everything.
+        "appstate-v1-2026-12-15-book-highlights",
+        // Adds `writing` and `seriesWritings` to book settings (Book Writing:
+        // vertical Japanese on iPhone and iPad). Built on the
+        // book-highlights fixture, so the newest covers everything.
+        "appstate-v1-2026-12-15-book-writing",
+        // A book highlight's Kavita annotation (`serverID`, `path`,
+        // `endPath`). Built on the book-writing fixture, so the newest
+        // covers everything.
+        "appstate-v1-2026-12-15-book-highlight-sync",
+        // A sitting keeps metres scrolled in the vertical reader as a 7th
+        // element, in centimetres (Webtoon Distance). Built on the
+        // book-highlight-sync fixture, so the newest covers everything.
+        "appstate-v1-2026-12-19-webtoon-distance",
+        // Adds `fourKoma` to reader settings (4-Koma Panels). Built on the
+        // webtoon-distance fixture, so the newest covers everything.
+        "appstate-v1-2026-12-20-four-koma",
+        // Adds `komaView` to reader settings (4-Koma View, iPad). Built on
+        // the four-koma fixture, so the newest covers everything.
+        "appstate-v1-2026-12-20-koma-view",
+        // A series with 4-Koma View Side by Side (Apple TV, experimental).
+        "appstate-v1-2026-12-20-koma-side-by-side",
+        // The profile's own Picture Presets. Built on the webtoon-distance
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-21-picture-presets",
+        // Adds `seriesLanguages`: the languages of series that were read,
+        // for Stats' Languages split. Built on the picture-presets fixture,
+        // so the newest covers everything.
+        "appstate-v1-2026-12-21-series-languages",
+        // Main's newest plus 4-Koma Panels and View (a series on Side by
+        // Side), from the two branches meeting, so the newest covers everything.
+        "appstate-v1-2026-12-21-four-koma-merged",
+        // Adds `autoDownloadOffered` to download settings (the first-favorite
+        // Auto-Download offer). Built on the four-koma-merged fixture.
+        "appstate-v1-2026-12-21-auto-download-offer",
+        // Adds `moveOnAfter` to reading lists and the profile's lists
+        // default (move on to the next series after a number of chapters).
+        // Built on the auto-download-offer fixture.
+        "appstate-v1-2026-12-21-list-move-on",
+        // Adds `offersFavorites` to lists (Don't Ask Again on "Also Add to
+        // Favorites?"). Built on the list-move-on fixture.
+        "appstate-v1-2026-12-21-list-favorite-offer",
+        // Adds `updates` to favorites (their new chapters). Built on the
+        // list-favorite-offer fixture.
+        "appstate-v1-2026-12-21-favorite-updates",
+        // Adds `lookUpPageLanguage` to reader settings (Look Up reads a page
+        // as Japanese, Korean, or Japanese then Korean). Built on the
+        // favorite-updates fixture.
+        "appstate-v1-2026-12-22-page-language",
+        // A library on Last Updated, oldest first (sorts got a reverse
+        // order). Built on the page-language fixture.
+        "appstate-v1-2026-12-21-sort-order",
+        // Adds the book text settings (Bold Text, Publisher Styles, Margins,
+        // First-line Indent, Hyphenation, Dark Theme) and a series' own
+        // (`seriesStyles`). Built on the sort-order fixture.
+        "appstate-v1-2026-12-21-book-style",
+        // Adds the PDF default (`pdfReaderSettings`), changed from the
+        // profile default it started as, and Dim in Dark Mode
+        // (`dimsInDarkMode`). Built on the book-style fixture.
+        "appstate-v1-2026-12-21-pdf-defaults",
+        // Adds a Stump server, a new `kind`, beside the OPDS one. Built on
+        // the pdf-defaults fixture.
+        "appstate-v1-2026-12-21-stump",
+        // Sittings with text read in a book (an 8th and a 9th element,
+        // words and characters). Built on the stump fixture.
+        "appstate-v1-2026-12-23-book-text",
+        // Adds `onlyFavorites` to smart lists (a list from the whole
+        // library). Built on the book-text fixture.
+        "appstate-v1-2026-12-23-smart-list-library",
+        // Adds when read marks were made (`markTimes`, `keepsMarkTimes`) and
+        // when the reader was last at the place (`placeAt`). Built on the
+        // smart-list-library fixture.
+        "appstate-v1-2026-12-23-mark-times",
+        // Adds `chapterCount` to a favorite's facts. Built on the
+        // mark-times fixture.
+        "appstate-v1-2026-12-23-smart-list-rules",
+        // Adds `seriesReleases`: the status and year of series that were
+        // read, for Stats. Built on the smart-list-rules fixture.
+        "appstate-v1-2026-12-23-series-releases",
+        // Adds `markedUnread` to queued progress: a series marked unread
+        // offline, then read on. Built on the series-releases fixture.
+        "appstate-v1-2026-12-24-unread-queue",
+        // Adds the paragraph of a queued book place (`PendingProgress.path`).
+        // Built on the unread-queue fixture.
+        "appstate-v1-2026-12-24-place-path",
+        // Adds `stats.activityHiddenSeries`: series with Hide Activity on.
+        // Built on the place-path fixture.
+        "appstate-v1-2026-12-24-hide-activity",
+        // Adds `updates.arrivals` to favorites: when recent chapters arrived.
+        // Built on the hide-activity fixture.
+        "appstate-v1-2026-12-24-favorite-arrivals",
+        // Adds `rhythm` to favorites: how often they get a chapter. Built on
+        // the favorite-arrivals fixture.
+        "appstate-v1-2026-12-24-release-rhythm",
+        // Adds `restDays` to the goals: days a week that don't end a streak.
+        // Built on the release-rhythm fixture.
+        "appstate-v1-2026-12-24-rest-days",
+        // Adds `japanesePages` to the goals: Japanese pages a day. Built on
+        // the rest-days fixture.
+        "appstate-v1-2026-12-24-japanese-goal",
+        // Adds a profile's `ratings`: the stars it gave series. Built on the
+        // japanese-goal fixture.
+        "appstate-v1-2026-12-24-ratings",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -202,9 +386,22 @@ enum SavedFormats {
         // A series is identified by its ref.
         "profileData.*.favorites[].series", "profileData.*.favorites[].series.ref",
         "profileData.*.favorites[].series.ref.serverID", "profileData.*.favorites[].series.ref.seriesID",
+        // A new chapter is its id; without it the entry is skipped.
+        "profileData.*.favorites[].updates.chapters[].id", "profileData.*.favorites[].updates.next.id",
         "profileData.*.bookmarks[].series", "profileData.*.bookmarks[].series.ref",
         "profileData.*.bookmarks[].series.ref.serverID", "profileData.*.bookmarks[].series.ref.seriesID",
         "profileData.*.bookmarks[].chapterID", "profileData.*.bookmarks[].page",
+        "profileData.*.bookHighlights[].id", "profileData.*.bookHighlights[].series",
+        "profileData.*.bookHighlights[].series.ref", "profileData.*.bookHighlights[].series.ref.serverID",
+        "profileData.*.bookHighlights[].series.ref.seriesID", "profileData.*.bookHighlights[].chapterID",
+        "profileData.*.bookHighlights[].section", "profileData.*.bookHighlights[].start",
+        "profileData.*.bookHighlights[].end",
+        // A Picture Preset is its id; without it the preset is skipped.
+        "profileData.*.picturePresets[].id",
+        // A rating is its series and stars; without them it is skipped.
+        "profileData.*.ratings[].series", "profileData.*.ratings[].series.ref",
+        "profileData.*.ratings[].series.ref.serverID", "profileData.*.ratings[].series.ref.seriesID",
+        "profileData.*.ratings[].stars",
         "profileData.*.browse.caughtUp[].series", "profileData.*.browse.caughtUp[].series.ref",
         "profileData.*.browse.caughtUp[].series.ref.serverID", "profileData.*.browse.caughtUp[].series.ref.seriesID",
         "profileData.*.progress.*.series.ref", "profileData.*.progress.*.series.ref.serverID",
@@ -221,6 +418,8 @@ enum SavedFormats {
         "profileData.*.readingLists.lists[].items[].ref",
         "profileData.*.readingLists.lists[].items[].ref.serverID",
         "profileData.*.readingLists.lists[].items[].ref.seriesID",
+        // A smart list rule is known by the field it looks at.
+        "profileData.*.readingLists.lists[].rules.rules[].field",
         "profileData.*.readingLists.series.*.ref", "profileData.*.readingLists.series.*.ref.serverID",
         "profileData.*.readingLists.series.*.ref.seriesID",
         // Where the profile is: without these there is no position.
@@ -247,6 +446,9 @@ enum SavedFormats {
         // dropped: the series follows the default again (a view choice,
         // not data).
         "profileData.*.browse.seriesBookmarksSection.*",
+        // Likewise a series' chapter layout (Grid or List) this build doesn't
+        // know: the series shows the default layout again.
+        "profileData.*.browse.seriesChapterLayout.*",
         // A recent search of a kind this build doesn't know is skipped: the
         // list is a convenience, and the rest of it stays.
         "profileData.*.search.recents[].kind",
@@ -309,6 +511,21 @@ final class SavedDataUpgradeTests: XCTestCase {
         }
     }
 
+    /// One server this build can't read makes the whole state load piece by
+    /// piece. Everything else must come back. The newest snapshot sets every
+    /// field, so a new field is checked here without editing this test.
+    func testDamagedStateKeepsEveryOtherField() throws {
+        let data = try SavedJSON.load(SavedFormats.newestAppState)
+        let (whole, _) = try decodeState(data)
+        var json = try XCTUnwrap(SavedJSON.parse(data) as? [String: Any])
+        var servers = try XCTUnwrap(json["servers"] as? [Any])
+        servers.append(["id": UUID().uuidString, "kind": "fromANewerBuild", "name": "New", "baseURL": "http://new.local"])
+        json["servers"] = servers
+        let (state, outcome) = try decodeState(SavedJSON.data(json))
+        XCTAssertEqual(outcome, .salvaged)
+        XCTAssertEqual(state, whole)
+    }
+
     /// The newest snapshot names everything stored today, field by field.
     func testNewestAppStateKeepsEverything() throws {
         let (s, outcome) = try decodeState(SavedJSON.load(SavedFormats.newestAppState))
@@ -323,7 +540,7 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(s.activeProfileID, kid)
         XCTAssertEqual(s.rememberedProfileID, kid)
         XCTAssertEqual(s.freeLibraryRemoved, true)
-        XCTAssertEqual(s.servers.map(\.kind), [.kavita, .suwayomi, .komga, .opds])
+        XCTAssertEqual(s.servers.map(\.kind), [.kavita, .suwayomi, .komga, .opds, .stump])
         XCTAssertEqual(s.selectedCategories(profile: me, server: komga), ["k1"])
 
         let favorite = try XCTUnwrap(s.favorites(profile: me).first { $0.series.ref == tide })
@@ -346,13 +563,18 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(progress.readChapterIDs, ["v1", "v2"])
 
         let data = try XCTUnwrap(s.profileData[me.uuidString])
-        XCTAssertEqual(data.bookmarks.map(\.page), [11])
-        XCTAssertEqual(data.bookmarks.first?.volumeID, "vol-3")
-        XCTAssertEqual(data.bookmarks.first?.needsUpload, true)
-        XCTAssertEqual(data.bookmarks.first?.note, "Reread the harbor chase\nbefore the next volume")
+        let pageMarks = data.bookmarks.filter { $0.bookOffset == nil }
+        XCTAssertEqual(pageMarks.map(\.page), [11])
+        XCTAssertEqual(pageMarks.first?.volumeID, "vol-3")
+        XCTAssertEqual(pageMarks.first?.needsUpload, true)
+        XCTAssertEqual(pageMarks.first?.note, "Reread the harbor chase\nbefore the next volume")
+        let bookMark = try XCTUnwrap(data.bookmarks.first { $0.bookOffset != nil })
+        XCTAssertEqual(bookMark.page, 4)
+        XCTAssertEqual(bookMark.bookOffset, 1834)
+        XCTAssertFalse(bookMark.excerpt.isEmpty)
         XCTAssertEqual(data.bookSettings?.theme, .sepia)
         XCTAssertEqual(data.bookSettings?.columns, 1)
-        XCTAssertEqual(data.favoritesSort, FavoritesSort(key: .latestChapter, ascending: true))
+        XCTAssertEqual(data.favoritesSort, FavoritesSort(key: .random, ascending: true, seed: 8675310))
         XCTAssertEqual(data.webtoonAutoScrollLevel, 7)
         XCTAssertEqual(s.removeAfterReadingDefault(profile: me), .oneDay)
         XCTAssertEqual(s.removeAfterReading(for: lantern, profile: me).value, .afterFinishing)
@@ -382,7 +604,7 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(browse.posterCaption, .progress)
         XCTAssertFalse(browse.showsProgressPercent)
         let library = browse.options(for: LibraryKey(serverID: kavita, categoryID: "1"))
-        XCTAssertEqual(library.sort, .recentlyUpdated)
+        XCTAssertEqual(library.sort, .oldestUpdated)
         XCTAssertEqual(library.filter?.genres, ["Comedy"])
         XCTAssertEqual(library.filter?.statuses, [.ongoing, .hiatus])
         XCTAssertEqual(browse.libraryDefaults.sort, .titleDescending)
@@ -413,6 +635,12 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(tideReader.picture.tint, .warm)
         XCTAssertEqual(tideReader.picture.tone, s.profileData[me.uuidString]?.defaultReaderSettings.picture.tone)
         XCTAssertEqual(tideReader.mode, s.profileData[me.uuidString]?.defaultReaderSettings.mode)
+
+        let preset = try XCTUnwrap(data.picturePresets.first)
+        XCTAssertEqual(preset.name, "Faded Paperback")
+        XCTAssertEqual(preset.picture, PictureSettings(brightness: 0.1, contrast: 1.2, color: .grayscale, tone: .restoreFaded,
+                                                       denoise: .high, sharpen: .low, upscaling: .lanczos))
+        XCTAssertEqual(s.picturePresets(profile: me).map(\.name), ["Old Scan", "Night", "Faded Paperback"])
     }
 
     /// State saved before lists existed has none; saved lists load with
@@ -437,6 +665,27 @@ final class SavedDataUpgradeTests: XCTestCase {
         let orchard = SeriesRef(serverID: kavita, seriesID: "31")
         XCTAssertFalse(new.isFavorite(orchard, profile: me))
         XCTAssertEqual(new.readingListIDs(containing: orchard, profile: me), Set(lists.map(\.id)))
+    }
+
+    /// A profile that never picked a Shelf Direction (saved before
+    /// 2026-12-13 with nothing, which was Match Reading) loads as Left to
+    /// Right; a Match Reading the new build writes out stays.
+    func testShelfDirectionLoads() throws {
+        let me = UUID(uuidString: F.meID)!.uuidString, kid = UUID(uuidString: F.kidID)!.uuidString
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-12-see-all-list"))
+        XCTAssertNil(old.profileData[kid]?.browse, "the kid profile saved no browse settings")
+        XCTAssertEqual(old.profileData[me]?.browse?.libraryDefaults.gridOrder, .leftToRight)
+        let kidBrowse = old.profileData[kid]?.browse ?? BrowsePreferences()
+        let anyLibrary = LibraryKey(serverID: UUID(uuidString: F.kavitaID)!, categoryID: "1")
+        XCTAssertFalse(kidBrowse.options(for: anyLibrary).resolved(with: kidBrowse.libraryDefaults)
+            .gridIsRightToLeft(defaultDirection: .rightToLeft), "a right-to-left reader's grid starts at the left")
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-shelf-direction"))
+        let browse = try XCTUnwrap(new.profileData[me]?.browse)
+        XCTAssertEqual(browse.libraryDefaults.gridOrder, .automatic)
+        // A library's own Right to Left stays.
+        let own = browse.options(for: anyLibrary)
+        XCTAssertEqual(own.gridOrder, .rightToLeft)
+        XCTAssertTrue(own.resolved(with: browse.libraryDefaults).gridIsRightToLeft(defaultDirection: .leftToRight))
     }
 
     /// Tap zones saved before the Mihon-style layouts keep what they did.
@@ -499,6 +748,52 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(later.profileData[me.uuidString]?.readerOverrides["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12"]?["brightnessSlide"], .bool(true))
     }
 
+    /// The chapter progress bar is on for state saved before it existed
+    /// (its default); a saved off, as a profile default, stays off, and a
+    /// series' own on loads.
+    func testProgressStripLoads() throws {
+        let me = UUID(uuidString: F.meID)!
+        let lantern = SeriesRef(serverID: UUID(uuidString: F.kavitaID)!, seriesID: "12")
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-09-content-levels"))
+        XCTAssertEqual(old.profileData[me.uuidString]?.defaultReaderSettings.showsProgressStrip, true)
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-progress-strip"))
+        XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.showsProgressStrip, false)
+        XCTAssertTrue(new.readerSettings(for: lantern, profile: me).showsProgressStrip)
+    }
+
+    /// Series pages open newest first for state saved before Chapter Order
+    /// existed (its default); a saved Oldest First stays.
+    func testChapterOrderLoads() throws {
+        let me = UUID(uuidString: F.meID)!
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-goals"))
+        XCTAssertEqual(old.profileData[me.uuidString]?.browse?.chaptersOldestFirst, false)
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-chapter-order"))
+        XCTAssertEqual(new.profileData[me.uuidString]?.browse?.chaptersOldestFirst, true)
+    }
+
+    /// Stats are counted and shown for state saved before Pause Stats and
+    /// Show Stats existed; saved choices stay.
+    func testStatsPreferencesLoad() throws {
+        let me = UUID(uuidString: F.meID)!
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-book-text-spacing"))
+        XCTAssertEqual(old.statsPreferences(profile: me), StatsPreferences())
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-15-stats-preferences"))
+        XCTAssertEqual(new.statsPreferences(profile: me), StatsPreferences(hidesSection: true))
+        let (hidden, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-24-hide-activity"))
+        XCTAssertEqual(hidden.statsPreferences(profile: me),
+                       StatsPreferences(hidesSection: true, activityHiddenSeries: ["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|7"]))
+    }
+
+    /// A saved Favorites sort stays after the default became Newly Updated
+    /// (2026-12-15); state that never saved one gets the new default.
+    func testSavedFavoritesSortSurvivesTheNewDefault() throws {
+        let me = UUID(uuidString: F.meID)!
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-26"))
+        XCTAssertEqual(state.favoritesSort(profile: me), FavoritesSort(key: .latestChapter, ascending: true))
+        XCTAssertEqual(state.favoritesSort(profile: UUID(uuidString: F.kidID)!),
+                       FavoritesSort(key: .latestChapter, ascending: false))
+    }
+
     /// A field added after this build saved its state is simply absent. Each
     /// field, dropped on its own, must fall back to its default without
     /// changing anything else.
@@ -517,8 +812,12 @@ final class SavedDataUpgradeTests: XCTestCase {
                 XCTAssertEqual(outcome, .decoded, "\(name): without \(path) the state needs salvage")
                 var after = try reencoded(state)
                 if derived { after = SavedJSON.removing("contentRules", from: after) }
-                XCTAssertEqual(try SavedJSON.canonical(SavedJSON.removing(path, from: after)),
-                               try SavedJSON.canonical(SavedJSON.removing(path, from: baseline)),
+                // A Favorites sort without its direction takes the key's own
+                // (newest first), which can make it the default sort, and the
+                // default isn't saved: the whole sort is compared apart.
+                let compared = path == "profileData.*.favoritesSort.ascending" ? "profileData.*.favoritesSort" : path
+                XCTAssertEqual(try SavedJSON.canonical(SavedJSON.removing(compared, from: after)),
+                               try SavedJSON.canonical(SavedJSON.removing(compared, from: baseline)),
                                "\(name): dropping \(path) changed other saved data")
             }
         }
@@ -565,6 +864,202 @@ final class SavedDataUpgradeTests: XCTestCase {
         }
     }
 
+    /// The server dates on a saved series (Newly Added, Newly Updated)
+    /// come back after a restart: the summary's own decoder reads them.
+    func testSeriesServerDatesSurviveARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-12-server-dates"))
+        let data = try XCTUnwrap(state.profileData["0E5B8C3A-1111-4A7B-9C3D-000000000001"])
+        let favorite = try XCTUnwrap(data.favorites.first { $0.series.ref.seriesID == "12" })
+        XCTAssertEqual(favorite.series.serverAddedAt, Date(timeIntervalSinceReferenceDate: 780_000_000))
+        XCTAssertEqual(favorite.series.latestChapterAt, Date(timeIntervalSinceReferenceDate: 786_000_000))
+        let listed = try XCTUnwrap(data.readingLists?.series["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|31"])
+        XCTAssertEqual(listed.serverAddedAt, Date(timeIntervalSinceReferenceDate: 781_000_000))
+        XCTAssertEqual(listed.latestChapterAt, Date(timeIntervalSinceReferenceDate: 786_500_000))
+    }
+
+    /// A smart list's rules and the details saved with a favorite come
+    /// back after a restart.
+    func testSmartListsSurviveARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-smart-lists"))
+        let data = try XCTUnwrap(state.profileData["0E5B8C3A-1111-4A7B-9C3D-000000000001"])
+        let list = try XCTUnwrap(data.readingLists?.lists.first { $0.name == "Mysteries" })
+        XCTAssertTrue(list.isSmart)
+        XCTAssertEqual(list.rules?.limit, 25)
+        XCTAssertEqual(list.rules?.rules.map(\.summary), ["Genre is Mystery", "Rating at least 4"])
+        let facts = try XCTUnwrap(data.favorites.compactMap(\.facts).first)
+        XCTAssertEqual(facts, SeriesFacts(authors: ["Mira Tolland"], genres: ["Mystery", "Drama"], tags: ["Slow Burn"],
+                                          language: "English", status: "Ongoing", rating: 4.5, ageRating: "Teen"))
+    }
+
+    /// Automatic, the reader background new installs start on, comes back
+    /// after a restart, and the Black and White saved before it stay as
+    /// saved (only a missing value starts on Automatic).
+    func testReaderBackgroundAutomaticSurvivesARestart() throws {
+        let me = "0E5B8C3A-1111-4A7B-9C3D-000000000001", kid = "0E5B8C3A-2222-4A7B-9C3D-000000000002"
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-background-automatic"))
+        XCTAssertEqual(state.profileData[kid]?.defaultReaderSettings.background, .automatic)
+        XCTAssertEqual(state.profileData[me]?.defaultReaderSettings.background, .black)
+        let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-smart-lists"))
+        XCTAssertEqual(before.profileData[kid]?.defaultReaderSettings.background, .white)
+        XCTAssertEqual(before.profileData[me]?.defaultReaderSettings.background, .black)
+    }
+
+    /// A book theme set to Automatic (Sepia while light) comes back after a
+    /// restart; book settings saved before it keep their fixed theme.
+    func testBookThemeAutomaticSurvivesARestart() throws {
+        let me = "0E5B8C3A-1111-4A7B-9C3D-000000000001"
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-book-theme-automatic"))
+        let book = try XCTUnwrap(state.profileData[me]?.bookSettings)
+        XCTAssertTrue(book.automaticTheme)
+        XCTAssertEqual(book.lightTheme, .sepia)
+        XCTAssertEqual(book.theme(appIsDark: true), .dark)
+        XCTAssertEqual(book.theme(appIsDark: false), .sepia)
+        let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-background-automatic"))
+        let saved = try XCTUnwrap(before.profileData[me]?.bookSettings)
+        XCTAssertFalse(saved.automaticTheme)
+        XCTAssertEqual(saved.theme(appIsDark: true), .sepia)
+    }
+
+    /// Character and Word Spacing come back after a restart; book
+    /// settings saved before them read as Normal.
+    func testBookTextSpacingSurvivesARestart() throws {
+        let me = "0E5B8C3A-1111-4A7B-9C3D-000000000001"
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-14-book-text-spacing"))
+        let book = try XCTUnwrap(state.profileData[me]?.bookSettings)
+        XCTAssertEqual(book.characterSpacing, .wide)
+        XCTAssertEqual(book.wordSpacing, .wider)
+        let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-shelf-direction"))
+        let saved = try XCTUnwrap(before.profileData[me]?.bookSettings)
+        XCTAssertEqual(saved.characterSpacing, .normal)
+        XCTAssertEqual(saved.wordSpacing, .normal)
+        XCTAssertEqual(saved.lineSpacing, .relaxed)
+    }
+
+    /// The book text settings and a series' own come back after a
+    /// restart; book settings saved before them read as they did.
+    func testBookStyleSurvivesARestart() throws {
+        let me = "0E5B8C3A-1111-4A7B-9C3D-000000000001"
+        let series = SeriesRef(serverID: try XCTUnwrap(UUID(uuidString: "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A")), seriesID: "12")
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-book-style"))
+        let book = try XCTUnwrap(state.profileData[me]?.bookSettings)
+        XCTAssertEqual(book.theme(appIsDark: true), .gray)
+        XCTAssertEqual(book.margins, .wide)
+        let own = book.resolved(for: series, appIsDark: true)
+        XCTAssertEqual(own.theme, .black)
+        XCTAssertEqual(own.margins, .narrow)
+        XCTAssertFalse(own.boldText)
+        let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-list-favorite-offer"))
+        let old = try XCTUnwrap(before.profileData[me]?.bookSettings)
+        XCTAssertEqual(old.darkTheme, .dark)
+        XCTAssertTrue(old.publisherStyles)
+        XCTAssertTrue(old.hyphenation)
+        XCTAssertFalse(old.boldText)
+        XCTAssertEqual(old.margins, .normal)
+        XCTAssertEqual(old.firstLineIndent, .automatic)
+    }
+
+    /// The PDF default comes back after a restart; a profile saved before it
+    /// (or that never changed it) opens PDFs as it did.
+    func testPDFDefaultsSurviveARestart() throws {
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        var pdf = SeriesSummary(ref: SeriesRef(serverID: UUID(), seriesID: "atlas"), title: "Atlas", coverURL: nil)
+        pdf.format = .pdf
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-pdf-defaults"))
+        let new = state.readerSettings(for: pdf, profile: me)
+        XCTAssertEqual(new.background, .white)
+        XCTAssertEqual(new.fit, .width)
+        XCTAssertTrue(new.dimsInDarkMode)
+        XCTAssertEqual(new.direction, .leftToRight)
+        XCTAssertEqual(state.profileData[me.uuidString]?.defaultReaderSettings.background, .black)
+        let (before, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-book-style"))
+        XCTAssertNil(before.profileData[me.uuidString]?.pdfReaderSettings)
+        XCTAssertEqual(before.readerSettings(for: pdf, profile: me),
+                       before.profileData[me.uuidString]?.defaultReaderSettings.with(\.direction, .leftToRight))
+    }
+
+    /// Favorites in Random order keep their shuffle after a restart.
+    func testFavoritesRandomSurvivesARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-favorites-random"))
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        XCTAssertEqual(state.favoritesSort(profile: me), FavoritesSort(key: .random, ascending: true, seed: 8675310))
+    }
+
+    /// Start Reading's choices (Settings > Lists and a list's own) come back
+    /// after a restart.
+    func testStartReadingChoicesSurviveARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-13-start-reading"))
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        XCTAssertFalse(state.readingListDefaultSkipsFinished(profile: me))
+        let lists = state.readingLists(profile: me)
+        let rainy = try XCTUnwrap(lists.first { $0.name == "Rainy Day Rereads" })
+        XCTAssertEqual(rainy.skipsFinished, true)
+        XCTAssertTrue(state.readingListSkipsFinished(rainy.id, profile: me))
+        let other = try XCTUnwrap(lists.first { $0.name != "Rainy Day Rereads" })
+        XCTAssertFalse(state.readingListSkipsFinished(other.id, profile: me), "follows the profile's default")
+    }
+
+    /// When a list moves on to its next series (Settings > Lists and a
+    /// list's own) comes back after a restart; older data moves on after
+    /// the last chapter.
+    func testListMoveOnSurvivesARestart() throws {
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-auto-download-offer"))
+        XCTAssertEqual(old.readingListDefaultMoveOnAfter(profile: me), ListMoveOn.afterLastChapter)
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-list-move-on"))
+        XCTAssertEqual(state.readingListDefaultMoveOnAfter(profile: me), 5)
+        let lists = state.readingLists(profile: me)
+        let rainy = try XCTUnwrap(lists.first { $0.name == "Rainy Day Rereads" })
+        XCTAssertEqual(state.readingListMoveOnAfter(rainy.id, profile: me), 2)
+        let other = try XCTUnwrap(lists.first { $0.name != "Rainy Day Rereads" })
+        XCTAssertEqual(state.readingListMoveOnAfter(other.id, profile: me), 5, "follows the profile's default")
+    }
+
+    /// Don't Ask Again on "Also Add to Favorites?" stays after a restart.
+    func testListFavoriteOfferChoiceSurvivesARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-list-favorite-offer"))
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        XCTAssertFalse(state.readingListOffersFavorites(profile: me))
+    }
+
+    /// A favorite's new chapters show at once after a restart.
+    func testFavoriteUpdatesSurviveARestart() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-favorite-updates"))
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        let update = try XCTUnwrap(state.favoriteUpdates(profile: me, now: Date(timeIntervalSinceReferenceDate: 785_000_600)).first)
+        XCTAssertEqual(update.series.title, "Tidewater Notes")
+        XCTAssertEqual(update.summaryLine, "2 new · Vol. 8–9")
+        XCTAssertFalse(update.nextIsNew)
+        let (arrivals, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-24-favorite-arrivals"))
+        XCTAssertEqual(arrivals.newChaptersByWeek(arrivals.favorites(profile: me), now: Date(timeIntervalSinceReferenceDate: 785_000_600))
+            .map(\.seconds), [3])
+        let (steady, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-24-release-rhythm"))
+        XCTAssertEqual(steady.upcomingChapters(steady.favorites(profile: me), now: Date(timeIntervalSinceReferenceDate: 785_000_600))
+            .map(\.every), [7])
+        let (rested, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-24-rest-days"))
+        XCTAssertEqual(rested.goals(profile: me).restDays, 2)
+        let (learner, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-24-japanese-goal"))
+        XCTAssertEqual(learner.goals(profile: me).japanesePages, 20)
+    }
+
+    /// A Stump server on its own API loads beside a catalog added as OPDS,
+    /// which stays OPDS.
+    func testStumpServerLoadsBesideOPDS() throws {
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-stump"))
+        XCTAssertEqual(state.servers.suffix(2).map(\.kind), [.opds, .stump])
+        XCTAssertEqual(state.servers.suffix(2).map(\.baseURL.absoluteString),
+                       ["http://opds.local/opds", "http://stump.local:10801"])
+    }
+
+    /// A smart list saved before Only Favorites keeps to Favorites; one
+    /// with it off stays off.
+    func testSmartListScopeSurvivesARestart() throws {
+        let me = try XCTUnwrap(UUID(uuidString: "0E5B8C3A-1111-4A7B-9C3D-000000000001"))
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-21-sort-order"))
+        XCTAssertEqual(old.readingLists(profile: me).compactMap(\.rules?.onlyFavorites), [true])
+        let (state, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-23-smart-list-library"))
+        XCTAssertEqual(state.readingLists(profile: me).compactMap(\.rules?.onlyFavorites), [false])
+    }
+
     /// Fails when the code saves a field the newest fixture doesn't have:
     /// add a new fixture with it (see the top of this file).
     func testNewestFixtureCoversEveryField() throws {
@@ -572,9 +1067,18 @@ final class SavedDataUpgradeTests: XCTestCase {
         let (state, _) = try decodeState(data)
         // A library's level reaches a filter from `ContentRules` for one
         // server at a time; it's never saved in the filter itself.
+        // `SeriesSummary.chaptersRead` is fresh progress for posters, kept
+        // only in memory (not in its `CodingKeys`); the check below shows
+        // nothing new is written. So are `.writers` and `.artists`, roles
+        // for Search. `LibraryFilter.publishers`, `.formats`, `.missing`,
+        // `.years` and `.languages` belong to
+        // Browse pages, `.authors` to smart lists; never encoded.
         let unset = FieldPresence.unsetFields(in: state)
             .subtracting(["ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs",
-                          "ContentFilter.mildCategoryLevels"])
+                          "ContentFilter.mildCategoryLevels", "SeriesSummary.chaptersRead",
+                          "SeriesSummary.writers", "SeriesSummary.artists",
+                          "LibraryFilter.publishers", "LibraryFilter.formats", "LibraryFilter.missing",
+                          "LibraryFilter.years", "LibraryFilter.languages", "LibraryFilter.authors"])
         XCTAssertEqual(unset, [], "Fields \(unset.sorted()) aren't set anywhere in \(SavedFormats.newestAppState). "
                        + "Add a fixture of today's saved state that sets them (see SavedDataUpgradeTests).")
         let written = SavedJSON.fieldPaths(try reencoded(state))
@@ -652,8 +1156,12 @@ final class SavedDataUpgradeTests: XCTestCase {
 
     /// Where each book was left inside a section.
     func testBookPositions() throws {
-        try checkFormat("book-positions-v1", as: [String: BookPosition].self,
-                        required: ["*.section"], unknownLosses: [], via: BookPositionStore.decode)
+        // v2 adds the paragraph sent to the server (`sentPath`).
+        for name in ["book-positions-v1", "book-positions-v2"] {
+            try checkFormat(name, as: [String: BookPosition].self,
+                            required: ["*.section"], unknownLosses: [], coversEveryField: name == "book-positions-v2",
+                            via: BookPositionStore.decode)
+        }
         let backing = InMemoryKeyValueStore()
         backing.set(try SavedJSON.load("book-positions-v1"), forKey: BookPositionStore.key)
         let store = BookPositionStore(backing: backing)
@@ -675,13 +1183,19 @@ final class SavedDataUpgradeTests: XCTestCase {
     /// from series to tracker entries, and queued tracker pushes.
     func testTrackers() throws {
         // A tracker this build doesn't know can't be shown or pushed to.
-        let services: Set<String> = ["*.accounts.anilist.service", "*.accounts.myanimelist.service",
-                                     "*.links.*.anilist.service", "*.links.*.myanimelist.service",
-                                     "*.pending[].service"]
-        try checkFormat("trackers-v1", as: [String: TrackerProfileData].self,
-                        required: services.union(["*.links.*.anilist.mediaID", "*.links.*.myanimelist.mediaID",
-                                                  "*.pending[].seriesKey", "*.pending[].mediaID", "*.pending[].target"]),
-                        unknownLosses: services, via: TrackerStore.decode)
+        // v2 adds the books queued for Hardcover (`Target.books`), v3 a rating (`Target.stars`).
+        for (name, trackers) in [("trackers-v1", ["anilist", "myanimelist"]), ("trackers-v2", ["anilist", "myanimelist", "hardcover"]),
+                                 ("trackers-v3", ["anilist", "myanimelist", "hardcover"])] {
+            let services = Set(trackers.flatMap { ["*.accounts.\($0).service", "*.links.*.\($0).service"] } + ["*.pending[].service"])
+            try checkFormat(name, as: [String: TrackerProfileData].self,
+                            required: services.union(trackers.map { "*.links.*.\($0).mediaID" })
+                                .union(["*.pending[].seriesKey", "*.pending[].mediaID", "*.pending[].target"]),
+                            unknownLosses: services, coversEveryField: name == "trackers-v3", via: TrackerStore.decode)
+        }
+        let v2 = try XCTUnwrap(TrackerStore.decode(SavedJSON.load("trackers-v2"))[F.meID])
+        XCTAssertEqual(v2.pending.map(\.target.books), [nil, [1, 2]])
+        let v3 = try XCTUnwrap(TrackerStore.decode(SavedJSON.load("trackers-v3"))[F.meID])
+        XCTAssertEqual(v3.pending.map(\.target.stars), [4, nil])
         let backing = InMemoryKeyValueStore()
         backing.set(try SavedJSON.load("trackers-v1"), forKey: TrackerStore.key)
         let data = TrackerStore(backing: backing).data(profile: UUID(uuidString: F.meID)!)
@@ -720,12 +1234,54 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertTrue(journal.pending.values.contains { $0.isDeleted })
     }
 
+    /// Which Google Drive files this device wrote and read.
+    func testSyncDriveFile() throws {
+        try checkFormat("sync-drive-file-v1", as: GoogleDriveSyncStore.Saved.self, required: [], unknownLosses: [])
+        // A state this build doesn't know never makes a second file.
+        let unknown = Data(#"{"id":"x","state":"paused"}"#.utf8)
+        XCTAssertEqual(try JSONDecoder().decode(GoogleDriveSyncStore.Saved.self, from: unknown).state, .saved)
+    }
+
+    // MARK: Cover addresses
+
+    /// The newest snapshot with `apiKey` in its Kavita covers' addresses: it
+    /// leaves the saved text and nothing else does, and what the app writes
+    /// from that state holds none.
+    func testCoverKeysLeaveTheSavedState() throws {
+        let coverKey = "apiKey=fixture-kavita-key&"
+        let saved = String(decoding: try SavedJSON.load("appstate-v1-2026-12-21-cover-keys"), as: UTF8.self)
+        XCTAssertEqual(saved.components(separatedBy: coverKey).count - 1, 3)
+        let backing = InMemoryKeyValueStore()
+        backing.set(Data(saved.utf8), forKey: StateStore.key)
+        let store = StateStore(backing: backing)
+        let state = store.load()
+
+        let clean = saved.replacingOccurrences(of: coverKey, with: "")
+        XCTAssertEqual(store.lastLoad, .decoded)
+        XCTAssertEqual(backing.data(forKey: StateStore.key).map { String(decoding: $0, as: UTF8.self) }, clean)
+        XCTAssertEqual(state, try decodeState(Data(clean.utf8)).0)
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let shelf = TopShelfStore(directory: folder)
+        var reader = state
+        reader.activeProfileID = try XCTUnwrap(state.profiles.first { !state.favorites(profile: $0.id).isEmpty }).id
+        let snapshot = TopShelfSnapshot.make(from: reader, hidden: Dictionary(uniqueKeysWithValues: state.servers.map { ($0.id, []) }))
+        XCTAssertFalse(snapshot.covers.isEmpty)
+        try shelf.save(snapshot)
+        for (name, data) in ["state": try JSONEncoder().encode(state), "backup": MangaBackup.export(state: state),
+                             "Top Shelf": try Data(contentsOf: shelf.snapshotURL)] {
+            XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("fixture-kavita-key"), name)
+        }
+    }
+
     /// A backup file restores into a fresh install: one exported by this
     /// version (`backup-v3`) brings back everything, and older ones
     /// (`backup-v1`, from before Home's Continue Reading style, with
     /// Continue Reading as posters; `backup-v2`, from before sparse series
     /// reader settings) everything they hold. All three predate See All's
-    /// list and the removal of "On Cover", which the newest state has.
+    /// list, the removal of "On Cover" and the Stump server, which the
+    /// newest state has.
     func testBackupRestoresIntoAFreshInstall() throws {
         // v1 and v2 predate sparse series reader settings and lack the
         // newest fixture's second series override; v3 was exported from it.
@@ -739,7 +1295,7 @@ final class SavedDataUpgradeTests: XCTestCase {
             let patch = MangaBackup.restorePatch(state: fresh, backup: records)
             SyncMapper.apply(patch, to: &fresh)
 
-            XCTAssertEqual(Set(fresh.servers.map(\.id)), Set(saved.servers.map(\.id)), name)
+            XCTAssertEqual(Set(fresh.servers.map(\.id)), Set(saved.servers.filter { $0.kind != .stump }.map(\.id)), name)
             XCTAssertTrue(Set(saved.profiles.map(\.name)).isSubset(of: Set(fresh.profiles.map(\.name))), name)
             for profile in saved.profiles {
                 guard let restored = fresh.profiles.first(where: { $0.name == profile.name }) else { continue }

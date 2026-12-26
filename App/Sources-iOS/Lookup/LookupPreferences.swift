@@ -1,5 +1,3 @@
-import AVFoundation
-import UIKit
 import Foundation
 import MangaCore
 
@@ -51,6 +49,15 @@ enum LookupChipColors: String, CaseIterable, Identifiable {
         case .none: "None"
         }
     }
+
+    /// The line under each choice on Settings > Word Chip Colors.
+    var subtitle: String {
+        switch self {
+        case .partOfSpeech: "Default: nouns, verbs, adjectives and adverbs; the rest stay grey"
+        case .jlpt: "Each word takes its level's color (Korean: KRDict level)"
+        case .none: "All words look the same"
+        }
+    }
 }
 
 /// The part of speech a word chip is coloured by (`LookupChipColors.partOfSpeech`),
@@ -66,6 +73,17 @@ enum LookupWordKind: CaseIterable {
         if tags.contains(where: { $0.hasPrefix("adv") }) { return .adverb }
         if tags.contains(where: { $0 == "n" || $0.hasPrefix("n-") || $0 == "pn" || $0 == "num" || $0 == "ctr" }) { return .noun }
         return nil
+    }
+
+    /// KRDict's part of speech (동사, 형용사 …).
+    static func of(korean partOfSpeech: String?) -> LookupWordKind? {
+        switch partOfSpeech {
+        case "동사", "보조 동사": .verb
+        case "형용사", "보조 형용사": .adjective
+        case "부사": .adverb
+        case "명사", "대명사", "수사", "의존 명사": .noun
+        default: nil
+        }
     }
 
     var label: LookupText.Key {
@@ -91,140 +109,15 @@ enum LookupModelPick {
     static var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? standard }
 
     /// The device has Apple Intelligence (it may be off in Settings or still downloading).
-    static var isEligibleDevice: Bool {
-        if #available(iOS 26, *) { return OnDeviceSensePicker.isEligibleDevice }
-        return false
-    }
+    static var isEligibleDevice: Bool { OnDeviceSensePicker.isEligibleDevice }
 }
 
-/// The voices Look Up speaks with (docs/LOOKUP.md, "Voices").
-///
-/// Apps can use the voices `AVSpeechSynthesisVoice.speechVoices()` lists:
-/// the compact voice every iPhone has, and the Enhanced and Premium voices a
-/// person downloads in Settings > Accessibility > Read & Speak (Spoken
-/// Content on older iOS) > Voices. Siri's own voices are not offered to
-/// apps, and a Personal Voice needs its own permission, so neither is used.
-enum LookupVoices {
-    static let japanese = "ja-JP"
-    /// The chosen Japanese voice's identifier; empty or missing picks the best installed one.
-    static let voiceKey = "lookup.voice.ja"
-    static let rateKey = "lookup.speechRate"
-    /// Speaking speed as a multiple of `baseRate`.
-    static let rates: [Double] = [0.7, 0.85, 1.0, 1.15]
-    /// A little slower than the system's default rate: clearer for learners.
-    static let baseRate = AVSpeechUtteranceDefaultSpeechRate * 0.9
+/// Whether words looked up on a page go into Recently Looked Up
+/// (Collection > Word List > Recent). One setting for the device, on by
+/// default; turning it off keeps what is there until it's cleared.
+enum LookupRecents {
+    static let key = "lookup.keepRecent"
+    static let standard = true
 
-    static var rateMultiplier: Double {
-        let stored = UserDefaults.standard.double(forKey: rateKey)
-        return rates.contains(stored) ? stored : 1.0
-    }
-
-    static var rate: Float {
-        min(AVSpeechUtteranceMaximumSpeechRate, max(AVSpeechUtteranceMinimumSpeechRate, baseRate * Float(rateMultiplier)))
-    }
-
-    static func rateLabel(_ rate: Double) -> String {
-        switch rate {
-        case ..<0.75: return "Slower"
-        case ..<0.9: return "Slow"
-        case ..<1.05: return "Normal"
-        default: return "Fast"
-        }
-    }
-
-    /// `speechVoices()`, read once off the main thread and kept until the
-    /// installed voices change. Called from a view's body it could block
-    /// the main thread for minutes on a cold simulator (CI spindump on
-    /// PR #286: the panel's card hung in `canSpeak`).
-    private static let installedLock = NSLock()
-    nonisolated(unsafe) private static var installedCache: [AVSpeechSynthesisVoice]?
-    nonisolated(unsafe) private static var watching: NSObjectProtocol?
-
-    /// The installed voices: the cached list, or nil while it is being read.
-    static var installedIfLoaded: [AVSpeechSynthesisVoice]? {
-        installedLock.lock(); defer { installedLock.unlock() }
-        return installedCache
-    }
-
-    /// Reads the installed voices in the background (Look Up opening calls it).
-    static func preload() {
-        installedLock.lock()
-        let loaded = installedCache != nil
-        if watching == nil {
-            watching = NotificationCenter.default.addObserver(
-                forName: AVSpeechSynthesizer.availableVoicesDidChangeNotification, object: nil, queue: nil) { _ in
-                LookupVoices.installedLock.lock(); LookupVoices.installedCache = nil; LookupVoices.installedLock.unlock()
-                LookupVoices.preload()
-            }
-        }
-        installedLock.unlock()
-        guard !loaded else { return }
-        Task.detached(priority: .utility) {
-            let all = AVSpeechSynthesisVoice.speechVoices()
-            LookupVoices.installedLock.lock(); LookupVoices.installedCache = all; LookupVoices.installedLock.unlock()
-        }
-    }
-
-    private static var installed: [AVSpeechSynthesisVoice] {
-        if let cached = installedIfLoaded { return cached }
-        let all = AVSpeechSynthesisVoice.speechVoices()
-        installedLock.lock(); installedCache = all; installedLock.unlock()
-        return all
-    }
-
-    /// The installed voices for a language, best quality first.
-    static func voices(for language: String) -> [AVSpeechSynthesisVoice] {
-        let wanted = LookupLanguage.normalized(language)
-        return installed
-            .filter { LookupLanguage.normalized($0.language) == wanted && !isSpecial($0) }
-            .sorted {
-                $0.quality.rawValue != $1.quality.rawValue ? $0.quality.rawValue > $1.quality.rawValue
-                    : $0.name.localizedCompare($1.name) == .orderedAscending
-            }
-    }
-
-    /// Left out: novelty voices (Bells, Bubbles), Personal Voice, and the
-    /// Eloquence voices (Eddy, Flo, Grandma, …), robotic screen-reader
-    /// voices that sounded bad for Japanese and were picked as "best"
-    /// (John, 2026-12-02). They're named by their identifier
-    /// (`com.apple.eloquence.<language>.<name>`); the API has no trait for them.
-    static func isSpecial(_ voice: AVSpeechSynthesisVoice) -> Bool {
-        voice.voiceTraits.contains(.isNoveltyVoice) || voice.voiceTraits.contains(.isPersonalVoice)
-            || isEloquence(identifier: voice.identifier)
-    }
-
-    static func isEloquence(identifier: String) -> Bool {
-        identifier.lowercased().contains(".eloquence.")
-    }
-
-    /// The voice to speak a language with: the chosen Japanese voice, or
-    /// the best installed one. Nil when the language has no usable voice
-    /// (Speak then offers to get one, `LookupVoiceSettingsView`).
-    static func voice(for language: String) -> AVSpeechSynthesisVoice? {
-        if LookupLanguage.normalized(language) == "ja",
-           let id = UserDefaults.standard.string(forKey: voiceKey), !id.isEmpty,
-           let chosen = AVSpeechSynthesisVoice(identifier: id), !isSpecial(chosen) {
-            return chosen
-        }
-        if let best = voices(for: language).first { return best }
-        return AVSpeechSynthesisVoice(language: language).flatMap { isSpecial($0) ? nil : $0 }
-    }
-
-    static func qualityLabel(_ voice: AVSpeechSynthesisVoice) -> String {
-        switch voice.quality {
-        case .premium: return "Premium"
-        case .enhanced: return "Enhanced"
-        default: return "Default"
-        }
-    }
-
-    /// The Settings app's own page for this app: the closest a public
-    /// link gets to the voice downloads (Accessibility > Read & Speak >
-    /// Voices has no public link).
-    static var settingsURL: URL? { URL(string: UIApplication.openSettingsURLString) }
-
-    /// Only the compact voice is installed: worth telling how to get a better one.
-    static func onlyDefaultQuality(for language: String) -> Bool {
-        !voices(for: language).contains { $0.quality != .default }
-    }
+    static var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? standard }
 }

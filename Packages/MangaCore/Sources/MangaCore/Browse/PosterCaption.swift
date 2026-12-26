@@ -26,7 +26,7 @@ public enum PosterCaption: String, Codable, CaseIterable, Sendable, Identifiable
     }
 
     /// Settings footer, shared by Customize Home and Sort & View.
-    public static let footnote = "Chapters shows volumes or books where the server counts those. Servers that don't report pages show chapters instead. Applies everywhere posters appear."
+    public static let footnote = "Servers that don't report pages show chapters instead."
 
     /// Whether this caption needs a chapter count the library listing may
     /// not include (see `MangaServer.chapterCount(seriesID:)`).
@@ -61,6 +61,12 @@ public struct SeriesCount: Codable, Hashable, Sendable {
     /// chapters list their writers). Fills `SeriesSummary.authors` for
     /// listings that leave them out. Nil when the call doesn't say.
     public var authors: [String]?
+    /// Pages in all, when every chapter says; and how many volumes the
+    /// chapters are in, when they say. For Search's `pages:`, `volumes:`.
+    public var pages: Int?
+    var chapterVolumes: Int?
+    /// Volumes, or books, each counted as one.
+    var volumes: Int? { unit == .chapter ? chapterVolumes : count }
 
     public init(count: Int, unit: SeriesCountUnit = .chapter, unread: Int? = nil, authors: [String]? = nil) {
         self.count = count
@@ -76,6 +82,9 @@ public struct SeriesCount: Codable, Hashable, Sendable {
         let books = !formats.isEmpty && formats.allSatisfy { $0?.isText == true || $0 == .pdf }
         self.init(count: chapters.count, unit: books ? .book : .chapter,
                   unread: chapters.filter { !$0.isRead }.count)
+        if !chapters.isEmpty, chapters.allSatisfy({ $0.pageCount > 0 }) { pages = chapters.reduce(0) { $0 + $1.pageCount } }
+        let numbers = Set(chapters.compactMap(\.volume))
+        if !numbers.isEmpty { chapterVolumes = numbers.count }
     }
 }
 

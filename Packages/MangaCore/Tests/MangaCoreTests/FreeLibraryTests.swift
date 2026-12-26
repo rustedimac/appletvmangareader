@@ -317,6 +317,14 @@ final class FreeLibraryTests: XCTestCase {
         XCTAssertTrue(transport.requests.isEmpty)
     }
 
+    /// The catalog has no age ratings, so levels that can't be read hide it.
+    func testUnreadableContentLevelsHideTheCatalog() async {
+        do {
+            _ = try await client().hiddenSeriesIDs(for: .unreadable)
+            XCTFail("the Free Library has no age ratings to apply it with")
+        } catch { XCTAssertEqual(error as? MangaError, .contentFilterUnsupported) }
+    }
+
     func testFactoryMakesFreeLibraryClient() {
         let client = MangaServerFactory.make(config: FreeLibrary.config, credential: nil)
         XCTAssertTrue(client is FreeLibraryClient)
@@ -378,7 +386,7 @@ final class FreeLibraryTests: XCTestCase {
     }
 
     func testServerKindLists() {
-        XCTAssertEqual(ServerKind.userAddable, [.kavita, .komga, .suwayomi, .calibre, .opds, .folder])
+        XCTAssertEqual(ServerKind.userAddable, [.kavita, .komga, .stump, .suwayomi, .calibre, .opds, .folder])
         XCTAssertFalse(ServerKind.userAddable.contains(.freeLibrary))
         XCTAssertEqual(ServerKind.freeLibrary.categoryNoun, "Collections")
         XCTAssertNil(ServerDraft(kind: .freeLibrary).credential)

@@ -21,6 +21,32 @@ final class BookSettingsTests: XCTestCase {
         XCTAssertEqual(s.columns, BookSettings.default.columns)
     }
 
+    /// Character and Word Spacing: settings saved before they existed, or
+    /// with a value a later version removed, read as Normal; set ones
+    /// round-trip. Normal adds nothing, and each step adds more.
+    func testTextSpacingDecodesAndRoundTrips() throws {
+        let old = try JSONDecoder().decode(BookSettings.self, from: Data(#"{"fontSize":44,"justified":false}"#.utf8))
+        XCTAssertEqual(old.characterSpacing, .normal)
+        XCTAssertEqual(old.wordSpacing, .normal)
+        XCTAssertFalse(old.justified)
+        let unknown = try JSONDecoder().decode(
+            BookSettings.self, from: Data(#"{"characterSpacing":"huge","wordSpacing":"wider"}"#.utf8))
+        XCTAssertEqual(unknown.characterSpacing, .normal)
+        XCTAssertEqual(unknown.wordSpacing, .wider)
+
+        let set = BookSettings(characterSpacing: .wide, wordSpacing: .wider)
+        let back = try JSONDecoder().decode(BookSettings.self, from: JSONEncoder().encode(set))
+        XCTAssertEqual(back, set)
+        XCTAssertEqual(BookSettings.default.characterSpacing, .normal)
+        XCTAssertEqual(BookSettings.default.wordSpacing, .normal)
+
+        XCTAssertEqual(BookTextSpacing.normal.letterEm, 0)
+        XCTAssertEqual(BookTextSpacing.normal.wordEm, 0)
+        XCTAssertLessThan(BookTextSpacing.wide.letterEm, BookTextSpacing.wider.letterEm)
+        XCTAssertLessThan(BookTextSpacing.wide.wordEm, BookTextSpacing.wider.wordEm)
+        XCTAssertEqual(BookTextSpacing.allCases.map(\.title), ["Normal", "Wide", "Wider"])
+    }
+
     func testSettingsArePerProfileAndOldStateStillDecodes() throws {
         var state = AppState.initial()
         let profile = try XCTUnwrap(state.activeProfileID)
@@ -89,6 +115,15 @@ final class BookTypographyTests: XCTestCase {
         XCTAssertEqual(BookScript(languageTag: "en-US"), .latin)
         XCTAssertNil(BookScript(languageTag: " "))
         XCTAssertNil(BookScript(languageTag: "und"))
+    }
+
+    /// Word Spacing only shows for scripts that put spaces between words.
+    func testWhichScriptsSpaceWords() {
+        XCTAssertTrue(BookScript.latin.spacesWords)
+        XCTAssertTrue(BookScript.korean.spacesWords)
+        XCTAssertFalse(BookScript.japanese.spacesWords)
+        XCTAssertFalse(BookScript.chineseSimplified.spacesWords)
+        XCTAssertFalse(BookScript.chineseTraditional.spacesWords)
     }
 
     func testDetectsScriptFromText() {
@@ -177,6 +212,153 @@ final class BookTypographyTests: XCTestCase {
         XCTAssertNil(s.withLanguage(nil, for: a).language(for: a))
         let decoded = try JSONDecoder().decode(BookSettings.self, from: JSONEncoder().encode(s))
         XCTAssertEqual(decoded, s)
+    }
+
+    func testDirectionDefaultSeriesAndAutomatic() throws {
+        let a = SeriesRef(serverID: UUID(), seriesID: "1")
+        let b = SeriesRef(serverID: UUID(), seriesID: "2")
+        var s = BookSettings()
+        XCTAssertEqual(s.direction(for: a), .leftToRight)
+        s.direction = .automatic
+        s = s.withDirection(.rightToLeft, for: a)
+        XCTAssertEqual(s.direction(for: a), .rightToLeft)
+        XCTAssertEqual(s.direction(for: b), .automatic)
+        XCTAssertEqual(s.withDirection(nil, for: a).direction(for: a), .automatic)
+        XCTAssertEqual(try JSONDecoder().decode(BookSettings.self, from: JSONEncoder().encode(s)), s)
+
+        // Automatic follows the book only when it reads as Japanese.
+        XCTAssertEqual(BookDirection.automatic.resolved(progression: .rightToLeft, script: .japanese), .rightToLeft)
+        XCTAssertEqual(BookDirection.automatic.resolved(progression: .rightToLeft, script: .latin), .leftToRight)
+        XCTAssertEqual(BookDirection.automatic.resolved(progression: .rightToLeft, script: .latin, fixedLayout: true), .rightToLeft)
+        XCTAssertEqual(BookDirection.automatic.resolved(progression: nil, script: .japanese), .leftToRight)
+        XCTAssertEqual(BookDirection.leftToRight.resolved(progression: .rightToLeft, script: .japanese), .leftToRight)
+        XCTAssertEqual(BookDirection.rightToLeft.resolved(progression: nil, script: .latin), .rightToLeft)
+    }
+
+    func testWritingDefaultSeriesAndAutomatic() throws {
+        let a = SeriesRef(serverID: UUID(), seriesID: "1")
+        let b = SeriesRef(serverID: UUID(), seriesID: "2")
+        var s = BookSettings()
+        XCTAssertEqual(s.writing(for: a), .automatic)
+        s.writing = .horizontal
+        s = s.withWriting(.vertical, for: a)
+        XCTAssertEqual(s.writing(for: a), .vertical)
+        XCTAssertEqual(s.writing(for: b), .horizontal)
+        XCTAssertEqual(s.withWriting(nil, for: a).writing(for: a), .horizontal)
+        XCTAssertEqual(try JSONDecoder().decode(BookSettings.self, from: JSONEncoder().encode(s)), s)
+
+        // Automatic sets vertical only a Japanese section that says so.
+        XCTAssertTrue(BookWriting.automatic.isVertical(declared: true, script: .japanese))
+        XCTAssertFalse(BookWriting.automatic.isVertical(declared: true, script: .chineseTraditional))
+        XCTAssertFalse(BookWriting.automatic.isVertical(declared: false, script: .japanese))
+        XCTAssertFalse(BookWriting.horizontal.isVertical(declared: true, script: .japanese))
+        XCTAssertTrue(BookWriting.vertical.isVertical(declared: false, script: .latin))
+    }
+
+    func testColumnsAutomaticFollowsTheScreenShape() throws {
+        let auto = BookSettings()
+        XCTAssertEqual(auto.columnsChoice, BookSettings.automaticColumns)
+        XCTAssertEqual(auto.columns(width: 1366, height: 1024), 2)
+        XCTAssertEqual(auto.columns(width: 1024, height: 1366), 1)
+        var s = auto
+        s.columns = 2
+        XCTAssertEqual(s.columns(width: 1024, height: 1366), 2)
+        s.columns = 5
+        XCTAssertEqual(s.columnsChoice, 2)
+        s.columns = 1
+        XCTAssertEqual(s.columns(width: 1366, height: 1024), 1)
+        // A saved Two stays Two.
+        let saved = try JSONDecoder().decode(BookSettings.self, from: Data(#"{"columns": 2}"#.utf8))
+        XCTAssertEqual(saved.columnsChoice, 2)
+    }
+
+    /// Automatic (the default) draws the light theme pick while the app is
+    /// light and Dark while it's dark; picking a theme fixes it; settings
+    /// saved before Automatic keep their theme.
+    func testThemeAutomaticFollowsTheAppLook() throws {
+        let fresh = BookSettings.default
+        XCTAssertTrue(fresh.automaticTheme)
+        XCTAssertEqual(fresh.theme(appIsDark: true), .dark)
+        XCTAssertEqual(fresh.theme(appIsDark: false), .light)
+        XCTAssertEqual(fresh.resolvingTheme(appIsDark: false).theme, .light)
+
+        var sepia = fresh
+        sepia.lightTheme = .sepia
+        XCTAssertEqual(sepia.resolvingTheme(appIsDark: false).theme, .sepia)
+        XCTAssertEqual(sepia.resolvingTheme(appIsDark: true).theme, .dark)
+        // Dark isn't a light theme: it's ignored.
+        XCTAssertEqual(fresh.withLightTheme(.dark, appIsDark: false).lightTheme, .light)
+
+        var fixed = fresh
+        fixed.themeChoice = .sepia
+        XCTAssertFalse(fixed.automaticTheme)
+        XCTAssertEqual(fixed.theme(appIsDark: true), .sepia)
+        XCTAssertEqual(fixed.withAutomaticTheme(appIsDark: true).theme, .dark)
+
+        let saved = try JSONDecoder().decode(BookSettings.self, from: Data(#"{"theme":"light"}"#.utf8))
+        XCTAssertFalse(saved.automaticTheme)
+        XCTAssertEqual(saved.theme(appIsDark: true), .light)
+        let unknown = try JSONDecoder().decode(BookSettings.self,
+                                               from: Data(#"{"automaticTheme":true,"lightTheme":"dark"}"#.utf8))
+        XCTAssertEqual(unknown.lightTheme, .light)
+        let round = try JSONDecoder().decode(BookSettings.self, from: JSONEncoder().encode(sepia))
+        XCTAssertEqual(round, sepia)
+    }
+
+    /// A series keeps only what it changed; the rest follows the profile's
+    /// defaults, and its theme never becomes the profile's.
+    func testSeriesStyleIsSparseOverTheDefaults() throws {
+        let a = SeriesRef(serverID: UUID(), seriesID: "1")
+        let b = SeriesRef(serverID: UUID(), seriesID: "2")
+        var s = BookSettings().withSeriesStyle(\.theme, .gray, for: a).withSeriesStyle(\.margins, .wide, for: a)
+        XCTAssertEqual(s.resolved(for: a, appIsDark: false).theme, .gray)
+        XCTAssertEqual(s.resolved(for: b, appIsDark: false).theme, .light)
+        XCTAssertTrue(s.automaticTheme)
+        // A later default reaches the series where it has no value of its own.
+        s.boldText = true
+        s.margins = .narrow
+        XCTAssertTrue(s.resolved(for: a, appIsDark: true).boldText)
+        XCTAssertEqual(s.resolved(for: a, appIsDark: true).margins, .wide)
+        XCTAssertEqual(s.resolved(for: b, appIsDark: true).margins, .narrow)
+        // Automatic for one series while the default is a fixed theme.
+        s.themeChoice = .sepia
+        s.darkTheme = .black
+        s = s.withSeriesStyle(\.theme, .automatic, for: a)
+        XCTAssertEqual(s.resolved(for: a, appIsDark: true).theme, .black)
+        XCTAssertEqual(s.resolved(for: b, appIsDark: true).theme, .sepia)
+        XCTAssertEqual(try JSONDecoder().decode(BookSettings.self, from: JSONEncoder().encode(s)), s)
+        // Back to the defaults, nothing is left behind.
+        s = s.withSeriesStyle(\.theme, nil, for: a).withSeriesStyle(\.margins, nil, for: a)
+        XCTAssertTrue(s.seriesStyles.isEmpty)
+    }
+
+    func testPicturesDimOnlyOnDark() throws {
+        var s = BookSettings()
+        XCTAssertEqual(s.pictureBrightness, 1)
+        s.dimsPictures = true
+        XCTAssertEqual(s.pictureBrightness, 0.8)
+        s.theme = .black
+        XCTAssertEqual(s.pictureBrightness, 0.8)
+        s.theme = .sepia
+        XCTAssertEqual(s.pictureBrightness, 1)
+        s.theme = .dark
+        s.dimsPictures = false
+        XCTAssertEqual(s.pictureBrightness, 1)
+        XCTAssertFalse(try JSONDecoder().decode(BookSettings.self, from: Data("{}".utf8)).dimsPictures)
+        // The old default-on value is left behind; a pick under the new key stays.
+        XCTAssertFalse(try JSONDecoder().decode(BookSettings.self, from: Data(#"{"dimsPictures":true}"#.utf8)).dimsPictures)
+        XCTAssertTrue(try JSONDecoder().decode(BookSettings.self, from: Data(#"{"dimsPicturesOnDark":true}"#.utf8)).dimsPictures)
+    }
+
+    func testBookTimeLeftCountsUnlaidSectionsAsTheAverage() {
+        // On screen 2 of 10 in section 0 of 4; section 1 has 6, 2 and 3 unknown (avg 8).
+        XCTAssertEqual(TimeLeft.bookScreensLeft(section: 0, page: 1, pageCounts: [0: 10, 1: 6], sectionCount: 4), 8 + 6 + 8 + 8)
+        XCTAssertEqual(TimeLeft.bookScreensLeft(section: 1, page: 5, pageCounts: [0: 10, 1: 6], sectionCount: 2), 0)
+        XCTAssertNil(TimeLeft.bookScreensLeft(section: 0, page: 0, pageCounts: [:], sectionCount: 3))
+        var pace = ReadingPaceBook()
+        for _ in 0..<5 { pace.add(seconds: 20, pages: 1, series: "book|s", bucket: ReadingPaceBook.bookBucket, now: 0) }
+        XCTAssertEqual(pace.secondsPerPage(series: "book|s", bucket: ReadingPaceBook.bookBucket), 20)
+        XCTAssertNil(pace.secondsPerPage(series: "other", mode: .paged), "Books don't teach the manga pace")
     }
 
     func testEPUBDeclaredLanguage() {

@@ -41,6 +41,17 @@ final class HomeServerRowsUITests: XCTestCase {
             server))
     }
 
+    /// Waits up to 15 s for `count` to be more than `above` and at most `atMost`.
+    private func waitFor(count: () -> Int, above: Int, atMost: Int = .max) -> Bool {
+        let deadline = Date().addingTimeInterval(15)
+        while Date() < deadline {
+            let current = count()
+            if current > above, current <= atMost { return true }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        return false
+    }
+
     private func wait(_ element: XCUIElement, _ format: String, timeout: TimeInterval = 10,
                       file: StaticString = #filePath, line: UInt = #line) {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: format), object: element)
@@ -74,7 +85,8 @@ final class HomeServerRowsUITests: XCTestCase {
         let tab = app.tabBars.buttons[name]
         XCTAssertTrue(tab.waitForExistence(timeout: 10))
         let anyTab = app.tabBars.buttons.matching(NSPredicate(format: "hasFocus == true")).firstMatch
-        for _ in 0..<8 where !anyTab.exists {
+        // Customize Home's Server Name row sits below a dozen rows.
+        for _ in 0..<20 where !anyTab.exists {
             remote.press(.up)
             Thread.sleep(forTimeInterval: 0.35)
         }
@@ -266,7 +278,8 @@ final class HomeServerRowsUITests: XCTestCase {
 
     /// No See All on a row that already shows every series (John,
     /// 2026-12-08): demo Continue Reading has six series per server, so
-    /// Right along it ends on its last poster, with no tile after it.
+    /// Right along it ends on its last poster, with no tile after it. The
+    /// first of the 12 is the card (look job 12), the other 11 posters.
     func testShortRowHasNoSeeAll() {
         launch(["-demoContinueReading"])
         XCTAssertTrue(app.staticTexts["shelf.continueReading"].waitForExistence(timeout: 15))
@@ -283,7 +296,7 @@ final class HomeServerRowsUITests: XCTestCase {
             remote.press(.right)
             Thread.sleep(forTimeInterval: 0.35)
         }
-        XCTAssertEqual(passed.count, 12, "Continue Reading should hold all 12 demo series: \(passed)")
+        XCTAssertEqual(passed.count, 11, "Continue Reading should hold the card and 11 more demo series: \(passed)")
         XCTAssertTrue(focusedPoster.exists, "Right went past the last poster. Focus: \(focusedDescription())")
         XCTAssertFalse(app.buttons["shelf.seeAll.continueReading"].exists, "See All on a row that shows everything")
     }
@@ -319,20 +332,26 @@ final class HomeServerRowsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["home.customize"].waitForExistence(timeout: 2), "Customize Home wasn't built")
     }
 
-    /// Customize Home > Continue Reading: posters by default; Card draws the
-    /// row as wide cards that say the chapter and page, and Posters puts the
-    /// covers back. The row keeps its place and title either way.
+    /// Customize Home > Continue Reading: posters by default, the first
+    /// entry as a card (look job 12); Card draws the whole row as wide
+    /// cards that say the chapter and page, and Posters puts the covers
+    /// back. The row keeps its place and title either way.
     func testContinueReadingCardOption() {
         launch(["-demoContinueReading"])
         XCTAssertTrue(app.staticTexts["shelf.continueReading"].waitForExistence(timeout: 15))
         let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'continueCard.'"))
-        XCTAssertFalse(cards.firstMatch.exists, "posters are the default")
+        XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 15), "no card for the first entry")
+        XCTAssertEqual(cards.count, 1, "posters are the default, only the first entry is a card")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Home, Continue Reading, Posters"
+        shot.lifetime = .keepAlways
+        add(shot)
 
         openCustomizeHome()
         XCTAssertEqual(app.buttons["homeLayout.continueStyle"].value as? String, "Posters", "posters are the default")
         choose("homeLayout.continueStyle", "Card")
         selectTab("Home")
-        XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 15), "no Continue Reading cards")
+        XCTAssertTrue(waitFor(count: { cards.count }, above: 1), "no Continue Reading cards")
         XCTAssertTrue(app.staticTexts["shelf.continueReading"].exists)
         // Demo series 1: chapters 1 and 2 read, chapter 3 open at page 14 of 20.
         // The card reads as one button: title, place and (two servers) the
@@ -342,12 +361,16 @@ final class HomeServerRowsUITests: XCTestCase {
         XCTAssertTrue(card.label.hasSuffix(", Demo Kavita") || card.label.hasSuffix(", Demo Suwayomi"),
                       "a mixed row names the server: \(card.label)")
         XCTAssertEqual(card.value as? String, "6 pages left")
+        let cardShot = XCTAttachment(screenshot: app.screenshot())
+        cardShot.name = "Home, Continue Reading, Card"
+        cardShot.lifetime = .keepAlways
+        add(cardShot)
 
         openCustomizeHome()
         choose("homeLayout.continueStyle", "Posters")
         selectTab("Home")
         XCTAssertTrue(app.staticTexts["shelf.continueReading"].waitForExistence(timeout: 15))
-        XCTAssertFalse(cards.firstMatch.exists, "the cards stayed after picking Posters")
+        XCTAssertTrue(waitFor(count: { cards.count }, above: 0, atMost: 1), "the cards stayed after picking Posters")
     }
 
     /// Server Name is Under Title or Off; "On Cover" was removed (John,

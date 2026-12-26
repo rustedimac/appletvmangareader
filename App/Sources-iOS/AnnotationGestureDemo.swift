@@ -22,7 +22,7 @@ struct AnnotationGestureDemo: View {
     @State private var pull: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private let steps = AnnotationDemo.steps(pad: Platform.isPad)
+    private let steps = AnnotationDemo.steps(pad: Platform.isPad, mac: Platform.isMac)
     /// A swipe down this far (or flicked) closes the demo.
     private static let closeDistance: CGFloat = 90
 
@@ -108,9 +108,9 @@ struct AnnotationGestureDemo: View {
                     .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
                 Text(step.input)
-                    .font(.headline)
+                    .font(AppFont.ui(.headline))
                 Text(step.caption)
-                    .font(.callout)
+                    .font(AppFont.ui(.callout))
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
@@ -257,7 +257,7 @@ private struct DemoPage: View {
                 let menu = CGRect(x: size.width - 146, y: origin.y + 46, width: 130, height: 100)
                 gc.fill(RoundedRectangle(cornerRadius: Radius.small).path(in: menu), with: .color(.black.opacity(0.85)))
                 for (i, name) in ["Layer 2", "Layer 1", "Layers…"].enumerated() {
-                    let text = gc.resolve(Text(name).font(.caption).foregroundColor(.white))
+                    let text = gc.resolve(Text(name).font(AppFont.ui(.caption)).foregroundColor(.white))
                     gc.draw(text, at: CGPoint(x: menu.minX + 14, y: menu.minY + 18 + CGFloat(i) * 30), anchor: .leading)
                 }
                 symbol(gc, "checkmark", at: CGPoint(x: menu.maxX - 18, y: menu.minY + 18), size: 12, color: .white)

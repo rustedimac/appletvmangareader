@@ -1,8 +1,8 @@
 import Foundation
 
 /// One saved page of a downloaded chapter (`chapter.json`). Pages are
-/// stored by index, not by URL: Kavita page URLs carry the API key and can
-/// change, so no server URL is ever written to disk.
+/// stored by index, not by URL: a server's address can change, so no server
+/// URL is ever written to disk.
 public struct DownloadedPage: Codable, Hashable, Sendable {
     public var index: Int
     /// File name inside the chapter folder ("0001.jpg").
@@ -65,7 +65,9 @@ public final class DownloadStore: @unchecked Sendable {
     private let fm = FileManager.default
     private var _index: DownloadIndex
 
-    public init(directory: URL = DownloadStore.defaultDirectory) {
+    /// `recoveringFor`: who gets the chapters found on disk when the index
+    /// can't be read whole. Who asked for them was only in the index.
+    public init(directory: URL = DownloadStore.defaultDirectory, recoveringFor owner: UUID? = nil) {
         self.directory = directory
         try? fm.createDirectory(at: directory, withIntermediateDirectories: true)
         Self.excludeFromBackup(directory)
@@ -78,11 +80,43 @@ public final class DownloadStore: @unchecked Sendable {
         // Only against an index read whole: one that failed, came back
         // empty, or dropped entries it couldn't read (damage, a newer
         // build's format) would make good downloads look like leftovers.
-        if let saved, !saved.entries.isEmpty,
-           let object = raw.flatMap({ try? JSONSerialization.jsonObject(with: $0) }) as? [String: Any],
-           (object["entries"] as? [Any])?.count == saved.entries.count {
+        let object = raw.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
+        let isWhole = saved != nil && (object?["entries"] as? [Any])?.count == saved?.entries.count
+        if isWhole, !index.entries.isEmpty {
             sweepOrphans()
+        } else if let owner {
+            // Kept before anything is saved over it, like the Word List.
+            let keep = url.appendingPathExtension("unreadable")
+            if !isWhole, let raw, !fm.fileExists(atPath: keep.path) { try? raw.write(to: keep, options: .atomic) }
+            recover(for: owner)
         }
+    }
+
+    /// Chapters on disk the index doesn't name go back in it. One with all
+    /// its pages opens at once; any other is queued, and only what's
+    /// missing is fetched.
+    private func recover(for owner: UUID) {
+        guard let files = fm.enumerator(at: directory, includingPropertiesForKeys: nil) else { return }
+        let known = _index
+        // <server>/<series>/<chapter>/chapter.json; a book's own files are deeper.
+        for case let file as URL in files where files.level == 4 && file.lastPathComponent == "chapter.json" {
+            guard let manifest = (try? Data(contentsOf: file))
+                .flatMap({ try? JSONDecoder.downloads.decode(DownloadedChapter.self, from: $0) }) else { continue }
+            let key = DownloadKey(manifest.chapter)
+            guard _index[key] == nil else { continue }
+            _index.enqueue([manifest.chapter], seriesTitle: series(key.seriesRef)?.summary.title ?? "", owner: owner)
+            let isBook = manifest.book != nil
+            let pages = isBook ? 1 : pagesOnDisk(key).count, bytes = bytesOnDisk(key)
+            _index.update(key) {
+                $0.pagesDone = pages
+                if isBook { $0.pageCount = 1 }
+                $0.bytes = bytes
+            }
+            let isComplete = manifest.book.map { localBook($0, key: key) != nil }
+                ?? (pages > 0 && pages == manifest.chapter.pageCount)
+            if isComplete { _index.setState(.complete, for: key) }
+        }
+        if _index != known { saveIndexLocked() }
     }
 
     /// Removes server, series and chapter folders the index doesn't name:
@@ -110,12 +144,13 @@ public final class DownloadStore: @unchecked Sendable {
 
     public var index: DownloadIndex { lock.withLock { _index } }
 
-    /// Changes the index and saves it. Returns what `change` returned.
+    /// Changes the index and saves it if it changed. Returns what `change` returned.
     @discardableResult
     public func mutate<T>(_ change: (inout DownloadIndex) -> T) -> T {
         lock.withLock {
+            let before = _index
             let result = change(&_index)
-            saveIndexLocked()
+            if _index != before { saveIndexLocked() }
             return result
         }
     }
@@ -151,6 +186,34 @@ public final class DownloadStore: @unchecked Sendable {
     public func series(_ ref: SeriesRef) -> SeriesDetail? {
         let url = seriesDirectory(ref).appendingPathComponent("series.json")
         return (try? Data(contentsOf: url)).flatMap { try? JSONDecoder.downloads.decode(SeriesDetail.self, from: $0) }
+    }
+
+    // MARK: Favorites and lists
+
+    /// Series pages kept for Favorites and lists, so they open offline with
+    /// no chapter downloaded (John 2026-12-21):
+    /// `SeriesPages/<serverID>/<hash seriesID>.json`, beside `Downloads`
+    /// (whose orphan sweep would remove them).
+    func pageFile(_ ref: SeriesRef) -> URL {
+        directory.deletingLastPathComponent().appendingPathComponent("SeriesPages", isDirectory: true)
+            .appendingPathComponent(ref.serverID.uuidString, isDirectory: true)
+            .appendingPathComponent(MD5.hex(ref.seriesID) + ".json")
+    }
+
+    public func savePage(_ detail: SeriesDetail) {
+        let url = pageFile(detail.summary.ref)
+        try? fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        Self.excludeFromBackup(url.deletingLastPathComponent().deletingLastPathComponent())
+        if let data = try? JSONEncoder.downloads.encode(detail) { try? data.write(to: url, options: .atomic) }
+    }
+
+    /// A server was removed: its saved pages go too.
+    public func removePages(server: UUID) {
+        try? fm.removeItem(at: pageFile(SeriesRef(serverID: server, seriesID: "")).deletingLastPathComponent())
+    }
+
+    public func page(_ ref: SeriesRef) -> SeriesDetail? {
+        (try? Data(contentsOf: pageFile(ref))).flatMap { try? JSONDecoder.downloads.decode(SeriesDetail.self, from: $0) }
     }
 
     // MARK: Pages
@@ -242,6 +305,8 @@ public final class DownloadStore: @unchecked Sendable {
                 _ = try EPUBPackage(folder: unpacked)
             } catch {
                 try? fm.removeItem(at: unpacked)
+                // It says why itself (a copy-protected book).
+                if error is BookImportError { throw error }
                 throw DownloadError.bookDidNotParse
             }
             try data.write(to: folder.appendingPathComponent("book.epub"), options: .atomic)
@@ -262,6 +327,14 @@ public final class DownloadStore: @unchecked Sendable {
     public func offlineBook(_ key: DownloadKey) -> LocalBook? {
         guard index[key]?.state == .complete, let book = manifest(key)?.book else { return nil }
         return localBook(book, key: key)
+    }
+
+    /// A complete EPUB download's original file (`book.epub`), for Share
+    /// Book…. Nil for text books, picture chapters and anything incomplete.
+    public func offlineBookFile(_ key: DownloadKey) -> URL? {
+        guard index[key]?.state == .complete, let book = manifest(key)?.book, book.isEPUB else { return nil }
+        let file = chapterDirectory(key).appendingPathComponent(book.file)
+        return fm.fileExists(atPath: file.path) ? file : nil
     }
 
     func localBook(_ book: DownloadedBookFile, key: DownloadKey) -> LocalBook? {

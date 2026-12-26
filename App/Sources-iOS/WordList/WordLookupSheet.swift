@@ -25,12 +25,25 @@ struct WordLookupSheet: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if let openPage, let seen = entry.latest {
-                Button(action: openPage) {
-                    Label("Open Page \u{00B7} \(seen.pageLabel)", panelImage: "book")
-                        .frame(maxWidth: .infinity)
+                HStack(spacing: Space.m) {
+                    // The bubble it was saved from, as it looked on the page.
+                    if let crop = WordListModel.shared.cropImage(entry) {
+                        Image(uiImage: crop)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxWidth: Size.minTarget * 2, maxHeight: Size.minTarget * 1.5)
+                            .clipShape(RoundedRectangle(cornerRadius: Radius.small))
+                            .accessibilityLabel("The bubble on \(seen.pageLabel)")
+                            .accessibilityIdentifier("wordList.lookup.crop")
+                    }
+                    Button(action: openPage) {
+                        Label("Open Page \u{00B7} \(seen.pageLabel)", panelImage: "book")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                    .accessibilityIdentifier("wordList.lookup.openPage")
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
                 .padding(.horizontal, LookupPanel.defaultMargin)
                 .padding(.vertical, Space.m)
                 // A bar the panel scrolls under, so a card cut off at it
@@ -38,7 +51,8 @@ struct WordLookupSheet: View {
                 // the cards in Light as well as Dark.
                 .background(.bar)
                 .overlay(alignment: .top) { Divider() }
-                .accessibilityIdentifier("wordList.lookup.openPage")
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("wordList.lookup.bar")
             }
         }
         .background(Color(.systemGroupedBackground))

@@ -218,6 +218,14 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(ReaderTouch.effectiveLayout(.automatic, portrait: false), .double)
     }
 
+    func testMacWindowShowsTwoPagesOnceTheyFit() {
+        XCTAssertTrue(ReaderTouch.isOnePageWindow(width: 596, height: 848, strip: false))
+        XCTAssertTrue(ReaderTouch.isOnePageWindow(width: 1100, height: 848, strip: false))
+        XCTAssertFalse(ReaderTouch.isOnePageWindow(width: 1192, height: 848, strip: false))
+        XCTAssertTrue(ReaderTouch.isOnePageWindow(width: 380, height: 300, strip: true))
+        XCTAssertFalse(ReaderTouch.isOnePageWindow(width: 720, height: 900, strip: true))
+    }
+
     func testAutomaticIsOfferedOnTouchOnly() {
         XCTAssertEqual(PageLayout.options(touch: true), [.automatic, .single, .double])
         XCTAssertEqual(PageLayout.options(touch: false), [.single, .double])
@@ -253,6 +261,12 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(ReaderSettings.self, from: saved).layout, .automatic)
     }
 
+    func testOnlyTheDuoStartsOnAutomatic() {
+        XCTAssertEqual(PageLayout.touchDefault(model: "iPhone19,4"), .automatic)
+        XCTAssertEqual(PageLayout.touchDefault(model: "iPhone18,1"), .single)
+        XCTAssertEqual(PageLayout.touchDefault(model: "iPad16,6"), .single)
+    }
+
     func testReplacingSavedTwoPageLayouts() {
         var state = AppState.initial()
         let profile = state.profiles[0].id
@@ -273,6 +287,10 @@ final class ReaderTouchTests: XCTestCase {
     func testPortraitColumnFillsTheWidth() {
         XCTAssertEqual(ReaderTouch.effectiveWebtoonWidth(0.6, portrait: true), 1.0)
         XCTAssertEqual(ReaderTouch.effectiveWebtoonWidth(0.6, portrait: false), 0.6)
+        // A folding iPhone open wide: the default is as wide as the closed phone.
+        XCTAssertEqual(ReaderTouch.effectiveWebtoonWidth(0.6, portrait: false, foldsWide: true), 0.5)
+        XCTAssertEqual(ReaderTouch.effectiveWebtoonWidth(0.7, portrait: false, foldsWide: true), 0.7)
+        XCTAssertEqual(ReaderTouch.effectiveWebtoonWidth(0.6, portrait: true, foldsWide: true), 1.0)
     }
 
     func testTapZonesDecodeTolerantly() throws {
@@ -305,20 +323,27 @@ final class ReaderTouchTests: XCTestCase {
 
     func testMenuShowsTapZonesOnlyOnTouch() {
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.tapZones))
-        XCTAssertEqual(ReaderMenuOptions.touchSections(for: .default).first { $0.section == .touch }?.items.prefix(2),
-                       [.tapZones, .tapZoneInvert])
         XCTAssertTrue(ReaderMenuOptions.items(for: .default, touch: true).contains(.orientationLock))
         XCTAssertTrue(ReaderMenuOptions.items(for: .default, touch: true).contains(.lookUp))
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.lookUp))
         // Slide for Brightness: paged reader on touch screens only, with the taps.
-        XCTAssertEqual(ReaderMenuOptions.touchSections(for: .default).first { $0.section == .touch }?.items.prefix(3),
-                       [.tapZones, .tapZoneInvert, .brightnessSlide])
+        XCTAssertEqual(ReaderMenuOptions.touchSections(for: .default).first { $0.section == .touch }?.items.prefix(2),
+                       [.tapZones, .brightnessSlide])
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.brightnessSlide))
         XCTAssertFalse(ReaderMenuOptions.items(for: .webtoonDefault, touch: true).contains(.brightnessSlide))
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.orientationLock))
-        XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.tapZoneInvert))
-        // Nothing to invert when taps only toggle the controls.
-        XCTAssertFalse(ReaderMenuOptions.items(for: ReaderSettings(tapZones: .disabled), touch: true).contains(.tapZoneInvert))
+    }
+
+    /// One Tap Zones row for layout and Invert (John, 2026-12-21): its
+    /// value names both, and a series with its own Invert differs.
+    func testTapZonesRowSummarisesLayoutAndInvert() {
+        XCTAssertEqual(ReaderSettings(tapZones: .lShape).tapZonesSummary, "L-Shape")
+        XCTAssertEqual(ReaderSettings(tapZones: .lShape, tapZoneInvert: .both).tapZonesSummary, "L-Shape, Inverted")
+        // An Invert that changes nothing isn't mentioned; Default shows what it stands for.
+        XCTAssertEqual(ReaderSettings(tapZones: .rightAndLeft, tapZoneInvert: .vertical).tapZonesSummary, "Right and Left")
+        XCTAssertEqual(ReaderSettings.webtoonDefault.with(\.tapZones, .default).tapZonesSummary, "L-Shape")
+        XCTAssertTrue(ReaderMenuItem.tapZones.differs(ReaderSettings(tapZoneInvert: .horizontal), from: ReaderSettings()))
+        XCTAssertFalse(ReaderMenuItem.tapZones.differs(ReaderSettings(), from: ReaderSettings()))
     }
 
     func testPagedDragIsDecidedByItsFirstMovement() {
@@ -501,15 +526,15 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(paged.map(\.items), [
             [.mode, .direction],
             [.layout, .firstPageAlone, .splitWidePages],
-            [.fit, .cropBorders, .background, .directionCue, .orientationLock],
-            [.tapZones, .tapZoneInvert, .brightnessSlide, .lookUp, .doubleTapZoom, .zoom],
+            [.fit, .cropBorders, .background, .dimInDarkMode, .directionCue, .progressStrip, .orientationLock],
+            [.tapZones, .brightnessSlide, .lookUp, .lookUpPageLanguage, .doubleTapZoom, .zoom],
         ])
         let webtoon = ReaderMenuOptions.touchSections(for: .webtoonDefault)
         XCTAssertEqual(webtoon.map(\.section), [.reading, .display, .touch, .verticalScroll])
         XCTAssertEqual(webtoon.map(\.items), [
             [.mode],
-            [.background, .directionCue, .orientationLock],
-            [.tapZones, .tapZoneInvert, .lookUp],
+            [.background, .dimInDarkMode, .directionCue, .progressStrip, .orientationLock],
+            [.tapZones, .lookUp, .lookUpPageLanguage],
             [.webtoonWidth, .autoScroll],
         ])
         // The same titles, in the same order, as Default Reader Settings.
@@ -545,11 +570,12 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(ReaderMenuItem.doubleTapZoom.touchTitle, "Double Tap to Zoom")
     }
 
-    /// Apple TV's rows are as they were: no touch rows, same order.
+    /// Apple TV's rows are as they were: no touch rows, same order (no
+    /// chapter progress bar there, John 2026-12-16).
     func testAppleTVRowsUnchanged() {
         XCTAssertEqual(ReaderMenuOptions.items(for: ReaderSettings(layout: .double)),
                        [.mode, .layout, .direction, .firstPageAlone, .fit, .cropBorders, .zoom, .keepZoom,
-                        .naturalScrolling, .background, .directionCue, .pageTimerBorder])
+                        .naturalScrolling, .background, .dimInDarkMode, .directionCue, .pageTimerBorder])
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.doubleTapZoom))
         XCTAssertEqual(ReaderMenuItem.zoom.title, "Click to Zoom")
     }
@@ -567,6 +593,7 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertFalse(ReaderTouch.swipeDownCloses(dx: 180, dy: 200, velocity: 1500, height: 800))
         XCTAssertNil(ReaderTouch.swipeTurn(dx: 20, dy: 200, velocity: 100, width: 400))
         XCTAssertTrue(ReaderTouch.isCloseDrag(dx: 10, dy: 30))
+        XCTAssertFalse(ReaderTouch.isCloseDrag(dx: -2, dy: 6), "Too early to tell: it may still go sideways")
         XCTAssertFalse(ReaderTouch.isCloseDrag(dx: 30, dy: 30))
     }
 
@@ -577,5 +604,21 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertFalse(ReaderTouch.swipeRightCloses(dx: -200, dy: 0, velocity: -1500, width: 400))
         // A slanted scroll never closes.
         XCTAssertFalse(ReaderTouch.swipeRightCloses(dx: 150, dy: 140, velocity: 1500, width: 400))
+    }
+
+    func testWhatATrackpadScrollDoesToAPage() {
+        XCTAssertEqual(ReaderTouch.pageScroll(dx: 2, dy: 9, pans: false, turnsPages: true), .turn)
+        XCTAssertEqual(ReaderTouch.pageScroll(dx: -9, dy: 2, pans: false, turnsPages: true), .drag)
+        XCTAssertEqual(ReaderTouch.pageScroll(dx: 9, dy: 2, pans: false, turnsPages: false), .nothing)
+        XCTAssertEqual(ReaderTouch.pageScroll(dx: 0, dy: 9, pans: true, turnsPages: false), .drag)
+        XCTAssertTrue(ReaderTouch.scrollGoesForward(dy: -1))
+        XCTAssertFalse(ReaderTouch.scrollGoesForward(dy: 1))
+    }
+
+    func testSteppedZoomEndsOnFitAndTheMaximum() {
+        XCTAssertEqual(ReaderTouch.steppedZoom(from: 1, closer: true), 1.25, accuracy: 0.0001)
+        XCTAssertEqual(ReaderTouch.steppedZoom(from: 3.9, closer: true), ReaderTouch.maxZoom)
+        XCTAssertEqual(ReaderTouch.steppedZoom(from: 1.25, closer: false), 1)
+        XCTAssertEqual(ReaderTouch.steppedZoom(from: 1, closer: false), 1)
     }
 }

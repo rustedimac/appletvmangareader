@@ -2,7 +2,7 @@ import AVFoundation
 import SwiftUI
 import MangaCore
 
-/// Settings > Default Reader Settings > Japanese Look Up > Dictionary
+/// Settings > Default Reader Settings > All Readers > Japanese Look Up > Dictionary
 /// (docs/LOOKUP.md): the dictionary on this device and the credits its
 /// licences ask for.
 struct LookupSettingsView: View {
@@ -12,7 +12,7 @@ struct LookupSettingsView: View {
     var body: some View {
         Form {
             Section(settingsHeader: "About") {
-                Text("Look Up finds the words in a speech bubble you tap and shows their dictionary entries. Reading the page and looking up words happen on this \(Platform.deviceName); only the dictionary download uses the internet.")
+                Text(DeviceName.words("Tap a speech bubble to see its words in the dictionary. It all happens on this \(Platform.deviceName); only the dictionary is downloaded."))
                     .settingsInfoText()
                     .accessibilityIdentifier("lookupSettings.about")
             }
@@ -30,10 +30,25 @@ struct LookupSettingsView: View {
             } header: {
                 SettingsHeader("Dictionary")
             } footer: {
-                Text("The dictionary is downloaded once, about 20 MB, and takes about 65 MB on this \(Platform.deviceName). The app looks for a newer one once a month while Look Up is in use.")
+                Text("About 20 MB to download and 65 MB on this \(Platform.deviceName). Checks for a newer one once a month.")
+                    .font(TextStyle.fineDetail)
             }
 
             Section {
+                if model.isReady {
+                    NavigationLink {
+                        LookupMeaningsPage()
+                    } label: {
+                        Label("Meanings in Other Languages", panelImage: "globe")
+                    }
+                    .accessibilityIdentifier("lookupSettings.meanings")
+                }
+                NavigationLink {
+                    KoreanDictionaryPage()
+                } label: {
+                    Label("Korean Dictionary", panelImage: "character.book.closed")
+                }
+                .accessibilityIdentifier("lookupSettings.korean")
                 NavigationLink {
                     LookupSourcesView()
                 } label: {
@@ -43,7 +58,7 @@ struct LookupSettingsView: View {
             }
         }
         .settingsPage("Japanese Look Up", systemImage: "character.book.closed")
-        .task { model.refreshAvailable() }
+        .task { model.refreshIndex() }
         .confirmDestructive("Delete the dictionary?", isPresented: $confirmingDelete,
                             action: "Delete", actionID: "lookupSettings.confirmDelete",
                             message: "Look Up stops working until the dictionary is downloaded again. Meanings in other languages are deleted too.") {
@@ -100,6 +115,15 @@ struct LookupSourcesView: View {
                text: "Stroke order drawings come from KanjiVG, copyright Ulrich Apel, released under the Creative Commons Attribution-ShareAlike 3.0 licence. They are a separate download that keeps that licence.",
                links: [("KanjiVG", "https://kanjivg.tagaini.net"),
                        ("CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0/")]),
+        Source(id: "krdict", title: "Korean dictionary and Korean meanings",
+               text: "The Korean dictionary and the Korean meanings come from the Basic Korean Dictionary (한국어기초사전) of the National Institute of Korean Language, released under the Creative Commons Attribution-ShareAlike 2.0 Korea licence. On Korean pages it gives each word's Korean definitions, examples, level and hanja, and its human translations in eleven languages. Its Korean words also list their Japanese equivalents, which are matched to JMdict's words here. The same Korean words' human translations give the Vietnamese, Thai, Indonesian, Mongolian and Arabic meanings, each marked \"via Korean\" with the Korean word it came through. They are separate downloads that keep that licence.",
+               links: [("한국어기초사전", "https://krdict.korean.go.kr"),
+                       ("CC BY-SA 2.0 KR", "https://creativecommons.org/licenses/by-sa/2.0/kr/")]),
+        Source(id: "zhwiktionary", title: "Chinese meanings",
+               text: "Chinese meanings of Japanese words come from the Japanese entries of Chinese Wiktionary (維基詞典), by its contributors, released under the Creative Commons Attribution-ShareAlike 4.0 licence, as extracted by Kaikki.org. They are matched to JMdict's words here and shown in your script, simplified or traditional. They are a separate download that keeps that licence.",
+               links: [("Chinese Wiktionary", "https://zh.wiktionary.org"),
+                       ("Kaikki.org", "https://kaikki.org"),
+                       ("CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/")]),
         Source(id: "database", title: "The dictionary file",
                text: "The dictionary file this app downloads is built from the sources above and is distributed under CC BY-SA 4.0. The files were converted to JSON by the jmdict-simplified project.",
                links: [("CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"),
@@ -109,36 +133,45 @@ struct LookupSourcesView: View {
 
     var body: some View {
         Form {
+            // Each source's words are its section's header, text on the
+            // page, so its links are one rounded card under them
+            // (`SettingsInfoHeader`).
             ForEach(Self.sources) { source in
-                Section(settingsHeader: source.title) {
-                    Text(source.text)
-                        .settingsInfoText()
-                        .accessibilityIdentifier("lookupSources.\(source.id)")
+                Section {
                     ForEach(source.links, id: \.1) { title, address in
                         if let url = URL(string: address) {
                             Link(destination: url) {
-                                Label(title, panelImage: "arrow.up.right.square")
+                                RowActionLabel(title, systemImage: "arrow.up.right.square")
                             }
                         }
                     }
+                } header: {
+                    SettingsInfoHeader(source.title) {
+                        Text(source.text)
+                            .accessibilityIdentifier("lookupSources.\(source.id)")
+                    }
                 }
             }
+            LookupPackCredits()
         }
         .settingsPage("Dictionary Sources", systemImage: "panel.dictionary")
     }
 }
 
-/// Settings > Default Reader Settings > Japanese Look Up > Voice: which
+/// Settings > Default Reader Settings > All Readers > Japanese Look Up > Voice: which
 /// installed Japanese voice Speak uses, and how fast (docs/LOOKUP.md,
 /// "Voices"). One setting for the whole app.
 struct LookupVoiceSettingsView: View {
     @AppStorage(LookupVoices.voiceKey) private var voiceID = ""
     @AppStorage(LookupVoices.rateKey) private var rate = 1.0
+    @AppStorage(LookupVoices.voiceKey(for: LookupVoices.korean)) private var koreanVoiceID = ""
     @State private var voices: [AVSpeechSynthesisVoice] = []
+    @State private var koreanVoices: [AVSpeechSynthesisVoice] = []
     @State private var synthesizer = AVSpeechSynthesizer()
     @Environment(\.openURL) private var openURL
 
     private static let sample = "今日はいい天気ですね。"
+    private static let koreanSample = "오늘은 날씨가 좋네요."
 
     var body: some View {
         Form {
@@ -153,6 +186,14 @@ struct LookupVoiceSettingsView: View {
                     return "\(voice.name) · \(LookupVoices.qualityLabel(voice))"
                 }
                 .accessibilityIdentifier("lookupVoice.voice")
+                // Korean pages (docs/LOOKUP.md, "Korean pages").
+                SettingsPicker("Korean Voice", selection: $koreanVoiceID, options: [""] + koreanVoices.map(\.identifier),
+                               systemImage: "speaker.wave.2") { id in
+                    if id.isEmpty { return koreanVoices.first.map { "Best: \($0.name)" } ?? "Best Installed" }
+                    guard let voice = koreanVoices.first(where: { $0.identifier == id }) else { return id }
+                    return "\(voice.name) · \(LookupVoices.qualityLabel(voice))"
+                }
+                .accessibilityIdentifier("lookupVoice.koreanVoice")
                 SettingsPicker("Speaking Rate", selection: $rate, options: LookupVoices.rates,
                                systemImage: "gauge.with.dots.needle.50percent") { LookupVoices.rateLabel($0) }
                     .accessibilityIdentifier("lookupVoice.rate")
@@ -166,13 +207,24 @@ struct LookupVoiceSettingsView: View {
                     Label("Play Sample", panelImage: "play.circle")
                 }
                 .accessibilityIdentifier("lookupVoice.sample")
+                Button {
+                    synthesizer.stopSpeaking(at: .immediate)
+                    let utterance = AVSpeechUtterance(string: Self.koreanSample)
+                    utterance.voice = LookupVoices.voice(for: LookupVoices.korean)
+                    utterance.rate = LookupVoices.rate
+                    synthesizer.speak(utterance)
+                } label: {
+                    Label("Play Korean Sample", panelImage: "play.circle")
+                }
+                .accessibilityIdentifier("lookupVoice.koreanSample")
             } header: {
                 SettingsHeader("Speak")
             } footer: {
-                Text("Speak uses the voices installed on this \(Platform.deviceName). Enhanced and Premium voices sound much more natural than the default one. Siri's voices aren't available to apps, and the robotic Eloquence voices (Eddy, Flo and others) are left out.")
+                Text("Enhanced and Premium voices on this \(Platform.deviceName) sound the most natural. Siri's voices aren't available to apps.")
+                    .font(TextStyle.fineDetail)
             }
 
-            if voices.allSatisfy({ $0.quality == .default }) {
+            if voices.allSatisfy({ $0.quality == .default }) || koreanVoices.allSatisfy({ $0.quality == .default }) {
                 Section {
                     if let url = LookupVoices.settingsURL {
                         Button {
@@ -186,7 +238,7 @@ struct LookupVoiceSettingsView: View {
                     SettingsHeader(voices.isEmpty ? "Get a Japanese Voice" : "Get a Better Voice")
                 } footer: {
                     SettingsFooter((voices.isEmpty ? "No Japanese voice is installed, so Speak can't read aloud yet. " : "")
-                                   + "In the Settings app, go to Accessibility > Read & Speak (Spoken Content on older iOS) > Voices > Japanese, and download an Enhanced or Premium voice such as Kyoko or O-Ren. Come back here and choose it, or leave the Best choice on to use it.")
+                                   + "To add one, open the Settings app > Accessibility > Read & Speak > Voices > Japanese (or Korean).")
                         .accessibilityIdentifier("lookupVoice.tip")
                 }
             }
@@ -194,12 +246,73 @@ struct LookupVoiceSettingsView: View {
         .settingsPage("Voice", systemImage: "speaker.wave.2")
         .onAppear {
             voices = LookupVoices.voices(for: LookupVoices.japanese)
+            koreanVoices = LookupVoices.voices(for: LookupVoices.korean)
+            if LookupVoices.isEloquence(identifier: koreanVoiceID) { koreanVoiceID = "" }
             // A voice chosen before Eloquence voices were left out goes back to Best Installed.
             if LookupVoices.isEloquence(identifier: voiceID) { voiceID = "" }
         }
         // Back from the Settings app with a new voice downloaded.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             voices = LookupVoices.voices(for: LookupVoices.japanese)
+            koreanVoices = LookupVoices.voices(for: LookupVoices.korean)
         }
+    }
+}
+
+/// Settings > Default Reader Settings > All Readers > Japanese Look Up > Word Chip Colors
+/// (Look mockup, John 2026-12-07): each colouring with sample chips under
+/// it, so you see what you pick. A tap applies it at once.
+struct LookupChipColorsPage: View {
+    @AppStorage(LookupChipColors.key) private var chipColors = LookupChipColors.standard
+
+    /// Sample words and what colours them in each choice.
+    private static let samples: [LookupChipColors: [(String, Color?)]] = [
+        .partOfSpeech: [("枕元", LookupWordColors.color(.noun)), ("坐って", LookupWordColors.color(.verb)),
+                        ("静か", LookupWordColors.color(.adjective)), ("もう", LookupWordColors.color(.adverb))],
+        .jlpt: [("枕元", LookupWordColors.color(2)), ("坐って", LookupWordColors.color(3)),
+                ("いる", LookupWordColors.color(5)), ("静か", LookupWordColors.color(4))],
+        .none: [("枕元", nil), ("坐って", nil), ("静か", nil), ("と", nil)],
+    ]
+
+    var body: some View {
+        Form {
+            Section {
+                // The mockup's order, default first (allCases lists JLPT first).
+                ForEach([LookupChipColors.partOfSpeech, .jlpt, .none]) { option in
+                    Button { chipColors = option } label: { row(option) }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("chipColors.\(option.rawValue)")
+                        .accessibilityAddTraits(chipColors == option ? .isSelected : [])
+                }
+            } footer: {
+                SettingsFooter(DeviceName.words("Tap the ⓘ after the chips to see what each color means."))
+            }
+        }
+        .settingsPage("Word Chip Colors", systemImage: "paintpalette")
+    }
+
+    private func row(_ option: LookupChipColors) -> some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            HStack {
+                Text(option.title)
+                Spacer(minLength: Space.m)
+                if chipColors == option {
+                    Image(panelName: "checkmark").checkMarkStyle(true)
+                        .accessibilityHidden(true)
+                }
+            }
+            Text(option.subtitle)
+                .font(TextStyle.detail)
+                .foregroundStyle(.secondary)
+            LookupFlowLayout(spacing: Space.s, lineSpacing: Space.s) {
+                ForEach(Self.samples[option] ?? [], id: \.0) { word, tint in
+                    Text(word).chipFace(tint: tint)
+                }
+            }
+            .padding(.top, Space.xs)
+            .accessibilityHidden(true)
+        }
+        .padding(.vertical, Space.xs)
+        .contentShape(Rectangle())
     }
 }

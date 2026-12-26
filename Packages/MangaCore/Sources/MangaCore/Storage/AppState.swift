@@ -12,10 +12,18 @@ public struct Favorite: Codable, Hashable, Identifiable, Sendable {
     public var unreadChapters: Int?
     /// When `latestChapterAt` and `unreadChapters` were last refreshed.
     public var refreshedAt: Date?
+    /// Authors, genres, tags, language, status and ratings as of the last
+    /// refresh, for smart lists. Nil until the series detail first loads.
+    public var facts: SeriesFacts?
+    /// New chapters as of the last refresh. Nil while there are none.
+    public var updates: FavoriteUpdates?
+    /// How often it gets a chapter, as of the last refresh. Nil without a
+    /// steady pace.
+    public var rhythm: ReleaseRhythm?
 
     public var id: SeriesRef { series.ref }
 
-    private enum CodingKeys: String, CodingKey { case series, addedAt, latestChapterAt, unreadChapters, refreshedAt }
+    private enum CodingKeys: String, CodingKey { case series, addedAt, latestChapterAt, unreadChapters, refreshedAt, facts, updates, rhythm }
 
     /// A favorite saved without a date (or with one this build can't read)
     /// is kept and sorts as the oldest.
@@ -26,15 +34,19 @@ public struct Favorite: Codable, Hashable, Identifiable, Sendable {
         latestChapterAt = c.tolerant(.latestChapterAt)
         unreadChapters = c.tolerant(.unreadChapters)
         refreshedAt = c.tolerant(.refreshedAt)
+        facts = c.tolerant(.facts)
+        updates = c.tolerant(.updates)
+        rhythm = c.tolerant(.rhythm)
     }
 
     public init(series: SeriesSummary, addedAt: Date = Date(), latestChapterAt: Date? = nil,
-                unreadChapters: Int? = nil, refreshedAt: Date? = nil) {
+                unreadChapters: Int? = nil, refreshedAt: Date? = nil, facts: SeriesFacts? = nil) {
         self.series = series
         self.addedAt = addedAt
         self.latestChapterAt = latestChapterAt
         self.unreadChapters = unreadChapters
         self.refreshedAt = refreshedAt
+        self.facts = facts
     }
 }
 
@@ -45,7 +57,11 @@ public struct SeriesProgress: Codable, Hashable, Sendable {
     public var chapterID: String
     /// Zero-based page within `chapterID`.
     public var page: Int
+    /// The last change of any kind: reading, or a mark made by hand.
     public var updatedAt: Date
+    /// When the reader was last at this place, if marks made by hand have
+    /// changed `updatedAt` since. Read `lastAtPlace`.
+    public var placeAt: Date?
     public var readChapterIDs: Set<String>
     /// Enough to draw the series on a local Continue Reading row (no
     /// secrets, see `SeriesSummary.withoutSecrets`).
@@ -58,6 +74,9 @@ public struct SeriesProgress: Codable, Hashable, Sendable {
     /// Set when this profile marked the whole series unread: from then on
     /// only local progress counts and the server's read state is ignored.
     public var ignoresServerProgress: Bool
+    /// When chapters were marked read or unread here, until a sync has sent
+    /// it. Empty while sync is off (`AppState.keepsMarkTimes`).
+    public var markTimes: [String: Date] = [:]
 
     public init(chapterID: String, page: Int, updatedAt: Date = Date(), readChapterIDs: Set<String> = [],
                 unreadChapterIDs: Set<String> = [], ignoresServerProgress: Bool = false,
@@ -72,8 +91,13 @@ public struct SeriesProgress: Codable, Hashable, Sendable {
         self.pending = pending
     }
 
+    /// Whether it says where the reader is. The whole series marked unread
+    /// does: at its start.
+    public var hasPlace: Bool { !chapterID.isEmpty || ignoresServerProgress }
+    public var lastAtPlace: Date { placeAt ?? (hasPlace ? updatedAt : .distantPast) }
+
     private enum CodingKeys: String, CodingKey {
-        case chapterID, page, updatedAt, readChapterIDs, unreadChapterIDs, ignoresServerProgress, series, pending
+        case chapterID, page, updatedAt, placeAt, readChapterIDs, unreadChapterIDs, ignoresServerProgress, series, pending, markTimes
     }
 
     // Older saved state has no unread, series or pending fields.
@@ -83,12 +107,14 @@ public struct SeriesProgress: Codable, Hashable, Sendable {
         page = try c.decode(Int.self, forKey: .page)
         // Undated progress loses to any dated progress, but is kept.
         updatedAt = c.tolerant(.updatedAt, default: .distantPast)
+        placeAt = c.tolerant(.placeAt)
         readChapterIDs = c.tolerant(.readChapterIDs, default: [])
         unreadChapterIDs = c.tolerant(.unreadChapterIDs, default: [])
         ignoresServerProgress = c.tolerant(.ignoresServerProgress, default: false)
         // Only for drawing the Continue Reading row; never worth the position.
         series = c.tolerant(.series)
         pending = c.tolerantArray(.pending)
+        markTimes = c.tolerantDictionary(.markTimes)
     }
 
     // Skip empty optional fields to keep AppState small.
@@ -97,11 +123,13 @@ public struct SeriesProgress: Codable, Hashable, Sendable {
         try c.encode(chapterID, forKey: .chapterID)
         try c.encode(page, forKey: .page)
         try c.encode(updatedAt, forKey: .updatedAt)
+        try c.encodeIfPresent(placeAt, forKey: .placeAt)
         try c.encode(readChapterIDs, forKey: .readChapterIDs)
         if !unreadChapterIDs.isEmpty { try c.encode(unreadChapterIDs, forKey: .unreadChapterIDs) }
         if ignoresServerProgress { try c.encode(true, forKey: .ignoresServerProgress) }
         try c.encodeIfPresent(series, forKey: .series)
         if !pending.isEmpty { try c.encode(pending, forKey: .pending) }
+        if !markTimes.isEmpty { try c.encode(markTimes, forKey: .markTimes) }
     }
 }
 
@@ -113,6 +141,10 @@ public struct ProfileData: Codable, Hashable, Sendable {
     /// Keyed by `SeriesRef.storageKey`.
     public var progress: [String: SeriesProgress]
     public var defaultReaderSettings: ReaderSettings
+    /// The default for PDFs. Nil until changed: PDFs then read like
+    /// `defaultReaderSettings`, left to right
+    /// (`AppState.pdfReaderSettings(profile:)`).
+    public var pdfReaderSettings: ReaderSettings? = nil
     /// Per-series reader overrides, keyed by `SeriesRef.storageKey`.
     public var readerOverrides: [String: ReaderSettingsOverride]
     /// Genres, tags and age limit hidden for this profile. Nil (the
@@ -154,6 +186,17 @@ public struct ProfileData: Codable, Hashable, Sendable {
     /// The profile's own lists of series (Collection > Lists, see
     /// `ReadingLists`). Nil until the first list is made.
     public var readingLists: ReadingLists? = nil
+    /// Reading goals the profile set (Collection > Stats); nil = none.
+    public var goals: ReadingGoals? = nil
+    /// Pause Stats and Show Stats (`StatsPreferences`). Nil until changed.
+    public var stats: StatsPreferences? = nil
+    /// Passages marked in books, with notes (`BookHighlight`).
+    public var bookHighlights: [BookHighlight] = []
+    /// Picture Presets the profile saved (`PicturePreset`); the built-in
+    /// starters aren't saved.
+    public var picturePresets: [PicturePreset] = []
+    /// The stars the profile gave series (`SeriesRating`), one a series.
+    public var ratings: [SeriesRating] = []
 
     public init(serverSettings: [String: ProfileServerSettings] = [:],
                 favorites: [Favorite] = [],
@@ -183,7 +226,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case serverSettings, favorites, progress, defaultReaderSettings, readerOverrides, bookSettings, bookmarks, favoritesSort, webtoonAutoScrollLevel, recentSeries, browse, welcomeCompleted,
-             contentFilter, requiresPINToOpen, downloads, activity, releases, search, readingLists
+             contentFilter, requiresPINToOpen, downloads, activity, releases, search, readingLists, goals, stats,
+             bookHighlights, picturePresets, pdfReaderSettings, ratings
     }
 
     // State saved by older versions lacks the newer fields.
@@ -216,6 +260,17 @@ public struct ProfileData: Codable, Hashable, Sendable {
         search = c.tolerant(.search)
         // A list this build can't read costs that list, never the profile.
         readingLists = c.tolerant(.readingLists)
+        // Goals this build can't read are off, never the profile.
+        goals = c.tolerant(.goals)
+        stats = c.tolerant(.stats)
+        // A highlight this build can't read costs that highlight only.
+        bookHighlights = c.tolerantArray(.bookHighlights)
+        // A preset this build can't read costs that preset only.
+        picturePresets = c.tolerantArray(.picturePresets)
+        // A rating this build can't read costs that rating only.
+        ratings = c.tolerantArray(.ratings)
+        // A shape this build can't read falls back to following the default.
+        pdfReaderSettings = c.tolerant(.pdfReaderSettings)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -224,6 +279,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
         try c.encode(favorites, forKey: .favorites)
         try c.encode(progress, forKey: .progress)
         try c.encode(defaultReaderSettings, forKey: .defaultReaderSettings)
+        try c.encodeIfPresent(pdfReaderSettings, forKey: .pdfReaderSettings)
         try c.encode(readerOverrides, forKey: .readerOverrides)
         try c.encodeIfPresent(bookSettings, forKey: .bookSettings)
         if !bookmarks.isEmpty { try c.encode(bookmarks, forKey: .bookmarks) }
@@ -239,6 +295,11 @@ public struct ProfileData: Codable, Hashable, Sendable {
         try c.encodeIfPresent(releases, forKey: .releases)
         try c.encodeIfPresent(search, forKey: .search)
         try c.encodeIfPresent(readingLists, forKey: .readingLists)
+        try c.encodeIfPresent(goals, forKey: .goals)
+        try c.encodeIfPresent(stats, forKey: .stats)
+        if !bookHighlights.isEmpty { try c.encode(bookHighlights, forKey: .bookHighlights) }
+        if !picturePresets.isEmpty { try c.encode(picturePresets, forKey: .picturePresets) }
+        if !ratings.isEmpty { try c.encode(ratings, forKey: .ratings) }
     }
 }
 
@@ -271,6 +332,9 @@ public struct AppState: Codable, Hashable, Sendable {
     /// True once the user removed the built-in Free Library, so it isn't
     /// added back on the next launch. Nil in state saved before it existed.
     public var freeLibraryRemoved: Bool?
+    /// This device syncs, so it keeps when each mark was made
+    /// (`SeriesProgress.markTimes`). Nil while sync is off.
+    public var keepsMarkTimes: Bool?
     /// The visibility levels every profile shares (`ContentRules`). Nil
     /// only in states made in code; reading a state saved before it
     /// existed fills it from the profiles' own filters (`migratedRules`).
@@ -280,10 +344,19 @@ public struct AppState: Codable, Hashable, Sendable {
     /// (`ReadingFacets.swift`). A cache for the Stats tally, refilled
     /// whenever a series page loads; stays on this device. Nil while empty.
     public var seriesFacets: [String: [String]]?
+    /// The language of series someone here has read, as their server last
+    /// gave it ("ja", "pt-BR"), keyed like `seriesFacets`: a cache for
+    /// Stats' Languages split (`noteLanguage`), on this device only. Nil
+    /// while empty.
+    public var seriesLanguages: [String: String]?
+    /// The publication status and year of series someone here has read,
+    /// the same kind of cache, for Stats' Status and Release Years splits
+    /// (`noteRelease`). Nil while empty.
+    public var seriesReleases: [String: SeriesRelease]?
 
     private enum CodingKeys: String, CodingKey {
         case version, profiles, activeProfileID, servers, profileData, rememberedProfileID, freeLibraryRemoved,
-             contentRules, seriesFacets
+             contentRules, seriesFacets, seriesLanguages, seriesReleases, keepsMarkTimes
     }
 
     /// Missing fields get defaults. Only the profile list is required:
@@ -297,14 +370,30 @@ public struct AppState: Codable, Hashable, Sendable {
         activeProfileID = c.tolerant(.activeProfileID)
         servers = try c.decodeIfPresent([ServerConfig].self, forKey: .servers) ?? []
         profileData = try c.decodeIfPresent([String: ProfileData].self, forKey: .profileData) ?? [:]
+        try readTolerantFields(from: decoder)
+    }
+
+    /// The fields that can't fail the load. `SalvagedAppState` reads them
+    /// here too, so damage elsewhere in the save never costs them: read new
+    /// top-level fields here. Needs `profileData`.
+    mutating func readTolerantFields(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
         rememberedProfileID = c.tolerant(.rememberedProfileID)
         freeLibraryRemoved = c.tolerant(.freeLibraryRemoved)
+        keepsMarkTimes = c.tolerant(.keepsMarkTimes)
         let facets: [String: [String]] = c.tolerantDictionary(.seriesFacets)
         seriesFacets = facets.isEmpty ? nil : facets
-        if c.contains(.contentRules) {
-            // Damaged rules fall back to the strictest of the profiles'
-            // own filters rather than to "everything shown".
-            contentRules = c.tolerant(.contentRules) ?? Self.migratedRules(profileData)
+        let languages: [String: String] = c.tolerantDictionary(.seriesLanguages)
+        seriesLanguages = languages.isEmpty ? nil : languages
+        let releases: [String: SeriesRelease] = c.tolerantDictionary(.seriesReleases)
+        seriesReleases = releases.isEmpty ? nil : releases
+        if c.isUnreadable(.contentRules, as: ContentRules.self) {
+            // Damaged levels: the profiles' own filters plus the lowest age
+            // limit, never "everything shown".
+            contentRules = ContentRules(filter: .strictest([Self.migratedRules(profileData).filter, .unreadable]))
+            decoder.noteReplacedLevels()
+        } else if let saved: ContentRules = c.tolerant(.contentRules) {
+            contentRules = saved
         } else {
             // Nothing to migrate stays nil, so an untouched state saves
             // exactly as it loaded.
@@ -418,17 +507,29 @@ public struct AppState: Codable, Hashable, Sendable {
         if let facets = seriesFacets?.filter({ !$0.key.hasPrefix(prefix) }) {
             seriesFacets = facets.isEmpty ? nil : facets
         }
+        if let languages = seriesLanguages?.filter({ !$0.key.hasPrefix(prefix) }) {
+            seriesLanguages = languages.isEmpty ? nil : languages
+        }
+        if let releases = seriesReleases?.filter({ !$0.key.hasPrefix(prefix) }) {
+            seriesReleases = releases.isEmpty ? nil : releases
+        }
         for key in Array(profileData.keys) {
             guard var data = profileData[key] else { continue }
             data.serverSettings[id.uuidString] = nil
             data.favorites.removeAll { $0.series.ref.serverID == id }
             data.bookmarks.removeAll { $0.series.ref.serverID == id }
+            data.bookHighlights.removeAll { $0.series.ref.serverID == id }
+            data.ratings.removeAll { $0.series.ref.serverID == id }
+            data.search?.recents.removeAll { $0.series?.ref.serverID == id }
             data.progress = data.progress.filter { !$0.key.hasPrefix(prefix) }
             data.readerOverrides = data.readerOverrides.filter { !$0.key.hasPrefix(prefix) }
             data.recentSeries = data.recentSeries?.filter { !$0.key.hasPrefix(prefix) }
             data.browse?.removeServer(id)
+            data.bookSettings?.removeServer(id)
             if var downloads = data.downloads {
                 downloads.removeAfterReadingOverrides = downloads.removeAfterReadingOverrides.filter { !$0.key.hasPrefix(prefix) }
+                downloads.keepNextUnreadOverrides = downloads.keepNextUnreadOverrides.filter { !$0.key.hasPrefix(prefix) }
+                downloads.autoDownloadNewOverrides = downloads.autoDownloadNewOverrides.filter { !$0.key.hasPrefix(prefix) }
                 data.downloads = downloads.isEmpty ? nil : downloads
             }
             if var releases = data.releases {
@@ -440,11 +541,18 @@ public struct AppState: Codable, Hashable, Sendable {
                 lists.removeServer(id)
                 data.readingLists = lists.isEmpty ? nil : lists
             }
-            // Time already read stays in the stats; only its History choices go.
+            // Time already read stays in the stats, except of series with
+            // Hide Activity on; its History choices go.
+            let excluded: Set<String> = data.stats?.activityHiddenSeries.filter { $0.hasPrefix(prefix) } ?? []
             if var activity = data.activity {
+                if !excluded.isEmpty { activity = activity.leavingOut(excluded) }
                 activity.hiddenFromHistory = activity.hiddenFromHistory.filter { !$0.key.hasPrefix(prefix) }
                 activity.forgetSeries(withPrefix: prefix)
                 data.activity = activity
+            }
+            if var stats = data.stats {
+                stats.activityHiddenSeries.subtract(excluded)
+                data.stats = stats.isDefault ? nil : stats
             }
             profileData[key] = data
         }
@@ -534,7 +642,7 @@ public struct AppState: Codable, Hashable, Sendable {
     public func visibleFavorites(profile: UUID) -> [Favorite] {
         favorites(profile: profile).filter {
             !hidesServer($0.series.ref.serverID, from: profile)
-                && serverSettings(profile: profile, server: $0.series.ref.serverID).includes($0.series)
+                && imports($0.series, profile: profile)
         }
     }
 
@@ -549,6 +657,15 @@ public struct AppState: Codable, Hashable, Sendable {
         }
     }
 
+    /// Undo for removing a favorite: it comes back exactly as it was
+    /// (date favorited and sort details included).
+    public mutating func restoreFavorite(_ favorite: Favorite, profile: UUID) {
+        mutateData(profile) { data in
+            data.favorites.removeAll { $0.series.ref == favorite.series.ref }
+            data.favorites.append(favorite)
+        }
+    }
+
     // MARK: Progress
 
     public func progress(_ ref: SeriesRef, profile: UUID) -> SeriesProgress? {
@@ -559,11 +676,12 @@ public struct AppState: Codable, Hashable, Sendable {
     /// secrets, for the local Continue Reading row.
     public mutating func recordProgress(_ ref: SeriesRef, chapterID: String, page: Int, completed: Bool,
                                         profile: UUID, now: Date = Date(), series: SeriesSummary? = nil) {
-        mutateData(profile) { data in
+        changeProgress(ref, profile: profile, now: now) { data in
             var p = data.progress[ref.storageKey] ?? SeriesProgress(chapterID: chapterID, page: page, updatedAt: now)
             p.chapterID = chapterID
             p.page = page
             p.updatedAt = now
+            p.placeAt = nil
             if let series { p.series = series.withoutSecrets }
             if completed { p.readChapterIDs.insert(chapterID) }
             // Reading a chapter again means its progress is real, not a reset.
@@ -576,11 +694,12 @@ public struct AppState: Codable, Hashable, Sendable {
     /// from the read set and resets the page if one was the open chapter.
     public mutating func markUnread(_ ref: SeriesRef, chapterIDs: Set<String>, profile: UUID, now: Date = Date()) {
         guard !chapterIDs.isEmpty else { return }
-        mutateData(profile) { data in
+        changeProgress(ref, profile: profile, now: now) { data in
             var p = data.progress[ref.storageKey] ?? SeriesProgress(chapterID: "", page: 0, updatedAt: now)
             p.readChapterIDs.subtract(chapterIDs)
             if !p.ignoresServerProgress { p.unreadChapterIDs.formUnion(chapterIDs) }
             if chapterIDs.contains(p.chapterID) { p.page = 0 }
+            if p.hasPlace { p.placeAt = p.lastAtPlace }
             p.updatedAt = now
             data.progress[ref.storageKey] = p
         }
@@ -590,10 +709,11 @@ public struct AppState: Codable, Hashable, Sendable {
     /// chapter and page (where Continue resumes) stay as they are.
     public mutating func markRead(_ ref: SeriesRef, chapterIDs: Set<String>, profile: UUID, now: Date = Date()) {
         guard !chapterIDs.isEmpty else { return }
-        mutateData(profile) { data in
+        changeProgress(ref, profile: profile, now: now) { data in
             var p = data.progress[ref.storageKey] ?? SeriesProgress(chapterID: "", page: 0, updatedAt: now)
             p.readChapterIDs.formUnion(chapterIDs)
             p.unreadChapterIDs.subtract(chapterIDs)
+            if p.hasPlace { p.placeAt = p.lastAtPlace }
             p.updatedAt = now
             data.progress[ref.storageKey] = p
         }
@@ -602,7 +722,7 @@ public struct AppState: Codable, Hashable, Sendable {
     /// Marks a whole series unread for this profile. Server read state is
     /// ignored from now on, so profiles that don't sync see it unread too.
     public mutating func markSeriesUnread(_ ref: SeriesRef, profile: UUID, now: Date = Date()) {
-        mutateData(profile) { data in
+        changeProgress(ref, profile: profile, now: now) { data in
             data.progress[ref.storageKey] = SeriesProgress(chapterID: "", page: 0, updatedAt: now,
                                                            ignoresServerProgress: true)
         }
@@ -610,8 +730,48 @@ public struct AppState: Codable, Hashable, Sendable {
 
     /// Puts a series' local progress back exactly as `progress` was (nil:
     /// none), for Undo after Mark Series as Read or Unread.
-    public mutating func restoreProgress(_ ref: SeriesRef, _ progress: SeriesProgress?, profile: UUID) {
-        mutateData(profile) { $0.progress[ref.storageKey] = progress }
+    public mutating func restoreProgress(_ ref: SeriesRef, _ progress: SeriesProgress?, profile: UUID, now: Date = Date()) {
+        changeProgress(ref, profile: profile, now: now) { $0.progress[ref.storageKey] = progress }
+    }
+
+    /// Every change to a series' marks goes through here, so sync knows when
+    /// each was made.
+    private mutating func changeProgress(_ ref: SeriesRef, profile: UUID, now: Date, _ change: (inout ProfileData) -> Void) {
+        let before = progress(ref, profile: profile)
+        mutateData(profile, change)
+        guard keepsMarkTimes == true, var p = progress(ref, profile: profile) else { return }
+        let changed = p.readChapterIDs.symmetricDifference(before?.readChapterIDs ?? [])
+            .union(p.unreadChapterIDs.symmetricDifference(before?.unreadChapterIDs ?? []))
+        guard !changed.isEmpty else { return }
+        p.markTimes = (before?.markTimes ?? [:]).merging(changed.map { ($0, now) }) { _, new in new }
+        mutateData(profile) { $0.progress[ref.storageKey] = p }
+    }
+
+    /// On while this device syncs; off forgets the times it has.
+    mutating func keepMarkTimes(_ on: Bool) {
+        keepsMarkTimes = on ? true : nil
+        guard !on else { return }
+        for profile in profileData.keys {
+            for key in profileData[profile]!.progress.keys { profileData[profile]!.progress[key]!.markTimes = [:] }
+        }
+    }
+
+    /// Progress record id → when its marks were made.
+    var markTimes: [String: [String: Date]] {
+        var out: [String: [String: Date]] = [:]
+        for (profile, data) in profileData {
+            for (key, p) in data.progress where !p.markTimes.isEmpty { out["\(profile)/\(key)"] = p.markTimes }
+        }
+        return out
+    }
+
+    /// A sync has sent these. A mark changed again since keeps its time.
+    mutating func forgetMarkTimes(_ sent: [String: [String: Date]]) {
+        for (id, times) in sent {
+            guard let (profile, key) = SyncMapper.split(id), var p = profileData[profile.uuidString]?.progress[key] else { continue }
+            p.markTimes = p.markTimes.filter { times[$0.key] != $0.value }
+            profileData[profile.uuidString]!.progress[key] = p
+        }
     }
 
     /// Applies local progress on top of what the server reported, for
@@ -772,10 +932,12 @@ public struct AppState: Codable, Hashable, Sendable {
 
     /// What a profile may see on one server: the shared genre, tag and
     /// age-limit levels (or, on a server added for this profile only, the
-    /// profile's own), plus that server's library and category levels.
+    /// profile's own), plus that server's library and category levels. When
+    /// those couldn't be read, the strictest limit applies here too.
     public func contentFilter(profile: UUID, server: UUID) -> ContentFilter {
-        let base = isPrivate(server, to: profile) ? contentFilter(profile: profile) : rules.filter
-        return base.withCategories(rules.levels(server: server, under: base))
+        var base = isPrivate(server, to: profile) ? contentFilter(profile: profile) : rules.filter
+        if rules.filter.isUnreadable { base = .strictest([base, .unreadable]) }
+        return base.withCategories(atEveryAddress(rules.levels(server: server, under: base), server: server))
     }
 
     /// The Top Shelf's filter for one server: the profile's, made Top Shelf

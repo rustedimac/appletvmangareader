@@ -15,18 +15,32 @@ extension Layout {
     /// iPhone Pro), 20 pt in wider ones (Plus / Pro Max phones) and in
     /// regular width (iPad, also in Split View and Stage Manager). An
     /// iPhone in landscape beside the Dynamic Island or notch
-    /// (`sideSafeArea` > 0) has 16 pt from the safe area's edge, as system
-    /// forms do on iOS 26 (78 pt from the window edge on an iPhone 17 Pro,
-    /// 62 + 16; before iOS 26 forms there keep 20 pt, so content does too);
-    /// an iPhone SE in landscape has no side safe area and keeps 20 pt.
+    /// (`sideSafeArea` > 0) is as far from the safe area's edge as system
+    /// forms are: 8 pt on iOS 27 (70 pt from the window edge on an iPhone
+    /// 17 Pro, 62 + 8), 16 pt on iOS 26 (78 pt). An iPhone SE in landscape
+    /// has no side safe area and keeps 20 pt. Beside an iPhone Duo's side
+    /// bar only that side is inset: `width` counts it, and `sideSafeArea`
+    /// is 0, as in system forms there.
     /// The iPad sidebar is a side safe area too, but iPads keep 20 pt.
     /// Follows the window, not the device, except for that phone case.
     static func contentMargin(width: CGFloat, sizeClass: UserInterfaceSizeClass?,
                               sideSafeArea: CGFloat = 0) -> CGFloat {
-        // iOS 26 forms sit 16 pt from a phone's side safe area; before
-        // iOS 26 they keep the width rule (20 pt in landscape).
-        if #available(iOS 26.0, *), sideSafeArea > 0, UIDevice.current.userInterfaceIdiom == .phone { return 16 }
+        // Forms sit 8 pt (iOS 27) or 16 pt (iOS 26) from a phone's side
+        // safe area.
+        if sideSafeArea > 0, UIDevice.current.userInterfaceIdiom == .phone {
+            if #available(iOS 27.0, *) { return 8 }
+            return 16
+        }
         return sizeClass == .regular || width >= wideCompactWidth ? 20 : 16
+    }
+
+    /// Beside a side bar on a wide screen (an iPhone Duo open and held
+    /// wide), pages keep the bar's room clear on the leading side too, so
+    /// they are centered on the screen and its fold. 0 everywhere else: both
+    /// sides of an iPhone in landscape are inset, an iPad's sidebar leads,
+    /// and the closed Duo is compact.
+    static func mirroredInset(leading: CGFloat, trailing: CGFloat, sizeClass: UserInterfaceSizeClass?) -> CGFloat {
+        sizeClass == .regular ? max(0, trailing - leading) : 0
     }
 
     /// UIKit's minimum layout margin grows from 16 to 20 pt at this width.
@@ -38,10 +52,8 @@ extension Layout {
     /// `available` is the width inside the safe area (a floating iPad
     /// sidebar is a safe-area inset). A window only a little wider than the
     /// column (iPad mini in portrait, 744 pt) keeps the plain margin.
-    static func readableTrailingInset(available: CGFloat, sizeClass: UserInterfaceSizeClass?,
-                                      sideSafeArea: CGFloat = 0,
+    static func readableTrailingInset(available: CGFloat, margin: CGFloat,
                                       column: CGFloat = Size.formColumn) -> CGFloat {
-        let margin = contentMargin(width: available, sizeClass: sizeClass, sideSafeArea: sideSafeArea)
         let spare = (available - margin - column).rounded(.down)
         return spare >= margin + readableSlack ? spare : margin
     }
@@ -63,9 +75,10 @@ extension Layout {
 
     /// iPad in a regular-width window (every iPad size and orientation, not
     /// Split View or Slide Over): the iPad shell's layout (`IPadShell`)
-    /// applies. iPhone and compact iPad windows keep the iPhone rules.
+    /// applies. So it does on an iPhone's folding screen, open and held tall.
+    /// Other iPhones and compact iPad windows keep the iPhone rules.
     static func usesIPadShell(sizeClass: UserInterfaceSizeClass?) -> Bool {
-        sizeClass == .regular && UIDevice.current.userInterfaceIdiom == .pad
+        sizeClass == .regular && (Platform.isPadOrMac || FoldLine.current?.isVertical == false)
     }
 
     /// The width of the app's key window (0 before it has one).
@@ -77,8 +90,8 @@ extension Layout {
 
     /// The side inset that centers the iPad reading column
     /// (`IPadShell.columnWidth`) in `available` points.
-    static func iPadColumnInset(available: CGFloat) -> CGFloat {
-        CGFloat(IPadShellLayout.columnInset(available: Double(available)))
+    static func iPadColumnInset(available: CGFloat, columnMax: CGFloat = IPadShellLayout.columnMax) -> CGFloat {
+        CGFloat(IPadShellLayout.columnInset(available: Double(available), columnMax: Double(columnMax)))
     }
 
     /// Where the content of the screen (or sheet) that `container` spans
@@ -106,7 +119,9 @@ extension Layout {
             return leadingEdge + insets.left + iPadColumnInset(available: available)
         }
         return leadingEdge + insets.left
-            + contentMargin(width: available, sizeClass: sizeClass, sideSafeArea: max(insets.left, insets.right))
+            + mirroredInset(leading: insets.left, trailing: insets.right, sizeClass: sizeClass)
+            + contentMargin(width: container.bounds.width, sizeClass: sizeClass,
+                            sideSafeArea: min(insets.left, insets.right))
     }
 }
 #endif
@@ -119,6 +134,8 @@ enum ReadingFallback {
     case readableColumn
 }
 
+// Apple TV Search hosts its page apart: a value read under it must also be
+// passed in `TVSearchField.hosted` (that list is kept by hand).
 extension EnvironmentValues {
     /// This screen's side margin (`Layout.contentMargin`), set by
     /// `screenMargins()` so rows and chips inside can line up with it.
@@ -133,9 +150,10 @@ extension EnvironmentValues {
     /// bottom trailing corner (`IPadTabMenu`), so the top of the screen is
     /// the screen's own (Collection puts its sections there).
     @Entry var usesIPadTabMenu = false
-    /// How much of the bottom the iPad tab menu takes (0 without it).
-    /// Scroll views get it as a safe-area inset already; overlays pinned to
-    /// a screen edge (the library's A–Z index) stop above it themselves.
+    /// How much of the bottom the iPad tab menu takes, or on iPhone the On
+    /// Deck bar adds to the folded tabs while it shows (0 without either).
+    /// Each page's margin rule leaves it as room at the end; overlays pinned
+    /// to a screen edge (the library's A–Z index) stop above it themselves.
     @Entry var ipadTabMenuClearance: CGFloat = 0
     /// The page is laid out on the iPad reading column
     /// (`iPadReadingFormColumn()` / `iPadReadingScrollColumn()`): its bar
@@ -148,6 +166,16 @@ extension EnvironmentValues {
     /// Set by `tabRootTitle()` on a tab's root page: `SettingsPage` gives
     /// it the large title, and every other page a small one.
     @Entry var isTabRoot = false
+    /// The page is one of two side by side on an open folding iPhone
+    /// (`SettingsPanes`).
+    @Entry var isFoldHalf = false
+    /// Mac: the width a page beside the sidebar has. A narrower one is a
+    /// sheet. Nil: a page is as wide as the window.
+    @Entry var pageWidth: CGFloat?
+    #if targetEnvironment(macCatalyst)
+    /// Search in a page's bar (`MacSearchItem`); nil on Search.
+    @Entry var macSearch: MacSearch?
+    #endif
 }
 
 #if os(iOS)
@@ -170,7 +198,8 @@ private struct MarginRule: ViewModifier {
         case readingForm
         /// The iPad reading column for a scroll view that isn't a form.
         /// Elsewhere `screen` (a browse page) or `column(Size.formColumn)`.
-        case readingScroll(elsewhere: ReadingFallback)
+        /// `columnMax`: the widest it gets.
+        case readingScroll(elsewhere: ReadingFallback, columnMax: CGFloat = IPadShellLayout.columnMax)
     }
 
     struct Room: Equatable {
@@ -179,24 +208,27 @@ private struct MarginRule: ViewModifier {
         var trailingSafeArea: CGFloat = 0
         /// The page's whole width, safe areas included.
         var width: CGFloat = 0
-        /// The larger side inset (an iPhone in landscape has both).
-        var sideSafeArea: CGFloat { max(leadingSafeArea, trailingSafeArea) }
+        /// The inset both sides have (an iPhone in landscape), not a side
+        /// bar's on one side.
+        var sideSafeArea: CGFloat { min(leadingSafeArea, trailingSafeArea) }
     }
 
     let kind: Kind
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.ipadTabMenuClearance) private var menuClearance
+    @Environment(\.isFoldHalf) private var isFoldHalf
+    @Environment(\.pageWidth) private var pageWidth
     @State private var room = Room()
 
     func body(content: Content) -> some View {
-        let margin = Layout.contentMargin(width: room.available, sizeClass: sizeClass,
+        let margin = Layout.contentMargin(width: room.width, sizeClass: sizeClass,
                                           sideSafeArea: room.sideSafeArea)
         ruled(content, margin: margin)
             // The iPad tab menu floats over the bottom trailing corner: the
             // page itself ends above it. A safe-area inset on the tab, outside
             // its NavigationStack, didn't reach the scroll views (Settings
             // ended at the window's bottom, under the menu).
-            .safeAreaPadding(.bottom, menuClearance)
+            .modifier(BottomClearance(height: menuClearance))
             // Strips and rows inside line up with the column's edge.
             .environment(\.contentMargin, leadingLine(margin: margin))
             .onGeometryChange(for: Room.self) { proxy in
@@ -216,9 +248,7 @@ private struct MarginRule: ViewModifier {
     private func ruled(_ content: Content, margin: CGFloat) -> some View {
         switch kind {
         case .screen:
-            content
-                .pageScrollIndicatorHidden()
-                .safeAreaPadding(.horizontal, margin)
+            screen(content, margin: margin)
         case .form:
             ruledForm(content, margin: margin)
         case .centeredForm:
@@ -235,21 +265,16 @@ private struct MarginRule: ViewModifier {
                     .contentMargins(.leading, side + room.leadingSafeArea, for: .scrollContent)
                     .contentMargins(.trailing, side + room.trailingSafeArea, for: .scrollContent)
             } else {
-                ruledForm(content, margin: margin)
+                ruledForm(content, margin: margin, side: settingsInset)
             }
-        case .readingScroll(let elsewhere):
-            if onIPadColumn {
-                let side = Layout.iPadColumnInset(available: room.available)
-                content
-                    .pageScrollIndicatorHidden()
-                    .safeAreaPadding(.horizontal, side)
-            } else if elsewhere == .screenMargins {
-                content
-                    .pageScrollIndicatorHidden()
-                    .safeAreaPadding(.horizontal, margin)
-            } else {
-                ruledColumn(content, margin: margin, column: Size.formColumn)
-            }
+        case .readingScroll(let elsewhere, let columnMax):
+            // One view at every width: a branch would rebuild the page, back
+            // at its top, when a phone unfolds or turns or a window resizes.
+            let side = onIPadColumn ? Layout.iPadColumnInset(available: room.available, columnMax: columnMax) : nil
+            content
+                .pageScrollIndicatorHidden()
+                .safeAreaPadding(.leading, side ?? margin + mirrored)
+                .safeAreaPadding(.trailing, side ?? (elsewhere == .screenMargins ? margin : trailingInset(margin: margin)))
         case .column(let column):
             ruledColumn(content, margin: margin, column: column)
         }
@@ -259,37 +284,101 @@ private struct MarginRule: ViewModifier {
     /// window, on a page that spans the window (a sheet keeps its own
     /// insets).
     private var onIPadColumn: Bool {
-        Layout.usesIPadShell(sizeClass: sizeClass) && room.width > 0 && room.width >= Layout.windowWidth - 1
+        Layout.usesIPadShell(sizeClass: sizeClass) && room.width > 0 && room.width >= (pageWidth ?? wholeWindow) - 1
     }
+
+    /// A wide Settings window on the Mac: the cards sit in the middle, under
+    /// the page's title.
+    private var settingsInset: CGFloat? {
+        Platform.isMac ? Layout.centeredColumnInset(available: room.available, sizeClass: sizeClass) : nil
+    }
+
+    /// On the Mac a page that spans its window says so with `pageWidth`.
+    private var wholeWindow: CGFloat { Platform.isMac ? .infinity : Layout.windowWidth }
 
     /// Where this page's content starts, from the safe area's leading
     /// edge: the iPad reading column's edge, or the content margin.
     private func leadingLine(margin: CGFloat) -> CGFloat {
         switch kind {
-        case .readingForm, .readingScroll:
-            onIPadColumn ? Layout.iPadColumnInset(available: room.available) : margin
+        case .readingForm:
+            onIPadColumn ? Layout.iPadColumnInset(available: room.available) : settingsInset ?? margin + mirrored
+        case .readingScroll(_, let columnMax):
+            onIPadColumn ? Layout.iPadColumnInset(available: room.available, columnMax: columnMax) : margin + mirrored
         default:
-            margin
+            margin + mirrored
         }
+    }
+
+    private var mirrored: CGFloat {
+        Layout.mirroredInset(leading: room.leadingSafeArea, trailing: room.trailingSafeArea, sizeClass: sizeClass)
+    }
+
+    /// `readableTrailingInset`, or beside a mirrored side bar the plain
+    /// margin for a form-wide column, so it stays centered on the fold.
+    private func trailingInset(margin: CGFloat, column: CGFloat = Size.formColumn) -> CGFloat {
+        if mirrored > 0, column >= Size.formColumn { return margin }
+        return Layout.readableTrailingInset(available: room.available - mirrored, margin: margin, column: column)
+    }
+
+    private func screen(_ content: Content, margin: CGFloat) -> some View {
+        content
+            .pageScrollIndicatorHidden()
+            .safeAreaPadding(.leading, margin + mirrored)
+            .safeAreaPadding(.trailing, margin)
     }
 
     /// The leading side always keeps the form's own inset (it lines up
     /// with the title); on wide windows the spare width goes to the
     /// trailing side, narrow windows keep the trailing inset too (nil).
-    private func ruledForm(_ content: Content, margin: CGFloat) -> some View {
-        let trailing = Layout.readableTrailingInset(available: room.available, sizeClass: sizeClass,
-                                                    sideSafeArea: room.sideSafeArea)
-        return content.contentMargins(.trailing, trailing > margin ? trailing + room.trailingSafeArea : nil,
-                                      for: .scrollContent)
+    private func ruledForm(_ content: Content, margin: CGFloat, side: CGFloat? = nil) -> some View {
+        let trailing = trailingInset(margin: margin)
+        // The closed Duo held sideways has its side bar on the leading side,
+        // where a form's own cards start right at the bar, not under the title.
+        let placesLeading = mirrored > 0 || (sizeClass == .compact && room.leadingSafeArea > room.trailingSafeArea)
+        // Two halves side by side: the inner margins make the gap at the fold,
+        // and the same above starts both on one line.
+        let half = isFoldHalf ? FoldLine.paneGap / 2 : nil
+        let side = half ?? side
+        return content
+            // No edge elsewhere: nil would undo a page's own top margin.
+            .contentMargins(isFoldHalf ? .top : [], half, for: .scrollContent)
+            .contentMargins(.leading, side.map { $0 + room.leadingSafeArea } ?? (placesLeading ? margin + mirrored + room.leadingSafeArea : nil), for: .scrollContent)
+            .contentMargins(.trailing, side.map { $0 + room.trailingSafeArea }
+                                ?? (trailing > margin || mirrored > 0 ? trailing + room.trailingSafeArea : nil),
+                            for: .scrollContent)
     }
 
     private func ruledColumn(_ content: Content, margin: CGFloat, column: CGFloat) -> some View {
-        let trailing = Layout.readableTrailingInset(available: room.available, sizeClass: sizeClass,
-                                                    sideSafeArea: room.sideSafeArea, column: column)
+        let trailing = trailingInset(margin: margin, column: column)
         return content
             .pageScrollIndicatorHidden()
-            .safeAreaPadding(.leading, margin)
+            .safeAreaPadding(.leading, margin + mirrored)
             .safeAreaPadding(.trailing, trailing)
+    }
+}
+#endif
+
+#if os(iOS)
+/// A page's room at its end for the bottom chrome. The iPad menu's is an
+/// empty safe-area bar with the soft scroll edge, so what scrolls under the
+/// floating glass is softened as under the tab bar. The iPhone On Deck bar's
+/// is plain padding: a pull past the end brings the folded tabs back, but iOS
+/// keeps the folded safe area, and the bar would cover the last row
+/// (docs/ON_DECK.md). The same view at every height: the room goes to 0 and
+/// back when On Deck's entry comes or goes and while the keyboard shows,
+/// and a different view there would rebuild the page (scroll position,
+/// state and a field's focus lost).
+private struct BottomClearance: ViewModifier {
+    let height: CGFloat
+    @Environment(\.usesIPadTabMenu) private var isMenu
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaPadding(.bottom, isMenu ? 0 : height)
+            .scrollEdgeEffectStyle(isMenu && height > 0 ? .soft : .automatic, for: .bottom)
+            .safeAreaBar(edge: .bottom, spacing: 0) {
+                Color.clear.frame(height: isMenu ? height : 0).allowsHitTesting(false)
+            }
     }
 }
 #endif
@@ -368,11 +457,12 @@ extension View {
     /// isn't a form (the series page, Collection, Search). On iPhone and
     /// compact iPad windows it is `screenMargins()` (the default) or
     /// `readableScrollColumn()`. Use it instead of those, not with them.
-    @ViewBuilder func iPadReadingScrollColumn(elsewhere: ReadingFallback = .screenMargins) -> some View {
+    @ViewBuilder func iPadReadingScrollColumn(elsewhere: ReadingFallback = .screenMargins,
+                                              columnMax: CGFloat = IPadShellLayout.columnMax) -> some View {
         #if os(tvOS)
         self
         #else
-        modifier(MarginRule(kind: .readingScroll(elsewhere: elsewhere)))
+        modifier(MarginRule(kind: .readingScroll(elsewhere: elsewhere, columnMax: columnMax)))
         #endif
     }
 
@@ -382,28 +472,14 @@ extension View {
         environment(\.titleOnReadingColumn, true)
     }
 
-    /// A page of row cards on the grouped background (iPhone and iPad), like
-    /// Settings. Nothing on tvOS.
+    /// A page of cards (stat tiles) on the grouped background (iPhone and
+    /// iPad). Nothing on tvOS.
     @ViewBuilder func groupedPageBackground() -> some View {
         #if os(tvOS)
         self
         #else
         background(Color(uiColor: .systemGroupedBackground))
             .environment(\.isGroupedPage, true)
-        #endif
-    }
-
-    /// The grouped background only while `isOn` (a screen whose sections
-    /// differ, like Collection: Bookmarks' row cards on it, Favorites'
-    /// posters on the plain background).
-    /// The same view either way, so switching keeps scroll position and
-    /// focus.
-    @ViewBuilder func groupedPageBackground(_ isOn: Bool) -> some View {
-        #if os(tvOS)
-        self
-        #else
-        background(Color(uiColor: isOn ? .systemGroupedBackground : .systemBackground))
-            .environment(\.isGroupedPage, isOn)
         #endif
     }
 
@@ -418,12 +494,12 @@ extension View {
     }
 }
 
-/// Rows in one card, like an inset-grouped list (iPhone and iPad): a
-/// rounded platter, the content margin inside it, and a separator between
-/// rows that starts at the row text (`separatorLeading` from the row's
-/// leading edge, e.g. past an icon column). Use it for lists of rows on
-/// pages that aren't a `Form` (Library servers, chapters, bookmarks). The
-/// rows use `.listRowButtonStyle()`.
+/// A list of rows on iPhone and iPad: rows straight on the page, no card,
+/// like Apple Music's track lists (John, 2026-12-20), with a thin separator
+/// between rows that starts at the row text (`separatorLeading` from the
+/// row's leading edge, e.g. past an icon column) and runs to the page
+/// margin. Use it for lists of rows on pages that aren't a `Form` (Library
+/// servers, bookmarks, history). The rows use `.listRowButtonStyle()`.
 ///
 /// tvOS: a plain stack with `tvSpacing`, as before (rows are focus
 /// platters there).
@@ -431,7 +507,6 @@ struct RowCard<Content: View>: View {
     var tvSpacing: CGFloat
     var separatorLeading: CGFloat = 0
     @ViewBuilder var content: Content
-    @Environment(\.isGroupedPage) private var isGroupedPage
 
     var body: some View {
         #if os(tvOS)
@@ -440,66 +515,96 @@ struct RowCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             Group(subviews: content) { rows in
                 ForEach(rows) { row in
-                    row.padding(.horizontal, RowCardMetrics.inset)
+                    row
                     if row.id != rows.last?.id {
-                        Divider().padding(.leading, RowCardMetrics.inset + separatorLeading)
+                        Divider().padding(.leading, separatorLeading)
                     }
                 }
             }
         }
-        .background(cardColor, in: RoundedRectangle(cornerRadius: Radius.card))
         #endif
     }
-
-    #if os(iOS)
-    private var cardColor: Color {
-        // A white card on the grey grouped page; a grey one on a plain page.
-        Color(uiColor: isGroupedPage ? .secondarySystemGroupedBackground : .secondarySystemBackground)
-    }
-    #endif
 }
 
 extension View {
-    /// One row of a card drawn row by row, for long lazy lists (a series'
-    /// chapters) where `RowCard` would build every row at once: the card
-    /// color behind the row, rounded corners on the first and last row, and
-    /// a separator under every row but the last. Nothing on tvOS.
-    @ViewBuilder func cardRow(first: Bool, last: Bool, separatorLeading: CGFloat = 0) -> some View {
+    /// The card color behind content that isn't a list of rows (a stat
+    /// tile, a card of bars), so it matches the row cards on its page:
+    /// `RowCard`'s color on iPhone and iPad. A tint of the text color is
+    /// darker than those cards in Dark and was hard to tell from the page
+    /// on a dimmed screen (John, 2026-12-14, Collection > Stats). Apple TV
+    /// has no card color (its rows are focus platters) and keeps that
+    /// tint, the one the section tabs' track uses.
+    /// Tiles in a grid pass `Radius.inner` (DESIGN_GUIDE §5).
+    func cardBackground(radius: CGFloat = Radius.card) -> some View {
+        modifier(CardBackground(radius: radius))
+    }
+}
+
+private struct CardBackground: ViewModifier {
+    let radius: CGFloat
+    #if os(iOS)
+    @Environment(\.isGroupedPage) private var isGroupedPage
+    #endif
+
+    func body(content: Content) -> some View {
+        content.background(color, in: RoundedRectangle(cornerRadius: radius))
+    }
+
+    private var color: Color {
+        #if os(tvOS)
+        return Color.primary.opacity(0.08)
+        #else
+        return Color(uiColor: isGroupedPage ? .secondarySystemGroupedBackground : .secondarySystemBackground)
+        #endif
+    }
+}
+
+extension View {
+    /// One row of a `RowCard` list drawn row by row, for long lazy lists
+    /// (the series list, the word list) where `RowCard` would build every
+    /// row at once: a separator under every row but the last. Nothing on
+    /// tvOS.
+    @ViewBuilder func cardRow(last: Bool, separatorLeading: CGFloat = 0) -> some View {
         #if os(tvOS)
         self
         #else
-        modifier(CardRowModifier(first: first, last: last, separatorLeading: separatorLeading))
+        VStack(alignment: .leading, spacing: 0) {
+            self
+            if !last {
+                Divider().padding(.leading, separatorLeading)
+            }
+        }
         #endif
     }
 }
 
 #if os(iOS)
-private struct CardRowModifier: ViewModifier {
-    let first: Bool
-    let last: Bool
-    let separatorLeading: CGFloat
-    @Environment(\.isGroupedPage) private var isGroupedPage
+extension View {
+    /// A row of a SwiftUI `List` drawn on the page like `RowCard`'s rows
+    /// (John, 2026-12-20: like Apple Music): no card, the row at the
+    /// system's side inset, where its section header starts (16 pt compact,
+    /// 20 regular), lines only between rows, running to that margin. Put the rows' sections in `pageListSection()`.
+    func pageListRow(first: Bool, last: Bool) -> some View {
+        listRowInsets(.vertical, Space.s)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden, edges: first ? .top : [])
+            .listRowSeparator(.hidden, edges: last ? .bottom : [])
+            .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] }
+    }
 
-    func body(content: Content) -> some View {
-        let top: CGFloat = first ? Radius.card : 0
-        let bottom: CGFloat = last ? Radius.card : 0
-        let shape = UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom,
-                                           bottomTrailingRadius: bottom, topTrailingRadius: top)
-        let color = Color(uiColor: isGroupedPage ? .secondarySystemGroupedBackground : .secondarySystemBackground)
-        VStack(alignment: .leading, spacing: 0) {
-            content.padding(.horizontal, RowCardMetrics.inset)
-            if !last {
-                Divider().padding(.leading, RowCardMetrics.inset + separatorLeading)
-            }
-        }
-        .background(color, in: shape)
+    /// A `List` section with no side margins of its own (List content
+    /// margins don't move it then; the safe area does).
+    func pageListSection() -> some View {
+        listSectionMargins(.horizontal, 0)
     }
 }
 #endif
 
 enum RowCardMetrics {
-    /// Row content inset inside a card (the system's cell margin).
-    static let inset: CGFloat = Space.l
+    /// Row content inset from the list's edge: none on iPhone and iPad,
+    /// where rows sit on the page margin with no card around them (John,
+    /// 2026-12-20); the old card inset on Apple TV.
+    static let inset: CGFloat = platformValue(tv: Space.l, touch: 0)
 
     /// iPhone and iPad: space between a row's text and the separators above
     /// and below it, in card rows with a title over a detail line (servers,
@@ -509,15 +614,15 @@ enum RowCardMetrics {
 
     /// iPhone and iPad: width of the touch target for a small trailing
     /// control in a row (a chapter's or reading-list entry's "…"), from the
-    /// card's edge inward, the row's full height. The glyph stays at the
+    /// row's trailing edge inward, the row's full height. The glyph stays at the
     /// row inset; only the target grows. Wider where the row has the room.
     static func trailingTarget(_ sizeClass: UserInterfaceSizeClass?) -> CGFloat {
         sizeClass == .regular ? 88 : 64
     }
 }
 
-/// A row-card header: the same look as a form's section header, lined up
-/// with the row text inside the card.
+/// A list header: the same look as a form's section header, lined up
+/// with the row text below it.
 struct RowCardHeader: View {
     let title: String
 
@@ -525,10 +630,11 @@ struct RowCardHeader: View {
 
     var body: some View {
         #if os(tvOS)
-        Text(title).font(.headline).foregroundStyle(.secondary)
+        Text(title).font(AppFont.ui(.headline)).foregroundStyle(.secondary)
+            .accessibilityAddTraits(.isHeader)
         #else
         Text(title)
-            .font(.callout.weight(.semibold))
+            .font(AppFont.ui(.callout, weight: .semibold))
             .foregroundStyle(.secondary)
             .padding(.horizontal, RowCardMetrics.inset)
             .accessibilityAddTraits(.isHeader)
@@ -589,6 +695,19 @@ extension View {
         #endif
     }
 
+    /// A row whose content is beside the list (an iPhone Duo held open wide):
+    /// the selected-row ground, a little past the text on both sides.
+    func pickedRow(_ isPicked: Bool) -> some View {
+        background {
+            if isPicked {
+                RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
+                    .fill(AppColor.selection)
+                    .padding(.horizontal, -Space.s)
+            }
+        }
+        .accessibilityAddTraits(isPicked ? .isSelected : [])
+    }
+
     /// A row that navigates: a trailing chevron on iPhone and iPad (lists
     /// in a `Form` get one from the system).
     @ViewBuilder func rowChevron() -> some View {
@@ -599,7 +718,7 @@ extension View {
             self
             Spacer(minLength: 0)
             Image(panelName: "chevron.right")
-                .font(.caption.weight(.semibold))
+                .font(AppFont.ui(.caption, weight: .semibold))
                 .foregroundStyle(.tertiary)
                 .accessibilityHidden(true)
         }
@@ -619,7 +738,7 @@ private extension View {
     /// (`readableFormColumn()`) use content margins instead, so their
     /// indicator stays at the window edge, clear of the cards, and is kept.
     func pageScrollIndicatorHidden() -> some View {
-        scrollIndicators(.hidden, axes: .vertical)
+        scrollIndicators(.never, axes: .vertical)
     }
 }
 
@@ -630,7 +749,7 @@ private struct EdgeToEdgeStrip: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
             .contentMargins(.horizontal, margin, for: .scrollContent)
             .padding(.horizontal, -margin)
     }
@@ -668,7 +787,23 @@ struct ChipButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.callout.weight(isSelected ? .semibold : .regular))
+            .chipFace(selected: isSelected, tentative: isTentative, tint: tint)
+            .padding(.vertical, (Size.minTarget - ChipMetrics.height) / 2)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+enum ChipMetrics {
+    static let height: CGFloat = Platform.isMac ? 28 : 36
+}
+
+extension View {
+    /// The chip's look without the button: `ChipButtonStyle`'s face, and the
+    /// sample chips on Settings > Word Chip Colors.
+    func chipFace(selected isSelected: Bool = false, tentative isTentative: Bool = false, tint: Color? = nil) -> some View {
+        self
+            .font(AppFont.ui(.callout, weight: isSelected ? .semibold : .regular))
             // full-text: a chip is one short word or filter name; a Look Up chip opens its word whole in the panel
             .lineLimit(1)
             .foregroundStyle(isSelected ? AppColor.onTintFill : Color.primary)
@@ -678,25 +813,18 @@ struct ChipButtonStyle: ButtonStyle {
                                                   : tint.map { AnyShapeStyle($0.opacity(0.2)) }
                                                     ?? AnyShapeStyle(Color(uiColor: .secondarySystemFill))))
             .overlay {
-                if let tint, !isSelected { Capsule().strokeBorder(tint.opacity(0.75), lineWidth: 1) }
+                if let tint, !isSelected { Capsule().strokeBorder(tint.opacity(0.75), lineWidth: 1) } // chrome-ok: ChipButtonStyle's face; its only other use is a sample chip inside a tappable row
             }
             .overlay {
                 if isTentative {
                     // The open one keeps its dashes too, in white just inside
                     // the accent fill, so a lone unknown word still reads as one.
-                    Capsule().strokeBorder(isSelected ? Color.white.opacity(0.9) : Color.secondary,
+                    Capsule().strokeBorder(isSelected ? Color.white.opacity(0.9) : Color.secondary, // chrome-ok: ChipButtonStyle's face
                                            style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
                         .padding(isSelected ? 2 : 0)
                 }
             }
-            .padding(.vertical, (Size.minTarget - ChipMetrics.height) / 2)
-            .contentShape(Rectangle())
-            .opacity(configuration.isPressed ? 0.6 : 1)
     }
-}
-
-enum ChipMetrics {
-    static let height: CGFloat = 36
 }
 #endif
 

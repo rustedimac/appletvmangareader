@@ -64,11 +64,8 @@ enum LookupTranslation {
     static func translateInstalled(_ text: String) async -> String? {
         guard !isSimulator else { return nil }
         if let high = await translateHighFidelity(text, from: japanese, to: english) { return high }
-        if #available(iOS 26, *) {
-            guard await LanguageAvailability().status(from: japanese, to: english) == .installed else { return nil }
-            return try? await TranslationSession(installedSource: japanese, target: english).translate(text).targetText
-        }
-        return nil
+        guard await LanguageAvailability().status(from: japanese, to: english) == .installed else { return nil }
+        return try? await TranslationSession(installedSource: japanese, target: english).translate(text).targetText
     }
 
     /// Translates with the high-fidelity model when it is installed; nil
@@ -85,7 +82,7 @@ enum LookupTranslation {
 }
 
 /// Runs the panel's translation requests: the sentence (Japanese to the
-/// target) or the card's meanings (English to the target). The iOS 18 route
+/// target) or the card's meanings (English to the target). This route
 /// needs a view: `translationTask` lets the system show its own language
 /// download sheet.
 struct LookupTranslationTask: ViewModifier {
@@ -94,10 +91,11 @@ struct LookupTranslationTask: ViewModifier {
     let lookup: LookupSession
     let kind: Kind
     @State private var configuration: TranslationSession.Configuration?
-    /// The target the configuration was made for.
+    /// The source and target the configuration was made for.
     @State private var configuredTarget: String?
 
-    private var source: Locale.Language { kind == .sentence ? LookupTranslation.japanese : LookupTranslation.english }
+    /// The bubble's language (Japanese or Korean) for a sentence; English for meanings.
+    private var source: Locale.Language { kind == .sentence ? lookup.sourceLanguage : LookupTranslation.english }
     private var request: Int { kind == .sentence ? lookup.translationRequest : lookup.meaningTranslationRequest }
     /// What to translate now: the bubble's sentence, or the card's numbered meanings.
     private var text: String? { kind == .sentence ? lookup.selection?.bubble.text : lookup.meaningsToTranslate }
@@ -134,8 +132,9 @@ struct LookupTranslationTask: ViewModifier {
                 if self.text == text { set(.done(translated)) }
                 return
             }
-            if configuration == nil || configuredTarget != target {
-                configuredTarget = target
+            let key = "\(source.minimalIdentifier)|\(target)"
+            if configuration == nil || configuredTarget != key {
+                configuredTarget = key
                 configuration = TranslationSession.Configuration(source: source, target: Locale.Language(identifier: target))
             } else {
                 configuration?.invalidate()

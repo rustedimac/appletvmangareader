@@ -5,6 +5,8 @@ private struct ImagePipelineKey: EnvironmentKey {
     static let defaultValue: any ImageLoading = ImagePipeline.shared
 }
 
+// Apple TV Search hosts its page apart: a value read under it must also be
+// passed in `TVSearchField.hosted` (that list is kept by hand).
 extension EnvironmentValues {
     /// The image loader views use. Defaults to `ImagePipeline.shared`;
     /// override it in previews or tests with `.environment(\.imagePipeline, …)`.
@@ -26,6 +28,9 @@ struct RemoteImage: View {
     let url: URL?
     let server: MangaServer?
     var contentMode: ContentMode = .fit
+    /// A cover: no spinner while it loads, and one that had to be downloaded
+    /// fades in instead of popping (iPhone and iPad; John, 2026-12-24).
+    var fades = false
     /// Called once with the original pixel size when the image loads.
     var onPixelSize: ((PageSize) -> Void)? = nil
 
@@ -35,10 +40,11 @@ struct RemoteImage: View {
     @State private var loadedKey: LoadKey?
     @State private var failed = false
 
-    init(url: URL?, server: MangaServer?, contentMode: ContentMode = .fit, onPixelSize: ((PageSize) -> Void)? = nil) {
+    init(url: URL?, server: MangaServer?, contentMode: ContentMode = .fit, fades: Bool = false, onPixelSize: ((PageSize) -> Void)? = nil) {
         self.url = url
         self.server = server
         self.contentMode = contentMode
+        self.fades = fades
         self.onPixelSize = onPixelSize
     }
 
@@ -70,14 +76,14 @@ struct RemoteImage: View {
             ZStack {
                 Rectangle().fill(.quaternary)
                 Image(panelName: url == nil ? "photo" : "exclamationmark.triangle")
-                    .font(.title)
+                    .font(AppFont.ui(.title))
                     .foregroundStyle(.secondary)
             }
             .accessibilityIdentifier("remoteImage.failed")
         } else {
             ZStack {
                 Rectangle().fill(.quaternary)
-                ProgressView()
+                if !fades { ProgressView() }
             }
             .accessibilityIdentifier("remoteImage.loading")
         }
@@ -106,13 +112,16 @@ struct RemoteImage: View {
             loaded = nil
             failed = false
         }
+        let started = ContinuousClock.now
         do {
             let image = try await Signposts.asyncInterval("Cover load") {
                 try await pipeline.load(url, server: server, targetSize: target(key), scaling: scaling)
             }
             if Task.isCancelled { return }
             let first = loadedKey?.url != key.url
-            loaded = image
+            // From the device it's here at once, and just appears.
+            let wasSlow = started.duration(to: .now) > .milliseconds(100)
+            withAnimation(fades && first && wasSlow ? .easeOut(duration: 0.2) : nil) { loaded = image }
             loadedKey = key
             failed = false
             if first { onPixelSize?(image.pixelSize) }

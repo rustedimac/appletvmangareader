@@ -48,6 +48,13 @@ final class PageSwipeTests: XCTestCase {
         XCTAssertEqual(PageSwipe.pitch(toward: .right, current: 0...0, neighbor: 10...10), 1)
     }
 
+    func testPagesJoinOnlyWhereArtMeetsArt() {
+        XCTAssertTrue(PageSwipe.joins(currentEdgeBlank: false, neighborEdgeBlank: false))
+        XCTAssertFalse(PageSwipe.joins(currentEdgeBlank: true, neighborEdgeBlank: false))
+        XCTAssertFalse(PageSwipe.joins(currentEdgeBlank: false, neighborEdgeBlank: true))
+        XCTAssertFalse(PageSwipe.joins(currentEdgeBlank: false, neighborEdgeBlank: nil))
+    }
+
     func testCatchUsesThePitch() {
         // Sliding toward a narrow neighbor 918 away, caught at -600: past
         // halfway, so the turn happens; the new page is held 318 right.
@@ -88,6 +95,18 @@ final class PageSwipeTests: XCTestCase {
         // drawn 100 right of its place (the old one peeks in on the left).
         // A flick left goes on to the next spread, not back to this one.
         XCTAssertEqual(PageSwipe.release(offset: 100 - 40, dx: -40, velocity: -1200, width: width), .right)
+    }
+
+    func testHelpingACaughtPageAlongDoesNotUndoIt() {
+        // The turn to the left was caught past halfway, 120 short of its
+        // place, and dragged 40 further the same way: it lands.
+        XCTAssertNil(PageSwipe.release(offset: -120 + 40, dx: 40, velocity: 50, width: width))
+        // So does one let go where it was caught, whichever way the finger shook.
+        for dx in [0.0, 2, -2] {
+            XCTAssertNil(PageSwipe.release(offset: -120 + dx, dx: dx, velocity: 0, width: width))
+        }
+        // Pulled the other way instead, the old spread comes back.
+        XCTAssertEqual(PageSwipe.release(offset: -120 - 40, dx: -40, velocity: -50, width: width), .right)
     }
 
     func testReleaseIgnoresBadInput() {
@@ -204,5 +223,32 @@ final class PageSwipeTests: XCTestCase {
         var other = SwipeSpring(position: -10, velocity: 0, target: 0)
         XCTAssertFalse(other.advance(-1))
         XCTAssertEqual(other.position, -10)
+    }
+
+    // MARK: A page turning at a fold
+
+    /// At the open iPhone Duo's size the right page starts a third of a
+    /// point left of the fold; it is still the right page.
+    func testOnePageTurnsAtTheDuosWidth() {
+        let pages = [PageFrame(x: 0, y: 0, width: 1426 / 3, height: 669), PageFrame(x: 1426 / 3, y: 0, width: 1427 / 3, height: 669)]
+        for (side, turning) in [(ScreenDirection.left, [true, false]), (.right, [false, true])] {
+            let leaf = SpreadLeaf(side: side, degrees: 10, isOnTop: true)
+            XCTAssertEqual(pages.map { leaf.turns($0, width: 951) }, turning)
+        }
+    }
+
+    /// The page on the side being brought in lifts from flat to upright,
+    /// then the new spread's facing page comes down from upright to flat.
+    func testLeafTurnsOverTheFold() throws {
+        XCTAssertNil(PageSwipe.leaf(offset: 0, width: 900))
+        for (sign, side, other) in [(-1.0, ScreenDirection.right, ScreenDirection.left), (1, .left, .right)] {
+            let early = try XCTUnwrap(PageSwipe.leaf(offset: sign * 225, width: 900))
+            XCTAssertEqual(early.current, SpreadLeaf(side: side, degrees: sign * 45, isOnTop: true))
+            XCTAssertEqual(early.neighbor, SpreadLeaf(side: other, degrees: nil, isOnTop: false))
+            let late = try XCTUnwrap(PageSwipe.leaf(offset: sign * 675, width: 900))
+            XCTAssertEqual(late.current, SpreadLeaf(side: side, degrees: nil, isOnTop: false))
+            XCTAssertEqual(late.neighbor, SpreadLeaf(side: other, degrees: -sign * 45, isOnTop: true))
+            XCTAssertEqual(try XCTUnwrap(PageSwipe.leaf(offset: sign * 900, width: 900)?.neighbor.degrees), 0, accuracy: 1e-9)
+        }
     }
 }

@@ -7,7 +7,8 @@ import MangaCore
 //
 // - Pushed pages: the system back button and the swipe from the left edge
 //   (anywhere on the page on iOS 26). The app never hides the system back
-//   button, so the swipe always works.
+//   button, so the swipe always works, except while picking items with
+//   Select (MultiSelectBars.swift), where Done is the way out.
 // - Slide-up sheets and panels: drag down, or tap outside
 //   (`slideUpSheet()`, `TapOutsideToClose` in SlideUpSheet.swift).
 // - Things over the page that aren't sheets: swipe down. The readers move
@@ -56,13 +57,13 @@ struct ModalCloseButton: View {
     var body: some View {
         Button(action: action) {
             Image(panelName: "xmark")
-                .font(.body.weight(.semibold))
+                .font(AppFont.ui(.body, weight: .semibold))
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .foregroundStyle(.primary)
-        .background(.regularMaterial, in: Circle())
+        .glassChrome(in: Circle())
         .accessibilityLabel("Close")
     }
 }

@@ -1,4 +1,7 @@
 import XCTest
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 @testable import MangaCore
 
 /// Offline downloads (docs/DOWNLOADS.md): the index, the Download menu's
@@ -88,6 +91,21 @@ final class DownloadTests: XCTestCase {
         XCTAssertEqual(index[DownloadKey(chapter(1))]?.state, .queued)
         index.requeueWaiting()
         XCTAssertEqual(index.pending.map(\.state), [.queued, .queued, .queued])
+    }
+
+    /// A download runs with the login of someone who asked for it, whoever
+    /// is reading now.
+    func testADownloadRunsForWhoeverAskedForIt() {
+        var index = DownloadIndex()
+        index.enqueue([chapter(1)], seriesTitle: "", owner: alice, now: now)
+        index.cacheForLookAhead([chapter(2)], seriesTitle: "", profile: alice, now: now)
+        for c in [chapter(1), chapter(2)] {
+            XCTAssertEqual(index[DownloadKey(c)]?.requester(active: alice), alice)
+            XCTAssertEqual(index[DownloadKey(c)]?.requester(active: bob), alice)
+        }
+        index.enqueue([chapter(1)], seriesTitle: "", owner: bob, now: now)
+        XCTAssertEqual(index[DownloadKey(chapter(1))]?.requester(active: bob), bob, "both asked: whoever reads now")
+        XCTAssertEqual(index[DownloadKey(chapter(1))]?.requester(active: alice), alice)
     }
 
     func testSeriesGroupingNewestFirstChaptersInReadingOrder() {
@@ -186,6 +204,72 @@ final class DownloadTests: XCTestCase {
         XCTAssertFalse(DownloadNetwork(isOnline: false).allowsDownloads(DownloadSettings()))
     }
 
+    /// Waiting downloads go on by themselves as soon as the network or the
+    /// setting allows them; a paused one stays paused.
+    func testWaitingDownloadsFollowTheNetworkRule() {
+        var index = DownloadIndex()
+        index.enqueue([chapter(1), chapter(2), chapter(3)], seriesTitle: "", owner: alice, now: now)
+        let keys = [1, 2, 3].map { DownloadKey(chapter($0)) }
+        index.setState(.downloading, for: keys[0])
+        index.pause([keys[2]])
+        func states() -> [DownloadState?] { keys.map { index[$0]?.state } }
+        let cellular = DownloadNetwork(isOnline: true, isCellular: true)
+
+        XCTAssertEqual(index.follow(cellular, settings: DownloadSettings()), [keys[0]], "the running one stops")
+        XCTAssertEqual(states(), [.waitingForNetwork, .waitingForNetwork, .paused])
+        XCTAssertEqual(index.follow(cellular, settings: DownloadSettings(allowsCellular: true)), [])
+        XCTAssertEqual(states(), [.queued, .queued, .paused], "allowed now: they go on by themselves")
+
+        // The Look-Ahead Cache may use cellular, and what waits for room
+        // keeps saying so.
+        index.cacheForLookAhead([chapter(2)], seriesTitle: "", profile: alice, now: now)
+        index.setState(.waitingForSpace, for: keys[2])
+        index.follow(cellular, settings: DownloadSettings())
+        XCTAssertEqual(states(), [.waitingForNetwork, .queued, .waitingForSpace])
+        index.follow(DownloadNetwork(isOnline: true, isConstrained: true), settings: DownloadSettings(allowsCellular: true))
+        XCTAssertEqual(states(), [.waitingForNetwork, .waitingForNetwork, .waitingForSpace])
+    }
+
+    /// A stopped run says nothing about its chapter, whatever its last page
+    /// ended with (a PDF page finds its file gone).
+    func testAStoppedRunLeavesItsChapterAsItIs() {
+        let wifi = DownloadNetwork(isOnline: true)
+        func ended(in state: DownloadState, _ error: Error, stopped: Bool = false, _ network: DownloadNetwork) -> DownloadState? {
+            var index = DownloadIndex()
+            index.enqueue([chapter(1)], seriesTitle: "", owner: alice, now: now)
+            index.setState(state, for: DownloadKey(chapter(1)))
+            index.runEnded(DownloadKey(chapter(1)), error: error, stopped: stopped, network: network, settings: DownloadSettings())
+            return index[DownloadKey(chapter(1))]?.state
+        }
+        XCTAssertEqual(ended(in: .queued, MangaError.notFound, stopped: true, wifi), .queued)
+        XCTAssertEqual(ended(in: .paused, MangaError.unauthorized, stopped: true, wifi), .paused)
+        XCTAssertEqual(ended(in: .downloading, MangaError.notFound, wifi), .failed)
+        XCTAssertEqual(ended(in: .downloading, CancellationError(), wifi), .queued)
+        XCTAssertEqual(ended(in: .downloading, URLError(.notConnectedToInternet), DownloadNetwork(isOnline: false)), .waitingForNetwork)
+        XCTAssertEqual(ended(in: .downloading, MangaError.notFound, DownloadNetwork(isOnline: true, isCellular: true)), .waitingForNetwork)
+    }
+
+    /// iOS keeps to the rule too, while the app is suspended.
+    func testRequestsCarryTheCellularRule() {
+        let request = URLRequest(url: URL(string: "http://kavita.local/page/1")!)
+        let wifiOnly = request.forDownload(allowsCellular: false), any = request.forDownload(allowsCellular: true)
+        XCTAssertFalse(wifiOnly.allowsCellularAccess)
+        XCTAssertTrue(any.allowsCellularAccess)
+        #if canImport(Darwin)
+        XCTAssertFalse(wifiOnly.allowsExpensiveNetworkAccess)
+        XCTAssertFalse(wifiOnly.allowsConstrainedNetworkAccess)
+        XCTAssertTrue(any.allowsExpensiveNetworkAccess)
+        XCTAssertFalse(any.allowsConstrainedNetworkAccess, "never in Low Data Mode")
+        #endif
+    }
+
+    func testWhatAWaitingDownloadWaitsFor() {
+        XCTAssertEqual(DownloadNetwork(isOnline: true, isCellular: true).awaited, "Wi-Fi")
+        XCTAssertEqual(DownloadNetwork(isOnline: true, isConstrained: true).awaited, "Low Data Mode to end")
+        XCTAssertEqual(DownloadNetwork(isOnline: true, isCellular: true, isConstrained: true).awaited, "Low Data Mode to end")
+        XCTAssertEqual(DownloadNetwork(isOnline: false).awaited, "network")
+    }
+
     // MARK: Disk
 
     func makeStore() -> (DownloadStore, URL) {
@@ -227,6 +311,21 @@ final class DownloadTests: XCTestCase {
         XCTAssertEqual(reopened.index[key]?.state, .complete)
     }
 
+    /// A favorite's page, kept with no download, survives the launch sweep.
+    func testFavoritePagesOutliveTheLaunchSweep() {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("pages-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: base) }
+        let dir = base.appendingPathComponent("Downloads")
+        let store = DownloadStore(directory: dir)
+        store.mutate { $0.enqueue([chapter(2, series: "s2")], seriesTitle: "Other", owner: alice, now: now) }
+        store.savePage(detail([chapter(1)]))
+        let ref = SeriesRef(serverID: server, seriesID: "s1")
+        XCTAssertNil(store.series(ref), "not a download")
+        XCTAssertEqual(DownloadStore(directory: dir).page(ref)?.chapters.map(\.id), ["c1"])
+        store.removePages(server: server)
+        XCTAssertNil(store.page(ref), "a removed server's pages go")
+    }
+
     /// Folders the index doesn't name (a crash between deleting the entry
     /// and its files, an old build's leftovers) go at launch; a damaged
     /// index never sweeps anything.
@@ -259,6 +358,79 @@ final class DownloadTests: XCTestCase {
             _ = DownloadStore(directory: dir)
             XCTAssertEqual(store.pagesOnDisk(DownloadKey(kept)).count, 1, "a partly read index deleted downloads")
         }
+    }
+
+    /// Saves `count` pages of a chapter with its manifest.
+    private func save(_ c: Chapter, pages count: Int, in store: DownloadStore) throws {
+        let pages = try (0..<count).map { try store.writePage(jpeg, index: $0, size: nil, for: DownloadKey(c)) }
+        try store.saveManifest(DownloadedChapter(chapter: c, pages: pages), for: DownloadKey(c))
+    }
+
+    /// Downloads outlive an index that can't be read: they're found again
+    /// on disk, and neither that launch nor the next deletes one.
+    func testDownloadsOutliveADamagedIndex() throws {
+        let newer = Data(#"{"entries":[{"from":"a newer build"}],"order":[]}"#.utf8)
+        for damaged in [Data("not json".utf8), Data("{}".utf8), newer] {
+            let (store, dir) = makeStore()
+            let whole = chapter(1, pages: 1), half = chapter(3, pages: 2)
+            store.mutate { $0.enqueue([whole, half], seriesTitle: "Harbor Lights", owner: alice, now: now) }
+            store.saveSeries(detail([whole, half]))
+            try save(whole, pages: 1, in: store)
+            try save(half, pages: 1, in: store)
+            let file = dir.appendingPathComponent("index.json")
+            try damaged.write(to: file)
+
+            // This launch downloads something else, which saves the index;
+            // the next one reads it whole.
+            DownloadStore(directory: dir, recoveringFor: alice)
+                .mutate { $0.enqueue([chapter(2, series: "s2")], seriesTitle: "Other", owner: alice, now: now) }
+            let next = DownloadStore(directory: dir, recoveringFor: alice)
+            XCTAssertEqual(next.offlinePages(DownloadKey(whole))?.count, 1, "a whole chapter still opens")
+            XCTAssertEqual(next.index[DownloadKey(whole)]?.owners, [alice])
+            XCTAssertEqual(next.index[DownloadKey(whole)]?.seriesTitle, "Harbor Lights")
+            XCTAssertGreaterThan(next.index[DownloadKey(whole)]?.bytes ?? 0, 0)
+            XCTAssertEqual(next.index[DownloadKey(half)]?.state, .queued, "a partial one goes on")
+            XCTAssertEqual(next.pagesOnDisk(DownloadKey(half)).count, 1)
+            XCTAssertEqual(next.index.entries.count, 3)
+            XCTAssertEqual(try? Data(contentsOf: file.appendingPathExtension("unreadable")), damaged)
+        }
+    }
+
+    /// Entries that can still be read stay as they are; the others come back.
+    func testRecoveryKeepsWhatTheIndexStillSays() throws {
+        let (store, dir) = makeStore()
+        let bobs = chapter(1, pages: 1), lost = chapter(2, pages: 1)
+        store.mutate {
+            $0.enqueue([bobs], seriesTitle: "Harbor Lights", owner: bob, now: now)
+            $0.setState(.complete, for: DownloadKey(bobs), now: now)
+        }
+        try save(bobs, pages: 1, in: store)
+        try save(lost, pages: 1, in: store)
+        let file = dir.appendingPathComponent("index.json")
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        object["entries"] = try XCTUnwrap(object["entries"] as? [Any]) + [["from": "a newer build"]]
+        try JSONSerialization.data(withJSONObject: object).write(to: file)
+
+        let next = DownloadStore(directory: dir, recoveringFor: alice)
+        XCTAssertEqual(next.index[DownloadKey(bobs)]?.owners, [bob])
+        XCTAssertEqual(next.index[DownloadKey(bobs)]?.completedAt, now)
+        XCTAssertEqual(next.index[DownloadKey(lost)]?.owners, [alice])
+        XCTAssertEqual(next.index[DownloadKey(lost)]?.state, .complete)
+    }
+
+    /// An empty index beside chapters on disk (a damaged one was saved over)
+    /// finds them too. Deleted downloads stay deleted.
+    func testAnEmptyIndexFindsTheChaptersOnDisk() throws {
+        let (store, dir) = makeStore()
+        let c = chapter(1, pages: 1), key = DownloadKey(c)
+        try save(c, pages: 1, in: store)
+        try Data(#"{"entries":[],"order":[]}"#.utf8).write(to: dir.appendingPathComponent("index.json"))
+        XCTAssertEqual(DownloadStore(directory: dir).index.entries.count, 0)
+
+        let found = DownloadStore(directory: dir, recoveringFor: alice)
+        XCTAssertNotNil(found.offlinePages(key))
+        found.deleteFiles(found.mutate { $0.removeAll() })
+        XCTAssertEqual(DownloadStore(directory: dir, recoveringFor: alice).index.entries.count, 0)
     }
 
     func testRelaunchRequeuesInterruptedDownloads() {

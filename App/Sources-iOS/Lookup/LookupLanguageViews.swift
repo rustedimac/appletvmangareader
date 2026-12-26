@@ -58,13 +58,13 @@ struct LookupTranslationResult: View {
         case .done(let translated):
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(translated)
-                    .font(.body)
+                    .font(AppFont.ui(.body))
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier(id)
                 HStack(spacing: Space.xs) {
                     Text(text(.machineTranslation))
-                        .font(.caption)
+                        .font(AppFont.ui(.caption))
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("\(id).label")
                     if LookupVoices.installedIfLoaded != nil, LookupVoices.voice(for: lookup.target) != nil {
@@ -72,7 +72,7 @@ struct LookupTranslationResult: View {
                             lookup.speak(translated, language: lookup.target, key: id)
                         } label: {
                             Image(panelName: lookup.speakerSymbol(id))
-                                .font(.caption)
+                                .font(AppFont.ui(.caption))
                                 .frame(width: Size.minTarget, height: Size.minTarget)
                                 .contentShape(Rectangle())
                         }
@@ -93,7 +93,7 @@ struct LookupTranslationResult: View {
 
     private func message(_ string: String, id: String) -> some View {
         Text(string)
-            .font(.subheadline)
+            .font(AppFont.ui(.subheadline))
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier(id)
@@ -104,7 +104,7 @@ struct LookupTranslationResult: View {
 /// for (John, 2026-12-04: "shouldn't changing language also bring up that
 /// language's dictionary?"). Before the English meanings: why, and that
 /// language's own meanings (downloading, started by the pick) or, for a
-/// language JMdict has none in (Korean, Chinese, Italian, Portuguese…), the
+/// language no dictionary has meanings in (Italian, Portuguese, Hindi…), the
 /// meanings translated on this device as soon as its translation model is
 /// there, marked as machine translation. The English then folds away.
 struct LookupMeaningNote<English: View>: View {
@@ -118,6 +118,11 @@ struct LookupMeaningNote<English: View>: View {
     @State private var showsEnglish = false
 
     private var code: String? { LookupLanguage.jmdictCode(for: lookup.target) }
+    /// The meanings download failed (not published yet, or offline): translate meanwhile.
+    private var glossesFailed: Bool {
+        guard let code, case .failed = model.glossState(code) else { return false }
+        return true
+    }
 
     private var translated: Bool {
         if case .done = lookup.meaningTranslation { return true }
@@ -128,7 +133,7 @@ struct LookupMeaningNote<English: View>: View {
         let text = lookup.text
         VStack(alignment: .leading, spacing: Space.s) {
             Text(message(text))
-                .font(.caption)
+                .font(AppFont.ui(.caption))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("lookup.card.meaningNote")
@@ -152,17 +157,17 @@ struct LookupMeaningNote<English: View>: View {
                         .padding(.top, Space.xs)
                 } label: {
                     Text(text(.englishMeanings))
-                        .font(.subheadline)
+                        .font(AppFont.ui(.subheadline))
                 }
                 .accessibilityIdentifier("lookup.card.englishMeanings")
             } else {
                 english()
             }
         }
-        .task(id: "\(lookup.target)|\(card.word)|\(card.senses.first?.glosses.first ?? "")") {
+        .task(id: "\(lookup.target)|\(card.word)|\(card.senses.first?.glosses.first ?? "")|\(glossesFailed)") {
             availability = await LookupTranslation.availability(from: LookupTranslation.english, to: lookup.target)
             // Installed: translate right away, nothing to ask.
-            if canTranslate, availability == .installed, card.meaningSource != .englishNotDownloaded,
+            if canTranslate, availability == .installed, card.meaningSource != .englishNotDownloaded || glossesFailed || lookup.isGuest,
                lookup.meaningTranslation == .none {
                 lookup.requestMeaningTranslation()
             }
@@ -196,22 +201,22 @@ struct LookupMeaningNote<English: View>: View {
     private func download(_ code: String, _ text: LookupText) -> some View {
         switch model.glossState(code) {
         case .notInstalled, .failed:
-            let size = model.glossAvailable[code].map { LookupDictionaryFiles.sizeLabel(bytes: $0.compressedBytes) } ?? "…"
+            let size = model.glossDownloadSize(code).map { LookupDictionaryFiles.sizeLabel(bytes: $0) } ?? "…"
             Button(text(.downloadMeanings, size)) { model.downloadGlosses(code) }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .accessibilityIdentifier("lookup.card.downloadMeanings")
-                .task { model.refreshGlossAvailable(code) }
+                .task { model.refreshIndex() }
             if case .failed(let error) = model.glossState(code) {
                 Text(LookupDictionaryState.message(for: error))
-                    .font(.caption)
+                    .font(AppFont.ui(.caption))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("lookup.card.downloadFailed")
             }
         case .downloading(let fraction):
             ProgressView(value: fraction) {
-                Text(text(.downloading)).font(.caption)
+                Text(text(.downloading)).font(AppFont.ui(.caption))
             }
         case .installing:
             ProgressView()

@@ -29,7 +29,7 @@ public enum MangaError: Error, LocalizedError, Equatable, Sendable {
         case .missingCredential: return "This server needs a login for the current profile."
         case .notFound: return "Not found."
         case .unreachable(let server, let addresses):
-            return "Couldn't reach \(server) at any of its \(addresses) addresses. Check that the server is running, and that the Apple TV is on the same network for a home address."
+            return "Couldn't reach \(server) at any of its \(addresses) addresses. Check that the server is running, and that the \(DeviceName.current) is on the same network for a home address."
         case .contentFilterUnsupported:
             return "This kind of server can't apply this profile's content filters, so its series stay hidden while the filters are on."
         }
@@ -67,6 +67,15 @@ public struct URLSessionTransport: HTTPTransport {
         self.session = session
     }
 
+    #if !canImport(FoundationNetworking)
+    /// Keeps server answers in memory only, not in the system's web cache
+    /// on disk. Call before any request.
+    public static func keepAnswersOffDisk() {
+        URLCache.shared.removeAllCachedResponses()
+        URLCache.shared = URLCache(memoryCapacity: 4_000_000, diskCapacity: 0)
+    }
+    #endif
+
     public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         // Pages unpacked from a downloaded archive (`LocalArchiveCache`),
         // or PDF pages drawn the first time they're read.
@@ -77,7 +86,7 @@ public struct URLSessionTransport: HTTPTransport {
             return (data, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
         // Files inside a Folder server (covers, pages on a share).
-        if request.url?.scheme == FolderURL.scheme { return await FolderRoutes.shared.respond(to: request) }
+        if request.url?.scheme == FolderURL.scheme { return try await FolderRoutes.shared.respond(to: request) }
         let (data, response) = try await data(for: request)
         guard let http = response as? HTTPURLResponse else {
             throw MangaError.http(status: -1, body: "Not an HTTP response")
@@ -286,14 +295,18 @@ enum DateParsing {
         "yyyy-MM-dd'T'HH:mm:ss",
     ]
 
-    static func parse(_ string: String) -> Date? {
+    static func parse(_ string: String) -> Date? { parse(string, naiveZone: TimeZone(identifier: "UTC")!) }
+
+    /// `naiveZone`: the zone of a time sent without one, for a server known
+    /// to send its own clock time.
+    static func parse(_ string: String, naiveZone: TimeZone) -> Date? {
         if let d = isoWithFraction.date(from: string) ?? iso.date(from: string) { return d }
         if let number = Double(string) {
             return Date(timeIntervalSince1970: number > 1e11 ? number / 1000 : number)
         }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.timeZone = naiveZone
         for format in naiveFormats {
             formatter.dateFormat = format
             if let d = formatter.date(from: string) { return d }

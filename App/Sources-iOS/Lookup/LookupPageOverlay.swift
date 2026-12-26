@@ -29,6 +29,8 @@ struct LookupPageOverlay: View {
     var body: some View {
         let placement = InkPlacement(frame: Extent(width: Double(size.width), height: Double(size.height)), crop: crop, half: half)
         ZStack(alignment: .topLeading) {
+            pdfHighlights(placement)
+            spokenMarks(placement)
             pressHighlight(placement)
             highlights(placement)
             // VoiceOver only (the page is read whole while it runs): each
@@ -54,6 +56,39 @@ struct LookupPageOverlay: View {
             if reportsPlacement { lookup.place(page: page, key: key, frame: frame, size: size, crop: crop, half: half) }
         }
         .onDisappear { lookup.unplace(key: key) }
+    }
+
+    /// A PDF page's saved highlights, under the words like a marker pen.
+    private func pdfHighlights(_ placement: InkPlacement) -> some View {
+        ForEach(Array((lookup.pdfMarks[page] ?? []).enumerated()), id: \.offset) { _, mark in
+            ForEach(Array(mark.boxes.enumerated()), id: \.offset) { _, box in
+                let line = Self.rect(box, placement)
+                Rectangle()
+                    .fill(mark.color.swatch.opacity(0.45))
+                    .blendMode(.multiply)
+                    .frame(width: line.width, height: line.height)
+                    .offset(x: line.minX, y: line.minY)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    /// The sentence and word Read Aloud says, as strong as on a light book
+    /// page (`BookWebSection`'s read layer).
+    private func spokenMarks(_ placement: InkPlacement) -> some View {
+        ForEach(Array((lookup.spokenMarks[page] ?? []).enumerated()), id: \.offset) { _, mark in
+            ForEach(Array(mark.boxes.enumerated()), id: \.offset) { _, box in
+                let line = Self.rect(box, placement)
+                Rectangle()
+                    .fill(Color.accentColor.opacity(mark.isWord ? 0.36 : 0.22))
+                    .blendMode(.multiply)
+                    .frame(width: line.width, height: line.height)
+                    .offset(x: line.minX, y: line.minY)
+                    .accessibilityHidden(true)
+            }
+        }
+        // The page is paper in Dark Mode too.
+        .environment(\.colorScheme, .light)
     }
 
     /// The held bubble fills in over the hold's length, so it's clear what

@@ -9,18 +9,21 @@ import XCTest
 final class SyncCoverageTests: XCTestCase {
     /// `ProfileData` fields with a `SyncMapper` domain.
     static let syncedProfileFields: Set<String> = [
-        "serverSettings", "favorites", "progress", "defaultReaderSettings", "readerOverrides", "browse",
+        "serverSettings", "favorites", "progress", "defaultReaderSettings", "pdfReaderSettings", "readerOverrides", "browse",
         // Added by the first-run welcome PR (#43) with its own `welcome` kind.
         "welcomeCompleted",
         // Own kinds since the paid-membership PR: bookmark, bookSettings,
         // favoritesSort, autoScroll.
-        "bookmarks", "bookSettings", "favoritesSort", "webtoonAutoScrollLevel",
+        "bookmarks", "ratings", "bookSettings", "favoritesSort", "webtoonAutoScrollLevel",
         // Collection tab: readingDay and readingSessions (per day and
         // device), historyHidden,
         // historyCleared. Only its own device id stays local.
         "activity",
         // Collection > Lists: readingList (one record per list, with its
-        // series' titles) and readingListSort (the default sort).
+        // series' titles), readingListSort (the default sort),
+        // readingListSkipsFinished (Start Reading's default),
+        // readingListMoveOnAfter (when lists move on to the next series) and
+        // readingListOffersFavorites (Ask to Add to Favorites).
         "readingLists",
     ]
 
@@ -51,6 +54,18 @@ final class SyncCoverageTests: XCTestCase {
         // to its other iPhones, iPads and Apple TVs; its SyncMapper domain comes
         // with the release choices sync PR. Until then it stays on this device.
         "releases",
+        // Reading goals belong to the profile on every device; they have
+        // no SyncMapper domain, so a goal stays on the device it was set on.
+        "goals",
+        // Pause Stats, Show Stats and Hide Activity on a series are
+        // this device's choices for the profile; they have no SyncMapper domain.
+        "stats",
+        // Book highlights and their notes follow the profile; they have no
+        // SyncMapper domain yet, so they stay on the device they were made on.
+        "bookHighlights",
+        // Picture Presets follow the profile; they have no SyncMapper
+        // domain yet, so a preset stays on the device it was saved on.
+        "picturePresets",
     ]
 
     /// `AppState` top-level fields.
@@ -68,6 +83,12 @@ final class SyncCoverageTests: XCTestCase {
         // Genres and tags of series that were read: a cache of what the
         // servers say, refilled when a series page loads on this device.
         "seriesFacets",
+        // Languages of series that were read: the same kind of cache.
+        "seriesLanguages",
+        // Publication status and year: the same.
+        "seriesReleases",
+        // Whether this device syncs, and so keeps when marks are made.
+        "keepsMarkTimes",
     ]
     static let stateSyncGaps: Set<String> = []
 
@@ -86,6 +107,9 @@ final class SyncCoverageTests: XCTestCase {
         state.freeLibraryRemoved = true
         state.contentRules = ContentRules(filter: ContentFilter(blurredGenres: ["Romance"]))
         state.seriesFacets = ["server|1": ["Fantasy"]]
+        state.seriesLanguages = ["server|1": "ja"]
+        state.seriesReleases = ["server|1": SeriesRelease(status: "ongoing", year: 1998)]
+        state.keepsMarkTimes = true
         let keys = try jsonKeys(of: state)
         let classified = Self.syncedStateFields.union(Self.localStateFields).union(Self.stateSyncGaps)
         let unclassified = keys.subtracting(classified)
@@ -109,9 +133,10 @@ final class SyncCoverageTests: XCTestCase {
         let p = state.activeProfile!.id
         state.profileData[p.uuidString] = Self.fullyPopulatedProfileData()
         let kinds = Set(SyncMapper.payloads(from: state).values.map { $0.kind })
-        for kind in [SyncKind.serverSettings, .favorite, .progress, .readerDefaults, .readerOverride, .browse,
-                     .bookmark, .bookSettings, .favoritesSort, .autoScroll,
-                     .readingDay, .readingSessions, .historyHidden, .historyCleared, .readingList, .readingListSort] {
+        for kind in [SyncKind.serverSettings, .favorite, .progress, .readerDefaults, .pdfReaderDefaults, .readerOverride, .browse,
+                     .bookmark, .rating, .bookSettings, .favoritesSort, .autoScroll,
+                     .readingDay, .readingSessions, .historyHidden, .historyCleared, .readingList, .readingListSort,
+                     .readingListSkipsFinished, .readingListMoveOnAfter, .readingListOffersFavorites] {
             XCTAssertTrue(kinds.contains(kind), "no \(kind) record")
         }
     }
@@ -238,10 +263,12 @@ final class SyncCoverageTests: XCTestCase {
             recentSeries: [ref.storageKey: series],
             browse: BrowsePreferences())
         data.webtoonAutoScrollLevel = 4
+        data.pdfReaderSettings = ReaderSettings(direction: .leftToRight)
         data.downloads = DownloadPreferences(removeAfterReading: .oneWeek,
                                              removeAfterReadingOverrides: [ref.storageKey: .afterFinishing],
                                              keepNextUnread: 3, keepNextUnreadOverrides: [ref.storageKey: 5],
-                                             autoDownloadNew: true, autoDownloadNewOverrides: [ref.storageKey: false])
+                                             autoDownloadNew: true, autoDownloadNewOverrides: [ref.storageKey: false],
+                                             autoDownloadOffered: true)
         data.releases = ReleasePreferences(fillsGaps: false, groups: [ref.storageKey: "Fixture Scans"],
                                            fillsGapsOverrides: [ref.storageKey: true])
         data.activity = ReadingActivity(deviceID: "device-a",
@@ -250,15 +277,23 @@ final class SyncCoverageTests: XCTestCase {
                                         historyClearedAt: Date(timeIntervalSince1970: 1_700_000_000),
                                         seriesKeys: [ref.storageKey],
                                         sessions: ["2026-11-30": ["device-a": [
-                                            ReadingSession(series: 0, start: 600, end: 610, seconds: 600, pages: 40, chapters: 2),
+                                            ReadingSession(series: 0, start: 600, end: 610, seconds: 600, pages: 40, chapters: 2,
+                                                           text: BookText(words: 900, characters: 40)),
                                         ]]])
         data.readingLists = ReadingLists(
             lists: [ReadingList(name: "Fixture List",
                                 items: [ReadingListItem(ref: ref, addedAt: Date(timeIntervalSince1970: 1_700_000_200))],
                                 sort: .shuffled(seed: 7), createdAt: Date(timeIntervalSince1970: 1_700_000_100),
-                                modifiedAt: Date(timeIntervalSince1970: 1_700_000_200))],
+                                modifiedAt: Date(timeIntervalSince1970: 1_700_000_200), moveOnAfter: 2)],
             series: [ref.storageKey: series],
-            defaultSort: ReadingListSort(key: .title, ascending: true))
+            defaultSort: ReadingListSort(key: .title, ascending: true),
+            skipsFinished: false, moveOnAfter: 3, offersFavorites: false)
+        data.goals = ReadingGoals(dailyMinutes: 30, yearlyChapters: 500)
+        data.stats = StatsPreferences(hidesSection: true, activityHiddenSeries: [ref.storageKey])
+        data.bookHighlights = [BookHighlight(series: series, chapterID: "c1", chapterTitle: "Chapter 1", section: 2,
+                                             start: 10, end: 40, text: "a passage", color: .green, note: "why")]
+        data.picturePresets = [PicturePreset(id: "p1", name: "Fixture", picture: PictureSettings(contrast: 1.2))]
+        data.ratings = [SeriesRating(series: series, stars: 4, ratedAt: Date(timeIntervalSince1970: 1_700_000_300))]
         return data
     }
 

@@ -2,8 +2,8 @@ import Foundation
 import MangaCore
 
 /// What Search's operators need from the profile's own data (iPhone and
-/// iPad, `OperatorSearch`): favorites, series being read, downloads, and
-/// each series' read state.
+/// iPad, `OperatorSearch`): favorites, series being read, downloads, lists,
+/// bookmarks and highlights, and each series' read state.
 extension AppModel {
     func operatorSearchLocal() -> OperatorSearch.Local {
         let profile = activeProfile.id
@@ -15,9 +15,18 @@ extension AppModel {
         let downloadedRefs = Set(downloaded.map(\.ref))
         let startedRefs = Set(progress.values.compactMap { $0.series?.ref })
         let finishedRefs = Set(caughtUpSeries.map(\.ref))
+        let marks = bookmarks
+        let highlights = state.profileData[profile.uuidString]?.bookHighlights ?? []
+        let marked = visibleSeries(marks.map(\.series) + highlights.map(\.series), upTo: .blurred)
+        let markedRefs = Set(marks.map(\.series.ref))
+        let highlightRefs = Set(highlights.map(\.series.ref))
+        let noteRefs = Set(marks.filter { !$0.note.isEmpty }.map(\.series.ref)
+                           + highlights.filter { !$0.note.isEmpty }.map(\.series.ref))
+        let lists = readingLists.map { (name: SearchMatch.fold($0.name), series: listSeries($0.id)) }
         var seen = Set<SeriesRef>()
-        let all = (favorites + reading + downloaded).filter { seen.insert($0.ref).inserted }
-        return OperatorSearch.Local(series: all) { state, series in
+        let all = (favorites + reading + downloaded + marked + lists.flatMap(\.series))
+            .filter { seen.insert($0.ref).inserted }.map(withCurrentProgress)
+        return OperatorSearch.Local(series: all, state: { state, series in
             let finished = finishedRefs.contains(series.ref) || Self.allRead(series)
             let started = startedRefs.contains(series.ref) || Self.someRead(series)
             switch state {
@@ -26,9 +35,22 @@ extension AppModel {
             case .finished: return finished
             case .reading: return started && !finished
             case .unread: return !started && !finished
-            case .ongoing, .completed: return nil
+            case .bookmarks: return markedRefs.contains(series.ref)
+            case .notes: return noteRefs.contains(series.ref)
+            case .highlights: return highlightRefs.contains(series.ref)
+            case .ongoing, .completed, .hiatus, .cancelled: return nil
             }
-        }
+        }, inList: { name, series in
+            let n = SearchMatch.fold(name)
+            return lists.contains { (n.isEmpty || $0.name.contains(n)) && $0.series.contains { $0.ref == series.ref } }
+        }, lastRead: seriesLastRead, counts: seriesCounts.counts, saveCounts: { [seriesCounts] in seriesCounts.save($0) })
+    }
+
+    /// The servers' collection names, for `collection:` suggestions.
+    func searchCollectionNames() async -> [String] {
+        var out: [String] = []
+        for server in servers { out += await OperatorSearch.collectionNames(on: client(for: server)) }
+        return out
     }
 
     /// The server says every chapter is read.

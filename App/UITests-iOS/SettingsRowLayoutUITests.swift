@@ -31,12 +31,20 @@ final class SettingsRowLayoutUITests: XCTestCase {
     /// its row taller than its neighbours, so keep labels short.
     func testReaderDefaultsRowsShareHeightAndTrailingEdge() {
         openSettingsPage("settings.readerDefaults", title: "Default Reader Settings")
-        checkRows(page: "Default Reader Settings")
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            XCUIDevice.shared.orientation = .landscapeLeft
-            addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
-            sleep(2)
-            checkRows(page: "Default Reader Settings, landscape")
+        for (id, title) in [("allReaders", "All Readers"), ("manga", "Manga"), ("pdf", "PDF"), ("books", "Books")] {
+            app.descendants(matching: .any)["readerDefaults.\(id)"].tap()
+            sleep(1)
+            checkRows(page: title)
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                XCUIDevice.shared.orientation = .landscapeLeft
+                addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+                sleep(2)
+                checkRows(page: "\(title), landscape")
+                XCUIDevice.shared.orientation = .portrait
+                sleep(2)
+            }
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            sleep(1)
         }
     }
 
@@ -45,10 +53,27 @@ final class SettingsRowLayoutUITests: XCTestCase {
         checkRows(page: "Customize Home")
     }
 
+    /// The last footer clears the tab bar when the page is scrolled to its end.
+    func testCustomizeHomeEndsAboveTheBars() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "The iPad menu floats; its page ends higher")
+        openSettingsPage("settings.customizeHome", title: nil)
+        let footer = app.staticTexts["For libraries that don't set their own."]
+        for _ in 0..<10 { app.swipeUp() }
+        sleep(1)
+        XCTAssertTrue(footer.exists, "No last footer:\n\(app.debugDescription)")
+        XCTAssertLessThanOrEqual(footer.frame.maxY, app.tabBars.firstMatch.frame.minY + 0.5, // pixel rounding
+                                 "The last footer is under the tab bar")
+    }
+
     /// Add Server: the segmented server type row, the Sync Reading Progress
     /// toggle (one line on every iPhone), the value rows and link rows.
     func testServerEditorRowsShareHeightAndTrailingEdge() {
-        openSettingsPage("settings.addServer", title: nil)
+        // The server list is its own page: Settings > Servers > Add Server.
+        openSettingsPage("settings.servers", title: nil)
+        let add = app.descendants(matching: .any)["settings.addServer"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "No Add Server row on the Servers page:\n\(app.debugDescription)")
+        add.tap()
+        sleep(1)
         // Server Type is a menu row on an iPhone in portrait, where six
         // segments don't fit (#161), and segments everywhere else.
         let typeRow: Kind = UIDevice.current.userInterfaceIdiom == .phone ? .picker : .segmented
@@ -77,8 +102,9 @@ final class SettingsRowLayoutUITests: XCTestCase {
         XCTAssertFalse(links.isEmpty, "Settings: no link rows found:\n\(app.debugDescription)")
         for _ in 0..<6 { app.swipeDown() }
         app.descendants(matching: .any)["settings.readerDefaults"].tap()
+        app.descendants(matching: .any)["readerDefaults.manga"].tap()
         sleep(1)
-        let toggles = collectRows(page: "Default Reader Settings").filter { $0.kind == .toggle && $0.trailingInset != nil }
+        let toggles = collectRows(page: "Manga").filter { $0.kind == .toggle && $0.trailingInset != nil }
         guard let switchLine = toggles.first?.trailingInset else {
             XCTFail("Default Reader Settings: couldn't measure a switch")
             return
@@ -213,9 +239,12 @@ final class SettingsRowLayoutUITests: XCTestCase {
         var named: [(name: String, kind: Kind, frame: CGRect)] = []
         for cell in cells {
             let frame = cell.frame
-            // Fully on screen, clear of the bars.
+            // Fully on screen, clear of the bars. Smaller margins in a short
+            // window (a windowed iPad mini is 589 pt tall in landscape),
+            // where 120 + 100 pt hid the first row under the title.
+            let top = min(120, window.height * 0.15), bottom = min(100, window.height * 0.12)
             guard frame.width > 100, frame.height > 20,
-                  frame.minY >= window.minY + 120, frame.maxY <= window.maxY - 100 else { continue }
+                  frame.minY >= window.minY + top, frame.maxY <= window.maxY - bottom else { continue }
             // Outermost controls only: a switch holds a switch and a menu
             // button holds a button in the accessibility tree.
             var controls: [XCUIElementSnapshot] = []

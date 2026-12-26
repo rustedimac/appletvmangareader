@@ -17,6 +17,9 @@ struct AlphabetJumpBar: View {
     /// every other row is a dot standing for the letters between, like the
     /// system section index.
     var available: CGFloat = .infinity
+    /// iPhone Duo held open wide: the index has a strip of its own, so its
+    /// letters are centered in a full-size touch area.
+    var isInStrip = false
     /// iPhone/iPad: the letter under the finger while it's on the index,
     /// nil when it lifts (the page shows it large in the middle).
     var onTouch: (String?) -> Void = { _ in }
@@ -99,7 +102,7 @@ struct AlphabetJumpBar: View {
                     Text(letter)
                         .font(TextStyle.indexLetter(weight: AlphabetIndex.group(of: letter) == .hangul ? .heavy : .semibold))
                         .scaleEffect(AlphabetJumpBar.glyphScale(letter))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.tint)
                         .frame(width: AlphabetJumpMetrics.letterWidth * textScale, height: layout.rowHeight)
                         .accessibilityElement()
                         .accessibilityLabel(AlphabetIndex.spokenName(letter))
@@ -109,7 +112,7 @@ struct AlphabetJumpBar: View {
                 } else {
                     // Stands for the letters between its neighbours.
                     Circle()
-                        .fill(.secondary)
+                        .fill(.tint)
                         .frame(width: AlphabetJumpMetrics.dot, height: AlphabetJumpMetrics.dot)
                         .frame(width: AlphabetJumpMetrics.letterWidth * textScale, height: layout.rowHeight)
                         .accessibilityHidden(true)
@@ -119,10 +122,10 @@ struct AlphabetJumpBar: View {
         .padding(.vertical, Space.xs)
         // Clear of the screen edge like the system section index: flush,
         // the letters looked cut off on the iPad mini's flat edge.
-        .padding(.trailing, AlphabetJumpMetrics.edgeInset)
-        .frame(width: max(AlphabetJumpMetrics.touchWidth,
+        .padding(.trailing, isInStrip ? 0 : AlphabetJumpMetrics.edgeInset)
+        .frame(width: max(isInStrip ? Size.minTarget : AlphabetJumpMetrics.touchWidth,
                           AlphabetJumpMetrics.letterWidth * textScale + AlphabetJumpMetrics.edgeInset),
-               alignment: .trailing)
+               alignment: isInStrip ? .center : .trailing)
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 0)
             .updating($dragging) { _, state, _ in state = true }
@@ -149,7 +152,7 @@ struct AlphabetJumpBar: View {
                     onPick(letter)
                 } label: {
                     Text(letter)
-                        .font(.system(size: 23, weight: AlphabetIndex.group(of: letter) == .hangul ? .bold : .semibold)) // design-ok: fixed 28 pt rows so 27 letters fit; 23 pt is the HIG minimum
+                        .font(.system(size: 23, weight: AlphabetIndex.group(of: letter) == .hangul ? .bold : .semibold)) // design-ok: fixed 28 pt rows so 27 letters fit; 23 pt is the HIG minimum; font-ok: the A-Z index stays SF
                         .scaleEffect(AlphabetJumpBar.glyphScale(letter))
                         .frame(width: AlphabetJumpBar.tvLetterWidth, height: 28)
                         // A folded script: outlined, so it reads as more
@@ -280,11 +283,10 @@ struct AlphabetJumpBubble: View {
 
     var body: some View {
         Text(letter)
-            .font(.largeTitle.weight(AlphabetIndex.group(of: letter) == .hangul ? .heavy : .bold))
+            .font(.largeTitle.weight(AlphabetIndex.group(of: letter) == .hangul ? .heavy : .bold)) // font-ok: the A-Z index stays SF
             .scaleEffect(AlphabetJumpBar.glyphScale(letter))
-            .foregroundStyle(.primary)
             .frame(minWidth: AlphabetJumpMetrics.bubble, minHeight: AlphabetJumpMetrics.bubble)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.panel))
+            .infoPlate(in: RoundedRectangle(cornerRadius: Radius.group, style: .continuous))
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }

@@ -1,24 +1,13 @@
 import SwiftUI
 import MangaCore
 
-/// The active profile's default reader settings. Series that were changed
-/// from the in-reader menu keep their own settings.
+/// The active profile's default reader settings: what every reader shares,
+/// then manga, PDFs and books on a page each (John, 2026-12-21). Series
+/// that were changed from the in-reader menu keep their own settings.
 struct ReaderDefaultsView: View {
     @Environment(AppModel.self) private var model
     /// Apple TV: Reset to Defaults waits for OK.
     @State private var confirmsReset = false
-
-    private static let widths: [Double] = [0.4, 0.5, 0.6, 0.75, 0.9, 1.0]
-    private static let steps: [Double] = [0.5, 0.75, 0.9]
-    #if os(iOS)
-    @AppStorage(LookupHold.key) private var lookupHold = LookupHold.standard
-    @AppStorage(LookupModelPick.key) private var lookupModelPick = LookupModelPick.standard
-    @AppStorage(LookupChipColors.key) private var lookupChipColors = LookupChipColors.standard
-    #endif
-
-    private var settings: Binding<ReaderSettings> {
-        Binding(get: { model.defaultReaderSettings }, set: { model.setDefaultReaderSettings($0) })
-    }
 
     /// iPhone and iPad reset at once and offer Undo; Apple TV asks first.
     private func reset() {
@@ -26,169 +15,183 @@ struct ReaderDefaultsView: View {
             confirmsReset = true
             return
         }
-        let previous = model.defaultReaderSettings
-        model.setDefaultReaderSettings(.default)
+        let previous = model.readerDefaults
+        model.readerDefaults = ReaderDefaults()
         model.undoCenter.post("Reader settings reset to defaults") { [model] in
-            model.setDefaultReaderSettings(previous)
+            model.readerDefaults = previous
         }
     }
 
+    private static let seriesHelp = "Changes made while reading apply to that series only."
+    private static let resetHelp = "Resets All Readers, Manga and PDF. Books keep their settings."
+
     var body: some View {
-        Form {
-            #if os(tvOS)
+        SettingsForm {
             Section {
-                SettingsPicker(ReaderMenuItem.mode.title, selection: settings.mode, options: ReadingMode.allCases,
-                               systemImage: "book") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.mode")
-                SettingsPicker(ReaderMenuItem.direction.title, selection: settings.direction, options: ReadingDirection.allCases,
-                               systemImage: "arrow.left.arrow.right") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.direction")
-                SettingsPicker(ReaderMenuItem.background.title, selection: settings.background, options: ReaderBackground.allCases,
-                               systemImage: "circle.lefthalf.filled") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.background")
-                Toggle(ReaderMenuItem.directionCue.title, isOn: settings.showsDirectionCue)
-                    .accessibilityIdentifier("readerDefaults.directionCue")
-            } header: {
-                SettingsHeader("Reading")
+                NavigationLink {
+                    AllReadersDefaultsPage()
+                } label: {
+                    Label("All Readers", panelImage: "slider.horizontal.3").settingsLinkChevron()
+                }
+                .accessibilityIdentifier("readerDefaults.allReaders")
+                .settingsHelp("All Readers", Self.seriesHelp)
+                NavigationLink {
+                    PageDefaultsPage(isPDF: false)
+                } label: {
+                    Label("Manga", panelImage: "book").settingsLinkChevron()
+                }
+                .accessibilityIdentifier("readerDefaults.manga")
+                .settingsHelp("Manga", Self.seriesHelp)
+                NavigationLink {
+                    PageDefaultsPage(isPDF: true)
+                } label: {
+                    Label("PDF", panelImage: "doc").settingsLinkChevron()
+                }
+                .accessibilityIdentifier("readerDefaults.pdf")
+                .settingsHelp("PDF", Self.seriesHelp)
+                NavigationLink {
+                    BookDefaultsPage()
+                } label: {
+                    Label("Books", panelImage: "character.book.closed").settingsLinkChevron()
+                }
+                .accessibilityIdentifier("readerDefaults.books")
+                .settingsHelp("Books", Self.seriesHelp)
             } footer: {
-                SettingsFooter("Direction Arrow shows which way a book reads for a moment when it opens. Series you change in the reader keep their own setting.")
+                SettingsFooter(Self.seriesHelp)
             }
 
             Section {
-                SettingsPicker(ReaderMenuItem.layout.title, selection: settings.layout, options: PageLayout.options(touch: !Platform.isTV),
-                               systemImage: "book.pages") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.layout")
-                Toggle(ReaderMenuItem.firstPageAlone.title, isOn: settings.firstPageAlone)
-                    .accessibilityIdentifier("readerDefaults.firstPageAlone")
-                SettingsPicker(ReaderMenuItem.fit.title, selection: settings.fit, options: PageFit.allCases,
-                               systemImage: "arrow.up.left.and.arrow.down.right") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.fit")
-                Toggle(ReaderMenuItem.cropBorders.title, isOn: settings.cropBorders)
-                    .accessibilityIdentifier("readerDefaults.cropBorders")
+                Button("Reset to Defaults") { reset() }
+                    // Greyed when there is nothing to reset (Apple TV keeps it
+                    // focusable, the last stop on the page).
+                    .disabled(!Platform.isTV && model.readerDefaults == ReaderDefaults())
+                    .accessibilityIdentifier("readerDefaults.reset")
+                    .settingsHelp("Reset to Defaults", Self.resetHelp)
+                    .alert("Reset reader settings to their defaults?", isPresented: $confirmsReset) {
+                        Button("Reset", role: .destructive) { model.readerDefaults = ReaderDefaults() }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("Series you changed yourself keep their own settings.")
+                    }
+            } footer: {
+                SettingsFooter(Self.resetHelp)
+            }
+        }
+        .settingsPage("Default Reader Settings", systemImage: "book")
+    }
+}
+
+/// What manga, comics and PDFs share: taps and zoom, what shows around a
+/// page, Look Up, Apple Pencil and preloading. Saved in the profile's
+/// `defaultReaderSettings`; PDFs read these from there too
+/// (`ReaderSettings.withPages(of:)`).
+private struct AllReadersDefaultsPage: View {
+    #if targetEnvironment(macCatalyst)
+    @AppStorage(MacPageScroll.turnsPagesKey) private var scrollTurnsPages = true
+    @AppStorage(MacReadingWindowModel.hidesPointerKey) private var hidesPointer = true
+    #endif
+    @Environment(AppModel.self) private var model
+    #if os(iOS)
+    @AppStorage(LookupHold.key) private var lookupHold = LookupHold.standard
+    @AppStorage(LookupModelPick.key) private var lookupModelPick = LookupModelPick.standard
+    @AppStorage(LookupChipColors.key) private var lookupChipColors = LookupChipColors.standard
+    @AppStorage(LookupRecents.key) private var lookupRecents = LookupRecents.standard
+    #endif
+
+    private var settings: Binding<ReaderSettings> {
+        Binding(get: { model.defaultReaderSettings }, set: { model.setDefaultReaderSettings($0) })
+    }
+
+    var body: some View {
+        SettingsForm {
+            #if os(tvOS)
+            Section {
                 // Half Page (`HalfPageZoom`) follows the magnifications.
                 SettingsPicker(ReaderMenu.title(.zoom), selection: zoomChoice,
                                options: Self.zoomOptions(current: model.defaultReaderSettings),
                                systemImage: "plus.magnifyingglass",
                                footnote: ReaderMenuOptions.halfPageFootnote) { $0.title }
                     .accessibilityIdentifier("readerDefaults.zoomScale")
-                // Apple TV for now: on touch screens a zoomed page doesn't turn.
-                if Platform.isTV {
-                    Toggle(ReaderMenuItem.keepZoom.title, isOn: settings.keepZoom)
-                        .accessibilityIdentifier("readerDefaults.keepZoom")
-                    Toggle(ReaderMenuItem.naturalScrolling.title, isOn: settings.naturalScrolling)
-                        .accessibilityIdentifier("readerDefaults.naturalScrolling")
-                }
-                Toggle(ReaderMenuItem.splitWidePages.title, isOn: settings.splitWidePages)
-                    .accessibilityIdentifier("readerDefaults.splitWidePages")
+                    .settingsHelp(ReaderMenu.title(.zoom), "Click to zoom, Menu to zoom out.")
+                Toggle(ReaderMenuItem.keepZoom.title, isOn: settings.keepZoom)
+                    .accessibilityIdentifier("readerDefaults.keepZoom")
+                    .settingsHelp(.keepZoom, in: model.defaultReaderSettings)
+                Toggle(ReaderMenuItem.naturalScrolling.title, isOn: settings.naturalScrolling)
+                    .accessibilityIdentifier("readerDefaults.naturalScrolling")
+                    .settingsHelp(.naturalScrolling, in: model.defaultReaderSettings)
+            } header: {
+                SettingsHeader(ReaderMenuGroup.touch.title(touch: false), systemImage: ReaderMenuGroup.touch.icon)
+            }
+
+            Section {
+                Toggle(ReaderMenuItem.directionCue.title, isOn: settings.showsDirectionCue)
+                    .accessibilityIdentifier("readerDefaults.directionCue")
+                    .settingsHelp(.directionCue, in: model.defaultReaderSettings)
                 // The page timer's border (`PageTimerBorder`), Apple TV's
                 // page reader only.
                 SettingsPicker(ReaderMenuItem.pageTimerBorder.title, selection: settings.pageTimerBorder,
                                options: PageTimerBorder.allCases, systemImage: "timer",
                                footnote: ReaderMenuOptions.pageTimerBorderFootnote) { $0.title }
                     .accessibilityIdentifier("readerDefaults.pageTimerBorder")
+                    .settingsHelp(ReaderMenuItem.pageTimerBorder.title, ReaderMenuOptions.pageTimerBorderFootnote)
             } header: {
-                SettingsHeader("Paged")
-            } footer: {
-                SettingsFooter("The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls with up and down. Click while reading to zoom; press Menu to zoom out. Keep Zoom stays zoomed in when the page turns. Split wide pages shows a scanned two-page spread one half at a time in single-page layout. Timer Border fades in around the screen in the last 5 seconds of the page timer.")
-            }
-
-            Section {
-                // Apple TV only: iPhone and iPad use the screen's own
-                // brightness (a slide up or down on a paged page).
-                if Platform.isTV {
-                    SettingsPicker(PictureMenuItem.brightness.title, selection: settings.picture.brightness,
-                                   options: Self.options(PictureSettings.brightnessSteps,
-                                                         current: model.defaultReaderSettings.picture.brightness),
-                                   systemImage: "sun.max") { PictureSettings.brightnessLabel($0) }
-                        .accessibilityIdentifier("readerDefaults.brightness")
-                }
-                SettingsPicker(PictureMenuItem.contrast.title, selection: settings.picture.contrast,
-                               options: Self.options(PictureSettings.contrastSteps,
-                                                     current: model.defaultReaderSettings.picture.contrast),
-                               systemImage: "circle.righthalf.filled") { PictureSettings.contrastLabel($0) }
-                    .accessibilityIdentifier("readerDefaults.contrast")
-                SettingsPicker(PictureMenuItem.color.title, selection: settings.picture.color,
-                               options: PictureColorMode.allCases, systemImage: "paintpalette") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.color")
-                SettingsPicker(PictureMenuItem.tint.title, selection: settings.picture.tint,
-                               options: PageTint.allCases, systemImage: "drop.halffull",
-                               footnote: PictureFootnotes.tint) { $0.title }
-                    .accessibilityIdentifier("readerDefaults.tint")
-                SettingsPicker(PictureMenuItem.tone.title, selection: settings.picture.tone,
-                               options: PictureTone.allCases, systemImage: "doc.plaintext",
-                               footnote: PictureFootnotes.tone) { $0.title }
-                    .accessibilityIdentifier("readerDefaults.tone")
-                SettingsPicker(PictureMenuItem.denoise.title, selection: settings.picture.denoise,
-                               options: PictureDenoise.allCases, systemImage: "aqi.medium",
-                               footnote: PictureFootnotes.denoise) { $0.title }
-                    .accessibilityIdentifier("readerDefaults.denoise")
-                SettingsPicker(PictureMenuItem.sharpen.title, selection: settings.picture.sharpen,
-                               options: PictureSharpen.allCases, systemImage: "wand.and.stars") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.sharpen")
-                SettingsPicker(PictureMenuItem.upscaling.title, selection: settings.picture.upscaling,
-                               options: PictureUpscaling.allCases,
-                               systemImage: "arrow.up.left.and.arrow.down.right.magnifyingglass") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.upscaling")
-            } header: {
-                SettingsHeader("Picture")
-            } footer: {
-                SettingsFooter(Platform.isTV
-                     ? "Page Tone tints every page in both readers. Scan Clean-Up, Noise Reduction, Sharpen and Upscaling apply in the paged reader and work on this device; Scan Clean-Up only changes old scans with yellowed or gray paper. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen."
-                     : "Page Tone tints every page in both readers. Scan Clean-Up, Noise Reduction, Sharpen and Upscaling apply in the paged reader and work on this device; Scan Clean-Up only changes old scans with yellowed or gray paper. Sharp (Lanczos) enlarges low-resolution scans to fill the screen.")
-            }
-
-            Section(settingsHeader: "Vertical Scroll") {
-                SettingsPicker(ReaderMenuItem.webtoonWidth.title, selection: settings.webtoonWidth,
-                               options: Self.options(Self.widths, current: model.defaultReaderSettings.webtoonWidth),
-                               systemImage: "arrow.left.and.right") { Self.percent($0) }
-                    .accessibilityIdentifier("readerDefaults.webtoonWidth")
-                SettingsPicker(Platform.isTV ? "Scroll per Click" : "Scroll per Tap", selection: settings.webtoonScrollStep,
-                               options: Self.options(Self.steps, current: model.defaultReaderSettings.webtoonScrollStep),
-                               systemImage: "arrow.down.to.line") { "\(Self.percent($0)) of the screen" }
-                    .accessibilityIdentifier("readerDefaults.webtoonScrollStep")
+                SettingsHeader(ReaderMenuSection.display.title, systemImage: ReaderMenuGroup.display.icon)
             }
             #else
-            // iPhone/iPad: the same groups, in the same order, as the
-            // reader's options (MangaCore `ReaderMenuSection`), so a setting
-            // is in the same place in both.
             Section {
-                SettingsPicker(ReaderMenuItem.mode.title, selection: settings.mode, options: ReadingMode.allCases,
-                               systemImage: "book") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.mode")
-                SettingsPicker(ReaderMenuItem.direction.title, selection: settings.direction, options: ReadingDirection.allCases,
-                               systemImage: "arrow.left.arrow.right") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.direction")
+                // Layout and Invert on their own page with a live diagram
+                // (John, 2026-12-21).
+                NavigationLink {
+                    TapZonesPage(zones: settings.tapZones, invert: settings.tapZoneInvert,
+                                 mode: model.defaultReaderSettings.mode, direction: model.defaultReaderSettings.direction)
+                } label: {
+                    HStack {
+                        Text(ReaderMenuItem.tapZones.title).lineLimit(1) // full-text: fixed label
+                        Spacer()
+                        Text(model.defaultReaderSettings.tapZonesSummary)
+                            .lineLimit(1) // full-text: the page shows it in full
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityIdentifier("readerDefaults.tapZones")
+                #if targetEnvironment(macCatalyst)
+                Toggle("Two-Finger Swipe Turns Pages", isOn: $scrollTurnsPages)
+                    .accessibilityIdentifier("readerDefaults.scrollTurnsPages")
+                Toggle("Hide Pointer While Reading", isOn: $hidesPointer)
+                    .accessibilityIdentifier("readerDefaults.hidesPointer")
+                #else
+                Toggle(ReaderMenuItem.brightnessSlide.title, isOn: settings.brightnessSlide)
+                    .accessibilityIdentifier("readerDefaults.brightnessSlide")
+                #endif
+                SettingsPicker(ReaderMenuItem.doubleTapZoom.title, selection: settings.doubleTapZoom,
+                               options: DoubleTapZoom.allCases, systemImage: "hand.tap") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.doubleTapZoom")
+                // How far a double tap zooms: nothing to set when it's off.
+                if model.defaultReaderSettings.doubleTapZoom != .off {
+                    SettingsPicker(ReaderMenuItem.zoom.touchTitle, selection: settings.zoomScale,
+                                   options: PageDefaultsPage.options(ReaderMenuOptions.zoomScales,
+                                                         current: model.defaultReaderSettings.zoomScale),
+                                   systemImage: "plus.magnifyingglass") { ReaderMenuOptions.zoomLabel($0) }
+                        .accessibilityIdentifier("readerDefaults.zoomScale")
+                }
+                // Only an open folding iPhone puts the bars on one half.
+                if FoldLine.current != nil {
+                    Toggle("Left-handed", isOn: Binding(get: { FoldLine.leftHanded }, set: { FoldLine.leftHanded = $0 }))
+                        .accessibilityIdentifier("readerDefaults.leftHanded")
+                }
             } header: {
-                SettingsHeader(ReaderMenuSection.reading.title)
+                SettingsHeader(ReaderMenuSection.touch.title)
             } footer: {
-                SettingsFooter("Series you change in the reader keep their own settings.")
+                SettingsFooter((Platform.isMac ? "For Double-Click to Zoom, Center Only keeps page turns instant."
+                    : "Slide for Brightness works along the page's side edges. For Double Tap to Zoom, Center Only keeps page turns instant.")
+                    + (FoldLine.current == nil ? "" : " Left-handed: held open wide, the reader's controls sit on the left half instead of the right."))
             }
 
             Section {
-                SettingsPicker(ReaderMenuItem.layout.title, selection: settings.layout, options: PageLayout.options(touch: true),
-                               systemImage: "book.pages") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.layout")
-                Toggle(ReaderMenuItem.firstPageAlone.title, isOn: settings.firstPageAlone)
-                    .accessibilityIdentifier("readerDefaults.firstPageAlone")
-                Toggle(ReaderMenuItem.splitWidePages.title, isOn: settings.splitWidePages)
-                    .accessibilityIdentifier("readerDefaults.splitWidePages")
-            } header: {
-                SettingsHeader(ReaderMenuSection.pages.title)
-            } footer: {
-                SettingsFooter("Automatic layout shows one page when the screen is upright and two side by side when it's turned. The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Split Wide Pages shows a scanned two-page spread one half at a time in single-page layout.")
-            }
-
-            Section {
-                SettingsPicker(ReaderMenuItem.fit.title, selection: settings.fit, options: PageFit.allCases,
-                               systemImage: "arrow.up.left.and.arrow.down.right") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.fit")
-                Toggle(ReaderMenuItem.cropBorders.title, isOn: settings.cropBorders)
-                    .accessibilityIdentifier("readerDefaults.cropBorders")
-                SettingsPicker(ReaderMenuItem.background.title, selection: settings.background, options: ReaderBackground.allCases,
-                               systemImage: "circle.lefthalf.filled") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.background")
                 Toggle(ReaderMenuItem.directionCue.title, isOn: settings.showsDirectionCue)
                     .accessibilityIdentifier("readerDefaults.directionCue")
+                Toggle(ReaderMenuItem.progressStrip.title, isOn: settings.showsProgressStrip)
+                    .accessibilityIdentifier("readerDefaults.progressStrip")
                 if Platform.canLockOrientation {
                     SettingsPicker(ReaderMenuItem.orientationLock.title, selection: settings.orientationLock,
                                    options: OrientationLock.allCases, systemImage: "rectangle.portrait.rotate") { $0.title }
@@ -197,62 +200,16 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader(ReaderMenuSection.display.title)
             } footer: {
-                SettingsFooter(Platform.canLockOrientation
-                     ? "Fit Width fills the screen's width and scrolls up and down. Crop Borders trims white or black margins. Direction Arrow shows which way a book reads for a moment when it opens. Orientation keeps the reader upright or sideways while it's open."
-                     : "Fit Width fills the screen's width and scrolls up and down. Crop Borders trims white or black margins. Direction Arrow shows which way a book reads for a moment when it opens.")
-            }
-
-            Section {
-                // No "Default" (John, 2026-12-02); a saved one shows as the
-                // layout it stands for.
-                SettingsPicker(ReaderMenuItem.tapZones.title,
-                               selection: Binding(get: { settings.tapZones.wrappedValue.resolved(for: model.defaultReaderSettings.mode) },
-                                                  set: { settings.tapZones.wrappedValue = $0 }),
-                               options: TapZones.choices, systemImage: "hand.tap") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.tapZones")
-                    // A direction the new layout can't mirror leaves
-                    // Invert Tap Zones, so no greyed-out choice stays picked.
-                    .onChange(of: model.defaultReaderSettings.tapZones) { _, zones in
-                        let limited = zones.resolved(for: model.defaultReaderSettings.mode)
-                            .limiting(model.defaultReaderSettings.tapZoneInvert)
-                        if limited != model.defaultReaderSettings.tapZoneInvert { settings.tapZoneInvert.wrappedValue = limited }
-                    }
-                // Nothing to mirror when every tap only shows the controls.
-                if model.defaultReaderSettings.tapZones != .disabled {
-                    // Greyed out where it would change nothing: Vertical
-                    // with Right and Left, Horizontal with Edge (John,
-                    // 2026-12-02).
-                    let zones = model.defaultReaderSettings.tapZones.resolved(for: model.defaultReaderSettings.mode)
-                    SettingsPicker(ReaderMenuItem.tapZoneInvert.title,
-                                   selection: Binding(get: { zones.limiting(settings.tapZoneInvert.wrappedValue) },
-                                                      set: { settings.tapZoneInvert.wrappedValue = $0 }),
-                                   options: TapZoneInvert.allCases, systemImage: "arrow.left.and.right",
-                                   isEnabled: { zones.allows($0) }) { $0.title }
-                        .accessibilityIdentifier("readerDefaults.tapZoneInvert")
-                }
-                Toggle(ReaderMenuItem.brightnessSlide.title, isOn: settings.brightnessSlide)
-                    .accessibilityIdentifier("readerDefaults.brightnessSlide")
-                SettingsPicker(ReaderMenuItem.doubleTapZoom.title, selection: settings.doubleTapZoom,
-                               options: DoubleTapZoom.allCases, systemImage: "hand.tap") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.doubleTapZoom")
-                // How far a double tap zooms: nothing to set when it's off.
-                if model.defaultReaderSettings.doubleTapZoom != .off {
-                    SettingsPicker(ReaderMenuItem.zoom.touchTitle, selection: settings.zoomScale,
-                                   options: Self.options(ReaderMenuOptions.zoomScales,
-                                                         current: model.defaultReaderSettings.zoomScale),
-                                   systemImage: "plus.magnifyingglass") { ReaderMenuOptions.zoomLabel($0) }
-                        .accessibilityIdentifier("readerDefaults.zoomScale")
-                }
-            } header: {
-                SettingsHeader(ReaderMenuSection.touch.title)
-            } footer: {
-                SettingsFooter("Tap Zones set where a tap turns back or forward; the rest of the page shows the controls. Default uses Right and Left for pages and L-Shape for vertical scrolling, mirrored for right-to-left books. Slide for Brightness (off by default): slide up or down along a page's side edge to set the screen's brightness. Double Tap to Zoom: Center Only keeps page turns instant, Everywhere makes them wait a moment for a second tap, Off leaves zooming to a pinch.")
+                SettingsFooter("Direction Arrow briefly shows which way to read when a book opens. Chapter Progress Bar shows while the controls are hidden.")
             }
 
             // Japanese word lookup (docs/LOOKUP.md): iPhone and iPad only.
             Section {
                 Toggle(ReaderMenuItem.lookUp.title, isOn: settings.lookUp)
                     .accessibilityIdentifier("readerDefaults.lookUp")
+                SettingsPicker(ReaderMenuItem.lookUpPageLanguage.title, selection: settings.lookUpPageLanguage,
+                               options: LookUpPageLanguage.allCases, systemImage: "text.viewfinder") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.lookUpPageLanguage")
                 SettingsPicker("Translate Into", selection: settings.lookUpLanguage,
                                options: [LookupLanguage.device] + LookupLanguage.targets(), systemImage: "globe") {
                     $0.isEmpty ? "Device Language (\(LookupLanguage.name(LookupLanguage.resolve($0))))" : LookupLanguage.name($0)
@@ -261,15 +218,22 @@ struct ReaderDefaultsView: View {
                 SettingsPicker("Hold Time", selection: Binding(get: { LookupHold.nearest(lookupHold) }, set: { lookupHold = $0 }), options: LookupHold.options,
                                systemImage: "hand.tap") { LookupHold.label($0) }
                     .accessibilityIdentifier("readerDefaults.lookUpHold")
-                SettingsPicker("Word Colors", selection: $lookupChipColors, options: LookupChipColors.allCases,
-                               systemImage: "paintpalette") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.lookUpChipColors")
+                NavigationLink {
+                    LookupChipColorsPage()
+                } label: {
+                    SettingsValueLabel("Word Chip Colors", panelImage: "paintpalette", value: lookupChipColors.title)
+                }
+                .accessibilityIdentifier("readerDefaults.lookUpChipColors")
                 if LookupModelPick.isEligibleDevice {
                     Toggle(isOn: $lookupModelPick) {
                         Label("Apple Intelligence", panelImage: "apple.intelligence")
                     }
                     .accessibilityIdentifier("readerDefaults.lookUpModelPick")
                 }
+                Toggle(isOn: $lookupRecents) {
+                    Label("Keep Recently Looked Up", panelImage: "clock.arrow.circlepath")
+                }
+                .accessibilityIdentifier("readerDefaults.lookUpRecents")
                 NavigationLink {
                     LookupVoiceSettingsView()
                 } label: {
@@ -285,7 +249,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Japanese Look Up")
             } footer: {
-                SettingsFooter("Hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings; only the text you hold is read. Word Colors tints the word chips by JLPT level or part of speech, or leaves them grey; the ⓘ after the chips explains them. Taps still turn pages, and a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once." + (LookupModelPick.isEligibleDevice ? " Apple Intelligence (off unless you turn it on): Apple's on-device model reads the sentence and puts the meaning that likely fits first; nothing leaves this device." : ""))
+                SettingsFooter(DeviceName.words("Hold a finger on Japanese or Korean text to see its words, readings and meanings. Page Language: Automatic tells Japanese from Korean. Each needs a dictionary, downloaded once.") + (LookupModelPick.isEligibleDevice ? " Apple Intelligence puts the likeliest meaning first, on this \(Platform.isMac ? "Mac" : "device")." : ""))
             }
 
             // Annotations (docs/ANNOTATIONS.md): the Pencil setting is for
@@ -298,86 +262,18 @@ struct ReaderDefaultsView: View {
                 } header: {
                     SettingsHeader("Annotations")
                 } footer: {
-                    SettingsFooter("Always draws the moment the Apple Pencil touches a page. While Annotating draws only while Annotate is on, so the Pencil turns pages and taps like a finger the rest of the time. Series you change in the reader keep their own setting.")
+                    SettingsFooter("While Annotating draws only when Annotate is on, so the Pencil turns pages the rest of the time.")
                 }
-            }
-
-            Section(settingsHeader: ReaderMenuSection.verticalScroll.title) {
-                SettingsPicker(ReaderMenuItem.webtoonWidth.title, selection: settings.webtoonWidth,
-                               options: Self.options(Self.widths, current: model.defaultReaderSettings.webtoonWidth),
-                               systemImage: "arrow.left.and.right") { Self.percent($0) }
-                    .accessibilityIdentifier("readerDefaults.webtoonWidth")
-                SettingsPicker(Platform.isTV ? "Scroll per Click" : "Scroll per Tap", selection: settings.webtoonScrollStep,
-                               options: Self.options(Self.steps, current: model.defaultReaderSettings.webtoonScrollStep),
-                               systemImage: "arrow.down.to.line") { "\(Self.percent($0)) of the screen" }
-                    .accessibilityIdentifier("readerDefaults.webtoonScrollStep")
-            }
-
-            Section {
-                SettingsPicker(PictureMenuItem.brightness.title, selection: settings.picture.brightness,
-                               options: Self.options(PictureSettings.brightnessSteps,
-                                                     current: model.defaultReaderSettings.picture.brightness),
-                               systemImage: "sun.max") { PictureSettings.brightnessLabel($0) }
-                    .accessibilityIdentifier("readerDefaults.brightness")
-                SettingsPicker(PictureMenuItem.contrast.title, selection: settings.picture.contrast,
-                               options: Self.options(PictureSettings.contrastSteps,
-                                                     current: model.defaultReaderSettings.picture.contrast),
-                               systemImage: "circle.righthalf.filled") { PictureSettings.contrastLabel($0) }
-                    .accessibilityIdentifier("readerDefaults.contrast")
-                SettingsPicker(PictureMenuItem.color.title, selection: settings.picture.color,
-                               options: PictureColorMode.allCases, systemImage: "paintpalette") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.color")
-                SettingsPicker(PictureMenuItem.tint.title, selection: settings.picture.tint,
-                               options: PageTint.allCases, systemImage: "drop.halffull",
-                               footnote: PictureFootnotes.tint) { $0.title }
-                    .accessibilityIdentifier("readerDefaults.tint")
-                SettingsPicker(PictureMenuItem.tone.title, selection: settings.picture.tone,
-                               options: PictureTone.allCases, systemImage: "doc.plaintext",
-                               footnote: PictureFootnotes.tone) { $0.title }
-                    .accessibilityIdentifier("readerDefaults.tone")
-                SettingsPicker(PictureMenuItem.denoise.title, selection: settings.picture.denoise,
-                               options: PictureDenoise.allCases, systemImage: "aqi.medium",
-                               footnote: PictureFootnotes.denoise) { $0.title }
-                    .accessibilityIdentifier("readerDefaults.denoise")
-                SettingsPicker(PictureMenuItem.sharpen.title, selection: settings.picture.sharpen,
-                               options: PictureSharpen.allCases, systemImage: "wand.and.stars") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.sharpen")
-                SettingsPicker(PictureMenuItem.upscaling.title, selection: settings.picture.upscaling,
-                               options: PictureUpscaling.allCases,
-                               systemImage: "arrow.up.left.and.arrow.down.right.magnifyingglass") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.upscaling")
-            } header: {
-                SettingsHeader("Picture")
-            } footer: {
-                SettingsFooter("Page Tone tints every page in both readers. Scan Clean-Up, Noise Reduction, Sharpen and Upscaling apply in the paged reader and work on this device; Scan Clean-Up only changes old scans with yellowed or gray paper. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen.")
             }
             #endif
 
             if !model.isGuest {
                 PreloadSettingsSection()
             }
-
-            Section {
-                Button("Reset to Defaults") { reset() }
-                    // Greyed when there is nothing to reset (Apple TV keeps it
-                    // focusable, the last stop on the page).
-                    .disabled(!Platform.isTV && model.defaultReaderSettings == ReaderSettings.default.normalizedPairing)
-                    .accessibilityIdentifier("readerDefaults.reset")
-                    .alert("Reset reader settings to their defaults?", isPresented: $confirmsReset) {
-                        Button("Reset", role: .destructive) { model.setDefaultReaderSettings(.default) }
-                        Button("Cancel", role: .cancel) {}
-                    } message: {
-                        Text("Series you changed yourself keep their own settings.")
-                    }
-            } footer: {
-                SettingsFooter("Changes made while reading are saved for that series and win over these defaults.")
-            }
         }
-        .settingsPage("Default Reader Settings", systemImage: "book")
+        .settingsPage("All Readers", systemImage: "slider.horizontal.3")
     }
 
-    /// Preset values, plus the current one if it isn't a preset, so the
-    /// picker always has a matching row.
     #if os(tvOS)
     /// The zoom row on Apple TV: magnification or Half Page. One row sets
     /// both `settings.zoomScale` and `settings.halfPageZoom`.
@@ -387,16 +283,330 @@ struct ReaderDefaultsView: View {
     }
 
     private static func zoomOptions(current: ReaderSettings) -> [ZoomChoice] {
-        options(ReaderMenuOptions.zoomScales, current: current.zoomScale).map(ZoomChoice.scale) + [.halfPage]
+        PageDefaultsPage.options(ReaderMenuOptions.zoomScales, current: current.zoomScale).map(ZoomChoice.scale) + [.halfPage]
     }
     #endif
+}
 
-    private static func options(_ presets: [Double], current: Double) -> [Double] {
+/// How pages open: manga and comics, or PDFs, which start as a copy of
+/// manga's, left to right, and go their own way from the first change
+/// (`AppState.pdfReaderSettings(profile:)`).
+private struct PageDefaultsPage: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.featureAccess) private var featureAccess
+    let isPDF: Bool
+
+    private static let widths: [Double] = [0.4, 0.5, 0.6, 0.75, 0.9, 1.0]
+    private static let steps: [Double] = [0.5, 0.75, 0.9]
+
+    private var settings: Binding<ReaderSettings> {
+        isPDF ? Binding(get: { model.pdfReaderSettings }, set: { model.setPDFReaderSettings($0) })
+            : Binding(get: { model.defaultReaderSettings }, set: { model.setDefaultReaderSettings($0) })
+    }
+
+    /// Picture Presets (gated, `PicturePresetsPage`): its value is the
+    /// preset these picture settings match.
+    @ViewBuilder
+    private var picturePresetsRow: some View {
+        if featureAccess.isUnlocked(.picturePresets) {
+            NavigationLink {
+                PicturePresetsPage(picture: settings.picture)
+            } label: {
+                HStack {
+                    Text("Picture Presets").lineLimit(1) // full-text: fixed label
+                    Spacer()
+                    Text(PicturePreset.matching(settings.wrappedValue.picture, in: model.picturePresets)?.name ?? "Custom")
+                        .lineLimit(1) // full-text: the page lists it
+                        .foregroundStyle(.secondary)
+                }
+                .settingsLinkChevron()
+            }
+            .accessibilityIdentifier("readerDefaults.picturePresets")
+        }
+    }
+
+    var body: some View {
+        SettingsForm {
+            #if os(tvOS)
+            // The same groups, in the same order, as the reader's menu
+            // (MangaCore `ReaderMenuOptions.plan`); its Zoom is on All Readers.
+            Section {
+                SettingsPicker(ReaderMenuItem.mode.title, selection: settings.mode, options: ReadingMode.allCases,
+                               systemImage: "book") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.mode")
+                SettingsPicker(ReaderMenuItem.layout.title, selection: settings.layout, options: PageLayout.options(touch: !Platform.isTV),
+                               systemImage: "book.pages") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.layout")
+                SettingsPicker(ReaderMenuItem.direction.title, selection: settings.direction, options: ReadingDirection.allCases,
+                               systemImage: "arrow.left.arrow.right") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.direction")
+                Toggle(ReaderMenuItem.firstPageAlone.title, isOn: settings.firstPageAlone)
+                    .accessibilityIdentifier("readerDefaults.firstPageAlone")
+                    .settingsHelp(.firstPageAlone, in: settings.wrappedValue)
+                SettingsPicker(ReaderMenuItem.fit.title, selection: settings.fit, options: PageFit.allCases,
+                               systemImage: "arrow.up.left.and.arrow.down.right") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.fit")
+            } header: {
+                SettingsHeader("Reading", systemImage: "book")
+            }
+
+            Section {
+                Toggle(ReaderMenuItem.cropBorders.title, isOn: settings.cropBorders)
+                    .accessibilityIdentifier("readerDefaults.cropBorders")
+                Toggle(ReaderMenuItem.splitWidePages.title, isOn: settings.splitWidePages)
+                    .accessibilityIdentifier("readerDefaults.splitWidePages")
+                    .settingsHelp(.splitWidePages, in: settings.wrappedValue)
+                // 4-koma strips are a manga thing.
+                if !isPDF {
+                    SettingsPicker(ReaderMenuItem.fourKoma.title, selection: settings.fourKoma,
+                                   options: FourKoma.allCases, systemImage: "rectangle.split.1x2") { $0.title }
+                        .accessibilityIdentifier("readerDefaults.fourKoma")
+                        .settingsHelp(ReaderMenuItem.fourKoma.title, FourKoma.help)
+                    if settings.wrappedValue.fourKoma != .off {
+                        SettingsPicker(ReaderMenuItem.komaView.title, selection: settings.komaView,
+                                       options: KomaView.choices(tv: true), systemImage: "rectangle.split.2x1") { $0.title(tv: true) }
+                            .accessibilityIdentifier("readerDefaults.komaView")
+                    }
+                }
+                SettingsPicker(ReaderMenuItem.background.title, selection: settings.background, options: ReaderBackground.allCases,
+                               systemImage: "circle.lefthalf.filled") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.background")
+                Toggle(ReaderMenuItem.dimInDarkMode.title, isOn: settings.dimsInDarkMode)
+                    .accessibilityIdentifier("readerDefaults.dimInDarkMode")
+                    .settingsHelp(.dimInDarkMode, in: settings.wrappedValue)
+            } header: {
+                SettingsHeader(ReaderMenuGroup.display.title(touch: false), systemImage: ReaderMenuGroup.display.icon)
+            }
+
+            pictureSection
+
+            verticalScrollSection
+            #else
+            // iPhone/iPad: the same groups, in the same order, as the
+            // reader's options (MangaCore `ReaderMenuSection`), so a setting
+            // is in the same place in both.
+            Section(settingsHeader: ReaderMenuSection.reading.title) {
+                SettingsPicker(ReaderMenuItem.mode.title, selection: settings.mode, options: ReadingMode.allCases,
+                               systemImage: "book") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.mode")
+                SettingsPicker(ReaderMenuItem.direction.title, selection: settings.direction, options: ReadingDirection.allCases,
+                               systemImage: "arrow.left.arrow.right") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.direction")
+            }
+
+            Section {
+                SettingsPicker(ReaderMenuItem.layout.title, selection: settings.layout, options: PageLayout.options(touch: true),
+                               systemImage: "book.pages") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.layout")
+                Toggle(ReaderMenuItem.firstPageAlone.title, isOn: settings.firstPageAlone)
+                    .accessibilityIdentifier("readerDefaults.firstPageAlone")
+                Toggle(ReaderMenuItem.splitWidePages.title, isOn: settings.splitWidePages)
+                    .accessibilityIdentifier("readerDefaults.splitWidePages")
+                // 4-koma strips are a manga thing.
+                if !isPDF {
+                    SettingsPicker(ReaderMenuItem.fourKoma.title, selection: settings.fourKoma,
+                                   options: FourKoma.allCases, systemImage: "rectangle.split.1x2") { $0.title }
+                        .accessibilityIdentifier("readerDefaults.fourKoma")
+                    if Platform.isPadOrMac, settings.wrappedValue.fourKoma != .off {
+                        SettingsPicker(ReaderMenuItem.komaView.title, selection: settings.komaView,
+                                       options: KomaView.choices(tv: false), systemImage: "rectangle.split.2x1") { $0.title }
+                            .accessibilityIdentifier("readerDefaults.komaView")
+                    }
+                }
+            } header: {
+                SettingsHeader(ReaderMenuSection.pages.title)
+            } footer: {
+                SettingsFooter("Automatic shows two pages side by side in \(Platform.isMac ? "a wide window" : "landscape"). Showing the first page alone keeps later spreads paired correctly."
+                               + (isPDF ? "" : "\n\nPanel by Panel: \(FourKoma.help)"))
+            }
+
+            Section {
+                SettingsPicker(ReaderMenuItem.fit.title, selection: settings.fit, options: PageFit.allCases,
+                               systemImage: "arrow.up.left.and.arrow.down.right") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.fit")
+                Toggle(ReaderMenuItem.cropBorders.title, isOn: settings.cropBorders)
+                    .accessibilityIdentifier("readerDefaults.cropBorders")
+                SettingsPicker(ReaderMenuItem.background.title, selection: settings.background, options: ReaderBackground.allCases,
+                               systemImage: "circle.lefthalf.filled") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.background")
+                Toggle(ReaderMenuItem.dimInDarkMode.title, isOn: settings.dimsInDarkMode)
+                    .accessibilityIdentifier("readerDefaults.dimInDarkMode")
+            } header: {
+                SettingsHeader(ReaderMenuSection.display.title)
+            } footer: {
+                SettingsFooter("Dim in Dark Mode draws pages a little darker while the app is dark.")
+            }
+
+            verticalScrollSection
+
+            pictureSection
+            #endif
+        }
+        .settingsPage(isPDF ? "PDF" : "Manga", systemImage: isPDF ? "doc" : "book")
+    }
+
+    private static let pagedOnly = " Works in the paged reader only."
+
+    private var pictureSection: some View {
+        Section {
+            picturePresetsRow
+            SettingsPicker(PictureMenuItem.brightness.title, selection: settings.picture.brightness,
+                           options: Self.options(PictureSettings.brightnessSteps,
+                                                 current: settings.wrappedValue.picture.brightness),
+                           systemImage: "sun.max") { PictureSettings.brightnessLabel($0) }
+                .accessibilityIdentifier("readerDefaults.brightness")
+            SettingsPicker(PictureMenuItem.contrast.title, selection: settings.picture.contrast,
+                           options: Self.options(PictureSettings.contrastSteps,
+                                                 current: settings.wrappedValue.picture.contrast),
+                           systemImage: "circle.righthalf.filled") { PictureSettings.contrastLabel($0) }
+                .accessibilityIdentifier("readerDefaults.contrast")
+            SettingsPicker(PictureMenuItem.color.title, selection: settings.picture.color,
+                           options: PictureColorMode.allCases, systemImage: "paintpalette") { $0.title }
+                .accessibilityIdentifier("readerDefaults.color")
+            SettingsPicker(PictureMenuItem.tint.title, selection: settings.picture.tint,
+                           options: PageTint.allCases, systemImage: "drop.halffull",
+                           footnote: PictureFootnotes.tint) { $0.title }
+                .accessibilityIdentifier("readerDefaults.tint")
+                .settingsHelp(PictureMenuItem.tint.title, PictureFootnotes.tint)
+            SettingsPicker(PictureMenuItem.tone.title, selection: settings.picture.tone,
+                           options: PictureTone.allCases, systemImage: "doc.plaintext",
+                           footnote: PictureFootnotes.tone) { $0.title }
+                .accessibilityIdentifier("readerDefaults.tone")
+                .settingsHelp(PictureMenuItem.tone.title, PictureFootnotes.tone + Self.pagedOnly)
+            SettingsPicker(PictureMenuItem.denoise.title, selection: settings.picture.denoise,
+                           options: PictureDenoise.allCases, systemImage: "aqi.medium",
+                           footnote: PictureFootnotes.denoise) { $0.title }
+                .accessibilityIdentifier("readerDefaults.denoise")
+                .settingsHelp(PictureMenuItem.denoise.title, PictureFootnotes.denoise + Self.pagedOnly)
+            SettingsPicker(PictureMenuItem.sharpen.title, selection: settings.picture.sharpen,
+                           options: PictureSharpen.allCases, systemImage: "wand.and.stars") { $0.title }
+                .accessibilityIdentifier("readerDefaults.sharpen")
+                .settingsHelp(PictureMenuItem.sharpen.title, "Makes line art and lettering crisper." + Self.pagedOnly)
+            SettingsPicker(PictureMenuItem.upscaling.title, selection: settings.picture.upscaling,
+                           options: PictureUpscaling.allCases,
+                           systemImage: "arrow.up.left.and.arrow.down.right.magnifyingglass") { $0.title }
+                .accessibilityIdentifier("readerDefaults.upscaling")
+                .settingsHelp(PictureMenuItem.upscaling.title, PictureFootnotes.upscaling + Self.pagedOnly)
+        } header: {
+            SettingsHeader("Picture", systemImage: ReaderMenuGroup.picture.icon)
+        } footer: {
+            SettingsFooter("Scan Clean-Up is for yellowed or gray scans. It, Noise Reduction, Sharpen and Upscaling work in the paged reader only.")
+        }
+    }
+
+    private var verticalScrollSection: some View {
+        Section {
+            SettingsPicker(ReaderMenuItem.webtoonWidth.title, selection: settings.webtoonWidth,
+                           options: Self.options(Self.widths, current: settings.wrappedValue.webtoonWidth),
+                           systemImage: "arrow.left.and.right") { Self.percent($0) }
+                .accessibilityIdentifier("readerDefaults.webtoonWidth")
+            SettingsPicker(Platform.isTV || Platform.isMac ? "Scroll per Click" : "Scroll per Tap", selection: settings.webtoonScrollStep,
+                           options: Self.options(Self.steps, current: settings.wrappedValue.webtoonScrollStep),
+                           systemImage: "arrow.down.to.line") { "\(Self.percent($0)) of the screen" }
+                .accessibilityIdentifier("readerDefaults.webtoonScrollStep")
+        } header: {
+            SettingsHeader(ReaderMenuSection.verticalScroll.title, systemImage: "square.grid.3x1.below.line.grid.1x2")
+        }
+    }
+
+    /// Preset values, plus the current one if it isn't a preset, so the
+    /// picker always has a matching row.
+    static func options(_ presets: [Double], current: Double) -> [Double] {
         presets.contains(current) ? presets : (presets + [current]).sorted()
     }
 
     private static func percent(_ value: Double) -> String {
         "\(Int((value * 100).rounded()))%"
+    }
+}
+
+/// EPUB and text books: how they read and how the text looks. The defaults
+/// for the reader's rows of the same names.
+private struct BookDefaultsPage: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        SettingsForm {
+            Section {
+                bookDirectionRow
+                SettingsPicker("Word by Word Speed",
+                               selection: Binding(get: { model.bookSettings.wordsPerMinute },
+                                                  set: { var s = model.bookSettings; s.wordsPerMinute = $0; model.setBookSettings(s) }),
+                               options: WordByWord.speeds, systemImage: "text.word.spacing") { "\($0) wpm" }
+                    .accessibilityIdentifier("readerDefaults.wordsPerMinute")
+                Toggle("Timing by Word Length",
+                       isOn: Binding(get: { model.bookSettings.timesWordLength },
+                                     set: { var s = model.bookSettings; s.timesWordLength = $0; model.setBookSettings(s) }))
+                    .accessibilityIdentifier("readerDefaults.timesWordLength")
+                #if os(iOS)
+                SettingsPicker("Book Writing",
+                               selection: Binding(get: { model.bookSettings.writing },
+                                                  set: { var s = model.bookSettings; s.writing = $0; model.setBookSettings(s) }),
+                               options: BookWriting.allCases, systemImage: "character.textbox") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.bookWriting")
+                #endif
+            } header: {
+                SettingsHeader("Reading", systemImage: "book")
+            } footer: {
+                SettingsFooter("Automatic follows a book's own direction and writing. Word by Word shows a book one word at a time.")
+            }
+
+            booksSection
+        }
+        .settingsPage("Books", systemImage: "character.book.closed")
+    }
+
+    /// Books (EPUB and text) keep their own default direction: Left to
+    /// Right, Right to Left, or Automatic (follows a Japanese book).
+    private var bookDirectionRow: some View {
+        SettingsPicker("Book Direction",
+                       selection: Binding(get: { model.bookSettings.direction },
+                                          set: { var s = model.bookSettings; s.direction = $0; model.setBookSettings(s) }),
+                       options: BookDirection.allCases, systemImage: "arrow.left.arrow.right") { $0.title }
+            .accessibilityIdentifier("readerDefaults.bookDirection")
+            .settingsHelp("Book Direction", "Automatic follows a book's own direction.")
+    }
+
+    /// How books (EPUB and text) look: the defaults for the reader's rows
+    /// of the same names.
+    private var booksSection: some View {
+        Section {
+            SettingsPicker("Theme", selection: book(\.themeChoice), options: BookThemeChoice.allCases,
+                           systemImage: "circle.lefthalf.filled") { $0.title }
+                .accessibilityIdentifier("readerDefaults.bookTheme")
+                .settingsHelp("Theme", "Automatic follows the app's look.")
+            if model.bookSettings.automaticTheme {
+                SettingsPicker("Light Theme", selection: book(\.lightTheme), options: BookTheme.lightThemes,
+                               systemImage: "sun.max") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.bookLightTheme")
+                SettingsPicker("Dark Theme", selection: book(\.darkTheme), options: BookTheme.darkThemes,
+                               systemImage: "moon") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.bookDarkTheme")
+            }
+            Toggle("Bold Text", isOn: book(\.boldText))
+                .accessibilityIdentifier("readerDefaults.bookBoldText")
+            Toggle("Publisher Styles", isOn: book(\.publisherStyles))
+                .accessibilityIdentifier("readerDefaults.bookPublisherStyles")
+                .settingsHelp("Publisher Styles", "The book's own look.")
+            SettingsPicker("Margins", selection: book(\.margins), options: BookMargins.allCases,
+                           systemImage: "arrow.left.and.right") { $0.title }
+                .accessibilityIdentifier("readerDefaults.bookMargins")
+            SettingsPicker("First-line Indent", selection: book(\.firstLineIndent), options: BookIndent.allCases,
+                           systemImage: "text.alignleft") { $0.title }
+                .accessibilityIdentifier("readerDefaults.bookIndent")
+                .settingsHelp("First-line Indent", "Automatic follows the book.")
+            Toggle("Hyphenation", isOn: book(\.hyphenation))
+                .accessibilityIdentifier("readerDefaults.bookHyphenation")
+        } header: {
+            SettingsHeader("Text", systemImage: "textformat.size.larger")
+        } footer: {
+            SettingsFooter("Publisher Styles is the book's own look. Automatic follows the app's look for Theme, and the book for First-line Indent.")
+        }
+    }
+
+    private func book<T>(_ key: WritableKeyPath<BookSettings, T>) -> Binding<T> {
+        Binding(get: { model.bookSettings[keyPath: key] },
+                set: { var s = model.bookSettings; s[keyPath: key] = $0; model.setBookSettings(s) })
     }
 }
 
@@ -418,6 +628,8 @@ private struct PreloadSettingsSection: View {
                 refresh()
             }))
             .accessibilityIdentifier("readerDefaults.preload")
+            .settingsHelp("Preload Chapters", Self.preloadHelp)
+            .onAppear(perform: refresh)
             SettingsPicker("Preload Cache", selection: Binding(get: { settings.cacheLimitMB }, set: { mb in
                 settings.cacheLimitMB = mb
                 settings.save()
@@ -428,13 +640,16 @@ private struct PreloadSettingsSection: View {
             }
             .disabled(!settings.enabled)
             .accessibilityIdentifier("readerDefaults.preloadCache")
+            .settingsHelp("Preload Cache", usageHelp)
         } header: {
-            SettingsHeader("Preloading")
+            SettingsHeader("Preloading", systemImage: "internaldrive")
         } footer: {
-            SettingsFooter("Opening a chapter loads all of its pages and thumbnails, and the next chapter starts loading when you're 70% through. Pages stay until you've opened three other chapters. In use: \(Self.usageText(usage)).")
+            SettingsFooter("\(Self.preloadHelp) \(usageHelp)")
         }
-        .onAppear(perform: refresh)
     }
+
+    private static let preloadHelp = "The next chapter loads when you're 70% through, and the last three stay cached."
+    private var usageHelp: String { "In use: \(Self.usageText(usage))." }
 
     private func refresh() { usage = cache?.usage ?? 0 }
 
@@ -446,5 +661,12 @@ private struct PreloadSettingsSection: View {
     private static func limits(current: Int) -> [Int] {
         let presets = ChapterPreloadSettings.cacheLimits
         return presets.contains(current) ? presets : (presets + [current]).sorted()
+    }
+}
+
+private extension View {
+    /// The same help as this setting's row in the reader's options.
+    func settingsHelp(_ item: ReaderMenuItem, in settings: ReaderSettings) -> some View {
+        settingsHelp(item.title, item.help(in: settings))
     }
 }

@@ -119,6 +119,11 @@ final class ReaderPictureScrubberUITests: XCTestCase {
         remote.press(.left)
         expectIndicator("4 / 6 · Left half")
         XCTAssertTrue(element("reader.page.3.left").waitForExistence(timeout: 5))
+        // The slide between the halves has landed (IOS-95, Apple TV).
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "split left half"
+        shot.lifetime = .keepAlways
+        add(shot)
         remote.press(.left)
         expectIndicator("5 / 6")
         // And back.
@@ -143,12 +148,12 @@ final class ReaderPictureScrubberUITests: XCTestCase {
     func testPictureControlsApplyAndReset() {
         launch()
         openMenu()
-        XCTAssertEqual(menuItem("picture.brightness.value").label, "0")
-        choose("picture.brightness.decrease")
-        wait(menuItem("picture.brightness.value"), "label == '−10%'")
+        menu.expectValue("picture.brightness", "0")
+        menu.pick("picture.brightness.-10")
+        menu.expectValue("picture.brightness", "−10%")
         wait(element("reader.page.0"), "value == 'loaded, adjusted'")
-        choose("picture.contrast.increase")
-        wait(menuItem("picture.contrast.value"), "label == '110%'")
+        menu.pick("picture.contrast.110")
+        menu.expectValue("picture.contrast", "110%")
         menu.pick("picture.color.inverted")
         menu.expectValue("picture.color", "Night (Invert)")
         menu.pick("picture.tint.warm")
@@ -160,7 +165,7 @@ final class ReaderPictureScrubberUITests: XCTestCase {
         menu.pick("picture.upscaling.lanczos")
         menu.expectValue("picture.upscaling", "Sharp (Lanczos)")
         choose("picture.reset")
-        wait(menuItem("picture.brightness.value"), "label == '0'")
+        menu.expectValue("picture.brightness", "0")
         menu.expectValue("picture.color", "Normal")
         menu.expectValue("picture.tint", "Original")
         menu.expectValue("picture.tone", "Original")
@@ -169,11 +174,52 @@ final class ReaderPictureScrubberUITests: XCTestCase {
         wait(element("reader.page.0"), "value == 'loaded'")
     }
 
+    /// Live preview (John 2026-12-20): the highlighted choice shows on the
+    /// page, Menu puts back the value the list opened with, and a preset
+    /// copies its picture settings.
+    func testPicturePreviewAndPresets() {
+        for appearance in ["dark", "light"] {
+            checkPreviewAndPresets(appearance)
+            app.terminate()
+        }
+    }
+
+    private func checkPreviewAndPresets(_ appearance: String) {
+        launch(["-uiTestingAppearance", appearance])
+        openMenu()
+        let page = element("reader.page.0")
+        wait(page, "value == 'loaded'")
+        menu.expectValue("picture.preset", "Custom")
+        menu.press("picture.color")
+        XCTAssertTrue(menuItem("picture.color.grayscale").waitForExistence(timeout: 5))
+        menu.moveFocus(to: "picture.color.grayscale")
+        wait(page, "value == 'loaded, adjusted'")
+        attach("tv-preview-grayscale-\(appearance)")
+        remote.press(.menu)
+        wait(menuItem("picture.color"), "hasFocus == true")
+        wait(page, "value == 'loaded'")
+        menu.expectValue("picture.color", "Normal")
+
+        menu.pick("picture.preset.builtin-night")
+        menu.expectValue("picture.preset", "Night")
+        menu.expectValue("picture.color", "Night (Invert)")
+        menu.expectValue("picture.tint", "Warm")
+        wait(page, "value == 'loaded, adjusted'")
+        attach("tv-preset-night-\(appearance)")
+    }
+
+    private func attach(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     func testVerticalReaderOffersColorButNotSharpen() {
         launchVertical()
         remote.holdPlayPause()
         XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5))
-        XCTAssertTrue(menuItem("picture.brightness.value").waitForExistence(timeout: 5))
+        XCTAssertTrue(menuItem("picture.brightness").waitForExistence(timeout: 5))
         XCTAssertTrue(menuItem("picture.color").exists)
         // Page Tone is a live tint, so the vertical reader has it.
         XCTAssertTrue(menuItem("picture.tint").exists)
@@ -218,20 +264,23 @@ final class ReaderPictureScrubberUITests: XCTestCase {
                expect: "1 / 80")
         openScrubber()
         wait(thumb(0), "hasFocus == true")
-        remote.press(.down, forDuration: 2.0)
+        // Four jumps take 1.3 seconds; the rest is room for a busy Mac.
+        remote.press(.down, forDuration: 2.6)
         let label = element("reader.scrubber.label")
         let far = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in self.scrubberPage(label) >= 41 },
                                             object: nil)
         XCTAssertEqual(XCTWaiter().wait(for: [far], timeout: 5), .completed,
-                       "a 2-second hold jumps several times 10 pages, got \(label.label)")
+                       "a 2.6-second hold jumps several times 10 pages, got \(label.label)")
         let reached = scrubberPage(label)
         XCTAssertEqual((reached - 1) % 10, 0, "jumps are exactly 10 pages: \(label.label)")
         Thread.sleep(forTimeInterval: 1)
         XCTAssertEqual(scrubberPage(label), reached, "it stops when the arrow comes up")
-        remote.press(.up, forDuration: 1.2)
+        remote.press(.up, forDuration: 1.8)
         let back = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in self.scrubberPage(label) <= reached - 20 },
                                              object: nil)
         XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 5), .completed, "holding up goes back: \(label.label)")
+        // Focus lands where the label says; it doesn't snap back.
+        wait(thumb(scrubberPage(label) - 1), "hasFocus == true")
     }
 
     /// "Page 41 of 80" → 41.
