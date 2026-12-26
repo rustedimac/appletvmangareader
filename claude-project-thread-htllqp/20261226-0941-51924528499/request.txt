@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: ReaderAnnotationsUITests/testUndoGesturesAndUndoableClearPage BookPageBarUITests/testPDFSearchOpensAPage
+Commit: 010783a8a20cf12639c870470a2f6daef0d5ae00
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51924528499
+Tests passed: no (exit 65)

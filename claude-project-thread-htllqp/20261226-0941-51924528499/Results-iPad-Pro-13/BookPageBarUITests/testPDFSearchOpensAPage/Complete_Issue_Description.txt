@@ -1,0 +1,83 @@
+Failed to synthesize event: Neither element nor any descendant has keyboard focus. Event dispatch snapshot: TextField, {{122.0, 951.0}, {788.0, 34.0}}, identifier: 'reader.search.field', placeholderValue: 'Search in PDF', value: Search in PDF
+Element debug description:
+Attributes: TextField, 0x10a9ec640, {{122.0, 951.0}, {788.0, 34.0}}, identifier: 'reader.search.field', placeholderValue: 'Search in PDF', value: Search in PDF
+Element subtree:
+ →TextField, 0x10a9ec640, {{122.0, 951.0}, {788.0, 34.0}}, identifier: 'reader.search.field', placeholderValue: 'Search in PDF', value: Search in PDF
+Path to element:
+ →Application, 0x10aadfc00, pid: 10096, label: 'Ato Reader'
+  ↳Window (Main), 0x10aadfac0, {{0.0, 0.0}, {1032.0, 1376.0}}
+   ↳Other, 0x10aadf700, {{0.0, 0.0}, {1032.0, 1376.0}}
+    ↳Other, 0x1069af700, {{0.0, 0.0}, {1032.0, 1376.0}}
+     ↳Other, 0x1069af340, {{0.0, 0.0}, {1032.0, 1376.0}}
+      ↳Other, 0x1069af0c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+       ↳Other, 0x1069af200, {{0.0, 0.0}, {1032.0, 1376.0}}
+        ↳Other, 0x10a9ec000, {{106.0, 885.0}, {820.0, 299.0}}, identifier: 'reader.pagesPanel'
+         ↳Other, 0x10a9ec280, {{106.0, 885.0}, {820.0, 414.0}}, identifier: 'reader.search'
+          ↳TextField, 0x10a9ec640, {{122.0, 951.0}, {788.0, 34.0}}, identifier: 'reader.search.field', placeholderValue: 'Search in PDF', value: Search in PDF
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x10aac6bc0, pid: 10096, label: 'Ato Reader'
+  }
+  ↪︎Find: Descendants matching type Any
+    Output: {
+      Window (Main), 0x10aa91f40, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Window, 0x10aac6300, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x10aa92080, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x10aac61c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x10aa93ac0, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x10aac6580, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x10aa935c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x10aa93980, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x10aa921c0, {{-1000.0, -968.0}, {3032.0, 3324.0}}
+      Other, 0x10aa93c00, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x10aac5680, {{0.0, 32.0}, {1032.0, 1324.0}}
+      Other, 0x10aac6080, {{0.0, 32.0}, {1032.0, 1324.0}}
+      Other, 0x10aac57c0, {{0.0, 32.0}, {1032.0, 1324.0}}
+      Other, 0x10aac5900, {{516.0, 694.0}, {0.0, 0.0}}
+      Other, 0x10aac5e00, {{516.0, 694.0}, {0.0, 0.0}}
+      Other, 0x10aac6440, {{516.0, 694.0}, {0.0, 0.0}}
+      Other, 0x10aac5b80, {{516.0, 694.0}, {0.0, 0.0}}
+      Other, 0x10aac5a40, {{516.0, 694.0}, {0.0, 0.0}}
+      Other, 0x10aac5f40, {{516.0, 694.0}, {0.0, 0.0}}
+      Other, 0x10aac5cc0, {{516.0, 694.0}, {0.0, 0.0}}
+      Other, 0x10aa93d40, {{0.0, 0.0}, {1032.0, 1373.0}}, identifier: 'reader.paged', Disabled
+      Other, 0x10aa92a80, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x10aa92f80, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x10aa92bc0, {{106.0, 36.0}, {820.0, 48.0}}, identifier: 'reader.chrome'
+      Other, 0x10aa93200, {{515.5, 693.5}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 0, active n...
+      Other, 0x10aa93480, {{106.0, 885.0}, {820.0, 299.0}}, identifier: 'reader.pagesPanel'
+      Button, 0x10aac4640, {{112.0, 1309.0}, {36.0, 44.0}}, identifier: 'reader.chrome.play', label: 'Page Timer'
+      Button, 0x10aac4c80, {{148.0, 1309.0}, {36.0, 44.0}}, identifier: 'reader.chrome.pages', label: 'Pages'
+      Button, 0x10aac4f00, {{184.0, 1309.0}, {36.0, 44.0}}, identifier: 'reader.chrome.readAloud', label: 'Read Aloud'
+      Slider, 0x10aac5040, {{220.0, 1309.0}, {633.0, 44.0}}, identifier: 'reader.chrome.slider', value: Page 1 of 6
+      Button, 0x10aac5180, {{884.0, 1309.0}, {36.0, 44.0}}, identifier: 'reader.chrome.options', label: 'Reader Options'
+      StaticText, 0x10aac5400, {{857.0, 1322.0}, {27.0, 18.0}}, identifier: 'reader.chrome.pageNumber', label: '1 / 6'
+      Other, 0x10aa926c0, {{0.0, 0.0}, {1032.0, 1376.0}}, Disabled
+      Other, 0x10aa92440, {{0.0, 0.0}, {1032.0, 1376.0}}, Disabled
+      Other, 0x10aa92300, {{57.5, 0.0}, {917.5, 1376.0}}, identifier: 'reader.slot.current', Disabled
+      Other, 0x10aa93e80, {{57.5, 0.0}, {917.5, 1376.0}}, identifier: 'reader.page.0', label: 'Page 1', value: loaded, Disabled
+      Image, 0x10aa93340, {{57.5, 0.0}, {917.5, 1376.0}}, Disabled
+      Other, 0x10aa93840, {{344.0, 0.0}, {344.0, 1376.0}}, Disabled
+      Button, 0x10aa92940, {{108.0, 38.0}, {44.0, 44.0}}, identifier: 'reader.chrome.close', label: 'Close'
+      Other, 0x10aa92580, {{180.0, 50.0}, {636.0, 20.5}}, identifier: 'reader.chrome.title'
+      Button, 0x10aa92800, {{848.0, 38.0}, {36.0, 44.0}}, identifier: 'reader.chrome.bookmark', label: 'Bookmark This Page'
+      Button, 0x10aa930c0, {{884.0, 38.0}, {36.0, 44.0}}, identifier: 'reader.chrome.annotate', label: 'Annotate'
+      Other, 0x1069aef80, {{106.0, 885.0}, {820.0, 17.0}}
+      Other, 0x1069aee40, {{106.0, 885.0}, {820.0, 414.0}}, identifier: 'reader.search'
+      Button, 0x10aa93700, {{180.0, 38.0}, {99.5, 44.0}}, identifier: 'reader.chrome.titleButton', label: 'Demo Series'
+      StaticText, 0x10aa92d00, {{180.0, 49.8}, {99.5, 20.5}}, label: 'Demo Series'
+      StaticText, 0x10aa92e40, {{287.5, 54.2}, {52.0, 14.5}}, identifier: 'reader.chrome.subtitle', label: 'Chapter 1'
+      StaticText, 0x1069aed00, {{122.0, 906.0}, {55.5, 20.5}}, label: 'Search'
+      StaticText, 0x1069afac0, {{122.0, 928.5}, {54.0, 14.5}}, identifier: 'reader.search.label', label: 'Chapter 1'
+      TextField, 0x10aac4780, {{122.0, 951.0}, {788.0, 34.0}}, identifier: 'reader.search.field', placeholderValue: 'Search in PDF', value: Search in PDF
+      ScrollView, 0x10aac52c0, {{122.0, 993.0}, {788.0, 298.0}}
+      Other, 0x10aac4140, {{122.0, 993.0}, {788.0, 8.0}}
+      Other, 0x10aac4a00, {{877.0, 993.0}, {30.0, 298.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+      Other, 0x10aac4b40, {{0.0, 0.0}, {0.0, 0.0}}
+      Other, 0x10aac4dc0, {{904.0, 1281.0}, {3.0, 7.0}}
+    }
+    ↪︎Find: Elements matching predicate '"reader.search.field" IN identifiers'
+      Output: {
+        TextField, 0x10aac6e40, {{122.0, 951.0}, {788.0, 34.0}}, identifier: 'reader.search.field', placeholderValue: 'Search in PDF', value: Search in PDF
+      }

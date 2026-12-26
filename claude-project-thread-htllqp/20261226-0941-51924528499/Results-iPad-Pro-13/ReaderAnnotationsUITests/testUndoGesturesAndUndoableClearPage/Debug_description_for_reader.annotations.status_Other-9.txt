@@ -1,0 +1,166 @@
+Attributes: Other, 0x1151cdcc0, {{515.5, 693.5}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 1, active L...
+Element subtree:
+ →Other, 0x1151cdcc0, {{515.5, 693.5}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 1, active L...
+Path to element:
+ →Application, 0x1151cd400, pid: 31233, label: 'Ato Reader'
+  ↳Window (Main), 0x1151cd540, {{0.0, 0.0}, {1032.0, 1376.0}}
+   ↳Other, 0x1151cd680, {{0.0, 0.0}, {1032.0, 1376.0}}
+    ↳Other, 0x1151cd7c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+     ↳Other, 0x1151cd900, {{0.0, 0.0}, {1032.0, 1376.0}}
+      ↳Other, 0x1151cda40, {{0.0, 0.0}, {1032.0, 1376.0}}
+       ↳Other, 0x1151cdb80, {{0.0, 0.0}, {1032.0, 1376.0}}
+        ↳Other, 0x1151cdcc0, {{515.5, 693.5}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 1, active L...
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x1151bd400, pid: 31233, label: 'Ato Reader'
+  }
+  ↪︎Find: Descendants matching type Any
+    Output: {
+      Window (Main), 0x1151c1680, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Window, 0x114d59400, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x1151c17c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x1151c1900, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x114d761c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x10983af80, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x1151c1e00, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x114d76d00, {{0.0, 0.0}, {1032.0, 1376.0}}, identifier: 'PopoverDismissRegion', label: 'dismiss popup'
+      Popover, 0x114d58640, {{379.0, 70.5}, {131.5, 87.5}}
+      Other, 0x10983a800, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x1151c1f40, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x114d58140, {{379.0, 70.5}, {131.5, 87.5}}
+      Other, 0x114d7aa80, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x1151c1a40, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x114d58000, {{379.0, 70.5}, {131.5, 87.5}}
+      Other, 0x114d7abc0, {{142.0, 1234.0}, {748.0, 122.0}}, identifier: 'Drawing-Palette'
+      Other, 0x1151c1b80, {{-1000.0, -968.0}, {3032.0, 3324.0}}
+      Other, 0x1151c1cc0, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x114d76f80, {{0.0, 32.0}, {1032.0, 1324.0}}
+      Other, 0x114d76bc0, {{0.0, 32.0}, {1032.0, 1324.0}}
+      Other, 0x114d76800, {{0.0, 32.0}, {1032.0, 1324.0}}
+      Other, 0x114d75540, {{516.0, 694.0}, {0.0, 0.0}}
+      Other, 0x114d75680, {{516.0, 694.0}, {0.0, 0.0}}
+      Other, 0x114d75cc0, {{516.0, 694.0}, {0.0, 0.0}}
+      Other, 0x114d75900, {{516.0, 694.0}, {0.0, 0.0}}
+      Other, 0x114d75a40, {{516.0, 694.0}, {0.0, 0.0}}
+      Other, 0x114d75b80, {{516.0, 694.0}, {0.0, 0.0}}
+      Other, 0x114d757c0, {{516.0, 694.0}, {0.0, 0.0}}
+      Other, 0x114d588c0, {{379.0, 70.5}, {131.5, 87.5}}
+      Other, 0x114d7b840, {{142.0, 1234.0}, {748.0, 122.0}}
+      Other, 0x1151c12c0, {{0.0, 0.0}, {1032.0, 1373.0}}, identifier: 'reader.paged'
+      Other, 0x1151c0b40, {{0.0, 32.0}, {1032.0, 1324.0}}, identifier: 'reader.chrome'
+      Other, 0x114d76e40, {{515.5, 693.5}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 1, active L...
+      Other, 0x114d58500, {{379.0, 70.5}, {131.5, 74.5}}
+      Other, 0x114d7bac0, {{142.0, 1234.0}, {748.0, 122.0}}
+      Other, 0x1151bca00, {{142.0, 1234.0}, {748.0, 122.0}}
+      Other, 0x1151c1400, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x1151c1540, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x1151c1180, {{57.5, 0.0}, {917.5, 1376.0}}, identifier: 'reader.slot.current'
+      Other, 0x1151c1040, {{57.5, 0.0}, {917.5, 1376.0}}, identifier: 'reader.page.0', label: 'Page 1', value: loaded
+      Image, 0x1151c08c0, {{57.5, 0.0}, {917.5, 1376.0}}
+      Other, 0x1151c0a00, {{344.0, 0.0}, {344.0, 1376.0}}
+      Button, 0x1151c0c80, {{108.0, 38.0}, {44.0, 44.0}}, identifier: 'reader.chrome.close', label: 'Close'
+      Other, 0x1151c0500, {{180.0, 50.0}, {528.0, 20.5}}, identifier: 'reader.chrome.title'
+      Button, 0x1151c0280, {{740.0, 38.0}, {36.0, 44.0}}, identifier: 'reader.annotations.undo', label: 'Undo'
+      Button, 0x1151c03c0, {{776.0, 38.0}, {36.0, 44.0}}, identifier: 'reader.annotations.redo', label: 'Redo', Disabled
+      Button, 0x1151c0000, {{812.0, 38.0}, {36.0, 44.0}}, identifier: 'reader.annotations.layers', label: 'Layers', value: Layer 1
+      Button, 0x114d77200, {{848.0, 38.0}, {36.0, 44.0}}, identifier: 'reader.chrome.annotate', label: 'Stop Annotating', Selected
+      Button, 0x114d770c0, {{884.0, 38.0}, {36.0, 44.0}}, identifier: 'reader.chrome.options', label: 'Reader Options'
+      Other, 0x114d583c0, {{379.0, 70.5}, {131.5, 74.5}}
+      Other, 0x114d7bc00, {{142.0, 1234.0}, {748.0, 19.0}}
+      Other, 0x114d7be80, {{142.0, 1253.0}, {748.0, 84.0}}
+      Other, 0x1151bcb40, {{142.0, 1234.0}, {748.0, 122.0}}
+      ScrollView, 0x1151c0dc0, {{57.5, 0.0}, {917.5, 1376.0}}
+      Button, 0x1151c0640, {{180.0, 38.0}, {99.5, 44.0}}, identifier: 'reader.chrome.titleButton', label: 'Demo Series'
+      StaticText, 0x1151c0780, {{180.0, 49.8}, {99.5, 20.5}}, label: 'Demo Series'
+      StaticText, 0x1151c0140, {{287.5, 54.2}, {52.0, 14.5}}, identifier: 'reader.chrome.subtitle', label: 'Chapter 1'
+      Other, 0x114d58a00, {{379.0, 70.5}, {0.0, 0.0}}
+      Other, 0x114d7bd40, {{502.5, 1240.0}, {27.0, 4.0}}, label: 'Tool palette handle'
+      Other, 0x114d7b980, {{142.0, 1253.0}, {748.0, 84.0}}
+      Other, 0x1151bcc80, {{142.0, 1234.0}, {748.0, 122.0}}
+      Other, 0x1151c0f00, {{555.5, 1489.0}, {4.0, 4.0}}, label: 'Pen, red'
+      Other, 0x114d58280, {{379.0, 70.5}, {131.5, 74.5}}
+      Other, 0x114d79a40, {{168.0, 1253.0}, {696.0, 84.0}}
+      Other, 0x1151bcdc0, {{142.0, 1234.0}, {748.0, 122.0}}
+      Other, 0x1151bd180, {{142.0, 1234.0}, {748.0, 122.0}}
+      Other, 0x114d58f00, {{379.0, 70.5}, {131.5, 74.5}}
+      Other, 0x114d79b80, {{264.0, 1253.0}, {538.0, 84.0}}
+      Other, 0x1151bc140, {{168.0, 1277.0}, {84.0, 36.0}}
+      Other, 0x1151bc640, {{828.0, 1277.0}, {36.0, 36.0}}
+      Other, 0x1151bcf00, {{142.0, 1234.0}, {748.0, 122.0}}
+      Other, 0x1151bd2c0, {{142.0, 1234.0}, {748.0, 122.0}}
+      Other, 0x114d59040, {{379.0, 83.5}, {131.5, 74.5}}
+      Other, 0x114d79e00, {{264.0, 1253.0}, {538.0, 84.0}}
+      Other, 0x1151bc280, {{168.0, 1277.0}, {84.0, 36.0}}
+      Other, 0x1151bc780, {{828.0, 1277.0}, {36.0, 36.0}}
+      Other, 0x1151bd040, {{142.0, 1234.0}, {748.0, 122.0}}
+      Other, 0x114d59180, {{379.0, 83.5}, {131.5, 74.5}}
+      Other, 0x114d7a940, {{264.0, 1253.0}, {394.0, 84.0}}
+      Other, 0x1151ba440, {{670.0, 1253.0}, {132.0, 84.0}}
+      Button, 0x1151bc3c0, {{168.0, 1277.0}, {36.0, 36.0}}, identifier: 'Undo-Button', label: 'Undo'
+      Button, 0x1151bc500, {{216.0, 1277.0}, {36.0, 36.0}}, identifier: 'Redo-Button', label: 'Redo', Disabled
+      Button, 0x1151bc8c0, {{828.0, 1277.0}, {36.0, 36.0}}, identifier: 'More-Button', label: 'More'
+      Other, 0x114d58780, {{379.0, 83.5}, {131.5, 74.5}}
+      Other, 0x114d79900, {{260.0, 1253.0}, {394.0, 103.0}}
+      Other, 0x1151ba580, {{670.0, 1253.0}, {132.0, 84.0}}
+      Other, 0x114d58b40, {{379.0, 83.5}, {131.5, 74.5}}
+      Other, 0x114d79cc0, {{260.0, 1253.0}, {394.0, 103.0}}
+      Other, 0x1151ba6c0, {{670.0, 1253.0}, {132.0, 84.0}}
+      StaticText, 0x114d592c0, {{395.0, 99.5}, {99.5, 42.5}}, identifier: 'reader.chrome.fullTitle', label: 'Demo Series, Chapter 1'
+      Other, 0x114d797c0, {{260.0, 1253.0}, {394.0, 103.0}}
+      Other, 0x1151b8000, {{260.0, 1253.0}, {394.0, 103.0}}
+      Other, 0x1151ba300, {{260.0, 1253.0}, {394.0, 103.0}}
+      CollectionView, 0x1151ba800, {{670.0, 1253.0}, {132.0, 84.0}}
+      StaticText, 0x114d58dc0, {{395.0, 99.5}, {99.5, 20.5}}, label: 'Demo Series'
+      StaticText, 0x114d58c80, {{395.0, 124.0}, {64.5, 18.0}}, label: 'Chapter 1'
+      Other, 0x1151b8140, {{260.0, 1253.0}, {26.0, 103.0}}
+      Other, 0x1151b8280, {{260.0, 1253.0}, {26.0, 103.0}}
+      Other, 0x1151b83c0, {{260.0, 1253.0}, {26.0, 103.0}}
+      ScrollView, 0x1151b8500, {{260.0, 1253.0}, {394.0, 103.0}}
+      Other, 0x1151b9f40, {{628.0, 1253.0}, {26.0, 103.0}}
+      Other, 0x1151ba080, {{628.0, 1253.0}, {26.0, 103.0}}
+      Other, 0x1151ba1c0, {{628.0, 1253.0}, {26.0, 103.0}}
+      Cell, 0x1151ba940, {{670.0, 1253.0}, {36.0, 36.0}}
+      Cell, 0x1151bad00, {{718.0, 1253.0}, {36.0, 36.0}}
+      Cell, 0x1151bb0c0, {{766.0, 1253.0}, {36.0, 36.0}}
+      Cell, 0x1151bb480, {{670.0, 1301.0}, {36.0, 36.0}}
+      Cell, 0x1151bb840, {{718.0, 1301.0}, {36.0, 36.0}}
+      Cell, 0x1151bbc00, {{766.0, 1301.0}, {36.0, 36.0}}
+      Other, 0x1151b8640, {{286.0, 1253.0}, {606.0, 103.0}}
+      Other, 0x1151baa80, {{670.0, 1253.0}, {36.0, 36.0}}
+      Other, 0x1151bae40, {{718.0, 1253.0}, {36.0, 36.0}}
+      Other, 0x1151bb200, {{766.0, 1253.0}, {36.0, 36.0}}
+      Other, 0x1151bb5c0, {{670.0, 1301.0}, {36.0, 36.0}}
+      Other, 0x1151bb980, {{718.0, 1301.0}, {36.0, 36.0}}
+      Other, 0x1151bbd40, {{766.0, 1301.0}, {36.0, 36.0}}
+      Button, 0x1151b8780, {{286.0, 1253.0}, {46.0, 103.0}}, label: 'Pen', value: Color, red 39, Opa..., Selected
+      Button, 0x1151b8a00, {{342.0, 1253.0}, {46.0, 103.0}}, label: 'Monoline', value: Color, black 0, Op...
+      Button, 0x1151b8c80, {{398.0, 1253.0}, {46.0, 103.0}}, label: 'Marker', value: Color, amber 65, O...
+      Button, 0x1151b8f00, {{454.0, 1253.0}, {46.0, 103.0}}, label: 'Eraser'
+      Button, 0x1151b9040, {{510.0, 1253.0}, {46.0, 103.0}}, label: 'Lasso'
+      Button, 0x1151b9180, {{566.0, 1253.0}, {46.0, 103.0}}, label: 'Ruler', value: Inactive
+      Button, 0x1151b92c0, {{622.0, 1253.0}, {46.0, 103.0}}, label: 'Pencil', value: Color, dark azure ...
+      Button, 0x1151b9540, {{678.0, 1253.0}, {46.0, 103.0}}, label: 'Crayon', value: Color, red 37, Opa...
+      Button, 0x1151b97c0, {{734.0, 1253.0}, {46.0, 103.0}}, label: 'Fountain Pen', value: Color, black 0, Op...
+      Button, 0x1151b9a40, {{790.0, 1253.0}, {46.0, 103.0}}, label: 'Reed', value: Color, black 0, Op...
+      Button, 0x1151b9cc0, {{846.0, 1253.0}, {46.0, 103.0}}, label: 'Watercolor', value: Color, black 0, Op...
+      Button, 0x1151babc0, {{670.0, 1253.0}, {36.0, 36.0}}, label: 'Black'
+      Button, 0x1151baf80, {{718.0, 1253.0}, {36.0, 36.0}}, label: 'Blue'
+      Button, 0x1151bb340, {{766.0, 1253.0}, {36.0, 36.0}}, label: 'Green'
+      Button, 0x1151bb700, {{670.0, 1301.0}, {36.0, 36.0}}, label: 'Yellow'
+      Button, 0x1151bbac0, {{718.0, 1301.0}, {36.0, 36.0}}, label: 'Red'
+      Button, 0x1151bbe80, {{766.0, 1301.0}, {36.0, 36.0}}, identifier: 'PKPalette-Multicolor-Swatch', label: 'Color picker', value: Current color: red, Selected
+      Image, 0x1151b88c0, {{286.0, 1302.0}, {46.0, 3.5}}, identifier: 'palette_tool_pen_band_contour'
+      Image, 0x1151b8b40, {{342.0, 1332.0}, {46.0, 2.0}}, identifier: 'com.apple.ink.monoline/BandContour'
+      Image, 0x1151b8dc0, {{398.0, 1322.0}, {46.0, 9.0}}, identifier: 'palette_tool_marker_band_contour'
+      Image, 0x1151b9400, {{622.0, 1322.0}, {46.0, 2.0}}, identifier: 'palette_tool_pencil_band_contour'
+      Image, 0x1151b9680, {{678.0, 1322.0}, {46.0, 6.0}}, identifier: 'com.apple.ink.crayon/BandContour'
+      Image, 0x1151b9900, {{734.0, 1332.0}, {46.0, 4.0}}, identifier: 'com.apple.ink.fountainpen/BandContour'
+      Image, 0x1151b9b80, {{790.0, 1322.0}, {46.0, 14.5}}, identifier: 'palette_tool_marker_band_contour'
+      Image, 0x1151b9e00, {{846.0, 1332.0}, {46.0, 5.5}}, identifier: 'com.apple.ink.monoline/BandContour'
+      Image, 0x1151bc000, {{766.0, 1301.0}, {36.0, 36.0}}, identifier: 'palette_multicolor_button'
+    }
+    ↪︎Find: Elements matching predicate '"reader.annotations.status" IN identifiers'
+      Output: {
+        Other, 0x114d77ac0, {{515.5, 693.5}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 1, active L...
+      }

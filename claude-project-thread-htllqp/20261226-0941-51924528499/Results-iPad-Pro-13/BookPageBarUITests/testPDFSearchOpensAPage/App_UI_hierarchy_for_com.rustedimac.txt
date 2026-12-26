@@ -1,0 +1,58 @@
+Application, 0x10aac4000, pid: 10096, label: 'Ato Reader' <App element pid: 10096>
+  Window (Main), 0x10aac66c0, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 10096, elementOrHash.elementID: 4356243456.5>
+    Other, 0x10aac43c0, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 10096, elementOrHash.elementID: 4419213568.7>
+      Other, 0x10aac7c00, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 10096, elementOrHash.elementID: 4419214208.9>
+        Other, 0x10aac7e80, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 10096, elementOrHash.elementID: 4357147136.11>
+          Other, 0x10aac70c0, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 10096, elementOrHash.elementID: 4577049440.12>
+            Other, 0x10aac7d40, {{-1000.0, -968.0}, {3032.0, 3324.0}} <AX element pid: 10096, elementOrHash.elementID: 6334886880.92>
+            Other, 0x10aac7ac0, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 10096, elementOrHash.elementID: 4577049280.14>
+              Other, 0x10aac4500, {{0.0, 0.0}, {1032.0, 1373.0}}, identifier: 'reader.paged', Disabled <AX element pid: 10096, elementOrHash.elementID: 4577046720.24>
+                Other, 0x10aac7980, {{0.0, 0.0}, {1032.0, 1376.0}}, Disabled <AX element pid: 10096, elementOrHash.elementID: 4418673664.34>
+                Other, 0x10aac7840, {{0.0, 0.0}, {1032.0, 1376.0}}, Disabled <AX element pid: 10096, elementOrHash.elementID: 4418617856.35>
+                Other, 0x10aac75c0, {{57.5, 0.0}, {917.5, 1376.0}}, identifier: 'reader.slot.current', Disabled <AX element pid: 10096, elementOrHash.elementID: 4577045920.36>
+                Other, 0x10aac48c0, {{57.5, 0.0}, {917.5, 1376.0}}, identifier: 'reader.page.0', label: 'Page 1', value: loaded, Disabled <AX element pid: 10096, elementOrHash.elementID: 4577046080.37>
+                Image, 0x10aadfd40, {{57.5, 0.0}, {917.5, 1376.0}}, Disabled <AX element pid: 10096, elementOrHash.elementID: 4577046240.38>
+                Other, 0x10aadfc00, {{344.0, 0.0}, {344.0, 1376.0}}, Disabled <AX element pid: 10096, elementOrHash.elementID: 4577046400.39>
+              Other, 0x10aadfac0, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 10096, elementOrHash.elementID: 4431030272.25>
+              Other, 0x10aadf700, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 10096, elementOrHash.elementID: 4579383552.48>
+              Other, 0x10a9efd40, {{106.0, 36.0}, {820.0, 48.0}}, identifier: 'reader.chrome' <AX element pid: 10096, elementOrHash.elementID: 4577048000.26>
+                Button, 0x10a9ec8c0, {{108.0, 38.0}, {44.0, 44.0}}, identifier: 'reader.chrome.close', label: 'Close' <AX element pid: 10096, elementOrHash.elementID: 4577046880.40>
+                Other, 0x10a9ef200, {{180.0, 50.0}, {636.0, 20.5}}, identifier: 'reader.chrome.title' <AX element pid: 10096, elementOrHash.elementID: 4577047520.41>
+                  Button, 0x10a9ef840, {{180.0, 38.0}, {99.5, 44.0}}, identifier: 'reader.chrome.titleButton', label: 'Demo Series' <AX element pid: 10096, elementOrHash.elementID: 4577047200.45>
+                  StaticText, 0x10a9efc00, {{180.0, 49.8}, {99.5, 20.5}}, label: 'Demo Series' <AX element pid: 10096, elementOrHash.elementID: 4577047040.46>
+                  StaticText, 0x10a9efe80, {{287.5, 54.2}, {52.0, 14.5}}, identifier: 'reader.chrome.subtitle', label: 'Chapter 1' <AX element pid: 10096, elementOrHash.elementID: 4577047360.47>
+                Button, 0x10a9ef5c0, {{848.0, 38.0}, {36.0, 44.0}}, identifier: 'reader.chrome.bookmark', label: 'Bookmark This Page' <AX element pid: 10096, elementOrHash.elementID: 4577047680.42>
+                Button, 0x10a9ee6c0, {{884.0, 38.0}, {36.0, 44.0}}, identifier: 'reader.chrome.annotate', label: 'Annotate' <AX element pid: 10096, elementOrHash.elementID: 4577047840.43>
+              Other, 0x10a9ee440, {{515.5, 693.5}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 0, active n... <AX element pid: 10096, elementOrHash.elementID: 4577049120.27>
+              Other, 0x10a9ee1c0, {{106.0, 885.0}, {820.0, 299.0}}, identifier: 'reader.pagesPanel' <AX element pid: 10096, elementOrHash.elementID: 4579383392.49>
+                Other, 0x10a9ecf00, {{106.0, 885.0}, {820.0, 17.0}} <AX element pid: 10096, elementOrHash.elementID: 4579378112.50>
+                Other, 0x10a9ec140, {{106.0, 885.0}, {820.0, 414.0}}, identifier: 'reader.search' <AX element pid: 10096, elementOrHash.elementID: 4579387552.84>
+                  StaticText, 0x10a9ed040, {{122.0, 906.0}, {55.5, 20.5}}, label: 'Search' <AX element pid: 10096, elementOrHash.elementID: 4579386752.85>
+                  StaticText, 0x10a9ecc80, {{122.0, 928.5}, {54.0, 14.5}}, identifier: 'reader.search.label', label: 'Chapter 1' <AX element pid: 10096, elementOrHash.elementID: 4579386912.86>
+                  TextField, 0x10a9ecb40, {{122.0, 951.0}, {788.0, 34.0}}, identifier: 'reader.search.field', placeholderValue: 'Search in PDF' <AX element pid: 10096, elementOrHash.elementID: 4577171712.82>
+                  ScrollView, 0x10a9ec500, {{122.0, 993.0}, {788.0, 298.0}} <AX element pid: 10096, elementOrHash.elementID: 4357202944.87>
+                    Other, 0x10a9ee300, {{122.0, 993.0}, {788.0, 8.0}} <AX element pid: 10096, elementOrHash.elementID: 4430532352.88>
+                      Other, 0x10a9ec3c0, {{0.0, 0.0}, {0.0, 0.0}} <AX element pid: 10096, elementOrHash.elementID: 4579387232.90>
+                    Other, 0x10a9ee080, {{877.0, 993.0}, {30.0, 298.0}}, label: 'Vertical scroll bar, 1 page', value: 0% <AX element pid: 10096, elementOrHash.elementID: 4418341888.89>
+                      Other, 0x10a9ed7c0, {{904.0, 1281.0}, {3.0, 7.0}} <AX element pid: 10096, elementOrHash.elementID: 6305587072.91>
+                    Other, 0x10a9ec000, {{877.0, 993.0}, {30.0, 298.0}}, label: 'Vertical scroll bar, 1 page', value: 0% <AX element pid: 10096, elementOrHash.elementID: 4418341888.89>
+                      Other, 0x10a9ed2c0, {{904.0, 1281.0}, {3.0, 7.0}} <AX element pid: 10096, elementOrHash.elementID: 6305587072.91>
+              Button, 0x10a9ee580, {{112.0, 1309.0}, {36.0, 44.0}}, identifier: 'reader.chrome.play', label: 'Page Timer' <AX element pid: 10096, elementOrHash.elementID: 4577048160.28>
+              Button, 0x10a9ee940, {{148.0, 1309.0}, {36.0, 44.0}}, identifier: 'reader.chrome.pages', label: 'Pages' <AX element pid: 10096, elementOrHash.elementID: 4577048320.29>
+              Button, 0x10a9eca00, {{184.0, 1309.0}, {36.0, 44.0}}, identifier: 'reader.chrome.readAloud', label: 'Read Aloud' <AX element pid: 10096, elementOrHash.elementID: 4577048480.30>
+              Slider, 0x10a9ecdc0, {{220.0, 1309.0}, {633.0, 44.0}}, identifier: 'reader.chrome.slider', value: Page 1 of 6 <AX element pid: 10096, elementOrHash.elementID: 4577048640.31>
+              Button, 0x10a9eda40, {{884.0, 1309.0}, {36.0, 44.0}}, identifier: 'reader.chrome.options', label: 'Reader Options' <AX element pid: 10096, elementOrHash.elementID: 4577048960.32>
+              StaticText, 0x10a9edb80, {{857.0, 1322.0}, {27.0, 18.0}}, identifier: 'reader.chrome.pageNumber', label: '1 / 6' <AX element pid: 10096, elementOrHash.elementID: 4577048800.33>
+            Other, 0x10a9ec780, {{0.0, 32.0}, {1032.0, 1324.0}} <AX element pid: 10096, elementOrHash.elementID: 4416876032.15>
+            Other, 0x10a9ec280, {{0.0, 32.0}, {1032.0, 1324.0}} <AX element pid: 10096, elementOrHash.elementID: 4418671104.16>
+            Other, 0x10a9ed680, {{0.0, 32.0}, {1032.0, 1324.0}} <AX element pid: 10096, elementOrHash.elementID: 4418669568.3>
+            Other, 0x10a9ed400, {{516.0, 694.0}, {0.0, 0.0}} <AX element pid: 10096, elementOrHash.elementID: 4418667520.17>
+            Other, 0x10a9ed540, {{516.0, 694.0}, {0.0, 0.0}} <AX element pid: 10096, elementOrHash.elementID: 4418668032.18>
+            Other, 0x10a9ed900, {{516.0, 694.0}, {0.0, 0.0}} <AX element pid: 10096, elementOrHash.elementID: 4577044320.19>
+            Other, 0x10a9edcc0, {{516.0, 694.0}, {0.0, 0.0}} <AX element pid: 10096, elementOrHash.elementID: 4577044640.20>
+            Other, 0x10a9ede00, {{516.0, 694.0}, {0.0, 0.0}} <AX element pid: 10096, elementOrHash.elementID: 4577045120.21>
+            Other, 0x10a9edf40, {{516.0, 694.0}, {0.0, 0.0}} <AX element pid: 10096, elementOrHash.elementID: 4577045280.22>
+            Other, 0x1069af200, {{516.0, 694.0}, {0.0, 0.0}} <AX element pid: 10096, elementOrHash.elementID: 4577045440.23>
+  Window, 0x1069af5c0, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 10096, elementOrHash.elementID: 4357148416.6>
+    Other, 0x1069af980, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 10096, elementOrHash.elementID: 4418669056.8>
+      Other, 0x1069af0c0, {{0.0, 0.0}, {1032.0, 1376.0}} <AX element pid: 10096, elementOrHash.elementID: 4418672128.10>
