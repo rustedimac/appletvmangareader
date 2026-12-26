@@ -239,7 +239,8 @@ struct ListPage: View {
                     // with Read, the Home card's play capsule (John,
                     // 2026-12-15).
                     if isPane { paneTitle(list) }
-                    summaryRow(list, canRead: !series.isEmpty)
+                    // The Mac has the count under the covers, and Read in the bar.
+                    if !Platform.isMac || list.isSmart { summaryRow(list, canRead: !series.isEmpty && !Platform.isMac) }
                     #else
                     header(list)
                     #endif
@@ -263,7 +264,12 @@ struct ListPage: View {
         .readableButtons()
         #if os(iOS)
         .modifier(ListPageFrame(isPane: isPane, title: model.readingList(id)?.name ?? "",
-                                actions: ListBarActions(id: id) { moreItems }))
+                                actions: Group {
+                                    #if targetEnvironment(macCatalyst)
+                                    readButton
+                                    #endif
+                                    ListBarActions(id: id) { moreItems }
+                                }))
         #endif
         .listNamePrompt($prompt)
         .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
@@ -386,6 +392,16 @@ struct ListPage: View {
         ListMenuItems(id: id, rename: { prompt = .rename(id) }, open: { path.append($0) }, delete: { confirmsDelete = true })
     }
 
+    #if targetEnvironment(macCatalyst)
+    @ViewBuilder private var readButton: some View {
+        if let queue = model.listPlayQueue(id) {
+            Button { starting = PlayRequest(series: queue.first, queue: queue) } label: { Label("Read", panelImage: "play.fill") }
+                .help("Read the list")
+                .accessibilityIdentifier("list.start")
+        }
+    }
+    #endif
+
     #if os(iOS)
     /// Beside the lists: the name, and the icons the page has in its bar.
     private func paneTitle(_ list: ReadingList) -> some View {
@@ -424,11 +440,13 @@ struct ListPage: View {
                         .lineLimit(1) // full-text: fixed label
                         .accessibilityIdentifier("list.smart")
                 }
-                Text(count == 1 ? "1 series" : "\(count) series")
-                    .font(TextStyle.detail)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1) // full-text: fixed label
-                    .accessibilityIdentifier("list.count")
+                if !Platform.isMac {
+                    Text(count == 1 ? "1 series" : "\(count) series")
+                        .font(TextStyle.detail)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1) // full-text: fixed label
+                        .accessibilityIdentifier("list.count")
+                }
                 if let rules = list.rules { rulesText(rules) }
             }
             Spacer(minLength: Space.s)
@@ -669,7 +687,7 @@ private struct ListPageFrame<Actions: View>: ViewModifier {
         if isPane {
             content
         } else {
-            content.screenMargins().browseBar(title, titled: true, actionCount: 3, largeTitle: Platform.isMac) { actions }
+            content.screenMargins().browseBar(title, titled: true, actionCount: Platform.isMac ? 4 : 3, largeTitle: Platform.isMac) { actions }
         }
     }
 }

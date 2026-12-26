@@ -88,6 +88,9 @@ struct MacSidebar: View {
         }
         .listStyle(.sidebar)
         .environment(\.defaultMinListRowHeight, MacWindowMetrics.sidebarRow)
+        // A header as far from its first row as the rows from each other.
+        .environment(\.defaultMinListHeaderHeight, MacWindowMetrics.sidebarRow)
+        .listSectionSpacing(MacWindowMetrics.sidebarSections)
         .accessibilityIdentifier("mac.sidebar")
         // Return on a list's row, as in Finder.
         .onKeyPress(.return) {
@@ -124,7 +127,7 @@ struct MacSidebar: View {
         let libraries = model.macLibraries(server)
         let isOpen = opened.contains(server.id)
         let issue = model.serverIssue(for: server) ?? model.libraryNames.issue(of: server.id)
-        MacSidebarRow(title: server.name, image: server.kind.symbolName, isSelected: isSelected(server, isOpen),
+        MacSidebarRow(title: server.name, image: "server.rack", isSelected: isSelected(server, isOpen),
                       count: model.libraryStats(for: server)?.totalSeries, issue: issue,
                       isOpen: libraries.count > 1 ? isOpen : nil) {
             if isOpen { openServers = opened.filter { $0 != server.id }.map(\.uuidString).joined(separator: ",") } else { open(server.id) }
@@ -136,7 +139,7 @@ struct MacSidebar: View {
         if isOpen, libraries.count > 1 {
             ForEach(libraries, id: \.id) { library in
                 let own = MacPlace.library(server.id, library.id)
-                MacSidebarRow(title: library.name, image: "square.3.layers.3d", isSelected: place == own,
+                MacSidebarRow(title: library.name, image: "books.vertical", isSelected: place == own,
                               count: model.libraryStats(for: server)?.seriesCount(in: library.id), isInside: true)
                     .help(library.name)
                     .tag(own)
@@ -176,14 +179,12 @@ struct MacSidebar: View {
     }
 }
 
-/// Smaller and heavier than the rows, as in the Mac's own sidebars. Its plus
-/// shows under the pointer.
+/// Smaller and heavier than the rows, as in the Mac's own sidebars.
 private struct MacSidebarHeader: View {
     let title: String
     let adds: String
     let isLit: Bool
     let add: (() -> Void)?
-    @State private var isOver = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -192,13 +193,13 @@ private struct MacSidebarHeader: View {
             if let add {
                 Button(action: add) {
                     Image(panelName: "plus").imageScale(.small)
-                        .frame(width: MacWindowMetrics.sidebarRow, height: MacWindowMetrics.sidebarRow)
+                        .frame(width: MacWindowMetrics.sidebarRow, height: MacWindowMetrics.sidebarRow, alignment: .trailing)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .help(adds)
                 .accessibilityLabel(adds)
-                .opacity(isOver ? 1 : 0)
+                .padding(.trailing, -Space.s) // over the rows' counts
             }
         }
         .foregroundStyle(isLit ? AnyShapeStyle(AppColor.onTintFill) : AnyShapeStyle(.secondary))
@@ -207,8 +208,6 @@ private struct MacSidebarHeader: View {
                 // As wide as the rows; the system ends a header sooner.
                 .padding(.leading, -Space.s).padding(.trailing, -Space.l) }
         }
-        .contentShape(Rectangle())
-        .onHover { isOver = $0 }
     }
 }
 

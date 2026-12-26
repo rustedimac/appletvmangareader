@@ -23,6 +23,8 @@ final class MacSeriesPage {
         var isRightToLeft = false
         /// The list whose page this is.
         var list: UUID?
+        /// The server whose library this is.
+        var server: String?
     }
 
     let selection = MacSelection<MacSlot>()
@@ -34,6 +36,18 @@ final class MacSeriesPage {
     /// How many series the page's grid has, for the line under it.
     private(set) var total = 0
     private(set) var hasMore = false
+    private(set) var server: String?
+    /// Only a message is on it (a server that's off, an empty list).
+    private(set) var isBlank = false
+    /// How many messages show; one can stand under covers too.
+    @ObservationIgnored var messages = 0 { didSet { settle() } }
+
+    private func settle() {
+        let blank = messages > 0 && !hasCovers
+        if blank != isBlank { isBlank = blank }
+        let name = shown.values.compactMap(\.server).first
+        if name != server { server = name }
+    }
     @ObservationIgnored private var shown: [String: Block] = [:] { didSet { changes += 1 } }
     /// Under a pushed page every block goes and comes back: what's selected
     /// stays, so letting go of what's no longer there waits a moment.
@@ -84,6 +98,7 @@ final class MacSeriesPage {
         if now != total { total = now }
         let more = shown.values.contains { $0.hasMore }
         if more != hasMore { hasMore = more }
+        settle()
         letsGo?.cancel()
         letsGo = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(100))
@@ -271,6 +286,8 @@ extension EnvironmentValues {
     @Entry var macSeriesPage: MacSeriesPage?
     /// The grid or shelf a cover is in.
     @Entry var macBlock: String?
+    /// A library's covers: whose they are, for the line under them.
+    @Entry var macLibraryServer: String?
     /// The title row's button for the details beside the covers.
     @Entry var macDetails: MacDetailsButton?
 }
@@ -302,6 +319,7 @@ extension View {
 private struct MacBlock: ViewModifier {
     var block: MacSeriesPage.Block
     @Environment(\.currentReadingList) private var list
+    @Environment(\.macLibraryServer) private var server
     @Environment(\.macSeriesPage) private var page
     @State private var id = UUID().uuidString
 
@@ -317,6 +335,7 @@ private struct MacBlock: ViewModifier {
     private var onList: MacSeriesPage.Block {
         var block = block
         block.list = list
+        block.server = server
         return block
     }
 }
@@ -405,7 +424,7 @@ struct MacSeriesPageHost: ViewModifier {
 
     private var isBeside: Bool { page.hasRoom && showsDetails && canShowDetails }
     /// Without room they're the selected series' page.
-    private var canShowDetails: Bool { (keepsDetails && page.hasRoom) || !page.selection.isEmpty }
+    private var canShowDetails: Bool { (keepsDetails && page.hasRoom && !page.isBlank) || !page.selection.isEmpty }
 
     private func toggleDetails() {
         if page.hasRoom {
@@ -483,13 +502,13 @@ struct MacPageAlerts: ViewModifier {
 
 // Views of their own: each step of the selection redraws them, not the page.
 
-/// "248 series, 1 selected".
+/// "Kavita, 248 series, 1 selected".
 private struct MacCountLine: View {
     let page: MacSeriesPage
 
     var body: some View {
         let selected = page.selected.count
-        Text("\(page.total.formatted())\(page.hasMore ? "+" : "") series"
+        Text((page.server.map { "\($0), " } ?? "") + "\(page.total.formatted())\(page.hasMore ? "+" : "") series"
             + (selected == 0 ? "" : ", \(selected.formatted()) selected"))
             .font(TextStyle.detail)
             .foregroundStyle(.secondary)

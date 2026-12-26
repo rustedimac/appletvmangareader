@@ -1172,8 +1172,20 @@ struct BrowseMessage: View {
     var offersAddServer = false
     /// The way on when trying again isn't one: a link to the page that helps.
     var link: AnyView? = nil
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.macSeriesPage) private var macPage
+    #endif
 
     var body: some View {
+        content
+            #if targetEnvironment(macCatalyst)
+            // No details beside a page with nothing to select.
+            .onAppear { macPage?.messages += 1 }
+            .onDisappear { macPage?.messages -= 1 }
+            #endif
+    }
+
+    private var content: some View {
         VStack(spacing: Space.m) {
             Image(panelName: systemImage)
                 .font(.system(size: 64))

@@ -311,7 +311,7 @@ struct MacSidebarRow: View {
                 Spacer(minLength: 0)
                 Group {
                     if let issue {
-                        Image(panelName: issue.systemImage).foregroundStyle(isSelected || isLit ? color : issue.tint)
+                        Image(panelName: issue.systemImage).foregroundStyle(isLit ? color : issue.tint)
                     } else if let count {
                         Text(count, format: .number)
                             .foregroundStyle(isSelected || isLit ? color : Color(uiColor: .secondaryLabel))
@@ -421,7 +421,8 @@ enum MacWindowMetrics {
     static let windowButtons: CGFloat = 76
     static let sidebar: CGFloat = 216
     static let sidebarWidths: ClosedRange<CGFloat> = 170...300
-    static let sidebarRow: CGFloat = 30
+    static let sidebarRow: CGFloat = 28
+    static let sidebarSections: CGFloat = 10
     static let settingsRow: CGFloat = 38
     static let main = CGSize(width: 1280, height: 820)
     static let mainMinimum = CGSize(width: 800, height: 600)

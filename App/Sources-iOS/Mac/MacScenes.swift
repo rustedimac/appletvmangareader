@@ -135,9 +135,11 @@ struct MacBarPlace: UIViewRepresentable {
                 cover.addSubview(picture)
                 page.addSubview(cover)
             }
-            picture.transform = CGAffineTransform(translationX: now - before, y: 0)
+            let moves = !UIAccessibility.isReduceMotionEnabled
+            if moves { picture.transform = CGAffineTransform(translationX: now - before, y: 0) }
             // The system's slide is a spring: it's there well before its end.
             DispatchQueue.main.asyncAfter(deadline: .now() + min(UIView.inheritedAnimationDuration, 0.35)) {
+                guard moves else { return cover.removeFromSuperview() }
                 UIView.animate(withDuration: 0.15, animations: { cover.alpha = 0 }, completion: { _ in cover.removeFromSuperview() })
             }
         }

@@ -151,7 +151,7 @@ Mac by hand.
 
 11 pt is the smallest: the Mac's own footnotes are 10 pt, too small under a
 cover. The text of a book's page has its own size setting and isn't part of
-this. Rows follow the text: 30 pt in a sidebar, 38 pt in Settings
+this. Rows follow the text: 28 pt in a sidebar, 38 pt in Settings
 (`MacWindowMetrics`, set on every page: a list resets it for the pages it
 opens). A sidebar's headers are 11 pt semibold, smaller than its
 rows. Section tabs and filter chips are 28 pt tall.

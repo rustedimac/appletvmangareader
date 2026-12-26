@@ -564,6 +564,9 @@ struct ServerLibraryView: View {
                             }
                         }
                         .onChange(of: loads.count) { nextIsSlow = false }
+                        #if targetEnvironment(macCatalyst)
+                        .environment(\.macLibraryServer, server.name)
+                        #endif
                         // While two are here neither is the library to tap
                         // or read out.
                         .allowsHitTesting(loads.count == 1)
