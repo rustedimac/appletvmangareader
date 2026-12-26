@@ -305,7 +305,7 @@ struct UpdatesSection: View {
     /// A row's cover, title, bold line and quiet line.
     private func label(_ series: SeriesSummary, headline: String, detail: String, isError: Bool = false) -> some View {
         HStack(spacing: Space.m) {
-            PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: PosterImage.rowTitle(series.title),
+            PosterImage(url: series.coverURL, server: model.client(for: series.ref),
                         blurred: model.isBlurred(series))
                 .frame(width: UpdatesMetrics.coverWidth, height: UpdatesMetrics.coverWidth * 1.5)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.cover))

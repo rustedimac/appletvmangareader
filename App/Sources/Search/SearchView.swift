@@ -18,6 +18,8 @@ struct SearchView: View {
     @Environment(AppModel.self) private var model
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.pageWidth) private var pageWidth
     #endif
     @State private var query = ""
     /// Clear All waits for OK: the list can't be put back.
@@ -52,6 +54,7 @@ struct SearchView: View {
     /// Mac: the field is ready to type in once Search opens.
     @FocusState private var fieldFocused: Bool
     @State private var voice = VoiceSearch()
+    @State private var fieldMargins = SearchFieldMargins()
     #endif
 
     var body: some View {
@@ -60,6 +63,7 @@ struct SearchView: View {
                 .characterLimit(.search, text: $query)
                 #if os(iOS)
                 .browseBar("Search") { microphone }
+                .onIPadReadingColumn()
                 .voiceSearchAlert(voice)
                 .modifier(SaveSmartListPrompt(draft: $listDraft, note: $listNote))
                 #else
@@ -95,7 +99,11 @@ struct SearchView: View {
         .ignoresSafeArea()
         #else
         page
+            // iPad: the reading column, as Collection. Mac: the page's margins.
+            .environment(\.pageWidth, Platform.isMac ? .infinity : pageWidth)
             .background { SearchFieldReader(changed: fieldSelectionChanged) }
+            .background { SearchFieldOnColumn(isOn: !Platform.isMac && Layout.usesIPadShell(sizeClass: sizeClass),
+                                              margins: fieldMargins) }
             // Always shown under the title: the default drawer stays hidden
             // until the content is pulled down, and an empty Search page
             // has nothing to pull (John, 2026-11-28).
@@ -196,7 +204,7 @@ struct SearchView: View {
             .backScrollsToTop()
             .readableButtons()
         }
-        .screenMargins()
+        .iPadReadingScrollColumn()
     }
 
     /// Apple TV: the recent searches at the top of Discover. Hold Select
@@ -556,6 +564,76 @@ private struct SearchFieldReader: View {
 }
 #endif
 
+#if os(iOS)
+/// iPad: puts the search field on the reading column. The system draws it in
+/// the navigation bar, as wide as the window, and SwiftUI has no setting for
+/// that. It follows the bar's own margins, and not the search bar's; the
+/// title and the buttons stay where they are.
+private struct SearchFieldOnColumn: UIViewRepresentable {
+    let isOn: Bool
+    let margins: SearchFieldMargins
+
+    func makeUIView(context: Context) -> Probe { Probe(shared: margins) }
+
+    func updateUIView(_ view: Probe, context: Context) {
+        view.isOn = isOn
+        view.setNeedsLayout()
+    }
+
+    final class Probe: UIView {
+        var isOn = false
+        private let shared: SearchFieldMargins
+
+        init(shared: SearchFieldMargins) {
+            self.shared = shared
+            super.init(frame: .zero)
+        }
+
+        required init?(coder: NSCoder) { fatalError("init(coder:) isn't used") }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard window == nil else {
+                shared.probes.insert(ObjectIdentifier(self))
+                return setNeedsLayout()
+            }
+            shared.probes.remove(ObjectIdentifier(self))
+            // A page pushed over Search has the same bar.
+            if shared.probes.isEmpty { shared.restore() }
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            var next: UIResponder? = self
+            while let responder = next, (responder as? UIViewController)?.navigationController == nil {
+                next = responder.next
+            }
+            guard isOn, let page = next as? UIViewController, let bar = page.navigationController?.navigationBar,
+                  let line = Layout.contentLine(in: page.view, onReadingColumn: true) else { return shared.restore() }
+            let margins = shared.changed?.margins ?? bar.directionalLayoutMargins
+            shared.changed = (bar, margins)
+            let side = line - page.view.convert(CGPoint.zero, to: nil).x
+            bar.directionalLayoutMargins = NSDirectionalEdgeInsets(top: margins.top, leading: side,
+                                                                   bottom: margins.bottom, trailing: side)
+        }
+    }
+}
+
+/// The bar whose margins `SearchFieldOnColumn` changed. Each step of Search
+/// (Browse, Recent, results) has its own probe and the old one leaves last,
+/// after its fade, so only the last probe gone restores the bar.
+@MainActor
+private final class SearchFieldMargins {
+    var probes: Set<ObjectIdentifier> = []
+    var changed: (bar: UINavigationBar, margins: NSDirectionalEdgeInsets)?
+
+    func restore() {
+        if let changed { changed.bar.directionalLayoutMargins = changed.margins }
+        changed = nil
+    }
+}
+#endif
+
 /// The recent list, shown while the search field is selected and empty.
 private struct SearchRecentsList: View {
     let recents: [RecentSearch]
@@ -763,6 +841,23 @@ private extension GenreVocabulary.Kind {
     }
 }
 
+#if os(iOS)
+/// iPhone and the Mac keep a plain list's own margins.
+private struct ListOnIPadColumn: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    func body(content: Content) -> some View {
+        if Layout.usesIPadShell(sizeClass: sizeClass) {
+            // A plain list's rows start 20 pt in: they, not the list, sit on
+            // the column's edges, under the field's.
+            content.padding(.horizontal, -20).iPadReadingFormColumn() // margin-ok: undoes the row inset
+        } else {
+            content
+        }
+    }
+}
+#endif
+
 private extension View {
     /// The recent and suggestion lists'.
     func searchListStyle() -> some View {
@@ -771,7 +866,7 @@ private extension View {
         // Inset lists start 4 pt outside the page's margins.
         listStyle(.inset).safeAreaPadding(.horizontal, Space.xs)
         #elseif os(iOS)
-        listStyle(.plain)
+        listStyle(.plain).modifier(ListOnIPadColumn())
         #else
         listStyle(.grouped)
         #endif
