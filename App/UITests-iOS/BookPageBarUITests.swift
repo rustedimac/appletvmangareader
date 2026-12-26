@@ -529,8 +529,9 @@ final class BookPageBarUITests: XCTestCase {
         magnifier.tap()
         XCTAssertTrue(field.waitForExistence(slow: 5), "No search field")
         field.tap()
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
-        XCTAssertTrue(element("reader.pagesPanel").waitForNonExistence(timeout: 5), "The tap outside left the panel open")
+        let header = element("reader.search.label").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        header.press(forDuration: 0.1, thenDragTo: header.withOffset(CGVector(dx: 0, dy: 250)))
+        XCTAssertTrue(element("reader.pagesPanel").waitForNonExistence(timeout: 5), "Dragging down left the panel open")
         app.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: [])
         wait(element("reader.chrome.pageNumber"), "label == '3 / 6' OR label == '5 / 6'")
     }
