@@ -1,0 +1,1 @@
+resume-second: 3 presses, reading true: (starts on Home@64) > down > right > play

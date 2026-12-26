@@ -1,0 +1,43 @@
+Failed to synthesize event: Neither element nor any descendant has keyboard focus. Event dispatch snapshot: SearchField, {{76.0, 156.8}, {1768.0, 70.3}}, label: 'Title, author or genre', placeholderValue: 'Title, author or genre', value: Title, author or g...
+Element debug description:
+Attributes: SearchField, 0x101ebb240, {{76.0, 156.8}, {1768.0, 70.3}}, label: 'Title, author or genre', placeholderValue: 'Title, author or genre'
+Element subtree:
+ →SearchField, 0x101ebb240, {{76.0, 156.8}, {1768.0, 70.3}}, label: 'Title, author or genre', placeholderValue: 'Title, author or genre'
+Path to element:
+ →Application, 0x1019df780, pid: 8406, label: 'Ato Reader'
+  ↳Window (Main), 0x101e568a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+   ↳Other, 0x101e56cc0, {{0.0, 0.0}, {1920.0, 1080.0}}
+    ↳Other, 0x101e1fdf0, {{0.0, 0.0}, {1920.0, 1080.0}}
+     ↳Other, 0x101e1f9d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      ↳Other, 0x101e55820, {{0.0, 0.0}, {1920.0, 1080.0}}
+       ↳Other, 0x101e1dd50, {{0.0, 0.0}, {1920.0, 1080.0}}
+        ↳Other, 0x101e55400, {{0.0, 0.0}, {1920.0, 1080.0}}
+         ↳Other, 0x101e55c40, {{0.0, 0.0}, {1920.0, 1080.0}}
+          ↳Other, 0x101e08f30, {{0.0, 0.0}, {1920.0, 1080.0}}
+           ↳Other, 0x101e24320, {{0.0, 0.0}, {1920.0, 1080.0}}
+            ↳Other, 0x101e57850, {{0.0, 0.0}, {1920.0, 1080.0}}
+             ↳Other, 0x101e1f5b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+              ↳Other, 0x101e24f80, {{0.0, 0.0}, {1920.0, 1080.0}}
+               ↳Other, 0x101e1f190, {{0.0, 0.0}, {1920.0, 1080.0}}
+                ↳Other, 0x1019a9930, {{0.0, 0.0}, {1920.0, 1080.0}}
+                 ↳Other, 0x1020a70f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  ↳Other, 0x1020a5a20, {{0.0, 0.0}, {1920.0, 1080.0}}
+                   ↳Other, 0x1020a8c10, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    ↳Other, 0x1020a5e40, {{0.0, 0.0}, {1920.0, 1080.0}}
+                     ↳Other, 0x101ebaeb0, {{0.0, 157.0}, {1920.0, 245.5}}
+                      ↳Other, 0x101ebafe0, {{80.0, 157.0}, {1760.0, 70.0}}
+                       ↳Other, 0x101ebb110, {{80.0, 157.0}, {1760.0, 70.0}}
+                        ↳SearchField, 0x101ebb240, {{76.0, 156.8}, {1768.0, 70.3}}, label: 'Title, author or genre', placeholderValue: 'Title, author or genre'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x102b16310, pid: 8406, label: 'Ato Reader'
+  }
+  ↪︎Find: Descendants matching type SearchField
+    Output: {
+      SearchField, 0x102074a70, {{76.0, 156.8}, {1768.0, 70.3}}, label: 'Title, author or genre', placeholderValue: 'Title, author or genre'
+    }
+    ↪︎Find: First Match
+      Output: {
+        SearchField, 0x1020d7930, {{76.0, 156.8}, {1768.0, 70.3}}, label: 'Title, author or genre', placeholderValue: 'Title, author or genre'
+      }

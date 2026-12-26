@@ -1,0 +1,1 @@
+resume-card: 2 presses, reading true: (starts on Home@64) > down > select

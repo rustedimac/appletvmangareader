@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: DesignAuditStepsUITests
+Commit: dd261b975708172856f4ec7f2da830dfb2c32c7b
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/52008781339
+Tests passed: no (exit 65)
