@@ -8,6 +8,7 @@ extension XCUIApplication {
         if let tab { args += ["-uiTestingTab", tab] }
         args += extra
         app.launchArguments = args
+        app.launchEnvironment["TZ"] = "Asia/Tokyo"
         app.launch()
         return app
     }
