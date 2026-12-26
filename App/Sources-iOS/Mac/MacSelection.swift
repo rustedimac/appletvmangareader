@@ -1,0 +1,293 @@
+#if targetEnvironment(macCatalyst)
+import SwiftUI
+import UIKit
+import MangaCore
+
+/// What's selected among the covers of a page or the chapters beside them, by
+/// Finder's rules (MangaCore `PointerSelection`). No mode and no checkboxes:
+/// those are iPhone's and iPad's (`SelectionSession`).
+@MainActor @Observable
+final class MacSelection<ID: Hashable & Sendable> {
+    private(set) var rules = PointerSelection<ID>() {
+        didSet {
+            for id in oldValue.selected.symmetricDifference(rules.selected) { marks[id]?.isOn = rules.selected.contains(id) }
+            if isEmpty != rules.selected.isEmpty { isEmpty.toggle() }
+        }
+    }
+    private(set) var isEmpty = true
+    /// One per item that asked: a step redraws the items it changes, not all.
+    @ObservationIgnored private var marks: [ID: Mark] = [:]
+
+    @Observable
+    final class Mark { fileprivate(set) var isOn = false }
+
+    /// The items on the page, in its order.
+    @ObservationIgnored var blocks: () -> [PointerSelection<ID>.Block] = { [] }
+    /// Where each item drawn now is, in window coordinates.
+    @ObservationIgnored var frames: [ID: CGRect] = [:]
+    /// Takes the keys: the last place clicked has them.
+    @ObservationIgnored var tookKeys: () -> Void = {}
+    /// Pressed on one of several selected: only that one, once it's let go.
+    @ObservationIgnored private var pressed: ID?
+
+    var selected: Set<ID> { rules.selected }
+    func isSelected(_ id: ID) -> Bool {
+        if let mark = marks[id] { return mark.isOn }
+        let mark = Mark()
+        mark.isOn = rules.selected.contains(id)
+        marks[id] = mark
+        return mark.isOn
+    }
+
+    func press(_ id: ID, _ keys: UIKeyModifierFlags, isSecondary: Bool = false) {
+        tookKeys()
+        pressed = nil
+        if isSecondary {
+            if !isSelected(id) { rules.click(id) }
+        } else if keys.contains(.command) {
+            rules.toggle(id)
+        } else if keys.contains(.shift) {
+            rules.extend(to: id, in: blocks())
+        } else if isSelected(id), selected.count > 1 {
+            pressed = id
+        } else {
+            rules.click(id)
+        }
+    }
+
+    func release() {
+        if let pressed { rules.click(pressed) }
+        pressed = nil
+    }
+
+    func clear() { if !selected.isEmpty { rules.clear() } }
+    func selectAll() { rules.selectAll(in: blocks()) }
+    func box(_ ids: Set<ID>, adding before: Set<ID>) { rules.box(ids, adding: before) }
+
+    /// Lets go of what the page no longer shows.
+    func keepShown() {
+        guard rules.lead != nil || !selected.isEmpty else { return }
+        rules.keep(blocks())
+    }
+
+    func move(_ step: PointerSelection<ID>.Step, extending: Bool, in view: UIView) {
+        let before = rules.lead
+        rules.move(step, extending: extending, in: blocks())
+        guard let lead = rules.lead else { return }
+        if lead != before {
+            if let frame = frames[lead] ?? estimate(lead) { MacScroll.reveal(frame, in: view) }
+        } else if step == .up || step == .down, let frame = frames[lead] {
+            // The next row isn't there until it's scrolled to.
+            MacScroll.reveal(frame.offsetBy(dx: 0, dy: step == .up ? -frame.height : frame.height), in: view)
+        }
+    }
+
+    /// Where an item that isn't drawn yet will be, counted on from one that is.
+    private func estimate(_ id: ID) -> CGRect? {
+        guard let block = blocks().first(where: { $0.ids.contains(id) }), let index = block.ids.firstIndex(of: id) else { return nil }
+        let drawn = block.ids.enumerated().compactMap { i, id in frames[id].map { (i, $0) } }
+        guard let near = drawn.min(by: { abs($0.0 - index) < abs($1.0 - index) }) else { return nil }
+        let (row, column) = (index / block.columns, index % block.columns)
+        let (nearRow, nearColumn) = (near.0 / block.columns, near.0 % block.columns)
+        func pitch(_ along: (CGRect) -> CGFloat, _ size: CGFloat, _ place: (Int) -> Int, _ same: (Int) -> Bool) -> CGFloat {
+            guard let other = drawn.first(where: { same($0.0) && place($0.0) != place(near.0) }) else { return size }
+            return (along(other.1) - along(near.1)) / CGFloat(place(other.0) - place(near.0))
+        }
+        let across = pitch(\.minX, near.1.width, { $0 % block.columns }, { $0 / block.columns == nearRow })
+        let down = pitch(\.minY, near.1.height, { $0 / block.columns }, { $0 % block.columns == nearColumn })
+        return near.1.offsetBy(dx: CGFloat(column - nearColumn) * across, dy: CGFloat(row - nearRow) * down)
+    }
+}
+
+/// Scrolls what an item is in, its shelf and its page, until it shows.
+@MainActor
+enum MacScroll {
+    static func reveal(_ rect: CGRect, in view: UIView) {
+        guard let root = view.window?.rootViewController?.view else { return }
+        for scroll in scrollViews(in: root) {
+            let frame = scroll.convert(scroll.bounds, to: nil).inset(by: scroll.adjustedContentInset)
+            var offset = scroll.contentOffset
+            if scroll.contentSize.width > scroll.bounds.width + 1, (frame.minY...frame.maxY).contains(rect.midY) {
+                offset.x += shift(rect.minX, rect.maxX, into: frame.minX, frame.maxX)
+                offset.x = min(max(offset.x, -scroll.adjustedContentInset.left),
+                               scroll.contentSize.width + scroll.adjustedContentInset.right - scroll.bounds.width)
+            }
+            if scroll.contentSize.height > scroll.bounds.height + 1, (frame.minX...frame.maxX).contains(rect.midX) {
+                offset.y += shift(rect.minY, rect.maxY, into: frame.minY, frame.maxY)
+                offset.y = min(max(offset.y, -scroll.adjustedContentInset.top),
+                               scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height)
+            }
+            if offset != scroll.contentOffset { scroll.setContentOffset(offset, animated: false) }
+        }
+    }
+
+    /// How far to go so that `low...high` is inside, with a little air.
+    private static func shift(_ low: CGFloat, _ high: CGFloat, into from: CGFloat, _ to: CGFloat) -> CGFloat {
+        if low < from + Space.m { return low - from - Space.m }
+        return high > to - Space.m ? high - to + Space.m : 0
+    }
+
+    private static func scrollViews(in view: UIView) -> [UIScrollView] {
+        guard !view.isHidden, view.alpha > 0.01 else { return [] }
+        return ((view as? UIScrollView).map { [$0] } ?? []) + view.subviews.flatMap(scrollViews)
+    }
+}
+
+/// The press that selects, at once as the button goes down, with the keys held.
+struct MacPress: UIGestureRecognizerRepresentable {
+    let pressed: (Press) -> Void
+
+    /// `at`: in the window.
+    init(pressed: @escaping (_ at: CGPoint, _ keys: UIKeyModifierFlags) -> Void,
+         released: @escaping () -> Void = {}) {
+        self.pressed = { press in
+            switch press.state {
+            case .began: pressed(press.location(in: nil), press.modifierFlags)
+            case .ended: released()
+            default: break
+            }
+        }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> MacSimultaneous { MacSimultaneous() }
+
+    func makeUIGestureRecognizer(context: Context) -> Press {
+        let press = Press()
+        press.delegate = context.coordinator
+        return press
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: Press, context: Context) { pressed(recognizer) }
+
+    /// At once, and it never stops a scroll or a double-click.
+    final class Press: UIGestureRecognizer {
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { state = .began }
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { state = .ended }
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { state = .cancelled }
+    }
+}
+
+struct MacDoubleClick: UIGestureRecognizerRepresentable {
+    let action: () -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> MacSimultaneous { MacSimultaneous() }
+
+    func makeUIGestureRecognizer(context: Context) -> UITapGestureRecognizer {
+        let tap = UITapGestureRecognizer()
+        tap.numberOfTapsRequired = 2
+        tap.delegate = context.coordinator
+        return tap
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UITapGestureRecognizer, context: Context) {
+        if recognizer.state == .ended { action() }
+    }
+}
+
+final class MacSimultaneous: NSObject, UIGestureRecognizerDelegate {
+    func gestureRecognizer(_ recognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+}
+
+/// A box dragged from empty space, in window coordinates.
+struct MacBoxDrag: UIGestureRecognizerRepresentable {
+    let changed: (_ from: CGPoint, _ to: CGPoint, _ keys: UIKeyModifierFlags, UIGestureRecognizer.State) -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> MacSimultaneous { MacSimultaneous() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.allowedScrollTypesMask = []
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        let now = recognizer.location(in: nil), moved = recognizer.translation(in: nil)
+        changed(CGPoint(x: now.x - moved.x, y: now.y - moved.y), now, recognizer.modifierFlags, recognizer.state)
+    }
+}
+
+/// The page's keys: the arrows, Return, Escape and ⌘A. They work as soon as the
+/// page is there, and go to a text field while one is being typed in.
+struct MacPageKeys: UIViewRepresentable {
+    let step: (_ input: String, _ extending: Bool, UIView) -> Void
+    let read: () -> Void
+    let clear: () -> Void
+    let selectAll: () -> Void
+    /// A right-click in the window, before its menu opens.
+    let secondary: (_ at: CGPoint, _ isOnPage: Bool) -> Void
+    /// Goes up when the page should have the keys again.
+    let turns: Int
+
+    func makeUIView(context: Context) -> KeyView { KeyView() }
+
+    func updateUIView(_ view: KeyView, context: Context) {
+        view.keys = self
+        if context.coordinator.turns != turns {
+            context.coordinator.turns = turns
+            view.takeKeys()
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+    final class Coordinator { var turns = 0 }
+
+    final class KeyView: UIView {
+        var keys: MacPageKeys?
+        private static let all = NSHashTable<KeyView>.weakObjects()
+        private static let hearsSecondary: Void = MacBridge.shared?.onSecondaryPress { title, at in
+            MainActor.assumeIsolated {
+                // The page on screen: one under a pushed page has no window.
+                for view in all.allObjects where view.window?.windowScene?.title == title {
+                    view.keys?.secondary(at, view.bounds.contains(view.convert(at, from: nil)))
+                }
+            }
+        } ?? ()
+
+        override var canBecomeFirstResponder: Bool { true }
+        private static let arrows = [UIKeyCommand.inputLeftArrow, UIKeyCommand.inputRightArrow,
+                                     UIKeyCommand.inputUpArrow, UIKeyCommand.inputDownArrow]
+
+        override var keyCommands: [UIKeyCommand]? {
+            let arrows = Self.arrows.flatMap { arrow in
+                [UIKeyCommand(input: arrow, modifierFlags: [], action: #selector(arrow(_:))),
+                 UIKeyCommand(input: arrow, modifierFlags: .shift, action: #selector(arrow(_:)))]
+            }
+            let all = arrows + [UIKeyCommand(input: "\r", modifierFlags: [], action: #selector(enter)),
+                                UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(escape))]
+            for command in all {
+                command.wantsPriorityOverSystemBehavior = true
+                command.allowsAutomaticMirroring = false
+            }
+            return all
+        }
+
+        @objc private func arrow(_ command: UIKeyCommand) {
+            keys?.step(command.input ?? "", command.modifierFlags.contains(.shift), self)
+        }
+        @objc private func enter() { keys?.read() }
+        @objc private func escape() { keys?.clear() }
+        override func selectAll(_ sender: Any?) { keys?.selectAll() }
+        override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+            action == #selector(selectAll(_:)) || super.canPerformAction(action, withSender: sender)
+        }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            isUserInteractionEnabled = false
+            Self.hearsSecondary
+            Self.all.add(self)
+            takeKeys()
+        }
+
+        /// Not from a field being typed in: Search opens in its own.
+        func takeKeys() {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, let window, MacCommands.editedText(in: window) == nil else { return }
+                becomeFirstResponder()
+            }
+        }
+    }
+}
+#endif
