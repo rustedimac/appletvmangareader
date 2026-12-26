@@ -81,7 +81,8 @@ extension AppModel {
         let profile = activeProfile.id
         switch target {
         case .collection(.favorites):
-            let new = picked(series, notIn: Set(favorites.map(\.series.ref)))
+            // All of them, also those this profile isn't shown right now: Undo must leave them.
+            let new = picked(series, notIn: Set(state.favorites(profile: profile).map(\.series.ref)))
             guard !new.isEmpty else { return }
             setFavorites(new, true)
             offerUndo("Added \(new.count == 1 ? "" : "\(new.count) ")to Favorites") { [weak self] in

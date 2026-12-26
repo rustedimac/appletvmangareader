@@ -205,9 +205,10 @@ struct MacMainView<Page: View>: View {
         guard case .server(let id) = place, let at = model.servers.firstIndex(where: { $0.id == id }),
               let first = model.macLibraries(model.servers[at]).first, old == .library(id, first.id),
               MacBridge.shared?.cameByUpArrow == true else { return nil }
-        guard at > 0 else { return .home }
-        let server = model.servers[at - 1], libraries = model.macLibraries(server)
-        return libraries.count > 1 ? .library(server.id, libraries[libraries.count - 1].id) : server.macPlace
+        let libraries = model.servers.map { model.macLibraries($0).map(\.id) }
+        guard let row = ServerRows.above(at, libraries: libraries) else { return .home }
+        let server = model.servers[row.server]
+        return row.library.map { .library(server.id, $0) } ?? server.macPlace
     }
 
     /// A section asked for, or Favorites when this profile doesn't show it.
