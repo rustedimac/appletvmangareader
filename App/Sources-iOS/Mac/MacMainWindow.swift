@@ -99,6 +99,7 @@ struct MacMainView<Page: View>: View {
                 .accessibilityHidden(true)
         }
         .onAppear {
+            MacBarPlace.inset = 0 // a new window view starts with its sidebar
             // Made again after a lock or a profile: `tab` alone doesn't say which server.
             // A section asked for from a reading window comes first.
             if let request = ShortcutRouter.shared.collectionRequest {
@@ -135,14 +136,14 @@ struct MacMainView<Page: View>: View {
         // The list open was deleted: on to the next one.
         .onChange(of: model.readingLists.map(\.id)) { old, new in
             guard case .list(let id) = place, !new.contains(id) else { return }
-            let next = old.drop { $0 != id }.first(where: new.contains) ?? new.last
-            place = next.map(MacPlace.list) ?? .collection(.favorites)
+            place = ReadingList.next(after: id, of: old, left: new).map(MacPlace.list) ?? .collection(.favorites)
         }
         // A server removed, or a section turned off, while it's open.
         .onChange(of: place.map(shows) ?? true) { _, shown in
             guard !shown else { return }
             switch place {
-            case .collection, .list: place = .collection(.favorites)
+            case .list: break // above
+            case .collection: place = .collection(.favorites)
             case .library(let server, _) where model.servers.contains { $0.id == server }: place = .server(server)
             default: place = .home
             }

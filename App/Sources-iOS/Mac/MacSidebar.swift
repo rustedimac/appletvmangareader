@@ -42,48 +42,54 @@ struct MacSidebar: View {
     @State private var downloading = MacSeriesPage()
 
     var body: some View {
-        List(selection: $place) {
-            row(.home, "Home", "house")
-            Section {
-                // By place: a row with a badge is picked by its id, not its tag.
-                ForEach(model.servers, id: \.macPlace, content: serverRows)
-            } header: {
-                header("Servers", adds: "Add Server", id: "addServer", model.isGuest ? nil : {
-                    settingsPage = .servers
-                    openWindow(id: MacWindow.settings, value: MacWindow.settings)
-                })
-            }
-            Section {
-                ForEach(CollectionView.sections(model), id: \.macPlace) { section in
-                    row(.collection(section), section.title, section.symbolName,
-                        count: section == .updates && model.newChapters.chapterCount > 0
-                            ? model.newChapters.chapterCount : nil,
-                        takes: section == .favorites ? .favorites : section == .downloads ? .downloads : .other) { series in
-                        if section == .downloads {
-                            downloading.download(.unread, of: series, model)
-                        } else {
-                            model.dropCovers(series, on: .collection(section))
+        ScrollViewReader { rows in
+            List(selection: $place) {
+                row(.home, "Home", "house")
+                Section {
+                    // By place: a row with a badge is picked by its id, not its tag.
+                    ForEach(model.servers, id: \.macPlace, content: serverRows)
+                } header: {
+                    header("Servers", adds: "Add Server", id: "addServer", model.isGuest ? nil : {
+                        settingsPage = .servers
+                        openWindow(id: MacWindow.settings, value: MacWindow.settings)
+                    })
+                }
+                Section {
+                    ForEach(CollectionView.sections(model), id: \.macPlace) { section in
+                        row(.collection(section), section.title, section.symbolName,
+                            count: section == .updates && model.newChapters.chapterCount > 0
+                                ? model.newChapters.chapterCount : nil,
+                            takes: section == .favorites ? .favorites : section == .downloads ? .downloads : .other) { series in
+                            if section == .downloads {
+                                downloading.download(.unread, of: series, model)
+                            } else {
+                                model.dropCovers(series, on: .collection(section))
+                            }
                         }
                     }
+                } header: {
+                    header("Collection")
                 }
-            } header: {
-                header("Collection")
-            }
-            Section {
-                ForEach(model.readingLists, id: \.macPlace) { list in
-                    MacListRow(list: list, isSelected: place == .list(list.id)) { deleting = list } open: { place = .list(list.id) }
-                        .tag(MacPlace.list(list.id))
-                }
-            } header: {
-                header("Lists", adds: "New List", id: "newList", takes: .newList, drop: {
-                    MacLists.shared.make(with: $0, offersUndo: true, model)
-                }) { MacLists.shared.make(model) }
-                    .contextMenu {
-                        Button("New List") { MacLists.shared.make(model) }
-                        if featureAccess.isUnlocked(.smartLists) {
-                            Button("New Smart List…") { listPrompt = .newSmart }
-                        }
+                Section {
+                    ForEach(model.readingLists, id: \.macPlace) { list in
+                        MacListRow(list: list, isSelected: place == .list(list.id)) { deleting = list } open: { place = .list(list.id) }
+                            .tag(MacPlace.list(list.id))
                     }
+                } header: {
+                    header("Lists", adds: "New List", id: "newList", takes: .newList, drop: {
+                        MacLists.shared.make(with: $0, offersUndo: true, model)
+                    }) { MacLists.shared.make(model) }
+                        .contextMenu {
+                            Button("New List") { MacLists.shared.make(model) }
+                            if featureAccess.isUnlocked(.smartLists) {
+                                Button("New Smart List…") { listPrompt = .newSmart }
+                            }
+                        }
+                }
+            }
+            // A new list's row is the last one, maybe out of sight.
+            .onChange(of: MacLists.shared.naming) { _, list in
+                if let list { rows.scrollTo(MacPlace.list(list)) }
             }
         }
         .listStyle(.sidebar)
@@ -127,7 +133,7 @@ struct MacSidebar: View {
         let libraries = model.macLibraries(server)
         let isOpen = opened.contains(server.id)
         let issue = model.serverIssue(for: server) ?? model.libraryNames.issue(of: server.id)
-        MacSidebarRow(title: server.name, image: "server.rack", isSelected: isSelected(server, isOpen),
+        MacSidebarRow(title: server.name, image: "server.rack", isSelected: isSelected(server, isOpen && libraries.count > 1),
                       count: model.libraryStats(for: server)?.totalSeries, issue: issue,
                       isOpen: libraries.count > 1 ? isOpen : nil) {
             if isOpen { openServers = opened.filter { $0 != server.id }.map(\.uuidString).joined(separator: ",") } else { open(server.id) }

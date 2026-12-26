@@ -366,6 +366,14 @@ public struct ReadingList: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
+extension ReadingList {
+    /// The list to open when `id`, one of `old`, was deleted: the one after it
+    /// that's still there, else the last one.
+    public static func next(after id: UUID, of old: [UUID], left: [UUID]) -> UUID? {
+        old.drop { $0 != id }.first(where: left.contains) ?? left.last
+    }
+}
+
 /// A profile's lists, the titles and covers of the series in them, and the
 /// default sort for lists that don't set their own.
 public struct ReadingLists: Codable, Hashable, Sendable {

@@ -7,7 +7,7 @@ import MangaCore
 /// app: the drag carries no more than its type.
 @MainActor
 enum MacCoverDrag {
-    static let type = UTType(importedAs: "com.rustedimac.ato.covers")
+    static let type = UTType(exportedAs: "com.rustedimac.ato.covers")
     /// What's being dragged.
     private(set) static var series: [SeriesSummary] = []
 

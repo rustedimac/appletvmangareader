@@ -328,6 +328,11 @@ targets:
             UTTypeTagSpecification:
               public.filename-extension: [cb7]
               public.mime-type: [application/x-cb7]
+        # Covers dragged inside the Mac app (MacCoverDrag).
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.rustedimac.ato.covers
+            UTTypeDescription: Covers
+            UTTypeConformsTo: [public.data]
     settings:
       base:
         PRODUCT_NAME: MangaReader
