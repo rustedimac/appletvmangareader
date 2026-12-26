@@ -45,14 +45,16 @@ final class MacSeriesPage {
     var reading: PlayRequest?
     /// New List with Selection.
     var asksListName: ListNamePrompt?
-    var download: BigDownload?
+    var question: Question?
     var failure: SelectionFailure?
 
-    struct BigDownload {
-        let count: Int
-        /// The series left out, when some couldn't be loaded.
-        let leftOut: String?
-        let start: () -> Void
+    /// Asked before it runs.
+    struct Question {
+        let title: String
+        var message: String?
+        let action: String
+        var role: ButtonRole?
+        let run: () -> Void
     }
 
     @ObservationIgnored var openPage: (SeriesSummary) -> Void = { _ in }
@@ -194,8 +196,18 @@ final class MacSeriesPage {
     /// More than `mostUnasked` chapters say how many before they start.
     static let mostUnasked = 25
 
+    func deleteDownloads(of series: [SeriesSummary], _ model: AppModel) {
+        let count = series.reduce(0) { $0 + (model.downloads?.entries(of: $1.ref).count ?? 0) }
+        question = Question(title: count == 1 ? "Delete 1 downloaded chapter?" : "Delete \(count) downloaded chapters?",
+                            message: "They can be downloaded again.", action: "Delete Downloads", role: .destructive) {
+            for item in series { model.downloads?.deleteAll(of: item.ref) }
+        }
+    }
+
     func download(_ choice: DownloadChoice, of series: [SeriesSummary], _ model: AppModel) {
         guard let downloads = model.downloads else { return }
+        // Books are files on this Mac already.
+        let series = series.filter { !BooksLibrary.isBooks($0.ref.serverID) }
         let profile = model.activeProfile.id
         Task {
             var details: [SeriesDetail] = [], failed: [String] = [], reason = ""
@@ -215,7 +227,8 @@ final class MacSeriesPage {
             let start = { for detail in details { downloads.download(choice, of: detail) } }
             // One alert at a time.
             if count > Self.mostUnasked {
-                download = BigDownload(count: count, leftOut: leftOut?.title, start: start)
+                question = Question(title: "Download \(count) chapters?", message: leftOut.map { $0.title + "." },
+                                    action: "Download", run: start)
             } else {
                 start()
                 failure = leftOut
@@ -385,13 +398,13 @@ struct MacSeriesPageHost: ViewModifier {
             }
             .readerCover(item: $page.reading) { PlayReaderView(series: $0.series).opened(from: $0.id) }
             .listNamePrompt($page.asksListName) { model.addSeries(page.selected, toList: $0.id) }
-            .alert("Download \(page.download?.count ?? 0) chapters?",
-                   isPresented: Binding(get: { page.download != nil }, set: { if !$0 { page.download = nil } }),
-                   presenting: page.download) { big in
-                Button("Download", action: big.start)
+            .alert(page.question?.title ?? "",
+                   isPresented: Binding(get: { page.question != nil }, set: { if !$0 { page.question = nil } }),
+                   presenting: page.question) { question in
+                Button(question.action, role: question.role, action: question.run)
                 Button("Cancel", role: .cancel) {}
-            } message: { big in
-                if let leftOut = big.leftOut { Text(leftOut + ".") }
+            } message: { question in
+                if let message = question.message { Text(message) }
             }
             .selectionFailureAlert($page.failure)
             .macPage(actions)
@@ -465,7 +478,9 @@ private struct MacActionsOfSelected: View {
         return .init(count: selected.count, isFavorite: selected.allSatisfy { model.isFavorite($0.ref) },
                      isRead: selected.allSatisfy { model.current($0).unreadChapterCount == 0 },
                      canMark: true,
-                     canDownload: downloads?.canDownload == true && selected.contains { downloads?.isShowingSavedCopy($0.ref) == false },
+                     canDownload: downloads?.canDownload == true && selected.contains {
+                         !BooksLibrary.isBooks($0.ref.serverID) && downloads?.isShowingSavedCopy($0.ref) == false
+                     },
                      details: details)
     }
 }

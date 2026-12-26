@@ -47,6 +47,8 @@ public struct PointerSelection<ID: Hashable & Sendable>: Sendable {
     /// What a box touches; with ⌘ on top of `before`, what was selected when it began.
     public mutating func box(_ ids: Set<ID>, adding before: Set<ID>) {
         selected = before.union(ids)
+        // The arrows go on from the box, not from what was clicked before it.
+        if let lead, !selected.contains(lead) { (self.lead, anchor) = (nil, nil) }
     }
 
     public mutating func selectAll(in blocks: [Block]) {

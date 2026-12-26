@@ -430,9 +430,10 @@ private struct PanelChapterRow: View {
             .foregroundStyle(isSelected ? AppColor.onTintSoft : .secondary)
             .font(AppFont.ui(.body))
             .padding(.horizontal, Space.s)
-            .frame(height: SeriesPanelMetrics.row)
+            .frame(height: SeriesPanelMetrics.row - 2)
             .background(isSelected ? AppColor.tintSoft : .clear, in: RoundedRectangle(cornerRadius: Radius.small))
             .hoverFill()
+            .padding(.vertical, 1) // two selected rows stay two
             .onHover { isOver = $0 }
             .contentShape(Rectangle())
             .opacity(download?.isAvailable == false ? 0.45 : 1)

@@ -229,8 +229,9 @@ extension AppModel {
             do {
                 detail = try await seriesDetail(ref)
             } catch {
-                if !read, activeProfile.id == profile, ProgressSync.waits(after: error) {
-                    // Queued without the chapters, which Undo would need.
+                // Queued without the chapters, which Undo would need: not for
+                // several at once.
+                if !read, series.count == 1, activeProfile.id == profile, ProgressSync.waits(after: error) {
                     do { try await markSeriesUnread(ref) } catch { failed.append((item.title, error)) }
                 } else {
                     failed.append((item.title, error))
@@ -294,7 +295,8 @@ private struct SelectedSeriesMenuItems: View {
         Button { page.mark(series, read: false, model) } label: {
             Label("Mark \(series.count) Series as Unread", panelImage: "circle")
         }
-        if let downloads = model.downloads, downloads.canDownload {
+        if let downloads = model.downloads, downloads.canDownload,
+           series.contains(where: { !BooksLibrary.isBooks($0.ref.serverID) }) {
             Menu {
                 ForEach(DownloadChoice.menu, id: \.self) { choice in
                     Button { page.download(choice, of: series, model) } label: {
@@ -303,6 +305,11 @@ private struct SelectedSeriesMenuItems: View {
                 }
             } label: {
                 Label("Download", panelImage: "arrow.down.circle")
+            }
+        }
+        if let downloads = model.downloads, series.contains(where: { !downloads.entries(of: $0.ref).isEmpty }) {
+            Button(role: .destructive) { page.deleteDownloads(of: series, model) } label: {
+                Label("Delete Downloads", panelImage: "trash")
             }
         }
     }
