@@ -449,8 +449,18 @@ enum MacBridge {
         return bridge.init()
     }()
 
+    @MainActor private static var searched: Set<String> = []
+
     /// The AppKit window behind `scene`, found by a title no other window has.
+    /// One search at a time in a window: two would each keep the other's mark
+    /// as its name.
     @MainActor static func window(of scene: UIWindowScene) async -> NSObject? {
+        let id = scene.session.persistentIdentifier
+        while searched.contains(id) {
+            do { try await Task.sleep(for: .milliseconds(25)) } catch { return nil }
+        }
+        searched.insert(id)
+        defer { searched.remove(id) }
         let mark = UUID().uuidString
         var title = scene.title
         defer { scene.title = title }

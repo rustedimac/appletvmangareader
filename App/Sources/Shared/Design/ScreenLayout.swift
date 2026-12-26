@@ -158,7 +158,7 @@ extension EnvironmentValues {
     /// The page is laid out on the iPad reading column
     /// (`iPadReadingFormColumn()` / `iPadReadingScrollColumn()`): its bar
     /// title moves onto the column's edge on iPad. Set around the page,
-    /// outside its bar (`onIPadReadingColumn()`).
+    /// outside its bar.
     @Entry var titleOnReadingColumn = false
     /// Set by `tabRootTitle()` on a tab's root page only (pushed pages
     /// don't inherit it): `SettingsPage` then draws no title.
@@ -514,12 +514,6 @@ extension View {
         #else
         modifier(MarginRule(kind: .readingScroll(elsewhere: elsewhere, columnMax: columnMax)))
         #endif
-    }
-
-    /// Tells the page's bar title that the page is on the iPad reading
-    /// column. Put it outside `browseBar`, so the title sees it.
-    func onIPadReadingColumn() -> some View {
-        environment(\.titleOnReadingColumn, true)
     }
 
     /// A page of cards (stat tiles) on the grouped background (iPhone and

@@ -83,6 +83,21 @@ import AppKit
         for button in buttons(of: window) { button.isHidden = hidden }
         buttonsMiddle.setObject(middle as NSNumber, forKey: window)
         alignButtons(window)
+        // AppKit lays it out again at other times too, as when the window's name changes.
+        guard let titleBar = buttons(of: window).first?.superview?.superview else { return }
+        titleBar.postsFrameChangedNotifications = true
+        let changed = NSView.frameDidChangeNotification
+        NotificationCenter.default.removeObserver(self, name: changed, object: titleBar)
+        NotificationCenter.default.addObserver(self, selector: #selector(titleBarChanged), name: changed, object: titleBar)
+    }
+
+    @objc private func titleBarChanged(_ note: Notification) {
+        guard let window = (note.object as? NSView)?.window else { return }
+        // AppKit moves the buttons after it, without a word: at once or a turn later.
+        RunLoop.main.perform(inModes: [.common]) { [weak self] in
+            self?.alignButtons(window)
+            DispatchQueue.main.async { self?.alignButtons(window) }
+        }
     }
 
     private func buttons(of window: NSWindow) -> [NSButton] {
