@@ -34,7 +34,7 @@ final class MacSelection<ID: Hashable & Sendable> {
     func isSelected(_ id: ID) -> Bool {
         if let mark = marks[id] { return mark.isOn }
         let mark = Mark()
-        mark.isOn = rules.selected.contains(id)
+        mark.isOn = _rules.selected.contains(id) // not observed: the mark is
         marks[id] = mark
         return mark.isOn
     }
@@ -42,6 +42,10 @@ final class MacSelection<ID: Hashable & Sendable> {
     func press(_ id: ID, _ keys: UIKeyModifierFlags, isSecondary: Bool = false) {
         // ⌃-click opens the menu: `secondary` has it.
         if keys.contains(.control) { return }
+        // Out of a search field: the arrows are the covers' now.
+        if UIResponder.withTheKeys is UITextInput {
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        }
         tookKeys()
         pressed = nil
         if isSecondary {
@@ -251,6 +255,16 @@ struct MacPageKeys: UIViewRepresentable {
             }
         } ?? ()
 
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            // A field keeps the keys while it's typed in; they come back after.
+            for name in [UITextField.textDidEndEditingNotification, UITextView.textDidEndEditingNotification] {
+                NotificationCenter.default.addObserver(self, selector: #selector(takeKeys), name: name, object: nil)
+            }
+        }
+
+        required init?(coder: NSCoder) { fatalError("init(coder:) isn't used") }
+
         override var canBecomeFirstResponder: Bool { true }
         private static let arrows = [UIKeyCommand.inputLeftArrow, UIKeyCommand.inputRightArrow,
                                      UIKeyCommand.inputUpArrow, UIKeyCommand.inputDownArrow]
@@ -288,7 +302,7 @@ struct MacPageKeys: UIViewRepresentable {
         }
 
         /// Not from a field being typed in: Search opens in its own.
-        func takeKeys() {
+        @objc func takeKeys() {
             DispatchQueue.main.async { [weak self] in
                 guard let self, let window, MacCommands.editedText(in: window) == nil else { return }
                 becomeFirstResponder()
