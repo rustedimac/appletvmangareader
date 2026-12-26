@@ -165,7 +165,7 @@ public enum ReaderControls {
             Entry("Drag from empty space", "Select what the box touches; with ⌘ as well as the rest"),
             Entry("← → ↑ ↓", "Move the selection; with ⇧ extend it"),
             Entry("Return, double-click", "Read"),
-            Entry("⌘A / Esc", "Select all, or none"),
+            Entry("⌘A / Esc", "Select all covers loaded so far, or none"),
             Entry("⌘I", "Show or hide the details beside the covers"),
         ]),
         ("Selected covers, series page", [

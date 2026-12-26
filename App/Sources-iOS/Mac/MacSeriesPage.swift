@@ -185,8 +185,14 @@ final class MacSeriesPage {
     static let roomWidth: CGFloat = 760
     var hasRoom = true
 
+    /// One at a time: a second one's Undo would replace the first's.
+    @ObservationIgnored private var isMarking = false
+
     func mark(_ series: [SeriesSummary], read: Bool, _ model: AppModel) {
+        guard !isMarking else { return }
+        isMarking = true
         Task {
+            defer { isMarking = false }
             let failed = await model.markWholeSeries(series, read: read)
             if let first = failed.first {
                 failure = SelectionFailure(title: "Couldn't mark \(SelectionFailure.names(failed.map(\.title)))",
