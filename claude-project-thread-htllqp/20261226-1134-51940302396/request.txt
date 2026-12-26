@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: CollectionSwipeUITests/testSectionButtonStaysInTheBarWithTheLargestText BookPageBarUITests/testPDFSearchOpensAPage
+Commit: cf10c70471a0c57a3874a14385c54d8256bdde93
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51940302396
+Tests passed: no (exit 65)

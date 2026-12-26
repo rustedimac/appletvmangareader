@@ -1,0 +1,134 @@
+Application, 0x112011040, pid: 9960, label: 'Ato Reader' <App element pid: 9960>
+  Window (Main), 0x112011180, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 9960, elementOrHash.elementID: 4335370240.5>
+    Other, 0x1120112c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 9960, elementOrHash.elementID: 4402305280.7>
+      Other, 0x112011400, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 9960, elementOrHash.elementID: 4402305920.9>
+        Other, 0x112011540, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 9960, elementOrHash.elementID: 4336044544.11>
+          Other, 0x112011680, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 9960, elementOrHash.elementID: 4565459072.12>
+            Other, 0x1120117c0, {{-1000.0, -938.0}, {2402.0, 2484.0}} <AX element pid: 9960, elementOrHash.elementID: 4565454432.13>
+            Other, 0x112011900, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 9960, elementOrHash.elementID: 4565458912.14>
+              Other, 0x112011a40, {{0.0, 0.0}, {402.0, 871.0}}, identifier: 'reader.paged', Disabled <AX element pid: 9960, elementOrHash.elementID: 4565456352.24>
+                Other, 0x112011b80, {{0.0, 0.0}, {402.0, 874.0}}, Disabled <AX element pid: 9960, elementOrHash.elementID: 4401879552.34>
+                Other, 0x112011cc0, {{0.0, 0.0}, {402.0, 874.0}}, Disabled <AX element pid: 9960, elementOrHash.elementID: 4401885184.36>
+                Other, 0x112011e00, {{0.3, 0.0}, {401.7, 874.0}}, identifier: 'reader.slot.current', Disabled <AX element pid: 9960, elementOrHash.elementID: 5367182784.211>
+                Other, 0x112011f40, {{134.0, 0.0}, {134.0, 874.0}}, Disabled <AX element pid: 9960, elementOrHash.elementID: 4565456032.37>
+                Other, 0x112012080, {{0.3, 286.3}, {401.7, 301.3}}, identifier: 'reader.page.3', label: 'Page 4', value: loaded, Disabled <AX element pid: 9960, elementOrHash.elementID: 5367182624.212>
+                Image, 0x1120121c0, {{0.3, 286.3}, {401.7, 301.3}}, Disabled <AX element pid: 9960, elementOrHash.elementID: 5367183104.213>
+              Other, 0x112012300, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 9960, elementOrHash.elementID: 4411039232.25>
+              Other, 0x112012440, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 9960, elementOrHash.elementID: 5367175264.217>
+              Other, 0x112012580, {{16.0, 66.0}, {370.0, 48.0}}, identifier: 'reader.chrome' <AX element pid: 9960, elementOrHash.elementID: 4565457632.26>
+                Button, 0x1120126c0, {{18.0, 68.0}, {44.0, 44.0}}, identifier: 'reader.chrome.close', label: 'Close' <AX element pid: 9960, elementOrHash.elementID: 4565456512.40>
+                Other, 0x112012800, {{90.0, 74.3}, {186.0, 31.3}}, identifier: 'reader.chrome.title' <AX element pid: 9960, elementOrHash.elementID: 4565457152.41>
+                  Button, 0x112012940, {{90.0, 61.3}, {88.0, 44.0}}, identifier: 'reader.chrome.titleButton', label: 'Demo Series' <AX element pid: 9960, elementOrHash.elementID: 4565456832.45>
+                  StaticText, 0x112012a80, {{90.0, 74.3}, {88.0, 18.0}}, label: 'Demo Series' <AX element pid: 9960, elementOrHash.elementID: 4565456672.46>
+                  StaticText, 0x112012bc0, {{90.0, 92.3}, {47.3, 13.3}}, identifier: 'reader.chrome.subtitle', label: 'Chapter 1' <AX element pid: 9960, elementOrHash.elementID: 4565456992.47>
+                Button, 0x112012d00, {{308.0, 68.0}, {36.0, 44.0}}, identifier: 'reader.chrome.bookmark', label: 'Bookmark This Page' <AX element pid: 9960, elementOrHash.elementID: 4565457312.42>
+                Button, 0x112012e40, {{344.0, 68.0}, {36.0, 44.0}}, identifier: 'reader.chrome.annotate', label: 'Annotate' <AX element pid: 9960, elementOrHash.elementID: 4565457472.43>
+              Other, 0x112012f80, {{16.0, 114.0}, {370.0, 259.0}}, identifier: 'reader.pagesPanel' <AX element pid: 9960, elementOrHash.elementID: 5367184544.218>
+                Other, 0x1120130c0, {{16.0, 114.0}, {370.0, 17.0}} <AX element pid: 9960, elementOrHash.elementID: 5367181344.219>
+                Other, 0x112013200, {{16.0, 114.0}, {370.0, 355.0}}, identifier: 'reader.search' <AX element pid: 9960, elementOrHash.elementID: 6260874912.251>
+                  StaticText, 0x112013340, {{32.0, 135.0}, {55.3, 20.3}}, label: 'Search' <AX element pid: 9960, elementOrHash.elementID: 6260880672.252>
+                  StaticText, 0x112013480, {{32.0, 157.3}, {53.7, 14.3}}, identifier: 'reader.search.label', label: 'Chapter 1' <AX element pid: 9960, elementOrHash.elementID: 6260876352.253>
+                  TextField, 0x1120135c0, {{32.0, 179.7}, {338.0, 34.0}}, identifier: 'reader.search.field', placeholderValue: 'Search in PDF', value: lighthouse, Keyboard Focused <AX element pid: 9960, elementOrHash.elementID: 5367157760.254>
+                  StaticText, 0x112013700, {{32.0, 221.7}, {60.0, 19.3}}, identifier: 'reader.search.status', label: '2 places' <AX element pid: 9960, elementOrHash.elementID: 6260876512.255>
+                  ScrollView, 0x112013840, {{32.0, 249.0}, {338.0, 212.0}} <AX element pid: 9960, elementOrHash.elementID: 6261374976.256>
+                    Other, 0x112013980, {{32.0, 249.0}, {338.0, 140.0}} <AX element pid: 9960, elementOrHash.elementID: 5365890048.257>
+                      Other, 0x112013ac0, {{32.0, 253.0}, {338.0, 132.0}} <AX element pid: 9960, elementOrHash.elementID: 6260876032.259>
+                        Button, 0x112013c00, {{32.0, 253.0}, {338.0, 62.0}}, identifier: 'reader.search.hit.3.0', label: 'At Sea · Page 4, Page 4. A lighthouse shows through the rain.' <AX element pid: 9960, elementOrHash.elementID: 6260871872.261>
+                          StaticText, 0x112013d40, {{32.0, 253.0}, {109.0, 19.3}}, label: 'At Sea · Page 4' <AX element pid: 9960, elementOrHash.elementID: 6260875552.263>
+                          StaticText, 0x112013e80, {{32.0, 274.3}, {283.3, 40.7}}, label: 'Page 4. A lighthouse shows through the rain.' <AX element pid: 9960, elementOrHash.elementID: 6260871552.264>
+                        Button, 0x1082be440, {{32.0, 323.0}, {338.0, 62.0}}, identifier: 'reader.search.hit.5.0', label: 'Landfall · Page 6, Page 6. The lighthouse keeper waves from the shore.' <AX element pid: 9960, elementOrHash.elementID: 6260872672.262>
+                          StaticText, 0x1082be6c0, {{32.0, 323.0}, {118.7, 19.3}}, label: 'Landfall · Page 6' <AX element pid: 9960, elementOrHash.elementID: 6260875072.265>
+                          StaticText, 0x1082bf0c0, {{32.0, 344.3}, {333.3, 40.7}}, label: 'Page 6. The lighthouse keeper waves from the shore.' <AX element pid: 9960, elementOrHash.elementID: 6260880512.266>
+                    Other, 0x1082bfd40, {{337.0, 249.0}, {30.0, 212.0}}, label: 'Vertical scroll bar, 1 page', value: 0% <AX element pid: 9960, elementOrHash.elementID: 4401577472.258>
+                      Other, 0x1082bf200, {{364.0, 509.7}, {3.0, 7.0}} <AX element pid: 9960, elementOrHash.elementID: 5366994624.260>
+                    Other, 0x1082bf340, {{337.0, 249.0}, {30.0, 212.0}}, label: 'Vertical scroll bar, 1 page', value: 0% <AX element pid: 9960, elementOrHash.elementID: 4401577472.258>
+                      Other, 0x1082bf480, {{364.0, 509.7}, {3.0, 7.0}} <AX element pid: 9960, elementOrHash.elementID: 5366994624.260>
+              Other, 0x1082bf5c0, {{200.7, 303.7}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 0, active n... <AX element pid: 9960, elementOrHash.elementID: 4565458752.27>
+              Button, 0x1082bf700, {{22.0, 479.0}, {36.0, 44.0}}, identifier: 'reader.chrome.play', label: 'Page Timer' <AX element pid: 9960, elementOrHash.elementID: 4565457792.28>
+              Button, 0x1082bf840, {{58.0, 479.0}, {36.0, 44.0}}, identifier: 'reader.chrome.pages', label: 'Pages' <AX element pid: 9960, elementOrHash.elementID: 4565457952.29>
+              Button, 0x1082bf980, {{94.0, 479.0}, {36.0, 44.0}}, identifier: 'reader.chrome.readAloud', label: 'Read Aloud' <AX element pid: 9960, elementOrHash.elementID: 4565458112.30>
+              Slider, 0x11202c000, {{130.0, 479.0}, {186.3, 44.0}}, identifier: 'reader.chrome.slider', value: Page 4 of 6 <AX element pid: 9960, elementOrHash.elementID: 4565458272.31>
+              Button, 0x11202c140, {{344.0, 479.0}, {36.0, 44.0}}, identifier: 'reader.chrome.options', label: 'Reader Options' <AX element pid: 9960, elementOrHash.elementID: 4565458592.32>
+              StaticText, 0x11202c280, {{320.3, 493.2}, {23.7, 15.7}}, identifier: 'reader.chrome.pageNumber', label: '4 / 6' <AX element pid: 9960, elementOrHash.elementID: 4565458432.33>
+            Other, 0x11202c3c0, {{0.0, 62.0}, {402.0, 484.0}} <AX element pid: 9960, elementOrHash.elementID: 4400127488.15>
+            Other, 0x11202c500, {{0.0, 62.0}, {402.0, 484.0}} <AX element pid: 9960, elementOrHash.elementID: 4401876480.16>
+            Other, 0x11202c640, {{0.0, 62.0}, {402.0, 484.0}} <AX element pid: 9960, elementOrHash.elementID: 4401876992.3>
+            Other, 0x11202c780, {{201.0, 304.0}, {0.0, 0.0}} <AX element pid: 9960, elementOrHash.elementID: 4400135680.17>
+            Other, 0x11202c8c0, {{201.0, 304.0}, {0.0, 0.0}} <AX element pid: 9960, elementOrHash.elementID: 4401872896.18>
+            Other, 0x11202ca00, {{201.0, 304.0}, {0.0, 0.0}} <AX element pid: 9960, elementOrHash.elementID: 4565453952.19>
+            Other, 0x11202cb40, {{201.0, 304.0}, {0.0, 0.0}} <AX element pid: 9960, elementOrHash.elementID: 4565454272.20>
+            Other, 0x11202cc80, {{201.0, 304.0}, {0.0, 0.0}} <AX element pid: 9960, elementOrHash.elementID: 4565454752.21>
+            Other, 0x11202cdc0, {{201.0, 304.0}, {0.0, 0.0}} <AX element pid: 9960, elementOrHash.elementID: 4565454912.22>
+            Other, 0x11202cf00, {{201.0, 304.0}, {0.0, 0.0}} <AX element pid: 9960, elementOrHash.elementID: 4565455072.23>
+  Window, 0x11202d040, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 9960, elementOrHash.elementID: 4336045824.6>
+    Other, 0x11202d180, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 9960, elementOrHash.elementID: 4401880064.8>
+      Other, 0x11202d2c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 9960, elementOrHash.elementID: 4401875968.10>
+      Other, 0x11202d400, {{0.0, 546.0}, {402.0, 328.0}} <AX element pid: 9960, elementOrHash.elementID: 4401880576.84>
+        Other, 0x11202d540, {{0.0, 546.0}, {402.0, 328.0}}, identifier: 'inputView' <AX element pid: 9960, elementOrHash.elementID: 4401782272.270>
+  Window, 0x11202d680, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 9960, elementOrHash.elementID: 4335193088.267>
+    Other, 0x11202d7c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 9960, elementOrHash.elementID: 4401787904.268>
+      Other, 0x11202d900, {{0.0, 546.0}, {402.0, 328.0}} <AX element pid: 9960, elementOrHash.elementID: 5367004032.269>
+        Other, 0x11202da40, {{0.0, 546.0}, {402.0, 44.0}}, identifier: 'SystemInputAssistantView' <AX element pid: 9960, elementOrHash.elementID: 4544067840.87>
+          Other, 0x11202db80, {{0.0, 546.0}, {402.0, 44.0}} <AX element pid: 9960, elementOrHash.elementID: 4564106112.91>
+            Other, 0x11202dcc0, {{0.0, 546.0}, {402.0, 44.0}}, identifier: 'CenterPageView' <AX element pid: 9960, elementOrHash.elementID: 4409703424.96>
+              Other, 0x11202de00, {{0.0, -54.0}, {402.0, 1244.0}} <AX element pid: 9960, elementOrHash.elementID: 4564106560.101>
+                ScrollView, 0x11202df40, {{0.0, 546.0}, {402.0, 44.0}} <AX element pid: 9960, elementOrHash.elementID: 4336169472.105>
+              Other, 0x11202e080, {{0.0, 546.0}, {402.0, 44.0}} <AX element pid: 9960, elementOrHash.elementID: 4409728000.102>
+                Other, 0x11202e1c0, {{0.0, 546.0}, {402.0, 44.0}} <AX element pid: 9960, elementOrHash.elementID: 4401732096.106>
+                  Other, 0x11202e300, {{0.0, 546.0}, {402.0, 44.0}}, label: 'Typing Predictions' <AX element pid: 9960, elementOrHash.elementID: 4409592320.147>
+                    Other, 0x11202e440, {{0.0, 546.0}, {402.0, 44.0}} <AX element pid: 9960, elementOrHash.elementID: 4401731072.150>
+                      Other, 0x11202e580, {{0.0, 546.0}, {402.0, 44.0}} <AX element pid: 9960, elementOrHash.elementID: 4409730688.153>
+                        Button, 0x11202e6c0, {{0.0, 546.0}, {134.0, 44.0}} <AX element pid: 9960, elementOrHash.elementID: 6245070336.154>
+                        Button, 0x11202e800, {{134.0, 546.0}, {134.0, 44.0}} <AX element pid: 9960, elementOrHash.elementID: 6245071104.155>
+                        Button, 0x11202e940, {{268.0, 546.0}, {134.0, 44.0}} <AX element pid: 9960, elementOrHash.elementID: 6245071872.156>
+        Other, 0x11202ea80, {{0.0, 546.0}, {402.0, 329.0}} <AX element pid: 9960, elementOrHash.elementID: 5364613120.271>
+          Other, 0x11202ebc0, {{0.0, 546.0}, {402.0, 329.0}} <AX element pid: 9960, elementOrHash.elementID: 6245072896.273>
+            Other, 0x11202ed00, {{0.0, 546.0}, {402.0, 329.0}} <AX element pid: 9960, elementOrHash.elementID: 5364633344.276>
+        Other, 0x11202ee40, {{0.0, 590.0}, {402.0, 226.0}} <AX element pid: 9960, elementOrHash.elementID: 4401733120.89>
+          Keyboard, 0x11202ef80, {{0.0, 590.0}, {402.0, 226.0}} <AX element pid: 9960, elementOrHash.elementID: 4544064768.93>
+            Other, 0x11202f0c0, {{0.0, 590.0}, {402.0, 226.0}} <AX element pid: 9960, elementOrHash.elementID: 5364555776.98>
+              Other, 0x11202f200, {{0.0, 590.0}, {402.0, 226.0}}, identifier: 'UIKeyboardLayoutStar Preview' <AX element pid: 9960, elementOrHash.elementID: 4336518912.103>
+                Key, 0x11202f340, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Left' <AX element pid: 9960, elementOrHash.elementID: 5365693200.107>
+                Key, 0x11202f480, {{4.7, 597.0}, {39.3, 54.0}}, label: 'q' <AX element pid: 9960, elementOrHash.elementID: 5365693440.108>
+                Key, 0x11202f5c0, {{44.0, 597.0}, {39.7, 54.0}}, label: 'w' <AX element pid: 9960, elementOrHash.elementID: 5365693520.109>
+                Key, 0x11202f700, {{83.7, 597.0}, {39.3, 54.0}}, label: 'e' <AX element pid: 9960, elementOrHash.elementID: 5365693600.110>
+                Key, 0x11202f840, {{123.0, 597.0}, {39.7, 54.0}}, label: 'r' <AX element pid: 9960, elementOrHash.elementID: 5365693680.111>
+                Key, 0x11202f980, {{162.7, 597.0}, {39.3, 54.0}}, label: 't' <AX element pid: 9960, elementOrHash.elementID: 5365693760.112>
+                Key, 0x11202fac0, {{202.0, 597.0}, {39.7, 54.0}}, label: 'y' <AX element pid: 9960, elementOrHash.elementID: 5365693840.113>
+                Key, 0x11202fc00, {{241.7, 597.0}, {39.3, 54.0}}, label: 'u' <AX element pid: 9960, elementOrHash.elementID: 5365693920.114>
+                Key, 0x11202fd40, {{281.0, 597.0}, {39.7, 54.0}}, label: 'i' <AX element pid: 9960, elementOrHash.elementID: 5365694000.115>
+                Key, 0x11202fe80, {{320.7, 597.0}, {39.3, 54.0}}, label: 'o' <AX element pid: 9960, elementOrHash.elementID: 5365694080.116>
+                Key, 0x112030000, {{360.0, 597.0}, {39.7, 54.0}}, label: 'p' <AX element pid: 9960, elementOrHash.elementID: 5365694160.117>
+                Key, 0x112030140, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Right' <AX element pid: 9960, elementOrHash.elementID: 5365694240.118>
+                Key, 0x112030280, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Left' <AX element pid: 9960, elementOrHash.elementID: 5365694320.119>
+                Key, 0x1120303c0, {{24.3, 651.0}, {39.3, 54.0}}, label: 'a' <AX element pid: 9960, elementOrHash.elementID: 4546208192.120>
+                Key, 0x112030500, {{63.7, 651.0}, {39.7, 54.0}}, label: 's' <AX element pid: 9960, elementOrHash.elementID: 4409980032.121>
+                Key, 0x112030640, {{103.3, 651.0}, {39.3, 54.0}}, label: 'd' <AX element pid: 9960, elementOrHash.elementID: 4409976992.122>
+                Key, 0x112030780, {{142.7, 651.0}, {39.7, 54.0}}, label: 'f' <AX element pid: 9960, elementOrHash.elementID: 4409972352.123>
+                Key, 0x1120308c0, {{182.3, 651.0}, {39.3, 54.0}}, label: 'g' <AX element pid: 9960, elementOrHash.elementID: 5365382224.124>
+                Key, 0x112030a00, {{221.7, 651.0}, {39.7, 54.0}}, label: 'h' <AX element pid: 9960, elementOrHash.elementID: 5365380624.125>
+                Key, 0x112030b40, {{261.3, 651.0}, {39.3, 54.0}}, label: 'j' <AX element pid: 9960, elementOrHash.elementID: 6260015344.126>
+                Key, 0x112030c80, {{300.7, 651.0}, {39.7, 54.0}}, label: 'k' <AX element pid: 9960, elementOrHash.elementID: 6260015504.127>
+                Key, 0x112030dc0, {{340.3, 651.0}, {39.3, 54.0}}, label: 'l' <AX element pid: 9960, elementOrHash.elementID: 6260015744.128>
+                Key, 0x112030f00, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Right' <AX element pid: 9960, elementOrHash.elementID: 6260015824.129>
+                Button, 0x112031040, {{4.7, 705.0}, {51.3, 54.0}}, identifier: 'shift', label: 'shift' <AX element pid: 9960, elementOrHash.elementID: 6260016384.130>
+                Key, 0x112031180, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Left' <AX element pid: 9960, elementOrHash.elementID: 6260016064.131>
+                Key, 0x1120312c0, {{63.7, 705.0}, {39.7, 54.0}}, label: 'z' <AX element pid: 9960, elementOrHash.elementID: 6260016304.132>
+                Key, 0x112031400, {{103.3, 705.0}, {39.3, 54.0}}, label: 'x' <AX element pid: 9960, elementOrHash.elementID: 6260016144.133>
+                Key, 0x112031540, {{142.7, 705.0}, {39.7, 54.0}}, label: 'c' <AX element pid: 9960, elementOrHash.elementID: 6260016224.134>
+                Key, 0x112031680, {{182.3, 705.0}, {39.3, 54.0}}, label: 'v' <AX element pid: 9960, elementOrHash.elementID: 6260016464.135>
+                Key, 0x1120317c0, {{221.7, 705.0}, {39.7, 54.0}}, label: 'b' <AX element pid: 9960, elementOrHash.elementID: 6260016944.136>
+                Key, 0x112031900, {{261.3, 705.0}, {39.3, 54.0}}, label: 'n' <AX element pid: 9960, elementOrHash.elementID: 6260016544.137>
+                Key, 0x112031a40, {{300.7, 705.0}, {39.7, 54.0}}, label: 'm' <AX element pid: 9960, elementOrHash.elementID: 6260016624.138>
+                Key, 0x112031b80, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Right' <AX element pid: 9960, elementOrHash.elementID: 6260016864.139>
+                Key, 0x112031cc0, {{348.0, 705.0}, {51.7, 54.0}}, identifier: 'delete', label: 'delete' <AX element pid: 9960, elementOrHash.elementID: 6260016704.140>
+                Key, 0x112031e00, {{4.7, 759.0}, {98.7, 54.0}}, identifier: 'more', label: 'numbers' <AX element pid: 9960, elementOrHash.elementID: 6260017584.141>
+                Key, 0x112031f40, {{103.3, 759.0}, {197.3, 54.0}}, identifier: 'space', label: 'space' <AX element pid: 9960, elementOrHash.elementID: 6260020784.142>
+                Button, 0x112032080, {{300.7, 759.0}, {99.0, 54.0}}, identifier: 'Search', label: 'search' <AX element pid: 9960, elementOrHash.elementID: 6260021264.143>
+        Other, 0x1120321c0, {{0.0, 590.0}, {402.0, 284.0}} <AX element pid: 9960, elementOrHash.elementID: 4401726464.272>
+          Button, 0x112032300, {{8.5, 805.7}, {68.1, 68.7}}, label: 'Emoji' <AX element pid: 9960, elementOrHash.elementID: 5367711488.274>
+            StaticText, 0x112032440, {{8.5, 805.7}, {0.0, 0.0}} <AX element pid: 9960, elementOrHash.elementID: 4401725952.277>
+          Button, 0x112032580, {{325.4, 805.4}, {68.1, 68.7}}, identifier: 'dictation', label: 'Dictate' <AX element pid: 9960, elementOrHash.elementID: 5367714176.275>
+            StaticText, 0x1120326c0, {{325.4, 805.4}, {0.0, 0.0}} <AX element pid: 9960, elementOrHash.elementID: 4401726976.278>
+          Button, 0x112032800, {{325.4, 805.4}, {68.1, 68.7}}, identifier: 'dictation', label: 'Dictate' <AX element pid: 9960, elementOrHash.elementID: 5367714176.275>
+            StaticText, 0x112032940, {{325.4, 805.4}, {0.0, 0.0}} <AX element pid: 9960, elementOrHash.elementID: 4401726976.278>
