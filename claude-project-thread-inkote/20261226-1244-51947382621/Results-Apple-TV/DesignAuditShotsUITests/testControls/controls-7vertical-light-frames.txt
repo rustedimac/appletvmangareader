@@ -1,0 +1,33 @@
+Optional(Attributes: Application, 0x101fa6230, pid: 9537, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x101fa6230, pid: 9537, label: 'Ato Reader'
+    Window (Main), 0x101f1a7a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x101f960f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x101f25ae0, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x101f5b250, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x101f81b90, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x101f60d70, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'reader.webtoon'
+                Other, 0x101f5eda0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  ScrollView, 0x101f7edb0, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'reader.webtoon.strip', label: 'Page 1 of 6', value: focused; offset=0;..., Focused
+                    Other, 0x101f97e70, {{384.0, 0.0}, {1152.0, 1728.0}}, identifier: 'reader.webtoon.page.demo-1.0', label: 'Page 1', value: loaded
+                    Other, 0x101f7f6b0, {{384.0, 1728.0}, {1152.0, 1728.0}}, identifier: 'reader.webtoon.page.demo-1.1', label: 'Page 2', value: loaded
+                StaticText, 0x101f5a460, {{868.0, 984.0}, {185.0, 30.0}}, identifier: 'reader.webtoon.indicator', label: 'Chapter 1 · 1 / 6'
+              StaticText, 0x101f48060, {{763.0, 40.0}, {394.0, 61.0}}, identifier: 'reader.hud.title', label: 'Demo Series · Chapter 1'
+              Other, 0x101f1b0c0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101f9cf40, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101f3b600, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x101f7a690, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x101f57800, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x101f6fa30, {{960.0, 540.0}, {0.0, 0.0}}
+              StaticText, 0x101f7e040, {{60.0, 992.0}, {179.0, 64.0}}, identifier: 'reader.hud.clock', label: 'Time', value: 12:51 PM
+              Other, 0x101f8a350, {{1530.0, 992.0}, {330.0, 64.0}}, identifier: 'reader.hud.hint', label: 'Hold Play/Pause for options'
+                Image, 0x101f456d0, {{1553.0, 1007.0}, {45.0, 34.0}}, label: 'Playpause'
+                StaticText, 0x101f89a70, {{1612.0, 1006.0}, {226.0, 37.0}}, label: 'Hold for options'
+Path to element:
+ →Application, 0x101fa6230, pid: 9537, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x101f44980, pid: 9537, label: 'Ato Reader'
+  }
+)

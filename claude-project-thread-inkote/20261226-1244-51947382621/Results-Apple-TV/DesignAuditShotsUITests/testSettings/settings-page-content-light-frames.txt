@@ -1,0 +1,243 @@
+Optional(Attributes: Application, 0x1020a67f0, pid: 34250, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x1020a67f0, pid: 34250, label: 'Ato Reader'
+    Window (Main), 0x102f14220, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x102f14970, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x102f14aa0, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x102f15050, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x102f14350, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x102f14480, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x102f14bd0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x102f14d00, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x102f14e30, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x102f177a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x102f178d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x102f17a00, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x102f17b30, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x102f17c60, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x102f17d90, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x102f17ec0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    Table, 0x102f17ff0, {{800.0, 0.0}, {1000.0, 1080.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x102f18120, {{800.0, 157.0}, {1000.0, 89.0}}
+                                        Other, 0x102f18250, {{800.0, 157.0}, {1000.0, 89.0}}
+                                          Other, 0x102f18380, {{800.0, 157.0}, {1000.0, 89.0}}
+                                            StaticText, 0x102f184b0, {{820.0, 187.0}, {176.0, 37.0}}, label: 'Parental PIN'
+                                      Cell, 0x102f185e0, {{800.0, 246.0}, {1000.0, 66.0}}, label: 'Set Parental PIN', Focused
+                                        Other, 0x102f18710, {{796.0, 245.7}, {1008.0, 66.5}}
+                                          Other, 0x102f18840, {{796.0, 245.7}, {1008.0, 66.5}}
+                                            Button, 0x102f18970, {{830.3, 261.9}, {952.6, 35.3}}, identifier: 'content.setPIN', label: 'Set Parental PIN'
+                                              StaticText, 0x102f18aa0, {{830.3, 261.9}, {952.6, 35.3}}, label: 'Set Parental PIN'
+                                              Image, 0x102f18bd0, {{830.3, 263.9}, {25.2, 30.2}}, label: 'Lock'
+                                              Image, 0x102f18d00, {{1770.7, 268.9}, {12.1, 21.2}}, identifier: 'chevron.forward'
+                                        Other, 0x102f18e30, {{796.0, 245.7}, {1008.0, 66.5}}
+                                          Other, 0x102f18f60, {{796.0, 245.7}, {1008.0, 66.5}}
+                                            Button, 0x102f19090, {{830.3, 261.9}, {952.6, 35.3}}, identifier: 'content.setPIN', label: 'Set Parental PIN'
+                                              StaticText, 0x102f191c0, {{830.3, 261.9}, {952.6, 35.3}}, label: 'Set Parental PIN'
+                                              Image, 0x102f192f0, {{830.3, 263.9}, {25.2, 30.2}}, label: 'Lock'
+                                              Image, 0x102f19420, {{1770.7, 268.9}, {12.1, 21.2}}, identifier: 'chevron.forward'
+                                      Other, 0x102f19550, {{800.0, 326.0}, {1000.0, 47.0}}
+                                        Other, 0x102f19680, {{800.0, 326.0}, {1000.0, 47.0}}
+                                          Other, 0x102f197b0, {{800.0, 326.0}, {1000.0, 47.0}}
+                                            StaticText, 0x102f198e0, {{820.0, 332.0}, {857.0, 35.0}}, label: 'Stops others changing what any profile on this Apple TV can see.'
+                                      Other, 0x102f19a10, {{800.0, 387.0}, {1000.0, 89.0}}
+                                        Other, 0x102f19b40, {{800.0, 387.0}, {1000.0, 89.0}}
+                                          Other, 0x102f19c70, {{800.0, 387.0}, {1000.0, 89.0}}
+                                            StaticText, 0x102f19da0, {{820.0, 417.0}, {135.0, 37.0}}, label: 'Age Limit'
+                                      Cell, 0x102f19ed0, {{800.0, 476.0}, {1000.0, 66.0}}, label: 'No Limit'
+                                        Other, 0x102f1a000, {{800.0, 476.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1a130, {{800.0, 476.0}, {1000.0, 66.0}}
+                                            Button, 0x102f1a260, {{820.0, 492.0}, {956.0, 35.0}}, identifier: 'content.age.none', label: 'No Limit', value: on, Selected
+                                              StaticText, 0x102f1a390, {{820.0, 492.0}, {109.0, 35.0}}, label: 'No Limit'
+                                              Image, 0x102f1a4c0, {{1751.0, 497.0}, {25.0, 25.0}}, identifier: 'checkmark', label: 'Selected', Selected
+                                        Other, 0x102f1a5f0, {{800.0, 476.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1a720, {{800.0, 476.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1a850, {{800.0, 476.0}, {1000.0, 66.0}}
+                                            Image, 0x102f1a980, {{790.0, 466.0}, {1020.0, 86.0}}
+                                      Cell, 0x102f1aab0, {{800.0, 556.0}, {1000.0, 66.0}}, label: 'Up to Early Childhood'
+                                        Other, 0x102f1abe0, {{800.0, 556.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1ad10, {{800.0, 556.0}, {1000.0, 66.0}}
+                                            Button, 0x102f1ae40, {{820.0, 572.0}, {286.0, 35.0}}, identifier: 'content.age.2', label: 'Up to Early Childhood', value: off
+                                        Other, 0x102f1af70, {{800.0, 556.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1b0a0, {{800.0, 556.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1b1d0, {{800.0, 556.0}, {1000.0, 66.0}}
+                                            Image, 0x102f1b300, {{790.0, 546.0}, {1020.0, 86.0}}
+                                      Cell, 0x102f1b430, {{800.0, 636.0}, {1000.0, 66.0}}, label: 'Up to Everyone'
+                                        Other, 0x102f1b560, {{800.0, 636.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1b690, {{800.0, 636.0}, {1000.0, 66.0}}
+                                            Button, 0x102f1b7c0, {{820.0, 652.0}, {202.0, 35.0}}, identifier: 'content.age.3', label: 'Up to Everyone', value: off
+                                        Other, 0x102f1b8f0, {{800.0, 636.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1ba20, {{800.0, 636.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1bb50, {{800.0, 636.0}, {1000.0, 66.0}}
+                                            Image, 0x102f1bc80, {{790.0, 626.0}, {1020.0, 86.0}}
+                                      Cell, 0x102f1bdb0, {{800.0, 716.0}, {1000.0, 66.0}}, label: 'Up to Everyone 10+'
+                                        Other, 0x102f1bee0, {{800.0, 716.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1c010, {{800.0, 716.0}, {1000.0, 66.0}}
+                                            Button, 0x102f1c140, {{820.0, 732.0}, {259.0, 35.0}}, identifier: 'content.age.5', label: 'Up to Everyone 10+', value: off
+                                        Other, 0x102f1c270, {{800.0, 716.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1c3a0, {{800.0, 716.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1c4d0, {{800.0, 716.0}, {1000.0, 66.0}}
+                                            Image, 0x102f1c600, {{790.0, 706.0}, {1020.0, 86.0}}
+                                      Cell, 0x102f1c730, {{800.0, 796.0}, {1000.0, 66.0}}, label: 'Up to Teen'
+                                        Other, 0x102f1c860, {{800.0, 796.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1c990, {{800.0, 796.0}, {1000.0, 66.0}}
+                                            Button, 0x102f1cac0, {{820.0, 812.0}, {144.0, 35.0}}, identifier: 'content.age.8', label: 'Up to Teen', value: off
+                                        Other, 0x102f1cbf0, {{800.0, 796.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1cd20, {{800.0, 796.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1ce50, {{800.0, 796.0}, {1000.0, 66.0}}
+                                            Image, 0x102f1cf80, {{790.0, 786.0}, {1020.0, 86.0}}
+                                      Cell, 0x102f1d0b0, {{800.0, 876.0}, {1000.0, 66.0}}, label: 'Up to Mature 15+'
+                                        Other, 0x102f1d1e0, {{800.0, 876.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1d310, {{800.0, 876.0}, {1000.0, 66.0}}
+                                            Button, 0x102f1d440, {{820.0, 892.0}, {229.0, 35.0}}, identifier: 'content.age.9', label: 'Up to Mature 15+', value: off
+                                        Other, 0x102f1d570, {{800.0, 876.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1d6a0, {{800.0, 876.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1d7d0, {{800.0, 876.0}, {1000.0, 66.0}}
+                                            Image, 0x102f1d900, {{790.0, 866.0}, {1020.0, 86.0}}
+                                      Cell, 0x102f1da30, {{800.0, 956.0}, {1000.0, 66.0}}, label: 'Up to Mature 17+'
+                                        Other, 0x102f1db60, {{800.0, 956.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1dc90, {{800.0, 956.0}, {1000.0, 66.0}}
+                                            Button, 0x102f1ddc0, {{820.0, 972.0}, {227.0, 35.0}}, identifier: 'content.age.10', label: 'Up to Mature 17+', value: off
+                                        Other, 0x102f1def0, {{800.0, 956.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1e020, {{800.0, 956.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1e150, {{800.0, 956.0}, {1000.0, 66.0}}
+                                            Image, 0x102f1e280, {{790.0, 946.0}, {1020.0, 86.0}}
+                                      Cell, 0x102f1e3b0, {{800.0, 1036.0}, {1000.0, 66.0}}, label: 'Up to Adults Only 18+'
+                                        Other, 0x102f1e4e0, {{800.0, 1036.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1e610, {{800.0, 1036.0}, {1000.0, 66.0}}
+                                            Button, 0x102f1e740, {{820.0, 1052.0}, {287.0, 35.0}}, identifier: 'content.age.13', label: 'Up to Adults Only 18+', value: off
+                                        Other, 0x102f1e870, {{800.0, 1036.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1e9a0, {{800.0, 1036.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1ead0, {{800.0, 1036.0}, {1000.0, 66.0}}
+                                            Image, 0x102f1ec00, {{790.0, 1026.0}, {1020.0, 86.0}}
+                                      Other, 0x102f1ed30, {{800.0, 938.0}, {1000.0, 82.0}}
+                                      Other, 0x102f1ee60, {{800.0, 1212.0}, {1000.0, 89.0}}
+                                        Other, 0x102f1ef90, {{800.0, 1212.0}, {1000.0, 89.0}}
+                                      Cell, 0x102f1f0c0, {{800.0, 1301.0}, {1000.0, 66.0}}, label: 'Demo Kavita, All Visible'
+                                        Other, 0x102f1f1f0, {{800.0, 1301.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1f320, {{800.0, 1301.0}, {1000.0, 66.0}}
+                                            Button, 0x102f1f450, {{820.0, 1317.0}, {959.0, 35.0}}, identifier: 'content.categories.Demo Kavita', label: 'Demo Kavita, All Visible'
+                                              StaticText, 0x102f1f580, {{820.0, 1317.0}, {167.0, 35.0}}, label: 'Demo Kavita'
+                                              StaticText, 0x102f1f6b0, {{1619.0, 1317.0}, {128.0, 35.0}}, label: 'All Visible'
+                                              Image, 0x102f1f7e0, {{1767.0, 1324.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Other, 0x102f1f910, {{800.0, 1301.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1fa40, {{800.0, 1301.0}, {1000.0, 66.0}}
+                                          Other, 0x102f1fb70, {{800.0, 1301.0}, {1000.0, 66.0}}
+                                            Image, 0x102f1fca0, {{790.0, 1291.0}, {1020.0, 86.0}}
+                                      Cell, 0x102f1fdd0, {{800.0, 1381.0}, {1000.0, 66.0}}, label: 'Demo Suwayomi, All Visible'
+                                        Other, 0x102f1ff00, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x102f20030, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x101feb020, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Image, 0x101fb12a0, {{800.0, 157.0}, {1020.0, 86.0}}
+                                        Other, 0x101fff710, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x101fdf450, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Button, 0x101ffcdd0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'content.categories.Demo Suwayomi', label: 'Demo Suwayomi, All Visible'
+                                              Image, 0x101fffb30, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.right', label: 'Forward'
+                                              StaticText, 0x101ff4d70, {{0.0, 0.0}, {0.0, 0.0}}, label: 'All Visible'
+                                              StaticText, 0x102e64fd0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Demo Suwayomi'
+                                      Other, 0x102e6e9f0, {{800.0, 1301.0}, {1000.0, 82.0}}
+                                        Other, 0x102e6fe50, {{800.0, 1301.0}, {1000.0, 82.0}}
+                                      Other, 0x102e73e30, {{800.0, 1557.0}, {1000.0, 89.0}}
+                                        Other, 0x102e7a580, {{800.0, 1557.0}, {1000.0, 89.0}}
+                                      Cell, 0x101fa6020, {{800.0, 1646.0}, {1000.0, 66.0}}, label: 'Adventure'
+                                        Other, 0x102e68540, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x102e68670, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x102e687a0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Image, 0x102e688d0, {{800.0, 157.0}, {1020.0, 86.0}}
+                                        Other, 0x102e68a00, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x102e68b30, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Button, 0x102e68c60, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'content.genre.Adventure', label: 'Adventure', value: Visible
+                                              Image, 0x102e68d90, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.right', label: 'Forward'
+                                              StaticText, 0x102e698f0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Visible'
+                                              StaticText, 0x102e69a20, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Adventure'
+                                      Cell, 0x102e69b50, {{800.0, 1726.0}, {1000.0, 66.0}}, label: 'Comedy'
+                                        Other, 0x102e69c80, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x102e69db0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x102e69ee0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Image, 0x102e6a010, {{800.0, 157.0}, {1020.0, 86.0}}
+                                        Other, 0x102e6a140, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x102e6a270, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Button, 0x102e6a3a0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'content.genre.Comedy', label: 'Comedy', value: Visible
+                                              Image, 0x102e6a4d0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.right', label: 'Forward'
+                                              StaticText, 0x102e6a600, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Visible'
+                                              StaticText, 0x102e6a730, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Comedy'
+                                      Cell, 0x102e6a860, {{800.0, 1806.0}, {1000.0, 66.0}}, label: 'Demo'
+                                        Other, 0x102e6a990, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x102e6aac0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x102e6abf0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Image, 0x102e6ad20, {{800.0, 157.0}, {1020.0, 86.0}}
+                                        Other, 0x102e6ae50, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x102e6af80, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Button, 0x102e6b0b0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'content.genre.Demo', label: 'Demo', value: Visible
+                                              Image, 0x102e6b1e0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.right', label: 'Forward'
+                                              StaticText, 0x102e6b310, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Visible'
+                                              StaticText, 0x102e6b440, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Demo'
+                                      Cell, 0x102e6b570, {{800.0, 1886.0}, {1000.0, 66.0}}, label: 'Horror'
+                                        Other, 0x102e6b6a0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x102e6b7d0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x102e6b900, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Image, 0x102e6ba30, {{800.0, 157.0}, {1020.0, 86.0}}
+                                        Other, 0x102e6bb60, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x102e6bc90, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Button, 0x102e7b6d0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'content.genre.Horror', label: 'Horror', value: Visible
+                                              Image, 0x102e7b800, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.right', label: 'Forward'
+                                              StaticText, 0x102e7b930, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Visible'
+                                              StaticText, 0x102f20160, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Horror'
+                                      Cell, 0x102f20290, {{800.0, 1966.0}, {1000.0, 66.0}}, label: 'Mystery'
+                                        Other, 0x102f203c0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x102f204f0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x102f20620, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Image, 0x102f20750, {{800.0, 157.0}, {1020.0, 86.0}}
+                                        Other, 0x102f20880, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x102f209b0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Button, 0x102f20ae0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'content.genre.Mystery', label: 'Mystery', value: Visible
+                                              Image, 0x102f20c10, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.right', label: 'Forward'
+                                              StaticText, 0x102f20d40, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Visible'
+                                              StaticText, 0x102f20e70, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Mystery'
+                                      Other, 0x102f20fa0, {{800.0, 1646.0}, {1000.0, 116.0}}
+                                        Other, 0x102f210d0, {{800.0, 1646.0}, {1000.0, 116.0}}
+                                      Other, 0x102f21200, {{800.0, 2176.0}, {1000.0, 89.0}}
+                                        Other, 0x102f21330, {{800.0, 2176.0}, {1000.0, 89.0}}
+                                      Cell, 0x102f21460, {{800.0, 2265.0}, {1000.0, 66.0}}, label: 'Cliffhanger'
+                                        Other, 0x102f21590, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x102f216c0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x102f217f0, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Image, 0x102f21920, {{800.0, 157.0}, {1020.0, 86.0}}
+                                        Other, 0x102f21a50, {{800.0, 157.0}, {1000.0, 66.0}}
+                                          Other, 0x102f21b80, {{800.0, 157.0}, {1000.0, 66.0}}
+                                            Button, 0x102f21cb0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'content.tag.Cliffhanger', label: 'Cliffhanger', value: Visible
+                                              Image, 0x102f21de0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.right', label: 'Forward'
+                                              StaticText, 0x102f21f10, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Visible'
+                                              StaticText, 0x102f22040, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Cliffhanger'
+                                      Other, 0x102f22170, {{800.0, 2265.0}, {1000.0, 116.0}}
+                                        Other, 0x102f222a0, {{800.0, 2265.0}, {1000.0, 116.0}}
+                                      Other, 0x102f22520, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x102f22650, {{1794.0, 487.0}, {3.0, 530.0}}
+                                    Image, 0x102f22980, {{345.0, 450.0}, {150.0, 180.0}}, label: 'Lock'
+                                    StaticText, 0x102f22ab0, {{265.0, 670.0}, {310.0, 58.0}}, identifier: 'settingsPage.title', label: 'Content & PIN'
+                Other, 0x102f22be0, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x102f22d10, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x102f22e40, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x102f22f70, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x102f230a0, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x102f231d0, {{1194.5, 54.5}, {162.0, 51.0}}
+                    Other, 0x102f23300, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x102f23430, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x102f23560, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x102f23690, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x102f237c0, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x102f238f0, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x102f23a20, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x102f23b50, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x102f23c80, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x102f23db0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x102f23ee0, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x102f24010, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x102f24140, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x1020a67f0, pid: 34250, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x102e65320, pid: 34250, label: 'Ato Reader'
+  }
+)

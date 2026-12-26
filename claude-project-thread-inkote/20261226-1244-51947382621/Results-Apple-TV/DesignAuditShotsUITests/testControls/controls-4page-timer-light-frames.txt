@@ -1,0 +1,31 @@
+Optional(Attributes: Application, 0x10205f070, pid: 8455, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10205f070, pid: 8455, label: 'Ato Reader'
+    Window (Main), 0x10205e830, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x10205d7b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x10205c950, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x102059760, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x10205a7f0, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x10205dff0, {{-0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'reader.paged.pageTimerBorder', label: 'Page timer border', value: 0%
+              Other, 0x10205d190, {{0.0, 0.0}, {1920.0, 1080.0}}, identifier: 'reader.paged', label: 'Page 1 of 6'
+                Other, 0x102065bf0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x102059520, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x102058ac0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x102058bf0, {{600.0, 0.0}, {720.0, 1080.0}}, identifier: 'reader.page.0', label: 'Page 1', value: loaded
+                Image, 0x102058d20, {{600.0, 0.0}, {720.0, 1080.0}}
+                StaticText, 0x102058e50, {{934.0, 984.0}, {53.0, 30.0}}, identifier: 'reader.pageIndicator', label: '1 / 6', value: zoom 1.00 x 1.00 y..., Focused
+              Other, 0x102058f80, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x102057a40, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x102057b70, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x102057ca0, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x102057dd0, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x102057f00, {{960.0, 540.0}, {0.0, 0.0}}
+              Other, 0x102058030, {{1814.0, 920.0}, {46.0, 46.0}}, identifier: 'reader.paged.pageTimer', label: 'Page timer · Slow', value: 20%
+Path to element:
+ →Application, 0x10205f070, pid: 8455, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x102062740, pid: 8455, label: 'Ato Reader'
+  }
+)
