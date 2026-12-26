@@ -282,6 +282,11 @@ final class ReaderTouchUITests: XCTestCase {
             shot.name = "pinch-4x-\(name)"
             shot.lifetime = .keepAlways
             add(shot)
+            if orientation == .portrait {
+                // The bars are still up: the badge sits above the page bar.
+                XCTAssertLessThan(zoom.frame.maxY, element("reader.chrome.pageNumber").frame.minY,
+                                  "The zoom badge is on the page bar")
+            }
             // Pinch back out with the controls hidden: the fingers start at
             // the page's corners, under the edge-to-edge bars on iOS 18.
             sleep(1)

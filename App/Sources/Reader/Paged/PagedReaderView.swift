@@ -2493,12 +2493,18 @@ private struct PageIndicator: View {
     var half: HalfCue? = nil
     /// The screen's leading safe area, for the 4-koma map in the corner.
     var leadingInset: CGFloat = 0
+    @Environment(\.readerBarsAreUp) private var barsAreUp
 
     /// 4-koma, controls hidden: only the map, in the bottom-left corner
     /// (John, 2026-12-20); with the page number it stays out of the way.
     private var komaCorner: Bool { half?.isKoma == true && !showsPage }
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        // The 4-koma map shows only with the controls hidden.
+        if !(barsAreUp && half?.isKoma == true) { indicator }
+    }
+
+    private var indicator: some View {
         VStack {
             Spacer()
             HStack(spacing: 12) {
@@ -2527,7 +2533,7 @@ private struct PageIndicator: View {
             .padding(.horizontal, komaCorner ? 10 : 16)
             .padding(.vertical, 6)
             .infoPlate(in: Capsule())
-            .padding(.bottom, ReaderPill.bottomInset)
+            .padding(.bottom, barsAreUp ? ReaderPill.abovePageBar : ReaderPill.bottomInset)
             .padding(.leading, komaCorner ? ReaderPill.bottomInset + leadingInset : 0)
             .frame(maxWidth: .infinity, alignment: komaCorner ? .leading : .center)
         }

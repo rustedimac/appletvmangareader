@@ -56,6 +56,8 @@ extension EnvironmentValues {
     @Entry var readerIsInWindow = false
     /// The Mac: a window too narrow for two bars has one, along the bottom.
     @Entry var readerBarIsSmall = false
+    /// iPhone and iPad: the reader's bars are up.
+    @Entry var readerBarsAreUp = false
 }
 
 /// `dismiss` for the readers and what leads to them. On the Mac it closes the

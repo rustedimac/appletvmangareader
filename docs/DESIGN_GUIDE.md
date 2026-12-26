@@ -201,25 +201,23 @@ as the leading item of the bar row itself, right under the status bar, and
 the screen's actions as icon buttons on the same row, trailing. A tab
 root's title is the large title font, moved onto the content line (see Side
 margin); a pushed page's is the `.title3` font next to the back button, as
-wide as its text up to a cap (150 pt beside the iPad top tab bar, 180 pt in
-compact width, 320 pt in regular width) and truncated with "…" past it, so
+wide as its text up to a cap (the room the back button and
+the icons leave) and truncated with "…" past it, so
 it never shrinks to "D…". No large
 title band, the same bar height on every tab, and the bar stays pinned
 while scrolling. Actions: Home has Customize Home and, with more than one
 profile, the profile avatar (switch profile); a
 server's library has Sort and Filter & Display, then its reading
 lists, collections, smart filters and Choose Libraries: each its own icon in
-a regular-width window without the top tab bar when they fit beside the
+a regular-width window when they fit beside the
 whole server name (iPad mini in portrait), in the "…" menu otherwise
-(iPhone, Split View, a long name, and beside the iPad top tab bar, which
-shares the row). That menu has Select and Refresh first and Server Settings
+(iPhone, Split View and a long name). That menu has Select and Refresh first and Server Settings
 last (none for a guest). The icons are one tight group (`BarActionGroup`): 44 pt targets side
 by side in one glass capsule, about 140 pt for three (the system's own group
 was 165), on the same trailing margin. A drawn title (a server's library, a
 pushed results page) asks for
 its text's width, capped by the room the back button and icons leave it
-(`BrowseBarMetrics.titleRoom`; beside the top tab bar, the room to the tab
-bar's leading side): the toolbar otherwise gave it next to no width and
+(`BrowseBarMetrics.titleRoom`): the toolbar otherwise gave it next to no width and
 "Demo Kavita" showed as "D…". A short name shows in full on every iPhone and
 iPad; only a long one truncates with "…", and the icons never wrap or clip
 (iPhone SE). Icon-only buttons keep their names for VoiceOver
