@@ -161,6 +161,36 @@ final class SearchQueryTests: XCTestCase {
                        "no date: not known to be recent")
     }
 
+    /// Days and signs, and Gmail's date words for Last Updated.
+    func testDates() throws {
+        XCTAssertEqual(root("lastread:>6m"), .older(.lastread, days: 180))
+        XCTAssertEqual(root("lastread:<6m"), .since(.lastread, days: 180))
+        XCTAssertEqual(root("older_than:1y"), .older(.updated, days: 365))
+        XCTAssertEqual(root("newer_than:2d"), .since(.updated, days: 2))
+        XCTAssertEqual(root("before:3/1/2026"), root("updated:<2026-03-01"))
+        XCTAssertEqual(root("older:2026/3/1"), root("before:2026-03-01"))
+        XCTAssertEqual(root("newer:2026-03-01"), root("updated:>=2026-03-01"))
+        for word in ["before:30d", "older_than:2026-03-01", "before:sunrise", "after:2026-02-30", "added:=30d", "added:1/2"] {
+            XCTAssertEqual(root(word), .term(word, quoted: false), "a bad value is a word")
+        }
+
+        var book = series("Lantern")
+        let noon = try XCTUnwrap(SearchQuery.day("2026-03-01")).lowerBound.addingTimeInterval(12 * 3600)
+        book.latestChapterAt = noon
+        book.serverAddedAt = noon
+        let context = SearchQuery.Context(now: noon.addingTimeInterval(40 * 86_400))
+        for (text, expected) in [
+            ("before:2026-03-01", false), ("before:2026-03-02", true), ("after:2026-03-01", true), ("after:2026-03-02", false),
+            ("added:2026-03-01", true), ("added:>2026-03-01", false), ("added:<=2026-03-01", true),
+            ("older_than:30d", true), ("newer_than:30d", false), ("older_than:2m", false),
+        ] {
+            XCTAssertEqual(SearchQuery(text).matches(book, context: context), expected, text)
+        }
+        for text in ["before:2030-01-01", "older_than:1d", "lastread:>1d"] {
+            XCTAssertFalse(SearchQuery(text).matches(series("Undated"), context: context), "\(text): no date, left out")
+        }
+    }
+
     func testWave2Suggestions() {
         let suggest = { (text: String) in
             OperatorSuggestions.build(text: text, tagNames: [], serverNames: [], people: [], listNames: ["To Read", "Later"])

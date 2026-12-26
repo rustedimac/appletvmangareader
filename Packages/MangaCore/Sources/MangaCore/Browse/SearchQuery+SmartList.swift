@@ -91,7 +91,8 @@ public extension SearchQuery {
                 else { return nil }
                 rule.values = parts.flatMap { $0[0].values }
                 return [rule]
-            case .term, .missing: return nil
+            // A rule's Not in the Last also finds series without a date.
+            case .term, .missing, .older, .dated: return nil
             }
         }
 

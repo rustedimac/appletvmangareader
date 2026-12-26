@@ -57,7 +57,7 @@ struct WordListSection: View {
                 LazyVStack(alignment: .leading, spacing: Space.l) {
                     HStack(spacing: 0) {
                         BookmarkSearchField(query: $query, identifier: "wordList.search",
-                                            prompt: "Search words, meanings and series")
+                                            prompt: "Search Words")
                         if !showsRecent, !words.list.isEmpty {
                             if organizes, openPlaylist == nil { sortMenu }
                             exportMenu(shown)
