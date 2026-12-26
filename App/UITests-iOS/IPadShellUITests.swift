@@ -159,6 +159,24 @@ final class IPadShellUITests: XCTestCase {
                        "\(step): the field is \(field.frame)")
     }
 
+    /// A page opened from Stats keeps Stats' column.
+    func testStatsDaySitsOnTheColumn() {
+        launch(["-demoServers", "-demoHistory", "-uiTestingTab", "stats"])
+        let day = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'stats.day.2'")).firstMatch
+        XCTAssertTrue(day.waitForExistence(timeout: 15), "No day with reading:\n\(app.debugDescription)")
+        day.tap()
+        let totals = app.descendants(matching: .any)["stats.day.totals"].firstMatch
+        XCTAssertTrue(totals.waitForExistence(timeout: 10), "The day didn't open")
+        for orientation in orientations {
+            XCUIDevice.shared.orientation = orientation
+            sleep(2)
+            attach("stats-day-\(orientation.rawValue)")
+            let window: CGRect = app.windows.firstMatch.frame
+            let start = totals.frame.minX - window.minX - Self.column(in: window).inset
+            XCTAssertTrue((-1...24).contains(start), "\(orientation.rawValue): the text starts \(start) pt from the column's edge")
+        }
+    }
+
     // MARK: Home shelves
 
     func testHomeShelvesEndInHalfAPoster() {

@@ -55,8 +55,7 @@ struct StatsDayView: View {
             .backScrollsToTop()
             .readableButtons()
         }
-        .statsPageMargins()
-        .browseBar(title, titled: true)
+        .statsPage(title)
         .accessibilityIdentifier("stats.day")
     }
 
