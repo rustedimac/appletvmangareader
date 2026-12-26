@@ -38,7 +38,7 @@ struct FreeLibrarySettingsView: View {
             } header: {
                 SettingsHeader("Collections")
             } footer: {
-                SettingsFooter("Progress in the Free Library is kept on this \(Platform.deviceName), separately for each profile.")
+                SettingsFooter("Progress is kept on this \(Platform.deviceName), separately for each profile.")
             }
 
             Section {
@@ -68,7 +68,7 @@ struct FreeLibrarySettingsView: View {
         .task { summary = try? await model.client(for: server).validate() }
         .confirmDestructive("Remove the Free Library?", isPresented: $confirmingRemove,
                             action: "Remove", actionID: "freeLibrary.confirmRemove",
-                            message: "Favorites and progress for Free Library titles are removed from every profile.") {
+                            message: "Favorites, bookmarks, highlights, drawings, tracker links and progress for Free Library titles are removed from every profile for good. Saved words stay, without their page and picture.") {
             model.removeServer(server)
             dismiss()
         }

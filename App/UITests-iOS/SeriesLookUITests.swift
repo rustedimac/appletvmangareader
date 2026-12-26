@@ -41,13 +41,13 @@ final class SeriesLookUITests: XCTestCase {
         }
     }
 
-    /// "Writer A · Artist B" and "Writer & Artist A" on the meta line,
-    /// wrapping in full, never "…" (John, 2026-12-20). Demo series 7 has
+    /// Writer and artist with role icons, not words (John, 2026-12-21), on
+    /// the meta line, wrapping in full, never "…" (John, 2026-12-20). Demo series 7 has
     /// a long artist name, 1 a Korean one, 2 the same person for both.
     func testWriterAndArtistLine() {
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             XCUIDevice.shared.orientation = orientation
-            for (n, expected) in [(7, "Artist Bartholomew"), (1, "Artist 한서윤"), (2, "Writer & Artist")] {
+            for (n, expected) in [(7, "Bartholomew"), (1, "한서윤"), (2, "Oskar Venn")] {
                 for appearance in ["light", "dark"] {
                     continueAfterFailure = false
                     app = XCUIApplication()
@@ -57,6 +57,7 @@ final class SeriesLookUITests: XCTestCase {
                     let meta = app.staticTexts["series.meta"]
                     XCTAssertTrue(meta.waitForExistence(slow: 15), "No meta line")
                     XCTAssertTrue(meta.label.replacingOccurrences(of: "\u{00A0}", with: " ").contains(expected), meta.label)
+                    XCTAssertFalse(meta.label.contains("Writer & Artist"), meta.label)
                     snapshot("credits-\(n)-\(orientation == .portrait ? "portrait" : "landscape")-\(appearance)")
                 }
             }

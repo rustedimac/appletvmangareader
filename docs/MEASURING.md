@@ -48,12 +48,19 @@ by `-turnTimingLog <path>`; the tests use `build/turn-timing/` in the clone. On 
 device, give a bare file name (`-turnTimingLog timing.log`): it lands in the
 app's Documents folder, and `xcrun devicectl device copy from --domain-type
 appDataContainer` brings it back.
+On Apple TV `testTurnsOverTheApp` opens a series from Home in the real app
+with a heavy reader's saved state, turns pages and prints a `TURN-FRAMES`
+line: late frames per second of reading, from `-frameTimingLog`.
+Set `TEST_RUNNER_MR_COVER_BASE` (below) to include the backdrop: demo series
+have no covers without it.
 
 `BookOpenSpeedUITests` (iOS UI tests) is a budget, not just a report: it
 opens a long demo chapter (`-readerBookLong`) three times and fails if a
 book opens without WebKit, the first open takes 1.5 s or more on a device
 (a simulator, where WebKit's first page alone takes 4 to 11 s, only prints it), or the
 faster reopen 0.8 s or more, after waiting for the web view made at launch (`book-web-warm`). It prints a `BOOK-OPEN` line.
+On Apple TV `BookTextKit2UITests` opens the same chapter with TextKit 2 and
+with TextKit 1 and fails unless TextKit 2 is at least twice as fast.
 
 `ChapterOpenSpeedUITests` (tvOS and iOS UI tests) open the demo reader's
 first chapter three launches over: once cold, then closed and reopened

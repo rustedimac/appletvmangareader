@@ -61,6 +61,6 @@ struct ReaderTutorialOverlay: View {
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.card))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("reader.tutorial.step")
-        .accessibilityValue(step.goal.rawValue)
+        .uiTestValue(step.goal.rawValue)
     }
 }

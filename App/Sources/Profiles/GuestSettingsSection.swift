@@ -16,7 +16,7 @@ struct GuestStartSection: View {
         } header: {
             SettingsHeader("Guest")
         } footer: {
-            SettingsFooter("A visitor can read from your servers without signing in. Nothing they read changes your progress, favorites or settings, and it's all cleared when the guest session ends.")
+            SettingsFooter("Lets a visitor read without changing your progress, favorites or settings. Everything is cleared when the session ends.")
         }
     }
 }
@@ -42,7 +42,7 @@ struct GuestSessionSection: View {
         } header: {
             SettingsHeader("Profile")
         } footer: {
-            SettingsFooter("You're reading as a guest. Progress, favorites and bookmarks stay on this \(Platform.deviceName) until the session ends, and nothing is saved to the servers.")
+            SettingsFooter("Your reading stays on this \(Platform.deviceName) until the guest session ends. Nothing is saved to the servers.")
         }
     }
 }

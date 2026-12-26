@@ -26,7 +26,7 @@ struct GridFocusLogView: View {
                     .accessibilityIdentifier("gridFocusLog.clear")
                 }
             } footer: {
-                SettingsFooter("While this is on, each move in a poster grid is listed with how many rows were ready below it, and any pause of the screen. Turn it off when you're done.")
+                SettingsFooter("Lists each move in a poster grid, the rows ready below it and any pause. Turn it off when you're done.")
             }
 
             if records {

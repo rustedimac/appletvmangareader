@@ -6,6 +6,7 @@ import MangaCore
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.featureAccess) private var featureAccess
     @State private var tab = UITestingSeed.initialTab ?? "home"
     /// A Top Shelf item the user opened.
     @State private var link: DeepLinkRoute?
@@ -27,6 +28,11 @@ struct RootView: View {
     /// (John 2026-12-08: splash first, then the picker). Then the picked
     /// profile's Home loads behind the splash as usual.
     @State private var launchConnecting = LaunchSplashPolicy.isEnabled
+    #if os(iOS)
+    /// What became of a book another app opened here, when the reader
+    /// can't show it: why it wasn't added, or where it went.
+    @State private var bookNotice: BookNotice?
+    #endif
     private var shortcuts: ShortcutRouter { .shared }
     #if os(iOS)
     private static let historyPath = "\(HistoryPrivacyPage.title) > "
@@ -68,7 +74,14 @@ struct RootView: View {
             }
             // Another profile's Home loads from scratch (and the first one
             // only loads once the picker or the welcome is done): mask it too.
-            .onChange(of: model.activeProfile.id) { _, _ in armSplash() }
+            .onChange(of: model.activeProfile.id) { _, id in
+                armSplash()
+                // What the last person opened from a link closes, as their
+                // tabs do.
+                if let link, link.profile != id { self.link = nil }
+                // Their Word List isn't narrowed to the last person's series.
+                if shortcuts.collectionRequest?.wordTag != nil { shortcuts.collectionRequest = nil }
+            }
             .onChange(of: showsMainTabs) { _, shown in
                 if shown { armSplash() }
                 runShortcut()
@@ -86,10 +99,14 @@ struct RootView: View {
                                                                     set: { model.showsSaveFailure = $0 })) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("This device didn't keep your latest changes, most likely because the app's saved data has grown too big. To make room, back up in Settings > iCloud Sync and Backup, then clear old reading in Settings > \(Self.historyPath)Clear History & Stats.")
+                Text("This device didn't keep your latest changes, most likely because the app's saved data has grown too big. To make room, back up in Settings > Cloud Sync and Backup, then clear old reading in Settings > \(Self.historyPath)Clear History & Stats.")
             }
-            .fullScreenCover(item: $link) { route in
+            .listFavoriteOffer(model)
+            .readerCover(item: $link) { route in
                 DeepLinkHost(route: route)
+                    .environment(\.openedBy, route.profile)
+                    // The root's alert can't show over this cover.
+                    .listFavoriteOffer(model)
                     #if os(iOS)
                     // The tabs' Undo notice sits under this cover: a linked
                     // series page (a link, Siri) needs its own to undo Mark
@@ -107,14 +124,35 @@ struct RootView: View {
                     #endif
             }
             .onOpenURL { url in
-                if let parsed = DeepLink(url: url) { link = model.route(for: parsed) }
+                #if os(iOS)
+                // An EPUB, PDF or comic archive from another app (Open in,
+                // the share sheet, Files): copied into Books, then read.
+                if url.isFileURL {
+                    Task { await openBook(url) }
+                    return
+                }
+                // The Home Screen widget.
+                if url == StatsWidgetSnapshot.link {
+                    shortcuts.send(.open(.stats))
+                    return
+                }
+                #endif
+                if let parsed = DeepLink(url: url) { open(parsed) }
             }
+            #if os(iOS)
+            .alert(bookNotice?.title ?? "", isPresented: Binding(get: { bookNotice != nil }, set: { if !$0 { bookNotice = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(bookNotice?.message ?? "")
+            }
+            #endif
             .task {
                 #if os(tvOS)
                 TabBarScrollReset.install()
                 model.startTopShelf()
                 #endif
-                if let test = UITestingSeed.openLink(in: model) { link = model.route(for: test) }
+                if let test = UITestingSeed.openLink(in: model) { open(test) }
+                await UITestingSeed.waitForReading()
                 if let test = UITestingSeed.shortcut(in: model) { shortcuts.send(test) }
             }
             .task {
@@ -123,11 +161,27 @@ struct RootView: View {
                 }
                 launchConnecting = false
             }
+            #if targetEnvironment(macCatalyst)
+            // Locked, or Switch Profile in the Settings window: a linked
+            // page would hide "Who's reading?".
+            .onChange(of: model.isPickingProfile) { _, picking in
+                guard picking else { return }
+                link = nil
+                #if targetEnvironment(macCatalyst)
+                MacSeriesRequest.shared.clear()
+                #endif
+            }
+            #endif
             .onChange(of: scenePhase) { _, phase in
-                // PINs are asked for again after the app has been away.
-                if phase == .background {
+                // PINs are asked for again after the app has been away. The
+                // Mac waits until every window is away (`MangaReaderApp`).
+                if phase == .background, !Platform.isMac {
                     // Time away isn't reading time.
                     model.stopReadingClock()
+                    #if os(iOS)
+                    model.publishStatsWidget(includesGoal: featureAccess.isUnlocked(.statsGoals))
+                    GoalNotifier.shared.update(from: model, isUnlocked: featureAccess.isUnlocked(.statsGoals))
+                    #endif
                     model.lockAll()
                     // The Top Shelf cover sits above "Who's reading?": when
                     // the profile it shows now needs the PIN again, close it
@@ -165,6 +219,20 @@ struct RootView: View {
         return false
     }
 
+    private func open(_ asked: DeepLink) {
+        let route = model.route(for: asked)
+        #if targetEnvironment(macCatalyst)
+        // A series this profile knows is the main window's next page, with Back.
+        if case .series(let ref, _)? = route?.link, route?.unlocking == nil, route?.confirming == nil,
+           let series = model.state.knownSummary(ref, profile: model.activeProfile.id) {
+            link = nil // a cover still up (a PIN, another link) would hide it
+            MacSeriesRequest.shared.open(series, profile: model.activeProfile.id)
+            return
+        }
+        #endif
+        link = route
+    }
+
     /// Carries out a Siri or Shortcuts command. A screen waits until the
     /// main tabs show (after "Who's reading?" and the welcome); a series or
     /// chapter goes through the Top Shelf route, which closes the picker and
@@ -183,9 +251,11 @@ struct RootView: View {
         case .link(let deepLink):
             guard !(model.showsWelcome || model.isBusyInWelcome) else { return }
             shortcuts.pending = nil
-            link = model.route(for: deepLink)
+            open(deepLink)
         case .pickProfile:
             shortcuts.pending = nil
+            // It would cover "Who's reading?".
+            link = nil
             model.openProfilePicker()
         case .recap(let route):
             guard showsMainTabs else { return }
@@ -193,8 +263,38 @@ struct RootView: View {
             model.setCollectionSection(.stats)
             shortcuts.collectionRequest = CollectionRequest(section: .stats, recap: route)
             tab = ShortcutScreen.stats.tab
+        #if os(iOS)
+        case .words(let tag):
+            guard showsMainTabs else { return }
+            shortcuts.pending = nil
+            // A linked series page would cover the tabs.
+            link = nil
+            model.setCollectionSection(.wordList)
+            shortcuts.collectionRequest = CollectionRequest(section: .wordList, wordTag: tag)
+            tab = CollectionSection.tab
+        #endif
         }
     }
+
+    #if os(iOS)
+    /// Copies a file another app opened here into Books and opens it in the
+    /// reader, or says why it couldn't (`AppModel.openBook(from:)`).
+    private func openBook(_ url: URL) async {
+        switch await model.openBook(from: url) {
+        case .added(_, let route?):
+            link = route
+        case .added(let book, nil):
+            bookNotice = BookNotice(title: "Added to Books", message: "Books is turned off for this profile, so \u{201C}\(book.title)\u{201D} can't open here.")
+        case .refused(let reason):
+            bookNotice = BookNotice(title: "Couldn't Add the Book", message: reason)
+        }
+    }
+
+    struct BookNotice {
+        var title: String
+        var message: String
+    }
+    #endif
 
     /// Puts the splash back up for a Home that has yet to load, with a
     /// fresh time limit.

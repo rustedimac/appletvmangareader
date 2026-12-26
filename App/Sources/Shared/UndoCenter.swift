@@ -22,7 +22,15 @@ final class UndoCenter {
         static func == (a: Notice, b: Notice) -> Bool { a.id == b.id }
     }
 
-    private(set) var notice: Notice?
+    private(set) var notice: Notice? {
+        didSet {
+            #if targetEnvironment(macCatalyst)
+            UIMenuSystem.main.setNeedsRebuild() // Edit > Undo (`SyncAppDelegate`)
+            #endif
+        }
+    }
+    /// The notice's height as `UndoBar` draws it, for what makes room.
+    var barHeight: CGFloat = 0
     @ObservationIgnored private var undoAction: (@MainActor () -> Void)?
 
     /// Long enough to read and reach (6 s); UI tests get longer, since

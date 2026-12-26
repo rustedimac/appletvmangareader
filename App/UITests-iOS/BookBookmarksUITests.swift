@@ -39,6 +39,7 @@ final class BookBookmarksUITests: XCTestCase {
         XCTAssertTrue(bookmark.waitForExistence(slow: 10), "No bookmark button on a book page")
         wait(bookmark, "label == 'Bookmark This Page'")
         bookmark.tap()
+        XCTAssertFalse(element("reader.notice").waitForExistence(timeout: 1), "The button says it; no notice shows")
         wait(bookmark, "label == 'Remove Bookmark'")
 
         // Bigger text: the pages are cut again, the same text stays in view.

@@ -41,6 +41,7 @@ struct ServerCollectionsView: View {
             }
             .padding(.bottom, Space.xl)
         }
+        .readableButtons()
         .screenMargins()
         .task(id: model.contentKey(for: server)) { await load() }
     }
@@ -140,7 +141,7 @@ private struct CollectionPoster: View {
     private var caption: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(collection.title)
-                .textStyle(width < PosterMetrics.width ? .badge : .caption)
+                .textStyle(PosterMetrics.titleRole(forWidth: width))
                 // Plain text color even inside the button (iPhone, iPad).
                 .foregroundStyle(.primary)
                 .lineLimit(2) // full-text: long-press menu; Apple TV: opens the collection page, whose header wraps
@@ -219,6 +220,7 @@ struct CollectionSeriesView: View {
             }
             .padding(.bottom, Space.xl)
         }
+        .readableButtons()
         .screenMargins()
         .task(id: model.contentKey(for: server)) {
             pager.reset()
@@ -292,10 +294,11 @@ struct ReadingListView: View {
             }
             .padding(.bottom, Space.xl)
         }
+        .readableButtons()
         .screenMargins()
         .defaultFocus($focus, "resume")
         .task(id: model.contentKey(for: server)) { await load() }
-        .fullScreenCover(item: $reader, onDismiss: { Task { await load() } }) { route in
+        .readerCover(item: $reader, onDismiss: { Task { await load() } }) { route in
             ReaderHost(route: route)
         }
         .alert("Couldn't open the chapter", isPresented: Binding(get: { openError != nil }, set: { if !$0 { openError = nil } })) {

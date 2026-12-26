@@ -144,7 +144,7 @@ public extension ServerKind {
     /// "library", "category", "section", "collection".
     var categoryNounSingular: String {
         switch self {
-        case .kavita, .komga, .calibre: return "library"
+        case .kavita, .komga, .stump, .calibre: return "library"
         case .opds: return "section"
         case .folder: return "folder"
         case .suwayomi: return "category"

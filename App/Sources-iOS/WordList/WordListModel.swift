@@ -52,6 +52,8 @@ final class WordListModel {
     /// has none yet and the list is kept in files.
     func save(_ entry: WordListEntry, at appearance: WordAppearance?, crop: (() -> Data?)? = nil) {
         var entry = entry
+        // One saved from Recently Looked Up carries the day of its first lookup.
+        entry.createdAt = Date()
         if let crop, list.entry(entry.id).map({ cropImage($0) == nil }) ?? true, let files = store as? FileWordListStore, let owner,
            let data = crop() {
             entry.crop = files.saveCrop(data, profile: owner.profile)
@@ -73,6 +75,11 @@ final class WordListModel {
 
     func setNote(_ note: String, for id: String) {
         list.setNote(note, for: id)
+        persist()
+    }
+
+    func markSentToAnki(_ id: String) {
+        list.markSentToAnki(id)
         persist()
     }
 
@@ -127,31 +134,35 @@ final class WordListModel {
         return Dictionary(uniqueKeysWithValues: profiles.map { ($0, store.load(profile: $0)) }.filter { !$0.1.isEmpty })
     }
 
-    /// Merges a restored backup's lists into each profile's (after
-    /// `applySync`, so `remap` has already renamed profiles and servers).
+    /// Merges a restored backup's lists into each profile's (`lists` has
+    /// this device's ids already, `MangaBackup.withLocalIDs`), after moving
+    /// the list of a profile that took the backup's id (`moved`, old → new).
     /// Returns how many entries changed.
-    func restore(_ lists: [UUID: WordList], remap: SyncRemap, model: AppModel) -> Int {
+    func restore(_ lists: [UUID: WordList], moved: [UUID: UUID], model: AppModel) -> Int {
         guard let store = Self.store(for: model, file: Self.fileStore, test: Self.testStore) else { return 0 }
+        for (old, new) in moved { store.move(from: old, to: new) }
         var changed = 0
         for profile in model.state.profiles.map(\.id) {
+            guard let incoming = lists[profile] else { continue }
             var list = store.load(profile: profile)
-            // A profile here renamed to the backup's: its list moves with it
-            // (the old file goes only once the merged one is saved).
-            let moved = remap.profiles.filter { $0.value == profile }.map(\.key)
-            for old in moved {
-                let moving = store.load(profile: old)
-                list.merge(moving.entries)
-                list.mergePlaylists(moving.playlists ?? [])
-            }
-            list.renameServers(remap.servers)
-            changed += list.merge(lists[profile]?.entries ?? [])
-            changed += list.mergePlaylists(lists[profile]?.playlists ?? [])
+            changed += list.merge(incoming.entries)
+            changed += list.mergePlaylists(incoming.playlists ?? [])
             store.save(list, profile: profile)
-            for old in moved { store.removeProfile(old) }
         }
         owner = nil
         bind(model)
         return changed
+    }
+
+    /// A server was removed: the pages and pictures every profile's words were
+    /// saved from there go, also from Recently Looked Up.
+    func removeServer(_ id: UUID, model: AppModel) {
+        let profiles = model.state.profiles.map(\.id)
+        Self.store(for: model, file: Self.fileStore, test: Self.testStore)?.removeServer(id, profiles: profiles)
+        Self.store(for: model, file: Self.recentFileStore, test: Self.testRecentStore)?.removeServer(id, profiles: profiles)
+        // The lists in memory would write the pages back.
+        owner = nil
+        bind(model)
     }
 
     private func persist() {
@@ -162,10 +173,14 @@ final class WordListModel {
     // MARK: Recently Looked Up
 
     /// A word a page's Look Up card showed: one more lookup, newest first.
-    func recordLookup(_ entry: WordListEntry, at appearance: WordAppearance) {
+    /// `inStats`: whether Stats counts it too.
+    func recordLookup(_ entry: WordListEntry, at appearance: WordAppearance, inStats: Bool) {
         guard LookupRecents.isOn, let owner else { return }
+        var recent = self.recent
         recent.save(entry, at: appearance)
         recent.keepNewest(WordList.recentLimit)
+        if inStats { recent.countLookup(of: entry.text, jlpt: entry.jlpt) }
+        self.recent = recent
         if list.entry(entry.id)?.status == .known {
             list.lookedUpAgain(entry.id)
             persist()

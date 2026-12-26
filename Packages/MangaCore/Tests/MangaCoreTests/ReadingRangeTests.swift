@@ -24,7 +24,8 @@ final class ReadingRangeTests: XCTestCase {
         return a
     }
 
-    func testAWeekIsSevenCellsEndingToday() {
+    /// Dec 5 2026 is a Saturday: its week (Sunday first here) runs from Nov 29.
+    func testAWeekIsTheCalendarWeekSoFar() {
         let week = log().summary(.week, today: date(5, 23), calendar: calendar)
         XCTAssertEqual(week.days.map(\.key), ["2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02",
                                              "2026-12-03", "2026-12-04", "2026-12-05"])
@@ -34,11 +35,12 @@ final class ReadingRangeTests: XCTestCase {
         XCTAssertEqual(week.secondsPerActiveDay, 115 * 60 / 4)
     }
 
-    func testAMonthAndAYearCountTheirDays() {
+    func testAMonthAndAYearStartOnTheirFirstDay() {
         let a = log()
-        XCTAssertEqual(a.summary(.month, today: date(5), calendar: calendar).days.count, 30)
-        XCTAssertEqual(a.summary(.month, today: date(5), calendar: calendar).days.first?.key, "2026-11-06")
-        XCTAssertEqual(a.summary(.year, today: date(5), calendar: calendar).days.count, 365)
+        XCTAssertEqual(a.summary(.month, today: date(5), calendar: calendar).days.map(\.key),
+                       ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05"], "this month so far")
+        XCTAssertEqual(a.summary(.year, today: date(5), calendar: calendar).days.count, 339)
+        XCTAssertEqual(a.summary(.year, today: date(5), calendar: calendar).days.first?.key, "2026-01-01")
         XCTAssertEqual(a.summary(.year, today: date(5), calendar: calendar).total, a.total)
     }
 
@@ -65,7 +67,7 @@ final class ReadingRangeTests: XCTestCase {
     func testAsLongARunLaterWins() {
         var a = ReadingActivity(deviceID: "tv")
         for day in [1, 2, 4, 5] { a.add(ReadingDay(seconds: 60), at: date(day), calendar: calendar) }
-        let streak = a.summary(.week, today: date(6), calendar: calendar).longestStreak
+        let streak = a.summary(.week, today: date(5), calendar: calendar).longestStreak
         XCTAssertEqual(streak?.days, 2)
         XCTAssertEqual(streak.map { ReadingActivity.dayKey(for: $0.last, calendar: calendar) }, "2026-12-05")
     }
@@ -87,10 +89,25 @@ final class ReadingRangeTests: XCTestCase {
     func testAClockChangeKeepsOneCellPerDay() {
         var a = ReadingActivity(deviceID: "tv")
         a.add(ReadingDay(seconds: 60), at: date(1, month: 11), calendar: calendar)
-        let week = a.summary(.week, today: date(4, month: 11), calendar: calendar)
-        XCTAssertEqual(week.days.map(\.key), ["2026-10-29", "2026-10-30", "2026-10-31", "2026-11-01",
-                                             "2026-11-02", "2026-11-03", "2026-11-04"])
+        let week = a.summary(.week, today: date(7, month: 11), calendar: calendar)
+        XCTAssertEqual(week.days.map(\.key), ["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04",
+                                             "2026-11-05", "2026-11-06", "2026-11-07"])
         XCTAssertEqual(week.activeDays, 1)
+    }
+
+    /// Where the clock goes forward at midnight, that day starts at 01:00.
+    func testADayThatStartsAtOneKeepsToday() {
+        for (zone, month, day) in [("Africa/Cairo", 4, 24), ("America/Santiago", 9, 6), ("America/Havana", 3, 8)] {
+            var c = Calendar(identifier: .gregorian)
+            c.timeZone = TimeZone(identifier: zone)!
+            func noon(_ d: Int) -> Date { c.date(from: DateComponents(year: 2026, month: month, day: d, hour: 12))! }
+            var a = ReadingActivity(deviceID: "tv")
+            a.add(ReadingDay(seconds: 600), at: noon(day + 3), calendar: c)
+            let days = a.days(from: noon(day), through: noon(day + 3), calendar: c)
+            XCTAssertEqual(days.count, 4, zone)
+            XCTAssertEqual(days.last?.reading.seconds, 600, zone)
+            XCTAssertEqual(days.last?.day, c.startOfDay(for: noon(day + 3)), zone)
+        }
     }
 
     func testDevicesAddUpInADay() {
@@ -100,6 +117,23 @@ final class ReadingRangeTests: XCTestCase {
         b.add(ReadingDay(seconds: 300), at: date(5), calendar: calendar)
         let merged = ReadingActivity.merged(a, b)!
         XCTAssertEqual(merged.summary(.week, today: date(5), calendar: calendar).bestDay?.reading.seconds, 900)
+    }
+
+    func testAnEarlierPeriodIsWholeAndStepsStopAtItsEdges() {
+        let a = log()
+        let november = a.summary(.month, at: date(15, month: 11), today: date(5), calendar: calendar)
+        XCTAssertEqual(november.days.first?.key, "2026-11-01")
+        XCTAssertEqual(november.days.last?.key, "2026-11-30")
+        XCTAssertEqual(november.total.seconds, (10 + 20 + 5 + 90 + 15 + 15 + 30) * 60)
+        XCTAssertEqual(ReadingRange.month.step(date(5), by: -1, calendar: calendar), date(1, 0, month: 11))
+        XCTAssertEqual(ReadingRange.year.step(date(5), by: -1, calendar: calendar),
+                       calendar.date(from: DateComponents(year: 2025, month: 1, day: 1)))
+        XCTAssertTrue(ReadingRange.month.samePeriod(date(1), date(31), calendar: calendar))
+        XCTAssertFalse(ReadingRange.week.samePeriod(date(5), date(6), calendar: calendar), "Sunday starts a new week")
+        XCTAssertTrue(ReadingRange.all.samePeriod(date(1, month: 1), date(5), calendar: calendar))
+        // A date past today shows the current period so far.
+        XCTAssertEqual(a.summary(.month, at: date(20), today: date(5), calendar: calendar).days.count, 5)
+        XCTAssertEqual(a.monthsRead, ["2026-11", "2026-12"])
     }
 
     func testTheProfilesSummaryComesFromItsOwnLog() {
@@ -133,20 +167,21 @@ final class ReadingCalendarTests: XCTestCase {
         return a
     }
 
-    func testAWeekIsOneRowStartingOnItsFirstDay() {
-        // Nov 30 2026 is a Monday; the week view ends Sunday Dec 6.
-        let week = log().summary(.week, today: date(6), calendar: calendar)
-        let blocks = ReadingCalendar.blocks(week.days, byMonth: false, calendar: calendar)
-        XCTAssertEqual(blocks.count, 1)
-        XCTAssertNil(blocks[0].month)
-        XCTAssertEqual(blocks[0].weeks.map { $0.map { $0?.key.suffix(2) ?? "--" } },
-                       [["30", "01", "02", "03", "04", "05", "06"]])
-        XCTAssertEqual(blocks[0].weekdays, ["M", "T", "W", "T", "F", "S", "S"])
-        // A longer run keeps calendar weeks, Sunday first here.
+    func testAWeekIsOneCalendarRow() {
+        // Dec 5 2026 is a Saturday; its week starts Sunday Nov 29.
+        let week = log().summary(.week, today: date(5), calendar: calendar)
+        XCTAssertEqual(ReadingCalendar.weeks(week.days, calendar: calendar).map { $0.map { $0?.key.suffix(2) ?? "--" } },
+                       [["29", "30", "01", "02", "03", "04", "05"]])
+        // This month so far: its first days sit under their weekdays.
         let month = log().summary(.month, today: date(6), calendar: calendar)
-        let long = ReadingCalendar.blocks(month.days, byMonth: false, calendar: calendar)
-        XCTAssertEqual(long[0].weekdays, ["S", "M", "T", "W", "T", "F", "S"])
-        XCTAssertEqual(long[0].weeks.last?.compactMap { $0?.key.suffix(2) }, ["06"])
+        XCTAssertEqual(ReadingCalendar.weeks(month.days, calendar: calendar).map { $0.map { $0?.key.suffix(2) ?? "--" } },
+                       [["--", "--", "01", "02", "03", "04", "05"], ["06", "--", "--", "--", "--", "--", "--"]])
+        // The calendar shows the days to come too.
+        XCTAssertEqual(month.wholePeriod(calendar: calendar).count, 31)
+        XCTAssertEqual(month.wholePeriod(calendar: calendar).last?.key.suffix(2), "31")
+        XCTAssertEqual(week.wholePeriod(calendar: calendar), week.days, "a finished week has none")
+        let all = log().summary(.all, today: date(6), calendar: calendar)
+        XCTAssertEqual(all.wholePeriod(calendar: calendar), all.days)
     }
 
     func testMondayFirstCalendarsStartOnMonday() {
@@ -159,19 +194,24 @@ final class ReadingCalendarTests: XCTestCase {
         XCTAssertEqual(ReadingCalendar.weekdaySymbols(calendar: calendar), ["S", "M", "T", "W", "T", "F", "S"])
     }
 
-    func testALongRangeIsOneBlockPerMonthNewestFirst() {
-        let all = log().summary(.all, today: date(6), calendar: calendar)
-        let blocks = ReadingCalendar.blocks(all.days, byMonth: true, calendar: calendar)
-        XCTAssertEqual(blocks.map(\.id), ["2026-12", "2026-11"])
-        XCTAssertEqual(blocks[0].month, date(1, 0))
-        // December starts on a Tuesday and the range ends on the 6th.
-        XCTAssertEqual(blocks[0].weeks.map { $0.map { $0?.key.suffix(2) ?? "--" } },
-                       [["--", "--", "01", "02", "03", "04", "05"], ["06", "--", "--", "--", "--", "--", "--"]])
-        // November is cut where the range starts (the 20th, a Friday).
-        XCTAssertEqual(blocks[1].weeks.first?.map { $0?.key.suffix(2) ?? "--" }, ["--", "--", "--", "--", "--", "20", "21"])
-        XCTAssertEqual(blocks[1].weeks.count, 3)
-        XCTAssertTrue(ReadingRange.all.showsMonths && ReadingRange.year.showsMonths)
-        XCTAssertFalse(ReadingRange.week.showsMonths || ReadingRange.month.showsMonths)
+    func testOnlyALongRangeChartsByMonth() {
+        XCTAssertFalse(log().summary(.month, today: date(6), calendar: calendar).chartsByMonth)
+        XCTAssertFalse(log().summary(.all, today: date(6), calendar: calendar).chartsByMonth, "a month so far")
+        XCTAssertTrue(log().summary(.all, today: date(6, month: 2).addingTimeInterval(365 * 86_400), calendar: calendar).chartsByMonth)
+        XCTAssertTrue(log().summary(.year, today: date(6), calendar: calendar).chartsByMonth)
+    }
+
+    /// One very long day leaves the other days their shades.
+    func testAnOutlierDoesntFadeTheOtherDays() {
+        func day(_ n: Int, _ minutes: Double) -> LoggedDay {
+            LoggedDay(day: date(n), key: "\(n)", reading: ReadingDay(seconds: minutes * 60))
+        }
+        let days = [day(1, 20), day(2, 0), day(3, 30), day(4, 40), day(5, 600)]
+        let full = ReadingCalendar.fullShade(days)
+        XCTAssertEqual(full, 40 * 60)
+        XCTAssertEqual(days.map { ReadingCalendar.level($0.reading, full: full) }, [2, 0, 3, 4, 4])
+        XCTAssertEqual(ReadingCalendar.fullShade([day(1, 20)]), 20 * 60)
+        XCTAssertEqual(ReadingCalendar.fullShade([day(1, 0)]), 0)
     }
 
     func testMonthsAddUpTheirDays() {
@@ -182,16 +222,16 @@ final class ReadingCalendarTests: XCTestCase {
         XCTAssertEqual(months.map(\.reading.pages), [10, 41])
     }
 
-    func testShadesFollowTheBestDay() {
-        XCTAssertEqual(ReadingCalendar.level(.zero, best: 2400), 0)
-        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 60), best: 2400), 1)
-        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 600), best: 2400), 1)
-        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 601), best: 2400), 2)
-        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 1800), best: 2400), 3)
-        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 2400), best: 2400), 4)
-        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 9000), best: 2400), 4)
-        XCTAssertEqual(ReadingCalendar.level(ReadingDay(pages: 3), best: 2400), 1, "pages with no time still count")
-        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 5), best: 0), 1)
+    func testShadesFollowTheFullDay() {
+        XCTAssertEqual(ReadingCalendar.level(.zero, full: 2400), 0)
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 60), full: 2400), 1)
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 600), full: 2400), 1)
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 601), full: 2400), 2)
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 1800), full: 2400), 3)
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 2400), full: 2400), 4)
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 9000), full: 2400), 4)
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(pages: 3), full: 2400), 1, "pages with no time still count")
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 5), full: 0), 1)
     }
 
     // MARK: The day page

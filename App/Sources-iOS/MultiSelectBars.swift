@@ -8,7 +8,7 @@ import MangaCore
 // the picked items and then ends the selection.
 
 /// Tells the tab's bottom chrome to make way while `isActive` (the tab
-/// root then hides the iPhone tab bar, `TabScreen`; the iPad menu and On
+/// root then hides the iPhone tab bar, `IOSMainTabs`; the iPad menu and On
 /// Deck step aside), and ends the selection when the screen goes.
 private struct SelectionChromeLink: ViewModifier {
     @Environment(\.selectionChrome) private var chrome
@@ -160,10 +160,13 @@ struct LibrarySelectionBar: ViewModifier {
     /// reported once the rest are queued.
     private func download(_ choice: DownloadChoice, _ picked: [SeriesSummary]) {
         session.end()
+        let profile = model.activeProfile.id
         Task {
             var failed: [String] = []
             var reason: String?
             for series in picked {
+                // Someone else is reading now: the rest would be changed for them.
+                guard model.activeProfile.id == profile else { return }
                 do {
                     try await model.download(choice, of: series.ref)
                 } catch {
@@ -179,10 +182,13 @@ struct LibrarySelectionBar: ViewModifier {
 
     private func markUnread(_ picked: [SeriesSummary]) {
         session.end()
+        let profile = model.activeProfile.id
         Task {
             var failed: [String] = []
             var reason: String?
             for series in picked {
+                // Someone else is reading now: the rest would be changed for them.
+                guard model.activeProfile.id == profile else { return }
                 do {
                     try await model.markSeriesUnread(series.ref)
                 } catch {
@@ -207,6 +213,8 @@ struct ChapterSelectionBar: ViewModifier {
     let detail: SeriesDetail?
     /// Off while the page shows its saved copy: nothing new downloads.
     let isOffline: Bool
+    /// False for a series in Books: its books are already on the device.
+    var offersDownload: Bool = true
     let mark: @MainActor ([Chapter], _ read: Bool) -> Void
     @State private var confirmsDelete = false
     @State private var pending: [Chapter] = []
@@ -232,7 +240,7 @@ struct ChapterSelectionBar: ViewModifier {
     private var bar: some View {
         let picked = session.selectedItems
         let none = picked.isEmpty
-        if let downloads = model.downloads, downloads.canDownload {
+        if let downloads = model.downloads, downloads.canDownload, offersDownload {
             Button {
                 if let detail { downloads.download(picked, of: detail) }
                 session.end()
@@ -362,6 +370,7 @@ extension AppModel {
             for item in adding { state.setSeries(item, inReadingList: id, true, profile: profile) }
         }
         Haptics.stateChanged()
+        offerFavoritesIfDue(adding)
     }
 
     /// Queues `choice` of a series from its page, as the series page's own

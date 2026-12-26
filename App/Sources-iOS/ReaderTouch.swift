@@ -87,9 +87,15 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     var opaqueOptions: Bool = false
     // Internal, not private: a private property would make the memberwise init private.
     @State var showsFullTitle = false
+    #if targetEnvironment(macCatalyst)
+    @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
+    #endif
     @Environment(\.horizontalSizeClass) var sizeClass
     /// The page's scheme (`readerChrome`), for the popovers this opens.
     @Environment(\.readerScheme) private var readerScheme
+    @Environment(\.readerIsInWindow) private var isInWindow
+    @Environment(\.readerBarIsSmall) private var isSmall
+    @Environment(\.readerBarsDocked) private var isDocked
 
     var body: some View {
         ZStack {
@@ -99,16 +105,51 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 // neither turns it nor hides the bars.
                 TapOutsideToClose(action: onPanelDismiss)
             }
-            bars
+            if isDocked { dockedBars } else { bars }
         }
+    }
+
+    /// The Mac: flat rows above and below the page (`clearsDockedBars`). The
+    /// top one is the window's title bar. A small window has one, on top.
+    private var dockedBars: some View {
+        Group {
+            if isSmall, isAnnotating != true {
+                DockedBarOnTop {
+                    ReaderPanelSlot(panel: panel)
+                    bottom(AnyView(optionsButton))
+                }
+            } else {
+                VStack(spacing: 0) {
+                    HStack(spacing: Space.s) {
+                        titleBlock(leading: true)
+                            .padding(.leading, ReaderBarMetrics.windowButtons)
+                        HStack(spacing: 0) { trailingButtons }
+                    }
+                    .padding(.trailing, Space.s)
+                    .frame(height: ReaderBarMetrics.dockedHeight)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("reader.chrome")
+                    Spacer(minLength: 0)
+                    ReaderPanelSlot(panel: panel)
+                        .zIndex(-1)
+                    bottom(AnyView(optionsButton))
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { DockedBarGround(hasBottom: !isSmall || isAnnotating == true) }
+        .showsWindowButtons(title: title)
+        .foregroundStyle(.primary)
     }
 
     private var bars: some View {
         VStack(spacing: 0) {
-            topBar
-                .padding(.top, Space.xs)
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("reader.chrome")
+            if !isSmall || isAnnotating == true {
+                topBar
+                    .padding(.top, isInWindow ? Space.s : Space.xs)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("reader.chrome")
+            }
             Spacer(minLength: 0)
             ReaderPanelSlot(panel: panel)
                 // Under the bar, so it slides away behind it.
@@ -116,6 +157,8 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             bottom(AnyView(optionsButton))
         }
         .modifier(ReaderBottomBarPlacement())
+        .showsWindowButtons(title: title)
+        .onFoldHalf(FoldLine.controlsHalf)
         .glassGroup()
         // The page's scheme's label (`readerChrome`): on glass the system
         // picks its vibrancy over the page.
@@ -164,10 +207,13 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             .glassGroup(spacing: 0)
             .modifier(ReaderBarSideInset())
         } else {
-            HStack(spacing: ReaderBarMetrics.shapeGap) {
-                closeButton
-                    .padding(ReaderBarMetrics.inset)
-                    .glassChrome(in: Circle())
+            // Close at the outer edge on the right half of an open iPhone too.
+            MirroredRow(isMirrored: FoldLine.controlsHalf == .trailing, spacing: ReaderBarMetrics.shapeGap) {
+                if !isInWindow {
+                    closeButton
+                        .padding(ReaderBarMetrics.inset)
+                        .glassChrome(in: Circle())
+                }
                 titleBlock(leading: true)
                     .padding(.horizontal, Space.l)
                     .frame(maxWidth: .infinity, minHeight: ReaderBarMetrics.height)
@@ -191,7 +237,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     }
 
     private var hasTrailingButtons: Bool {
-        annotationButtons != nil || isBookmarked != nil || isAnnotating != nil || optionsInTopBar
+        isInWindow || annotationButtons != nil || isBookmarked != nil || isAnnotating != nil || optionsInTopBar
     }
 
     private var optionsInTopBar: Bool { showsOptions && !optionsAtBottom }
@@ -200,6 +246,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     /// Options when it isn't in the bottom bar.
     @ViewBuilder
     private var trailingButtons: some View {
+        if isInWindow, annotationButtons == nil { ReaderSpaceButton() }
         if let annotationButtons {
             annotationButtons
         } else if let isBookmarked {
@@ -324,6 +371,10 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         }
         .popover(isPresented: $optionsPresented, arrowEdge: optionsAtBottom ? .bottom : .top) {
             options()
+                #if targetEnvironment(macCatalyst)
+                // The popover is in front of its window: the key that opened it closes it.
+                .focusedSceneValue(\.readingWindow, window)
+                #endif
                 // The panel's full size, for layout UI tests.
                 .background {
                     Color.clear
@@ -335,10 +386,6 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 // or tap outside it / the popover to close.
                 .padding(.top, Space.s)
                 .foregroundStyle(.primary)
-                // The popover's size on iPad. Only ideal sizes: a
-                // minimum wider than an iPhone sheet pushed the
-                // rows past its left edge.
-                .frame(idealWidth: 420, idealHeight: 640)
                 // iOS 26: the system's Liquid Glass sheet/popover,
                 // which follows Clear/Tinted and Reduce Transparency.
                 // Older: solid, so the page doesn't show through.
@@ -346,11 +393,11 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 // In the page's scheme (`readerChrome`); a popover doesn't
                 // inherit the chrome's, so set it on the presentation.
                 .preferredColorScheme(readerScheme)
-                // iPhone upright: a half-height sheet that only
-                // scrolls, never grows over the page, so changes show
-                // on the page above as they're made (John,
+                // iPhone upright: a sheet that opens at half height, so
+                // changes show on the page above as they're made, and
+                // whose rows scroll without growing it (John,
                 // 2026-11-30). A tap outside closes it.
-                .slideUpSheet([.medium])
+                .modifier(ReaderOptionsSize())
                 // Sideways iPhone: every sheet is full height there,
                 // so a popover from the button instead, which leaves
                 // most of the page in view. iPad: always a popover.
@@ -369,10 +416,106 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
                 .frame(width: grouped ? ReaderBarMetrics.groupedWidth : Size.minTarget, height: Size.minTarget)
                 .contentShape(Rectangle())
+                .hoverFill(Circle())
         }
         .accessibilityShowsLargeContentViewer()
         .accessibilityLabel(label)
         .accessibilityIdentifier(id)
+    }
+}
+
+/// The options' height. The sheet: half, and full by its grabber or while a
+/// page that needs the room is open (Tap Zones; John, 2026-12-25). The
+/// popover grows for that page too. Leaving it puts the height back.
+private struct ReaderOptionsSize: ViewModifier {
+    @State private var detent = PresentationDetent.medium
+    @State private var detentBefore = PresentationDetent.medium
+    @State private var popoverHeight: CGFloat = 640
+
+    func body(content: Content) -> some View {
+        content
+            // The popover's size on iPad. Only ideal sizes: a minimum wider
+            // than an iPhone sheet pushed the rows past its left edge.
+            .frame(idealWidth: 420, idealHeight: popoverHeight)
+            .onPreferenceChange(ReaderOptionsFullHeight.self) { full in
+                if full { detentBefore = detent }
+                detent = full ? .large : detentBefore
+                popoverHeight = full ? 780 : 640
+            }
+            .slideUpSheet(selection: $detent, closeButton: false)
+    }
+}
+
+/// Set by the options while their open page needs the sheet's full height.
+struct ReaderOptionsFullHeight: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
+/// The Mac: the window's reading spaces and Keep on Top. Nothing elsewhere.
+struct ReaderSpaceButton: View {
+    #if targetEnvironment(macCatalyst)
+    @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
+
+    var body: some View {
+        if let window {
+            Menu {
+                ReadingSpaceItems(window: window)
+                Button { window.toggleFullScreen() } label: {
+                    Label("Full Screen", panelImage: "arrow.up.left.and.arrow.down.right")
+                }
+            } label: {
+                Image(panelName: "pip")
+                    .font(AppFont.ui(.body, weight: .semibold))
+                    .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
+                    .contentShape(Rectangle())
+                    .hoverFill(Circle())
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .help("Space")
+            .accessibilityLabel("Space")
+            .accessibilityIdentifier("reader.chrome.space")
+        }
+    }
+    #else
+    var body: some View { EmptyView() }
+    #endif
+}
+
+private extension View {
+    /// The Mac: the window's own buttons and title follow the reader's bars.
+    func showsWindowButtons(title: String) -> some View {
+        #if targetEnvironment(macCatalyst)
+        modifier(WindowButtons(title: title))
+        #else
+        self
+        #endif
+    }
+}
+
+#if targetEnvironment(macCatalyst)
+private struct WindowButtons: ViewModifier {
+    let title: String
+    @Environment(MacReadingWindowModel.self) private var window: MacReadingWindowModel?
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                window?.title = title
+                window?.barsChanged(true)
+            }
+            .onDisappear { window?.barsChanged(false) }
+    }
+}
+#endif
+
+extension ReaderTouchChrome where Options == EmptyView, Bottom == EmptyView {
+    /// Close and the title only: the reader has nothing to act on yet.
+    init(title: String, subtitle: String?, onClose: @escaping () -> Void) {
+        self.init(title: title, subtitle: subtitle, onClose: onClose, optionsPresented: .constant(false),
+                  options: { EmptyView() }, bottom: { _ in EmptyView() }, showsOptions: false)
     }
 }
 
@@ -387,16 +530,11 @@ extension View {
     /// ends in text (the page counter) rather than a button.
     func readerBarSurface(leading: CGFloat = ReaderBarMetrics.inset,
                           trailing: CGFloat = ReaderBarMetrics.inset) -> some View {
-        padding(.vertical, ReaderBarMetrics.inset)
-            .padding(.leading, leading)
-            .padding(.trailing, trailing)
-            .frame(minHeight: ReaderBarMetrics.height)
-            .glassChrome(in: Capsule())
-            // The bars' edges line up with the app's content margin
-            // (16 / 20 pt, `Layout.contentMargin`), the same line the
-            // large titles and form cards start on.
-            .modifier(ReaderBarSideInset())
+        modifier(ReaderBarSurface(leading: leading, trailing: trailing))
     }
+
+    /// The Mac: keeps the page between the bars' rows (`readerBarsDocked`).
+    func clearsDockedBars() -> some View { modifier(ClearsDockedBars()) }
 
     /// The options popover / sheet: the system's glass with the reader's
     /// dark plate inside it, or a solid dark ground when `opaque`. Values there are white
@@ -446,6 +584,12 @@ enum ReaderBarMetrics {
     /// A large canvas (`LargeCanvas`: a 13-inch iPad, an iPad mini in
     /// landscape): wider bars for the larger title and counter there.
     static let largeCanvasMaxWidth: CGFloat = 820
+    /// The Mac: from the window's edge to past its close, minimize and zoom
+    /// buttons.
+    static let windowButtons: CGFloat = 88
+    /// The Mac: a row of the bars beside the page. The window's buttons sit
+    /// in the middle of the top one.
+    static let dockedHeight: CGFloat = 38
     /// The narrowest the iPad bars get to fit a narrow vertical-reader
     /// column: the top bar's three shapes and the page bar still fit.
     static let columnMinWidth: CGFloat = 480
@@ -482,9 +626,112 @@ private struct ReaderBottomBarPlacement: ViewModifier {
     }
 }
 
+private struct ReaderBarSurface: ViewModifier {
+    let leading: CGFloat
+    let trailing: CGFloat
+    @Environment(\.readerBarsDocked) private var isDocked
+    @Environment(\.readerBarIsSmall) private var isSmall
+
+    func body(content: Content) -> some View {
+        if isDocked {
+            content
+                .padding(.leading, isSmall ? ReaderBarMetrics.windowButtons : Space.s)
+                .padding(.trailing, Space.s)
+                .frame(height: ReaderBarMetrics.dockedHeight)
+                .layoutValue(key: IsDockedBar.self, value: true)
+        } else {
+            content
+                .padding(.vertical, ReaderBarMetrics.inset)
+                .padding(.leading, leading)
+                .padding(.trailing, trailing)
+                .frame(minHeight: ReaderBarMetrics.height)
+                .glassChrome(in: Capsule())
+                // The bars' edges line up with the app's content margin
+                // (16 / 20 pt, `Layout.contentMargin`), the same line the
+                // large titles and form cards start on.
+                .modifier(ReaderBarSideInset())
+        }
+    }
+}
+
+private struct ClearsDockedBars: ViewModifier {
+    @Environment(\.readerBarsDocked) private var isDocked
+    @Environment(\.readerBarIsSmall) private var isSmall
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.top, isDocked ? ReaderBarMetrics.dockedHeight : 0)
+            .padding(.bottom, isDocked && !isSmall ? ReaderBarMetrics.dockedHeight : 0)
+    }
+}
+
+/// What the docked bars stand on: the page's background, a line to the page.
+private struct DockedBarGround: View {
+    let hasBottom: Bool
+    @Environment(\.readerBarGround) private var ground
+
+    var body: some View {
+        VStack(spacing: 0) {
+            row.overlay(alignment: .bottom) { Divider() }
+            Spacer(minLength: 0)
+            if hasBottom { row.overlay(alignment: .top) { Divider() } }
+        }
+    }
+
+    private var row: some View {
+        ground.frame(height: ReaderBarMetrics.dockedHeight)
+    }
+}
+
+private struct IsDockedBar: LayoutValueKey { static let defaultValue = false }
+
+/// A small window's one bar along the top; what floats over the page (a
+/// panel, Return to page) at the bottom, in order.
+private struct DockedBarOnTop: SwiftUI.Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let width = ProposedViewSize(width: bounds.width, height: nil)
+        var bottom = bounds.maxY
+        for view in subviews.reversed() {
+            if view[IsDockedBar.self] {
+                view.place(at: bounds.origin, proposal: width)
+            } else {
+                view.place(at: CGPoint(x: bounds.midX, y: bottom), anchor: .bottom, proposal: width)
+                bottom -= view.sizeThatFits(width).height
+            }
+        }
+    }
+}
+
+/// Previous and next beside a docked bar's counter, for a mouse alone.
+struct DockedTurnButton: View {
+    let symbol: String
+    let label: String
+    let action: () -> Void
+    @Environment(\.readerBarsDocked) private var isDocked
+
+    var body: some View {
+        if isDocked {
+            Button(action: action) {
+                Image(panelName: symbol)
+                    .font(AppFont.ui(.body, weight: .semibold))
+                    .frame(width: 28, height: ReaderBarMetrics.dockedHeight)
+                    .contentShape(Rectangle())
+                    .hoverFill(Circle())
+            }
+            .help(label)
+            .accessibilityLabel(label)
+        }
+    }
+}
+
 struct ReaderBarSideInset: ViewModifier {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.readerColumnFraction) private var columnFraction
+    @Environment(\.readerIsInWindow) private var isInWindow
     @State private var width: CGFloat = 0
 
     func body(content: Content) -> some View {
@@ -508,7 +755,10 @@ struct ReaderBarSideInset: ViewModifier {
     private func maxWidth(largeCanvas: Bool) -> CGFloat {
         guard sizeClass == .regular else { return .infinity }
         let cap: CGFloat
-        if largeCanvas {
+        if isInWindow {
+            // Clear of the window's buttons on one side, the same on the other.
+            cap = min(ReaderBarMetrics.regularMaxWidth, max(0, width - 2 * ReaderBarMetrics.windowButtons))
+        } else if largeCanvas {
             cap = ReaderBarMetrics.largeCanvasMaxWidth
         } else if Layout.usesIPadShell(sizeClass: sizeClass), width > 0 {
             cap = IPadShell.columnWidth(available: width)
@@ -534,6 +784,8 @@ struct ReaderPageBar: View {
     let session: ReaderSession
     /// Reader Options, at the bar's right end (from `ReaderTouchChrome`).
     var options: AnyView? = nil
+    @Environment(\.readerBarIsSmall) private var isSmall
+    @Environment(\.readerBarsDocked) private var isDocked
     /// The slider's value while a finger is on it; the page jumps on release.
     @State private var dragging: Double?
 
@@ -542,47 +794,58 @@ struct ReaderPageBar: View {
     var body: some View {
         let count = max(1, session.pageCount)
         let page = dragging.map { Int($0.rounded()) } ?? min(session.currentPage, count - 1)
-        HStack(spacing: 0) {
+        // Options at the outer edge on the left half of an open iPhone too.
+        let mirrored = FoldLine.controlsHalf == .leading
+        let end = options == nil ? ReaderBarMetrics.textTrailing : ReaderBarMetrics.groupedEndInset
+        MirroredRow(isMirrored: mirrored) {
             // Play and Pages touch, grouped narrow (`groupedWidth`).
-            HStack(spacing: 0) {
-                Button {
-                    session.togglePlay()
-                } label: {
-                    Image(panelName: playing ? "pause.fill" : "play.fill")
-                        .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityLabel(playing ? "Pause" : (session.settings.mode == .webtoon ? "Auto-Scroll" : "Page Timer"))
-                .accessibilityIdentifier("reader.chrome.play")
-                // The page strip, here instead of in the options (John,
-                // 2026-11-29).
-                // Tapping it again slides the panel back down (John, 2026-11-29).
-                // Over search in the PDF it brings the strip back, as the
-                // book's Chapters button does over its search.
-                Button {
-                    if pagesOpen, session.showsTextSearch {
-                        session.showsTextSearch = false
-                    } else if pagesOpen {
-                        session.isMenuPresented = false
-                    } else {
-                        session.openScrubber(fromMenu: false)
+            if isSmall {
+                ReaderSpaceButton()
+            } else {
+                MirroredRow(isMirrored: mirrored) {
+                    Button {
+                        session.togglePlay()
+                    } label: {
+                        Image(panelName: playing ? "pause.fill" : "play.fill")
+                            .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
+                            .contentShape(Rectangle())
+                            .hoverFill(Circle())
                     }
-                } label: {
-                    Image(panelName: "square.grid.2x2")
-                        .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
-                        .contentShape(Rectangle())
+                    .accessibilityLabel(playing ? "Pause" : (session.settings.mode == .webtoon ? "Auto-Scroll" : "Page Timer"))
+                    .accessibilityIdentifier("reader.chrome.play")
+                    // The page strip, here instead of in the options (John,
+                    // 2026-11-29).
+                    // Tapping it again slides the panel back down (John, 2026-11-29).
+                    // Over search in the PDF it brings the strip back, as the
+                    // book's Chapters button does over its search.
+                    Button {
+                        if pagesOpen, session.showsTextSearch {
+                            session.showsTextSearch = false
+                        } else if pagesOpen {
+                            session.isMenuPresented = false
+                        } else {
+                            session.openScrubber(fromMenu: false)
+                        }
+                    } label: {
+                        Image(panelName: "square.grid.2x2")
+                            .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
+                            .contentShape(Rectangle())
+                            .hoverFill(Circle())
+                    }
+                    .disabled(session.pageCount == 0)
+                    .accessibilityLabel("Pages")
+                    .accessibilityAddTraits(pagesOpen && !session.showsTextSearch ? .isSelected : [])
+                    .accessibilityIdentifier("reader.chrome.pages")
+                    if session.readAloudPDF != nil { readAloudButton }
                 }
-                .disabled(session.pageCount == 0)
-                .accessibilityLabel("Pages")
-                .accessibilityAddTraits(pagesOpen && !session.showsTextSearch ? .isSelected : [])
-                .accessibilityIdentifier("reader.chrome.pages")
+                .font(AppFont.ui(.body, weight: .semibold))
+                // Glyphs stop growing so they keep clear of the capsule and of
+                // each other; a long press shows them large (Large Content Viewer).
+                .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
+                .accessibilityShowsLargeContentViewer()
             }
-            .font(AppFont.ui(.body, weight: .semibold))
-            // Glyphs stop growing so they keep clear of the capsule and of
-            // each other; a long press shows them large (Large Content Viewer).
-            .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
-            .accessibilityShowsLargeContentViewer()
-            if count > 1 {
+            // A small window's one row has no length left for the slider.
+            if count > 1, !(isDocked && isSmall) {
                 // A small thumb (John, 2026-11-29: the blob was too big).
                 // The system slider ignores .controlSize on iOS 26.
                 ReaderPageSlider(value: Binding(get: { dragging ?? Double(page) }, set: { dragging = $0 }),
@@ -603,14 +866,16 @@ struct ReaderPageBar: View {
             }
             // The slider's track already stops `thumbDragging / 2` short of
             // its end; this keeps a thumb at the last page clear of the text.
+            turnButton(back: true)
             PageCounter(page: page + 1, count: count)
-                .padding(.leading, Space.xs)
+                .padding(mirrored ? .trailing : .leading, Space.xs)
+            turnButton(back: false)
             if let options {
                 options
             }
         }
-        .readerBarSurface(leading: ReaderBarMetrics.groupedEndInset,
-                          trailing: options == nil ? ReaderBarMetrics.textTrailing : ReaderBarMetrics.groupedEndInset)
+        .readerBarSurface(leading: mirrored ? end : ReaderBarMetrics.groupedEndInset,
+                          trailing: mirrored ? ReaderBarMetrics.groupedEndInset : end)
         // While the slider moves, the page it would open.
         .overlay(alignment: .top) {
             if let dragging {
@@ -623,6 +888,16 @@ struct ReaderPageBar: View {
         .opacity(Self.shows(session) ? 1 : 0)
     }
 
+    /// `back`: the one on the left, or up in a vertical reader.
+    private func turnButton(back: Bool) -> some View {
+        let isStrip = session.settings.mode == .webtoon
+        let isNext = isStrip || session.settings.direction != .rightToLeft ? !back : back
+        return DockedTurnButton(symbol: isStrip ? (back ? "chevron.up" : "chevron.down") : (back ? "chevron.left" : "chevron.right"), // row-ok: turns the page, not a list row
+                                label: isNext ? "Next Page" : "Previous Page") {
+            if isStrip { session.scrollStep(forward: !back) } else { session.turn(back ? .left : .right) }
+        }
+    }
+
     /// The bar is clear while the chapter loads and on its end cards; the
     /// reader puts Options back in the top bar then.
     static func shows(_ session: ReaderSession) -> Bool {
@@ -630,6 +905,21 @@ struct ReaderPageBar: View {
     }
 
     private var playing: Bool { session.isAutoScrolling || session.isAutoTurning }
+
+    /// A PDF's words read from the page in view (docs/READ_ALOUD.md). A
+    /// speaker, not Play as in a book: Play here is the page timer.
+    private var readAloudButton: some View {
+        let player = BookReadAloud.shared
+        let reading = player.isPlaying(chapter: session.chapter, series: session.series.ref)
+        return Button { session.toggleReadAloud() } label: {
+            Image(panelName: reading ? "pause.fill" : "speaker.wave.2")
+                .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
+                .contentShape(Rectangle())
+                .hoverFill(Circle())
+        }
+        .accessibilityLabel(reading ? "Pause Read Aloud" : "Read Aloud")
+        .accessibilityIdentifier("reader.chrome.readAloud")
+    }
 }
 
 /// "123 / 456" at the end of the page bar. Its width is set by the widest
@@ -746,7 +1036,8 @@ private struct PageThumbnail: View {
                 .font(AppFont.numbers(.caption, weight: .semibold))
         }
         .padding(Space.xs)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Radius.card))
+        // Concentric with the thumbnail inside (DESIGN_GUIDE §5).
+        .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small + Space.xs, style: .continuous))
         .accessibilityIdentifier("reader.chrome.thumbnail")
         .task(id: index) {
             image = nil

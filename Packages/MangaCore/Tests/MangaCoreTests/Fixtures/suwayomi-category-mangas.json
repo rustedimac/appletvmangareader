@@ -1,0 +1,5 @@
+{"data":{"category":{"mangas":{"nodes":[
+  {"id":3,"title":"Paper Moon Post","thumbnailUrl":"/api/v1/manga/3/thumbnail","unreadCount":2,"inLibrary":true},
+  {"id":1,"title":"Lantern Courier","thumbnailUrl":"/api/v1/manga/1/thumbnail","unreadCount":0,"inLibrary":true},
+  {"id":2,"title":"Harbor Lights","thumbnailUrl":null,"unreadCount":0,"inLibrary":false}
+]}}}}

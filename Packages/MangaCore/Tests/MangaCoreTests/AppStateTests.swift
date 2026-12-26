@@ -168,6 +168,64 @@ final class AppStateTests: XCTestCase {
         XCTAssertEqual(failures.value, 1)
     }
 
+    func testStateThatCouldNotBeReadIsNeverSavedOver() {
+        let backing = LockedKeyValueStore()
+        var mine = AppState.initial()
+        mine.addServer(kavita)
+        mine.addProfile(name: "B")
+        StateStore(backing: backing).save(mine)
+
+        backing.isLocked = true
+        let store = StateStore(backing: backing)
+        var empty = store.load()
+        XCTAssertEqual(store.lastLoad, .locked)
+        empty.installFreeLibraryIfNeeded() // as at launch
+        store.save(empty)
+        store.saveInBackground(empty)
+        store.flush()
+        backing.isLocked = false
+        store.save(empty) // unlocking isn't enough: memory still holds the empty state
+        XCTAssertEqual(store.load(), mine)
+        XCTAssertEqual(store.lastLoad, .decoded)
+
+        mine.addProfile(name: "C")
+        store.save(mine)
+        XCTAssertEqual(store.load(), mine, "saving works again after a real load")
+    }
+
+    func testPreferencesFileTellsLockedFromANewInstall() throws {
+        let suite = "MangaCoreTests.canRead.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).plist")
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: file)
+        }
+        let store = UserDefaultsStore(defaults: defaults)
+        store.file = file
+        func write(_ values: [String: Any]) throws {
+            try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0).write(to: file)
+        }
+        func lock(_ on: Bool) throws {
+            try FileManager.default.setAttributes([.posixPermissions: on ? 0 : 0o600], ofItemAtPath: file.path)
+        }
+
+        XCTAssertTrue(store.canRead("state"), "no file: a new install")
+        try write(["other": "x"])
+        XCTAssertTrue(store.canRead("state"), "nothing saved under the key yet")
+
+        try write(["state": Data([1, 2]), "other": "x"])
+        try lock(true)
+        XCTAssertFalse(store.canRead("state"))
+        XCTAssertNil(store.data(forKey: "state"))
+        try lock(false)
+        XCTAssertTrue(store.canRead("state"))
+        XCTAssertEqual(store.data(forKey: "state"), Data([1, 2]), "UserDefaults was still empty: filled from the file")
+        XCTAssertEqual(defaults.string(forKey: "other"), "x", "every other setting too")
+        try lock(true)
+        XCTAssertTrue(store.canRead("state"), "UserDefaults has it: the file isn't needed")
+    }
+
     func testSecretStoreIsPerProfile() {
         let secrets = InMemorySecretStore()
         let a = UUID(), b = UUID()
@@ -178,6 +236,16 @@ final class AppStateTests: XCTestCase {
         secrets.removeCredentials(server: kavita.id, profiles: [a, b])
         XCTAssertNil(secrets.credential(profile: a, server: kavita.id))
     }
+}
+
+/// UserDefaults before the first unlock after a restart: what's saved reads as nothing.
+private final class LockedKeyValueStore: KeyValueStore, @unchecked Sendable {
+    let saved = InMemoryKeyValueStore()
+    var isLocked = false
+
+    func data(forKey key: String) -> Data? { isLocked ? nil : saved.data(forKey: key) }
+    func set(_ data: Data?, forKey key: String) { saved.set(data, forKey: key) }
+    func canRead(_ key: String) -> Bool { !isLocked }
 }
 
 final class CategoryScopeStateTests: XCTestCase {

@@ -46,15 +46,7 @@ final class VolumeSectionsTests: XCTestCase {
     }
 
     func testKavitaChaptersCarryTheirVolume() throws {
-        let json = """
-        [{"id":1,"minNumber":1,"name":"1","chapters":[
-          {"id":10,"range":"1","minNumber":1,"sortOrder":1,"pages":20,"pagesRead":0,"volumeId":1},
-          {"id":11,"range":"2","minNumber":2,"sortOrder":2,"pages":20,"pagesRead":0,"volumeId":1}]},
-         {"id":2,"minNumber":-100000,"name":"-100000","chapters":[
-          {"id":20,"range":"3","minNumber":3,"sortOrder":3,"pages":20,"pagesRead":0,"volumeId":2}]},
-         {"id":3,"minNumber":100000,"name":"100000","chapters":[
-          {"id":30,"range":"Extra","minNumber":100000,"sortOrder":1,"pages":20,"pagesRead":0,"volumeId":3,"isSpecial":true}]}]
-        """
+        let json = loadFixture("kavita-volumes-sections")
         let volumes = try HTTPClient.decode([KavitaVolumeDTO].self, from: Data(json.utf8))
         let chapters = KavitaClient.chapters(from: volumes, seriesRef: ref)
         XCTAssertEqual(chapters.map(\.id), ["10", "11", "20", "30"])

@@ -16,17 +16,17 @@ import Foundation
 
 /// What a list can be sorted by.
 public enum ReadingListSortKey: String, Codable, CaseIterable, Identifiable, Sendable {
-    /// The order the person arranged (new series go last).
-    case listOrder
     case title
-    /// When the series was added to this list.
-    case dateAdded
-    /// When the newest chapter was added to the server ("Newly Updated").
+    /// When the newest chapter was added to the server ("Last Updated").
     case latestChapter
-    /// When the series was added to the server ("Newly Added").
+    /// When the series was added to the server ("Date Added").
     case serverAdded
     /// When this profile last read the series.
     case lastRead
+    /// The order the person arranged (new series go last).
+    case listOrder
+    /// When the series was added to this list.
+    case dateAdded
     /// Unread chapter count.
     case unread
     /// Shuffled by the sort's seed (`RandomOrder`).
@@ -39,8 +39,8 @@ public enum ReadingListSortKey: String, Codable, CaseIterable, Identifiable, Sen
         case .listOrder: return "List Order"
         case .title: return "Title"
         case .dateAdded: return "Added to List"
-        case .latestChapter: return "Newly Updated"
-        case .serverAdded: return "Newly Added"
+        case .latestChapter: return "Last Updated"
+        case .serverAdded: return "Date Added"
         case .lastRead: return "Last Read"
         case .unread: return "Unread"
         case .random: return "Random"
@@ -59,15 +59,16 @@ public enum ReadingListSortKey: String, Codable, CaseIterable, Identifiable, Sen
     public var hasDirection: Bool { self != .random }
 
     /// The keys a list's sort menu offers. A smart list has no order of its
-    /// own, so no List Order.
-    public static func offered(smart: Bool) -> [ReadingListSortKey] {
-        smart ? allCases.filter { $0 != .listOrder } : allCases
+    /// own, so no List Order; one from the whole library (`library`) has no
+    /// date favorited either.
+    public static func offered(smart: Bool, library: Bool = false) -> [ReadingListSortKey] {
+        allCases.filter { !(smart && $0 == .listOrder) && !(library && $0 == .dateAdded) }
     }
 
     /// The name on a smart list's menu, where the date added is when the
     /// series was favorited.
     public func title(smart: Bool) -> String {
-        smart && self == .dateAdded ? "Favorited" : title
+        smart && self == .dateAdded ? "Date Favorited" : title
     }
 }
 
@@ -180,11 +181,11 @@ public struct ReadingListSort: Codable, Hashable, Sendable {
         seed = c.tolerant(.seed)
     }
 
-    /// Picking the current key flips the direction (Random reshuffles);
-    /// picking another key switches to it in its natural direction.
+    /// Picking a key switches to it in its natural direction (Random
+    /// reshuffles); the current key keeps its direction.
     public func selecting(_ newKey: ReadingListSortKey, newSeed: () -> UInt64 = RandomOrder.newSeed) -> ReadingListSort {
         if newKey == .random { return .shuffled(seed: newSeed()) }
-        return newKey == key ? reversed() : ReadingListSort(key: newKey, ascending: newKey.defaultAscending)
+        return newKey == key ? self : ReadingListSort(key: newKey, ascending: newKey.defaultAscending)
     }
 
     public func reversed() -> ReadingListSort {
@@ -296,6 +297,8 @@ public struct ReadingList: Codable, Hashable, Identifiable, Sendable {
     /// Place among the profile's lists (0 first). Saved so the order
     /// survives sync, which carries one record per list.
     public var order: Int
+    /// A list saved without a place goes last. Leaves room to add to it.
+    static let lastOrder = 1_000_000
     public var createdAt: Date
     /// When the list last changed (name, series, order, sort or rules).
     public var modifiedAt: Date?
@@ -305,10 +308,14 @@ public struct ReadingList: Codable, Hashable, Identifiable, Sendable {
     /// Whether Start Reading passes over finished series; nil follows the
     /// profile's default (`ReadingLists.skipsFinished`).
     public var skipsFinished: Bool?
+    /// When reading moves on to the next series: 0 after the series' last
+    /// chapter, a number after that many chapters; nil follows the
+    /// profile's default (`ReadingLists.moveOnAfter`).
+    public var moveOnAfter: Int?
 
     public init(id: UUID = UUID(), name: String, items: [ReadingListItem] = [], sort: ReadingListSort? = nil,
                 order: Int = 0, createdAt: Date = Date(), modifiedAt: Date? = nil, rules: SmartListRules? = nil,
-                skipsFinished: Bool? = nil) {
+                skipsFinished: Bool? = nil, moveOnAfter: Int? = nil) {
         self.id = id
         self.name = name
         self.items = rules == nil ? items : []
@@ -318,12 +325,14 @@ public struct ReadingList: Codable, Hashable, Identifiable, Sendable {
         self.modifiedAt = modifiedAt
         self.rules = rules
         self.skipsFinished = skipsFinished
+        self.moveOnAfter = moveOnAfter.map(ListMoveOn.clamped)
     }
 
     /// Whether the list draws its series from Favorites by rules.
     public var isSmart: Bool { rules != nil }
 
-    private enum CodingKeys: String, CodingKey { case id, name, items, sort, order, createdAt, modifiedAt, rules, skipsFinished }
+    private enum CodingKeys: String, CodingKey { case id, name, items, sort, order, createdAt, modifiedAt, rules, skipsFinished,
+                                           moveOnAfter }
 
     /// Only the id is needed: anything else missing or unreadable costs
     /// that field, and an unreadable item costs that item.
@@ -333,11 +342,12 @@ public struct ReadingList: Codable, Hashable, Identifiable, Sendable {
         name = c.tolerant(.name, default: ReadingList.untitledName)
         items = c.tolerantArray(.items)
         sort = c.tolerant(.sort)
-        order = c.tolerant(.order, default: Int.max)
+        order = min(c.tolerant(.order, default: Self.lastOrder), Self.lastOrder)
         createdAt = c.tolerant(.createdAt, default: .distantPast)
         modifiedAt = c.tolerant(.modifiedAt)
         rules = c.tolerant(.rules)
         skipsFinished = c.tolerant(.skipsFinished)
+        moveOnAfter = (c.tolerant(.moveOnAfter) as Int?).map(ListMoveOn.clamped)
     }
 
     /// Whether the series was put in this list by hand (always false for a
@@ -369,22 +379,31 @@ public struct ReadingLists: Codable, Hashable, Sendable {
     /// Whether Start Reading passes over finished series in lists that
     /// don't say; nil is on.
     public var skipsFinished: Bool?
+    /// When reading moves on to the next series in lists that don't say
+    /// (`ReadingList.moveOnAfter`); nil is after the last chapter.
+    public var moveOnAfter: Int?
+    /// Whether adding a series that isn't a favorite asks "Also Add to
+    /// Favorites?"; nil is on. Don't Ask Again sets false.
+    public var offersFavorites: Bool?
 
     public init(lists: [ReadingList] = [], series: [String: SeriesSummary] = [:], defaultSort: ReadingListSort? = nil,
-                skipsFinished: Bool? = nil) {
+                skipsFinished: Bool? = nil, moveOnAfter: Int? = nil, offersFavorites: Bool? = nil) {
         self.lists = lists
         self.series = series
         self.defaultSort = defaultSort
         self.skipsFinished = skipsFinished
+        self.moveOnAfter = moveOnAfter.map(ListMoveOn.clamped)
+        self.offersFavorites = offersFavorites
         normalize()
     }
 
     /// Start Reading passes over finished series unless the profile says.
     public static let skipsFinishedByDefault = true
 
-    public var isEmpty: Bool { lists.isEmpty && series.isEmpty && defaultSort == nil && skipsFinished == nil }
+    public var isEmpty: Bool { lists.isEmpty && series.isEmpty && defaultSort == nil && skipsFinished == nil
+        && moveOnAfter == nil && offersFavorites == nil }
 
-    private enum CodingKeys: String, CodingKey { case lists, series, defaultSort, skipsFinished }
+    private enum CodingKeys: String, CodingKey { case lists, series, defaultSort, skipsFinished, moveOnAfter, offersFavorites }
 
     /// A list or series this build can't read costs that one, never the rest.
     public init(from decoder: Decoder) throws {
@@ -393,6 +412,8 @@ public struct ReadingLists: Codable, Hashable, Sendable {
         series = c.tolerantDictionary(.series)
         defaultSort = c.tolerant(.defaultSort)
         skipsFinished = c.tolerant(.skipsFinished)
+        moveOnAfter = (c.tolerant(.moveOnAfter) as Int?).map(ListMoveOn.clamped)
+        offersFavorites = c.tolerant(.offersFavorites)
         lists.sort(by: ReadingLists.inOrder)
     }
 
@@ -402,6 +423,8 @@ public struct ReadingLists: Codable, Hashable, Sendable {
         if !series.isEmpty { try c.encode(series, forKey: .series) }
         try c.encodeIfPresent(defaultSort, forKey: .defaultSort)
         try c.encodeIfPresent(skipsFinished, forKey: .skipsFinished)
+        try c.encodeIfPresent(moveOnAfter, forKey: .moveOnAfter)
+        try c.encodeIfPresent(offersFavorites, forKey: .offersFavorites)
     }
 
     public func list(_ id: UUID) -> ReadingList? {
@@ -483,6 +506,11 @@ public struct ListedSeries: Hashable, Identifiable, Sendable {
         self.latestChapterAt = latestChapterAt ?? series.latestChapterAt
         self.unreadChapters = unreadChapters
     }
+
+    /// A series from a server's listing.
+    init(library series: SeriesSummary) {
+        self.init(series: series, addedAt: series.serverAddedAt ?? .distantPast, unreadChapters: series.unreadChapterCount)
+    }
 }
 
 public extension AppState {
@@ -517,10 +545,29 @@ public extension AppState {
         profileData[profile.uuidString]?.readingLists?.skipsFinished ?? ReadingLists.skipsFinishedByDefault
     }
 
+    /// Whether adding a series that isn't a favorite to a list asks to
+    /// favorite it too (Settings > Lists; on until Don't Ask Again).
+    func readingListOffersFavorites(profile: UUID) -> Bool {
+        profileData[profile.uuidString]?.readingLists?.offersFavorites ?? true
+    }
+
     /// Whether Start Reading on this list passes over finished series: the
     /// list's own choice, else the profile's default.
     func readingListSkipsFinished(_ id: UUID, profile: UUID) -> Bool {
         readingList(id, profile: profile)?.skipsFinished ?? readingListDefaultSkipsFinished(profile: profile)
+    }
+
+    /// When reading moves on to the next series in lists that don't say:
+    /// 0 after the last chapter (the built-in default), else after that
+    /// many chapters.
+    func readingListDefaultMoveOnAfter(profile: UUID) -> Int {
+        profileData[profile.uuidString]?.readingLists?.moveOnAfter ?? ListMoveOn.afterLastChapter
+    }
+
+    /// When reading this list moves on to its next series: the list's own
+    /// choice, else the profile's default (`ListMoveOn`).
+    func readingListMoveOnAfter(_ id: UUID, profile: UUID) -> Int {
+        readingList(id, profile: profile)?.moveOnAfter ?? readingListDefaultMoveOnAfter(profile: profile)
     }
 
     /// The series Start Reading opens from `sorted` (the list's series in
@@ -551,15 +598,22 @@ public extension AppState {
     func readingListSort(_ id: UUID, profile: UUID) -> ReadingListSort {
         let list = readingList(id, profile: profile)
         let sort = list?.sort ?? readingListDefaultSort(profile: profile)
+        if list?.rules?.onlyFavorites == false, [.listOrder, .dateAdded].contains(sort.key) {
+            return ReadingListSort(key: .serverAdded, ascending: false)
+        }
         return list?.isSmart == true && sort.key == .listOrder ? .default : sort
     }
 
     /// Every series of a list in list order, hidden or not. Favorites give
-    /// the freshest title, cover and counts.
-    func readingListEntries(_ id: UUID, profile: UUID) -> [ListedSeries] {
+    /// the freshest title, cover and counts. A smart list from the whole
+    /// library shows `library`, what its servers last answered
+    /// (`SmartListMatches`): that is never saved here.
+    func readingListEntries(_ id: UUID, profile: UUID, library: [SeriesSummary] = []) -> [ListedSeries] {
         guard let data = profileData[profile.uuidString], let lists = data.readingLists,
               let list = lists.list(id) else { return [] }
-        if let rules = list.rules { return smartListEntries(rules, favorites: data.favorites) }
+        if let rules = list.rules {
+            return rules.onlyFavorites ? smartListEntries(rules, favorites: data.favorites, profile: profile) : library.map(ListedSeries.init(library:))
+        }
         let favorites = Dictionary(data.favorites.map { ($0.series.ref, $0) }, uniquingKeysWith: { a, _ in a })
         return list.items.compactMap { item in
             if var f = favorites[item.ref] {
@@ -577,10 +631,10 @@ public extension AppState {
 
     /// A list's series from servers and libraries the profile uses, in
     /// list order. The content filter isn't applied here.
-    func visibleReadingListEntries(_ id: UUID, profile: UUID) -> [ListedSeries] {
-        readingListEntries(id, profile: profile).filter {
+    func visibleReadingListEntries(_ id: UUID, profile: UUID, library: [SeriesSummary] = []) -> [ListedSeries] {
+        readingListEntries(id, profile: profile, library: library).filter {
             !hidesServer($0.series.ref.serverID, from: profile)
-                && serverSettings(profile: profile, server: $0.series.ref.serverID).includes($0.series)
+                && imports($0.series, profile: profile)
         }
     }
 
@@ -593,8 +647,8 @@ public extension AppState {
     /// `MangaServer.seriesGate(for:)`; with an active filter, servers
     /// missing from it show none of their series.
     func visibleReadingListEntries(_ id: UUID, profile: UUID, gates: [UUID: SeriesGate],
-                                   upTo maxLevel: ContentLevel = .blurred) -> [ListedSeries] {
-        let entries = visibleReadingListEntries(id, profile: profile)
+                                   upTo maxLevel: ContentLevel = .blurred, library: [SeriesSummary] = []) -> [ListedSeries] {
+        let entries = visibleReadingListEntries(id, profile: profile, library: library)
         let allowed = Set(ContentVisibility.visible(entries.map(\.series),
                                                     filter: { contentFilter(profile: profile, server: $0) },
                                                     gates: gates, upTo: maxLevel).map(\.ref))
@@ -607,15 +661,24 @@ public extension AppState {
     /// only its authors and unread count to go on, so it is left out of a
     /// list whose rules ask about anything else (otherwise it would pass
     /// every "is not" rule).
-    private func smartListEntries(_ rules: SmartListRules, favorites: [Favorite]) -> [ListedSeries] {
+    private func smartListEntries(_ rules: SmartListRules, favorites: [Favorite], profile: UUID) -> [ListedSeries] {
         favorites.compactMap { f in
             let unread = f.unreadChapters ?? f.series.unreadChapters ?? f.series.unreadCount
             guard f.facts != nil || !rules.needsDetails else { return nil }
             let facts = f.facts ?? SeriesFacts(authors: f.series.authors ?? [])
-            guard rules.matches(facts, unread: unread) else { return nil }
+            guard rules.matches(facts, unread: unread, context: smartListContext(f, profile: profile)) else { return nil }
             return ListedSeries(series: f.series, addedAt: f.addedAt, latestChapterAt: f.latestChapterAt,
                                 unreadChapters: unread)
         }
+    }
+
+    private func smartListContext(_ f: Favorite, profile: UUID) -> SmartListContext {
+        let read = progress(f.series.ref, profile: profile)?.updatedAt
+        var context = SmartListContext(f.series, server: server(f.series.ref.serverID)?.name,
+                                       lastRead: read == .distantPast ? nil : read)
+        context.updated = f.latestChapterAt ?? context.updated
+        context.chapters = context.chapters ?? f.facts?.chapterCount
+        return context
     }
 
     /// The names the rule editor's value picker offers for a field: what
@@ -625,16 +688,16 @@ public extension AppState {
     /// profile, so a picker never shows what the profile may not see.
     func smartListSuggestions(for field: SmartListField, profile: UUID) -> [SmartListSuggestion] {
         guard let data = profileData[profile.uuidString] else { return [] }
-        let facts: [SeriesFacts] = data.favorites.compactMap { f in
+        let names: [[String]] = data.favorites.compactMap { f in
             let server = f.series.ref.serverID
             guard !hidesServer(server, from: profile),
-                  serverSettings(profile: profile, server: server).includes(f.series) else { return nil }
+                  imports(f.series, profile: profile) else { return nil }
             let facts = f.facts ?? SeriesFacts(authors: f.series.authors ?? [])
             let filter = contentFilter(profile: profile, server: server)
             guard filter.level(genres: facts.genres, tags: facts.tags) < .hidden else { return nil }
-            return facts
+            return SmartListRule.names(of: field, in: facts, context: smartListContext(f, profile: profile))
         }
-        return SmartListSuggestions.values(for: field, in: facts)
+        return SmartListSuggestions.values(names)
     }
 
     /// `entries` (in list order) in the list's sort; a smart list's limit
@@ -802,7 +865,7 @@ public extension AppState {
     }
 
     /// Keeps the server dates of a listed series fresh from its series
-    /// detail (with `updateFavorite(from:)`), for Newly Added and Newly
+    /// detail (with `updateFavorite(from:)`), for Date Added and Last
     /// Updated.
     mutating func refreshListedSeriesDates(from detail: SeriesDetail, profile: UUID) {
         let key = detail.summary.ref.storageKey
@@ -850,6 +913,29 @@ public extension AppState {
         }
     }
 
+    /// Sets when reading this list moves on to its next series (0 after
+    /// the last chapter, else after that many chapters); nil goes back to
+    /// the profile's default.
+    mutating func setReadingListMoveOnAfter(_ chapters: Int?, list id: UUID, profile: UUID, now: Date = Date()) {
+        let chapters = chapters.map(ListMoveOn.clamped)
+        guard let list = readingList(id, profile: profile), list.moveOnAfter != chapters else { return }
+        mutateList(id, profile, now: now) { $0.moveOnAfter = chapters }
+    }
+
+    /// Sets when reading moves on to the next series in lists that don't
+    /// say; after the last chapter (the built-in default) clears it.
+    mutating func setReadingListDefaultMoveOnAfter(_ chapters: Int, profile: UUID) {
+        let chapters = ListMoveOn.clamped(chapters)
+        mutateReadingLists(profile, now: nil) {
+            $0.moveOnAfter = chapters == ListMoveOn.afterLastChapter ? nil : chapters
+        }
+    }
+
+    /// Turns "Also Add to Favorites?" on or off; on clears it.
+    mutating func setReadingListOffersFavorites(_ offers: Bool, profile: UUID) {
+        mutateReadingLists(profile, now: nil) { $0.offersFavorites = offers ? nil : false }
+    }
+
     // MARK: Helpers
 
     private mutating func mutateReadingLists(_ profile: UUID, now: Date?, _ change: (inout ReadingLists) -> Void) {
@@ -882,6 +968,44 @@ public extension AppState {
                 lists.lists[i].modifiedAt = now
             }
             data.readingLists = lists
+        }
+    }
+}
+
+/// When reading a list (Start Reading) moves on from a series to the
+/// list's next one (John, 2026-12-21): after the series' last chapter, or
+/// after a number of chapters, with the chance to keep reading the series.
+/// Saved as a number of chapters, 0 meaning after the last one.
+public enum ListMoveOn {
+    /// Moves on only after the series' last chapter.
+    public static let afterLastChapter = 0
+    /// The most chapters a list can ask for before moving on.
+    public static let maximum = 50
+    /// The counts the pickers offer.
+    public static let choices = [1, 2, 3, 4, 5, 10, 20]
+
+    /// A saved count within 0...`maximum` (a negative one reads as after
+    /// the last chapter).
+    public static func clamped(_ chapters: Int) -> Int {
+        min(max(chapters, afterLastChapter), maximum)
+    }
+
+    /// Whether, reading from the chapter at `start` (the one the list
+    /// opened, index in reading order), the chapter at `index` is where the
+    /// list moves on: every `chapters`-th one read. Never for 0 (after the
+    /// last chapter, which needs no count), nor before `start`.
+    public static func movesOn(after index: Int, start: Int, chapters: Int) -> Bool {
+        guard chapters > afterLastChapter, index >= start else { return false }
+        return (index - start + 1) % chapters == 0
+    }
+
+    /// "Last Chapter", "1 Chapter", "3 Chapters", after "Next Series After"
+    /// (short, so the Settings row shows both on an iPhone).
+    public static func label(_ chapters: Int) -> String {
+        switch chapters {
+        case afterLastChapter: return "Last Chapter"
+        case 1: return "1 Chapter"
+        default: return "\(chapters) Chapters"
         }
     }
 }

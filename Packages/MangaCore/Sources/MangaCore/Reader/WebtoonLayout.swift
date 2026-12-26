@@ -35,12 +35,7 @@ public enum WebtoonGeometry {
     /// Height of a page drawn `columnPixels` wide. Uses `estimate`
     /// (width / height) until the real size is known. Always at least 1.
     public static func pageHeightPixels(_ size: PageSize?, columnPixels: Int, estimate: Double) -> Int {
-        let aspect: Double
-        if let size, size.width > 0, size.height > 0 {
-            aspect = size.width / size.height
-        } else {
-            aspect = estimate > 0 ? estimate : SpreadGeometry.placeholderAspect
-        }
+        let aspect = size?.usableAspect ?? (estimate > 0 ? estimate : SpreadGeometry.placeholderAspect)
         return max(1, Int((Double(columnPixels) / aspect).rounded()))
     }
 
@@ -48,10 +43,18 @@ public enum WebtoonGeometry {
     /// of the known ones (webtoon pages in a chapter are usually the same
     /// width and similar heights), else a typical manga page.
     public static func estimatedAspect(known: [PageSize]) -> Double {
-        let aspects = known.filter { $0.width > 0 && $0.height > 0 }.map { $0.width / $0.height }.sorted()
+        let aspects = known.compactMap(\.usableAspect).sorted()
         guard !aspects.isEmpty else { return SpreadGeometry.placeholderAspect }
         let mid = aspects.count / 2
         return aspects.count % 2 == 1 ? aspects[mid] : (aspects[mid - 1] + aspects[mid]) / 2
+    }
+}
+
+private extension PageSize {
+    /// Width over height. Nil for a size no picture has (a damaged file, a
+    /// wrong answer), which then counts as unknown.
+    var usableAspect: Double? {
+        width > 0 && height > 0 && width / height > 0.0001 ? width / height : nil
     }
 }
 
@@ -70,6 +73,8 @@ public struct WebtoonItem: Hashable, Sendable {
     /// Top edge in device pixels from the top of the strip.
     public var y: Int
     public var height: Int
+    /// A page whose real size isn't known yet: `height` is a guess.
+    public var isEstimated = false
     public var maxY: Int { y + height }
 
     public var segment: String? {
@@ -111,7 +116,8 @@ public struct WebtoonLayout: Hashable, Sendable {
             for (p, size) in segment.sizes.enumerated() {
                 let h = WebtoonGeometry.pageHeightPixels(size, columnPixels: columnPixels, estimate: estimate)
                 rows.append(items.count)
-                items.append(WebtoonItem(kind: .page(segment: segment.id, page: p), y: y, height: h))
+                items.append(WebtoonItem(kind: .page(segment: segment.id, page: p), y: y, height: h,
+                                         isEstimated: (size?.width ?? 0) <= 0 || (size?.height ?? 0) <= 0))
                 y += h
             }
             index[segment.id] = rows
@@ -172,7 +178,12 @@ public struct WebtoonLayout: Hashable, Sendable {
     /// its bottom edge is on screen (so finishing a chapter counts even
     /// though its last page never reaches the top). A chapter divider at
     /// the top counts as the start of the chapter below it.
-    public func readingPosition(topY: Int, bottomY: Int) -> (segment: String, page: Int)? {
+    ///
+    /// `atEnd`: that bottom edge is on screen, and every page from the top
+    /// of the screen down to it has its real height. `failed`: pages that
+    /// didn't load, which get no other height than the guess.
+    public func readingPosition(topY: Int, bottomY: Int,
+                                failed: Set<WebtoonItemKind> = []) -> (segment: String, page: Int, atEnd: Bool)? {
         guard var i = itemIndex(atY: topY) else { return nil }
         switch items[i].kind {
         case .chapterBreak:
@@ -185,10 +196,12 @@ public struct WebtoonLayout: Hashable, Sendable {
         }
         guard case .page(let segment, let page) = items[i].kind else { return nil }
         let count = pageCount(segment: segment)
-        if let last = item(segment: segment, page: count - 1), last.maxY <= bottomY {
-            return (segment, count - 1)
+        if let last = itemIndex(segment: segment, page: count - 1), items[last].maxY <= bottomY {
+            // A guessed height can put the end on screen before the pages above it have loaded.
+            let atEnd = items[min(i, last)...last].allSatisfy { !$0.isEstimated || failed.contains($0.kind) }
+            return (segment, count - 1, atEnd)
         }
-        return (segment, page)
+        return (segment, page, false)
     }
 
     /// Largest valid scroll offset for a viewport `viewport` pixels tall.

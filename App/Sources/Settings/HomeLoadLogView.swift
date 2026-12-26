@@ -36,7 +36,7 @@ struct HomeLoadLogView: View {
                 .accessibilityIdentifier("homeLoadLog.copy")
                 #endif
             } footer: {
-                SettingsFooter("Each step of loading Home since the app opened, with how long it took. Times on the left count from launch.")
+                SettingsFooter("Each step of loading Home, timed from launch.")
             }
 
             Section(settingsHeader: "Steps") {

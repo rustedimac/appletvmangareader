@@ -104,7 +104,7 @@ struct LookupTranslationResult: View {
 /// for (John, 2026-12-04: "shouldn't changing language also bring up that
 /// language's dictionary?"). Before the English meanings: why, and that
 /// language's own meanings (downloading, started by the pick) or, for a
-/// language no dictionary has meanings in (Chinese, Italian, Portuguese…), the
+/// language no dictionary has meanings in (Italian, Portuguese, Hindi…), the
 /// meanings translated on this device as soon as its translation model is
 /// there, marked as machine translation. The English then folds away.
 struct LookupMeaningNote<English: View>: View {
@@ -201,12 +201,12 @@ struct LookupMeaningNote<English: View>: View {
     private func download(_ code: String, _ text: LookupText) -> some View {
         switch model.glossState(code) {
         case .notInstalled, .failed:
-            let size = model.glossAvailable[code].map { LookupDictionaryFiles.sizeLabel(bytes: $0.compressedBytes) } ?? "…"
+            let size = model.glossDownloadSize(code).map { LookupDictionaryFiles.sizeLabel(bytes: $0) } ?? "…"
             Button(text(.downloadMeanings, size)) { model.downloadGlosses(code) }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .accessibilityIdentifier("lookup.card.downloadMeanings")
-                .task { model.refreshGlossAvailable(code) }
+                .task { model.refreshIndex() }
             if case .failed(let error) = model.glossState(code) {
                 Text(LookupDictionaryState.message(for: error))
                     .font(AppFont.ui(.caption))

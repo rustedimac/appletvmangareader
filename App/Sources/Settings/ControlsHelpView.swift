@@ -51,6 +51,7 @@ struct ControlsHelpView: View {
                                 .lineLimit(1) // full-text: fixed label
                         }
                         .fixedSize()
+                        .readableButtons()
                         .focused($focus, equals: "tutorial")
                         .accessibilityIdentifier("controls.tutorial.\(mode.rawValue)")
                         Text("Try each button on a short sample comic. \(ReaderTutorial.shortCredit)")
@@ -132,11 +133,16 @@ struct ControlsLegend: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             ForEach(entries) { entry in
-                HStack(alignment: .firstTextBaseline, spacing: Space.l) {
+                // Too narrow for two columns on iPhone and iPad: the action
+                // goes under its input there, like a row's subtitle.
+                let layout = Platform.isTV
+                    ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Space.l))
+                    : AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xxs))
+                layout {
                     Text(entry.input)
                         .font(AppFont.ui(.callout, weight: .semibold))
                         .fixedSize(horizontal: false, vertical: true)
-                        .frame(width: Self.inputColumn, alignment: .leading)
+                        .frame(width: Platform.isTV ? Self.inputColumn : nil, alignment: .leading)
                     Text(entry.action)
                         .font(AppFont.ui(.callout))
                         .foregroundStyle(.secondary)

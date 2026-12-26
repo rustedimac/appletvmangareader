@@ -36,9 +36,13 @@ struct ReaderChapterCard: View {
 
     var body: some View {
         let other = session.chapter(across: edge)
-        // After a series' last chapter in a list's Start Reading: the list's
-        // next series, turned onto like a chapter.
-        let nextSeries = edge == .end && other == nil ? session.upNextSeries : nil
+        // Where a list moves on after its number of chapters, before the
+        // series' last one: the chapter Keep Reading opens instead.
+        let keep = edge == .end ? session.keepReadingChapter : nil
+        // After a series' last chapter (or the list's number of chapters)
+        // in a list's Start Reading: the list's next series, turned onto
+        // like a chapter.
+        let nextSeries = edge == .end ? session.upNextSeries : nil
         VStack(spacing: 0) {
             if edge == .end {
                 CompletionRing(kind: other == nil ? .series : .chapter, isActive: isOnScreen)
@@ -60,7 +64,7 @@ struct ReaderChapterCard: View {
                     .accessibilityIdentifier("reader.finished.position")
             }
             // Leaving (or coming back to) the picked release.
-            if edge == .end, other != nil, let note = session.releaseNote {
+            if edge == .end, other != nil, keep == nil, let note = session.releaseNote {
                 Label(note, panelImage: "person.2")
                     .font(TextStyle.fineDetail)
                     .foregroundStyle(.tint)
@@ -69,10 +73,14 @@ struct ReaderChapterCard: View {
             }
             Divider()
                 .padding(.top, Space.l)
-            if let other {
-                neighbor(other)
-            } else if let nextSeries {
+            if let nextSeries {
                 neighbor(name: "Next Series", title: nextSeries.title, edge: .end)
+                if let keep {
+                    keepReadingButton(keep)
+                        .padding(.bottom, ReaderChapterCardMetrics.buttonBottom)
+                }
+            } else if let other {
+                neighbor(other)
             } else {
                 Text(edge == .end ? "No more chapters" : "This is the first chapter")
                     .font(TextStyle.fineDetail)
@@ -153,6 +161,27 @@ struct ReaderChapterCard: View {
                 await session.previousChapter()
             }
         }
+    }
+
+    /// Where a list moves on before the series' last chapter: stays in the
+    /// series and opens its next chapter (John, 2026-12-21).
+    private func keepReadingButton(_ chapter: Chapter) -> some View {
+        Button {
+            Task { await session.keepReading() }
+        } label: {
+            Text("Keep Reading \(chapter.title)")
+                .font(TextStyle.detail(weight: .semibold))
+                .foregroundStyle(.white)
+                .lineLimit(1) // full-text: the next chapter's title, shown whole in the top bar once it opens
+                .padding(.horizontal, Space.l)
+                .frame(maxWidth: .infinity, minHeight: Size.minTarget)
+                .background(ReaderChapterCardMetrics.buttonFill, in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Keep Reading \(chapter.title)")
+        .accessibilityHint("Stays in this series instead of moving on.")
+        .accessibilityIdentifier("reader.transition.keepReading")
     }
 
     /// After the last chapter, or before the first: nothing to turn onto,

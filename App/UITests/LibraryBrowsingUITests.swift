@@ -39,7 +39,7 @@ final class LibraryBrowsingUITests: XCTestCase {
     private func moveFocus(to element: XCUIElement, maxPresses: Int = 40,
                            file: StaticString = #filePath, line: UInt = #line) -> Bool {
         XCTAssertTrue(element.waitForExistence(timeout: 10), "\(element) doesn't exist", file: file, line: line)
-        var last: CGRect?
+        var last: (id: String, frame: CGRect)?
         var stuck = 0
         for _ in 0..<maxPresses {
             Thread.sleep(forTimeInterval: 0.3)
@@ -49,9 +49,12 @@ final class LibraryBrowsingUITests: XCTestCase {
             let a = current.frame, b = element.frame
             // A row below the visible part of a List can report a stale
             // frame level with the focused row, so sideways presses go
-            // nowhere. When focus hasn't moved, scroll down instead.
-            stuck = a == last ? stuck + 1 : 0
-            last = a
+            // nowhere. When focus hasn't moved, scroll down instead. Same
+            // poster, not just the same frame: an Apple TV grid centres
+            // each row Up or Down reaches, so a new poster can sit where
+            // the last one was (`GridFocusFollow`).
+            stuck = last?.id == current.identifier && last?.frame == a ? stuck + 1 : 0
+            last = (current.identifier, a)
             // A List row that isn't on screen yet reports an empty frame;
             // keep scrolling down to it.
             if b.width == 0 || b.height == 0 { remote.press(.down) }
@@ -150,6 +153,18 @@ final class LibraryBrowsingUITests: XCTestCase {
         closeOptions()
     }
 
+    /// Sort & View > Sort > Order: switches the picked field's order.
+    private func flipSortOrder() {
+        openOptions()
+        openOptionsTab("sort")
+        let order = app.buttons["libraryOptions.sort.direction"]
+        moveFocus(to: order)
+        let before = order.value as? String ?? ""
+        remote.press(.select)
+        wait(order, "value != '\(before)'")
+        closeOptions()
+    }
+
     /// From the grid, presses right until a letter of the jump bar has
     /// focus, then moves to `letter` and clicks it.
     private func jump(to letter: String) {
@@ -232,7 +247,7 @@ final class LibraryBrowsingUITests: XCTestCase {
     func testSortByTitleDescendingAndRecentlyAdded() {
         launch()
         openKavitaLibrary()
-        pickOption("libraryOptions.sort.titleDescending")
+        flipSortOrder()
         // Z–A: "Zephyr Chronicles 88" comes first.
         let first = app.buttons["poster.88"]
         XCTAssertTrue(first.waitForExistence(timeout: 10))
@@ -243,6 +258,8 @@ final class LibraryBrowsingUITests: XCTestCase {
 
         pickOption("libraryOptions.sort.recentlyAdded")
         XCTAssertTrue(app.buttons["poster.90"].waitForExistence(timeout: 10), "newest first")
+        flipSortOrder()
+        XCTAssertTrue(app.buttons["poster.1"].waitForExistence(timeout: 10), "oldest first")
         XCTAssertFalse(app.buttons["library.jump.A"].exists, "no A–Z bar unless sorted by title")
     }
 
@@ -330,14 +347,20 @@ final class LibraryBrowsingUITests: XCTestCase {
         let sortRow = app.buttons["libraryOptions.sort"]
         moveFocus(to: sortRow)
         remote.press(.select)
-        let zToA = app.buttons["libraryOptions.sort.titleDescending"]
-        XCTAssertTrue(zToA.waitForExistence(timeout: 5))
-        moveFocus(to: zToA)
+        let title = app.buttons["libraryOptions.sort.titleAscending"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["libraryOptions.sort.titleDescending"].exists, "one entry per field")
+        moveFocus(to: title)
         remote.press(.select)
-        wait(zToA, "exists == false")
+        wait(title, "exists == false")
         XCTAssertTrue(drawer.exists, "picking a sort keeps the drawer open")
+        wait(sortRow, "value == 'Title'")
+        // Order, right under Sort By, switches the direction in place.
+        let order = app.buttons["libraryOptions.sort.direction"]
+        moveFocus(to: order)
+        remote.press(.select)
+        wait(order, "value == 'Z to A'")
         XCTAssertTrue(app.buttons["poster.88"].waitForExistence(timeout: 10), "the grid re-sorted behind the drawer")
-        wait(sortRow, "value == 'Title Z–A'")
         XCTAssertTrue(app.buttons["libraryOptions.reset"].isEnabled)
 
         // A status filter is a circle that fills; the list stays open.
@@ -894,6 +917,7 @@ final class LibraryBrowsingUITests: XCTestCase {
 
     /// Series left 70 and 100 days ago get a Pick Up Again row under the
     /// server rows that come before it; one read 30 days ago isn't in it.
+    /// A poster's menu takes its series out of the row.
     func testPickUpAgainShowsSeriesLeftSixtyDaysAgo() {
         launch(["-demoPickUpAgain"])
         XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15))
@@ -905,6 +929,24 @@ final class LibraryBrowsingUITests: XCTestCase {
         shot.name = "home-pick-up-again"
         shot.lifetime = .keepAlways
         add(shot)
+
+        // Hold > Remove from Pick Up Again: at once, and only that series.
+        let row = app.element("shelfRow.pickUpAgain")
+        let poster = row.buttons["poster.6"]
+        moveFocus(to: poster)
+        remote.press(.select, forDuration: 1.5)
+        let remove = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier == 'poster.menu.removeFromPickUpAgain' OR label == 'Remove from Pick Up Again'")).firstMatch
+        XCTAssertTrue(remove.waitForExistence(timeout: 5),
+                      "no long-press menu. Focus: \(focusedDescription()). Tree: \(app.debugDescription.prefix(3000))")
+        let menu = XCTAttachment(screenshot: app.screenshot())
+        menu.name = "home-pick-up-again-menu"
+        menu.lifetime = .keepAlways
+        add(menu)
+        moveFocus(to: remove)
+        remote.press(.select)
+        wait(poster, "exists == false")
+        XCTAssertTrue(row.buttons["poster.7"].exists, "The other series left too")
     }
 
     func testDownFromAnyPosterInLastRowReachesCustomizeHome() {

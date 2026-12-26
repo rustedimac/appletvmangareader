@@ -76,8 +76,8 @@ public enum ReaderControls {
     public static let gamepad: [Entry] = [
         Entry("☰ Menu / Options / Start", "Reader options"),
         Entry("D-pad", "Navigate: turn pages (page reader; hold to flip fast) or scroll (vertical reader)"),
-        Entry("A", "Same as a click; hold to zoom in"),
-        Entry("B", "Same as Menu (Back)"),
+        Entry("A", "Hold to zoom in (page reader); press to zoom out or retry a page that didn't load"),
+        Entry("B", "Back: close what's open, zoom out, stop playing, then close the reader"),
         Entry("Y", "Bookmark the page"),
         Entry("X", "Auto-scroll, or turn pages on a timer"),
         Entry("L1 / R1 (LB / RB)", "Previous or next chapter"),
@@ -96,7 +96,7 @@ public enum ReaderControls {
                 Entry("↓, Page Down, Space, Enter", "Next page, whatever the reading direction"),
                 Entry("↑, Page Up, Shift-Space, Shift-Enter", "Previous page"),
                 Entry("Hold a key", "Keep turning pages"),
-                Entry("Esc", "Close the options, then close the reader"),
+                Entry("Esc", "Close what's open, zoom out, stop the page timer, then close the reader"),
             ]
         case .webtoon:
             return [
@@ -104,10 +104,68 @@ public enum ReaderControls {
                 Entry("↑, Page Up, Shift-Space, Shift-Enter", "Scroll up a step; while auto-scrolling, slower"),
                 Entry("← / →", "Previous or next page"),
                 Entry("Hold a key", "Keep scrolling"),
-                Entry("Esc", "Close the options, then close the reader"),
+                Entry("Esc", "Close what's open, stop auto-scroll, then close the reader"),
             ]
         }
     }
+
+    /// The Mac's shortcuts, by subject (Help > Keyboard Shortcuts).
+    public static let mac: [(title: String, entries: [Entry])] = [
+        ("Reading", [
+            Entry("← / →", "Turn the page on that side"),
+            Entry("Space / ⇧Space", "Next or previous page"),
+            Entry("Home / End", "First or last page"),
+            Entry("⌘] / ⌘[", "Next or previous chapter"),
+            Entry("⌥⌘G", "Go to a printed page, in books that have them"),
+            Entry("⌥⌘P", "Pages; in a book, Chapters"),
+            Entry("⌥⌘B", "Bookmarks"),
+            Entry("⌘F", "Find in a book or PDF"),
+            Entry("⌘+ / ⌘- / ⌘0", "Zoom in, out, fit; in a book, bigger or smaller text"),
+            Entry("⇧⌘P", "Start or stop the page timer or auto-scroll"),
+            Entry("⌥⌘R", "Read aloud, or pause, in books and PDFs"),
+            Entry("⌥⌘I", "Open or close Reader Options"),
+            Entry("Esc", "Close what's open, then the reader"),
+        ]),
+        ("Marks and words", [
+            Entry("⌘D", "Bookmark this page"),
+            Entry("⇧⌘A", "Annotate, or stop"),
+            Entry("⌃⌘H", "Highlight the picked text"),
+            Entry("⌘C", "Copy the picked text"),
+            Entry("⌃⌘D", "Look Up at the pointer"),
+            Entry("⌥⌘L", "Add the word you looked up to the Word List"),
+        ]),
+        ("Reading window", [
+            Entry("⌥⌘1 / ⌥⌘2", "One Word or One Sentence, in books"),
+            Entry("⌥⌘3 / ⌥⌘4", "Mini or Tall"),
+            Entry("⌥⌘5 / ⌥⌘6", "One Page or Two Pages"),
+            Entry("⌥⌘T", "Keep on Top"),
+            Entry("⌃⌘F", "Full Screen"),
+            Entry("⌘W", "Close the window"),
+        ]),
+        ("Trackpad and mouse", [
+            Entry("Click", "Full screen: keep the controls up, or let them go"),
+            Entry("Drag, double-click, triple-click", "Pick text in a book: letters, the word, the paragraph"),
+            Entry("Two-finger swipe, wheel", "Turn pages, or scroll a vertical series"),
+            Entry("Pinch, double-click", "Zoom a page"),
+            Entry("Right-click", "Page actions"),
+        ]),
+        ("Library", [
+            Entry("⌘1 / ⌘2 / ⌘3", "Home, Library or Collection"),
+            Entry("⌘4 to ⌘9", "The sidebar's Collection rows, from the top"),
+            Entry("⌘← / ⌘[", "Back"),
+            Entry("⌘F", "Search all servers"),
+            Entry("⌘R", "Refresh a library, Favorites or Updates"),
+            Entry("⌘N", "New list"),
+            Entry("⌘Z", "Undo, while it's offered"),
+            Entry("⌃⌘S", "Show or hide the sidebar"),
+            Entry("⌘,", "Settings"),
+        ]),
+        ("Series page", [
+            Entry("⌘L", "Add to Favorites, or remove"),
+            Entry("⇧⌘U", "Mark the series as read or unread"),
+            Entry("⇧⌘D", "Download the next 5 unread chapters"),
+        ]),
+    ]
 
     /// Chapter list controls on a series page.
     public static let chapterList: [Entry] = [
@@ -159,7 +217,22 @@ public struct ReaderHintTracker {
         defaults.set(ReaderControls.hintShowCount, forKey: key(mode))
     }
 
+    private static let komaKey = "readerHint.komaSeries"
+
+    /// Whether 4-koma pages were ever read panel by panel in this series.
+    public func knowsKoma(_ series: String) -> Bool {
+        defaults.stringArray(forKey: Self.komaKey)?.contains(series) == true
+    }
+
+    /// Whether to say "Panel by panel" now: once per series.
+    public func takeKomaHint(for series: String) -> Bool {
+        guard !knowsKoma(series) else { return false }
+        defaults.set((defaults.stringArray(forKey: Self.komaKey) ?? []) + [series], forKey: Self.komaKey)
+        return true
+    }
+
     public func reset() {
+        defaults.removeObject(forKey: Self.komaKey)
         for mode in ReadingMode.allCases { defaults.removeObject(forKey: key(mode)) }
     }
 }

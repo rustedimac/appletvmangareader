@@ -53,6 +53,10 @@ public protocol ImageLoading: Sendable {
     /// views show a cached image on their first frame.
     func cachedImage(for url: URL, targetSize: CGSize?, scaling: ImageScaling) -> LoadedImage?
 
+    /// The same picture decoded for another size, to stand in while this size
+    /// is made. Without any I/O.
+    func cachedImageAtAnySize(for url: URL) -> LoadedImage?
+
     /// Starts downloading in the background. When `targetSize` is given the
     /// images are also decoded into the memory cache. `onPixelSize` is called
     /// (on an arbitrary thread) with each image's original size.

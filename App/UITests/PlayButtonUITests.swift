@@ -103,10 +103,16 @@ final class PlayButtonUITests: XCTestCase {
         wait(poster, "hasFocus == true")
         // The reader opened at chapter 3: it is the one now read.
         remote.press(.select)
-        let chapter3 = app.buttons["chapter.1-3"]
-        XCTAssertTrue(chapter3.waitForExistence(timeout: 10))
-        wait(chapter3, "value == 'read'", timeout: 15)
+        XCTAssertTrue(seriesTitle.waitForExistence(timeout: 10))
+        moveToChapter(4)
+        wait(app.buttons["chapter.1-3"], "value == 'read'", timeout: 15)
         XCTAssertEqual(app.buttons["chapter.1-4"].value as? String, "unread")
+    }
+
+    /// Steps down the chapter list row by row: the lazy list builds a row
+    /// only once the one above it is near the screen.
+    private func moveToChapter(_ number: Int) {
+        for i in 2...number { moveFocus(to: app.buttons["chapter.1-\(i)"]) }
     }
 
     /// Play on a chapter row opens that chapter (as Select does), and Menu
@@ -118,7 +124,7 @@ final class PlayButtonUITests: XCTestCase {
         remote.press(.select)
         XCTAssertTrue(seriesTitle.waitForExistence(timeout: 10))
         let chapter4 = app.buttons["chapter.1-4"]
-        moveFocus(to: chapter4)
+        moveToChapter(4)
         remote.press(.playPause)
         XCTAssertTrue(reader.waitForExistence(timeout: 15), "Play on the chapter row didn't open the reader")
         // Turn one page so chapter 4 has progress to show afterwards.

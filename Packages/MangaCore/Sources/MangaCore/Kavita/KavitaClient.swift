@@ -11,7 +11,8 @@ import FoundationNetworking
 /// per user, and a new login would sign their web browser out). Servers
 /// that predate `x-api-key` answer 401; the client then exchanges the key
 /// for a JWT through `api/Plugin/authenticate` and uses that from then on.
-/// Image URLs carry the key as a query parameter, which Kavita accepts.
+/// Image requests carry the key as a query parameter, which Kavita accepts;
+/// `authorize(_:)` adds it, so image addresses can be saved.
 public final class KavitaClient: MangaServer, @unchecked Sendable {
     public let config: ServerConfig
     let apiKey: String
@@ -221,9 +222,21 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
         let genres = (group.genres ?? []).filter { SearchMatch.genreMatches($0.label, query: trimmed) }.map(\.id)
         let tags = (group.tags ?? []).filter { SearchMatch.genreMatches($0.label, query: trimmed) }.map(\.id)
         let F = KavitaFilterV2.Field.self
-        async let byPeople = seriesMatching(people.isEmpty ? [] : [(F.writers, people), (F.penciller, people)])
+        // Writers and pencillers apart, so `writer:` and `artist:` can
+        // tell them apart (the matched names stand in for the full lists).
+        async let byWriters = seriesMatching(people.isEmpty ? [] : [(F.writers, people)])
+        async let byArtists = seriesMatching(people.isEmpty ? [] : [(F.penciller, people)])
         async let byGenre = seriesMatching([(F.genres, genres), (KavitaFilterV2.Field.tags, tags)].filter { !$0.1.isEmpty })
-        return SearchMatch.merge(titles, try await byPeople, try await byGenre).scoped(to: categoryScope)
+        let writers = try await byWriters, artists = try await byArtists
+        let names = (group.persons ?? []).map(\.label)
+        let wrote = Set(writers.map(\.ref)), drew = Set(artists.map(\.ref))
+        return SearchMatch.merge(titles, writers, artists, try await byGenre).map { series in
+            guard wrote.contains(series.ref) || drew.contains(series.ref) else { return series }
+            var s = series
+            s.writers = wrote.contains(s.ref) ? names : []
+            s.artists = drew.contains(s.ref) ? names : []
+            return s
+        }.scoped(to: categoryScope)
     }
 
     /// Up to `searchPageSize` series matching any of the statements (field
@@ -284,6 +297,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
             detail.webLinks = Self.webLinks(metadata?.webLinks)
             detail.tags = metadata?.tags?.map(\.title)
             detail.language = metadata?.language
+            detail.releaseYear = metadata?.releaseYear
             detail.ageRating = metadata?.ageRating.flatMap(AgeRating.init(rawValue:))
             if let library = series.libraryName, !library.isEmpty {
                 detail.placement = SeriesPlacement(categories: [library])
@@ -427,8 +441,32 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
         try await withAuth { try await $0.postIgnoringResponse("api/Reader/mark-unread", body: KavitaMarkSeriesDTO(seriesId: id)) }
     }
 
+    /// Adds the key the way Kavita takes it (`?apiKey=`, first) as the
+    /// request is made, and only for this server's own addresses. The
+    /// addresses hold no key: they're saved with favorites and lists and go
+    /// into backups.
     public func authorize(_ request: URLRequest) -> URLRequest {
-        request // API key is already in image URLs.
+        guard !apiKey.isEmpty, let url = request.url.map(currentAddress(ofCover:)), config.isOwnAddress(url),
+              var parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              // A book's pictures come with an image-only key of their own.
+              parts.queryItems?.contains(where: { $0.name.lowercased() == "apikey" }) != true else { return request }
+        parts.percentEncodedQuery = ["apiKey=" + HTTPClient.escape(apiKey), parts.percentEncodedQuery]
+            .compactMap { $0 }.joined(separator: "&")
+        var request = request
+        request.url = parts.url ?? url
+        return request
+    }
+
+    /// A cover saved before this server's address was edited, at the
+    /// address in use now. Any other address as it is.
+    private func currentAddress(ofCover url: URL) -> URL {
+        let text = url.absoluteString
+        guard let path = text.range(of: "/api/Image/", options: .caseInsensitive),
+              !config.addresses.contains(where: {
+                  ServerAddressRouter.trimmed($0.absoluteString) == text[..<path.lowerBound]
+              }) else { return url }
+        let base = ServerAddressRouter.trimmed(ServerAddressRouter.shared.currentAddress(for: config).absoluteString)
+        return URL(string: base + text[path.lowerBound...]) ?? url
     }
 
     // MARK: Helpers
@@ -474,7 +512,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
         guard !libraryTypes.isLoaded else { return }
         if let libraries: [KavitaLibraryDTO] = try? await withAuth({ try await $0.get("api/Library/libraries") }) {
             libraryTypes.store(libraries)
-        } else {
+        } else if !Task.isCancelled {
             libraryTypes.store([])
         }
     }
@@ -487,12 +525,11 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     }
 
     func coverURL(seriesID: Int) -> URL? {
-        try? anonymous.url("api/Image/series-cover", query: ["seriesId": String(seriesID), "apiKey": apiKey])
+        try? anonymous.url("api/Image/series-cover", query: ["seriesId": String(seriesID)])
     }
 
     func pageURL(chapterID: String, page: Int) throws -> URL {
-        try anonymous.url("api/Reader/image", query: ["chapterId": chapterID, "page": String(page),
-                                                      "apiKey": apiKey, "extractPdf": "true"])
+        try anonymous.url("api/Reader/image", query: ["chapterId": chapterID, "page": String(page), "extractPdf": "true"])
     }
 
     /// Flattens Kavita volumes into one reading-ordered chapter list:
@@ -547,7 +584,8 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
                     lastReadAt: realDate(dto.lastReadingProgressUtc),
                     group: dto.releaseGroup,
                     chapterNumber: releaseNumber(dto),
-                    volume: volumeNumber(dto, volume: volume, volumeRank: rank.0)
+                    volume: volumeNumber(dto, volume: volume, volumeRank: rank.0),
+                    addedAt: realDate(dto.createdUtc) ?? realDate(dto.created)
                 ))
             }
         }
@@ -594,7 +632,10 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     static func serverZone(_ items: [KavitaSeriesDTO]) -> TimeZone {
         let seen = items.compactMap { item -> (at: Date, offset: Int)? in
             guard let local = realDate(item.lastChapterAdded), let utc = realDate(item.lastChapterAddedUtc) else { return nil }
-            return (utc, Int((local.timeIntervalSince(utc) / 900).rounded()) * 900)
+            let offset = local.timeIntervalSince(utc)
+            // No time zone is a day from UTC: a broken date.
+            guard abs(offset) < 86_400 else { return nil }
+            return (utc, Int((offset / 900).rounded()) * 900)
         }
         guard let newest = seen.max(by: { $0.at < $1.at }) else { return .current }
         func fits(_ zone: TimeZone) -> Bool { seen.allSatisfy { zone.secondsFromGMT(for: $0.at) == $0.offset } }
@@ -603,9 +644,10 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
         return named.first(where: fits) ?? TimeZone(secondsFromGMT: newest.offset) ?? .current
     }
 
-    /// Kavita sends `0001-01-01T00:00:00` for "never".
+    /// Kavita sends `0001-01-01T00:00:00` for "never"; one past the year
+    /// 4000 is a broken number.
     static func realDate(_ date: Date?) -> Date? {
-        guard let date, date.timeIntervalSince1970 > 86_400 else { return nil }
+        guard let date, date.timeIntervalSince1970 > 86_400, date < .distantFuture else { return nil }
         return date
     }
 

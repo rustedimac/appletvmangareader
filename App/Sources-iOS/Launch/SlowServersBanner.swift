@@ -9,6 +9,7 @@ struct SlowServersBanner: View {
     let names: [String]
     let openLibrary: () -> Void
     let dismiss: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// How long it stays.
     static let duration: Duration = .seconds(6)
@@ -34,14 +35,13 @@ struct SlowServersBanner: View {
                 }
                 .padding(.vertical, Space.s)
                 .padding(.horizontal, Space.l) // margin-ok: inside the capsule
-                .background(.regularMaterial, in: Capsule())
-                .shadow(color: .black.opacity(0.15), radius: 12, y: 4)
+                .glassChrome(in: Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             .accessibilityHint("\(SlowServersNotice.detail) Opens Library.")
             .accessibilityIdentifier("slowServersBanner")
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .transition(.panelSlide(from: .bottom, reduceMotion: reduceMotion))
             .task {
                 UIAccessibility.post(notification: .announcement, argument: "\(title). \(SlowServersNotice.detail)")
                 try? await Task.sleep(for: Self.duration)

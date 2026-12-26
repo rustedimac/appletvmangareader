@@ -100,6 +100,33 @@ final class CategorySelectionUITests: XCTestCase {
         XCTAssertTrue(app.element("category.short").waitForExistence(timeout: 10))
         XCTAssertTrue(waitUntilGone(app.element("category.all")), "the unticked library is still listed")
     }
+
+    /// The picker's first row opens the server's content filters, and
+    /// locking a library there still asks for a parental PIN first.
+    func testLibraryTabPickerLinksToContentFilters() {
+        let app = launch(tab: "library")
+        select(app.element("library.server.Demo Kavita"))
+        XCTAssertTrue(app.element("category.all").waitForExistence(timeout: 10))
+        selectLibraryOption(app.element("library.chooseCategories"))
+        let link = app.element("categories.contentFilters")
+        XCTAssertTrue(app.element("categories.item.all").waitForExistence(timeout: 10))
+        attach("Choose Libraries")
+        select(link, .up)
+
+        let level = app.element("content.category.all")
+        XCTAssertTrue(level.waitForExistence(timeout: 10), "the server's content filters didn't open")
+        attach("Content Filters")
+        select(level)
+        select(app.element("settingsPicker.option.Blurred and Locked"))
+        XCTAssertTrue(app.alerts["Set a Parental PIN First"].waitForExistence(timeout: 10), "no PIN question")
+    }
+
+    private func attach(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
 }
 
 /// Waits for `predicate` (NSPredicate format) to hold for `element`.

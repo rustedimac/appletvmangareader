@@ -29,6 +29,14 @@ final class ProgressPercentTests: XCTestCase {
         XCTAssertEqual(PosterBadges.percentText(-1), "0%")
     }
 
+    func testChaptersWithAbsurdPageCountsAddUp() {
+        let chapters = (1...2).map { chapter($0, pages: .max, lastPage: .max) }
+        let fresh = SeriesProgressOverride(detail: detail(chapters))
+        XCTAssertEqual(fresh.pageCount, 2 * Chapter.pageLimit)
+        XCTAssertEqual(fresh.pagesRead, 2 * Chapter.pageLimit)
+        XCTAssertEqual(chapters[0].lastPageRead, Chapter.pageLimit)
+    }
+
     func testSuwayomiPosterUpdatesAfterReading() {
         // The row loaded with nothing read: 11 unread, empty bar.
         let listed = SeriesSummary(ref: ref, title: "T", coverURL: nil, unreadCount: 11, chapterCount: 11)

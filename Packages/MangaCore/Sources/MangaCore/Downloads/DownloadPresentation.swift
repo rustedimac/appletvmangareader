@@ -32,6 +32,21 @@ public enum DownloadRowState: Equatable, Sendable {
     /// or is fetching) rather than Download.
     public var isOnDevice: Bool { self != .none }
 
+    /// One mark for several chapters (a row of Collection > Updates): what
+    /// needs a tap first (failed), then what is under way, and a check only
+    /// once all of them are on the device.
+    public static func combined(_ states: [DownloadRowState]) -> DownloadRowState {
+        if let failed = states.first(where: { if case .failed = $0 { true } else { false } }) { return failed }
+        let parts = states.compactMap { state -> Double? in
+            if case .downloading(let fraction) = state { fraction ?? 0 } else { nil }
+        }
+        let done = states.filter { $0 == .downloaded }.count
+        if !parts.isEmpty { return .downloading(fraction: (parts.reduce(0, +) + Double(done)) / Double(states.count)) }
+        if let queued = states.first(where: { if case .queued = $0 { true } else { false } }) { return queued }
+        if states.contains(.paused) { return .paused }
+        return done == states.count && done > 0 ? .downloaded : .none
+    }
+
     /// The line a failed download's row shows in place of its details:
     /// "Download failed: The server didn't answer", or just "Download
     /// failed" when there's no reason to give.
@@ -67,12 +82,19 @@ public extension DownloadIndex {
     }
 
     /// The series page's line, "12 chapters downloaded · 840 MB", for what
-    /// `profile` downloaded completely. Nil when nothing is.
-    func summaryLine(of ref: SeriesRef, for profile: UUID) -> String? {
-        let done = entries(of: ref, for: profile).filter { $0.state == .complete }
-        guard !done.isEmpty else { return nil }
-        let noun = done.count == 1 ? "chapter" : "chapters"
-        return "\(done.count) \(noun) downloaded · \(DownloadSize.label(done.reduce(0) { $0 + $1.bytes }))"
+    /// `profile` downloaded completely, and "3 waiting for Wi-Fi" for what
+    /// `network` holds up. Nil when there's neither.
+    func summaryLine(of ref: SeriesRef, for profile: UUID, network: DownloadNetwork? = nil) -> String? {
+        let chapters = entries(of: ref, for: profile)
+        let done = chapters.filter { $0.state == .complete }
+        var parts: [String] = []
+        if !done.isEmpty {
+            let noun = done.count == 1 ? "chapter" : "chapters"
+            parts.append("\(done.count) \(noun) downloaded · \(DownloadSize.label(done.reduce(0) { $0 + $1.bytes }))")
+        }
+        let waiting = chapters.filter { $0.state == .waitingForNetwork }.count
+        if waiting > 0, let network, network.isOnline { parts.append("\(waiting) waiting for \(network.awaited)") }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
 

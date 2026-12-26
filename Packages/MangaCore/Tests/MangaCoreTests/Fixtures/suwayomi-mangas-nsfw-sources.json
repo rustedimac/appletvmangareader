@@ -1,0 +1,6 @@
+{"data":{"mangas":{"nodes":[
+  {"id":1,"genre":["Action"],"source":{"isNsfw":true}},
+  {"id":2,"genre":["Action"],"source":{"isNsfw":false}},
+  {"id":3,"genre":["Action"],"source":null},
+  {"id":4,"genre":["Horror"]}
+]}}}

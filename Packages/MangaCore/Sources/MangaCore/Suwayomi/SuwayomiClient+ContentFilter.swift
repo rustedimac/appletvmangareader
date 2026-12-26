@@ -51,6 +51,7 @@ extension SuwayomiClient {
     public func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String> {
         // Tags have nothing to match; genres and the age limit (NSFW) do.
         guard !filter.hiddenGenres.isEmpty || filter.maxAgeRating != nil else { return [] }
+        if filter.isUnreadable { throw MangaError.contentFilterUnsupported }
         return Set(try await libraryGenres()
             .filter { node in
                 filter.hides(genres: node.genre ?? [], supportsAgeRating: false)

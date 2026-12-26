@@ -14,13 +14,7 @@ struct IOSServersPage: View {
             Section {
                 ForEach(model.remoteServers) { server in
                     NavigationLink {
-                        PINGate(reason: "Enter the parental PIN to change servers.") {
-                            if server.kind == .freeLibrary {
-                                FreeLibrarySettingsView(server: server)
-                            } else {
-                                ServerEditorView(editing: server)
-                            }
-                        }
+                        ServerSettingsGate(server: server)
                     } label: {
                         IOSServerRow(server: server, status: model.connectionStatus(for: server),
                                      seriesCount: model.libraryStats(for: server)?.totalSeries,
@@ -47,7 +41,7 @@ struct IOSServersPage: View {
             } footer: {
                 if model.remoteServers.isEmpty {
                     SettingsFooter("Add a Kavita, Komga or Suwayomi server to start reading.")
-                } else {
+                } else if !Platform.isMac {
                     SettingsFooter("Pull down to check again.")
                 }
             }
@@ -56,6 +50,9 @@ struct IOSServersPage: View {
             if let away = model.remoteServers.first(where: { model.connectionStatus(for: $0).cantConnect }) {
                 AwayFromHomeNote(serverName: away.name)
             }
+            #if targetEnvironment(macCatalyst)
+            Section { TrackersSettingsRow() }
+            #endif
         }
         .refreshable { await model.reloadHome() }
         .settingsPage("Servers", systemImage: "server.rack")
@@ -84,6 +81,7 @@ private struct IOSServerRow: View {
                 statusLabel.padding(.leading, IOSServerRowMetrics.textIndent)
             }
         }
+        .padding(.vertical, Platform.isMac ? Space.xs : 0)
         .accessibilityElement(children: .combine)
     }
 
@@ -193,8 +191,7 @@ struct ServersSummaryValue: View {
             Text(model.serversSummary)
                 .font(TextStyle.value)
                 .foregroundStyle(.secondary)
-                // full-text: the Servers page lists each server's status
-                .lineLimit(1)
+                .rowLines()
         }
     }
 }

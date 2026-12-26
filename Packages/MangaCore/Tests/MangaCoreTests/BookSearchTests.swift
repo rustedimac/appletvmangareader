@@ -36,6 +36,18 @@ final class BookSearchTests: XCTestCase {
         XCTAssertNil(BookSearch.normalized("   "))
     }
 
+    /// A page's own text keeps the file's line breaks and soft hyphens; the
+    /// list's doesn't. The page finds as many places as the list names.
+    func testThePagePatternFindsTheListedPlaces() throws {
+        let file = "The White\n      Rabbit ran. A white\u{A0}rabbit, a White Rab\u{AD}bit (yes) and a white rabbit."
+        let listed = BookSearch.text(of: HTMLBookParser().parse("<p>\(file)</p>"))
+        for (query, places) in [("white rabbit", 3), ("rabbit", 4), ("(yes)", 1), ("white\u{A0}rabbit", 1)] {
+            XCTAssertEqual(BookSearch.occurrences(of: query, in: listed), places, query)
+            let regex = try NSRegularExpression(pattern: BookSearch.pagePattern(for: query), options: .caseInsensitive)
+            XCTAssertEqual(regex.numberOfMatches(in: file, range: NSRange(file.startIndex..., in: file)), places, query)
+        }
+    }
+
     func testPictureDescriptionsAreNotSearched() {
         let section = BookSection(index: 0, blocks: [.image(url: URL(string: "https://e.invalid/a.png")!, alt: "rabbit"),
                                                      .paragraph(runs: [TextRun("A rabbit")], alignment: .natural, anchor: nil)])

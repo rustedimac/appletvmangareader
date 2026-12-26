@@ -94,7 +94,7 @@ struct CategoryChecklist: View {
             return live ? "Pick at least one to import. Until you do, the last choice stays." : "Pick at least one to import."
         }
         let base = "\(selection.summary(kind: kind)). Home, Library, Search and Favorites only show what's ticked."
-        return selection.allSelected ? base + " New \(noun) on the server are added automatically." : base
+        return selection.includesNew ? base + " New \(noun) on the server are added automatically." : base
     }
 }
 
@@ -102,14 +102,53 @@ struct CategoryChecklist: View {
 /// imports. Opened from the Library tab. Every tick applies right away;
 /// there's no Save button (docs/DESIGN_GUIDE.md, "No Save buttons"). With
 /// nothing ticked, the last choice that had at least one stays in effect.
+///
+/// Its first row opens the server's content filters (`CategoryLevelsView`),
+/// so people looking for a way to keep a category off Home or out of
+/// History find it here (John, 2026-12-21). It's above the list so a long
+/// one doesn't bury it.
 struct CategorySelectionView: View {
     @Environment(AppModel.self) private var model
     let server: ServerConfig
 
     @State private var load: CategoryLoad = .idle
+    #if os(tvOS)
+    @State private var showsFilters = false
+    #endif
+
+    private var filterSummary: String { model.contentRules.categorySummary(server: server.id) }
 
     var body: some View {
         Form {
+            // A guest keeps the host's filters and can't change them.
+            if !model.isGuest {
+                Section {
+                    #if os(tvOS)
+                    // Like Content & PIN's rows: the system link's own
+                    // chevron would sit far from the value.
+                    Button { showsFilters = true } label: {
+                        SettingsValueRow(title: "Content Filters", value: filterSummary)
+                    }
+                    .accessibilityIdentifier("categories.contentFilters")
+                    #else
+                    NavigationLink {
+                        CategoryLevelsView(server: server)
+                    } label: {
+                        HStack {
+                            Text("Content Filters")
+                                .layoutPriority(1)
+                            Spacer(minLength: Space.m)
+                            Text(filterSummary)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1) // full-text: the page it opens shows each one
+                        }
+                    }
+                    .accessibilityIdentifier("categories.contentFilters")
+                    #endif
+                } footer: {
+                    SettingsFooter("Keep \(server.kind.categoryNoun.lowercased()) off Home, out of History and Stats, or hidden everywhere.")
+                }
+            }
             Section {
                 CategoryChecklist(kind: server.kind, load: $load, retry: { Task { await fetch() } })
             } header: {
@@ -119,6 +158,9 @@ struct CategorySelectionView: View {
             }
         }
         .settingsPage("\(server.name) \(server.kind.categoryNoun)", systemImage: "checklist")
+        #if os(tvOS)
+        .navigationDestination(isPresented: $showsFilters) { CategoryLevelsView(server: server) }
+        #endif
         .task { if load == .idle { await fetch() } }
         .onChange(of: load) { _, new in apply(new) }
     }
@@ -134,7 +176,8 @@ struct CategorySelectionView: View {
         load = .loading
         do {
             let available = try await model.availableCategories(server, credential: model.credential(for: server))
-            load = .loaded(CategorySelection(available: available, saved: model.selectedCategories(for: server)))
+            let picked = model.asListed(model.selectedCategories(for: server), on: server, in: available)
+            load = .loaded(CategorySelection(available: available, saved: picked))
         } catch {
             load = .failed((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
         }

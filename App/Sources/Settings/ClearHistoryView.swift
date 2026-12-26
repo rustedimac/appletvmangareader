@@ -23,7 +23,7 @@ struct ClearHistoryView: View {
                 Toggle("Reading Time", isOn: $choices.readingTime)
                     .accessibilityIdentifier("clearHistory.readingTime")
             } footer: {
-                SettingsFooter("History List takes the series read in the range out of History until you read them again. Reading Time removes the time, pages and sittings in the range, and with them their part of the streak, the charts, Most Read, Genres and Tags. Your place in each series, read chapters, favorites and bookmarks stay.")
+                SettingsFooter("History List hides series until you read them again. Reading Time removes that reading from Stats. Your place, read chapters, favorites and bookmarks stay.")
             }
             Section {
                 Button(role: .destructive) {
@@ -35,7 +35,7 @@ struct ClearHistoryView: View {
                 .accessibilityIdentifier("clearHistory.clear")
                 .confirmDestructive("Clear History & Stats?", isPresented: $confirming,
                                     action: "Clear", actionID: "clearHistory.confirm",
-                                    message: "Clears \(model.activeProfile.name)'s \(choices.summary) on every device that syncs. This can't be undone.") {
+                                    message: "Clears your \(choices.summary) on every device that syncs. This can't be undone.") {
                     model.clearHistoryAndStats(choices)
                     dismiss()
                 }

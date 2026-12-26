@@ -21,6 +21,8 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     /// iPad: a whole strip or two panels at a time (`KomaView`).
     case komaView
     case background
+    /// Pages a little darker while the app is dark.
+    case dimInDarkMode
     case webtoonWidth
     case autoScroll
     /// The arrow shown for a moment when a book opens. Last of the shared
@@ -29,9 +31,9 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     /// The narrow chapter progress line shown while the controls (Apple
     /// TV: the page number and info) are hidden (`ChapterProgressStrip`).
     case progressStrip
-    /// Touch screens only (`items(for:touch:)`).
+    /// Touch screens only (`items(for:touch:)`): layout and Invert, set
+    /// on their own page (`tapZonesSummary` is the row's value).
     case tapZones
-    case tapZoneInvert
     /// Paged reader: slide up or down for the screen's brightness.
     case brightnessSlide
     case orientationLock
@@ -39,6 +41,8 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     case doubleTapZoom
     /// iPhone and iPad: Japanese word lookup (docs/LOOKUP.md).
     case lookUp
+    /// The language Look Up reads pages in (touch screens, under Hold Text to Look Up).
+    case lookUpPageLanguage
     /// iPad page reader: when the Apple Pencil draws. Shown in the
     /// Annotations group (`annotationItems(for:pad:)`), not with the rows
     /// above.
@@ -62,19 +66,20 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .keepZoom: return "Keep Zoom"
         case .naturalScrolling: return "Natural Scrolling"
         case .splitWidePages: return "Split Wide Pages"
-        case .fourKoma: return "4-Koma Panels"
-        case .komaView: return "4-Koma View"
+        case .fourKoma: return "Panel by Panel"
+        case .komaView: return "Panel View"
         case .background: return "Background"
+        case .dimInDarkMode: return "Dim in Dark Mode"
         case .webtoonWidth: return "Column Width"
         case .autoScroll: return "Auto-Scroll"
         case .directionCue: return "Direction Arrow"
         case .progressStrip: return "Chapter Progress Bar"
-        case .tapZones: return "Tap Zones"
-        case .tapZoneInvert: return "Invert Tap Zones"
+        case .tapZones: return DeviceName.isMac ? "Click Zones" : "Tap Zones"
         case .brightnessSlide: return "Slide for Brightness"
         case .orientationLock: return "Orientation"
-        case .doubleTapZoom: return "Double Tap to Zoom"
+        case .doubleTapZoom: return DeviceName.isMac ? "Double-Click to Zoom" : "Double Tap to Zoom"
         case .lookUp: return "Hold Text to Look Up"
+        case .lookUpPageLanguage: return "Page Language"
         case .pencilDraws: return "Apple Pencil Draws"
         case .pageTimerBorder: return "Timer Border"
         }
@@ -106,16 +111,17 @@ public extension ReaderMenuItem {
         case .fourKoma: return settings.fourKoma != defaults.fourKoma
         case .komaView: return settings.komaView != defaults.komaView
         case .background: return settings.background != defaults.background
+        case .dimInDarkMode: return settings.dimsInDarkMode != defaults.dimsInDarkMode
         case .webtoonWidth: return settings.webtoonWidth != defaults.webtoonWidth
         case .autoScroll: return false
         case .directionCue: return settings.showsDirectionCue != defaults.showsDirectionCue
         case .progressStrip: return settings.showsProgressStrip != defaults.showsProgressStrip
-        case .tapZones: return settings.tapZones != defaults.tapZones
-        case .tapZoneInvert: return settings.tapZoneInvert != defaults.tapZoneInvert
+        case .tapZones: return settings.tapZones != defaults.tapZones || settings.tapZoneInvert != defaults.tapZoneInvert
         case .brightnessSlide: return settings.brightnessSlide != defaults.brightnessSlide
         case .orientationLock: return settings.orientationLock != defaults.orientationLock
         case .doubleTapZoom: return settings.doubleTapZoom != defaults.doubleTapZoom
         case .lookUp: return settings.lookUp != defaults.lookUp
+        case .lookUpPageLanguage: return settings.lookUpPageLanguage != defaults.lookUpPageLanguage
         case .pencilDraws: return settings.pencilDraws != defaults.pencilDraws
         case .pageTimerBorder: return settings.pageTimerBorder != defaults.pageTimerBorder
         }
@@ -144,7 +150,7 @@ public enum ReaderMenuSection: String, CaseIterable, Sendable, Identifiable {
         case .reading: return "Reading"
         case .pages: return "Pages"
         case .display: return "Display"
-        case .touch: return "Taps and Zoom"
+        case .touch: return DeviceName.isMac ? "Trackpad and Mouse" : "Taps and Zoom"
         case .verticalScroll: return "Vertical Scroll"
         }
     }
@@ -163,6 +169,12 @@ public enum ReaderMenuGroup: String, CaseIterable, Sendable, Identifiable {
     case annotations
     /// Contrast, color and the scan clean-up rows.
     case picture
+    /// iPhone and iPad, a PDF with its file on the device: the voice, speed
+    /// and highlight (docs/READ_ALOUD.md).
+    case readAloud
+    /// iPhone and iPad, last: the connected game controller's buttons and
+    /// keyboard's keys. No settings in it.
+    case controls
 
     public var id: String { rawValue }
 
@@ -170,9 +182,11 @@ public enum ReaderMenuGroup: String, CaseIterable, Sendable, Identifiable {
     public func title(touch: Bool) -> String {
         switch self {
         case .display: return "Page Display"
-        case .touch: return touch ? "Taps and Zoom" : "Zoom"
+        case .touch: return !touch ? "Zoom" : DeviceName.isMac ? "Trackpad and Mouse" : "Taps and Zoom"
         case .annotations: return "Annotations"
         case .picture: return "Picture"
+        case .readAloud: return "Read Aloud"
+        case .controls: return "Controls"
         }
     }
 }
@@ -215,29 +229,32 @@ public enum ReaderMenuOptions {
     /// can't affect what's on screen are hidden (pairing in single-page
     /// layout, column width in paged mode, and so on), the way Mihon swaps
     /// its reading-mode sheet per mode.
-    /// `touch` adds the touch-screen rows (iPhone, iPad).
-    public static func items(for settings: ReaderSettings, touch: Bool = false) -> [ReaderMenuItem] {
+    /// `touch` adds the touch-screen rows (iPhone, iPad). `koma`: the series
+    /// has 4-koma pages, so Panel by Panel comes first, whatever the page
+    /// layout, with its Panel View right under it (John, 2026-12-23).
+    public static func items(for settings: ReaderSettings, touch: Bool = false, koma: Bool = false) -> [ReaderMenuItem] {
         // Touch screens group their rows (`touchSections`).
-        if touch { return touchSections(for: settings).flatMap(\.items) }
+        if touch { return touchSections(for: settings, koma: koma).flatMap(\.items) }
         var items: [ReaderMenuItem]
         switch settings.mode {
         case .paged:
-            items = [.mode, .layout, .direction]
+            items = komaItems(for: settings, koma: koma) + [.mode, .layout, .direction]
             if settings.layout != .single { items.append(.firstPageAlone) }
             items += [.fit, .cropBorders, .zoom, .keepZoom, .naturalScrolling]
-            if settings.layout != .double {
-                items += [.splitWidePages, .fourKoma]
-                if settings.fourKoma != .off { items.append(.komaView) }
-            }
-            items.append(.background)
+            if settings.layout != .double { items.append(.splitWidePages) }
+            items += [.background, .dimInDarkMode]
         case .webtoon:
-            items = [.mode, .webtoonWidth, .autoScroll, .background]
+            items = [.mode, .webtoonWidth, .autoScroll, .background, .dimInDarkMode]
         }
         items.append(.directionCue)
         // Apple TV page timer: its border sits under the timer's speed,
         // after the rows above (they keep their places).
         if settings.mode == .paged { items.append(.pageTimerBorder) }
         return items
+    }
+
+    private static func komaItems(for settings: ReaderSettings, koma: Bool) -> [ReaderMenuItem] {
+        !koma ? [] : settings.fourKoma == .off ? [.fourKoma] : [.fourKoma, .komaView]
     }
 
     /// Whether the series has its own value for any of `items` (a group's
@@ -261,28 +278,28 @@ public enum ReaderMenuOptions {
     /// and a row that depends on another comes right after it. Rows that
     /// can't affect what's on screen are left out, as on Apple TV, and a
     /// group with no rows is dropped.
-    public static func touchSections(for settings: ReaderSettings) -> [TouchSection] {
+    public static func touchSections(for settings: ReaderSettings, koma: Bool = false) -> [TouchSection] {
         var reading: [ReaderMenuItem] = [.mode]
         var pages: [ReaderMenuItem] = []
         var display: [ReaderMenuItem] = []
         var touch: [ReaderMenuItem] = [.tapZones]
         var vertical: [ReaderMenuItem] = []
-        // Nothing to mirror when every tap only toggles the controls.
-        if settings.tapZones != .disabled { touch.append(.tapZoneInvert) }
         // A slide up or down on a side edge sets the screen's brightness;
         // the vertical reader scrolls with that slide.
+        // A Mac's screen isn't an app's to dim.
+        #if !targetEnvironment(macCatalyst)
         if settings.mode == .paged { touch.append(.brightnessSlide) }
+        #endif
         // A tap on Japanese text opens Look Up instead of its zone.
         touch.append(.lookUp)
+        // Which language a held page is read in: nothing to set with Look Up off.
+        if settings.lookUp { touch.append(.lookUpPageLanguage) }
         switch settings.mode {
         case .paged:
-            reading.append(.direction)
+            reading = komaItems(for: settings, koma: koma) + reading + [.direction]
             pages.append(.layout)
             if settings.layout != .single { pages.append(.firstPageAlone) }
             if settings.layout != .double { pages.append(.splitWidePages) }
-            if settings.layout != .double { pages.append(.fourKoma) }
-            // Shown on iPad only (the reader menu drops it elsewhere).
-            if settings.layout != .double, settings.fourKoma != .off { pages.append(.komaView) }
             display += [.fit, .cropBorders]
             touch.append(.doubleTapZoom)
             // How far a double tap zooms: nothing to set when it's off.
@@ -291,7 +308,7 @@ public enum ReaderMenuOptions {
             vertical += [.webtoonWidth, .autoScroll]
         }
         // The progress bar sits with the other things shown over the page.
-        display += [.background, .directionCue, .progressStrip, .orientationLock]
+        display += [.background, .dimInDarkMode, .directionCue, .progressStrip, .orientationLock]
         return [TouchSection(section: .reading, items: reading),
                 TouchSection(section: .pages, items: pages),
                 TouchSection(section: .display, items: display),
@@ -308,6 +325,7 @@ public enum ReaderMenuOptions {
             public var id: String { group.rawValue }
         }
 
+        /// Panel by Panel and Panel View (a series with 4-koma pages),
         /// Reading Mode, Page Layout, Direction, Cover on Its Own Page (it
         /// follows the layout it depends on), Page Fit; in the vertical
         /// reader Reading Mode, Column Width, Auto-Scroll.
@@ -320,20 +338,20 @@ public enum ReaderMenuOptions {
     }
 
     /// Rows that are on the first screen when they apply.
-    static let everydayItems: Set<ReaderMenuItem> = [.mode, .layout, .direction, .firstPageAlone, .fit,
+    static let everydayItems: Set<ReaderMenuItem> = [.fourKoma, .komaView, .mode, .layout, .direction, .firstPageAlone, .fit,
                                                      .webtoonWidth, .autoScroll]
     /// Rows of the Taps and Zoom group (Zoom on Apple TV).
-    static let touchGroupItems: Set<ReaderMenuItem> = [.zoom, .keepZoom, .naturalScrolling, .tapZones, .tapZoneInvert,
-                                                       .brightnessSlide, .lookUp, .doubleTapZoom]
+    static let touchGroupItems: Set<ReaderMenuItem> = [.zoom, .keepZoom, .naturalScrolling, .tapZones,
+                                                       .brightnessSlide, .lookUp, .lookUpPageLanguage, .doubleTapZoom]
 
     /// The same rows as `items(for:touch:)`, split into the everyday rows
     /// and the closed groups. The first screen is what people change while
     /// reading; everything else is one tap away (John, 2026-12-04).
-    public static func plan(for settings: ReaderSettings, touch: Bool = false) -> Plan {
-        let all = items(for: settings, touch: touch)
+    public static func plan(for settings: ReaderSettings, touch: Bool = false, koma: Bool = false) -> Plan {
+        let all = items(for: settings, touch: touch, koma: koma)
         var everyday: [ReaderMenuItem]
         switch settings.mode {
-        case .paged: everyday = [.mode, .layout, .direction, .firstPageAlone, .fit]
+        case .paged: everyday = [.fourKoma, .komaView, .mode, .layout, .direction, .firstPageAlone, .fit]
         case .webtoon: everyday = [.mode, .webtoonWidth, .autoScroll]
         }
         everyday = everyday.filter { all.contains($0) }
@@ -362,11 +380,11 @@ public enum ReaderMenuOptions {
 
     /// Under the zoom row while Half Page is picked.
     public static let halfPageFootnote =
-        "Half Page zooms to half a page. Press down for the next half and up to go back: top then bottom of each page, in reading order."
+        "Half Page zooms to half a page. Press down for the next half, up to go back."
 
     /// Under the Timer Border choices.
     public static let pageTimerBorderFootnote =
-        "In the last 5 seconds of the page timer, a border in this colour fades in around the screen, so you can see the page is about to turn without looking at the timer. Play/Pause stops the timer."
+        "A border in this color fades in for the last 5 seconds of the page timer."
 
     /// "2×", "1.5×".
     public static func zoomLabel(_ scale: Double) -> String {
@@ -432,6 +450,29 @@ public extension ReaderSettings {
     func with<Value>(_ keyPath: WritableKeyPath<ReaderSettings, Value>, _ value: Value) -> ReaderSettings {
         var copy = self
         copy[keyPath: keyPath] = value
+        return copy
+    }
+
+    /// These settings with the ones that belong to a kind of page taken
+    /// from `other`: how pages are laid out, sized and coloured. Manga and
+    /// PDFs each have their own default for them; every other setting is
+    /// shared (Default Reader Settings > All Readers), and so is 4-Koma,
+    /// whose rows are on the Manga page only.
+    func withPages(of other: ReaderSettings) -> ReaderSettings {
+        var copy = self
+        copy.mode = other.mode
+        copy.direction = other.direction
+        copy.layout = other.layout
+        copy.firstPageAlone = other.firstPageAlone
+        copy.shiftPairing = other.shiftPairing
+        copy.splitWidePages = other.splitWidePages
+        copy.fit = other.fit
+        copy.cropBorders = other.cropBorders
+        copy.background = other.background
+        copy.dimsInDarkMode = other.dimsInDarkMode
+        copy.webtoonWidth = other.webtoonWidth
+        copy.webtoonScrollStep = other.webtoonScrollStep
+        copy.picture = other.picture
         return copy
     }
 }

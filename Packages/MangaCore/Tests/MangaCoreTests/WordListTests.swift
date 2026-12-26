@@ -33,6 +33,112 @@ final class WordListTests: XCTestCase {
         XCTAssertEqual(entry.updatedAt, Date(timeIntervalSince1970: 20))
     }
 
+    /// Stats > Words (FAV-32): each entry counts on the day it was
+    /// first saved, days without a save are there, and both ends belong.
+    func testSavedWordsPerDay() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        func day(_ month: Int, _ day: Int, hour: Int = 0) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour))!
+        }
+        func word(_ text: String, _ date: Date) -> WordListEntry {
+            .word(entryID: nil, text: text, reading: nil, meanings: [], meaningLanguage: "eng", now: date)
+        }
+        let list = WordList(entries: [
+            word("a", day(11, 29, hour: 23)), word("b", day(11, 30)), word("c", day(12, 2, hour: 23)),
+            .phrase(text: "d", now: day(12, 2, hour: 1)), word("e", day(12, 3)),
+        ])
+        XCTAssertEqual(list.firstSaved, day(11, 29, hour: 23))
+        let saved = list.saved(from: day(11, 30), through: day(12, 2, hour: 23), calendar: calendar)
+        XCTAssertEqual(saved.days.map(\.count), [1, 0, 2])
+        XCTAssertEqual(saved.words, 2)
+        XCTAssertEqual(saved.phrases, 1)
+        XCTAssertEqual(saved.bestDay?.day, day(12, 2))
+        XCTAssertEqual(saved.months(calendar: calendar).map(\.count), [1, 2])
+        // Seen again on another page: still the day it was first saved.
+        var again = list
+        again.save(word("b", day(12, 2)), at: seen(series("1"), page: 1, at: day(12, 2).timeIntervalSince1970))
+        XCTAssertEqual(again.saved(from: day(11, 30), through: day(12, 2), calendar: calendar).days.map(\.count), [1, 0, 2])
+        XCTAssertTrue(WordList().saved(from: day(12, 1), through: day(12, 2), calendar: calendar).isEmpty)
+        // The other copy of a backup, saved later: still the first day.
+        again.merge([word("a", day(12, 3))])
+        XCTAssertEqual(again.firstSaved, day(11, 29, hour: 23))
+        // An older copy than the one here gives its first day too.
+        again.merge([word("e", day(11, 28))])
+        XCTAssertEqual(again.firstSaved, day(11, 28))
+        XCTAssertEqual(again.entries.first { $0.text == "e" }?.updatedAt, day(12, 3))
+    }
+
+    /// Stats > Words (FAV-32): a word sent to Anki twice counts once, on the
+    /// day it was sent last, and is kept with the list.
+    func testSentToAnki() throws {
+        func day(_ n: Double) -> Date { Date(timeIntervalSince1970: n * 86_400) }
+        let entries = ["a", "b", "c"].map {
+            WordListEntry.word(entryID: nil, text: $0, reading: nil, meanings: [], meaningLanguage: "eng", now: day(1))
+        }
+        var list = WordList(entries: entries)
+        XCTAssertEqual(list.sentToAnki(from: day(0), through: day(9)), 0)
+        list.markSentToAnki(entries[0].id, at: day(2))
+        list.markSentToAnki(entries[0].id, at: day(5))
+        list.markSentToAnki(entries[1].id, at: day(6))
+        let loaded = try JSONDecoder().decode(WordList.self, from: JSONEncoder().encode(list))
+        XCTAssertEqual(loaded.sentToAnki(from: day(0), through: day(4)), 0)
+        XCTAssertEqual(loaded.sentToAnki(from: day(4), through: day(5)), 1)
+        XCTAssertEqual(loaded.sentToAnki(from: day(0), through: day(9)), 2)
+        XCTAssertEqual(loaded.entries.map(\.updatedAt), entries.map(\.updatedAt), "it keeps its place")
+    }
+
+    /// Stats > Words (FAV-32): lookups count per day, stay when their word
+    /// drops off Recently Looked Up, and are kept with the list.
+    func testLookupsPerDay() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        func day(_ day: Int, hour: Int = 0) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour))!
+        }
+        var recent = WordList(entries: [.word(entryID: nil, text: "a", reading: nil, meanings: [], meaningLanguage: "eng", now: day(1))])
+        XCTAssertNil(recent.firstLookup)
+        for date in [day(1, hour: 23), day(3), day(3, hour: 9), day(4)] { recent.countLookup(of: "a", at: date, calendar: calendar) }
+        recent.keepNewest(0)
+        let loaded = try JSONDecoder().decode(WordList.self, from: JSONEncoder().encode(recent))
+        let counts = loaded.lookedUp(from: day(1), through: day(3, hour: 23), calendar: calendar)
+        XCTAssertEqual(counts.days.map(\.count), [1, 0, 2])
+        XCTAssertEqual(counts.words, 3)
+        XCTAssertEqual(counts.bestDay?.day, day(3))
+        XCTAssertTrue(WordList().lookedUp(from: day(1), through: day(3), calendar: calendar).isEmpty)
+
+        // By JLPT level, each lookup of a word that has one.
+        XCTAssertTrue(loaded.jlptLevels(from: day(1), through: day(3), calendar: calendar).isEmpty)
+        for (jlpt, date) in [(5, day(1)), (5, day(1, hour: 9)), (nil, day(2)), (2, day(3, hour: 23)), (1, day(4))] {
+            recent.countLookup(of: "a", jlpt: jlpt, at: date, calendar: calendar)
+        }
+        let leveled = try JSONDecoder().decode(WordList.self, from: JSONEncoder().encode(recent))
+        let bars = leveled.jlptLevels(from: day(1), through: day(3), calendar: calendar)
+        XCTAssertEqual(bars.map(\.name), ["N5", "N4", "N3", "N2", "N1"])
+        XCTAssertEqual(bars.map(\.seconds), [2, 0, 0, 1, 0])
+        XCTAssertNil(try JSONDecoder().decode(WordList.self, from: Data(#"{"entries":[]}"#.utf8)).lookupDays, "a list saved before the count")
+    }
+
+    /// Stats > Words: what came up more than once in the range, most first,
+    /// and the kanji of all looked-up words, once per word.
+    func testMostLookedUp() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let days = (1...3).map { calendar.date(from: DateComponents(year: 2026, month: 12, day: $0))! }
+        var recent = WordList()
+        for (word, day) in [("ねこ", 0), ("食べる", 0), ("食べる", 1), ("ねこ", 1), ("ねこ", 1), ("食事", 1), ("人人", 1), ("犬", 2), ("犬", 2)] {
+            recent.countLookup(of: word, at: days[day], calendar: calendar)
+        }
+        let loaded = try JSONDecoder().decode(WordList.self, from: JSONEncoder().encode(recent))
+        let most = loaded.mostLookedUp(from: days[0], through: days[1], limit: 5, calendar: calendar)
+        XCTAssertEqual(most.words.map(\.name), ["ねこ", "食べる"])
+        XCTAssertEqual(most.words.map(\.seconds), [3, 2])
+        XCTAssertEqual(most.kanji.map(\.name), ["食"])
+        XCTAssertEqual(most.kanji.map(\.seconds), [3])
+        XCTAssertEqual(loaded.mostLookedUp(from: days[0], through: days[2], limit: 1, calendar: calendar).words.map(\.name), ["ねこ"])
+        XCTAssertTrue(WordList().mostLookedUp(from: days[0], through: days[2], limit: 5, calendar: calendar).words.isEmpty)
+    }
+
     func testSavingFromTheSamePageTwiceCountsOncePerPage() {
         var list = WordList()
         let one = series("1")
@@ -133,10 +239,34 @@ final class WordListTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: file.appendingPathExtension("unreadable")), Data("not json".utf8))
     }
 
+    /// A restore on a new install changes the profile's id: its words join
+    /// the ones already kept under the new one.
+    func testAListFollowsItsProfilesNewID() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("wordlist-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = FileWordListStore(root: root)
+        let old = UUID(), new = UUID()
+        var mine = WordList(), kept = WordList()
+        let picture = Data("bubble".utf8), other = Data("other bubble".utf8)
+        var word = nayamu(), phrase = WordListEntry.phrase(text: "何悩んでるん", now: Date(timeIntervalSince1970: 20))
+        word.crop = store.saveCrop(picture, profile: old)
+        phrase.crop = store.saveCrop(other, profile: new)
+        mine.save(word, at: seen(series("1"), page: 3, at: 10))
+        kept.save(phrase, at: nil)
+        store.save(mine, profile: old)
+        store.save(kept, profile: new)
+        store.move(from: old, to: new)
+        XCTAssertEqual(store.load(profile: new).entries.count, 2)
+        XCTAssertTrue(store.load(profile: old).isEmpty)
+        let crops = store.load(profile: new).entries.compactMap(\.crop)
+        XCTAssertEqual(Set(crops.compactMap { try? Data(contentsOf: store.cropURL($0, profile: new)) }), [picture, other])
+        store.move(from: old, to: new)
+        XCTAssertEqual(store.load(profile: new).entries.count, 2)
+    }
+
     /// Backup round trip: each profile's entries come back; restoring merges
-    /// (the later copy wins, nothing is removed) and pages follow a server
-    /// the restore renamed.
-    func testBackupRoundTripMergesAndRenamesServers() throws {
+    /// (the later copy wins, nothing is removed).
+    func testBackupRoundTripMerges() throws {
         let p = UUID()
         var source = WordList()
         source.save(nayamu(), at: seen(series("1"), page: 3, at: 10))
@@ -164,9 +294,6 @@ final class WordListTests: XCTestCase {
         XCTAssertEqual(local.entry(nayamu().id)?.status, .known)
         XCTAssertEqual(local.entry(nayamu().id)?.tags, ["Review"])
 
-        let renamed = UUID()
-        local.renameServers([server: renamed])
-        XCTAssertTrue(local.entries.flatMap(\.appearances).allSatisfy { $0.series.ref.serverID == renamed })
         XCTAssertTrue(MangaBackup.summary(SyncApplyEffects(), savedWords: 2).contains("2 Word List entries"))
     }
 

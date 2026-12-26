@@ -50,6 +50,37 @@ final class ReadingPatternsTests: XCTestCase {
         XCTAssertEqual(p.hours.joined().reduce(0, +), 3000)
     }
 
+    /// Books: words read and their speed over the sittings that have any,
+    /// characters apart, kept through a save and a sync record.
+    func testTextReadInBooks() throws {
+        var log = ReadingActivity(deviceID: "tv")
+        log.add(ReadingDay(seconds: 600, pages: 10), series: "book", at: date(7, 8), calendar: calendar, text: BookText(words: 1500))
+        log.add(ReadingDay(seconds: 600, pages: 10), series: "book", at: date(7, 8, 10), calendar: calendar, text: BookText(words: 2500))
+        log.add(ReadingDay(seconds: 300, pages: 5), series: "ja", at: date(8, 8), calendar: calendar, text: BookText(characters: 2000))
+        log.add(ReadingDay(seconds: 6000, pages: 200), series: "manga", at: date(9, 13), calendar: calendar)
+        let saved = try JSONDecoder().decode(ReadingActivity.self, from: JSONEncoder().encode(log))
+        for log in [log, saved] {
+            let p = log.patterns(log.days(from: date(7, 0), through: date(13, 0), calendar: calendar), calendar: calendar)
+            XCTAssertEqual(p.text, BookText(words: 4000, characters: 2000))
+            XCTAssertEqual(p.wordsPerMinute, 200)
+            XCTAssertEqual(p.charactersPerMinute, 400)
+        }
+        let sitting = try XCTUnwrap(log.sessions["2026-12-07"]?["tv"]?.first)
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(sitting), as: UTF8.self), "[0,470,490,1200,20,0,0,4000,0]")
+        // Clearing from 8:00 keeps the words of 7:50 to 8:00, by time.
+        log.removeReading(from: date(7, 8), through: date(7, 9), wholeDays: false, calendar: calendar)
+        XCTAssertEqual(log.sessions["2026-12-07"]?["tv"]?.first?.text.words, 4000 * 10 / 21)
+    }
+
+    func testCountingText() {
+        XCTAssertEqual(BookText("“Well,” she said — it’s 9 o’clock.\n* * *", script: .latin).words, 6)
+        XCTAssertEqual(BookText("항구에 배가 들어왔다.", script: .korean), BookText(words: 3))
+        XCTAssertEqual(BookText("「港に、船が 入った。」", script: .japanese), BookText(characters: 7))
+        // Leafed past: 250 words in 5 seconds count for nothing.
+        XCTAssertEqual(BookText(words: 250).read(in: 5), .zero)
+        XCTAssertEqual(BookText(words: 250).read(in: 40), BookText(words: 250))
+    }
+
     func testNoReadingIsEmpty() {
         let log = ReadingActivity(deviceID: "tv")
         let p = log.patterns(log.days(from: date(7, 0), through: date(13, 0), calendar: calendar), calendar: calendar)

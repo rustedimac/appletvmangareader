@@ -46,6 +46,10 @@ Rules for App/Sources and App/Sources-iOS (see docs/DESIGN_GUIDE.md and docs/CON
    panel is `RoundedRectangle(cornerRadius: Radius.group)` (`Radius.panel`
    in code Apple TV shares). Nothing else goes in `glassChrome(in:)`
    (DESIGN_GUIDE §5 "Shapes and corner radii", shape audit S10).
+11. chrome-material: no system material (`.regularMaterial`, ...) in a
+   `Capsule()` or `Circle()` on iPhone/iPad: chrome is `glassChrome(in:)`,
+   information over a page is `infoPlate(in:)` (shape audit S6). iOS
+   sources only; Apple TV keeps its materials.
 
 To allow one line anyway, end it with `// design-ok: <reason>`.
 
@@ -65,6 +69,8 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 ROOTS = [REPO / "App" / "Sources", REPO / "App" / "Sources-iOS"]
 # Rules that follow the tvOS type table, so they skip the iOS-only sources.
 TVOS_ONLY = {"text-style"}
+# Rules for the iOS-only sources (App/Sources-iOS).
+IOS_ONLY = {"chrome-material"}
 
 RULES = {
     "radius": (re.compile(r"cornerRadius:\s*\d|\.cornerRadius\(\s*\d"),
@@ -95,6 +101,8 @@ RULES = {
     "chrome-shape": (re.compile(r"glassChrome\(in:(?!\s*(Capsule\(\)|Circle\(\)"
                                 r"|RoundedRectangle\(cornerRadius:\s*Radius\.(group|panel)\b))"),
                      "glass chrome is Capsule() or Circle(); a floating panel is RoundedRectangle(cornerRadius: Radius.group)"),
+    "chrome-material": (re.compile(r"Material\s*,\s*in:\s*(Capsule|Circle)\("),
+                        "system material on chrome; use glassChrome(in:) for controls, infoPlate(in:) for information"),
 }
 # Rules with their own allow comment, and the folders they skip.
 RULE_ALLOW = {"screen-margin": "margin-ok:", "row-list": "row-ok:", "colour": "color-ok:"}
@@ -125,7 +133,7 @@ for path in sorted(p for root in ROOTS for p in root.rglob("*.swift")):
             continue
         code = line.split("//", 1)[0]
         for rule, (pattern, _) in RULES.items():
-            if ios_only and rule in TVOS_ONLY:
+            if (ios_only and rule in TVOS_ONLY) or (not ios_only and rule in IOS_ONLY):
                 continue
             if rule in RULE_ALLOW and (RULE_ALLOW[rule] in line or rel.startswith(RULE_SKIP_DIRS[rule])):
                 continue

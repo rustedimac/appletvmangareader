@@ -28,6 +28,7 @@ section to it instead. A new page gets a row here in the same PR
 |---|---|
 | [DESIGN_GUIDE.md](DESIGN_GUIDE.md) | How every screen looks and behaves; the rules the UI lints enforce |
 | [IOS.md](IOS.md) | iPhone and iPad layout rules on top of the design guide |
+| [MAC.md](MAC.md) | The Mac app: how it's built from the iPhone and iPad target, and what differs |
 | [CONSISTENCY_AUDIT.md](CONSISTENCY_AUDIT.md) | Findings the design-token lint is built on (audit of 2026-11-25) |
 | [HIG_AUDIT.md](HIG_AUDIT.md) | Apple HIG and App Review findings the app follows |
 
@@ -39,7 +40,7 @@ section to it instead. A new page gets a row here in the same PR
 | [BOOKS-AND-PDF.md](BOOKS-AND-PDF.md) | PDF, EPUB and text books: what each server serves and how the app reads it |
 | [EPUB3.md](EPUB3.md) | What the app does with each part of EPUB 3 |
 | [BOOK_ENGINE_BENCH.md](BOOK_ENGINE_BENCH.md) | The EPUB engine benchmark behind WebKit on iOS and TextKit 2 on Apple TV |
-| [READ_ALOUD.md](READ_ALOUD.md) | Read Aloud for books |
+| [READ_ALOUD.md](READ_ALOUD.md) | Read Aloud for books and PDFs |
 | [WORD_BY_WORD.md](WORD_BY_WORD.md) | Word by Word speed reading for books |
 | [LOOKUP.md](LOOKUP.md) | Japanese Look Up (also published from the downloads repo, the app links to it) |
 | [WORD_LIST.md](WORD_LIST.md) | Words and phrases saved from Look Up |
@@ -50,9 +51,9 @@ section to it instead. A new page gets a row here in the same PR
 | [CONTROLS.md](CONTROLS.md) | The current remote and controller button map |
 | [READER_CONTROLS.md](READER_CONTROLS.md) | Why the controls are the way they are (design record; current map is CONTROLS.md) |
 | [PIN_AND_AGE_GATING.md](PIN_AND_AGE_GATING.md) | Parental PIN and content levels |
-| [ICLOUD.md](ICLOUD.md) | iCloud sync and backup, off until the paid team |
+| [ICLOUD.md](ICLOUD.md) | Sync through iCloud or Google Drive, and backup |
 | [PROGRESS_SYNC.md](PROGRESS_SYNC.md) | Reading progress sync with Kavita and Suwayomi |
-| [TRACKERS.md](TRACKERS.md) | AniList and MyAnimeList |
+| [TRACKERS.md](TRACKERS.md) | AniList, MyAnimeList, MangaUpdates, Kitsu and Hardcover |
 | [RELEASE_GROUPS.md](RELEASE_GROUPS.md) | Picking a scanlation team per series |
 | [SERVERS.md](SERVERS.md) | Supported servers and how a new one plugs in |
 | [FOLDERS.md](FOLDERS.md) | The Folder server type: local files, WebDAV, SMB |

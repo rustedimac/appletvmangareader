@@ -16,18 +16,46 @@ final class WebtoonScrollView: UIScrollView {
     /// is. Worked out when asked, not on every scrolled frame.
     override var accessibilityValue: String? {
         get {
+            guard UITestingSeed.isUITesting else { return nil }
             var base = "\(isFocused ? "focused" : "unfocused"); offset=\(Int(contentOffset.y.rounded())); viewport=\(Int(bounds.height))"
             if let zoom = zoomReport?() { base += "; " + zoom }
+            if isFinished?() == true { base += "; finished" }
             guard let meter = meterReport?() else { return base }
             return base + "; meter: " + meter
         }
         set {}
     }
 
+    /// Where the reader is, as VoiceOver says it: the name of what has
+    /// focus on Apple TV.
+    var spokenPage: (() -> String?)?
+    override var accessibilityLabel: String? {
+        get { spokenPage?() }
+        set {}
+    }
+
+    #if os(iOS)
+    /// VoiceOver, Switch Control and Voice Control: a step on or back.
+    var onAccessibilityStep: ((_ forward: Bool) -> Void)?
+
+    /// Three fingers: the page follows them, as in any scroll view. The
+    /// system's own answer needs its scrolling on, and it is off here.
+    override func accessibilityScroll(_ direction: UIAccessibilityScrollDirection) -> Bool {
+        switch direction {
+        case .up, .next: onAccessibilityStep?(true)
+        case .down, .previous: onAccessibilityStep?(false)
+        default: return false
+        }
+        return true
+    }
+    #endif
+
     /// The frame-rate meter's numbers, when it's on (`FrameMeter`), for UI tests.
     var meterReport: (() -> String)?
     /// "zoom=2.00" while pinched in (iPhone/iPad), for UI tests.
     var zoomReport: (() -> String?)?
+    /// Whether the chapter on screen counts as read to its end, for UI tests.
+    var isFinished: (() -> Bool)?
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         let rest = presses.filter { !(onPress?($0.type, true) ?? false) }
@@ -226,7 +254,7 @@ final class WebtoonPageView: UIView {
         isAccessibilityElement = true
         spinner.stopAnimating()
         backgroundColor = .clear
-        accessibilityValue = "loaded"
+        accessibilityValue = UITestingSeed.isUITesting ? "loaded" : nil
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         tileLayers.forEach { $0.removeFromSuperlayer() }
@@ -422,10 +450,22 @@ final class WebtoonBreakView: UIView {
     private let nextLabel = UILabel()
     /// "Next chapter is from <group>" (`ReleaseHandoff`), under Next.
     private let releaseLabel = UILabel()
+    /// In a list that moves on after a number of chapters: the list's next
+    /// series, under Next. Scrolling on keeps reading this series.
+    private let nextSeriesButton = UIButton(type: .system)
+    private var onNextSeries: (() -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = .clear
+        nextSeriesButton.titleLabel?.font = AppFont.uiFont(.headline)
+        nextSeriesButton.titleLabel?.numberOfLines = 2
+        nextSeriesButton.titleLabel?.textAlignment = .center
+        nextSeriesButton.isHidden = true
+        nextSeriesButton.accessibilityIdentifier = "reader.webtoon.break.nextSeries"
+        nextSeriesButton.addAction(UIAction { [weak self] _ in self?.onNextSeries?() }, for: .primaryActionTriggered)
+        nextSeriesButton.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(nextSeriesButton)
         finishedLabel.font = AppFont.uiFont(.callout)
         finishedLabel.textColor = .secondaryLabel
         nextLabel.font = AppFont.uiFont(.title3)
@@ -445,6 +485,9 @@ final class WebtoonBreakView: UIView {
             nextLabel.topAnchor.constraint(equalTo: centerYAnchor, constant: 6),
             releaseLabel.centerXAnchor.constraint(equalTo: centerXAnchor),
             releaseLabel.topAnchor.constraint(equalTo: nextLabel.bottomAnchor, constant: 8),
+            nextSeriesButton.centerXAnchor.constraint(equalTo: centerXAnchor),
+            nextSeriesButton.topAnchor.constraint(equalTo: nextLabel.bottomAnchor, constant: 8),
+            nextSeriesButton.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 20),
         ])
         isAccessibilityElement = true
         accessibilityIdentifier = "reader.webtoon.break"
@@ -452,11 +495,21 @@ final class WebtoonBreakView: UIView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    func configure(finished finishedTitle: String?, next nextTitle: String, releaseNote: String? = nil) {
+    /// `nextSeries`: where the list moves on, the next series' title; nil
+    /// anywhere else.
+    func configure(finished finishedTitle: String?, next nextTitle: String, releaseNote: String? = nil,
+                   nextSeries: String? = nil, onNextSeries: (() -> Void)? = nil) {
         finishedLabel.text = finishedTitle.map { "Finished \($0)" }
         nextLabel.text = "Next: \(nextTitle)"
         releaseLabel.text = releaseNote
-        releaseLabel.isHidden = releaseNote == nil
+        // Like the end card: the next series takes the release note's place.
+        releaseLabel.isHidden = releaseNote == nil || nextSeries != nil
+        self.onNextSeries = onNextSeries
+        nextSeriesButton.setTitle(nextSeries.map { "Next Series: \($0)" }, for: .normal)
+        nextSeriesButton.isHidden = nextSeries == nil
+        // One element for the labels; with the button, its parts read (and
+        // focus) on their own.
+        isAccessibilityElement = nextSeries == nil
         accessibilityLabel = [nextTitle, releaseNote].compactMap { $0 }.joined(separator: ", ")
     }
 }

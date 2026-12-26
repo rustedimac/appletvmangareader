@@ -70,4 +70,13 @@ final class ReaderControlsTests: XCTestCase {
         tracker.reset()
         XCTAssertTrue(tracker.takeHint(for: .paged))
     }
+
+    func testKomaHintShowsOncePerSeries() {
+        let tracker = ReaderHintTracker(defaults: UserDefaults(suiteName: "ReaderControlsTests.\(UUID().uuidString)")!)
+        XCTAssertFalse(tracker.knowsKoma("a"))
+        XCTAssertTrue(tracker.takeKomaHint(for: "a"))
+        XCTAssertFalse(tracker.takeKomaHint(for: "a"))
+        XCTAssertTrue(tracker.knowsKoma("a"))
+        XCTAssertTrue(tracker.takeKomaHint(for: "b"), "each series says it once")
+    }
 }

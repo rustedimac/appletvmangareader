@@ -143,7 +143,56 @@ public enum ReadAloudText {
     private static func find(_ needle: String, in text: String, from: Int) -> Int? {
         let haystack = text as NSString
         guard !needle.isEmpty, from < haystack.length else { return nil }
-        let found = haystack.range(of: needle, options: .literal, range: NSRange(location: from, length: haystack.length - from))
+        #if os(tvOS)
+        // Apple TV's page draws small capitals as real capitals.
+        let options: NSString.CompareOptions = [.literal, .caseInsensitive]
+        #else
+        // As the web page's script searches.
+        let options: NSString.CompareOptions = .literal
+        #endif
+        let found = haystack.range(of: needle, options: options, range: NSRange(location: from, length: haystack.length - from))
         return found.location == NSNotFound ? nil : found.location
+    }
+}
+
+/// The search for a book's next section with something to read (Read Aloud,
+/// Word by Word).
+public enum NextBookSection: Sendable {
+    case found
+    /// Past the chapter's last section: nothing is left to read.
+    case ended
+    /// A section didn't load, or the search was cancelled. Not the end.
+    case failed
+
+    /// Goes through the sections from `first` until `read` finds something
+    /// to read in one. Runs on the caller's actor, so nothing (a pause)
+    /// comes between what `read` keeps and the caller's next line.
+    public static func find(from first: Int, count: Int, isolation: isolated (any Actor)? = #isolation,
+                            read: (Int) async throws -> Bool) async -> NextBookSection {
+        var n = first
+        while n < count {
+            do {
+                if try await read(n) { return .found }
+                try Task.checkCancellation()
+            } catch { return .failed }
+            n += 1
+        }
+        return .ended
+    }
+}
+
+/// What Now Playing and the Live Activity say is being read. They show
+/// outside the app, so a Blurred book gives no title and no cover there.
+public struct ReadAloudCard: Equatable, Sendable {
+    /// The chapter, or "Read Aloud".
+    public let title: String
+    /// Nil when the book isn't named.
+    public let series: String?
+    public var showsCover: Bool { series != nil }
+
+    public init(title: String, series: String, level: ContentLevel) {
+        let isNamed = level < .coverBlurred
+        self.title = isNamed ? title : "Read Aloud"
+        self.series = isNamed ? series : nil
     }
 }

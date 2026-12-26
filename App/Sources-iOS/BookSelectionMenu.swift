@@ -12,7 +12,6 @@ struct BookSelectionOverlay: View {
     let selection: BookTextSelection
     /// The reader's size.
     let size: CGSize
-    @State private var lookUp: String?
     /// Half the menu's width, measured, to keep it on screen.
     @State private var menuHalfWidth: CGFloat = 120
 
@@ -26,7 +25,8 @@ struct BookSelectionOverlay: View {
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
-            if !session.isSelectingText {
+            // On the Mac a right-click has these (`MacPageMenu`).
+            if !session.isSelectingText, !Platform.isMac {
                 menu
                     .fixedSize()
                     .onGeometryChange(for: CGFloat.self) { $0.size.width / 2 } action: { menuHalfWidth = $0 }
@@ -35,8 +35,8 @@ struct BookSelectionOverlay: View {
             }
         }
         .animation(.easeOut(duration: 0.15), value: session.isSelectingText)
-        .sheet(isPresented: Binding(get: { lookUp != nil }, set: { if !$0 { lookUp = nil } })) {
-            if let lookUp { BookLookupSheet(text: lookUp) }
+        .sheet(isPresented: Binding(get: { session.textLookUp != nil }, set: { if !$0 { session.textLookUp = nil } })) {
+            if let text = session.textLookUp { BookLookupSheet(text: text) }
         }
     }
 
@@ -51,7 +51,7 @@ struct BookSelectionOverlay: View {
                 session.clearTextSelection()
             }
             Divider().frame(height: Size.minTarget / 2)
-            button("Look Up", id: "book.selection.lookUp") { lookUp = selection.text }
+            button("Look Up", id: "book.selection.lookUp") { session.textLookUp = selection.text }
             Divider().frame(height: Size.minTarget / 2)
             ShareLink(item: selection.text) { label("Share") }
                 .accessibilityIdentifier("book.selection.share")

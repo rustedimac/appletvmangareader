@@ -28,6 +28,9 @@ struct RemoteImage: View {
     let url: URL?
     let server: MangaServer?
     var contentMode: ContentMode = .fit
+    /// A cover: no spinner while it loads, and one that had to be downloaded
+    /// fades in instead of popping (iPhone and iPad; John, 2026-12-24).
+    var fades = false
     /// Called once with the original pixel size when the image loads.
     var onPixelSize: ((PageSize) -> Void)? = nil
 
@@ -37,12 +40,16 @@ struct RemoteImage: View {
     @State private var loadedKey: LoadKey?
     @State private var failed = false
 
-    init(url: URL?, server: MangaServer?, contentMode: ContentMode = .fit, onPixelSize: ((PageSize) -> Void)? = nil) {
+    init(url: URL?, server: MangaServer?, contentMode: ContentMode = .fit, fades: Bool = false, onPixelSize: ((PageSize) -> Void)? = nil) {
         self.url = url
         self.server = server
         self.contentMode = contentMode
+        self.fades = fades
         self.onPixelSize = onPixelSize
     }
+
+    /// How long a size has to stay before a shown picture is made for it.
+    static let settling = Duration.milliseconds(200)
 
     private struct LoadKey: Hashable {
         var url: URL?
@@ -79,7 +86,7 @@ struct RemoteImage: View {
         } else {
             ZStack {
                 Rectangle().fill(.quaternary)
-                ProgressView()
+                if !fades { ProgressView() }
             }
             .accessibilityIdentifier("remoteImage.loading")
         }
@@ -98,6 +105,8 @@ struct RemoteImage: View {
     private func cached(for key: LoadKey) -> LoadedImage? {
         guard loaded == nil, let url = key.url, key.width > 0 || key.height > 0 else { return nil }
         return pipeline.cachedImage(for: url, targetSize: target(key), scaling: scaling)
+            // A page opens at once on the Mac, and its cover blinked grey.
+            ?? (Platform.isMac ? pipeline.cachedImageAtAnySize(for: url) : nil)
     }
 
     private func load(_ key: LoadKey) async {
@@ -108,13 +117,19 @@ struct RemoteImage: View {
             loaded = nil
             failed = false
         }
+        // The same picture at a new size: the one shown is stretched until the
+        // window's edge rests, not decoded again at every pixel of the drag.
+        if loaded != nil, (try? await Task.sleep(for: Self.settling)) == nil { return }
+        let started = ContinuousClock.now
         do {
             let image = try await Signposts.asyncInterval("Cover load") {
                 try await pipeline.load(url, server: server, targetSize: target(key), scaling: scaling)
             }
             if Task.isCancelled { return }
             let first = loadedKey?.url != key.url
-            loaded = image
+            // From the device it's here at once, and just appears.
+            let wasSlow = started.duration(to: .now) > .milliseconds(100)
+            withAnimation(fades && first && wasSlow ? .easeOut(duration: 0.2) : nil) { loaded = image }
             loadedKey = key
             failed = false
             if first { onPixelSize?(image.pixelSize) }

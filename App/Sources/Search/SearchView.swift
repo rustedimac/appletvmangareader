@@ -18,6 +18,8 @@ struct SearchView: View {
     @Environment(AppModel.self) private var model
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.pageWidth) private var pageWidth
     #endif
     @State private var query = ""
     /// Clear All waits for OK: the list can't be put back.
@@ -32,6 +34,8 @@ struct SearchView: View {
     /// when Search is pressed for the same text.
     @State private var typed: (query: String, text: String, results: [ServerSearchResults])?
     @State private var tagNames: [String]?
+    /// Loaded once `collection:` is typed.
+    @State private var collectionNames: [String]?
     @State private var loadedContentKey: String?
     /// Whether the search field is selected (`isSearching`, read below it).
     @State private var fieldSelected = false
@@ -43,7 +47,14 @@ struct SearchView: View {
     /// runs, the list is cleared or Search is left.
     @State private var recentsStay = false
     #if os(iOS)
+    @Environment(\.featureAccess) private var featureAccess
+    @State private var listDraft: SmartListDraft?
+    @State private var listNote: String?
+    @State private var isDraftingList = false
+    /// Mac: the field is ready to type in once Search opens.
+    @FocusState private var fieldFocused: Bool
     @State private var voice = VoiceSearch()
+    @State private var fieldMargins = SearchFieldMargins()
     #endif
 
     var body: some View {
@@ -52,13 +63,18 @@ struct SearchView: View {
                 .characterLimit(.search, text: $query)
                 #if os(iOS)
                 .browseBar("Search") { microphone }
+                // The page is on the column on iPad only (`searchPage`).
+                .environment(\.titleOnReadingColumn, !Platform.isMac)
                 .voiceSearchAlert(voice)
+                .modifier(SaveSmartListPrompt(draft: $listDraft, note: $listNote))
                 #else
                 .browseBar("Search")
                 #endif
                 .seriesNavigation(path: $path)
         }
         #if os(iOS)
+        // Once, not on Back from a page opened here.
+        .onAppear { if Platform.isMac { fieldFocused = true } }
         .onDisappear {
             voice.stop()
             recentsStay = false
@@ -84,12 +100,17 @@ struct SearchView: View {
         .ignoresSafeArea()
         #else
         page
+            // iPad: the reading column, as Collection. Mac: the page's margins.
+            .environment(\.pageWidth, Platform.isMac ? .infinity : pageWidth)
             .background { SearchFieldReader(changed: fieldSelectionChanged) }
+            .background { SearchFieldOnColumn(isOn: !Platform.isMac && Layout.usesIPadShell(sizeClass: sizeClass),
+                                              margins: fieldMargins) }
             // Always shown under the title: the default drawer stays hidden
             // until the content is pulled down, and an empty Search page
             // has nothing to pull (John, 2026-11-28).
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Self.prompt)
             .searchPresentationToolbarBehavior(Self.toolbarBehavior)
+            .searchFocused($fieldFocused)
             .onSubmit(of: .search) { submit(query) }
         #endif
     }
@@ -117,7 +138,7 @@ struct SearchView: View {
     private func fieldSelectionChanged(_ selected: Bool) {
         if selected {
             recentsStay = false
-        } else if Platform.isPad, fieldSelected, step == .recents {
+        } else if Platform.isPadOrMac, fieldSelected, step == .recents {
             recentsStay = true
         }
         fieldSelected = selected
@@ -129,7 +150,7 @@ struct SearchView: View {
     /// when the search ends and move the page under the finger that ended
     /// it. iPhone keeps the system's behaviour.
     private static var toolbarBehavior: SearchPresentationToolbarBehavior {
-        Platform.isPad ? .avoidHidingContent : .automatic
+        Platform.isPadOrMac ? .avoidHidingContent : .automatic
     }
     #endif
 
@@ -176,12 +197,15 @@ struct SearchView: View {
             LazyVStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
                 content()
             }
+            // Mac: results start as far under the field as Browse does.
+            .padding(.top, Platform.isMac && step == .results ? Space.s : 0)
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
             // Apple TV: Back scrolls the results up before it goes
             // back to the search field.
             .backScrollsToTop()
+            .readableButtons()
         }
-        .screenMargins()
+        .iPadReadingScrollColumn()
     }
 
     /// Apple TV: the recent searches at the top of Discover. Hold Select
@@ -215,7 +239,8 @@ struct SearchView: View {
     /// under the tab bar); the field's prompt says the same.
     private var showsHint: Bool {
         #if os(iOS)
-        verticalSizeClass != .compact
+        // The Mac's page has its field at the top and nothing to tap.
+        verticalSizeClass != .compact && (!Platform.isMac || isListening)
         #else
         true
         #endif
@@ -225,7 +250,7 @@ struct SearchView: View {
         BrowseMessage(title: isListening ? "Listening…" : "Search your servers",
                       message: Platform.isTV ? "Type a title, author or genre, or hold the microphone button on the Siri Remote and say it."
                               : isListening ? "Say a title, author or genre."
-                              : "Type a title, author or genre, or tap the microphone at the top and say it.",
+                              : DeviceName.words("Type a title, author or genre, or tap the microphone at the top and say it."),
                       systemImage: "mic")
             .accessibilityIdentifier("search.hint")
     }
@@ -234,14 +259,23 @@ struct SearchView: View {
     private var resultsContent: some View {
         if resultsQuery != submitted {
             ProgressView().frame(maxWidth: .infinity).padding(80)
-        } else if results.isEmpty {
-            BrowseMessage(title: "No results", message: "Nothing matched “\(submitted ?? "")” on your servers.",
+        } else if results.allSatisfy({ $0.series.isEmpty && $0.errorMessage == nil }) {
+            BrowseMessage(title: "No results",
+                          message: "Nothing matched “\(submitted ?? "")” on your servers. Check the spelling, or try fewer words.",
                           systemImage: "magnifyingglass")
+            #if os(iOS)
+            withoutFilters
+            #endif
+            ForEach(results) { notes($0) }
         } else {
+            #if os(iOS)
+            saveAsSmartList
+            #endif
             if model.searchPreferences.mergesServers {
                 let merged = CrossServerSearch.merged(results, query: submitted ?? "")
                 SeriesGrid(series: merged, showsServer: true)
                     .accessibilityIdentifier("search.merged")
+                ForEach(results) { notes($0) }
                 errors
             } else {
                 ForEach(results) { group in
@@ -250,19 +284,82 @@ struct SearchView: View {
                     } else {
                         SeriesShelf(title: "\(group.server.name) (\(group.series.count))", series: group.series,
                                     identifier: "search.\(group.server.name)")
-                        if group.skippedFilters > 0 {
-                            Text(group.skippedFilters == 1
-                                 ? "\(group.server.name) can't filter by genre, tag or status, so one filter was skipped."
-                                 : "\(group.server.name) can't filter by genre, tag or status, so \(group.skippedFilters) filters were skipped.")
-                                .font(TextStyle.detail)
-                                .foregroundStyle(.secondary)
-                                .accessibilityIdentifier("search.skipped.\(group.server.name)")
-                        }
+                        notes(group)
                     }
                 }
             }
         }
     }
+
+    /// What a server's results leave out.
+    @ViewBuilder
+    private func notes(_ group: ServerSearchResults) -> some View {
+        if group.skippedFilters > 0 {
+            Text(group.skippedFilters == 1
+                 ? "\(group.server.name) can't use one of the filters, so it was skipped."
+                 : "\(group.server.name) can't use \(group.skippedFilters) of the filters, so they were skipped.")
+                .font(TextStyle.detail)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("search.skipped.\(group.server.name)")
+        }
+        if group.narrowedPartly {
+            Text("Only the first \(OperatorSearch.countLimit) series on \(group.server.name) were counted. Add a word or a genre to narrow the search.")
+                .font(TextStyle.detail)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("search.uncounted.\(group.server.name)")
+        }
+    }
+
+    #if os(iOS)
+    /// A search with filters that can be rules: keeps it as a smart list.
+    @ViewBuilder
+    private var saveAsSmartList: some View {
+        if let submitted, featureAccess.isUnlocked(.smartLists), SearchQuery(submitted).smartListRules() != nil {
+            Button {
+                Task { await draftSmartList(submitted) }
+            } label: {
+                Label("Save as Smart List", panelImage: "line.3.horizontal.decrease.circle")
+            }
+            .borderedButtonStyle()
+            .disabled(isDraftingList)
+            .accessibilityIdentifier("search.saveSmartList")
+            SmartListSavedNote(note: listNote)
+        }
+    }
+
+    private func draftSmartList(_ text: String) async {
+        let query = SearchQuery(text)
+        // `author:` takes part of a name: the rule needs whole ones.
+        let asksAuthor = query.smartListRules()?.rules.rules.contains { $0.field == .author } == true
+        listNote = nil
+        isDraftingList = true
+        defer { isDraftingList = false }
+        let people = asksAuthor ? await model.browsePeople().map(\.name) : []
+        guard submitted == text else { return }
+        if asksAuthor, people.isEmpty {
+            listNote = "Couldn't load the authors on your servers. Try again."
+            return
+        }
+        guard let (rules, isPartial) = query.smartListRules(people: people, servers: model.servers.map(\.name)) else {
+            listNote = "Type more of the author's name to save this search."
+            return
+        }
+        listDraft = SmartListDraft(name: text, rules: rules, isPartial: isPartial)
+    }
+
+    /// Nothing matched: the same search without each of its filters.
+    private var withoutFilters: some View {
+        VStack(spacing: Space.m) {
+            ForEach(SearchQuery(submitted ?? "").withoutEachFilter, id: \.query) { option in
+                Button(option.filter.lowercased().hasPrefix("server:") ? "Search All Servers"
+                       : "Search Without \(option.filter)") { submit(option.query) }
+                    .borderedButtonStyle()
+                    .accessibilityIdentifier("search.without.\(option.filter)")
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+    #endif
 
     @ViewBuilder
     private var errors: some View {
@@ -355,7 +452,8 @@ struct SearchView: View {
     private var operatorSuggestions: (items: [OperatorSuggestion], isValue: Bool) {
         #if os(iOS)
         OperatorSuggestions.build(text: query, tagNames: tagNames ?? [], serverNames: model.servers.map(\.name),
-                                  people: suggestions.people.map(\.name), listNames: model.readingLists.map(\.name))
+                                  people: suggestions.people.map(\.name), listNames: model.readingLists.map(\.name),
+                                  collectionNames: collectionNames ?? [])
         #else
         ([], false)
         #endif
@@ -369,6 +467,9 @@ struct SearchView: View {
         guard let q = CrossServerSearch.normalize(text) else { return }
         if query != q { query = q }
         submitted = q
+        #if os(iOS)
+        listNote = nil
+        #endif
         recentsStay = false
         model.recordRecentSearch(RecentSearch(kind: .query, text: q))
         // The results behind the suggestions are the same search.
@@ -402,6 +503,7 @@ struct SearchView: View {
             resultsQuery = nil
             typed = nil
             tagNames = nil
+            collectionNames = nil
             loadedContentKey = model.contentKey
         }
         guard let q = CrossServerSearch.normalize(query) else { return }
@@ -438,6 +540,13 @@ struct SearchView: View {
         guard !Task.isCancelled else { return }
         if let loadedNames { tagNames = loadedNames }
         typed = (q, text, found)
+        #if os(iOS)
+        if collectionNames == nil, q.lowercased().contains("collection:") {
+            let loaded = await model.searchCollectionNames()
+            guard !Task.isCancelled else { return }
+            collectionNames = loaded
+        }
+        #endif
     }
 }
 
@@ -452,6 +561,76 @@ private struct SearchFieldReader: View {
     var body: some View {
         Color.clear
             .onChange(of: isSearching, initial: true) { _, value in changed(value) }
+    }
+}
+#endif
+
+#if os(iOS)
+/// iPad: puts the search field on the reading column. The system draws it in
+/// the navigation bar, as wide as the window, and SwiftUI has no setting for
+/// that. It follows the bar's own margins, and not the search bar's; the
+/// title and the buttons stay where they are.
+private struct SearchFieldOnColumn: UIViewRepresentable {
+    let isOn: Bool
+    let margins: SearchFieldMargins
+
+    func makeUIView(context: Context) -> Probe { Probe(shared: margins) }
+
+    func updateUIView(_ view: Probe, context: Context) {
+        view.isOn = isOn
+        view.setNeedsLayout()
+    }
+
+    final class Probe: UIView {
+        var isOn = false
+        private let shared: SearchFieldMargins
+
+        init(shared: SearchFieldMargins) {
+            self.shared = shared
+            super.init(frame: .zero)
+        }
+
+        required init?(coder: NSCoder) { fatalError("init(coder:) isn't used") }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard window == nil else {
+                shared.probes.insert(ObjectIdentifier(self))
+                return setNeedsLayout()
+            }
+            shared.probes.remove(ObjectIdentifier(self))
+            // A page pushed over Search has the same bar.
+            if shared.probes.isEmpty { shared.restore() }
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            var next: UIResponder? = self
+            while let responder = next, (responder as? UIViewController)?.navigationController == nil {
+                next = responder.next
+            }
+            guard isOn, let page = next as? UIViewController, let bar = page.navigationController?.navigationBar,
+                  let line = Layout.contentLine(in: page.view, onReadingColumn: true) else { return shared.restore() }
+            let margins = shared.changed?.margins ?? bar.directionalLayoutMargins
+            shared.changed = (bar, margins)
+            let side = line - page.view.convert(CGPoint.zero, to: nil).x
+            bar.directionalLayoutMargins = NSDirectionalEdgeInsets(top: margins.top, leading: side,
+                                                                   bottom: margins.bottom, trailing: side)
+        }
+    }
+}
+
+/// The bar whose margins `SearchFieldOnColumn` changed. Each step of Search
+/// (Browse, Recent, results) has its own probe and the old one leaves last,
+/// after its fade, so only the last probe gone restores the bar.
+@MainActor
+private final class SearchFieldMargins {
+    var probes: Set<ObjectIdentifier> = []
+    var changed: (bar: UINavigationBar, margins: NSDirectionalEdgeInsets)?
+
+    func restore() {
+        if let changed { changed.bar.directionalLayoutMargins = changed.margins }
+        changed = nil
     }
 }
 #endif
@@ -499,7 +678,7 @@ private struct SearchRecentsList: View {
                 }
             }
         }
-        .listStyle(searchListStyle)
+        .searchListStyle()
         .accessibilityIdentifier("search.recents")
     }
 }
@@ -554,7 +733,8 @@ private struct SearchSuggestionsList: View {
                     ForEach(suggestions.people, id: \.name) { person in
                         Button { open(RecentSearch(kind: .person, text: person.name)) } label: {
                             SearchRow(entry: RecentSearch(kind: .person, text: person.name),
-                                      detail: person.seriesCount == 1 ? "1 series" : "\(person.seriesCount) series")
+                                      detail: MetaLine.join([person.roles.isEmpty ? "" : BrowseListView.roleLine(person.roles),
+                                                             person.seriesCount == 1 ? "1 series" : "\(person.seriesCount) series"]))
                         }
                         .accessibilityIdentifier("search.suggestion.person.\(person.name)")
                     }
@@ -572,7 +752,7 @@ private struct SearchSuggestionsList: View {
             }
             if !operators.isValue { operatorSection }
         }
-        .listStyle(searchListStyle)
+        .searchListStyle()
         .accessibilityIdentifier("search.suggestions")
     }
 
@@ -663,7 +843,33 @@ private extension GenreVocabulary.Kind {
 }
 
 #if os(iOS)
-private let searchListStyle = PlainListStyle()
-#else
-private let searchListStyle = GroupedListStyle()
+/// iPhone and the Mac keep a plain list's own margins.
+private struct ListOnIPadColumn: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    func body(content: Content) -> some View {
+        if Layout.usesIPadShell(sizeClass: sizeClass) {
+            // A plain list's rows start 20 pt in: they, not the list, sit on
+            // the column's edges, under the field's.
+            content.padding(.horizontal, -20).iPadReadingFormColumn() // margin-ok: undoes the row inset
+        } else {
+            content
+        }
+    }
+}
 #endif
+
+private extension View {
+    /// The recent and suggestion lists'.
+    func searchListStyle() -> some View {
+        #if targetEnvironment(macCatalyst)
+        // A plain list boxes its headers there, across the whole window.
+        // Inset lists start 4 pt outside the page's margins.
+        listStyle(.inset).safeAreaPadding(.horizontal, Space.xs)
+        #elseif os(iOS)
+        listStyle(.plain).modifier(ListOnIPadColumn())
+        #else
+        listStyle(.grouped)
+        #endif
+    }
+}

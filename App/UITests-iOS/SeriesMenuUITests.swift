@@ -76,6 +76,55 @@ final class SeriesMenuUITests: XCTestCase {
         XCTAssertTrue(undo.waitForNonExistence(timeout: 5), "Undo didn't close the notice")
     }
 
+    /// A series finished without its page ever opening joins Home's Up to
+    /// Date row.
+    func testAFinishedSeriesIsUpToDateWithoutItsPage() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["shelf.newlyAdded"].waitForExistence(slow: 15), "No Home rows")
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch.press(forDuration: 1.5)
+        let read = item("poster.menu.seriesRead|Mark Series as Read")
+        XCTAssertTrue(read.waitForExistence(slow: 5), "No Mark Series as Read")
+        read.tap()
+        XCTAssertTrue(app.buttons["undo.button"].waitForExistence(slow: 10), "No Undo notice:\n\(app.debugDescription)")
+        // The last row by default, built once it's near the screen.
+        let shelf = app.staticTexts["shelf.caughtUp"]
+        for _ in 0..<8 where !shelf.exists {
+            app.swipeUp()
+            sleep(1)
+        }
+        XCTAssertTrue(shelf.exists, "No Up to Date row:\n\(app.debugDescription)")
+    }
+
+    /// Home's Pick Up Again row (series 6 and 7) has its own Remove, before
+    /// the shared items; other rows' menus don't. Undo puts the poster back.
+    func testRemoveFromPickUpAgain() {
+        let remove = "poster.menu.removeFromPickUpAgain|Remove from Pick Up Again"
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoPickUpAgain", "-uiTestingAppearance", "dark"]
+        app.launch()
+        let row = app.descendants(matching: .any).matching(identifier: "shelfRow.pickUpAgain").firstMatch
+        XCTAssertTrue(row.waitForExistence(slow: 15), "No Pick Up Again row:\n\(app.debugDescription)")
+        let poster = row.buttons["poster.6"]
+        poster.press(forDuration: 1.5)
+        expectMenu([remove] + Self.shared)
+        snapshot("series-menu-pick-up-again-dark")
+        item(remove).tap()
+        let undo = app.buttons["undo.button"]
+        XCTAssertTrue(undo.waitForExistence(slow: 10), "No Undo notice:\n\(app.debugDescription)")
+        XCTAssertFalse(poster.exists, "The removed series is still in the row")
+        XCTAssertTrue(row.buttons["poster.7"].exists, "The other series left too")
+        snapshot("series-menu-pick-up-again-undo-dark")
+        undo.tap()
+        XCTAssertTrue(poster.waitForExistence(timeout: 5), "Undo didn't put the series back")
+
+        let updated = app.descendants(matching: .any).matching(identifier: "shelfRow.recentlyUpdated").firstMatch
+        updated.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch.press(forDuration: 1.5)
+        expectMenu(Self.shared)
+        XCTAssertFalse(item(remove).exists, "Another row offers Remove from Pick Up Again")
+    }
+
     // MARK: Helpers
 
     /// A menu item by identifier or, where iOS drops it, by name.
@@ -113,20 +162,20 @@ final class SeriesMenuUITests: XCTestCase {
         sleep(1)
     }
 
-    /// Display → List in Sort & View (as BrowseBarUITests does).
+    /// Display → List in Filter & Display (as BrowseBarUITests does).
     private func showList() {
         let options = app.buttons["library.options"]
         XCTAssertTrue(options.waitForExistence(slow: 10))
         options.tap()
         let tabs = app.segmentedControls["libraryOptions.tabs"]
-        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Sort & View didn't open")
+        XCTAssertTrue(tabs.waitForExistence(slow: 5), "Filter & Display didn't open")
         tabs.buttons["Display"].tap()
         let layout = app.segmentedControls["libraryOptions.layout"]
         XCTAssertTrue(layout.waitForExistence(slow: 5), "No Layout picker")
         layout.buttons["List"].tap()
         // Closes the sheet with a tap above it.
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
-        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Sort & View didn't close")
+        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Filter & Display didn't close")
         XCTAssertTrue(app.descendants(matching: .any)["series.list"].waitForExistence(slow: 5), "No list")
         sleep(1)
     }

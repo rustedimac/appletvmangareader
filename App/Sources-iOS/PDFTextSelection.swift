@@ -1,3 +1,4 @@
+import NaturalLanguage
 import PDFKit
 import SwiftUI
 import UIKit
@@ -72,9 +73,24 @@ final class PDFTextSelection {
         guard let page = page(for: spot, in: session) else { return nil }
         let point = Self.pagePoint(x: spot.x, y: spot.y, on: page)
         // PDFKit may answer with the nearest word: only one under the finger counts.
-        guard let word = page.selectionForWord(at: point), word.bounds(for: page).insetBy(dx: -8, dy: -8).contains(point),
+        guard let word = Self.word(on: page, at: point), word.bounds(for: page).insetBy(dx: -8, dy: -8).contains(point),
               !(word.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
         return (word, page, point)
+    }
+
+    /// PDFKit's word there, or the nearest one.
+    private static func word(on page: PDFPage, at point: CGPoint) -> PDFSelection? {
+        #if targetEnvironment(macCatalyst)
+        // `selectionForWord` stops the app there (macOS 26.6): it calls a
+        // method Mac Catalyst doesn't have.
+        let index = page.characterIndex(at: point)
+        guard index >= 0, let text = page.string, let at = Range(NSRange(location: index, length: 1), in: text) else { return nil }
+        let words = NLTokenizer(unit: .word)
+        words.string = text
+        return page.selection(for: NSRange(words.tokenRange(at: at.lowerBound), in: text))
+        #else
+        page.selectionForWord(at: point)
+        #endif
     }
 
     private func page(for spot: LookupSession.Spot, in session: ReaderSession) -> PDFPage? {
@@ -97,7 +113,7 @@ final class PDFTextSelection {
         let point = Self.pagePoint(x: spot.x, y: spot.y, on: anchor.page)
         let selection = anchor.word.copy() as! PDFSelection
         if let run = anchor.page.selection(from: anchor.point, to: point) { selection.add(run) }
-        if let word = anchor.page.selectionForWord(at: point) { selection.add(word) }
+        if let word = Self.word(on: anchor.page, at: point) { selection.add(word) }
         show(selection, page: anchor.page, spot: anchor.spot)
     }
 
@@ -127,7 +143,7 @@ final class PDFTextSelection {
     }
 
     /// A selection's lines on its page, in page fractions (top-left origin, as drawn).
-    private static func lineBoxes(_ selection: PDFSelection, on page: PDFPage) -> [TextBox] {
+    static func lineBoxes(_ selection: PDFSelection, on page: PDFPage) -> [TextBox] {
         let size = displaySize(of: page)
         guard size.width > 0, size.height > 0 else { return [] }
         let transform = page.transform(for: .cropBox)
@@ -158,11 +174,20 @@ final class PDFTextSelection {
     private func document(for session: ReaderSession) async -> PDFDocument? {
         guard opened != session.chapter.id else { return document }
         document = nil
-        guard let file = await Self.file(for: session) else { return nil }
-        opened = session.chapter.id
-        let doc = await Task.detached(priority: .userInitiated) { PDFDocument(url: file) }.value
-        if let doc, !doc.isLocked || doc.unlock(withPassword: "") { document = doc }
+        let chapter = session.chapter.id
+        guard await Self.file(for: session) != nil else { return nil }
+        opened = chapter
+        document = await Self.open(session)
         return document
+    }
+
+    /// The open chapter's PDF, or nil when it's locked or not whole on the
+    /// device.
+    static func open(_ session: ReaderSession) async -> PDFDocument? {
+        guard let file = await file(for: session),
+              let doc = await Task.detached(priority: .userInitiated, operation: { PDFDocument(url: file) }).value,
+              !doc.isLocked || doc.unlock(withPassword: "") else { return nil }
+        return doc
     }
 
     private static func file(for session: ReaderSession) async -> URL? {
@@ -226,7 +251,12 @@ struct PDFSelectionOverlay: View {
                         // held on a word, it picks again (`PDFTextHoldLayer`).
                         Color.clear
                             .contentShape(Rectangle())
+                            #if targetEnvironment(macCatalyst)
+                            // The drag that picked it would clear it at once.
+                            .onTapGesture { selection.clear() }
+                            #else
                             .gesture(DragGesture(minimumDistance: 0).onChanged { _ in selection.clear() })
+                            #endif
                             .accessibilityHidden(true)
                         menu(picked)
                             .fixedSize()
@@ -311,12 +341,15 @@ struct PDFTextHoldLayer: UIViewRepresentable {
     func makeUIView(context: Context) -> BookTextHold { BookTextHold() }
 
     func updateUIView(_ view: BookTextHold, context: Context) {
+        #if targetEnvironment(macCatalyst)
+        view.readingWindow = context.environment[MacReadingWindowModel.self]
+        #endif
         let session = session, selection = selection, canHold = canHold, spot = spot
         view.canStart = { [weak view] point in
             guard let view, canHold, let at = spot(view.convert(point, to: nil)) else { return false }
             return selection.word(at: at, in: session) != nil
         }
-        view.onPress = { [weak view] point, extend in
+        view.onPress = { [weak view] point, extend, _ in
             guard let view, let at = spot(view.convert(point, to: nil)) else { return }
             if extend {
                 selection.extend(to: at)
@@ -327,6 +360,8 @@ struct PDFTextHoldLayer: UIViewRepresentable {
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                 selection.safeArea = view.window?.safeAreaInsets ?? .zero
                 selection.begin(found.word, page: found.page, point: found.point, spot: at)
+            } else {
+                selection.clear()
             }
         }
         view.onEnd = {

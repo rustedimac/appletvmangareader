@@ -16,9 +16,27 @@ INDEX = DOCS / "README.md"
 
 # Old wording -> the rule now. Matched case-insensitively.
 STALE = {
+    "kavita page urls carry the api key": "KavitaClient.authorize adds the key as the request is made (ARCHITECTURE.md)",
     "4 at once": "the Mac queue runs as many as ~/Developer/Agentic/_ci/slots says (3)",
+    "a blurred series asks for the pin first": "only Blurred and Locked asks (PIN_AND_AGE_GATING.md)",
     "features check": "the Features check moved to rustedimac/ato-reader-marketing (PR #357)",
+    "profile or server here to the backup's": "a restore keeps this device's ids (ICLOUD.md)",
     "features.csv": "the feature list lives in rustedimac/ato-reader-marketing (PR #357)",
+    "title z–a": "sort menus list each field once, with one order button (DESIGN_GUIDE \"Sort menus\")",
+    "shuffle again takes its place": "Shuffle takes the order button's place, on ato's own sort panel (DESIGN_GUIDE \"Sort menus\")",
+    "closes the options so the new zones show": "the Tap Zones row opens its own page in the options (TapZonesPage, 2026-12-21)",
+    "the last page of the last chapter": "On Deck follows the finished mark; the vertical reader's end is its last image's bottom (PROGRESS_SYNC.md)",
+    "as of the server's last count": "Stats' Up to Date counts finished series (AppState.seriesStates, COLLECTION.md)",
+    "a radio mark for one-of choices": "filters are chips (DESIGN_GUIDE \"Filter chips\")",
+    "background stays put and fades": "the whole reader follows the finger as one card (ReaderCard, 2026-12-21)",
+    "latest wins": "between queued progress and the server the furthest read wins (PROGRESS_SYNC.md)",
+    "a goes forward like enter": "a controller's A is the click on iPhone and iPad too, as on Apple TV (CONTROLS.md)",
+    "4-koma tag only": "Panel by Panel is Automatic or Off; a tag only skips the first-time pill (TESTING_GUIDE PGR-28)",
+    "pushedpageendfade": "pages run under the glass bars with no fade of their own (DESIGN_GUIDE, 2026-12-24)",
+    "stats button in collection's bar": "Stats is Collection's last section on iPhone and iPad too (COLLECTION.md)",
+    "downloads itself doesn't swipe": "Downloads turns with a swipe; Delete is in its rows' hold menu (COLLECTION.md)",
+    "never cover the page": "the reader options' grabber and Tap Zones raise them to full height (CONTROLS.md)",
+    "until the queue is empty": "queued progress is retried on a timer only until the server answers (PROGRESS_SYNC.md)",
 }
 LINK = re.compile(r"\]\(([^)#\s]+\.md)(?:#[^)]*)?\)")
 

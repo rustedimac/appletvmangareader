@@ -1,0 +1,535 @@
+{
+  "schema": "i1",
+  "packs": [
+    {
+      "name": "Japanese dictionary",
+      "languages": [
+        "ja",
+        "en"
+      ],
+      "licence": "CC BY-SA 4.0",
+      "credit": "JMdict and KANJIDIC2 © Electronic Dictionary Research and Development Group; pitch accents from Kanjium by Uros O.; unofficial JLPT levels from Jonathan Waller's JLPT Resources via stephenmk",
+      "manifest": {
+        "schema": "1",
+        "version": "20261215",
+        "file": "learner-dict.sqlite.gz",
+        "compressedBytes": 19238388,
+        "bytes": 64167936,
+        "sha256": "a121a6855f8bc5ac65ba8a7b843b6aabf5c6673d828f5d1ce47c5c5ed6161c71",
+        "entries": 219524,
+        "signature": "Op5HZpNWSt/a62YWlRsUFJKED6cZCkx5FiNMP4v6nuXkO+Y5iAnTyWvvizXaxSP/jXyVwsox8WciQUrhM5/qCQ=="
+      }
+    },
+    {
+      "name": "Arabic meanings (via Korean)",
+      "languages": [
+        "ja",
+        "ar"
+      ],
+      "licence": "CC BY-SA 2.0 KR",
+      "credit": "한국어기초사전 (Basic Korean Dictionary) © National Institute of Korean Language",
+      "manifest": {
+        "schema": "g1",
+        "version": "20261215",
+        "file": "learner-gloss-ara.sqlite.gz",
+        "compressedBytes": 2410134,
+        "bytes": 8622080,
+        "sha256": "58502067d650d4485102ff196fb309a40bbfc223d763aaf5ccda7f9d12f911bb",
+        "entries": 32367,
+        "signature": "lo4vype/2JGwoUmj08zN9Qc+bEVHm3CO9xkcCArog7bcRbkb+yp/1S2S0x/ilcPsEuSBdH0M3Js6HMeMjU8ICg=="
+      }
+    },
+    {
+      "name": "Dutch meanings",
+      "languages": [
+        "ja",
+        "nl"
+      ],
+      "licence": "CC BY-SA 4.0",
+      "credit": "JMdict © Electronic Dictionary Research and Development Group",
+      "manifest": {
+        "schema": "g1",
+        "version": "20261215",
+        "file": "learner-gloss-dut.sqlite.gz",
+        "compressedBytes": 2288967,
+        "bytes": 6758400,
+        "sha256": "d046af10cb9d19e552cdef627f84d45127748f0ca60fb50eb7473ab16ca8ffb8",
+        "entries": 41849,
+        "signature": "IZtd5U6S2n2QwGiOF88U5w5c9525cyCnYWhZh9JTBWNIyfIhsmq2Ftgjp88K8zc0ZlCZhSRp6/mN8+Xwc0tNCw=="
+      }
+    },
+    {
+      "name": "French meanings",
+      "languages": [
+        "ja",
+        "fr"
+      ],
+      "licence": "CC BY-SA 4.0",
+      "credit": "JMdict © Electronic Dictionary Research and Development Group",
+      "manifest": {
+        "schema": "g1",
+        "version": "20261215",
+        "file": "learner-gloss-fre.sqlite.gz",
+        "compressedBytes": 372024,
+        "bytes": 1064960,
+        "sha256": "39182574095b99e01c4be1a33c7cfa25c5d0eb38d858245d4d1ee35dd7f311d5",
+        "entries": 15336,
+        "signature": "lf9zPLGqpQWbDhIGukl7mQg2QvC1PZzVmlOIuSGMZjfQ25X3n5f1R9z4TuTX03guVPmQhmBwR39qxc6deIGcBg=="
+      }
+    },
+    {
+      "name": "German meanings",
+      "languages": [
+        "ja",
+        "de"
+      ],
+      "licence": "CC BY-SA 4.0",
+      "credit": "JMdict © Electronic Dictionary Research and Development Group",
+      "manifest": {
+        "schema": "g1",
+        "version": "20261215",
+        "file": "learner-gloss-ger.sqlite.gz",
+        "compressedBytes": 4291615,
+        "bytes": 11882496,
+        "sha256": "aec4562c7bb4afc596cda1e452ee3abced75ce7acfc3ab1646ff1984dbad1386",
+        "entries": 129289,
+        "signature": "Rv4FhpUwaqi3GbwvWXau+4j8vsbACAWvW8oMJiwAsYC4T2uLnaU8X7lOElRqvr8Hi9jx8UJyrRxh109K9r/SBw=="
+      }
+    },
+    {
+      "name": "Hungarian meanings",
+      "languages": [
+        "ja",
+        "hu"
+      ],
+      "licence": "CC BY-SA 4.0",
+      "credit": "JMdict © Electronic Dictionary Research and Development Group",
+      "manifest": {
+        "schema": "g1",
+        "version": "20261215",
+        "file": "learner-gloss-hun.sqlite.gz",
+        "compressedBytes": 1269170,
+        "bytes": 3645440,
+        "sha256": "39a9cb7b28250ffd7a41ba1f4bb6fab5fdf688236c4aa587a888fc07deb4c889",
+        "entries": 41902,
+        "signature": "lwzK7tp1bHecR6nqZ1+y3ZW404swRcpIY/PvxPxbqwH/ZlTyA/f7ioXRHIycCHYZcfujI3LOAwCzyjNve9BBAg=="
+      }
+    },
+    {
+      "name": "Indonesian meanings (via Korean)",
+      "languages": [
+        "ja",
+        "id"
+      ],
+      "licence": "CC BY-SA 2.0 KR",
+      "credit": "한국어기초사전 (Basic Korean Dictionary) © National Institute of Korean Language",
+      "manifest": {
+        "schema": "g1",
+        "version": "20261215",
+        "file": "learner-gloss-ind.sqlite.gz",
+        "compressedBytes": 2423273,
+        "bytes": 8257536,
+        "sha256": "d8e953acbd6b8c2013fdf399ed5a54f993e692c05dda0123fc56241b9e52f7fd",
+        "entries": 32449,
+        "signature": "aJ14zaYbMhq2ypxqNLVLvROQ7WBb+V54V5jCihPlQwggKVdwutfRdp1dErmrp9QswgGphMCuCVIdVG05YUxfAw=="
+      }
+    },
+    {
+      "name": "Korean meanings",
+      "languages": [
+        "ja",
+        "ko"
+      ],
+      "licence": "CC BY-SA 2.0 KR",
+      "credit": "한국어기초사전 (Basic Korean Dictionary) © National Institute of Korean Language",
+      "manifest": {
+        "schema": "g1",
+        "version": "20261215",
+        "file": "learner-gloss-kor.sqlite.gz",
+        "compressedBytes": 2017751,
+        "bytes": 7118848,
+        "sha256": "b05ac38ca170311950ff2013354a4f8a56fc45f50b60098dbb55a053a3cd191f",
+        "entries": 33286,
+        "signature": "uulHNbc64xmjh7WUph00lWEz09QwRz4v7N5UGsoatJ1lr42oQkYBGmu3v9VcrdhxpiCbMSY26sAzvqZGITA5DQ=="
+      }
+    },
+    {
+      "name": "Mongolian meanings (via Korean)",
+      "languages": [
+        "ja",
+        "mn"
+      ],
+      "licence": "CC BY-SA 2.0 KR",
+      "credit": "한국어기초사전 (Basic Korean Dictionary) © National Institute of Korean Language",
+      "manifest": {
+        "schema": "g1",
+        "version": "20261215",
+        "file": "learner-gloss-mon.sqlite.gz",
+        "compressedBytes": 2775529,
+        "bytes": 11767808,
+        "sha256": "1189eeafb2dc7ef34b7f6cb83fe2252999c6e766d44f47556f4f4fbf4adad6e9",
+        "entries": 32867,
+        "signature": "e4JxXEtrsdSSaOLPemo8ox3TjUpma7fOAjf0NQ4cWD1vhIo5KQLt4TeYsfROcZHOTY9UJLxHLGj9mCYQ/+uFCg=="
+      }
+    },
+    {
+      "name": "Russian meanings",
+      "languages": [
+        "ja",
+        "ru"
+      ],
+      "licence": "CC BY-SA 4.0",
+      "credit": "JMdict © Electronic Dictionary Research and Development Group",
+      "manifest": {
+        "schema": "g1",
+        "version": "20261215",
+        "file": "learner-gloss-rus.sqlite.gz",
+        "compressedBytes": 2618648,
+        "bytes": 8556544,
+        "sha256": "74de7e1604e826fc11c1829acad082d6e77e92df5cc14c4bbb84acecd0dd10d9",
+        "entries": 69501,
+        "signature": "9jpyPIJ9Ll61w0i3e6/GIo3X5JjZRkYdluUYNUQuY7NUR07rYuaNjiy3AZDa2bp2mqbydNhmoL+MJndP+9/cDw=="
+      }
+    },
+    {
+      "name": "Slovenian meanings",
+      "languages": [
+        "ja",
+        "sl"
+      ],
+      "licence": "CC BY-SA 4.0",
+      "credit": "JMdict © Electronic Dictionary Research and Development Group",
+      "manifest": {
+        "schema": "g1",
+        "version": "20261215",
+        "file": "learner-gloss-slv.sqlite.gz",
+        "compressedBytes": 218745,
+        "bytes": 610304,
+        "sha256": "378e7cfe4a8c4aab023d507d229f40f9a805a898a09805e0cb44edbba61c881d",
+        "entries": 8777,
+        "signature": "am5podi9RWqPjT/8aKHCEcbLgvUkPILV3/JDbUIwhTWspgWkvcPasES+3e4kvuJLpH54xRnwSyzSTIJ53Rk7Ag=="
+      }
+    },
+    {
+      "name": "Spanish meanings",
+      "languages": [
+        "ja",
+        "es"
+      ],
+      "licence": "CC BY-SA 4.0",
+      "credit": "JMdict © Electronic Dictionary Research and Development Group",
+      "manifest": {
+        "schema": "g1",
+        "version": "20261215",
+        "file": "learner-gloss-spa.sqlite.gz",
+        "compressedBytes": 839915,
+        "bytes": 2338816,
+        "sha256": "edf15194bf2179b10b0506a957efdc3026991c55bec2d39d759a39634e8ab5db",
+        "entries": 34323,
+        "signature": "FQLI/qNOVhZa4qKfThdE/u0hAbQiazSwhN3HJtxfBMTFFCrwQI55prnBmqt3igrwkabxf3dMTqPRive9j2HUBA=="
+      }
+    },
+    {
+      "name": "Swedish meanings",
+      "languages": [
+        "ja",
+        "sv"
+      ],
+      "licence": "CC BY-SA 4.0",
+      "credit": "JMdict © Electronic Dictionary Research and Development Group",
+      "manifest": {
+        "schema": "g1",
+        "version": "20261215",
+        "file": "learner-gloss-swe.sqlite.gz",
+        "compressedBytes": 216080,
+        "bytes": 647168,
+        "sha256": "140c357790fa77d353deeb5a640b2a5d7965d4005a3cdc021b43cfd0a106950d",
+        "entries": 14519,
+        "signature": "li9G814iSR4yt+WxHoC9rCug+es+sow4e5mEkyUGXdWQF+2dpL5rHqgQswc2quTN5UbZ7llSJojycTjx8uOOCg=="
+      }
+    },
+    {
+      "name": "Thai meanings (via Korean)",
+      "languages": [
+        "ja",
+        "th"
+      ],
+      "licence": "CC BY-SA 2.0 KR",
+      "credit": "한국어기초사전 (Basic Korean Dictionary) © National Institute of Korean Language",
+      "manifest": {
+        "schema": "g1",
+        "version": "20261215",
+        "file": "learner-gloss-tha.sqlite.gz",
+        "compressedBytes": 3490937,
+        "bytes": 19628032,
+        "sha256": "0def7324b5f501a6c127470100536e9b9ee1d11bb4b8a5061443b9b9381d0cf2",
+        "entries": 33285,
+        "signature": "bZQj8THk3XghdWMWO0/41AO4mAQ8hz+HdzlQTMPsAoVkatwpYvLCYFrUC8MRQzjP/shuYYN3nhEm4WITukWtDQ=="
+      }
+    },
+    {
+      "name": "Vietnamese meanings (via Korean)",
+      "languages": [
+        "ja",
+        "vi"
+      ],
+      "licence": "CC BY-SA 2.0 KR",
+      "credit": "한국어기초사전 (Basic Korean Dictionary) © National Institute of Korean Language",
+      "manifest": {
+        "schema": "g1",
+        "version": "20261215",
+        "file": "learner-gloss-vie.sqlite.gz",
+        "compressedBytes": 2764250,
+        "bytes": 9940992,
+        "sha256": "85455beb60f67fe41d39f1f64f0a777d7e1c7563b1d1c2018bb596912716fa55",
+        "entries": 33259,
+        "signature": "DW1fJN7uQW8n6dNzaK9jicAxD/vD6joARiGB9GzaLhYL7Ct2D3xEpdaA3IF5GeKfi3MKxFiJrsTLKwMHnB8lAw=="
+      }
+    },
+    {
+      "name": "Arabic meanings of Korean words",
+      "languages": [
+        "ko",
+        "ar"
+      ],
+      "licence": "CC BY-SA 2.0 KR",
+      "credit": "한국어기초사전 (Basic Korean Dictionary) © National Institute of Korean Language",
+      "manifest": {
+        "schema": "kg1",
+        "version": "20261215",
+        "file": "learner-ko-ara.sqlite.gz",
+        "compressedBytes": 2485184,
+        "bytes": 8740864,
+        "sha256": "32a9dcbd8c8395323c11ec3620b0076cf76aacbc9329b764ae9bb77215d1a2dd",
+        "entries": 49870,
+        "signature": "gvpkcXjX+LAVerH1ScPMYxuW/NefbLzQJI8SY+41cygqNY7twGtehQV9sV6JEuQv5ugBvxJdN2YTJhHgGUaPCA=="
+      }
+    },
+    {
+      "name": "English meanings of Korean words",
+      "languages": [
+        "ko",
+        "en"
+      ],
+      "licence": "CC BY-SA 2.0 KR",
+      "credit": "한국어기초사전 (Basic Korean Dictionary) © National Institute of Korean Language",
+      "manifest": {
+        "schema": "kg1",
+        "version": "20261215",
+        "file": "learner-ko-eng.sqlite.gz",
+        "compressedBytes": 2442239,
+        "bytes": 7589888,
+        "sha256": "843235e5f9045d95e803d6939ad2f5c2bb528219dce769ffad3f39b7af927aa1",
+        "entries": 49870,
+        "signature": "LyKGcIj6idD+LcjkpSAkZmve7g/o128vndrZ3SwP0SjdvFL5iaLY4yiIDZih6pLESNe4cO8Y5EHeDu4EX+DkBg=="
+      }
+    },
+    {
+      "name": "French meanings of Korean words",
+      "languages": [
+        "ko",
+        "fr"
+      ],
+      "licence": "CC BY-SA 2.0 KR",
+      "credit": "한국어기초사전 (Basic Korean Dictionary) © National Institute of Korean Language",
+      "manifest": {
+        "schema": "kg1",
+        "version": "20261215",
+        "file": "learner-ko-fre.sqlite.gz",
+        "compressedBytes": 2858248,
+        "bytes": 8826880,
+        "sha256": "1b5d6cbe860ff29d0efffbef6a6939f24edbb5baaca2375beeb9a0830937ec42",
+        "entries": 49870,
+        "signature": "eDpUpLFFNWMdjyisjD2uh2MML0A+RvQEGRLkosTA0DG9Zqrl4rJ+aIQSnt/uiWEpqXh1+qOu+T20AiwpEWK0Dg=="
+      }
+    },
+    {
+      "name": "Indonesian meanings of Korean words",
+      "languages": [
+        "ko",
+        "id"
+      ],
+      "licence": "CC BY-SA 2.0 KR",
+      "credit": "한국어기초사전 (Basic Korean Dictionary) © National Institute of Korean Language",
+      "manifest": {
+        "schema": "kg1",
+        "version": "20261215",
+        "file": "learner-ko-ind.sqlite.gz",
+        "compressedBytes": 2398841,
+        "bytes": 7942144,
+        "sha256": "679a2b6f06f436aa67ecc48ba2844309e3d28c4801174f4250953f804c586965",
+        "entries": 49870,
+        "signature": "MkDZ3fcyGv2GC3PD8ipNq2j+KAP1lwvc5kWbxa9lpaw5WqaPDZjT63j3AfIoxjiTQTEQ4ziIJgjSR9Ji0lQBCA=="
+      }
+    },
+    {
+      "name": "Japanese meanings of Korean words",
+      "languages": [
+        "ko",
+        "ja"
+      ],
+      "licence": "CC BY-SA 2.0 KR",
+      "credit": "한국어기초사전 (Basic Korean Dictionary) © National Institute of Korean Language",
+      "manifest": {
+        "schema": "kg1",
+        "version": "20261215",
+        "file": "learner-ko-jpn.sqlite.gz",
+        "compressedBytes": 2769964,
+        "bytes": 9232384,
+        "sha256": "d93351b6d3debb0bf98f5f33f04aa672a2fcc12bc2ef1c15396895796b43b122",
+        "entries": 49870,
+        "signature": "WKatthtKp610aPPIRqyJAc+nY/+SjTzeUTNFb590lw55Ibw0fXQQgqVpPfTa0MQ6EowlzkOeFfN8CUqNh1/qDA=="
+      }
+    },
+    {
+      "name": "Mongolian meanings of Korean words",
+      "languages": [
+        "ko",
+        "mn"
+      ],
+      "licence": "CC BY-SA 2.0 KR",
+      "credit": "한국어기초사전 (Basic Korean Dictionary) © National Institute of Korean Language",
+      "manifest": {
+        "schema": "kg1",
+        "version": "20261215",
+        "file": "learner-ko-mon.sqlite.gz",
+        "compressedBytes": 2766426,
+        "bytes": 11837440,
+        "sha256": "50cc8f7cfc0de5dd0f3b08848f48e99ef37fb3e22fd76305f2ebf23642c4fa9d",
+        "entries": 49870,
+        "signature": "J9mk4AsuTc9V6UU9d9IF6+sqVwjzMyXE3FERQi/rffYWf4IjYU7CrMWp1mMoHXIOKEUEg7lDvY0yc+scqMJyAg=="
+      }
+    },
+    {
+      "name": "Russian meanings of Korean words",
+      "languages": [
+        "ko",
+        "ru"
+      ],
+      "licence": "CC BY-SA 2.0 KR",
+      "credit": "한국어기초사전 (Basic Korean Dictionary) © National Institute of Korean Language",
+      "manifest": {
+        "schema": "kg1",
+        "version": "20261215",
+        "file": "learner-ko-rus.sqlite.gz",
+        "compressedBytes": 3193421,
+        "bytes": 12865536,
+        "sha256": "13ffa0d3c9ffcf1f40dd9adccc9396651a9bed95e082ae05299d84dc4dee1831",
+        "entries": 49870,
+        "signature": "QPZIend51Y7s46gUk6KKS0n2KjondG6RG6mLu4Gihh4ASTjwxqhUNDZW8+t4ehivWLS83vPL85NU4C58D7NDDQ=="
+      }
+    },
+    {
+      "name": "Spanish meanings of Korean words",
+      "languages": [
+        "ko",
+        "es"
+      ],
+      "licence": "CC BY-SA 2.0 KR",
+      "credit": "한국어기초사전 (Basic Korean Dictionary) © National Institute of Korean Language",
+      "manifest": {
+        "schema": "kg1",
+        "version": "20261215",
+        "file": "learner-ko-spa.sqlite.gz",
+        "compressedBytes": 2647321,
+        "bytes": 8077312,
+        "sha256": "5aca04255f8cea3a4e367758060dad578c61440008cb8439303a6dc58e937a1e",
+        "entries": 49869,
+        "signature": "3nJ5uS6o9Dywc757FJ3i0kjPuabD4zpLBMlaEfJHclyvz4EcqLBaJaELI3/dMxSQh0a2bl0yc4M2mZTd6X5wBw=="
+      }
+    },
+    {
+      "name": "Thai meanings of Korean words",
+      "languages": [
+        "ko",
+        "th"
+      ],
+      "licence": "CC BY-SA 2.0 KR",
+      "credit": "한국어기초사전 (Basic Korean Dictionary) © National Institute of Korean Language",
+      "manifest": {
+        "schema": "kg1",
+        "version": "20261215",
+        "file": "learner-ko-tha.sqlite.gz",
+        "compressedBytes": 3486503,
+        "bytes": 19591168,
+        "sha256": "3f471a1445a9afbfa4cda00b30c400d2ee884596f96f123c109c2a3c6c6922f0",
+        "entries": 49870,
+        "signature": "4+owmGxXgzA8Sf/oqVj/Ewu1Xl62KWGv21cn2Afbf3vyqwWVtYmIhS3oSd9SC/LO8uop4Q8Yt3pjezPhgQBxDg=="
+      }
+    },
+    {
+      "name": "Vietnamese meanings of Korean words",
+      "languages": [
+        "ko",
+        "vi"
+      ],
+      "licence": "CC BY-SA 2.0 KR",
+      "credit": "한국어기초사전 (Basic Korean Dictionary) © National Institute of Korean Language",
+      "manifest": {
+        "schema": "kg1",
+        "version": "20261215",
+        "file": "learner-ko-vie.sqlite.gz",
+        "compressedBytes": 2668865,
+        "bytes": 9129984,
+        "sha256": "36b4e1b6a56570db8652db9f3990a8147cf4102c41a8c7d8d675801edbbb8d2e",
+        "entries": 49870,
+        "signature": "9INRRi9WCu/jOPBEa/nKCbuy66KNDTZ4LGtqm9UHhRCuLFuUDG+qAjJfWBvqLcGcZc1q30wB1pXqNStN64KcBA=="
+      }
+    },
+    {
+      "name": "Chinese meanings of Korean words",
+      "languages": [
+        "ko",
+        "zh"
+      ],
+      "licence": "CC BY-SA 2.0 KR",
+      "credit": "한국어기초사전 (Basic Korean Dictionary) © National Institute of Korean Language",
+      "manifest": {
+        "schema": "kg1",
+        "version": "20261215",
+        "file": "learner-ko-zho.sqlite.gz",
+        "compressedBytes": 2270442,
+        "bytes": 6029312,
+        "sha256": "3be2d9c8847765e3f01dcf59d3163d38174d823bcf66eaacc2e7823e5b27e9fc",
+        "entries": 49869,
+        "signature": "q7SapXOsvRJp5jUHcoklGuMODQDUanQODhA5xRi4VXiFOgja6mTLt7K58J7M3LVrSLQzFW29OQBTTCdtySFcBA=="
+      }
+    },
+    {
+      "name": "Korean dictionary",
+      "languages": [
+        "ko"
+      ],
+      "licence": "CC BY-SA 2.0 KR",
+      "credit": "한국어기초사전 (Basic Korean Dictionary) © National Institute of Korean Language",
+      "manifest": {
+        "schema": "ko1",
+        "version": "20261215",
+        "file": "learner-ko.sqlite.gz",
+        "compressedBytes": 4605291,
+        "bytes": 15175680,
+        "sha256": "c35d7f60c857a19ee5ddd67b75557e55d8520c951492f9dd7a8a76b31659e441",
+        "entries": 51555,
+        "signature": "1GpbY83nDDV4FiJ/leEsDo70KsM2aPNbhB74QxIkYkyWsjhEA2jTCowRmBwota0wS+jKdD9VYt026nACF7X2Bg=="
+      }
+    },
+    {
+      "name": "Stroke order",
+      "languages": [
+        "ja"
+      ],
+      "licence": "CC BY-SA 3.0",
+      "credit": "KanjiVG © Ulrich Apel",
+      "manifest": {
+        "schema": "k1",
+        "version": "20261215",
+        "file": "learner-strokes.sqlite.gz",
+        "compressedBytes": 2937931,
+        "bytes": 17272832,
+        "sha256": "94eed8ebc5ed0a4a6812704838e826c5d94ebd5b2848f6d3d4a1d9e332d27706",
+        "entries": 6703,
+        "signature": "gh6Jc753KquLZ58FZ++fA1XupnrkWvboecOm3qBxnj0Y1S3T9Vjjx2QOwXqogkGfqjycS/UCYnjIicoNwiVoAQ=="
+      }
+    }
+  ]
+}

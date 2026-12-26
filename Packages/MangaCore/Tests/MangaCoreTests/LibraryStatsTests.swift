@@ -60,13 +60,7 @@ final class LibraryStatsTests: XCTestCase {
 
     func testSuwayomiCountsLibraryMangaAndSharesSeries() async throws {
         let mock = MockTransport()
-        mock.onGraphQL("category(id", body: """
-        {"data":{"category":{"mangas":{"nodes":[
-          {"id":3,"title":"C","unreadCount":2,"inLibrary":true},
-          {"id":1,"title":"A","unreadCount":0,"inLibrary":true},
-          {"id":2,"title":"B","unreadCount":0,"inLibrary":false}
-        ]}}}}
-        """)
+        mock.onGraphQL("category(id", body: loadFixture("suwayomi-category-counts"))
         let client = SuwayomiClient(config: suwayomiConfig, username: nil, password: nil, transport: mock)
         XCTAssertTrue(client.categoriesShareSeries)
         let ids = try await client.seriesIDs(in: MangaCategory(id: "1", name: "Manga"))

@@ -96,12 +96,13 @@ public struct AniListClient: TrackerClient {
     // MARK: Transport
 
     enum Variable: Encodable {
-        case string(String), int(Int)
+        case string(String), int(Int), double(Double)
         func encode(to encoder: Encoder) throws {
             var c = encoder.singleValueContainer()
             switch self {
             case .string(let s): try c.encode(s)
             case .int(let i): try c.encode(i)
+            case .double(let d): try c.encode(d)
             }
         }
     }

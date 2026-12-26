@@ -132,7 +132,7 @@ struct SettingsView: View {
                 } header: {
                     SettingsHeader("Diagnostics")
                 } footer: {
-                    SettingsFooter("Home Loading lists how long each server and row took to load. Grid Focus records each move in a poster grid and any pause of the screen.")
+                    SettingsFooter("Home Loading lists how long each server and row took. Grid Focus records moves in poster grids.")
                 }
 
                 // Credits for everything the app uses from others
@@ -182,11 +182,11 @@ struct SettingsView: View {
                     ICloudSyncView()
                 }
             } label: {
-                Label("iCloud Sync and Backup", panelImage: "icloud")
+                ICloudSyncLabel()
             }
             .accessibilityIdentifier("settings.icloud")
-            // AniList and MyAnimeList, per profile; only in builds with
-            // their client ids (docs/TRACKERS.md).
+            // AniList, MyAnimeList, MangaUpdates, Kitsu and Hardcover, per profile
+            // (docs/TRACKERS.md).
             if model.showsTrackers {
                 NavigationLink {
                     TrackersSettingsView()
@@ -286,13 +286,7 @@ struct ServersSection: View {
             // Every server this profile can use, turned off or not.
             ForEach(model.settingsServers) { server in
                 NavigationLink {
-                    PINGate(reason: "Enter the parental PIN to change servers.") {
-                        if server.kind == .freeLibrary {
-                            FreeLibrarySettingsView(server: server)
-                        } else {
-                            ServerEditorView(editing: server)
-                        }
-                    }
+                    ServerSettingsGate(server: server)
                 } label: {
                     ServerRow(server: server, issue: model.serverIssue(for: server), syncs: model.syncsProgress(to: server.id),
                               credential: model.credential(for: server),
@@ -447,7 +441,7 @@ private struct ServerRow: View {
 /// Settings > History and Stats: opens Clear History & Stats
 /// (`ClearHistoryView`) and Reading Goals (`ReadingGoalsView`, behind the
 /// `statsGoals` gate), on iPhone and iPad Export Reading Log
-/// (`ReadingLogExportRow`), then Show Stats and Pause Stats
+/// and Export Finished Books (`CSVExportRow`), then Show Stats and Pause Stats
 /// (`StatsPreferences`) for this profile. Not offered to a guest (whose
 /// reading is never kept anyway).
 struct HistorySettingsSection: View {
@@ -455,7 +449,7 @@ struct HistorySettingsSection: View {
     @Environment(\.featureAccess) private var featureAccess
 
     #if os(iOS)
-    private static let exportNote = " Export Reading Log saves a CSV file with a line for each sitting: its day, times, minutes, pages, chapters and series."
+    private static let exportNote = " StoryGraph can import Finished Books."
     #else
     private static let exportNote = ""
     #endif
@@ -477,8 +471,13 @@ struct HistorySettingsSection: View {
                 .accessibilityIdentifier("settings.readingGoals")
             }
             #if os(iOS)
-            // A CSV file through the export sheet; Apple TV has none.
-            ReadingLogExportRow()
+            // CSV files through the export sheet; Apple TV has none.
+            CSVExportRow(name: "Reading Log", id: "settings.exportReadingLog") {
+                model.state.readingLogCSV(profile: model.activeProfile.id, gates: model.contentGates)
+            }
+            CSVExportRow(name: "Finished Books", id: "settings.exportFinishedBooks") {
+                model.state.finishedBooksCSV(profile: model.activeProfile.id, gates: model.contentGates)
+            }
             #endif
             Toggle("Show Stats", isOn: Binding(get: { !model.statsPreferences.hidesSection },
                                                set: { model.statsPreferences.hidesSection = !$0 }))
@@ -489,7 +488,7 @@ struct HistorySettingsSection: View {
         } header: {
             SettingsHeader("History and Stats")
         } footer: {
-            SettingsFooter("With Show Stats off, Collection has no Stats section; nothing is deleted. While Pause Stats is on, reading time, pages and chapters aren't counted. Your place in each series is saved either way. Both apply on this \(Platform.deviceName) only.\(Self.exportNote)")
+            SettingsFooter("Pause Stats still keeps your place.\(Self.exportNote)")
         }
     }
 }
@@ -510,10 +509,18 @@ struct SearchSettingsSection: View {
             Toggle("Keep Recent Searches", isOn: Binding(get: { model.searchPreferences.keepsRecents },
                                                          set: { model.setKeepsRecentSearches($0) }))
                 .accessibilityIdentifier("settings.keepRecentSearches")
+            #if os(iOS)
+            NavigationLink {
+                SearchFiltersPage()
+            } label: {
+                Text("Search Filters")
+            }
+            .accessibilityIdentifier("settings.searchFilters")
+            #endif
         } header: {
             SettingsHeader("Search")
         } footer: {
-            SettingsFooter("Merged lists every server's results together, best match first. Search shows your last \(SearchPreferences.recentLimit) searches when you select the search field; turning them off clears them.")
+            SettingsFooter("Merged shows every server's results in one list. Turning recent searches off clears them.")
         }
     }
 }
@@ -522,6 +529,7 @@ struct SearchSettingsSection: View {
 /// their own (Sort, then Order for a sort with a direction) and whether
 /// Start Reading passes over finished series. A list's page overrides
 /// each (its Sort menu and More > Start Reading, both with Use Default).
+/// Then Ask to Add to Favorites (`listFavoriteOffer`).
 struct ListsSettingsSection: View {
     @Environment(AppModel.self) private var model
 
@@ -548,10 +556,25 @@ struct ListsSettingsSection: View {
             Toggle("Start Reading Skips Finished Series",
                    isOn: Binding(get: { model.listDefaultSkipsFinished }, set: { model.setListDefaultSkipsFinished($0) }))
                 .accessibilityIdentifier("settings.lists.skipsFinished")
+            SettingsPicker("Next Series After", selection: Binding(get: { model.listDefaultMoveOnAfter },
+                                                                   set: { model.setListDefaultMoveOnAfter($0) }),
+                           options: [ListMoveOn.afterLastChapter] + ListMoveOn.choices, systemImage: "forward.end") {
+                ListMoveOn.label($0)
+            }
+            .accessibilityIdentifier("settings.lists.moveOnAfter")
         } header: {
             SettingsHeader("Lists")
         } footer: {
-            SettingsFooter("Lists use these unless you pick something else on the list's page. Smart lists have no List Order and use Favorited, newest first, instead.")
+            SettingsFooter("A list can set its own on its page. Smart lists start with Favorited, newest first.")
+        }
+        Section {
+            Toggle("Ask to Add to Favorites",
+                   isOn: Binding(get: { model.listOffersFavorites }, set: { model.setListOffersFavorites($0) }))
+                .accessibilityIdentifier("settings.lists.offersFavorites")
+        } header: {
+            SettingsHeader("Adding to a List")
+        } footer: {
+            SettingsFooter("Asks when a series you add to a list isn't a favorite.")
         }
     }
 }
@@ -563,6 +586,9 @@ struct ListsSettingsSection: View {
 struct DisplaySection: View {
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.standard
     @AppStorage(SeriesBackdropMotion.storageKey) private var backdropMoves = SeriesBackdropMotion.standard
+    #if os(iOS)
+    @AppStorage(ReaderScreenSleep.storageKey) private var keepScreenOn = ReaderScreenSleep.standard
+    #endif
 
     var body: some View {
         Section {
@@ -574,11 +600,17 @@ struct DisplaySection: View {
             // labels start on the same line.
             Toggle("Moving Backdrop", isOn: $backdropMoves)
             .accessibilityIdentifier("settings.backdropMotion")
+            #if os(iOS)
+            SettingsPicker("Keep Screen On", selection: $keepScreenOn, options: ReaderScreenSleep.allCases,
+                           systemImage: "sun.max") { $0.title }
+                .accessibilityIdentifier("settings.keepScreenOn")
+            #endif
         } header: {
-            SettingsHeader("Display")
+            // The Mac's Settings window shows this page under the same title.
+            if !Platform.isMac { SettingsHeader("Display") }
         } footer: {
             #if os(iOS)
-            SettingsFooter(Self.note + " " + Self.backdropNote)
+            SettingsFooter(Self.note + " " + Self.backdropNote + " " + Self.screenNote)
             #else
             SettingsFooter(Self.backdropNote)
             #endif
@@ -586,9 +618,10 @@ struct DisplaySection: View {
     }
 
     #if os(iOS)
-    private static let backdropNote = "Moving Backdrop slowly drifts the blurred cover behind a series page. It stays still with Reduce Motion and in Low Power Mode."
+    private static let screenNote = "Keep Screen On: how long a reader keeps the screen from dimming after your last \(Platform.isMac ? "click, key" : "touch") or page turn. Auto-scroll and Read Aloud keep it on while they play."
+    private static let backdropNote = "Moving Backdrop drifts the cover behind a series page. Reduce Motion and Low Power Mode stop it."
     #else
-    private static let backdropNote = "Moving Backdrop slowly drifts the blurred cover behind a series page. It stays still with Reduce Motion."
+    private static let backdropNote = "Moving Backdrop drifts the cover behind a series page. Reduce Motion stops it."
     #endif
 
     /// Under the choices on Apple TV (the panel), under the row on iPhone
@@ -621,9 +654,8 @@ struct AnnotationGesturesRow: View {
             }
         }
         .accessibilityIdentifier("settings.annotationGestures")
-        .fullScreenCover(isPresented: $showing) {
+        .clearCover(isPresented: $showing) {
             AnnotationGestureDemo { showing = false }
-                .presentationBackground(.clear)
         }
     }
 }

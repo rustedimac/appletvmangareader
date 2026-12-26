@@ -18,6 +18,9 @@ public enum ReaderKey: String, CaseIterable, Sendable {
     /// Return, or Enter on a number pad.
     case enter
     case escape
+    /// The Mac only.
+    case home
+    case end
 }
 
 /// What a key press does in a reader.
@@ -28,7 +31,10 @@ public enum ReaderKeyAction: Hashable, Sendable {
     case scroll(forward: Bool)
     /// Vertical reader: the next or previous page's top to the top.
     case jumpPage(forward: Bool)
-    /// Close the options if they are open, otherwise the reader.
+    /// The chapter's (a book's) last page, or its first.
+    case jumpToEnd(forward: Bool)
+    /// Close what's open (Look Up, the options), zoom out, stop auto-scroll
+    /// or the page timer, otherwise close the reader.
     case back
 }
 
@@ -49,6 +55,7 @@ public enum ReaderKeyMapping {
                               direction: ReadingDirection, menuOpen: Bool = false) -> ReaderKeyAction? {
         if key == .escape { return .back }
         if menuOpen { return nil }
+        if key == .home || key == .end { return .jumpToEnd(forward: key == .end) }
         switch mode {
         case .paged:
             let forward = ReaderTouch.forwardScreenDirection(direction)
@@ -59,7 +66,7 @@ public enum ReaderKeyMapping {
             case .down, .pageDown: return .turn(forward)
             case .up, .pageUp: return .turn(backward)
             case .space, .enter: return .turn(shift ? backward : forward)
-            case .escape: return .back
+            case .escape, .home, .end: return nil
             }
         case .webtoon:
             switch key {
@@ -68,7 +75,7 @@ public enum ReaderKeyMapping {
             case .down, .pageDown: return .scroll(forward: true)
             case .up, .pageUp: return .scroll(forward: false)
             case .space, .enter: return .scroll(forward: !shift)
-            case .escape: return .back
+            case .escape, .home, .end: return nil
             }
         }
     }
@@ -84,18 +91,17 @@ public enum ReaderKeyMapping {
         case .turn: return 0.2
         case .scroll: return 0.18
         case .jumpPage: return 0.3
-        case .back: return nil
+        case .jumpToEnd, .back: return nil
         }
     }
 }
 
-/// A game controller's d-pad, A and B as reader keys, for iPhone and iPad
+/// A game controller's d-pad and B as reader keys, for iPhone and iPad
 /// (Apple TV turns them into remote presses by itself). The d-pad is the
-/// arrow keys, so it follows the same rules; A goes forward like Enter,
-/// which makes a small controller a one-button page turner; B goes back
-/// like Escape.
+/// arrow keys, so it follows the same rules; B goes back like Escape, as
+/// Menu does on Apple TV. A is the remote's click (`GamepadButton.buttonA`),
+/// as on Apple TV.
 public enum GamepadKeys {
-    public static let buttonA = ReaderKey.enter
     public static let buttonB = ReaderKey.escape
 
     /// The arrow key for a d-pad position (-1...1 on each axis, up and

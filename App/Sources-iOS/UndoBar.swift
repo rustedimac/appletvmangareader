@@ -9,6 +9,8 @@ struct UndoBar: View {
     /// Extra room below the notice: the iPad menu row, which floats over
     /// the safe area instead of shrinking it.
     var clearance: CGFloat = 0
+    /// Between the notice and what is under it.
+    static let gap: CGFloat = Space.s
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -34,14 +36,15 @@ struct UndoBar: View {
                         .contentShape(Rectangle())
                         .accessibilityIdentifier("undo.button")
                 }
-                .padding(.leading, Space.l)
+                // Clear of the capsule's curve with two lines of text.
+                .padding(.leading, Space.xl)
                 .padding(.trailing, Space.s)
                 .padding(.vertical, Space.xxs)
                 .frame(maxWidth: 480)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
-                .shadow(color: .black.opacity(0.15), radius: 8, y: 2)
+                .glassChrome(in: Capsule())
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { center.barHeight = $0 }
                 .padding(.horizontal, Space.l)
-                .padding(.bottom, Space.s + clearance)
+                .padding(.bottom, Self.gap + clearance)
                 .gesture(DragGesture(minimumDistance: 12).onEnded { value in
                     if value.translation.height > 16 { center.dismiss() }
                 })
@@ -52,13 +55,13 @@ struct UndoBar: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: center.notice)
+        .animation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0), value: center.notice)
     }
 }
 
 extension View {
     /// Shows the Undo notice at the bottom of this view's safe area.
     func undoBar(clearance: CGFloat = 0) -> some View {
-        overlay(alignment: .bottom) { UndoBar(clearance: clearance) }
+        overlay(alignment: .bottom) { UndoBar(clearance: clearance).onTabsHalf() }
     }
 }

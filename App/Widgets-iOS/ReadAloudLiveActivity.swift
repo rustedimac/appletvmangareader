@@ -5,12 +5,16 @@ import UIKit
 import WidgetKit
 
 @main
-struct ReadAloudWidgets: WidgetBundle {
+struct AtoWidgets: WidgetBundle {
     var body: some Widget {
+        ReadingTodayWidget()
+        #if !targetEnvironment(macCatalyst)
         ReadAloudLiveActivity()
+        #endif
     }
 }
 
+#if !targetEnvironment(macCatalyst)
 /// Read Aloud on the Lock Screen and in the Dynamic Island
 /// (docs/READ_ALOUD.md, "Live Activity"). The logo's ring (the 。 of
 /// "ato。") is the progress through the chapter: its orange gradient fills
@@ -53,6 +57,7 @@ struct ReadAloudLiveActivity: Widget {
                 Image(context.state.isPlaying ? "panel.speaker-fill" : "panel.pause")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Brand.ringMiddle)
+                    .contentTransition(.identity)
                     .accessibilityLabel(context.state.isPlaying ? "Reading" : "Paused")
             } minimal: {
                 AtoRing(progress: context.state.progress)
@@ -84,9 +89,11 @@ private struct Titles: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(context.attributes.seriesTitle)
-                .font(Brand.font("Pretendard-SemiBold", 15, relativeTo: .subheadline))
-                .lineLimit(1)
+            if let series = context.state.series {
+                Text(series)
+                    .font(Brand.font("Pretendard-SemiBold", 15, relativeTo: .subheadline))
+                    .lineLimit(1)
+            }
             Text(context.state.title)
                 .font(Brand.font("Pretendard-Regular", 13, relativeTo: .footnote))
                 .opacity(0.75)
@@ -105,23 +112,40 @@ private struct Transport: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            button(ReadAloudBackIntent(), glyph: "panel.skip-back", label: "Back", large: false)
-            button(ReadAloudPlayPauseIntent(), glyph: isPlaying ? "panel.pause" : "panel.play",
-                   label: isPlaying ? "Pause" : "Play", large: true)
-            button(ReadAloudForwardIntent(), glyph: "panel.skip-forward", label: "Forward", large: false)
+            button(ReadAloudBackIntent(), glyph: "panel.skip-back", label: "Back")
+            // A toggle, not a button: iOS flips it at the tap, before the
+            // app answers.
+            Toggle(isOn: isPlaying, intent: ReadAloudPlayPauseIntent()) { Text("Read Aloud") }
+                .toggleStyle(PlayPauseStyle(size: size))
+            button(ReadAloudForwardIntent(), glyph: "panel.skip-forward", label: "Forward")
         }
     }
 
-    private func button(_ intent: some LiveActivityIntent, glyph: String, label: String, large: Bool) -> some View {
+    private func button(_ intent: some LiveActivityIntent, glyph: String, label: String) -> some View {
         Button(intent: intent) {
             Image(glyph)
-                .font(.system(size: large ? 22 : 18, weight: .semibold))
+                .font(.system(size: 18, weight: .semibold))
                 .frame(width: size, height: size)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .foregroundStyle(Brand.ivory)
         .accessibilityLabel(label)
+    }
+}
+
+/// Pause while reading, else Play, swapped with no fade.
+private struct PlayPauseStyle: ToggleStyle {
+    let size: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        Image(configuration.isOn ? "panel.pause" : "panel.play")
+            .font(.system(size: 22, weight: .semibold))
+            .frame(width: size, height: size)
+            .contentShape(Circle())
+            .contentTransition(.identity)
+            .foregroundStyle(Brand.ivory)
+            .accessibilityLabel(configuration.isOn ? "Pause" : "Play")
     }
 }
 
@@ -144,6 +168,8 @@ private struct RingWithPercent: View {
     }
 }
 
+#endif
+
 /// The 。 ring from the logo (radius 29, stroke 14 in its native units, so
 /// the stroke is 14/72 of the outside width), with its gradient top to bottom.
 struct AtoRing: View {
@@ -157,11 +183,14 @@ struct AtoRing: View {
                 Circle()
                     .inset(by: line / 2)
                     .stroke(Brand.ivory.opacity(0.18), lineWidth: line)
-                Circle()
-                    .inset(by: line / 2)
-                    .trim(from: 0, to: min(1, max(0.001, progress)))
-                    .rotation(.degrees(-90))
-                    .stroke(Brand.ring, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                // The round line end would leave a dot on an empty ring.
+                if progress > 0 {
+                    Circle()
+                        .inset(by: line / 2)
+                        .trim(from: 0, to: min(1, max(0.001, progress)))
+                        .rotation(.degrees(-90))
+                        .stroke(Brand.ring, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                }
             }
             .frame(width: side, height: side)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -173,7 +202,7 @@ private func percent(_ progress: Double) -> Int { Int((min(1, max(0, progress)) 
 
 /// The logo's colours on dark grounds (design/logo BRAND_GUIDE: ring-gradient,
 /// logo-ivory, logo-midnight), and the app's typeface, Pretendard.
-private enum Brand {
+enum Brand {
     static let ivory = Color(red: 0xFF / 255, green: 0xF1 / 255, blue: 0xE1 / 255)
     static let midnight = Color(red: 0x19 / 255, green: 0x10 / 255, blue: 0x23 / 255)
     static let ringMiddle = Color(red: 0xFF / 255, green: 0x94 / 255, blue: 0x2A / 255)

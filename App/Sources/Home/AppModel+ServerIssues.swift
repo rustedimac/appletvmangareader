@@ -11,8 +11,16 @@ extension AppModel {
     /// this profile and these settings. Home loads every server, so this
     /// covers them all. Nil while it loads, when it works, and while a
     /// connection failure isn't confirmed yet.
+    /// With no network at all (iPhone, iPad) every server shows as down at
+    /// once, as Home's "You're offline" note does (John 2026-12-21: the
+    /// "!" came a minute after the note).
     func serverIssue(for server: ServerConfig) -> ServerIssue? {
-        serverHealth.visibleIssue(home.sections(for: contentKey).first { $0.id == server.id }?.issue, for: server.id)
+        #if os(iOS)
+        if hasNoNetwork, server.kind != .folder, server.kind != .freeLibrary {
+            return ServerIssue(error: URLError(.notConnectedToInternet))
+        }
+        #endif
+        return serverHealth.visibleIssue(home.sections(for: contentKey).first { $0.id == server.id }?.issue, for: server.id)
     }
 
     /// What the server's row in Settings > Servers says: whether it

@@ -40,11 +40,20 @@ public enum WordListSort: String, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .newest: "Newest"
-        case .kana: "Kana Order"
-        case .mostLookedUp: "Most Looked Up"
+        case .newest: "Date Saved"
+        case .kana: "Kana"
+        case .mostLookedUp: "Times Looked Up"
         case .fading: "Fading"
         case .common: "Common in Your Manga"
+        }
+    }
+
+    /// The order's name, as listed or `reversed`.
+    public func directionLabel(reversed: Bool) -> String {
+        switch self {
+        case .newest: reversed ? "Oldest First" : "Newest First"
+        case .kana: reversed ? "ん to あ" : "あ to ん"
+        case .mostLookedUp, .fading, .common: reversed ? "Least First" : "Most First"
         }
     }
 }
@@ -60,6 +69,8 @@ extension WordList {
     /// Looked up this many times earns the "Keeps coming up" tag.
     public static let keepsComingUpAt = 3
     public static let keepsComingUp = "Keeps coming up"
+    /// The automatic tag on Korean words and phrases.
+    public static let korean = "Korean"
     /// Words too basic for "Keeps coming up" (they'd fill it).
     static let basicWords: Set<String> = ["の", "は", "を", "が", "に", "で", "と", "も", "へ", "や", "か", "な", "ね", "よ",
                                           "だ", "です", "ます", "する", "いる", "ある", "なる", "この", "その", "あの",
@@ -83,8 +94,11 @@ extension WordList {
     static func automaticTags(_ entry: WordListEntry, lookups: WordLookups) -> [String] {
         var out: [String] = []
         for title in entry.appearances.map(\.series.title) where !out.contains(title) { out.append(title) }
+        // Korean words and phrases are told apart from Japanese ones.
+        if entry.language == "ko" { out.append(korean) }
         if entry.kind == .word {
             if let jlpt = entry.jlpt { out.append("N\(jlpt)") }
+            if let level = entry.koreanLevel.flatMap(KoreanLevel.init(rawValue:)) { out.append(level.title) }
             if let type = wordType(entry.partsOfSpeech) { out.append(type) }
             out.append((entry.status ?? .new).title)
         }
@@ -105,6 +119,16 @@ extension WordList {
         return nil
     }
 
+    /// The automatic tag that finds a series' saved words, or nil when no
+    /// entry has it.
+    public func seriesTag(of series: SeriesRef) -> String? {
+        for entry in entries {
+            if let title = entry.appearances.first(where: { $0.series.ref == series })?.series.title,
+               !(entry.removedTags ?? []).contains(title) { return title }
+        }
+        return nil
+    }
+
     /// Every tag on the list, automatic ones first, each once, for the chip row.
     public func allTags(lookups: (WordListEntry) -> WordLookups) -> [WordTag] {
         var seen = Set<String>(), auto: [WordTag] = [], own: [WordTag] = []
@@ -122,23 +146,28 @@ extension WordList {
         let kept = keys.isEmpty ? entries : entries.filter { e in
             keys.isSubset(of: Set(tags(of: e, lookups: lookups(e)).map(\.key)))
         }
+        /// `kept` in order of `key`, worked out once for each word.
+        func ordered<Key>(_ key: (WordListEntry) -> Key, _ before: (Key, Key) -> Bool) -> [WordListEntry] {
+            kept.map { ($0, key($0)) }.sorted { before($0.1, $1.1) }.map(\.0)
+        }
         switch sort {
         case .newest: return kept
         case .kana:
-            return kept.sorted { WordListEntry.searchKey($0.reading ?? $0.text) < WordListEntry.searchKey($1.reading ?? $1.text) }
+            return ordered({ WordListEntry.searchKey($0.reading ?? $0.text) }, <)
         case .mostLookedUp:
-            return kept.sorted { lookups($0).count > lookups($1).count }
+            return ordered({ lookups($0).count }, >)
         case .fading:
+            let now = Date()
             // Often, then longest ago: count divided by days since.
             func score(_ e: WordListEntry) -> Double {
                 let l = lookups(e)
                 guard l.count > 1, let last = l.last else { return 0 }
-                return Double(l.count) * max(1, -last.timeIntervalSinceNow / 86_400)
+                return Double(l.count) * max(1, now.timeIntervalSince(last) / 86_400)
             }
-            return kept.sorted { score($0) > score($1) }
+            return ordered(score, >)
         case .common:
             func series(_ e: WordListEntry) -> Int { Set(e.appearances.map(\.series.ref)).count }
-            return kept.sorted { series($0) > series($1) }
+            return ordered(series, >)
         }
     }
 

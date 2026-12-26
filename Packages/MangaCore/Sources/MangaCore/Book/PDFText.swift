@@ -607,7 +607,8 @@ final class PDFFontMap {
         var i = 0
         while i < n, out.count < 0x20000 {
             var first: CGPDFInteger = 0
-            guard CGPDFArrayGetInteger(w, i, &first), first >= 0 else { break }
+            // A CID has 16 bits.
+            guard CGPDFArrayGetInteger(w, i, &first), (0...0xFFFF).contains(first) else { break }
             var list: CGPDFArrayRef?
             if i + 1 < n, CGPDFArrayGetArray(w, i + 1, &list), let list {
                 for j in 0..<CGPDFArrayGetCount(list) {
@@ -644,7 +645,7 @@ final class PDFFontMap {
             }
         }
         var first: CGPDFInteger = 0
-        if CGPDFDictionaryGetInteger(font, "FirstChar", &first) { firstChar = first }
+        if CGPDFDictionaryGetInteger(font, "FirstChar", &first), (0..<256).contains(first) { firstChar = first }
         var widths: CGPDFArrayRef?
         if CGPDFDictionaryGetArray(font, "Widths", &widths), let widths {
             simpleWidths = (0..<CGPDFArrayGetCount(widths)).map { (i: Int) -> CGFloat in
@@ -1298,7 +1299,7 @@ enum PDFEncoding {
             var number: CGPDFInteger = 0
             var name: UnsafePointer<CChar>?
             if CGPDFArrayGetInteger(differences, i, &number) {
-                code = number
+                code = min(number, 256) // nothing past 255 is a code
             } else if CGPDFArrayGetName(differences, i, &name), let name {
                 if (0..<256).contains(code) { map[code] = character(forGlyph: String(cString: name)) }
                 code += 1

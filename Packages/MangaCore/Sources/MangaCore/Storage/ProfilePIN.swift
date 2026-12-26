@@ -307,6 +307,8 @@ public struct ButtonPINEntry: Hashable, Sendable {
 /// with the parental PIN.
 public protocol PINStore: AnyObject, Sendable {
     func record(profile: UUID) -> PINRecord?
+    /// Whether a PIN is set. A PIN that can't be read counts as set.
+    func hasPIN(profile: UUID) -> Bool
     /// Returns false when it couldn't be saved; the old record is kept then.
     @discardableResult
     func setRecord(_ record: PINRecord?, profile: UUID) -> Bool
@@ -361,7 +363,7 @@ public enum ParentalPIN {
         }
         // An old PIN goes only once it's carried over, so a failed save
         // never leaves no PIN at all.
-        guard store.hasParentalPIN else { return nil }
+        guard store.record(profile: id) != nil else { return nil }
         for profile in profiles where store.record(profile: profile) != nil {
             store.setRecord(nil, profile: profile)
         }
@@ -459,13 +461,13 @@ public final class KeychainPINStore: PINStore, @unchecked Sendable {
         return q
     }
 
-    private func read(_ base: [String: Any]) -> Data? {
+    private func read(_ base: [String: Any]) -> (data: Data?, status: OSStatus) {
         var q = base
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: AnyObject?
-        guard SecItemCopyMatching(q as CFDictionary, &result) == errSecSuccess else { return nil }
-        return result as? Data
+        let status = SecItemCopyMatching(q as CFDictionary, &result)
+        return (status == errSecSuccess ? result as? Data : nil, status)
     }
 
     @discardableResult
@@ -489,8 +491,16 @@ public final class KeychainPINStore: PINStore, @unchecked Sendable {
     }
 
     public func record(profile: UUID) -> PINRecord? {
-        guard let data = read(query(profile)) else { return nil }
+        guard let data = read(query(profile)).data else { return nil }
         return try? JSONDecoder().decode(PINRecord.self, from: data)
+    }
+
+    public func hasPIN(profile: UUID) -> Bool { !Self.meansNoPIN(read(query(profile)).status) }
+
+    /// No such item, or a build the Keychain refuses entirely (it can't
+    /// have saved one).
+    static func meansNoPIN(_ status: OSStatus) -> Bool {
+        status == errSecItemNotFound || KeychainSecretStore.usesFallback(status)
     }
 
     @discardableResult
@@ -501,7 +511,7 @@ public final class KeychainPINStore: PINStore, @unchecked Sendable {
     }
 
     public func attemptLimiter() -> PINAttemptLimiter? {
-        guard let data = read(query(account: Self.attemptsAccount, userIndependent: true)) else { return nil }
+        guard let data = read(query(account: Self.attemptsAccount, userIndependent: true)).data else { return nil }
         return try? JSONDecoder().decode(PINAttemptLimiter.self, from: data)
     }
 

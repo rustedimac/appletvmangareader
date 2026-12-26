@@ -1,7 +1,8 @@
 import XCTest
 
 /// Apple TV: Settings > Lists (docs/COLLECTION.md), the default sort and
-/// Start Reading's default for lists that don't pick their own.
+/// Start Reading's default for lists that don't pick their own, and Ask to
+/// Add to Favorites.
 /// Screenshots in Light and Dark for the look check.
 final class ListsSettingsUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -28,7 +29,7 @@ final class ListsSettingsUITests: XCTestCase {
             XCTAssertTrue(sort.exists && isFocused(sort), "No Lists section in Settings:\n\(app.debugDescription)")
             XCTAssertTrue(app.element("settings.lists.order").exists, "Added to List has an order")
             XCTAssertTrue(app.element("settings.lists.skipsFinished").exists)
-            XCUIRemote.shared.press(.down)
+            focus(app.element("settings.lists.offersFavorites"), .down)
             shot("settings-lists-\(appearance)")
         }
     }

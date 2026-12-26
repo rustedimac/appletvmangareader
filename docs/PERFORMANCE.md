@@ -69,6 +69,45 @@ pages per frame, no SwiftUI state that changes every frame, no image work
 on the main thread, and no change to `AppModel.state` while the strip
 moves.
 
+## Screens behind the reader, posters and the backdrop
+
+Home, the library and the series page stay alive behind the reader (a
+full-screen cover), and every poster reads `AppModel.state`. So:
+
+- **The page reader's page turns save quietly.** `AppModel.update(quietly:)`
+  saves and tells iCloud sync and the Top Shelf as usual, but views reading
+  `state` don't redraw until the reader closes (`showQuietChanges`) or
+  something else changes. Finishing a chapter isn't quiet. Use it only where
+  nothing on screen shows the change.
+- **What every poster asks is worked out once per state** (`StateLookups`:
+  each server's content filter and its key, the favorites). Add to it
+  rather than scanning `state` from a poster.
+- **One chapter count redraws one poster** (`SeriesCountStore.Entry`).
+- **A Home reload that brings the same rows redraws nothing.** Home reloads
+  each time its tab opens and every 90 s. `AppModel.home` and `contentGates`
+  tell the views only when what they show changed (`HomeSnapshot.looksSame`).
+- **No live `.blur` on anything that moves.** It is redone on every frame.
+  The series page's backdrop blurs its cover once into a picture, and stops
+  drifting while the reader covers it.
+- **Never read `focus` in a body; use `FocusReader`.** On Apple TV a
+  `focus.wrappedValue` read while drawing (an `.onChange(of: focus)` too)
+  redraws the view that owns the `@FocusState` at every press, even when a
+  small child view reads the binding. `FocusReader(focus) { … }` reads it
+  outside of drawing, so only its own content updates. Reading or setting
+  `focus` in an action is fine. `FocusReader` is a moment late, so what must
+  happen before a held button's next repeat (`GridFocusFollower`) hears it
+  from the focused poster itself.
+- **System font sizes are looked up once** (`AppFont.tvSystem`), not each
+  time a text redraws.
+- **No `.shadow` on a whole panel.** With rows moving inside, it is worked
+  out again on every frame; draw the edge as a gradient
+  (`ChoicePanelSurface`).
+- **No pass over all chapters per chapter row**
+  (`SeriesDetail.chapterIDsUpToFirstUnread`).
+
+`PageTurnSpeedUITests.testTurnsOverTheApp` (tvOS) turns pages with the real
+app behind the reader and prints a `TURN-FRAMES` line.
+
 ## Measuring
 
 **On a device:** Settings > Diagnostics > Frame Rate Meter (not in App

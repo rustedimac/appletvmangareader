@@ -1,0 +1,3 @@
+{"username":"John","token":"jwt","refreshToken":"r","apiKey":"OPDS","authKeys":[
+  {"id":1,"key":"OPDS","name":"opds","expiresAtUtc":"2026-12-25T00:00:00Z"},
+  {"id":2,"key":"APPKEY","name":"Apple TV Manga Reader","expiresAtUtc":null}]}

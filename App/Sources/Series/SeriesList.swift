@@ -21,6 +21,10 @@ struct SeriesList: View {
     /// Lets the library move focus to a row (A–Z jump).
     var focus: FocusState<SeriesRef?>.Binding? = nil
     var onShow: (Int) -> Void = { _ in }
+    #if os(iOS)
+    @Environment(\.openSeriesSwipe) private var openSwipe
+    @Environment(\.seriesSelection) private var selection
+    #endif
 
     var body: some View {
         #if os(tvOS)
@@ -44,7 +48,7 @@ struct SeriesList: View {
         #else
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(Array(series.enumerated()), id: \.element.id) { index, item in
-                SeriesListRow(series: item, showsServer: showsServer)
+                row(item)
                     .cardRow(last: index == series.count - 1, separatorLeading: SeriesListRow.coverWidth + Space.m)
                     .id(item.ref)
                     .onAppear { onShow(index) }
@@ -54,7 +58,33 @@ struct SeriesList: View {
         .accessibilityIdentifier("series.list")
         #endif
     }
+
+    #if os(iOS)
+    /// Where the page allows it, a swipe left favorites the series, or
+    /// unfavorites it (John, 2026-12-24). None while selecting: a slide
+    /// picks series then.
+    @ViewBuilder
+    private func row(_ item: SeriesSummary) -> some View {
+        let row = SeriesListRow(series: item, showsServer: showsServer)
+        if let openSwipe {
+            let favorite = model.isFavorite(item.ref)
+            row.rowSwipe(favorite ? "Unfavorite" : "Favorite", symbol: favorite ? "heart.slash" : "heart",
+                         identifier: "poster.swipe.favorite", enabled: selection?.isActive != true,
+                         id: "\(item.id)", openRow: openSwipe, edge: .trailing) { model.toggleFavorite(item) }
+        } else {
+            row
+        }
+    }
+    #endif
 }
+
+#if os(iOS)
+extension EnvironmentValues {
+    /// The list row a short swipe left open; nil where rows don't swipe
+    /// (Collection: a swipe turns its pages).
+    @Entry var openSeriesSwipe: Binding<String?>?
+}
+#endif
 
 #if os(tvOS)
 /// The Apple TV list: two equal columns across the 1,760 pt safe width.
@@ -83,6 +113,7 @@ struct SeriesListRow: View {
     #if os(iOS)
     /// The Library list's selection; nil where the page offers no Select.
     @Environment(\.seriesSelection) private var selection
+    @Environment(\.hidesFavoriteMark) private var hidesFavoriteMark
     #endif
 
     /// The cover is 1.5× as tall. Apple TV: 60 × 90, which sets the row's
@@ -208,6 +239,12 @@ struct SeriesListRow: View {
                     }
                 }
                 Spacer(minLength: Space.s)
+                if showsFavoriteMark {
+                    Image(panelName: "heart.fill")
+                        .textStyle(.caption)
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
                 trailing(badges.corner)
             }
             .padding(.vertical, RowCardMetrics.verticalInset)
@@ -216,7 +253,7 @@ struct SeriesListRow: View {
         .buttonStyle(.plain)
         .accessibilityLabel(serverName.map { "\(series.title), \($0)" } ?? series.title)
         // Same as the poster: a Blurred cover says so (content levels).
-        .accessibilityValue([model.blurNote(series), badges.accessibilityValue]
+        .accessibilityValue([showsFavoriteMark ? "Favorite" : "", model.blurNote(series), badges.accessibilityValue]
             .filter { !$0.isEmpty }.joined(separator: ", "))
         .selectableIdentifier("poster.\(series.ref.seriesID)", selecting: selection?.isActive == true)
         // The shared series menu, titled with the whole title and detail line.
@@ -226,6 +263,11 @@ struct SeriesListRow: View {
                     identifier: "poster.\(series.ref.seriesID)")
         .onAppear { requestCountIfNeeded(style) }
         .onDisappear { model.seriesCounts.cancel(series.ref) }
+    }
+
+    /// The poster's heart, by the same rules.
+    private var showsFavoriteMark: Bool {
+        !hidesFavoriteMark && model.browsePreferences.showsFavoriteMark && model.isFavorite(series.ref)
     }
 
     private func detail(_ badges: PosterBadges) -> String? {

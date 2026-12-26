@@ -23,6 +23,9 @@ struct ReaderPageStrip: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     /// The chapter's ink (nil outside the page reader).
     @Environment(ReaderAnnotations.self) private var annotations: ReaderAnnotations?
+    /// The caption's line grows with the text size, so numbers stay whole.
+    @ScaledMetric(relativeTo: .caption) private var captionHeight = ReaderPageStripMetrics.captionHeight
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var bookmarkedOnly = false
     /// The reader has dragged the strip since it was centered: from then on
     /// a change in its width leaves the scroll where they put it.
@@ -79,7 +82,7 @@ struct ReaderPageStrip: View {
                 .onScrollPhaseChange { _, phase in
                     if phase == .interacting { moved = true }
                 }
-                .frame(height: thumbnailHeight + ReaderPageStripMetrics.captionHeight + Space.xs)
+                .frame(height: thumbnailHeight + captionHeight + Space.xs)
                 .overlay {
                     if pages.isEmpty {
                         Text("No bookmarked pages in this chapter.")
@@ -270,13 +273,15 @@ struct ReaderPageStrip: View {
                                 .accessibilityHidden(true)
                         }
                     }
-                Text(isCurrent ? "\(page + 1) · Now" : "\(page + 1)")
+                // "· Now" has no room at the accessibility text sizes; the
+                // frame around the page marks it.
+                Text(isCurrent && !textSize.stacksRows ? "\(page + 1) · Now" : "\(page + 1)")
                     .font(AppFont.ui(.caption))
                     .monospacedDigit()
                     .lineLimit(1) // full-text: fixed label
                     .fixedSize()
                     .foregroundStyle(isCurrent ? .primary : .secondary)
-                    .frame(height: ReaderPageStripMetrics.captionHeight)
+                    .frame(height: captionHeight)
                     // "12 · Now" is wider than a narrow page: let it run
                     // past the thumbnail's edges without widening the cell.
                     .frame(width: width)
@@ -292,7 +297,7 @@ struct ReaderPageStrip: View {
 }
 
 enum ReaderPageStripMetrics {
-    /// One line of caption under a thumbnail.
+    /// One line of caption under a thumbnail, at the default text size.
     static let captionHeight: CGFloat = 16
 
     /// Picture height: iPhone upright 150, iPad 190, sideways iPhone 96.

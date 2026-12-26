@@ -3,7 +3,8 @@ import MangaCore
 
 extension View {
     /// Shows the Look Up panel for a reader (docs/LOOKUP.md): a side panel
-    /// when the window is wide (a sideways iPhone or iPad); otherwise a
+    /// when the window is wide (a sideways iPhone or iPad), over one half of an
+    /// open folding iPhone held wide; otherwise a
     /// bottom sheet on iPhone and a bottom panel across an upright iPad.
     /// `backdrop` is the reader's page background: it fills the screen
     /// behind a page raised clear of the panel.
@@ -16,6 +17,23 @@ extension View {
     func lookupPanel(_ lookup: LookupSession?) -> some View {
         modifier(ReaderLookupPresentation(lookup: lookup, session: nil, backdrop: nil))
     }
+}
+
+extension EnvironmentValues {
+    /// How far the reader is raised to keep the held bubble clear of the panel.
+    @Entry var lookupRaise: CGFloat = 0
+}
+
+extension View {
+    /// The reader's bars and notices: only the page goes up for Look Up.
+    /// Raised with it, the top bar ran under the clock.
+    func staysWhileLookupRaisesPage() -> some View { modifier(StaysWhileLookupRaisesPage()) }
+}
+
+private struct StaysWhileLookupRaisesPage: ViewModifier {
+    @Environment(\.lookupRaise) private var raise
+
+    func body(content: Content) -> some View { content.offset(y: raise) }
 }
 
 enum LookupPanelMetrics {
@@ -72,6 +90,12 @@ private struct ReaderLookupPresentation: ViewModifier {
 
     private var presented: Bool { lookup?.isPanelPresented ?? false }
     private var side: Bool { LookupPanelMetrics.usesSidePanel(size: size) }
+    /// An open folding iPhone held wide: the panel covers the half the word
+    /// isn't on, and the pages stay where they are.
+    private var half: HorizontalEdge? {
+        guard side, FoldLine.current?.isVertical == true else { return nil }
+        return (lookup?.selectionFrame?.midX ?? 0) < Layout.windowWidth / 2 ? .trailing : .leading
+    }
     /// An upright regular-width window (iPad): the system would show the
     /// sheet as a small form sheet over the middle of the page, so the
     /// reader draws its own panel along the bottom instead.
@@ -85,6 +109,7 @@ private struct ReaderLookupPresentation: ViewModifier {
                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { frame in
                     if UITestingSeed.isUITesting { contentFrame = frame }
                 }
+                .environment(\.lookupRaise, side ? 0 : shift)
                 .offset(y: side ? 0 : -shift)
             // The side panel's room beside the page. The panel itself is
             // drawn over this space (below), so it stays put when the room
@@ -92,7 +117,7 @@ private struct ReaderLookupPresentation: ViewModifier {
             // drag), the room waits for the finger to lift: the panel floats
             // over the page's trailing edge meanwhile, so the page doesn't
             // slide out from under the finger.
-            if side, presented, !floating {
+            if side, presented, !floating, half == nil {
                 Color.clear
                     .frame(width: LookupPanelMetrics.sideWidth)
                     .transition(.move(edge: .trailing))
@@ -121,10 +146,11 @@ private struct ReaderLookupPresentation: ViewModifier {
         .overlay(alignment: .trailing) {
             if side, presented, let lookup {
                 LookupPanel(lookup: lookup, onClose: { lookup.dismiss() })
-                    .frame(width: LookupPanelMetrics.sideWidth)
+                    .frame(maxWidth: half == nil ? LookupPanelMetrics.sideWidth : .infinity)
                     .background(Color(.systemGroupedBackground).ignoresSafeArea())
                     .shadow(color: .black.opacity(floating ? 0.18 : 0), radius: 12, x: -2)
-                    .transition(.move(edge: .trailing))
+                    .onFoldHalf(half)
+                    .transition(.move(edge: half == .leading ? .leading : .trailing))
             }
         }
         .overlay(alignment: .bottom) {
@@ -139,7 +165,8 @@ private struct ReaderLookupPresentation: ViewModifier {
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: shift)
         .sheet(isPresented: Binding(get: { presented && !side && !bottom }, set: { if !$0 { lookup?.dismiss() } })) {
             if let lookup {
-                LookupPanel(lookup: lookup)
+                // The Mac's sheet can't be dragged down.
+                LookupPanel(lookup: lookup, onClose: Platform.isMac ? { lookup.dismiss() } : nil)
                     .presentationDetents([.fraction(LookupPanelMetrics.sheetFraction), .large], selection: $detent) // sheet-ok: Look Up, see below
                     // The page stays live above the sheet: tap another bubble, or
                     // swipe the page. Any other tap on the page closes the sheet
@@ -172,6 +199,10 @@ private struct ReaderLookupPresentation: ViewModifier {
         .onChange(of: session?.settings.lookUpLanguage, initial: true) { _, language in
             guard let language else { return }
             lookup?.languageSetting = language
+        }
+        .onChange(of: session?.settings.lookUpPageLanguage, initial: true) { _, language in
+            guard let language else { return }
+            lookup?.pageLanguage = language
         }
         .onChange(of: session?.chapter.id) { _, _ in lookup?.dismiss() }
     }

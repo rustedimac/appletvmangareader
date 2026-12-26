@@ -172,7 +172,7 @@ extension LocalArchiveCache {
 
 extension OPDSClient: BookExporting {
     public func originalBookFile(for chapter: Chapter) async throws -> OriginalBookFile {
-        guard let book = OPDSBook(chapterID: chapter.id), let download = download(book),
+        guard let book = await book(chapter), let download = download(book),
               let format = download.kind.contentFormat, format == .epub || format == .pdf else {
             throw DownloadError.bookNotOffered
         }
@@ -196,6 +196,13 @@ extension KomgaClient: BookExporting {
     public func originalBookFile(for chapter: Chapter) async throws -> OriginalBookFile {
         guard let format = chapter.format, format == .epub || format == .pdf else { throw DownloadError.bookNotOffered }
         return OriginalBookFile(try download(chapter), format: format)
+    }
+}
+
+extension StumpClient: BookExporting {
+    public func originalBookFile(for chapter: Chapter) async throws -> OriginalBookFile {
+        guard let format = chapter.format else { throw DownloadError.bookNotOffered }
+        return OriginalBookFile(try await download(chapter), format: format)
     }
 }
 

@@ -104,6 +104,17 @@ extension KavitaClient {
         try await publisherRefs(libraryIDs: scopedLibraryIDs).map(\.name)
     }
 
+    /// Languages in the libraries the profile uses.
+    public func languages() async throws -> [String] {
+        let libraries = scopedLibraryIDs
+        if libraries?.isEmpty == true { return [] }
+        let scope = libraries?.map(String.init).joined(separator: ",")
+        let found: [KavitaLanguageDTO] = try await withAuth {
+            try await $0.get("api/Metadata/languages", query: ["libraryIds": scope])
+        }
+        return found.map(\.isoCode)
+    }
+
     func publisherRefs(libraryIDs: [Int]?) async throws -> [KavitaPersonRefDTO] {
         if libraryIDs?.isEmpty == true { return [] }
         let scope = libraryIDs?.map(String.init).joined(separator: ",")

@@ -145,6 +145,44 @@ final class SharedServerTests: XCTestCase {
         XCTAssertTrue(a.servers.isEmpty)
     }
 
+    /// The shared levels are there but can't be read: the strictest age
+    /// limit, never "nobody has set any".
+    func testUnreadableSharedLevelsAreTheStrictestNotNone() throws {
+        func rules(_ json: String) throws -> ContentRules? {
+            try JSONDecoder().decode(SharedServerDirectory.self, from: Data(json.utf8)).contentRules
+        }
+        let unreadable = try XCTUnwrap(rules(#"{"servers":[],"contentRules":"fromANewerBuild"}"#))
+        XCTAssertTrue(unreadable.filter.hidesRating(nil))
+        XCTAssertTrue(unreadable.filter.hidesRating(.everyone))
+        XCTAssertNil(try rules(#"{"servers":[]}"#))
+        XCTAssertNil(try rules(#"{"servers":[],"contentRules":null}"#))
+    }
+
+    /// A shared copy that's there but can't be read isn't "nobody saved
+    /// any": it gives the strictest levels.
+    func testASharedCopyThatCannotBeReadIsNotEmpty() {
+        XCTAssertEqual(SharedServerDirectory(saved: Data("damaged".utf8)).contentRules?.filter.hidesRating(.everyone), true)
+        let good = SharedServerDirectory(contentRules: ContentRules(filter: ContentFilter(hiddenGenres: ["Gore"])))
+        XCTAssertEqual(SharedServerDirectory(saved: try! JSONEncoder().encode(good)), good)
+    }
+
+    /// Shared levels win. When they can't be read, this user's own stay and
+    /// the strictest age limit comes on top.
+    func testUnreadableSharedLevelsKeepThisUsersOwn() throws {
+        let own = ContentRules(filter: ContentFilter(hiddenGenres: ["Horror"], maxAgeRating: .teen),
+                               categoryLevels: [UUID().uuidString: ["3": .hidden]])
+        let damaged = try JSONDecoder().decode(SharedServerDirectory.self,
+                                               from: Data(#"{"servers":[],"contentRules":"fromANewerBuild"}"#.utf8))
+        let both = try XCTUnwrap(damaged.contentRules(with: own))
+        XCTAssertEqual(both.filter.hiddenGenres, ["Horror"])
+        XCTAssertEqual(both.categoryLevels, own.categoryLevels)
+        XCTAssertTrue(both.filter.hidesRating(.everyone))
+
+        let shared = ContentRules(filter: ContentFilter(hiddenGenres: ["Gore"]))
+        XCTAssertEqual(SharedServerDirectory(contentRules: shared).contentRules(with: own), shared)
+        XCTAssertNil(SharedServerDirectory().contentRules(with: own))
+    }
+
     func testFreeLibraryStaysPerUser() {
         var s = AppState.initial()
         _ = s.installFreeLibraryIfNeeded()

@@ -13,6 +13,16 @@ public enum ContentFormat: String, Codable, CaseIterable, Sendable, Hashable {
     /// Plain text, read as reflowable text.
     case text
 
+    /// The name in Browse > Format and a smart list's Format rule.
+    public var browseTitle: String {
+        switch self {
+        case .images: return "Comics and Manga"
+        case .epub: return "EPUB"
+        case .pdf: return "PDF"
+        case .text: return "Text"
+        }
+    }
+
     /// Kavita's `MangaFormat` values (Image, Archive; Epub; Pdf). Kavita has
     /// no plain text.
     public var kavitaValues: [Int] {

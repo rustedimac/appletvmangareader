@@ -24,7 +24,7 @@ struct AppleTVUserSection: View {
         } header: {
             SettingsHeader("Profile")
         } footer: {
-            SettingsFooter("Favorites, reading progress, reader settings and logins belong to whoever is signed in to this Apple TV. Switch users from Control Center. Servers are shared with every user, so they only need to be added once.")
+            SettingsFooter("Favorites, progress, settings and logins belong to the signed-in Apple TV user. Servers are shared.")
         }
     }
 }

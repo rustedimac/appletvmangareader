@@ -97,6 +97,7 @@ private struct PlaySeriesHost: ViewModifier {
             })
             .fullScreenCover(item: $request) { request in
                 PlayReaderView(series: request.series)
+                    .opened(from: request.id)
                     // tvOS gives a full-screen cover no background of its
                     // own: the screen behind showed through while the
                     // series loaded (as DeepLinkHost found). The tvOS app
@@ -113,13 +114,19 @@ private struct PlaySeriesHost: ViewModifier {
 struct PlayRequest: Identifiable {
     let id = UUID()
     let series: SeriesSummary
-    /// A list's Start Reading: after each series' last chapter, reading
-    /// moves on to the list's next series.
+    /// A list's Start Reading: after each series' last chapter (or the
+    /// list's number of chapters), reading moves on to the list's next series.
     var queue: ListPlayQueue? = nil
 }
 
+extension PlayRequest: OpensReader {
+    var readerSeries: SeriesRef? { series.ref }
+    // A list's Start Reading brings the list's order along.
+    var continues: Bool { queue == nil }
+}
+
 /// Loads the series, then shows the reader at its Continue chapter, asking
-/// for the parental PIN first on a Blurred series. Menu (✕ on iPhone and
+/// for the parental PIN first on a Blurred and Locked series. Menu (✕ on iPhone and
 /// iPad) while it loads, or on its message, goes back to where Play or
 /// Start Reading was pressed.
 struct PlayReaderView: View {
@@ -129,7 +136,7 @@ struct PlayReaderView: View {
     var queue: ListPlayQueue?
 
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
+    @ReaderDismiss private var dismiss
     @State private var detail: SeriesDetail?
     @State private var errorMessage: String?
     /// The series open now: `first`, then each next one in the list.
@@ -166,7 +173,7 @@ struct PlayReaderView: View {
     }
 
     /// In a list's Start Reading: the list's next series once this one's
-    /// last chapter is open, which opens at its Continue chapter (the first
+    /// last chapter (or the list's Next Series After count) is open, which opens at its Continue chapter (the first
     /// unread one) in place of this reader.
     private var upNext: ReaderUpNext? {
         guard let queue else { return nil }
@@ -176,7 +183,11 @@ struct PlayReaderView: View {
                                 detail = nil
                                 errorMessage = nil
                                 playing = next
-                            })
+                                #if targetEnvironment(macCatalyst)
+                                MacReaders.shared.movedOn(from: first.ref)
+                                #endif
+                            },
+                            moveOnAfter: model.listMoveOnAfter(queue.list))
     }
 
     @ViewBuilder
@@ -186,7 +197,7 @@ struct PlayReaderView: View {
         let shown = detail.filtered(by: model.releaseChoice(for: series.ref))
         let summary = summary(detail)
         if let chapter = shown.continueAction?.chapter {
-            if model.isBlurred(summary) && model.hasParentalPIN {
+            if model.asksPIN(toOpen: summary) {
                 PINGate(reason: "Enter the parental PIN to open \(summary.title).", onCancel: { dismiss() }) {
                     reader(summary, chapters: shown.chapters, start: chapter)
                 }

@@ -26,16 +26,14 @@ struct AnnotationBarButtons: View {
     var body: some View {
         HStack(spacing: 0) {
             if parts != .layers {
-                button("arrow.uturn.backward", label: "Undo", id: "reader.annotations.undo") {
+                button("arrow.uturn.backward", label: "Undo", id: "reader.annotations.undo", enabled: canUndo) {
                     annotations.undo()
                     refresh()
                 }
-                .disabled(!canUndo)
-                button("arrow.uturn.forward", label: "Redo", id: "reader.annotations.redo") {
+                button("arrow.uturn.forward", label: "Redo", id: "reader.annotations.redo", enabled: canRedo) {
                     annotations.redo()
                     refresh()
                 }
-                .disabled(!canRedo)
             }
             if parts != .undoRedo {
                 button("square.3.layers.3d", label: "Layers", id: "reader.annotations.layers") {
@@ -58,7 +56,8 @@ struct AnnotationBarButtons: View {
     }
 
     /// The same look as the bar's other grouped buttons (`ReaderTouchChrome`).
-    private func button(_ symbol: String, label: String, id: String, action: @escaping () -> Void) -> some View {
+    private func button(_ symbol: String, label: String, id: String, enabled: Bool = true,
+                        action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(panelName: symbol)
                 .font(AppFont.ui(.body, weight: .semibold))
@@ -69,6 +68,9 @@ struct AnnotationBarButtons: View {
         .accessibilityShowsLargeContentViewer()
         .accessibilityLabel(label)
         .accessibilityIdentifier(id)
+        .disabled(!enabled)
+        // The system leaves a disabled one black here.
+        .opacity(enabled ? 1 : 0.4)
     }
 
     private func refresh() {

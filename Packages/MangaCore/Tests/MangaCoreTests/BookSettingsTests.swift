@@ -289,7 +289,8 @@ final class BookTypographyTests: XCTestCase {
         // Dark isn't a light theme: it's ignored.
         XCTAssertEqual(fresh.withLightTheme(.dark, appIsDark: false).lightTheme, .light)
 
-        let fixed = fresh.withTheme(.sepia)
+        var fixed = fresh
+        fixed.themeChoice = .sepia
         XCTAssertFalse(fixed.automaticTheme)
         XCTAssertEqual(fixed.theme(appIsDark: true), .sepia)
         XCTAssertEqual(fixed.withAutomaticTheme(appIsDark: true).theme, .dark)
@@ -304,10 +305,39 @@ final class BookTypographyTests: XCTestCase {
         XCTAssertEqual(round, sepia)
     }
 
+    /// A series keeps only what it changed; the rest follows the profile's
+    /// defaults, and its theme never becomes the profile's.
+    func testSeriesStyleIsSparseOverTheDefaults() throws {
+        let a = SeriesRef(serverID: UUID(), seriesID: "1")
+        let b = SeriesRef(serverID: UUID(), seriesID: "2")
+        var s = BookSettings().withSeriesStyle(\.theme, .gray, for: a).withSeriesStyle(\.margins, .wide, for: a)
+        XCTAssertEqual(s.resolved(for: a, appIsDark: false).theme, .gray)
+        XCTAssertEqual(s.resolved(for: b, appIsDark: false).theme, .light)
+        XCTAssertTrue(s.automaticTheme)
+        // A later default reaches the series where it has no value of its own.
+        s.boldText = true
+        s.margins = .narrow
+        XCTAssertTrue(s.resolved(for: a, appIsDark: true).boldText)
+        XCTAssertEqual(s.resolved(for: a, appIsDark: true).margins, .wide)
+        XCTAssertEqual(s.resolved(for: b, appIsDark: true).margins, .narrow)
+        // Automatic for one series while the default is a fixed theme.
+        s.themeChoice = .sepia
+        s.darkTheme = .black
+        s = s.withSeriesStyle(\.theme, .automatic, for: a)
+        XCTAssertEqual(s.resolved(for: a, appIsDark: true).theme, .black)
+        XCTAssertEqual(s.resolved(for: b, appIsDark: true).theme, .sepia)
+        XCTAssertEqual(try JSONDecoder().decode(BookSettings.self, from: JSONEncoder().encode(s)), s)
+        // Back to the defaults, nothing is left behind.
+        s = s.withSeriesStyle(\.theme, nil, for: a).withSeriesStyle(\.margins, nil, for: a)
+        XCTAssertTrue(s.seriesStyles.isEmpty)
+    }
+
     func testPicturesDimOnlyOnDark() throws {
         var s = BookSettings()
         XCTAssertEqual(s.pictureBrightness, 1)
         s.dimsPictures = true
+        XCTAssertEqual(s.pictureBrightness, 0.8)
+        s.theme = .black
         XCTAssertEqual(s.pictureBrightness, 0.8)
         s.theme = .sepia
         XCTAssertEqual(s.pictureBrightness, 1)

@@ -1,0 +1,125 @@
+{
+  "data": {
+    "seriesById": {
+      "id": "3ecd62c1-e993-45e2-bbde-6230385f4330",
+      "resolvedName": "Lantern Courier",
+      "resolvedDescription": "A courier carries a lantern across town.",
+      "libraryId": "a1d93817-bd73-437e-a9c0-5a08e4cb7acf",
+      "createdAt": "2026-12-21T23:18:03.178323318+00:00",
+      "updatedAt": "2026-12-21T23:18:03.183592242+00:00",
+      "metadata": {
+        "genres": [],
+        "writers": [],
+        "links": [],
+        "status": "Continuing",
+        "ageRating": null
+      },
+      "tags": [],
+      "library": {
+        "name": "Comics",
+        "config": {
+          "defaultReadingDir": "RTL",
+          "defaultReadingMode": "PAGED"
+        }
+      },
+      "mediaCount": 3,
+      "unreadCount": 2,
+      "media": [
+        {
+          "id": "70f23b65-e341-4ab9-8906-64665d054ee5",
+          "resolvedName": "The First Delivery",
+          "extension": "cbz",
+          "pages": 5,
+          "status": "READY",
+          "createdAt": "2026-12-21T23:18:03.182366048+00:00",
+          "updatedAt": null,
+          "metadata": {
+            "summary": "A courier carries a lantern across town.",
+            "genres": [
+              "Adventure",
+              "Drama"
+            ],
+            "writers": [
+              "Fixture Author"
+            ],
+            "pencillers": [
+              "Fixture Artist"
+            ],
+            "ageRating": 13,
+            "language": null,
+            "number": "1"
+          },
+          "tags": [],
+          "seriesPosition": 1,
+          "readProgress": null,
+          "readHistory": [
+            {
+              "completedAt": "2026-12-21T23:24:34.966194090+00:00",
+              "dnf": false
+            }
+          ]
+        },
+        {
+          "id": "982e15b8-dfee-4f04-92ee-6ba7c2dbfeaa",
+          "resolvedName": "Night Market",
+          "extension": "cbz",
+          "pages": 5,
+          "status": "READY",
+          "createdAt": "2026-12-21T23:18:03.182551909+00:00",
+          "updatedAt": null,
+          "metadata": {
+            "summary": null,
+            "genres": [
+              "Adventure"
+            ],
+            "writers": [
+              "Fixture Author"
+            ],
+            "pencillers": [
+              "Fixture Artist"
+            ],
+            "ageRating": null,
+            "language": null,
+            "number": "2"
+          },
+          "tags": [],
+          "seriesPosition": 2,
+          "readProgress": {
+            "page": 3,
+            "updatedAt": "2026-12-21T23:24:34.971588859+00:00",
+            "locator": null
+          },
+          "readHistory": []
+        },
+        {
+          "id": "363d7c6a-d5a2-4689-93df-d9ead692ab89",
+          "resolvedName": "Rain on the Bridge",
+          "extension": "cbz",
+          "pages": 5,
+          "status": "READY",
+          "createdAt": "2026-12-21T23:18:03.182486843+00:00",
+          "updatedAt": null,
+          "metadata": {
+            "summary": null,
+            "genres": [
+              "Horror"
+            ],
+            "writers": [
+              "Fixture Author"
+            ],
+            "pencillers": [
+              "Fixture Artist"
+            ],
+            "ageRating": 17,
+            "language": null,
+            "number": "3"
+          },
+          "tags": [],
+          "seriesPosition": 3,
+          "readProgress": null,
+          "readHistory": []
+        }
+      ]
+    }
+  }
+}

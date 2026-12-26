@@ -1,0 +1,7 @@
+[{"id":21,"order":1,"chapterId":102,"seriesId":5,"seriesName":"Harbor Lights","seriesFormat":1,
+  "pagesRead":3,"pagesTotal":20,"chapterNumber":"2","volumeId":50,"libraryId":1,"title":"",
+  "chapter":{"id":102,"range":"2","titleName":"The Pier","pages":20}},
+ {"id":20,"order":0,"chapterId":101,"seriesId":5,"seriesName":"Harbor Lights","seriesFormat":1,
+  "pagesRead":18,"pagesTotal":18,"volumeId":50,"libraryId":1,"title":"Volume 1"},
+ {"id":22,"order":2,"chapterId":300,"seriesId":9,"seriesName":"Elsewhere","pagesRead":0,"pagesTotal":5,
+  "libraryId":4,"title":"Chapter 1"}]

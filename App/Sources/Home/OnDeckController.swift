@@ -32,6 +32,17 @@ final class OnDeckController {
         revision += 1
     }
 
+    func apply(_ remap: SyncRemap) {
+        guard !remap.isEmpty else { return }
+        saved.apply(remap)
+        revision += 1
+    }
+
+    func removeServer(_ id: UUID) {
+        saved.removeServer(id)
+        revision += 1
+    }
+
     func isEnabled(profile: UUID, guest isGuest: Bool) -> Bool {
         _ = revision
         return store(guest: isGuest).isEnabled(profile: profile)
@@ -83,7 +94,7 @@ extension AppModel {
         #endif
     }
 
-    /// The reader closed. Before the last page of the last chapter the
+    /// The reader closed. Before the end of the last chapter the
     /// series goes on deck; at the very end it comes off. Apple TV has no
     /// bar (John only asked for iPhone and iPad), so nothing is kept there.
     func noteReaderClosed(series: SeriesSummary, chapter: Chapter, chapterCount: Int, isLastChapter: Bool,
@@ -131,6 +142,8 @@ extension AppModel {
         let chapter = chapters[index]
         let libraryID = entry.libraryID ?? detail.summary.libraryID
         let snapshot = progressSnapshot(entry.series)
+        let profile = activeProfile.id
+        let guest = isGuest
         // `markRead` marks it on this device before asking the server, so
         // when only the server call fails (offline with sync on) the bar
         // still moves on, Undo is still offered, and the error says the
@@ -141,13 +154,13 @@ extension AppModel {
         } catch {
             serverError = error
         }
-        let profile = activeProfile.id
-        let guest = isGuest
         // The bar moves on only if it still shows this chapter (nothing
         // replaced it while the server answered).
         let moves = onDeck.entry(profile: profile, guest: guest) == entry
         let next = OnDeckRule.next(after: entry, chapters: chapters)
         if moves { onDeck.setEntry(next, profile: profile, guest: guest) }
+        // Someone else is reading now: the notice would show to them.
+        guard activeProfile.id == profile else { return }
         undoCenter.post("Marked as read") { [weak self] in
             guard let self else { return }
             // The bar comes back unless something else went on deck since.

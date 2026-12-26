@@ -63,9 +63,7 @@ final class KavitaCategoryScopeTests: XCTestCase {
     }
 
     func testRecentlyUpdatedAndSearchFiltered() async throws {
-        mock.on("POST", "recently-updated-series", body: """
-        [{"seriesId":1,"seriesName":"Keep","libraryId":1},{"seriesId":2,"seriesName":"Drop","libraryId":4},{"seriesId":1,"seriesName":"Keep","libraryId":1}]
-        """)
+        mock.on("POST", "recently-updated-series", body: loadFixture("kavita-recently-updated-two-libraries"))
         mock.on("GET", "api/Search/search", body: #"{"series":[{"seriesId":5,"name":"Drop","libraryId":4},{"seriesId":6,"name":"Keep","libraryId":1}]}"#)
         let c = client(["1"])
         let updated = try await c.feed(.recentlyUpdated, limit: 10)
@@ -125,26 +123,14 @@ final class SuwayomiCategoryScopeTests: XCTestCase {
     }
 
     func testSummariesCarryCategories() async throws {
-        mock.onGraphQL("IN_LIBRARY_AT", body: """
-        {"data":{"mangas":{"nodes":[
-          {"id":1,"title":"Filed","categories":{"nodes":[{"id":2}]}},
-          {"id":2,"title":"Loose","categories":{"nodes":[]}},
-          {"id":3,"title":"Old Server"}
-        ]}}}
-        """)
+        mock.onGraphQL("IN_LIBRARY_AT", body: loadFixture("suwayomi-mangas-with-categories"))
         let items = try await client(nil).feed(.newlyAdded, limit: 5)
         XCTAssertEqual(items.map(\.categoryIDs), [["2"], ["0"], nil])
         XCTAssertFalse(query("IN_LIBRARY_AT").contains("filter:"))
     }
 
     func testNewlyAddedFiltersByCategory() async throws {
-        mock.onGraphQL("IN_LIBRARY_AT", body: """
-        {"data":{"mangas":{"nodes":[
-          {"id":1,"title":"Filed","categories":{"nodes":[{"id":2}]}},
-          {"id":1,"title":"Filed","categories":{"nodes":[{"id":2}]}},
-          {"id":4,"title":"Elsewhere","categories":{"nodes":[{"id":7}]}}
-        ]}}}
-        """)
+        mock.onGraphQL("IN_LIBRARY_AT", body: loadFixture("suwayomi-mangas-repeated"))
         let items = try await client(["2"]).feed(.newlyAdded, limit: 5)
         XCTAssertEqual(items.map(\.title), ["Filed"])
         XCTAssertTrue(query("IN_LIBRARY_AT").contains("filter: {categoryId: {in: [2]}}"), query("IN_LIBRARY_AT"))
@@ -162,12 +148,7 @@ final class SuwayomiCategoryScopeTests: XCTestCase {
 
     func testChapterFeedLimitsToMangaInSelectedCategories() async throws {
         mock.onGraphQL("{categoryId: {in: [3]}}) {", body: #"{"data":{"mangas":{"nodes":[{"id":5},{"id":7},{"id":5}]}}}"#)
-        mock.onGraphQL("FETCHED_AT", body: """
-        {"data":{"chapters":{"nodes":[
-          {"lastReadAt":"0","manga":{"id":5,"title":"Five","categories":{"nodes":[{"id":3}]}}},
-          {"lastReadAt":"0","manga":{"id":7,"title":"Seven","categories":{"nodes":[{"id":3}]}}}
-        ]}}}
-        """)
+        mock.onGraphQL("FETCHED_AT", body: loadFixture("suwayomi-chapters-fetched-categories"))
         let items = try await client(["3"]).feed(.recentlyUpdated, limit: 5)
         XCTAssertEqual(items.map(\.title), ["Five", "Seven"])
         XCTAssertTrue(query("{categoryId: {in: [3]}}) {").contains("{ nodes { id } }"))
@@ -194,9 +175,7 @@ final class SuwayomiCategoryScopeTests: XCTestCase {
     }
 
     func testDetailSummaryHasCategories() async throws {
-        mock.onGraphQL("manga(id", body: """
-        {"data":{"manga":{"id":4,"title":"Frieren","thumbnailUrl":null,"categories":{"nodes":[{"id":1},{"id":2}]},"chapters":{"nodes":[]}}}}
-        """)
+        mock.onGraphQL("manga(id", body: loadFixture("suwayomi-manga-two-categories"))
         let d = try await client(nil).seriesDetail("4")
         XCTAssertEqual(d.summary.categoryIDs, ["1", "2"])
         XCTAssertTrue(query("manga(id").contains("categories { nodes { id name } }"))

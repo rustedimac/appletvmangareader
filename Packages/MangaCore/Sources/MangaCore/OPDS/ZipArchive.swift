@@ -23,12 +23,15 @@ public struct ZipArchive: Sendable {
         case notAZip
         case unsupported(String)
         case corrupt(String)
+        /// What was looked for isn't within the read limit.
+        case tooLong
 
         public var errorDescription: String? {
             switch self {
             case .notAZip: return "The file isn't a ZIP or CBZ archive."
             case .unsupported(let s): return "This archive uses \(s), which isn't supported."
             case .corrupt(let s): return "The archive is damaged (\(s))."
+            case .tooLong: return "The archive is too big to look through."
             }
         }
     }

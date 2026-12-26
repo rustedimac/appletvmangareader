@@ -1,39 +1,32 @@
 import SwiftUI
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
 
 #if os(tvOS)
 /// Holding an arrow on the Siri Remote (or a controller's d-pad) for a
 /// list's fast navigation: the page picker's skips, the chapter list's
-/// accelerating rows and jumps (MangaCore `ScrubberHold`, `ChapterHold`).
+/// 10-chapter jumps (MangaCore `ScrubberHold`, `ChapterHold`).
 ///
-/// SwiftUI's move command only says an arrow was pressed. Long-press
-/// recognizers on the window, one per arrow in `arrows`, report the hold
-/// whichever view has focus. Once a hold is recognized the press is
-/// cancelled for the views, so the focus engine's own repeat stops and
-/// only `onStep` moves focus from then on. A press shorter than
-/// `holdDelay(arrow)` is untouched.
+/// SwiftUI's move command only says an arrow was pressed. Recognizers on
+/// the window, one per arrow in `arrows`, follow each press whichever view
+/// has focus. A press belongs to the focus engine (its move, its repeat and
+/// its click, which tvOS plays only for its own moves) until it has been
+/// held for `holdDelay`; then it is cancelled for everyone else, so the engine's
+/// repeat stops and only `onStep` moves focus from then on.
 ///
-/// From the hold until the arrow comes up, `onStep` runs on a timer: it
-/// gets the arrow and the seconds since it went down, moves, and returns
-/// the seconds to its next call, or nil to stop stepping (the arrow is
-/// still down; `onEnd` waits for it to come up). `isEnabled` is checked
-/// when a press starts.
+/// From there until the arrow comes up, `onStep` runs on a timer: it gets
+/// the arrow and the seconds since it went down, moves, and returns the
+/// seconds to its next call, or nil to stop stepping. `onEnd` comes with
+/// the release of every press. `isEnabled` is checked when a press starts.
 struct RemoteHoldCatcher: UIViewRepresentable {
     var arrows: Set<MoveCommandDirection>
+    /// Seconds an arrow is held before its steps start.
     var holdDelay: (MoveCommandDirection) -> Double
     var isEnabled: () -> Bool = { true }
+    /// An arrow went down.
+    var onPress: (MoveCommandDirection) -> Void = { _ in }
     var onStep: (MoveCommandDirection, _ held: Double) -> Double?
     var onEnd: () -> Void = {}
-    /// The focus engine gets no part of a press this catcher may take: it
-    /// sees a press only once the catcher has failed (the arrow came up
-    /// before `holdDelay`), and never one the catcher took. A list whose
-    /// steps move focus themselves (the chapter list) needs it, or the
-    /// engine's own accelerating repeat runs alongside them. A short
-    /// press then moves on release rather than on press.
-    var blocksFocusEngine = false
-    /// Whether a press of this arrow is the catcher's at all (checked when
-    /// it starts). One it turns down goes on to the focus engine as usual.
-    var accepts: (MoveCommandDirection) -> Bool = { _ in true }
 
     func makeUIView(context: Context) -> CatcherView {
         let view = CatcherView()
@@ -71,11 +64,11 @@ struct RemoteHoldCatcher: UIViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var handlers: RemoteHoldCatcher
-        private var recognizers: [(UILongPressGestureRecognizer, MoveCommandDirection)] = []
+        private var recognizers: [(ArrowPressRecognizer, MoveCommandDirection)] = []
         private weak var window: UIWindow?
         private var pending: DispatchWorkItem?
-        private var holding: MoveCommandDirection?
-        private var pressedAt: CFTimeInterval = 0
+        /// Everyone else following the presses: the focus engine's own.
+        private let others = NSHashTable<UIGestureRecognizer>.weakObjects()
 
         init(handlers: RemoteHoldCatcher) {
             self.handlers = handlers
@@ -86,14 +79,15 @@ struct RemoteHoldCatcher: UIViewRepresentable {
             detach()
             self.window = window
             for arrow in [MoveCommandDirection.up, .down, .left, .right] where handlers.arrows.contains(arrow) {
-                let hold = UILongPressGestureRecognizer(target: self, action: #selector(held(_:)))
+                let hold = ArrowPressRecognizer(target: self, action: #selector(held(_:)))
+                hold.onPress = { [weak self] in self?.handlers.onPress(arrow) }
+                hold.holdDelay = { [weak self] in self?.handlers.holdDelay(arrow) ?? 0 }
+                hold.onRelease = { [weak self] in
+                    self?.stop()
+                    self?.handlers.onEnd()
+                }
                 hold.allowedPressTypes = [NSNumber(value: Self.pressType(arrow).rawValue)]
                 hold.allowedTouchTypes = []
-                hold.minimumPressDuration = handlers.holdDelay(arrow)
-                // Recognized, the press is cancelled for the views: the
-                // focus engine stops repeating it.
-                hold.cancelsTouchesInView = true
-                hold.delaysTouchesBegan = handlers.blocksFocusEngine
                 hold.delegate = self
                 window.addGestureRecognizer(hold)
                 recognizers.append((hold, arrow))
@@ -117,29 +111,25 @@ struct RemoteHoldCatcher: UIViewRepresentable {
             }
         }
 
-        @objc private func held(_ recognizer: UILongPressGestureRecognizer) {
-            guard let arrow = recognizers.first(where: { $0.0 === recognizer })?.1 else { return }
-            switch recognizer.state {
-            case .began:
-                stop()
-                holding = arrow
-                pressedAt = CACurrentMediaTime() - recognizer.minimumPressDuration
-                step()
-            case .ended, .cancelled, .failed:
-                stop()
-            default:
-                break
+        @objc private func held(_ recognizer: ArrowPressRecognizer) {
+            guard recognizer.state == .began,
+                  let arrow = recognizers.first(where: { $0.0 === recognizer })?.1 else { return }
+            stop()
+            // The engine's recognizers keep repeating a press cancelled for
+            // the views; switched off and on, they drop it.
+            for other in others.allObjects where other.isEnabled && !(other.delegate is Coordinator) {
+                other.isEnabled = false
+                other.isEnabled = true
             }
+            step(arrow, pressedAt: recognizer.pressedAt)
         }
 
-        private func step() {
-            guard let arrow = holding else { return }
+        private func step(_ arrow: MoveCommandDirection, pressedAt: CFTimeInterval) {
             guard let wait = handlers.onStep(arrow, CACurrentMediaTime() - pressedAt) else {
-                pending?.cancel()
                 pending = nil
                 return
             }
-            let next = DispatchWorkItem { [weak self] in self?.step() }
+            let next = DispatchWorkItem { [weak self] in self?.step(arrow, pressedAt: pressedAt) }
             pending = next
             DispatchQueue.main.asyncAfter(deadline: .now() + max(0.03, wait), execute: next)
         }
@@ -147,30 +137,63 @@ struct RemoteHoldCatcher: UIViewRepresentable {
         private func stop() {
             pending?.cancel()
             pending = nil
-            guard holding != nil else { return }
-            holding = nil
-            handlers.onEnd()
         }
 
         // MARK: UIGestureRecognizerDelegate
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive press: UIPress) -> Bool {
-            guard handlers.isEnabled() else { return false }
-            guard let arrow = recognizers.first(where: { $0.0 === gestureRecognizer })?.1 else { return true }
-            return handlers.accepts(arrow)
+            handlers.isEnabled()
         }
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                                shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-            !handlers.blocksFocusEngine
+            others.add(other)
+            return true
         }
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                                shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
-            // The engine's and the views' press recognizers wait for this
-            // one; other catchers don't.
-            handlers.blocksFocusEngine && !(other.delegate is Coordinator)
+            others.add(other)
+            return false
         }
+    }
+}
+
+/// One arrow of the remote from press to release. It leaves the press to
+/// the focus engine for `holdDelay` seconds; then it begins, which
+/// cancels the press for everyone else.
+private final class ArrowPressRecognizer: UIGestureRecognizer {
+    var onPress: () -> Void = {}
+    var holdDelay: () -> Double = { 0 }
+    var onRelease: () -> Void = {}
+    private(set) var pressedAt: CFTimeInterval = 0
+    private var timer: Timer?
+
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent) {
+        guard timer == nil else { return }
+        pressedAt = CACurrentMediaTime()
+        onPress()
+        let timer = Timer(timeInterval: holdDelay(), repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.state == .possible else { return }
+                self.state = .began
+            }
+        }
+        // Also while the list scrolls (the default mode stops then).
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent) { finish(.ended) }
+
+    override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent) { finish(.cancelled) }
+
+    private func finish(_ end: UIGestureRecognizer.State) {
+        guard timer != nil else { return }
+        timer?.invalidate()
+        timer = nil
+        state = state == .possible ? .failed : end
+        onRelease()
     }
 }
 #endif

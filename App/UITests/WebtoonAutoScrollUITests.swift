@@ -40,39 +40,6 @@ final class WebtoonAutoScrollUITests: XCTestCase {
         return Int(value[range.upperBound...].prefix { $0.isNumber || $0 == "-" }) ?? -1
     }
 
-    private var focused: XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "hasFocus == true")).firstMatch
-    }
-
-    /// Moves focus to a menu control: up/down to its row, then along it.
-    private func moveFocus(to id: String, file: StaticString = #filePath, line: UInt = #line) {
-        let target = menuItem(id)
-        XCTAssertTrue(target.waitForExistence(timeout: 5), "No \(id)", file: file, line: line)
-        for _ in 0..<25 {
-            if target.hasFocus { return }
-            let current = focused
-            guard current.exists else { Thread.sleep(forTimeInterval: 0.3); continue }
-            let a = current.frame
-            let b = target.frame
-            if b.midY > a.maxY {
-                remote.press(.down)
-            } else if b.midY < a.minY {
-                remote.press(.up)
-            } else if b.midX > a.midX {
-                remote.press(.right)
-            } else {
-                remote.press(.left)
-            }
-            Thread.sleep(forTimeInterval: 0.2)
-        }
-        XCTAssertTrue(target.hasFocus, "Couldn't move focus to \(id)", file: file, line: line)
-    }
-
-    private func choose(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
-        moveFocus(to: id, file: file, line: line)
-        remote.press(.select)
-    }
-
     // MARK: Tests
 
     func testPlayPauseStartsAndStopsAutoScroll() {
@@ -125,13 +92,10 @@ final class WebtoonAutoScrollUITests: XCTestCase {
     func testMenuShowsAndChangesTheSpeedThenPlayPauseStartsIt() {
         remote.holdPlayPause()
         XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5))
-        XCTAssertEqual(menuItem("autoScroll.value").label, "Slow")
-        choose("autoScroll.faster")
-        wait(menuItem("autoScroll.value"), "label == 'Medium'")
-        remote.press(.select)
-        wait(menuItem("autoScroll.value"), "label == 'Fast'")
-        choose("autoScroll.slower")
-        wait(menuItem("autoScroll.value"), "label == 'Medium'")
+        let menu = MenuRowDriver(app: app, prefix: "reader.menu")
+        menu.expectValue("autoScroll", "Slow")
+        menu.pick("autoScroll.5")
+        menu.expectValue("autoScroll", "Medium")
 
         XCTAssertFalse(menuItem("autoScroll.start").exists, "no Start button: Play/Pause starts it")
         remote.press(.menu)
@@ -154,7 +118,7 @@ final class WebtoonAutoScrollUITests: XCTestCase {
         XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5))
         wait(badge, "exists == false")
         // The menu shows the speed just set, for this reading (a remote
-        // press isn't saved for the profile; the menu's steppers are).
-        XCTAssertEqual(menuItem("autoScroll.value").label, "Medium")
+        // press isn't saved for the profile; the menu's row is).
+        XCTAssertEqual(menuItem("autoScroll").value as? String, "Medium")
     }
 }

@@ -193,9 +193,15 @@ struct LibraryOptionsDrawer: View {
 
     @ViewBuilder
     private var sortPane: some View {
+        let sort = options.sort ?? defaults.sort
         row(.sort, title: "Sort By", value: options.sort?.title ?? "Default (\(defaults.sort.title))")
+        if let order = sort.directionLabel {
+            PanelValueRow(title: "Order", value: order, kind: .toggle) { set(\.sort, sort.reversed) }
+                .focused($focus, equals: "row.sortOrder")
+                .accessibilityIdentifier("libraryOptions.sort.direction")
+        }
         row(.gridOrder, title: "Shelf Direction", value: options.gridOrder?.title ?? "Default (\(defaults.gridOrder.title))")
-        PanelFootnote("Right to left puts the first series at the top right, the way manga shelves read.")
+        PanelFootnote("Right to left starts each shelf at the top right, like manga.")
     }
 
     @ViewBuilder
@@ -211,7 +217,7 @@ struct LibraryOptionsDrawer: View {
         }
         .focused($focus, equals: "row.showsAuthor")
         .accessibilityIdentifier("libraryOptions.showsAuthor")
-        PanelFootnote("Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title. Both apply to every library.")
+        PanelFootnote("The percentage shows on posters you've started. These two switches apply to every library.")
         row(.readingStyle, title: "Reading Direction", value: options.readingStyle?.title ?? "My Default")
         PanelFootnote("Series in \(category.name) open this way, unless you change a series' settings in the reader.")
     }
@@ -237,9 +243,11 @@ struct LibraryOptionsDrawer: View {
         switch picker {
         case .sort:
             single(picker, "Sort By",
-                   [PanelChoice(id: "default", title: "Default (\(defaults.sort.title))")]
-                       + LibrarySort.allCases.map { PanelChoice(id: $0.rawValue, title: $0.title) },
-                   selected: options.sort?.rawValue ?? "default") { set(\.sort, LibrarySort(rawValue: $0)) }
+                   [PanelChoice(id: "default", title: "Default (\(defaults.sort.summary))")]
+                       + LibrarySort.fields.map { PanelChoice(id: $0.rawValue, title: $0.title) },
+                   selected: options.sort?.field.rawValue ?? "default") { raw in
+                set(\.sort, LibrarySort(rawValue: raw).map { (options.sort ?? defaults.sort).selecting($0) })
+            }
         case .gridOrder:
             single(picker, "Shelf Direction",
                    [PanelChoice(id: "default", title: "Default (\(defaults.gridOrder.title))")]

@@ -4,6 +4,32 @@ import MangaCore
 import UniformTypeIdentifiers
 #endif
 
+/// One server's settings, behind the parental PIN: from Settings' lists and
+/// from the server's library.
+struct ServerSettingsGate: View {
+    let server: ServerConfig
+
+    var body: some View {
+        PINGate(reason: "Enter the parental PIN to change \(server.kind == .folder ? "folders" : "servers").") {
+            #if os(iOS)
+            // Books has no address to edit: its own page.
+            if BooksLibrary.isBooks(server) { BooksSettingsView(server: server) } else { editor }
+            #else
+            editor
+            #endif
+        }
+    }
+
+    @ViewBuilder
+    private var editor: some View {
+        if server.kind == .freeLibrary {
+            FreeLibrarySettingsView(server: server)
+        } else {
+            ServerEditorView(editing: server)
+        }
+    }
+}
+
 /// Add or edit a server, and the active profile's login, sync setting and
 /// which libraries/categories to import from it. The checklist appears once
 /// a connection test succeeds (and right away when editing).
@@ -122,11 +148,11 @@ struct ServerEditorView: View {
                                 .characterLimit(.apiKey, text: $draft.apiKey)
                                 .settingsTextFieldRow()
                         }
-                    case .komga:
+                    case .komga, .stump:
                         SettingsPicker("Sign In With", selection: $draft.komgaMethod,
-                                       options: ServerDraft.SignInMethod.choices(for: .komga),
-                                       systemImage: "person.badge.key") { $0.title(for: .komga) }
-                            .accessibilityIdentifier("serverEditor.komgaMethod")
+                                       options: ServerDraft.SignInMethod.choices(for: draft.kind),
+                                       systemImage: "person.badge.key") { $0.title(for: draft.kind) }
+                            .accessibilityIdentifier("serverEditor.\(draft.kind.rawValue)Method")
                         if draft.komgaMethod == .apiKey {
                             TextField("API key", text: $draft.apiKey)
                                 .textInputAutocapitalization(.never)
@@ -135,8 +161,8 @@ struct ServerEditorView: View {
                                 .characterLimit(.apiKey, text: $draft.apiKey)
                                 .settingsTextFieldRow()
                         } else {
-                            TextField("Email", text: $draft.username)
-                                .keyboardType(.emailAddress)
+                            TextField(draft.kind == .komga ? "Email" : "Username", text: $draft.username)
+                                .keyboardType(draft.kind == .komga ? .emailAddress : .default)
                                 .textContentType(.username)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
@@ -185,7 +211,7 @@ struct ServerEditorView: View {
                 }
                 .accessibilityIdentifier("serverEditor.phoneSetup")
             } footer: {
-                SettingsFooter("Or scan a code with your phone and type the address and login there instead of with the remote.")
+                SettingsFooter("Type the address and login on your phone instead.")
             }
             #endif
 
@@ -212,7 +238,7 @@ struct ServerEditorView: View {
                 } header: {
                     SettingsHeader("Other Addresses")
                 } footer: {
-                    SettingsFooter("For when the first address doesn't answer, such as a remote or reverse-proxy address for when you're away from home. The app uses the first one that answers, in this order. Clear an address to remove it.")
+                    SettingsFooter("Tried in order when the first doesn't answer, such as an address for away from home. Clear one to remove it.")
                 }
             }
 
@@ -246,7 +272,7 @@ struct ServerEditorView: View {
                         set: { model.setServerTurnedOff(!$0, editing) }))
                         .accessibilityIdentifier("serverEditor.turnedOn")
                 } footer: {
-                    SettingsFooter("Turn off to hide this server's series without removing the server.")
+                    SettingsFooter("Hides this server's series without removing the server.")
                 }
             }
 
@@ -305,6 +331,13 @@ struct ServerEditorView: View {
         }
         .settingsPage(editing?.name ?? "Add Server", systemImage: "server.rack")
         .onAppear(perform: load)
+        // The result is a line under the buttons: say it too.
+        .onChange(of: test) { _, now in
+            switch now {
+            case .success(let message), .failure(let message): AccessibilityNotification.Announcement(message).post()
+            default: break
+            }
+        }
         .onChange(of: draft.address) { _, _ in
             // Never rewrite the field here: this runs on every keystroke, and
             // splitting an OPDS URL mid-typing ate "/api/opds/" (2026-11-25).
@@ -321,13 +354,8 @@ struct ServerEditorView: View {
         .onChange(of: draft.komgaMethod) { _, _ in connectionChanged() }
         .confirmDestructive("Remove \(editing?.name ?? "server")?", isPresented: $confirmingRemove,
                             action: "Remove", actionID: "serverEditor.confirmRemove",
-                            message: "Every profile's favorites, bookmarks, local progress, downloads and logins for this server are removed. Nothing on the server changes.") {
-            if let editing {
-                #if os(iOS)
-                FolderBookmarks.remove(editing.id)
-                #endif
-                model.removeServer(editing)
-            }
+                            message: "Every profile's favorites, bookmarks, highlights, drawings, tracker links, local progress, downloads and logins for this server are removed for good. Saved words stay, without their page and picture. Nothing on the server changes.") {
+            if let editing { model.removeServer(editing) }
             dismiss()
         }
     }
@@ -348,18 +376,22 @@ struct ServerEditorView: View {
                 return "Signed in as \(user). Each profile can sign in as its own Kavita user."
             }
             return draft.kavitaMethod == .password
-                ? "Sign in as an existing Kavita user. Progress, read state and Continue Reading follow that user. The password isn't saved; the app keeps an \"\(KavitaClient.authKeyName)\" auth key, which you can revoke in Kavita."
+                ? "Progress follows this Kavita user. The password isn't saved; the app keeps an \"\(KavitaClient.authKeyName)\" auth key you can revoke in Kavita."
                 : "Each profile can sign in as its own Kavita user."
         case .komga:
             return draft.komgaMethod == .apiKey
-                ? "Make an API key in Komga → Account Settings → API Keys. Each profile can use its own Komga user."
+                ? "Make a key in Komga → Account Settings → API Keys."
                 : "The email and password you sign in to Komga with. Each profile can use its own Komga user."
+        case .stump:
+            return draft.komgaMethod == .apiKey
+                ? "Make a key in Stump → Settings → API Keys."
+                : "The username and password you sign in to Stump with. Each profile can use its own Stump user."
         case .suwayomi:
-            return "Leave these empty unless your Suwayomi server has a login turned on (basic auth or a login page). Suwayomi has no API keys."
+            return "Only needed if your Suwayomi server has a login turned on."
         case .opds:
-            return "Only needed if the catalog asks for a login. Works with Calibre-Web, Ubooquity, Codex, Stump and other OPDS servers; only the host is needed for the usual catalog paths."
+            return "Only needed if the catalog asks for a login."
         case .calibre:
-            return "Only needed if the content server requires a username and password (Calibre → Preferences → Sharing over the net)."
+            return "Only needed if Calibre's content server requires a login."
         case .folder:
             return "The account that can read this share on the NAS or computer. Leave empty for a guest share."
         case .freeLibrary:
@@ -392,15 +424,15 @@ struct ServerEditorView: View {
         let name = model.activeProfile.name
         var text: String
         if onlyForMe {
-            text = "Only \(name) sees this server. Nobody else on this \(Platform.deviceName) can open or remove it, and it's removed with \(name)'s profile."
+            text = "Only \(name) can see it. It's removed with \(name)'s profile."
             if editing?.isShared == true {
                 text += " Everyone else loses it when you save."
             }
         } else {
-            text = "Everyone using this \(Platform.deviceName) sees this server and can sign in with their own login."
+            text = "Everyone on this \(Platform.deviceName) sees it, with their own login."
         }
         if editing != nil {
-            text += " Turn off \"Show for \(name)\" to hide it from \(name) only. Each user picks their own servers and \(draft.kind.categoryNoun.lowercased())."
+            text += " Turn off \"Show for \(name)\" to hide it from \(name) only."
         }
         return text
     }
@@ -411,23 +443,25 @@ struct ServerEditorView: View {
             return "Kavita keeps progress per user, so this is normally on."
         case .komga:
             return "Komga keeps progress per user, so this is normally on."
+        case .stump:
+            return "Stump keeps progress per user, so this is normally on."
         case .opds:
             return "OPDS catalogs can't store reading progress, so it's kept on this \(Platform.deviceName)."
         case .calibre:
-            return "Calibre keeps reading positions for its own viewer only, so progress is kept on this \(Platform.deviceName)."
+            return "Calibre can't store it, so progress is kept on this \(Platform.deviceName)."
         case .folder:
             return "Plain folders can't store reading progress, so it's kept on this \(Platform.deviceName)."
         case .suwayomi:
             guard picksProgressOwner else {
-                return "Suwayomi keeps one reading progress for the whole server, shared by everyone who reads from it."
+                return "Suwayomi keeps one progress for the whole server, so only one profile syncs. Others keep theirs in the app."
             }
-            return "Suwayomi keeps one reading progress for the whole server, so one profile syncs with it. Everyone else keeps their own progress in the app and doesn't see that profile's."
+            return "Suwayomi keeps one progress for the whole server, so only one profile syncs. Others keep theirs in the app."
         case .freeLibrary:
             return "The Free Library keeps progress on this \(Platform.deviceName)."
         }
     }
 
-    /// The server types as segments; on an iPhone in portrait six don't
+    /// The server types as segments; on an iPhone in portrait seven don't
     /// fit ("Suwayomi" was cut off), so it's a menu row there, as Apple
     /// suggests for more than five segments. Landscape has room for them. Picking another type empties
     /// the form (switchKind).
@@ -447,14 +481,26 @@ struct ServerEditorView: View {
     }
 
     private var kindSegments: some View {
-        Picker("Type", selection: Binding(get: { draft.kind },
-                                          set: { draft.switchKind(to: $0) })) {
+        #if os(tvOS)
+        _ = Self.segmentsFitTheirNames
+        #endif
+        return Picker("Type", selection: Binding(get: { draft.kind },
+                                                 set: { draft.switchKind(to: $0) })) {
             ForEach(ServerKind.userAddable) { Text($0.displayName).tag($0) }
         }
         .pickerStyle(.segmented)
         .accessibilityIdentifier("serverEditor.kind")
         .settingsSegmentedRow(ownSection: true)
     }
+
+    #if os(tvOS)
+    /// Segments as wide as their names: seven of equal width cut off
+    /// "Suwayomi". This is Apple TV's only segmented control. Set before it
+    /// is first made, as in Collection's bar.
+    private static let segmentsFitTheirNames: Void = {
+        UISegmentedControl.appearance().apportionsSegmentWidthsByContent = true
+    }()
+    #endif
 
     private var addressHeader: String {
         guard draft.kind == .folder else { return "\(draft.kind.displayName) Server" }
@@ -479,9 +525,10 @@ struct ServerEditorView: View {
                     .accessibilityIdentifier("serverEditor.folderName")
                     .fullTextMenu(folderName)
             }
-            Button(draft.isLocalFolder ? "Choose Another Folder…" : "Choose a Folder in Files…") { pickingFolder = true }
+            Button(draft.isLocalFolder ? "Choose Another Folder…" : Platform.isMac ? "Choose a Folder…" : "Choose a Folder in Files…") { pickingFolder = true }
                 .accessibilityIdentifier("serverEditor.chooseFolder")
-            if draft.resolvedURL != LocalFolderAccess.onThisDeviceURL {
+            // On the Mac that folder is inside the app's sandbox, out of reach in Finder.
+            if !Platform.isMac, draft.resolvedURL != LocalFolderAccess.onThisDeviceURL {
                 Button("Use the App's Own Folder") {
                     draft.address = LocalFolderAccess.onThisDeviceURL.absoluteString
                     if draft.name.isEmpty { draft.name = onThisDeviceName }
@@ -523,7 +570,7 @@ struct ServerEditorView: View {
         if draft.isLocalFolder {
             return "Each folder in it becomes a library or a series. Progress is kept on this \(Platform.deviceName)."
         }
-        return "Pick a folder of books in Files: on this \(Platform.deviceName), in iCloud Drive, on a USB drive, or on a computer or NAS you've connected in Files (Browse → ⋯ → Connect to Server). Or type a network address below: smb:// for SMB, or a WebDAV address."
+        return "Pick a folder\(Platform.isMac ? "" : " in Files"), a USB drive or a connected NAS. Or type an smb:// or WebDAV address below."
     }
     #endif
 
@@ -531,6 +578,7 @@ struct ServerEditorView: View {
         switch draft.kind {
         case .kavita: return "Address, e.g. kavita.local:5000"
         case .komga: return "Address, e.g. komga.local:25600"
+        case .stump: return "Address, e.g. stump.local:10801"
         case .suwayomi: return "Address, e.g. suwayomi.local:4567"
         case .opds: return "Catalog URL or address, e.g. books.local:8083/opds"
         case .calibre: return "Address, e.g. calibre.local:8080"
@@ -565,10 +613,10 @@ struct ServerEditorView: View {
             draft = ServerDraft(editing: editing, credential: model.credential(for: editing),
                                 syncProgress: model.syncsProgress(to: editing.id))
             progressOwner = model.state.progressOwner(of: editing.id)
-        } else {
-            progressOwner = model.activeProfile.id // like a new server always did
             savedConnectionKey = connectionKey
             if draft.isValid { loadCategories() }
+        } else {
+            progressOwner = model.activeProfile.id // like a new server always did
         }
     }
 
@@ -642,7 +690,7 @@ struct ServerEditorView: View {
             do {
                 let available = try await model.availableCategories(config, credential: credential)
                 guard !Task.isCancelled else { return }
-                categories = .loaded(CategorySelection(available: available, saved: saved))
+                categories = .loaded(CategorySelection(available: available, saved: model.asListed(saved, on: config, in: available)))
             } catch {
                 guard !Task.isCancelled else { return }
                 categories = .failed(ConnectionErrorText.message(for: error))
@@ -712,6 +760,7 @@ struct ServerEditorView: View {
         // Without a loaded checklist, keep what was saved (all, for a new server).
         let selected = categories.selection.map(\.storedValue)
             ?? editing.flatMap { model.selectedCategories(for: $0) }
+        let profile = model.activeProfile.id
         saving = true
         saveError = nil
         Task {
@@ -734,6 +783,8 @@ struct ServerEditorView: View {
                     sync = true
                     picksOwner = false
                 }
+                // Someone else is reading now: the login would become theirs.
+                guard model.activeProfile.id == profile else { return }
                 try model.saveServer(config, credential: credential)
                 model.setServerSettings(ProfileServerSettings(syncProgressToServer: draft.kind.canSyncProgress && sync,
                                                               selectedCategoryIDs: selected,

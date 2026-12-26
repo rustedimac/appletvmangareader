@@ -38,13 +38,13 @@ struct ShareCard: View {
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small))
                 if let sentence {
                     Text(sentence)
-                        .font(AppFont.ui(.title3))
+                        .font(AppFont.shared(.title3))
                         .foregroundStyle(Self.ivory)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let word {
                     Text(word)
-                        .font(AppFont.ui(.callout))
+                        .font(AppFont.shared(.callout))
                         .foregroundStyle(Self.ivory.opacity(0.78))
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -55,7 +55,7 @@ struct ShareCard: View {
             HStack(alignment: .center, spacing: Space.m) {
                 if let source {
                     Text(source)
-                        .font(AppFont.ui(.caption))
+                        .font(AppFont.shared(.caption))
                         .foregroundStyle(Self.ivory.opacity(0.72))
                         .lineLimit(2) // full-text: a shared picture; the page names the chapter in full
                 }

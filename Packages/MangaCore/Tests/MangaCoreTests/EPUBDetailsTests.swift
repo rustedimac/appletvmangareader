@@ -238,6 +238,16 @@ final class EPUBDetailsTests: XCTestCase {
         XCTAssertEqual(d.printPage(section: 1, anchorsSoFar: ["pg2"]), "1")
         XCTAssertEqual(d.printPage(section: 1, anchorsSoFar: ["pg2", "pg3"]), "2")
         XCTAssertEqual(d.printPage(section: 2), "3")
+
+        XCTAssertEqual(d.pageNumber(" I ")?.section, 0)
+        XCTAssertEqual(d.pageNumber("2")?.anchor, "pg3")
+        XCTAssertNil(d.pageNumber("4"))
+
+        var manifest = p.manifest
+        XCTAssertEqual(manifest.landmarkEntries.map(\.title), ["Start of Text"], "Contents already lists the cover's page")
+        manifest.toc.removeFirst()
+        XCTAssertEqual(manifest.landmarkEntries, [BookTOCEntry(title: "Cover", section: 0),
+                                                  BookTOCEntry(title: "Start of Text", section: 1, anchor: "start")])
     }
 
     func testEPUB2GuideGivesLandmarks() throws {
@@ -284,19 +294,33 @@ final class EPUBDetailsTests: XCTestCase {
         <enc:CipherData><enc:CipherReference URI="EPUB/fonts/Body.otf"/></enc:CipherData></enc:EncryptedData>
         </encryption>
         """)
-        var d = try package(itemrefs: [""]).details
+        let d = try package(itemrefs: [""]).details
         XCTAssertEqual(d.encrypted.count, 1)
         XCTAssertEqual(d.encrypted.keys.first?.lastPathComponent, "Body.otf")
         XCTAssertFalse(d.hasDRM)
+    }
 
+    /// Adobe's older font algorithm isn't DRM either.
+    func testAdobesObfuscatedFontsAreNotDRM() throws {
+        write("META-INF/encryption.xml", """
+        <encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#">
+        <enc:EncryptedData><enc:EncryptionMethod Algorithm="http://ns.adobe.com/pdf/enc#RC"/>
+        <enc:CipherData><enc:CipherReference URI="EPUB/fonts/Body.otf"/></enc:CipherData></enc:EncryptedData>
+        </encryption>
+        """)
+        XCTAssertFalse(try package(itemrefs: [""]).details.hasDRM)
+    }
+
+    func testACopyProtectedBookSaysSo() {
         write("META-INF/encryption.xml", """
         <encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#">
         <enc:EncryptedData><enc:EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#aes256-cbc"/>
         <enc:CipherData><enc:CipherReference URI="EPUB/p1.xhtml"/></enc:CipherData></enc:EncryptedData>
         </encryption>
         """)
-        d = try package(itemrefs: [""]).details
-        XCTAssertTrue(d.hasDRM)
+        XCTAssertThrowsError(try package(itemrefs: [""])) { error in
+            XCTAssertEqual(error as? BookImportError, .copyProtected)
+        }
     }
 
     func testAccessibilityMetadata() throws {
@@ -444,6 +468,9 @@ final class EPUBDetailsTests: XCTestCase {
         XCTAssertNil(SMILClock.seconds("soon"))
         XCTAssertNil(SMILClock.seconds("-3s"))
         XCTAssertNil(SMILClock.seconds("1:2:3:4"))
+        XCTAssertNil(SMILClock.seconds("inf"))
+        XCTAssertNil(SMILClock.seconds("0:nan"))
+        XCTAssertNil(SMILClock.seconds("1e400s"))
     }
 
     // MARK: Pages for the web engine (BookDocument)

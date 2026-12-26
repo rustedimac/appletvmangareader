@@ -48,6 +48,7 @@ struct MenuValueRow<ID: Hashable>: View {
     var identifier: String? = nil
     var formRow = false
     @Environment(\.menuValueStyle) private var valueStyle
+    @Environment(\.dynamicTypeSize) private var textSize
 
     private var value: String {
         let match: MenuChoice<ID>? = choices.first { $0.id == selected }
@@ -65,7 +66,7 @@ struct MenuValueRow<ID: Hashable>: View {
                 }
             }
         } else {
-            HStack(spacing: Space.m) {
+            ValueRowStack {
                 titleText
                 Spacer(minLength: Space.s)
                 // The value takes its own text height in the row; the menu
@@ -82,17 +83,18 @@ struct MenuValueRow<ID: Hashable>: View {
     }
 
     /// The name stays whole; a long value gives way instead ("Default:
-    /// Left to…"), since the menu lists every choice in full.
+    /// Left to…"), since the menu lists every choice in full. At the
+    /// accessibility text sizes the value is under the name and both wrap.
     private var titleText: some View {
         Text(title)
-            .lineLimit(1) // full-text: fixed label
-            .fixedSize()
+            .rowLines()
+            .fixedSize(horizontal: !textSize.stacksRows, vertical: true)
     }
 
     /// Name, value and chevron of a form row. The name keeps the label
     /// color inside the menu's label (a menu tints its label).
     private var row: some View {
-        HStack(spacing: Space.m) {
+        ValueRowStack {
             titleText
                 .foregroundStyle(Color.primary)
             Spacer(minLength: Space.s)
@@ -114,6 +116,9 @@ struct MenuValueRow<ID: Hashable>: View {
                 .contentShape(Rectangle())
                 .transaction { $0.animation = nil }
         }
+        #if targetEnvironment(macCatalyst)
+        .buttonStyle(.plain) // Any system style draws only the label's first text.
+        #endif
         .accessibilityLabel(title)
         .accessibilityValue(value)
         .modifier(OptionalIdentifier(identifier: identifier))
@@ -125,7 +130,8 @@ struct MenuValueRow<ID: Hashable>: View {
     private var valueLabel: some View {
         HStack(spacing: Space.xs) {
             Text(value)
-                .lineLimit(1) // full-text: menu lists it
+                .rowLines()
+                .multilineTextAlignment(.leading)
                 .contentTransition(.identity)
             Image(panelName: "chevron.up.chevron.down")
                 .font(AppFont.ui(.footnote, weight: .semibold))
@@ -184,7 +190,8 @@ enum FormRowMetrics {
 /// 52 pt value rows (the system's own toggle row lets its switch reach into
 /// the row's padding; a switch inside custom row content doesn't). The
 /// switch still draws, and takes touches, at its full size, centred on the
-/// label.
+/// label. On the Mac it keeps its height: with none, the row's content sat
+/// 4 pt low, and the switch fits the row anyway.
 struct FormRowToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: Space.m) {
@@ -195,7 +202,7 @@ struct FormRowToggleStyle: ToggleStyle {
                 .toggleStyle(.switch)
                 .labelsHidden()
                 .fixedSize()
-                .frame(height: 0)
+                .frame(height: Platform.isMac ? nil : 0)
                 .padding(.trailing, FormRowMetrics.switchInset)
         }
     }

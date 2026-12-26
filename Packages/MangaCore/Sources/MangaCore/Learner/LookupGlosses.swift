@@ -20,15 +20,6 @@ public enum LookupGlossSchema {
     """
 }
 
-public enum LookupGlossRelease {
-    /// "learner-gloss-ger.json": a language's manifest in the dictionary's release.
-    public static func manifestName(_ code: String) -> String { "learner-gloss-\(code).json" }
-
-    public static func manifestURL(_ code: String) -> URL {
-        LookupDictionaryRelease.base.appendingPathComponent(manifestName(code))
-    }
-}
-
 /// One language's meanings: for each JMdict entry, its senses in that language.
 public final class LookupGlossDictionary: @unchecked Sendable {
     /// JMdict code ("ger").

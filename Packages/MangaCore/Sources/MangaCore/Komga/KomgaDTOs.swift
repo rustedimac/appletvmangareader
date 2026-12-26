@@ -47,6 +47,8 @@ struct KomgaSeriesDTO: Decodable {
         var authors: [KomgaAuthorDTO]?
         var tags: [String]?
         var summary: String?
+        /// The first book's, "1998-07-22".
+        var releaseDate: String?
     }
     var id: String
     var libraryId: String?
@@ -95,6 +97,7 @@ struct KomgaBookDTO: Decodable {
     var libraryId: String?
     var name: String
     var number: Double?
+    var created: Date?
     var lastModified: Date?
     var media: Media?
     var metadata: Metadata?
@@ -118,6 +121,35 @@ struct KomgaReadProgressUpdate: Encodable {
     var completed: Bool?
 }
 
+/// A place in a text EPUB (`api/v1/books/{id}/positions` and `progression`):
+/// the section's file inside the book and how far into it.
+struct KomgaLocator: Codable {
+    struct Locations: Codable {
+        var progression: Double?
+        /// How far into the book, 0...1.
+        var totalProgression: Double?
+    }
+    var href: String?
+    var type: String?
+    var locations: Locations?
+}
+
+struct KomgaPositionsDTO: Decodable {
+    var positions: [KomgaLocator]
+}
+
+/// `api/v1/books/{id}/progression`. Komga refuses one that isn't newer
+/// than the one it has.
+struct KomgaProgression: Codable {
+    struct Device: Codable {
+        var id: String
+        var name: String
+    }
+    var modified: String?
+    var device: Device?
+    var locator: KomgaLocator
+}
+
 /// Body of `POST api/v1/series/list` and `api/v1/books/list` (Komga 1.19+).
 struct KomgaSearch: Encodable {
     var condition: KomgaCondition?
@@ -128,6 +160,10 @@ struct KomgaSearch: Encodable {
 /// combined with `anyOf` / `allOf`.
 indirect enum KomgaCondition: Encodable, Equatable {
     case `is`(field: String, value: String)
+    /// The series has none of `field` (genre, tag).
+    case isNull(field: String)
+    /// The release date is `after` or `before` an ISO 8601 time.
+    case released(String, String)
     case anyOf([KomgaCondition])
     case allOf([KomgaCondition])
 
@@ -158,6 +194,8 @@ indirect enum KomgaCondition: Encodable, Equatable {
         var c = encoder.container(keyedBy: Key.self)
         switch self {
         case .is(let field, let value): try c.encode(Operator(value: value), forKey: Key(field))
+        case .isNull(let field): try c.encode(["operator": "isNull"], forKey: Key(field))
+        case .released(let op, let time): try c.encode(["operator": op, "dateTime": time], forKey: Key("releaseDate"))
         case .anyOf(let list): try c.encode(list, forKey: Key("anyOf"))
         case .allOf(let list): try c.encode(list, forKey: Key("allOf"))
         }

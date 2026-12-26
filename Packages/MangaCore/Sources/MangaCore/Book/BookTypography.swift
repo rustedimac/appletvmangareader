@@ -294,7 +294,9 @@ extension BookTheme {
     /// The page color (sRGB). The app's `backgroundColor` is built from it.
     public var backgroundRGB: (Double, Double, Double) {
         switch self {
+        case .black: return (0, 0, 0)
         case .dark: return (0.07, 0.07, 0.07)
+        case .gray: return (0.22, 0.22, 0.22)
         case .sepia: return (0.96, 0.92, 0.83)
         case .light: return (0.98, 0.98, 0.98)
         }
@@ -303,7 +305,9 @@ extension BookTheme {
     /// The theme's own text color (sRGB).
     public var textRGB: (Double, Double, Double) {
         switch self {
+        case .black: return (0.8, 0.8, 0.8)
         case .dark: return (0.86, 0.86, 0.86)
+        case .gray: return (0.92, 0.92, 0.92)
         case .sepia: return (0.27, 0.2, 0.13)
         case .light: return (0.1, 0.1, 0.1)
         }

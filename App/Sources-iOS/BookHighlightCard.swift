@@ -58,8 +58,14 @@ struct BookHighlightCard: View {
         .accessibilityAction(.escape) { close() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("book.highlight")
-        .onAppear { note = highlight.note }
-        .onDisappear { save() }
+        .onAppear {
+            note = highlight.note
+            model.openNotes[highlight.id] = { save() }
+        }
+        .onDisappear {
+            save()
+            model.openNotes[highlight.id] = nil
+        }
     }
 
     private func swatch(_ color: BookHighlightColor) -> some View {

@@ -28,14 +28,18 @@ final class AuthorOrderTests: XCTestCase {
         let sorted = AuthorOrder.sorted(list).map(\.title)
         // Ada, then Bryn's two by title (case ignored), then no author by title.
         XCTAssertEqual(sorted, ["Beta Tale", "Gamma Tale", "Zeta Tale", "Alpha Tale", "Delta Tale", "Echo Tale"])
+        XCTAssertEqual(AuthorOrder.sorted(list, ascending: false).prefix(3).map(\.title).last, "Beta Tale", "Bryn before Ada")
+        XCTAssertEqual(Set(AuthorOrder.sorted(list, ascending: false).suffix(3).map(\.title)),
+                       ["Alpha Tale", "Delta Tale", "Echo Tale"], "no author still last")
     }
 
     func testArrayLibrarySortUsesAuthorOrder() {
         let list = [series(1, "B", ["Yu Ren"]), series(2, "A", ["Ana Lis"])]
         XCTAssertEqual(list.sorted(by: .authorAscending).map(\.title), ["A", "B"])
+        XCTAssertEqual(list.sorted(by: .authorDescending).map(\.title), ["B", "A"])
         XCTAssertTrue(LibrarySort.authorAscending.isLocalOrder)
         XCTAssertFalse(LibrarySort.authorAscending.isTitleOrder)
-        XCTAssertEqual(LibrarySort.authorAscending.title, "Author A–Z")
+        XCTAssertEqual(LibrarySort.authorAscending.title, "Author")
     }
 
     func testAuthorLine() {
@@ -81,11 +85,7 @@ final class AuthorOrderTests: XCTestCase {
     // MARK: Servers
 
     func testKavitaCountReadsChapterWriters() throws {
-        let json = #"""
-        [{"id":1,"minNumber":1,"chapters":[{"id":10,"minNumber":1,"pages":20,"writers":[{"name":"Ana Lis"},{"name":"Yu Ren"}]},
-                                           {"id":11,"minNumber":2,"pages":20,"writers":[{"name":"ana lis"}]}]},
-         {"id":2,"minNumber":2,"chapters":[{"id":12,"minNumber":3,"pages":20}]}]
-        """#
+        let json = loadFixture("kavita-volumes-writers")
         let volumes = try JSONDecoder().decode([KavitaVolumeDTO].self, from: Data(json.utf8))
         XCTAssertEqual(KavitaClient.writers(volumes), ["Ana Lis", "Yu Ren"])
         XCTAssertEqual(KavitaClient.writers([]), [])

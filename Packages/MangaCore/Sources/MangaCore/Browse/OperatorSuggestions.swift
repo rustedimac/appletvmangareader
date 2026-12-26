@@ -21,10 +21,12 @@ public enum OperatorSuggestions {
     ///   - tagNames: genre and tag names the profile may see.
     ///   - people: authors and artists found for the text so far.
     ///   - listNames: the profile's lists.
+    ///   - collectionNames: the servers' collections.
     /// - Returns: the suggestions, and whether they are values of a field
     ///   being typed (then they come before the other suggestions).
     public static func build(text: String, tagNames: [String], serverNames: [String],
-                             people: [String], listNames: [String] = []) -> (items: [OperatorSuggestion], isValue: Bool) {
+                             people: [String], listNames: [String] = [],
+                             collectionNames: [String] = []) -> (items: [OperatorSuggestion], isValue: Bool) {
         let (head, word) = lastWord(of: text)
         guard !word.isEmpty else { return ([], false) }
         let sign = word.hasPrefix("-") ? "-" : ""
@@ -35,7 +37,7 @@ public enum OperatorSuggestions {
             guard SearchQuery.fieldTarget(name) != nil else { return ([], false) }
             let value = String(token[token.index(after: colon)...]).trimmingCharacters(in: CharacterSet(charactersIn: "\""))
             let options = values(for: name, tagNames: tagNames, serverNames: serverNames, people: people,
-                                 listNames: listNames)
+                                 listNames: listNames, collectionNames: collectionNames)
             let v = SearchMatch.fold(value)
             var seen = Set<String>()
             let picked = options
@@ -112,11 +114,18 @@ public enum OperatorSuggestions {
     }
 
     static let fields: [(name: String, detail: String)] = [
-        ("title:", "Title contains"), ("author:", "Writer or artist"), ("series:", "Series name"),
+        ("title:", "Title contains"), ("author:", "Writer or artist"), ("writer:", "Writer"), ("artist:", "Artist"), ("series:", "Series name"),
         ("genre:", "Genre"), ("tag:", "Tag"), ("format:", "EPUB, PDF, CBZ or text"),
         ("server:", "Only this server"), ("is:", "Favorite, unread, reading, finished…"),
         ("list:", "In your list"), ("has:", "Bookmarks, notes or highlights"),
+        ("no:", "No genre, tag, list, bookmarks…"),
         ("added:", "Added to the server within, like 30d"), ("updated:", "New chapter within, like 7d"),
+        ("lastread:", "You read it within, like 7d"),
+        ("before:", "Updated before a day, like 2026-03-01"), ("after:", "Updated since a day, like 2026-03-01"),
+        ("older_than:", "Updated longer ago than, like 1y"), ("newer_than:", "Updated within, like 7d"),
+        ("progress:", "Percent read, like >50"),
+        ("chapters:", "How many, like <50"), ("volumes:", "How many, like >10"), ("pages:", "How many, like <200"),
+        ("collection:", "In a server's collection"),
     ]
 
     static func stateDetail(_ state: SearchQuery.State) -> String {
@@ -137,18 +146,31 @@ public enum OperatorSuggestions {
     }
 
     private static func values(for name: String, tagNames: [String], serverNames: [String],
-                               people: [String], listNames: [String]) -> [(value: String, detail: String)] {
+                               people: [String], listNames: [String],
+                               collectionNames: [String]) -> [(value: String, detail: String)] {
         switch name {
         case "is", "has":
             return SearchQuery.State.allCases.filter { $0.isHas == (name == "has") }.map { ($0.rawValue, stateDetail($0)) }
-        case "added", "updated": return [("7d", "Past week"), ("30d", "Past month"), ("1y", "Past year")]
+        case "no":
+            return [("genre", "The server names no genre"), ("tag", "The server names no tag"), ("list", "On none of your lists"),
+                    ("bookmarks", "You bookmarked no page"), ("notes", "You wrote no note"),
+                    ("highlights", "You highlighted nothing")]
+        case "progress": return [("<50", "Under half read"), (">50", "Over half read"), (">90", "Almost finished")]
+        case "chapters": return [("<10", "Fewer than 10"), ("<50", "Fewer than 50"), (">100", "More than 100")]
+        case "volumes": return [("<5", "Fewer than 5"), (">10", "More than 10")]
+        case "pages": return [("<200", "Fewer than 200"), (">1000", "More than 1,000")]
+        case "collection": return collectionNames.map { ($0, "Collection") }
+        case "older_than": return [("30d", "Over a month ago"), ("6m", "Over 6 months ago"), ("1y", "Over a year ago")]
+        case "added", "updated", "lastread", "newer_than": return [("7d", "Past week"), ("30d", "Past month"), ("1y", "Past year")]
         case "list", "shelf": return listNames.map { ($0, "Your list") }
         case "format", "ext", "type":
             return [("epub", "EPUB books"), ("pdf", "PDFs"), ("cbz", "Comic archives and folders"), ("txt", "Text files")]
         case "genre", "tag", "label":
             return tagNames.map { ($0, GenreVocabulary.kind(of: $0) == .tag ? "Tag" : "Genre") }
         case "server": return serverNames.map { ($0, "Server") }
-        case "author", "by", "writer", "artist": return people.map { ($0, "Writer or artist") }
+        case "author", "by": return people.map { ($0, "Writer or artist") }
+        case "writer", "story": return people.map { ($0, "Writer") }
+        case "artist", "art": return people.map { ($0, "Artist") }
         default: return []
         }
     }

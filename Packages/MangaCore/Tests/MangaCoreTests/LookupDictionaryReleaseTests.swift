@@ -70,67 +70,61 @@ final class LookupDictionaryReleaseTests: XCTestCase {
         XCTAssertEqual(try FileChecksum.sha256(of: file), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
     }
 
-    // MARK: Manifest
+    // MARK: The index of packs
 
-    func testManifestRules() throws {
-        let good = #"{"schema":"\#(LookupDictionarySchema.version)","version":"20261129","file":"learner-dict.sqlite.gz","compressedBytes":19000000,"bytes":60500000,"sha256":"\#(String(repeating: "a", count: 64))","entries":219205,"extra":"ignored"}"#
-        let manifest = try LookupDictionaryFiles.decodeManifest(Data(good.utf8))
-        XCTAssertEqual(manifest.entries, 219_205)
+    /// The index published on 2026-12-15's packs, signed by the real key:
+    /// Python and OpenSSL agree with CryptoKit on what's signed. Anything
+    /// changed is refused, since a checksum comes from the same release as
+    /// its file.
+    func testTheIndexListsEveryPackAndRefusesAnythingUnsigned() throws {
+        let url = try XCTUnwrap(Bundle.module.url(forResource: "Fixtures/lookup-pack-index", withExtension: "json"))
+        let published = try Data(contentsOf: url)
+        let index = try LookupPackIndex.verified(published)
+        XCTAssertEqual(index.packs.count, 28)
+        XCTAssertTrue(index.packs.allSatisfy { !$0.name.isEmpty && !$0.licence.isEmpty && !$0.credit.isEmpty && !$0.languages.isEmpty })
+        // Every meaning language the app knows has a pack; the Korean dictionary's files aren't among them.
+        // Chinese (zho) was first published after this index.
+        XCTAssertEqual(Set(index.packs.compactMap(\.glossCode)), Set(LookupLanguage.jmdictCodes.values).subtracting(["eng", "zho"]))
+
+        let files = LookupDictionaryFiles(directory: directory)
+        let manifest = try index.manifest(for: files)
         XCTAssertEqual(LookupDictionaryRelease.fileURL(for: manifest)?.absoluteString,
                        "https://github.com/rustedimac/ato-reader-downloads/releases/download/learner-dict-latest/learner-dict.sqlite.gz")
-        XCTAssertEqual(LookupDictionaryRelease.manifestURL.lastPathComponent, "learner-dict.json")
+        XCTAssertThrowsError(try index.manifest(for: LookupDictionaryFiles(directory: directory, kind: .glosses("ita")))) {
+            XCTAssertEqual($0 as? LookupDictionaryInstallError, .notPublished)
+        }
+        var newer = index
+        newer.packs[0].manifest.schema = "99"
+        XCTAssertThrowsError(try newer.manifest(for: files)) { XCTAssertEqual($0 as? LookupDictionaryInstallError, .needsNewerApp) }
 
-        func decode(_ change: (inout [String: Any]) -> Void) throws -> LookupDictionaryManifest {
-            var object = try JSONSerialization.jsonObject(with: Data(good.utf8)) as! [String: Any]
-            change(&object)
-            return try LookupDictionaryFiles.decodeManifest(JSONSerialization.data(withJSONObject: object))
+        /// The file names left after `change`, read as a downloaded index.
+        func kept(key: Curve25519.Signing.PublicKey = LookupDictionaryRelease.signingKey,
+                  _ change: (inout LookupPackIndex) -> Void) throws -> [String] {
+            var changed = index
+            change(&changed)
+            return try LookupPackIndex.verified(JSONEncoder().encode(changed), key: key).packs.map(\.id)
         }
-        XCTAssertThrowsError(try decode { $0["schema"] = "99" }) { XCTAssertEqual($0 as? LookupDictionaryInstallError, .needsNewerApp) }
-        // The manifest can't send the download to another place.
-        for bad in ["../evil.gz", "https://example.test/x.gz", "a/b.gz", ".hidden", ""] {
-            XCTAssertThrowsError(try decode { $0["file"] = bad }) { XCTAssertEqual($0 as? LookupDictionaryInstallError, .badManifest) }
-        }
-        XCTAssertThrowsError(try decode { $0["sha256"] = "abc" })
-        XCTAssertThrowsError(try decode { $0["bytes"] = 0 })
-        XCTAssertThrowsError(try LookupDictionaryFiles.decodeManifest(Data("<html>404</html>".utf8))) {
+        // A bad pack is left out; the rest stay.
+        let withoutThird = index.packs.map(\.id).filter { $0 != index.packs[3].id }
+        XCTAssertEqual(try kept { $0.packs[3].manifest.signature = nil }, withoutThird)
+        XCTAssertEqual(try kept { $0.packs[3].manifest.signature = "not base64" }, withoutThird)
+        XCTAssertEqual(try kept { $0.packs[3].manifest.sha256 = String(repeating: "b", count: 64) }, withoutThird)
+        XCTAssertEqual(try kept { $0.packs[3].manifest.bytes += 1 }, withoutThird)
+        XCTAssertEqual(try kept { $0.packs[3].manifest.version = "20991231" }, withoutThird)
+        XCTAssertEqual(try kept(key: Curve25519.Signing.PrivateKey().publicKey) { _ in }, [])
+        XCTAssertThrowsError(try kept { $0.schema = "i99" }) { XCTAssertEqual($0 as? LookupDictionaryInstallError, .needsNewerApp) }
+        XCTAssertThrowsError(try LookupPackIndex.verified(Data("<html>404</html>".utf8))) {
             XCTAssertEqual($0 as? LookupDictionaryInstallError, .badManifest)
         }
-    }
 
-    /// A downloaded manifest must be signed by the release key: its
-    /// checksum comes from the same release as the file.
-    func testDownloadedManifestsMustBeSigned() throws {
-        // Signed by tools/learner-dict/sign_manifests.py with the real key:
-        // Python and OpenSSL agree with CryptoKit on what's signed.
-        let url = try XCTUnwrap(Bundle.module.url(forResource: "Fixtures/lookup-signed-manifest", withExtension: "json"))
-        let published = try Data(contentsOf: url)
-        let manifest = try LookupDictionaryFiles.verifiedManifest(published, schema: "3")
-        XCTAssertEqual(manifest.bytes, 42)
-
-        // Anything else is refused: unsigned, another key, any signed field changed.
-        func refused(_ change: (inout [String: Any]) -> Void, key: Curve25519.Signing.PublicKey = LookupDictionaryRelease.signingKey,
-                     line: UInt = #line) throws {
-            var object = try JSONSerialization.jsonObject(with: published) as! [String: Any]
-            change(&object)
-            XCTAssertThrowsError(try LookupDictionaryFiles.verifiedManifest(JSONSerialization.data(withJSONObject: object),
-                                                                            schema: "3", key: key), line: line) {
-                XCTAssertEqual($0 as? LookupDictionaryInstallError, .badManifest)
-            }
+        // Even signed, a manifest can't send the download to another place.
+        let key = Curve25519.Signing.PrivateKey()
+        for bad in ["../evil.gz", "https://example.test/x.gz", "a/b.gz", ".hidden", ""] {
+            var mine = index.packs[0]
+            mine.manifest.file = bad
+            mine.manifest.signature = try key.signature(for: Data(mine.manifest.signedText.utf8)).base64EncodedString()
+            XCTAssertEqual(try kept(key: key.publicKey) { $0.packs = [mine] }, [], bad)
         }
-        try refused { $0["signature"] = nil }
-        try refused { $0["signature"] = "not base64" }
-        try refused({ _ in }, key: Curve25519.Signing.PrivateKey().publicKey)
-        try refused { $0["sha256"] = String(repeating: "b", count: 64) }
-        try refused { $0["bytes"] = 43 }
-        try refused { $0["file"] = "learner-gloss-deu.sqlite.gz" }
-        try refused { $0["version"] = "20991231" }
-
-        // A manifest signed with another key verifies only with that key.
-        let other = Curve25519.Signing.PrivateKey()
-        var mine = manifest
-        mine.signature = try other.signature(for: Data(mine.signedText.utf8)).base64EncodedString()
-        XCTAssertTrue(mine.isSigned(by: other.publicKey))
-        XCTAssertFalse(mine.isSigned())
     }
 
     func testNewerVersionsAndTheMonthlyCheck() {

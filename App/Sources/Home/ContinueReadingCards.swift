@@ -9,7 +9,7 @@ enum ContinueCardMetrics {
     static let padding: CGFloat = platformValue(tv: Space.xs, touch: Space.m)
     /// The card's corners (iPhone, iPad). Apple TV's card button draws its
     /// own.
-    static let radius: CGFloat = Radius.panel
+    static let radius: CGFloat = Radius.group
     static var coverRadius: CGFloat { Radius.cover }
     /// Apple TV: a full poster, as wide as the posters beside it.
     static let coverWidth: CGFloat = platformValue(tv: Grid.posterWidth, touch: 76)
@@ -89,11 +89,12 @@ struct ContinueReadingCards: View {
                     }
                     #endif
                 }
-                // Lazy stacks can keep cells at their old size; rebuild.
-                .id(width)
+                // Lazy stacks can keep cells at their old size; rebuild (not on
+                // the Mac, as in `SeriesShelf`).
+                .id(Platform.isMac ? 0 : width)
                 .padding(.vertical, platformValue(tv: 30, touch: Space.s))
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
             .scrollClipDisabled()
         }
         // minWidth 0: takes the width it's offered, never the cards' own.
@@ -157,7 +158,8 @@ struct ContinueReadingCard: View {
             return nil
         }
         #endif
-        return ReaderRoute(series: series, chapters: detail.chapters, start: card.chapter, tags: detail.genres + (detail.tags ?? []))
+        return ReaderRoute(series: series, chapters: detail.chapters, start: card.chapter, tags: detail.genres + (detail.tags ?? []),
+                           continues: !card.chapter.isRead) // Read Again starts over
     }
 
     var body: some View {
@@ -316,7 +318,7 @@ struct ContinueReadingCard: View {
         if let card { return card.place }
         let server = model.posterServerLabel == .off ? nil : model.state.server(series.ref.serverID)?.name
         let library = model.libraryNames.name(server: series.ref.serverID, library: series.libraryID)
-        let place = [server, library].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        let place = [server, library == server ? nil : library].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
         return place.isEmpty ? " " : place
     }
 

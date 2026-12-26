@@ -65,6 +65,7 @@ struct HomeView: View {
                 .padding(.bottom, menuClearance > 0 ? 0 : 60)
                 // Apple TV: Back scrolls up before it goes to the tab bar.
                 .backScrollsToTop()
+                .readableButtons()
             }
             .screenMargins()
             .browseBar("Home", actionCount: showsProfileButton ? 2 : 1, showsMark: true) {
@@ -91,7 +92,7 @@ struct HomeView: View {
                 }
             }
         }
-        .fullScreenCover(item: $reader, onDismiss: {
+        .readerCover(item: $reader, onDismiss: {
             // After the reader's last save lands, or the server answers
             // with the old page (as the series page does).
             let ref = lastRead
@@ -170,13 +171,19 @@ struct HomeView: View {
         if isLoading {
             ProgressView().frame(maxWidth: .infinity).padding(80)
         } else if !model.servers.isEmpty && !hasAnyRow && !showsOfflineHome {
+            let down = model.homeLayout.visibleRows.isEmpty ? nil : model.serversWithIssues.first
             BrowseMessage(title: "Nothing here yet",
                           message: model.homeLayout.visibleRows.isEmpty
                               ? "Every Home row is hidden. Choose Customize Home to bring them back."
-                              : model.serversWithIssues.isEmpty
+                              : down == nil
                                   ? "Series you read, favorite or add to your servers show up here."
-                                  : "Your servers' series show up here once they load. Library shows which servers have a problem.",
-                          systemImage: "house")
+                                  : "Your servers' series show up here once they load. "
+                                      + (Platform.isMac ? "A “!” in the sidebar marks a server with a problem."
+                                                        : "Library shows which servers have a problem."),
+                          systemImage: "house",
+                          link: Platform.isMac ? down.map { server in
+                              AnyView(NavigationLink("Show \(server.name)", value: ServerLibraryRoute(serverID: server.id)))
+                          } : nil)
         }
     }
 
@@ -201,7 +208,8 @@ struct HomeView: View {
             if !waiting.isEmpty {
                 let row = HomeRowCap.shelf(waiting, hasMore: false, limit: rowLimit)
                 SeriesShelf(title: kind.title, series: row.shown, identifier: "pickUpAgain", showsServer: isMultiServer,
-                            showsPlace: true, onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
+                            showsPlace: true, onRemove: { model.removeFromContinueReading($0.ref, row: kind) },
+                            removesFrom: kind, onSeeAll: seeAll(kind, title: kind.title, if: row.seeAll))
             }
         case .caughtUp:
             let caughtUp = model.caughtUpSeries

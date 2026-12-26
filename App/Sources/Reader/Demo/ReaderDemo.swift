@@ -22,8 +22,9 @@ import MangaCore
 ///   arrow itself only shows under `-uiTesting` with `-readerDirectionCue`)
 /// - `-readerProgressStripOff 1` turns the chapter progress bar off
 /// - `-readerStartChapter <n>` (1-based) and `-readerStartPage <n>` (0-based)
-/// - `-readerPageFaults "1.2=fail3,2.0=hang1"`: make pages fail (see
-///   `DemoPageFaults`), with `-readerAttemptTimeout <seconds>` (default 1.5)
+/// - `-readerPageFaults "1.2=fail3,2.0=hang1,2.list=fail2"`: make pages or
+///   a chapter's page list fail (see `DemoPageFaults`), with
+///   `-readerAttemptTimeout <seconds>` (default 1.5)
 /// - `-readerPreload` turns on chapter preloading (docs/PRELOADING.md),
 ///   with `-preloadConditions constrained|limited` to fake a slow network
 /// - `-readerBook` opens the book reader on `DemoBookServer` instead
@@ -40,6 +41,8 @@ import MangaCore
 /// - `-readerDemoLatency <ms>`: page lists and pages arrive after this delay
 /// - `-readerDemoUpNext <title>`: as a list's Start Reading, a series by
 ///   that name comes after the last chapter (`ReaderUpNext`)
+/// - `-readerDemoMoveOnAfter <n>`: with `-readerDemoUpNext`, the list moves
+///   on after every n chapters (`ListMoveOn`)
 /// - `-readerDemoCover` presents the reader in a full-screen cover, as the
 ///   app does, over an "Open Reader" button
 /// - `-readerDemoDownload <seconds>`: chapter 1 is a PDF whose 120 MB file
@@ -83,7 +86,8 @@ enum ReaderDemo {
         @State private var ready = false
         @State private var coverOpen = false
         /// `-readerDemoUpNext <title>`: the series opened after the last
-        /// chapter, as a list's Start Reading does.
+        /// chapter, as a list's Start Reading does; with
+        /// `-readerDemoMoveOnAfter <n>`, after every n chapters.
         @State private var upNextOpened: SeriesSummary?
 
         private var upNext: ReaderUpNext? {
@@ -91,15 +95,17 @@ enum ReaderDemo {
             var next = DemoMangaServer.series
             next.ref = SeriesRef(serverID: next.ref.serverID, seriesID: next.ref.seriesID + "-next")
             next.title = title
-            return ReaderUpNext(next: { next }, open: { upNextOpened = $0 })
+            return ReaderUpNext(next: { next }, open: { upNextOpened = $0 },
+                                moveOnAfter: UserDefaults.standard.integer(forKey: "readerDemoMoveOnAfter"))
         }
 
         private static var inCover: Bool { ProcessInfo.processInfo.arguments.contains("-readerDemoCover") }
 
         @ViewBuilder private var reader: some View {
             if ProcessInfo.processInfo.arguments.contains("-readerBook") {
-                ReaderView(series: DemoBookServer.series, chapters: DemoBookServer.chapters,
-                           start: DemoBookServer.chapters[0], server: DemoBookServer())
+                let parts = DemoBookServer.chapters
+                let n = max(1, min(parts.count, UserDefaults.standard.integer(forKey: "readerStartChapter")))
+                ReaderView(series: DemoBookServer.series, chapters: parts, start: parts[n - 1], server: DemoBookServer())
             } else {
                 let chapters = DemoMangaServer.chapters
                 let defaults = UserDefaults.standard
@@ -136,6 +142,11 @@ enum ReaderDemo {
                     // Like ReaderHost: Automatic needs the app's look.
                     reader.readerKnowsAppLook()
                 }
+            }
+            // `-uiTestingShortcut profile:<name>`, as in the app.
+            .task {
+                await UITestingSeed.waitForReading()
+                _ = UITestingSeed.shortcut(in: model)
             }
             .onAppear {
                 if Self.inCover { coverOpen = true }
@@ -265,6 +276,7 @@ struct DemoMangaServer: MangaServer {
     func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
         guard let i = Self.chapters.firstIndex(where: { $0.id == chapter.id }) else { throw MangaError.notFound }
         try await ReaderDemo.networkDelay()
+        if try await DemoPageFaults.shared.apply(key: "\(i + 1).list") == .empty { return [] }
         if chapter.format == .pdf { try await Self.fakeDownload() }
         let layout = Self.layouts[i]
         return layout.sizes.enumerated().map { p, size in
@@ -497,14 +509,18 @@ enum DemoJapanesePage {
 /// `fail` (HTTP 503) or `hang` (never answers, so the attempt times out),
 /// applied to that page's first `count` requests. `1.2=fail3` fails
 /// chapter 1's third page three times, then serves it. A page listed with
-/// `fail999` never loads.
+/// `fail999` never loads. `2.list=fail2` does the same to chapter 2's page
+/// list, and `book.2=fail1` or `book.2.page=fail1` to the demo book's third
+/// section (`DemoBookServer`). `2.list=empty1` answers with no pages once.
+/// `fail2after1` serves the first request and fails the next two. `slow20`
+/// answers after 20 seconds.
 final class DemoPageFaults: @unchecked Sendable {
-    enum Mode { case fail, hang }
+    enum Mode { case fail, hang, empty, slow }
 
     static let shared = DemoPageFaults(spec: UserDefaults.standard.string(forKey: "readerPageFaults") ?? "")
 
     private let lock = NSLock()
-    private var rules: [String: (mode: Mode, count: Int)] = [:]
+    private var rules: [String: (mode: Mode, requests: Range<Int>)] = [:]
     private var requests: [String: Int] = [:]
 
     init(spec: String) {
@@ -513,9 +529,11 @@ final class DemoPageFaults: @unchecked Sendable {
             guard parts.count == 2 else { continue }
             let key = parts[0].trimmingCharacters(in: .whitespaces)
             let rule = parts[1].trimmingCharacters(in: .whitespaces)
-            let mode: Mode = rule.hasPrefix("hang") ? .hang : .fail
-            let count = Int(rule.drop(while: { $0.isLetter })) ?? 1
-            rules[key] = (mode, count)
+            let mode: Mode = rule.hasPrefix("hang") ? .hang : rule.hasPrefix("empty") ? .empty
+                : rule.hasPrefix("slow") ? .slow : .fail
+            let numbers = rule.drop(while: { $0.isLetter }).components(separatedBy: "after").map { Int($0) }
+            let start = numbers.count > 1 ? numbers[1] ?? 0 : 0
+            rules[key] = (mode, start..<start + (numbers[0] ?? 1))
         }
     }
 
@@ -523,18 +541,31 @@ final class DemoPageFaults: @unchecked Sendable {
     func apply(to url: URL) async throws {
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         func value(_ name: String) -> String { items.first { $0.name == name }?.value ?? "" }
-        let key = "\(value("chapter")).\(value("page"))"
+        try await apply(key: "\(value("chapter")).\(value("page"))")
+    }
+
+    /// The same for a request that isn't a page's image: `2.list` is
+    /// chapter 2's page list, `book.2` the demo book's third section and
+    /// `book.2.page` its web page. Returns `.empty` for a list that should
+    /// come back with no pages.
+    @discardableResult
+    func apply(key: String) async throws -> Mode? {
         lock.lock()
         let n = requests[key, default: 0]
         requests[key] = n + 1
         let rule = rules[key]
         lock.unlock()
-        guard let rule, n < rule.count else { return }
+        guard let rule, rule.requests.contains(n) else { return nil }
         switch rule.mode {
         case .fail:
             throw MangaError.http(status: 503, body: "demo fault")
         case .hang:
             try await Task.sleep(nanoseconds: 600_000_000_000)
+        case .slow:
+            try await Task.sleep(for: .seconds(rule.requests.count))
+        case .empty:
+            break
         }
+        return rule.mode
     }
 }

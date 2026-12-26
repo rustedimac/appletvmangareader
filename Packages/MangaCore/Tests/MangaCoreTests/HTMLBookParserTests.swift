@@ -87,6 +87,18 @@ final class HTMLBookParserTests: XCTestCase {
         ])
     }
 
+    func testListAndTableNumbersPastTheirLimits() {
+        let huge = "9223372036854775807"
+        let list = parse("<ol start=\"\(huge)\"><li>One</li><li>Two</li></ol>")
+        XCTAssertEqual(list, [
+            .listItem(marker: "1.", depth: 1, runs: [TextRun("One")]),
+            .listItem(marker: "2.", depth: 1, runs: [TextRun("Two")]),
+        ])
+        let table = parse("<table><tr><td colspan=\"\(huge)\">a</td><td colspan=\"\(huge)\">b</td></tr></table>")
+        guard case .table(let grid)? = table.first else { return XCTFail("expected a table") }
+        XCTAssertEqual(grid.columnCount, 2000)
+    }
+
     func testAlignmentAndAnchorsOnInnerElements() {
         let blocks = parse(#"<p class="centered">* * *</p><p><a id="note1"></a>Footnote</p>"#)
         XCTAssertEqual(blocks, [
