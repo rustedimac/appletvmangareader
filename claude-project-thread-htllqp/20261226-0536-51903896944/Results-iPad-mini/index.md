@@ -1,0 +1,5 @@
+1 attachments
+
+
+## LargeScreenLayoutUITests/testFilterAndDisplayTabsClearTheGrabber
+- [Filter_Display_sheet.png](LargeScreenLayoutUITests/testFilterAndDisplayTabsClearTheGrabber/Filter_Display_sheet.png)

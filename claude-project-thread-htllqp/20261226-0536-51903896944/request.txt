@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: LargeScreenLayoutUITests/testFilterAndDisplayTabsClearTheGrabber
+Commit: 793ad1338f0ba8a2e0390031655560dde60d1458
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51903896944
+Tests passed: yes
