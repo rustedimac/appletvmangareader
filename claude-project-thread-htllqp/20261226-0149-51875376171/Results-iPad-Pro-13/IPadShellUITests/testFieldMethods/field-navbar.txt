@@ -1,0 +1,100 @@
+RESULT navbar portrait field (166.0, 86.0, 700.0, 44.0) window (0.0, 0.0, 1032.0, 1376.0)
+method navbar isOn true
+vc NavigationStackHostingController<AnyView> search true nav true
+vc UIKitNavigationController search false nav false
+vc TabHostingController search false nav false
+vc UIKitTabBarController search false nav false
+vc UIHostingController<ModifiedContent<LazyView<LaunchRoot<RootView>>, RootModifier>> search false nav false
+found through page true, bar true
+UISearchBarTextField (166.0, 0.0, 700.0, 44.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews _UITouchPassthroughView (0.0, 0.0, 945.5, 40.0), UIImageView (12.0, 12.0, 20.5, 19.5), UISearchBarTextFieldLabel (39.5, 12.0, 159.5, 20.5), _UITextLayoutCanvasView (39.5, 2.0, 653.5, 40.0)
+_UISearchBarSearchContainerView (0.0, 0.0, 1032.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews UISearchBarTextField (166.0, 0.0, 700.0, 44.0)
+UIView (0.0, 0.0, 1032.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews UISearchBarBackground (0.0, 0.0, 1032.0, 54.0), _UISearchBarSearchContainerView (0.0, 0.0, 1032.0, 54.0)
+UIKitSearchBar (0.0, 54.0, 1032.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 166.0, bottom: 8.0, trailing: 166.0) auto true constraints 0 subviews UIView (0.0, 0.0, 1032.0, 54.0)
+UIKitNavigationBar (0.0, 32.0, 1032.0, 108.0) margins NSDirectionalEdgeInsets(top: 0.0, leading: 166.0, bottom: 0.0, trailing: 166.0) auto true constraints 12 subviews _UIBarBackground (0.0, -32.0, 1032.0, 140.0), UIKitSearchBar (0.0, 54.0, 1032.0, 54.0), NavigationBarContentView (0.0, 0.0, 1032.0, 54.0), BarSizeTracker (0.0, 0.0, 1032.0, 108.0), _UIPointerInteractionAssistantEffectContainerView (0.0, 0.0, 0.0, 0.0)
+FIELD ID method navbar isOn true
+vc NavigationStackHostingController<AnyView> search true nav true
+vc UIKitNavigationController search false nav false
+vc TabHostingController search false nav false
+vc UIKitTabBarController search false nav false
+vc UIHostingController<ModifiedContent<LazyView<LaunchRoot<RootView>>, RootModifier>> search false nav false
+found through page true, bar true
+UISearchBarTextField (166.0, 0.0, 700.0, 44.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews _UITouchPassthroughView (0.0, 0.0, 945.5, 40.0), UIImageView (12.0, 12.0, 20.5, 19.5), UISearchBarTextFieldLabel (39.5, 12.0, 159.5, 20.5), _UITextLayoutCanvasView (39.5, 2.0, 653.5, 40.0)
+_UISearchBarSearchContainerView (0.0, 0.0, 1032.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews UISearchBarTextField (166.0, 0.0, 700.0, 44.0)
+UIView (0.0, 0.0, 1032.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews UISearchBarBackground (0.0, 0.0, 1032.0, 54.0), _UISearchBarSearchContainerView (0.0, 0.0, 1032.0, 54.0)
+UIKitSearchBar (0.0, 54.0, 1032.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 166.0, bottom: 8.0, trailing: 166.0) auto true constraints 0 subviews UIView (0.0, 0.0, 1032.0, 54.0)
+UIKitNavigationBar (0.0, 32.0, 1032.0, 108.0) margins NSDirectionalEdgeInsets(top: 0.0, leading: 166.0, bottom: 0.0, trailing: 166.0) auto true constraints 12 subviews _UIBarBackground (0.0, -32.0, 1032.0, 140.0), UIKitSearchBar (0.0, 54.0, 1032.0, 54.0), NavigationBarContentView (0.0, 0.0, 1032.0, 54.0), BarSizeTracker (0.0, 0.0, 1032.0, 108.0), _UIPointerInteractionAssistantEffectContainerView (0.0, 0.0, 0.0, 0.0)
+RESULT navbar landscape field (338.0, 86.0, 700.0, 44.0) window (0.0, 0.0, 1376.0, 1032.0)
+method navbar isOn true
+vc NavigationStackHostingController<AnyView> search true nav true
+vc UIKitNavigationController search false nav false
+vc TabHostingController search false nav false
+vc UIKitTabBarController search false nav false
+vc UIHostingController<ModifiedContent<LazyView<LaunchRoot<RootView>>, RootModifier>> search false nav false
+found through page true, bar true
+UISearchBarTextField (338.0, 0.0, 700.0, 44.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews _UITouchPassthroughView (0.0, 0.0, 997.5, 40.0), UIImageView (12.0, 12.0, 20.5, 19.5), UISearchBarTextFieldLabel (39.5, 12.0, 159.5, 20.5), _UITextLayoutCanvasView (39.5, 2.0, 653.5, 40.0)
+_UISearchBarSearchContainerView (0.0, 0.0, 1376.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews UISearchBarTextField (338.0, 0.0, 700.0, 44.0)
+UIView (0.0, 0.0, 1376.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews UISearchBarBackground (0.0, 0.0, 1376.0, 54.0), _UISearchBarSearchContainerView (0.0, 0.0, 1376.0, 54.0)
+UIKitSearchBar (0.0, 54.0, 1376.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 338.0, bottom: 8.0, trailing: 338.0) auto true constraints 0 subviews UIView (0.0, 0.0, 1376.0, 54.0)
+UIKitNavigationBar (0.0, 32.0, 1376.0, 108.0) margins NSDirectionalEdgeInsets(top: 0.0, leading: 338.0, bottom: 0.0, trailing: 338.0) auto true constraints 12 subviews _UIBarBackground (0.0, -32.0, 1376.0, 140.0), UIKitSearchBar (0.0, 54.0, 1376.0, 54.0), NavigationBarContentView (0.0, 0.0, 1376.0, 54.0), BarSizeTracker (0.0, 0.0, 1376.0, 108.0), _UIPointerInteractionAssistantEffectContainerView (0.0, 0.0, 0.0, 0.0)
+FIELD ID method navbar isOn true
+vc NavigationStackHostingController<AnyView> search true nav true
+vc UIKitNavigationController search false nav false
+vc TabHostingController search false nav false
+vc UIKitTabBarController search false nav false
+vc UIHostingController<ModifiedContent<LazyView<LaunchRoot<RootView>>, RootModifier>> search false nav false
+found through page true, bar true
+UISearchBarTextField (338.0, 0.0, 700.0, 44.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews _UITouchPassthroughView (0.0, 0.0, 997.5, 40.0), UIImageView (12.0, 12.0, 20.5, 19.5), UISearchBarTextFieldLabel (39.5, 12.0, 159.5, 20.5), _UITextLayoutCanvasView (39.5, 2.0, 653.5, 40.0)
+_UISearchBarSearchContainerView (0.0, 0.0, 1376.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews UISearchBarTextField (338.0, 0.0, 700.0, 44.0)
+UIView (0.0, 0.0, 1376.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews UISearchBarBackground (0.0, 0.0, 1376.0, 54.0), _UISearchBarSearchContainerView (0.0, 0.0, 1376.0, 54.0)
+UIKitSearchBar (0.0, 54.0, 1376.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 338.0, bottom: 8.0, trailing: 338.0) auto true constraints 0 subviews UIView (0.0, 0.0, 1376.0, 54.0)
+UIKitNavigationBar (0.0, 32.0, 1376.0, 108.0) margins NSDirectionalEdgeInsets(top: 0.0, leading: 338.0, bottom: 0.0, trailing: 338.0) auto true constraints 12 subviews _UIBarBackground (0.0, -32.0, 1376.0, 140.0), UIKitSearchBar (0.0, 54.0, 1376.0, 54.0), NavigationBarContentView (0.0, 0.0, 1376.0, 54.0), BarSizeTracker (0.0, 0.0, 1376.0, 108.0), _UIPointerInteractionAssistantEffectContainerView (0.0, 0.0, 0.0, 0.0)
+RESULT navbar typing field (338.0, 86.0, 700.0, 44.0) window (0.0, 0.0, 1376.0, 1032.0)
+method navbar isOn true
+vc NavigationStackHostingController<AnyView> search true nav true
+vc UIKitNavigationController search false nav false
+vc TabHostingController search false nav false
+vc UIKitTabBarController search false nav false
+vc UIHostingController<ModifiedContent<LazyView<LaunchRoot<RootView>>, RootModifier>> search false nav false
+found through page true, bar true
+UISearchBarTextField (338.0, 0.0, 700.0, 44.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews UIImageView (12.0, 12.0, 20.5, 19.5), _UITouchPassthroughView (0.0, 0.0, 616.5, 40.0), _UISearchBarFieldEditor (39.5, 2.0, 616.5, 40.0), _UITextFieldClearButton (665.5, 11.5, 20.0, 20.0)
+_UISearchBarSearchContainerView (0.0, 0.0, 1376.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews UISearchBarTextField (338.0, 0.0, 700.0, 44.0)
+UIView (0.0, 0.0, 1376.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews UISearchBarBackground (0.0, 0.0, 1376.0, 54.0), _UISearchBarSearchContainerView (0.0, 0.0, 1376.0, 54.0)
+UIKitSearchBar (0.0, 54.0, 1376.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 338.0, bottom: 8.0, trailing: 338.0) auto true constraints 0 subviews UIView (0.0, 0.0, 1376.0, 54.0)
+UIKitNavigationBar (0.0, 32.0, 1376.0, 108.0) margins NSDirectionalEdgeInsets(top: 0.0, leading: 338.0, bottom: 0.0, trailing: 338.0) auto true constraints 12 subviews _UIBarBackground (0.0, -32.0, 1376.0, 140.0), UIKitSearchBar (0.0, 54.0, 1376.0, 54.0), NavigationBarContentView (0.0, 0.0, 1376.0, 54.0), BarSizeTracker (0.0, 0.0, 1376.0, 108.0), _UIPointerInteractionAssistantEffectContainerView (0.0, 0.0, 0.0, 0.0)
+FIELD ID method navbar isOn true
+vc NavigationStackHostingController<AnyView> search true nav true
+vc UIKitNavigationController search false nav false
+vc TabHostingController search false nav false
+vc UIKitTabBarController search false nav false
+vc UIHostingController<ModifiedContent<LazyView<LaunchRoot<RootView>>, RootModifier>> search false nav false
+found through page true, bar true
+UISearchBarTextField (338.0, 0.0, 700.0, 44.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews UIImageView (12.0, 12.0, 20.5, 19.5), _UITouchPassthroughView (0.0, 0.0, 616.5, 40.0), _UISearchBarFieldEditor (39.5, 2.0, 616.5, 40.0), _UITextFieldClearButton (665.5, 11.5, 20.0, 20.0)
+_UISearchBarSearchContainerView (0.0, 0.0, 1376.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews UISearchBarTextField (338.0, 0.0, 700.0, 44.0)
+UIView (0.0, 0.0, 1376.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews UISearchBarBackground (0.0, 0.0, 1376.0, 54.0), _UISearchBarSearchContainerView (0.0, 0.0, 1376.0, 54.0)
+UIKitSearchBar (0.0, 54.0, 1376.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 338.0, bottom: 8.0, trailing: 338.0) auto true constraints 0 subviews UIView (0.0, 0.0, 1376.0, 54.0)
+UIKitNavigationBar (0.0, 32.0, 1376.0, 108.0) margins NSDirectionalEdgeInsets(top: 0.0, leading: 338.0, bottom: 0.0, trailing: 338.0) auto true constraints 12 subviews _UIBarBackground (0.0, -32.0, 1376.0, 140.0), UIKitSearchBar (0.0, 54.0, 1376.0, 54.0), NavigationBarContentView (0.0, 0.0, 1376.0, 54.0), BarSizeTracker (0.0, 0.0, 1376.0, 108.0), _UIPointerInteractionAssistantEffectContainerView (0.0, 0.0, 0.0, 0.0)
+RESULT navbar results field (338.0, 86.0, 700.0, 44.0) window (0.0, 0.0, 1376.0, 1032.0)
+method navbar isOn true
+vc NavigationStackHostingController<AnyView> search true nav true
+vc UIKitNavigationController search false nav false
+vc TabHostingController search false nav false
+vc UIKitTabBarController search false nav false
+vc UIHostingController<ModifiedContent<LazyView<LaunchRoot<RootView>>, RootModifier>> search false nav false
+found through page true, bar true
+UISearchBarTextField (338.0, 0.0, 700.0, 44.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews UIImageView (12.0, 12.0, 20.5, 19.5), _UITouchPassthroughView (0.0, 0.0, 616.5, 40.0), _UITextFieldClearButton (665.5, 11.5, 20.0, 20.0), _UITextLayoutCanvasView (39.5, 2.0, 616.5, 40.0)
+_UISearchBarSearchContainerView (0.0, 0.0, 1376.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews UISearchBarTextField (338.0, 0.0, 700.0, 44.0)
+UIView (0.0, 0.0, 1376.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews UISearchBarBackground (0.0, 0.0, 1376.0, 54.0), _UISearchBarSearchContainerView (0.0, 0.0, 1376.0, 54.0)
+UIKitSearchBar (0.0, 54.0, 1376.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 338.0, bottom: 8.0, trailing: 338.0) auto true constraints 0 subviews UIView (0.0, 0.0, 1376.0, 54.0)
+UIKitNavigationBar (0.0, 32.0, 1376.0, 108.0) margins NSDirectionalEdgeInsets(top: 0.0, leading: 338.0, bottom: 0.0, trailing: 338.0) auto true constraints 12 subviews _UIBarBackground (0.0, -32.0, 1376.0, 140.0), UIKitSearchBar (0.0, 54.0, 1376.0, 54.0), NavigationBarContentView (0.0, 0.0, 1376.0, 54.0), BarSizeTracker (0.0, 0.0, 1376.0, 108.0), _UIPointerInteractionAssistantEffectContainerView (0.0, 0.0, 0.0, 0.0)
+FIELD ID method navbar isOn true
+vc NavigationStackHostingController<AnyView> search true nav true
+vc UIKitNavigationController search false nav false
+vc TabHostingController search false nav false
+vc UIKitTabBarController search false nav false
+vc UIHostingController<ModifiedContent<LazyView<LaunchRoot<RootView>>, RootModifier>> search false nav false
+found through page true, bar true
+UISearchBarTextField (338.0, 0.0, 700.0, 44.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews UIImageView (12.0, 12.0, 20.5, 19.5), _UITouchPassthroughView (0.0, 0.0, 616.5, 40.0), _UITextFieldClearButton (665.5, 11.5, 20.0, 20.0), _UITextLayoutCanvasView (39.5, 2.0, 616.5, 40.0)
+_UISearchBarSearchContainerView (0.0, 0.0, 1376.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews UISearchBarTextField (338.0, 0.0, 700.0, 44.0)
+UIView (0.0, 0.0, 1376.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 8.0, bottom: 8.0, trailing: 8.0) auto true constraints 0 subviews UISearchBarBackground (0.0, 0.0, 1376.0, 54.0), _UISearchBarSearchContainerView (0.0, 0.0, 1376.0, 54.0)
+UIKitSearchBar (0.0, 54.0, 1376.0, 54.0) margins NSDirectionalEdgeInsets(top: 8.0, leading: 338.0, bottom: 8.0, trailing: 338.0) auto true constraints 0 subviews UIView (0.0, 0.0, 1376.0, 54.0)
+UIKitNavigationBar (0.0, 32.0, 1376.0, 108.0) margins NSDirectionalEdgeInsets(top: 0.0, leading: 338.0, bottom: 0.0, trailing: 338.0) auto true constraints 12 subviews _UIBarBackground (0.0, -32.0, 1376.0, 140.0), UIKitSearchBar (0.0, 54.0, 1376.0, 54.0), NavigationBarContentView (0.0, 0.0, 1376.0, 54.0), BarSizeTracker (0.0, 0.0, 1376.0, 108.0), _UIPointerInteractionAssistantEffectContainerView (0.0, 0.0, 0.0, 0.0)

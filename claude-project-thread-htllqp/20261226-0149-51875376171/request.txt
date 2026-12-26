@@ -1,0 +1,5 @@
+Device: iPad Pro 13
+Tests: IPadShellUITests/testFieldMethods
+Commit: b8f089b373d93b0443702321e25e62ce9994e526
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51875376171
+Tests passed: yes
