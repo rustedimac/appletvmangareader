@@ -58,9 +58,22 @@ final class DesignAuditShotsUITests: XCTestCase {
             press(.up); press(.right, 7); snap("library-8icons")
             press(.left, 6); snap("library-9icons-left")
             for i in 0..<6 {
+                if i > 0 { guard focusIcon(i) else { note("icon \(i) not reached"); continue } }
                 press(.select); Thread.sleep(forTimeInterval: 1); snap("library-10icon\(i)")
-                press(.menu); Thread.sleep(forTimeInterval: 1); press(.right)
+                press(.menu); Thread.sleep(forTimeInterval: 1)
             }
+        }
+    }
+    /// The chips, up to the icons, right to the letters, then left to the icon.
+    private func focusIcon(_ i: Int) -> Bool {
+        let ids = ["library.random", "library.options", "library.collections.readingList", "library.collections.collection", "library.collections.smartFilter", "library.chooseCategories"]
+        if ids.contains(where: { app.element($0).exists && isFocused(app.element($0)) }) == false { press(.up); press(.right, 7) }
+        return focusOn(ids[i], .left, 8)
+    }
+    func testSettingsEnd() {
+        looks { l in
+            launch(demo + ["-uiTestingTab", "settings"], l); Thread.sleep(forTimeInterval: 6); press(.down, 20)
+            for i in 7...11 { press(.down, 4); snap("settings-\(i)down") }
         }
     }
     func testSeriesLongTitle() {
