@@ -1,0 +1,1 @@
+reader.menu.direction.rightToLeft@223
