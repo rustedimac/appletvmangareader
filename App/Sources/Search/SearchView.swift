@@ -598,12 +598,13 @@ private struct SearchFieldOnColumn: UIViewRepresentable {
             }
             guard window != nil, let page = next as? UIViewController,
                   let bar = page.navigationItem.searchController?.searchBar else { return }
-            let margins = system ?? bar.directionalLayoutMargins
-            system = margins
             guard isOn, let line = Layout.contentLine(in: page.view, onReadingColumn: true) else {
-                bar.directionalLayoutMargins = margins
+                if let system { bar.directionalLayoutMargins = system }
+                system = nil
                 return
             }
+            let margins = system ?? bar.directionalLayoutMargins
+            system = margins
             let side = line - page.view.convert(CGPoint.zero, to: nil).x
             bar.directionalLayoutMargins = NSDirectionalEdgeInsets(top: margins.top, leading: side,
                                                                    bottom: margins.bottom, trailing: side)

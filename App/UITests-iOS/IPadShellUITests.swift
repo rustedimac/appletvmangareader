@@ -103,7 +103,8 @@ final class IPadShellUITests: XCTestCase {
         }
     }
 
-    /// The search field, Browse and the hint under it share the column.
+    /// The search field, what is under it and the hint share the column, also
+    /// while typing.
     func testSearchSitsOnTheColumn() {
         launch(["-demoServers", "-uiTestingTab", "search"])
         let field = app.searchFields.firstMatch
@@ -111,19 +112,36 @@ final class IPadShellUITests: XCTestCase {
         for orientation in orientations {
             XCUIDevice.shared.orientation = orientation
             sleep(2)
-            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-            shot.name = "search-\(orientation.rawValue)"
-            shot.lifetime = .keepAlways
-            add(shot)
-            let window: CGRect = app.windows.firstMatch.frame
-            let expected = Self.column(in: window)
-            XCTAssertEqual(field.frame.minX - window.minX, expected.inset, accuracy: Self.tolerance,
-                           "\(orientation.rawValue): the field is \(field.frame)")
-            XCTAssertEqual(field.frame.width, expected.width, accuracy: Self.tolerance,
-                           "\(orientation.rawValue): the field is \(field.frame)")
+            checkSearchField(field, "browse-\(orientation.rawValue)")
             let hint = app.descendants(matching: .any)["search.hint"].firstMatch
-            XCTAssertEqual(hint.frame.midX, window.midX, accuracy: Self.tolerance)
+            // Below the screen's edge it isn't built.
+            if hint.exists {
+                XCTAssertEqual(hint.frame.midX, app.windows.firstMatch.frame.midX, accuracy: Self.tolerance)
+            }
         }
+        field.tap()
+        field.typeText("Harbor")
+        sleep(2)
+        checkSearchField(field, "suggestions")
+        field.typeText("\n")
+        sleep(3)
+        checkSearchField(field, "results")
+        field.buttons.firstMatch.tap() // Clear text
+        sleep(1)
+        checkSearchField(field, "recents")
+    }
+
+    private func checkSearchField(_ field: XCUIElement, _ step: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "search-\(step)"
+        shot.lifetime = .keepAlways
+        add(shot)
+        let window: CGRect = app.windows.firstMatch.frame
+        let expected = Self.column(in: window)
+        XCTAssertEqual(field.frame.minX - window.minX, expected.inset, accuracy: Self.tolerance,
+                       "\(step): the field is \(field.frame)")
+        XCTAssertEqual(field.frame.width, expected.width, accuracy: Self.tolerance,
+                       "\(step): the field is \(field.frame)")
     }
 
     // MARK: Home shelves
