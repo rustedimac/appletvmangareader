@@ -1,0 +1,5 @@
+Device: Apple TV
+Tests: LibraryBrowsingUITests/testHomeGlanceRow
+Commit: 79157273a448c3bd2f88e6a71276837d77cf71ca
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51985817220
+Tests passed: yes
