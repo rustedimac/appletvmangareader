@@ -1,0 +1,128 @@
+Optional(Attributes: Application, 0x113a1b200, pid: 73081, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x113a1b200, pid: 73081, label: 'Ato Reader'
+    Window (Main), 0x113a18780, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x113a188c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x113a18a00, {{0.0, 0.0}, {1032.0, 1376.0}}
+        Other, 0x113a18b40, {{0.0, 0.0}, {1032.0, 1376.0}}
+          Other, 0x113a18c80, {{0.0, 0.0}, {1032.0, 1376.0}}
+            Other, 0x113a18dc0, {{0.0, 0.0}, {1032.0, 1376.0}}
+              Other, 0x113a18f00, {{0.0, 0.0}, {1032.0, 1376.0}}
+                Other, 0x113a19040, {{0.0, 0.0}, {1032.0, 1376.0}}
+                  Other, 0x113a19180, {{0.0, 0.0}, {1032.0, 1376.0}}
+                    Other, 0x113a192c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                      Other, 0x113a19400, {{0.0, 0.0}, {1032.0, 1376.0}}
+                        Other, 0x113a19540, {{0.0, 0.0}, {1032.0, 1376.0}}
+                          Other, 0x113a19680, {{0.0, 0.0}, {1032.0, 1376.0}}
+                            NavigationBar, 0x113a197c0, {{0.0, 32.0}, {1032.0, 54.0}}, identifier: 'Default Reader Settings'
+                              Button, 0x113a19900, {{10.0, 32.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Settings'
+                              StaticText, 0x113a19a40, {{421.5, 43.5}, {189.0, 21.0}}, label: 'Default Reader Settings'
+                            Other, 0x113a19b80, {{0.0, 0.0}, {1032.0, 1376.0}}
+                              Other, 0x113a19cc0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                Other, 0x113a19e00, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                  Other, 0x113a19f40, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                    CollectionView, 0x113a1a080, {{0.0, 0.0}, {1032.0, 1376.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x113a1a1c0, {{-166.0, -2666.0}, {1364.0, 3025.0}}
+                                      Other, 0x113a1b0c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                        Other, 0x113a1bac0, {{0.0, 0.0}, {1032.0, 126.0}}
+                                      Other, 0x113a1bc00, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                      Cell, 0x113a1bd40, {{166.0, 121.0}, {700.0, 52.0}}
+                                        Other, 0x113a1be80, {{166.0, 121.0}, {700.0, 52.0}}
+                                          Other, 0x10783ae40, {{166.0, 121.0}, {700.0, 52.0}}
+                                        Other, 0x107839540, {{166.0, 121.0}, {700.0, 52.0}}
+                                          Other, 0x1078392c0, {{166.0, 121.0}, {700.0, 52.0}}
+                                            Other, 0x107838c80, {{166.0, 121.0}, {700.0, 52.0}}
+                                              Button, 0x10783b980, {{166.0, 121.0}, {700.0, 52.0}}, identifier: 'readerDefaults.allReaders', label: 'All Readers'
+                                                Image, 0x10783a6c0, {{187.0, 136.5}, {22.0, 21.0}}, label: 'Sliders'
+                                                StaticText, 0x10783be80, {{187.0, 136.5}, {124.5, 21.0}}, label: 'All Readers'
+                                                Image, 0x10783a800, {{836.5, 141.0}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Cell, 0x107839180, {{166.0, 173.0}, {700.0, 52.0}}
+                                        Other, 0x10783b480, {{166.0, 173.0}, {700.0, 52.0}}
+                                          Other, 0x10783a080, {{166.0, 173.0}, {700.0, 52.0}}
+                                        Other, 0x10783bac0, {{166.0, 173.0}, {700.0, 52.0}}
+                                          Other, 0x10783a440, {{166.0, 173.0}, {700.0, 52.0}}
+                                            Other, 0x10783b0c0, {{166.0, 173.0}, {700.0, 52.0}}
+                                              Button, 0x107839900, {{166.0, 173.0}, {700.0, 52.0}}, identifier: 'readerDefaults.manga', label: 'Manga'
+                                                StaticText, 0x10783b340, {{187.0, 188.8}, {91.0, 20.8}}, label: 'Manga'
+                                                Image, 0x107838b40, {{187.0, 189.0}, {22.0, 20.5}}, label: 'Reader'
+                                                Image, 0x113f18000, {{836.5, 193.0}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Other, 0x113f18140, {{226.0, 172.0}, {620.0, 1.0}}
+                                      Cell, 0x113f18280, {{166.0, 225.0}, {700.0, 52.0}}
+                                        Other, 0x113f183c0, {{166.0, 225.0}, {700.0, 52.0}}
+                                          Other, 0x113f18500, {{166.0, 225.0}, {700.0, 52.0}}
+                                        Other, 0x113f18640, {{166.0, 225.0}, {700.0, 52.0}}
+                                          Other, 0x113f18780, {{166.0, 225.0}, {700.0, 52.0}}
+                                            Other, 0x113f188c0, {{166.0, 225.0}, {700.0, 52.0}}
+                                              Button, 0x113f18a00, {{166.0, 225.0}, {700.0, 52.0}}, identifier: 'readerDefaults.pdf', label: 'PDF'
+                                                Image, 0x113f18b40, {{189.0, 240.0}, {18.5, 22.0}}, label: 'Doc'
+                                                StaticText, 0x113f18c80, {{189.0, 240.0}, {68.5, 22.0}}, label: 'PDF'
+                                                Image, 0x113f18dc0, {{836.5, 245.0}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Other, 0x113f18f00, {{226.0, 224.0}, {620.0, 1.0}}
+                                      Cell, 0x113f19040, {{166.0, 277.0}, {700.0, 52.0}}
+                                        Other, 0x113f19180, {{166.0, 277.0}, {700.0, 52.0}}
+                                          Other, 0x113f192c0, {{166.0, 277.0}, {700.0, 52.0}}
+                                        Other, 0x113f19400, {{166.0, 277.0}, {700.0, 52.0}}
+                                          Other, 0x113f19540, {{166.0, 277.0}, {700.0, 52.0}}
+                                            Other, 0x113f19680, {{166.0, 277.0}, {700.0, 52.0}}
+                                              Button, 0x113f197c0, {{166.0, 277.0}, {700.0, 52.0}}, identifier: 'readerDefaults.books', label: 'Books'
+                                                Image, 0x113f19900, {{189.0, 292.0}, {18.5, 22.0}}, label: 'Dictionary'
+                                                StaticText, 0x113f19a40, {{189.0, 292.0}, {84.5, 22.0}}, label: 'Books'
+                                                Image, 0x113f19b80, {{836.5, 297.0}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Other, 0x113f19cc0, {{226.0, 276.0}, {620.0, 1.0}}
+                                      Cell, 0x113f19e00, {{166.0, 329.0}, {700.0, 30.0}}
+                                        Other, 0x113f19f40, {{166.0, 329.0}, {700.0, 30.0}}
+                                        Other, 0x113f1a080, {{166.0, 329.0}, {700.0, 30.0}}
+                                          Other, 0x113f1a1c0, {{166.0, 329.0}, {700.0, 30.0}}
+                                            Other, 0x113f1a300, {{166.0, 329.0}, {700.0, 30.0}}
+                                              StaticText, 0x113f1a440, {{166.0, 329.0}, {700.0, 30.0}}, label: 'Changes made while reading apply to that series only.'
+                                      Other, 0x113f1a580, {{-166.0, 359.0}, {1364.0, 2851.5}}
+                                      Cell, 0x113f1a6c0, {{166.0, 376.5}, {700.0, 52.0}}
+                                        Other, 0x113f1a800, {{166.0, 376.5}, {700.0, 52.0}}
+                                          Other, 0x113f1a940, {{166.0, 376.5}, {700.0, 52.0}}
+                                        Other, 0x113f1aa80, {{166.0, 376.5}, {700.0, 52.0}}
+                                          Other, 0x113f1abc0, {{166.0, 376.5}, {700.0, 52.0}}
+                                            Other, 0x113f1ad00, {{166.0, 376.5}, {700.0, 52.0}}
+                                              Button, 0x113f1ae40, {{166.0, 376.5}, {700.0, 52.0}}, identifier: 'readerDefaults.reset', label: 'Reset to Defaults', Disabled
+                                      Cell, 0x113f1af80, {{166.0, 428.5}, {700.0, 30.0}}
+                                        Other, 0x113f1b0c0, {{166.0, 428.5}, {700.0, 30.0}}
+                                        Other, 0x113f1b200, {{166.0, 428.5}, {700.0, 30.0}}
+                                          Other, 0x113f1b340, {{166.0, 428.5}, {700.0, 30.0}}
+                                            Other, 0x113f1b480, {{166.0, 428.5}, {700.0, 30.0}}
+                                              StaticText, 0x113f1b5c0, {{166.0, 428.5}, {700.0, 30.0}}, label: 'Resets All Readers, Manga and PDF. Books keep their settings.'
+                                      Other, 0x113f1b700, {{999.0, 86.0}, {30.0, 1162.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                        Other, 0x113f1b840, {{1026.0, 1238.0}, {3.0, 7.0}}
+                                      Other, 0x113f1b980, {{999.0, 86.0}, {30.0, 1162.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                        Other, 0x113f1bac0, {{1026.0, 1238.0}, {3.0, 7.0}}
+                                    Other, 0x113f1bc00, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form'
+                            Toolbar, 0x113f1bd40, {{0.0, 0.0}, {1032.0, 1376.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x113f1be80, {{0.0, 0.0}, {1032.0, 1376.0}}
+                Other, 0x113f10000, {{0.0, 0.0}, {1032.0, 1376.0}}
+                  Other, 0x113f10140, {{0.0, 1299.0}, {1032.0, 77.0}}
+                    Other, 0x113f10280, {{0.0, 0.0}, {1032.0, 1376.0}}
+                    Other, 0x113f103c0, {{0.0, 1299.0}, {1032.0, 77.0}}
+              Other, 0x113f10500, {{0.0, 32.0}, {1032.0, 1324.0}}
+              Other, 0x113f10640, {{596.0, 1276.0}, {336.0, 56.0}}, identifier: 'ipadMenu.tabs'
+                Button, 0x113f10780, {{596.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.home', label: 'Home'
+                  Image, 0x113f108c0, {{627.0, 1285.0}, {22.0, 20.5}}, label: 'Home'
+                  StaticText, 0x113f10a00, {{620.5, 1310.2}, {35.0, 14.5}}, label: 'Home'
+                Button, 0x113f10b40, {{680.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.library', label: 'Library'
+                  Image, 0x113f10c80, {{711.0, 1284.5}, {24.5, 22.0}}, label: 'Library'
+                  StaticText, 0x113f10dc0, {{701.0, 1310.2}, {42.0, 14.5}}, label: 'Library'
+                Button, 0x113f10f00, {{764.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.collection', label: 'Collection'
+                  Image, 0x113f11040, {{797.0, 1286.0}, {18.5, 18.5}}, label: 'Collection'
+                  StaticText, 0x113f11180, {{776.0, 1310.2}, {60.0, 14.5}}, label: 'Collection'
+                Button, 0x113f112c0, {{848.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.settings', label: 'Settings', Selected
+                  Image, 0x113f11400, {{879.5, 1285.0}, {21.0, 21.0}}, label: 'Settings'
+                  StaticText, 0x113f11540, {{865.2, 1310.2}, {49.5, 14.5}}, label: 'Settings'
+              Button, 0x113f11680, {{948.0, 1272.0}, {64.0, 64.0}}, identifier: 'ipadMenu.tab.search', label: 'Search'
+    Window, 0x113f117c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x113f11900, {{0.0, 0.0}, {1032.0, 1376.0}}
+        Other, 0x113f11a40, {{0.0, 0.0}, {1032.0, 1376.0}}
+Path to element:
+ →Application, 0x113a1b200, pid: 73081, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x113f11b80, pid: 73081, label: 'Ato Reader'
+  }
+)

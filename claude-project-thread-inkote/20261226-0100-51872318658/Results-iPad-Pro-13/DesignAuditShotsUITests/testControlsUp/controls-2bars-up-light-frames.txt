@@ -1,0 +1,53 @@
+Optional(Attributes: Application, 0x10783bac0, pid: 10973, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x10783bac0, pid: 10973, label: 'Ato Reader'
+    Window (Main), 0x10783bd40, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x10783b980, {{0.0, 0.0}, {1032.0, 1376.0}}
+        Other, 0x10783b840, {{0.0, 0.0}, {1032.0, 1376.0}}
+          Other, 0x10783b5c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+            Other, 0x10783b200, {{0.0, 0.0}, {1032.0, 1376.0}}
+              Other, 0x10783b480, {{-1000.0, -968.0}, {3032.0, 3324.0}}
+              Other, 0x10783b340, {{0.0, 0.0}, {1032.0, 1376.0}}
+                Other, 0x10783b0c0, {{0.0, 0.0}, {1032.0, 1373.0}}, identifier: 'reader.paged'
+                  Other, 0x10783ad00, {{0.0, 0.0}, {1032.0, 1376.0}}
+                  Other, 0x10783af80, {{0.0, 0.0}, {1032.0, 1376.0}}
+                    ScrollView, 0x10783ae40, {{57.5, 0.0}, {917.5, 1376.0}}
+                  Other, 0x10783abc0, {{57.5, 0.0}, {917.5, 1376.0}}, identifier: 'reader.slot.current'
+                  Other, 0x10783a800, {{57.5, 0.0}, {917.5, 1376.0}}, identifier: 'reader.page.0', label: 'Page 1', value: loaded
+                  Image, 0x10783aa80, {{57.5, 0.0}, {917.5, 1376.0}}
+                  Other, 0x10783a940, {{344.0, 0.0}, {344.0, 1376.0}}
+                Other, 0x10783a6c0, {{106.0, 36.0}, {820.0, 48.0}}, identifier: 'reader.chrome'
+                  Button, 0x10783a300, {{108.0, 38.0}, {44.0, 44.0}}, identifier: 'reader.chrome.close', label: 'Close'
+                  Other, 0x107839900, {{180.0, 50.0}, {636.0, 20.5}}, identifier: 'reader.chrome.title'
+                    Button, 0x10783a580, {{180.0, 38.0}, {99.5, 44.0}}, identifier: 'reader.chrome.titleButton', label: 'Demo Series'
+                    StaticText, 0x10783a440, {{180.0, 49.8}, {99.5, 20.5}}, label: 'Demo Series'
+                    StaticText, 0x107839a40, {{287.5, 54.2}, {52.0, 14.5}}, identifier: 'reader.chrome.subtitle', label: 'Chapter 1'
+                  Button, 0x10783a080, {{848.0, 38.0}, {36.0, 44.0}}, identifier: 'reader.chrome.bookmark', label: 'Bookmark This Page'
+                  Button, 0x107839cc0, {{884.0, 38.0}, {36.0, 44.0}}, identifier: 'reader.chrome.annotate', label: 'Annotate'
+                Other, 0x107839f40, {{515.5, 693.5}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 0, active n...
+                Button, 0x107839b80, {{112.0, 1309.0}, {36.0, 44.0}}, identifier: 'reader.chrome.play', label: 'Page Timer'
+                Button, 0x10783a1c0, {{148.0, 1309.0}, {36.0, 44.0}}, identifier: 'reader.chrome.pages', label: 'Pages'
+                Button, 0x107839400, {{884.0, 1309.0}, {36.0, 44.0}}, identifier: 'reader.chrome.options', label: 'Reader Options'
+                Slider, 0x107839680, {{184.0, 1309.0}, {669.0, 44.0}}, identifier: 'reader.chrome.slider', value: Page 1 of 6
+                StaticText, 0x1078392c0, {{857.0, 1322.0}, {27.0, 18.0}}, identifier: 'reader.chrome.pageNumber', label: '1 / 6'
+              Other, 0x107839540, {{0.0, 32.0}, {1032.0, 1324.0}}
+              Other, 0x107838dc0, {{0.0, 32.0}, {1032.0, 1324.0}}
+              Other, 0x107839180, {{0.0, 32.0}, {1032.0, 1324.0}}
+              Other, 0x107838c80, {{516.0, 694.0}, {0.0, 0.0}}
+              Other, 0x10783be80, {{516.0, 694.0}, {0.0, 0.0}}
+              Other, 0x10783bc00, {{516.0, 694.0}, {0.0, 0.0}}
+              Other, 0x107838b40, {{516.0, 694.0}, {0.0, 0.0}}
+              Other, 0x107838640, {{516.0, 694.0}, {0.0, 0.0}}
+              Other, 0x10498abc0, {{516.0, 694.0}, {0.0, 0.0}}
+              Other, 0x10498a940, {{516.0, 694.0}, {0.0, 0.0}}
+    Window, 0x10498ad00, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x10498af80, {{0.0, 0.0}, {1032.0, 1376.0}}
+        Other, 0x10498b0c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+Path to element:
+ →Application, 0x10783bac0, pid: 10973, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x10498ae40, pid: 10973, label: 'Ato Reader'
+  }
+)

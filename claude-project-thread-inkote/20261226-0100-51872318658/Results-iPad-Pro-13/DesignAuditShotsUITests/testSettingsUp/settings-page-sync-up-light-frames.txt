@@ -1,0 +1,142 @@
+Optional(Attributes: Application, 0x113a17200, pid: 87676, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x113a17200, pid: 87676, label: 'Ato Reader'
+    Window (Main), 0x113a15040, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x113a15180, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x113a152c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+        Other, 0x113a15400, {{0.0, 0.0}, {1032.0, 1376.0}}
+          Other, 0x113a15540, {{0.0, 0.0}, {1032.0, 1376.0}}
+            Other, 0x113a15680, {{0.0, 0.0}, {1032.0, 1376.0}}
+              Other, 0x113a157c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                Other, 0x113a15900, {{0.0, 0.0}, {1032.0, 1376.0}}
+                  Other, 0x113a15a40, {{0.0, 0.0}, {1032.0, 1376.0}}
+                    Other, 0x113a15b80, {{0.0, 0.0}, {1032.0, 1376.0}}
+                      Other, 0x113a15cc0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                        Other, 0x113a15e00, {{0.0, 0.0}, {1032.0, 1376.0}}
+                          Other, 0x113a15f40, {{0.0, 0.0}, {1032.0, 1376.0}}
+                            NavigationBar, 0x113a16080, {{0.0, 32.0}, {1032.0, 54.0}}, identifier: 'Cloud Sync and Backup'
+                              Button, 0x113a161c0, {{10.0, 32.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Settings'
+                              StaticText, 0x113a16300, {{422.0, 43.5}, {188.0, 21.0}}, label: 'Cloud Sync and Backup'
+                            Other, 0x113a16440, {{0.0, 0.0}, {1032.0, 1376.0}}
+                              Other, 0x113a16580, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                Other, 0x113a166c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                  Other, 0x113a16800, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                    CollectionView, 0x113a16940, {{0.0, 0.0}, {1032.0, 1376.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x113a16a80, {{-166.0, -2666.0}, {1364.0, 2922.0}}
+                                      Other, 0x113a170c0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                        Other, 0x113a17ac0, {{0.0, 0.0}, {1032.0, 126.0}}
+                                      Other, 0x113a17c00, {{0.0, 0.0}, {1032.0, 1376.0}}
+                                      Cell, 0x113a17d40, {{166.0, 86.0}, {700.0, 36.0}}
+                                        Other, 0x113a17e80, {{166.0, 86.0}, {700.0, 36.0}}
+                                        Other, 0x10783a080, {{166.0, 86.0}, {700.0, 36.0}}
+                                          Other, 0x107839180, {{166.0, 86.0}, {700.0, 36.0}}
+                                            Other, 0x107839900, {{166.0, 86.0}, {700.0, 36.0}}
+                                              StaticText, 0x107838b40, {{166.0, 86.0}, {700.0, 36.0}}, label: 'Sync'
+                                      Cell, 0x10783a440, {{166.0, 122.0}, {700.0, 52.0}}
+                                        Other, 0x1078392c0, {{166.0, 122.0}, {700.0, 52.0}}
+                                          Other, 0x10783be80, {{166.0, 122.0}, {700.0, 52.0}}
+                                        Other, 0x107839540, {{166.0, 122.0}, {700.0, 52.0}}
+                                          Other, 0x10783a6c0, {{166.0, 122.0}, {700.0, 52.0}}
+                                            Other, 0x107838c80, {{166.0, 122.0}, {700.0, 52.0}}
+                                              Button, 0x113f14000, {{166.0, 122.0}, {700.0, 52.0}}, identifier: 'sync.service', label: 'Sync With', value: Off, Disabled
+                                                Button, 0x113f14140, {{186.0, 126.0}, {660.0, 44.0}}, Disabled
+                                                  StaticText, 0x113f14280, {{186.0, 137.8}, {77.0, 20.5}}, label: 'Sync With', Disabled
+                                                  StaticText, 0x113f143c0, {{804.6, 137.8}, {24.0, 20.5}}, label: 'Off', Disabled
+                                                  Image, 0x113f14500, {{834.0, 141.5}, {9.5, 13.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons', Disabled
+                                      Cell, 0x113f14640, {{166.0, 174.0}, {700.0, 52.0}}
+                                        Other, 0x113f14780, {{166.0, 174.0}, {700.0, 52.0}}
+                                          Other, 0x113f148c0, {{166.0, 174.0}, {700.0, 52.0}}
+                                        Other, 0x113f14a00, {{166.0, 174.0}, {700.0, 52.0}}
+                                          Other, 0x113f14b40, {{166.0, 174.0}, {700.0, 52.0}}
+                                            Other, 0x113f14c80, {{166.0, 174.0}, {700.0, 52.0}}
+                                              StaticText, 0x113f14dc0, {{166.0, 174.0}, {700.0, 52.0}}, identifier: 'icloud.status', label: 'Status, Not set up in this build'
+                                              StaticText, 0x113f14f00, {{186.0, 189.8}, {49.0, 20.5}}, label: 'Status'
+                                      Other, 0x113f15040, {{186.0, 173.0}, {660.0, 1.0}}
+                                      Cell, 0x113f15180, {{166.0, 226.0}, {700.0, 30.0}}
+                                        Other, 0x113f152c0, {{166.0, 226.0}, {700.0, 30.0}}
+                                        Other, 0x113f15400, {{166.0, 226.0}, {700.0, 30.0}}
+                                          Other, 0x113f15540, {{166.0, 226.0}, {700.0, 30.0}}
+                                            Other, 0x113f15680, {{166.0, 226.0}, {700.0, 30.0}}
+                                              StaticText, 0x113f157c0, {{166.0, 226.0}, {700.0, 30.0}}, identifier: 'icloud.explanation', label: 'This copy of the app can't sync. Use Backup below instead.'
+                                      Other, 0x113f15900, {{-166.0, 256.0}, {1364.0, 195.5}}
+                                      Cell, 0x113f15a40, {{166.0, 256.0}, {700.0, 36.0}}
+                                        Other, 0x113f15b80, {{166.0, 256.0}, {700.0, 36.0}}
+                                        Other, 0x113f15cc0, {{166.0, 256.0}, {700.0, 36.0}}
+                                          Other, 0x113f15e00, {{166.0, 256.0}, {700.0, 36.0}}
+                                            Other, 0x113f15f40, {{166.0, 256.0}, {700.0, 36.0}}
+                                              StaticText, 0x113f16080, {{166.0, 256.0}, {700.0, 36.0}}, label: 'What Syncs'
+                                      Cell, 0x113f161c0, {{166.0, 292.0}, {700.0, 71.0}}
+                                        Other, 0x113f16300, {{166.0, 292.0}, {700.0, 71.0}}
+                                          Other, 0x113f16440, {{166.0, 292.0}, {700.0, 71.0}}
+                                        Other, 0x113f16580, {{166.0, 292.0}, {700.0, 71.0}}
+                                          Other, 0x113f166c0, {{166.0, 292.0}, {700.0, 71.0}}
+                                            Other, 0x113f16800, {{166.0, 292.0}, {700.0, 71.0}}
+                                              StaticText, 0x113f16940, {{166.0, 292.0}, {700.0, 71.0}}, label: 'Profiles, server addresses, favorites, reading progress, library choices and reader settings.'
+                                      Cell, 0x113f16a80, {{166.0, 363.0}, {700.0, 71.0}}
+                                        Other, 0x113f16bc0, {{166.0, 363.0}, {700.0, 71.0}}
+                                          Other, 0x113f16d00, {{166.0, 363.0}, {700.0, 71.0}}
+                                        Other, 0x113f16e40, {{166.0, 363.0}, {700.0, 71.0}}
+                                          Other, 0x113f16f80, {{166.0, 363.0}, {700.0, 71.0}}
+                                            Other, 0x113f170c0, {{166.0, 363.0}, {700.0, 71.0}}
+                                              StaticText, 0x113f17200, {{166.0, 363.0}, {700.0, 71.0}}, label: 'Logins and API keys stay on this device, and so does a server with a login or key in its address. Enter them once on each device.'
+                                      Other, 0x113f17340, {{186.0, 362.0}, {660.0, 1.0}}
+                                      Other, 0x113f17480, {{-166.0, 451.5}, {1364.0, 2870.0}}
+                                      Cell, 0x113f175c0, {{166.0, 451.5}, {700.0, 36.0}}
+                                        Other, 0x113f17700, {{166.0, 451.5}, {700.0, 36.0}}
+                                        Other, 0x113f17840, {{166.0, 451.5}, {700.0, 36.0}}
+                                          Other, 0x113f17980, {{166.0, 451.5}, {700.0, 36.0}}
+                                            Other, 0x113f17ac0, {{166.0, 451.5}, {700.0, 36.0}}
+                                              StaticText, 0x113f17c00, {{166.0, 451.5}, {700.0, 36.0}}, label: 'Backup'
+                                      Cell, 0x113f17d40, {{166.0, 487.5}, {700.0, 52.0}}
+                                        Other, 0x113f17e80, {{166.0, 487.5}, {700.0, 52.0}}
+                                          Other, 0x114370000, {{166.0, 487.5}, {700.0, 52.0}}
+                                        Other, 0x114370140, {{166.0, 487.5}, {700.0, 52.0}}
+                                          Other, 0x114370280, {{166.0, 487.5}, {700.0, 52.0}}
+                                            Other, 0x1143703c0, {{166.0, 487.5}, {700.0, 52.0}}
+                                              Button, 0x114370500, {{166.0, 487.5}, {700.0, 52.0}}, identifier: 'icloud.backup', label: 'Back Up and Restore'
+                                                Image, 0x114370640, {{186.5, 501.0}, {23.0, 25.5}}, label: 'Sort'
+                                                StaticText, 0x114370780, {{186.5, 501.0}, {199.0, 25.5}}, label: 'Back Up and Restore'
+                                                Image, 0x1143708c0, {{836.5, 507.5}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Cell, 0x114370a00, {{166.0, 539.5}, {700.0, 30.0}}
+                                        Other, 0x114370b40, {{166.0, 539.5}, {700.0, 30.0}}
+                                        Other, 0x114370c80, {{166.0, 539.5}, {700.0, 30.0}}
+                                          Other, 0x114370dc0, {{166.0, 539.5}, {700.0, 30.0}}
+                                            Other, 0x114370f00, {{166.0, 539.5}, {700.0, 30.0}}
+                                              StaticText, 0x114371040, {{166.0, 539.5}, {700.0, 30.0}}, label: 'Save a backup to Files, or restore one, including from the Apple TV.'
+                                      Other, 0x114371180, {{999.0, 86.0}, {30.0, 1162.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                        Other, 0x1143712c0, {{1026.0, 1238.0}, {3.0, 7.0}}
+                                      Other, 0x114371400, {{999.0, 86.0}, {30.0, 1162.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                        Other, 0x114371540, {{1026.0, 1238.0}, {3.0, 7.0}}
+                                    Other, 0x114371680, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form'
+                            Toolbar, 0x1143717c0, {{0.0, 0.0}, {1032.0, 1376.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x114371900, {{0.0, 0.0}, {1032.0, 1376.0}}
+                Other, 0x114371a40, {{0.0, 0.0}, {1032.0, 1376.0}}
+                  Other, 0x114371b80, {{0.0, 1299.0}, {1032.0, 77.0}}
+                    Other, 0x114371cc0, {{0.0, 0.0}, {1032.0, 1376.0}}
+                    Other, 0x114371e00, {{0.0, 1299.0}, {1032.0, 77.0}}
+              Other, 0x114371f40, {{0.0, 32.0}, {1032.0, 1324.0}}
+              Other, 0x114372080, {{596.0, 1276.0}, {336.0, 56.0}}, identifier: 'ipadMenu.tabs'
+                Button, 0x1143721c0, {{596.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.home', label: 'Home'
+                  Image, 0x114372300, {{627.0, 1285.0}, {22.0, 20.5}}, label: 'Home'
+                  StaticText, 0x114372440, {{620.5, 1310.2}, {35.0, 14.5}}, label: 'Home'
+                Button, 0x114372580, {{680.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.library', label: 'Library'
+                  Image, 0x1143726c0, {{711.0, 1284.5}, {24.5, 22.0}}, label: 'Library'
+                  StaticText, 0x114372800, {{701.0, 1310.2}, {42.0, 14.5}}, label: 'Library'
+                Button, 0x114372940, {{764.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.collection', label: 'Collection'
+                  Image, 0x114372a80, {{797.0, 1286.0}, {18.5, 18.5}}, label: 'Collection'
+                  StaticText, 0x114372bc0, {{776.0, 1310.2}, {60.0, 14.5}}, label: 'Collection'
+                Button, 0x114372d00, {{848.0, 1276.0}, {84.0, 56.0}}, identifier: 'ipadMenu.tab.settings', label: 'Settings', Selected
+                  Image, 0x114372e40, {{879.5, 1285.0}, {21.0, 21.0}}, label: 'Settings'
+                  StaticText, 0x114372f80, {{865.2, 1310.2}, {49.5, 14.5}}, label: 'Settings'
+              Button, 0x1143730c0, {{948.0, 1272.0}, {64.0, 64.0}}, identifier: 'ipadMenu.tab.search', label: 'Search'
+    Window, 0x114373200, {{0.0, 0.0}, {1032.0, 1376.0}}
+      Other, 0x114373340, {{0.0, 0.0}, {1032.0, 1376.0}}
+        Other, 0x114373480, {{0.0, 0.0}, {1032.0, 1376.0}}
+Path to element:
+ →Application, 0x113a17200, pid: 87676, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x1143735c0, pid: 87676, label: 'Ato Reader'
+  }
+)
