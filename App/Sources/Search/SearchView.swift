@@ -54,6 +54,7 @@ struct SearchView: View {
     /// Mac: the field is ready to type in once Search opens.
     @FocusState private var fieldFocused: Bool
     @State private var voice = VoiceSearch()
+    @State private var fieldMargins = SearchFieldMargins()
     #endif
 
     var body: some View {
@@ -101,7 +102,8 @@ struct SearchView: View {
             // iPad: the reading column, as Collection. Mac: the page's margins.
             .environment(\.pageWidth, Platform.isMac ? .infinity : pageWidth)
             .background { SearchFieldReader(changed: fieldSelectionChanged) }
-            .background { SearchFieldOnColumn(isOn: !Platform.isMac && Layout.usesIPadShell(sizeClass: sizeClass)) }
+            .background { SearchFieldOnColumn(isOn: !Platform.isMac && Layout.usesIPadShell(sizeClass: sizeClass),
+                                              margins: fieldMargins) }
             // Always shown under the title: the default drawer stays hidden
             // until the content is pulled down, and an empty Search page
             // has nothing to pull (John, 2026-11-28).
@@ -569,8 +571,9 @@ private struct SearchFieldReader: View {
 /// title and the buttons stay where they are.
 private struct SearchFieldOnColumn: UIViewRepresentable {
     let isOn: Bool
+    let margins: SearchFieldMargins
 
-    func makeUIView(context: Context) -> Probe { Probe() }
+    func makeUIView(context: Context) -> Probe { Probe(shared: margins) }
 
     func updateUIView(_ view: Probe, context: Context) {
         view.isOn = isOn
@@ -579,13 +582,24 @@ private struct SearchFieldOnColumn: UIViewRepresentable {
 
     final class Probe: UIView {
         var isOn = false
-        /// The bar whose margins are changed, and its own ones.
-        private var changed: (bar: UINavigationBar, margins: NSDirectionalEdgeInsets)?
+        private let shared: SearchFieldMargins
+
+        init(shared: SearchFieldMargins) {
+            self.shared = shared
+            super.init(frame: .zero)
+        }
+
+        required init?(coder: NSCoder) { fatalError("init(coder:) isn't used") }
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
+            guard window == nil else {
+                shared.probes.insert(ObjectIdentifier(self))
+                return setNeedsLayout()
+            }
+            shared.probes.remove(ObjectIdentifier(self))
             // A page pushed over Search has the same bar.
-            if window == nil { restore() } else { setNeedsLayout() }
+            if shared.probes.isEmpty { shared.restore() }
         }
 
         override func layoutSubviews() {
@@ -595,18 +609,27 @@ private struct SearchFieldOnColumn: UIViewRepresentable {
                 next = responder.next
             }
             guard isOn, let page = next as? UIViewController, let bar = page.navigationController?.navigationBar,
-                  let line = Layout.contentLine(in: page.view, onReadingColumn: true) else { return restore() }
-            let margins = changed?.margins ?? bar.directionalLayoutMargins
-            changed = (bar, margins)
+                  let line = Layout.contentLine(in: page.view, onReadingColumn: true) else { return shared.restore() }
+            let margins = shared.changed?.margins ?? bar.directionalLayoutMargins
+            shared.changed = (bar, margins)
             let side = line - page.view.convert(CGPoint.zero, to: nil).x
             bar.directionalLayoutMargins = NSDirectionalEdgeInsets(top: margins.top, leading: side,
                                                                    bottom: margins.bottom, trailing: side)
         }
+    }
+}
 
-        private func restore() {
-            if let changed { changed.bar.directionalLayoutMargins = changed.margins }
-            changed = nil
-        }
+/// The bar whose margins `SearchFieldOnColumn` changed. Each step of Search
+/// (Browse, Recent, results) has its own probe and the old one leaves last,
+/// after its fade, so only the last probe gone restores the bar.
+@MainActor
+private final class SearchFieldMargins {
+    var probes: Set<ObjectIdentifier> = []
+    var changed: (bar: UINavigationBar, margins: NSDirectionalEdgeInsets)?
+
+    func restore() {
+        if let changed { changed.bar.directionalLayoutMargins = changed.margins }
+        changed = nil
     }
 }
 #endif
