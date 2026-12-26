@@ -1,0 +1,5 @@
+Device: iPad mini
+Tests: IPadShellUITests/testSearchSitsOnTheColumn
+Commit: 6288897ddb4c4cf382a9fe88535476be86dae9bc
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51882206718
+Tests passed: no (exit 65)
