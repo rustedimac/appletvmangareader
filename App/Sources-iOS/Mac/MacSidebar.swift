@@ -136,8 +136,8 @@ struct MacSidebar: View {
             UIResponder.endTyping() // a name being typed is done
         }
         // The counts of the smart lists.
-        .task(id: [model.contentKey] + model.readingLists.filter(\.isSmart).map(\.id.uuidString)) {
-            for list in model.readingLists { await model.loadSmartList(list.id, recounts: false) }
+        .task(id: model.readingLists.map { model.smartListTaskID($0.id) }) {
+            for list in model.readingLists { await model.loadSmartList(list.id, after: .milliseconds(600), recounts: false) }
         }
     }
 

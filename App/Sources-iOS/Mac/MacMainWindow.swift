@@ -138,7 +138,8 @@ struct MacMainView<Page: View>: View {
         // A server with several libraries opens on one of them. Both: a click
         // on the open library's server changes only the first.
         .onChange(of: [place, settled], initial: true) { old, now in
-            if now[0] != now[1] { place = above(now[0], from: old[0]) ?? now[1] }
+            let next = above(now[0], from: old[0]) ?? now[1]
+            if next != now[0] { place = next }
         }
         // The list open was deleted: on to the next one.
         .onChange(of: model.readingLists.map(\.id)) { old, new in
@@ -189,16 +190,11 @@ struct MacMainView<Page: View>: View {
 
     private static func lastLibrary(_ server: ServerConfig.ID) -> String { "mac.library.\(server.uuidString)" }
 
-    /// Where `place` leads: a server with several libraries to the one open
-    /// last, or its first. Not under an open page: a slow server's libraries
-    /// may come only now, and a new selection makes the split view close it.
+    /// Where `place` leads: a server to one of its libraries.
     private var settled: MacPlace? {
-        guard !MacSeriesRequest.shared.isOverLibrary else { return place }
         guard case .server(let id) = place, let server = model.servers.first(where: { $0.id == id }) else { return place }
-        let libraries = model.macLibraries(server)
-        guard libraries.count > 1 else { return place }
-        let last = UserDefaults.standard.string(forKey: Self.lastLibrary(id))
-        return .library(id, (libraries.first { $0.id == last } ?? libraries[0]).id)
+        return ServerRows.opened(model.macLibraries(server).map(\.id), last: UserDefaults.standard.string(forKey: Self.lastLibrary(id)),
+                                 isPageOpen: MacSeriesRequest.shared.isOverLibrary).map { .library(id, $0) } ?? place
     }
 
     /// Up arrow from a server's first library: past the server's own row, which
