@@ -826,7 +826,7 @@ struct ServerLibraryView: View {
             errorMessage = nil
         } catch {
             guard !Task.isCancelled else { return }
-            errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            errorMessage = ConnectionErrorText.message(for: error)
             let issue = ServerIssue(error: error)
             model.libraryNames.failed(server.id, issue)
             signInIssue = issue.kind == .signIn ? issue : nil
