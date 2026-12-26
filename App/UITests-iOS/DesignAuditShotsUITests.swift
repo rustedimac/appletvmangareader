@@ -208,6 +208,7 @@ final class DesignAuditShotsUITests: XCTestCase {
             guard openOptions([], look) else { return }
             snap("options-1open")
             grabUp(); snap("options-2grabber-pulled-up")
+            if look == "dark" { return } // the pages inside look the same in Dark on every size; done on iPhone and iPad 13
             for (id, name) in [("reader.menu.section.display", "display"), ("reader.menu.section.touch", "touch"),
                                ("reader.menu.annotations", "annotations"), ("reader.menu.picture", "picture")] {
                 guard openOptions([], look), reach(id) else { continue }
@@ -247,6 +248,7 @@ final class DesignAuditShotsUITests: XCTestCase {
             drag(0.8, 0.25); snap("settings-2middle")
             for _ in 0..<4 { drag(0.8, 0.2) }
             snap("settings-3end")
+            if sideways, look == "dark" { return }
             for (id, name) in [("settings.readerDefaults", "reader"), ("settings.customizeHome", "home"),
                                ("settings.libraryDefaults", "library"), ("settings.content", "content"),
                                ("settings.servers", "servers"), ("settings.historyPrivacy", "history"),
