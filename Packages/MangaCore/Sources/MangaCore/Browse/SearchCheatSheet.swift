@@ -36,6 +36,10 @@ public enum SearchCheatSheet {
             .init(example: "updated:7d", meaning: "Last Updated in the past 7 days"),
             .init(example: "added:2w", meaning: "Date Added in the past 2 weeks"),
             .init(example: "lastread:6m", meaning: "Last Read in the past 6 months. 1y is a year"),
+            .init(example: "lastread:>1y", meaning: "Last Read more than a year ago"),
+            .init(example: "added:>=2026-03-01", meaning: "Date Added on March 1, 2026 or later. Use <, <=, > or no sign too"),
+            .init(example: "before:2026-03-01", meaning: "Last Updated before this day. after: starts on the day"),
+            .init(example: "older_than:1y", meaning: "Last Updated more than a year ago. newer_than: is the opposite"),
         ]),
         ("Length", [
             .init(example: "chapters:<50", meaning: "Fewer than 50 chapters"),

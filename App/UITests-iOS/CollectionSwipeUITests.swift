@@ -14,7 +14,7 @@ final class CollectionSwipeUITests: XCTestCase {
     private func launch(_ appearance: String, _ more: [String] = []) {
         app?.terminate()
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites", "-uiTestingTab", "favorites",
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites", "-demoWords", "-uiTestingTab", "favorites",
                                "-uiTestingAppearance", appearance] + more
         app.launch()
         XCTAssertTrue(pages.waitForExistence(slow: 15), "No Collection pages:\n\(app.debugDescription)")
@@ -115,6 +115,15 @@ final class CollectionSwipeUITests: XCTestCase {
         app.openCollectionSection("bookmarks")
         app.expectCollectionSection("bookmarks")
         shot("collection-largest-text-bookmarks")
+        app.openCollectionSection("wordList")
+        app.expectCollectionSection("wordList")
+        shot("collection-largest-text-wordlist")
+        // Export stays on the screen, and the chips scroll to Recent.
+        XCTAssertLessThanOrEqual(app.descendants(matching: .any)["wordList.export"].firstMatch.frame.maxX,
+                                 app.windows.firstMatch.frame.maxX)
+        app.buttons["wordList.kind.word"].firstMatch.swipeLeft()
+        app.buttons["wordList.kind.recent"].firstMatch.tap()
+        shot("collection-largest-text-wordlist-recent")
     }
 
     /// A drag held partway, for a picture of the button and the dots between

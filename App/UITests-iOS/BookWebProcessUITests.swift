@@ -118,8 +118,15 @@ final class BookWebProcessUITests: XCTestCase {
             point(0.02).press(forDuration: 0.05, thenDragTo: point(0.2))
             Thread.sleep(forTimeInterval: 1)
         }
-        let upright = try number()
-        XCTAssertGreaterThan(upright, 10, "The slider didn't move")
+        XCTAssertGreaterThan(try number(), 10, "The slider didn't move")
+        // " · Page 22 of 37": the page and how many the section has.
+        let label = element("reader.chrome.timeLeft")
+        func place() throws -> (page: Double, of: Double) {
+            let numbers = label.label.split { !$0.isNumber }.compactMap { Double($0) }
+            return try XCTUnwrap(numbers.count >= 2 ? (numbers[0], numbers[1]) : nil,
+                                 "No page number in the top bar: \(label.label)")
+        }
+        let upright = try place()
 
         goToTheBackgroundAndBack()
         XCTAssertTrue(page.waitForNonExistence(timeout: 15 * ciSlow), "The page is still there")
@@ -127,8 +134,11 @@ final class BookWebProcessUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
         for _ in 0..<20 where !page.exists { turnForward() }
         XCTAssertTrue(page.waitForExistence(slow: 15), "The page didn't come back:\n\(app.debugDescription)")
-        // Sideways the section has about twice the pages.
-        XCTAssertGreaterThan(try number(), upright * 3 / 2, "The page came back by its number")
+        // Sideways the section has another number of pages: about twice as many on an iPhone.
+        let sideways = try place()
+        XCTAssertNotEqual(sideways.of, upright.of, "As many pages sideways: nothing was tested")
+        XCTAssertEqual(sideways.page / sideways.of, upright.page / upright.of, accuracy: 0.05,
+                       "Page \(upright.page) of \(upright.of) came back as \(sideways.page) of \(sideways.of)")
     }
 
     func testPageComesBackAfterTheWebProcessEnds() {

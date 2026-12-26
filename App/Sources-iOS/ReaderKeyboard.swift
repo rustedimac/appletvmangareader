@@ -253,13 +253,19 @@ struct ReaderKeyCatcher: UIViewRepresentable {
         }
 
         /// Keys go to the first responder: be it whenever the reader is in
-        /// front. Something presented over the reader keeps its own.
+        /// front. Something presented over the reader keeps its own, and so
+        /// does a field being typed in (search over the page bar): the
+        /// keyboard coming up lays the reader out again, which asks here.
         func takeKeys() {
             DispatchQueue.main.async { [weak self] in
-                guard let self, takesKeys, window != nil, !isFirstResponder,
-                      coordinator?.isCovered == false else { return }
+                guard let self, takesKeys, let window, !isFirstResponder,
+                      coordinator?.isCovered == false, !Self.isTyping(in: window) else { return }
                 becomeFirstResponder()
             }
+        }
+
+        private static func isTyping(in view: UIView) -> Bool {
+            view.isFirstResponder && (view is UITextField || view is UITextView) || view.subviews.contains(where: isTyping)
         }
 
         // The reader's keys stop here; any other key goes on up the chain.
@@ -315,7 +321,14 @@ struct ReaderKeyCatcher: UIViewRepresentable {
             ) { [weak self] _ in
                 MainActor.assumeIsolated { self?.stopRepeating() }
             }
+            // A field keeps the keyboard while it is typed in (`takeKeys`);
+            // the keys come back when it is done, also when its panel goes.
+            for name in [UITextField.textDidEndEditingNotification, UITextView.textDidEndEditingNotification] {
+                NotificationCenter.default.addObserver(self, selector: #selector(typingEnded), name: name, object: nil)
+            }
         }
+
+        @objc private func typingEnded() { (view as? CatcherView)?.takeKeys() }
 
         /// A game controller's d-pad and B arrive as keys too.
         private func takeController() {
@@ -341,6 +354,7 @@ struct ReaderKeyCatcher: UIViewRepresentable {
             GameControllerHub.shared.removeKeys(owner: self)
             if let resignObserver { NotificationCenter.default.removeObserver(resignObserver) }
             resignObserver = nil
+            NotificationCenter.default.removeObserver(self)
         }
 
         /// Something is presented over the reader (its options, a sheet, an
