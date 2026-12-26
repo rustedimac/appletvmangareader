@@ -1,0 +1,442 @@
+Optional(Attributes: Application, 0x103b7a930, pid: 28442, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x103b7a930, pid: 28442, label: 'Ato Reader'
+    Window (Main), 0x103b4e7b0, {{0.0, 0.0}, {1920.0, 1080.0}}
+      Other, 0x103b689c0, {{0.0, 0.0}, {1920.0, 1080.0}}
+        Other, 0x103b68af0, {{0.0, 0.0}, {1920.0, 1080.0}}
+          Other, 0x103b68870, {{0.0, 0.0}, {1920.0, 1080.0}}
+            Other, 0x103b49820, {{0.0, 0.0}, {1920.0, 1080.0}}
+              Other, 0x103b68c20, {{0.0, 0.0}, {1920.0, 1080.0}}
+                Other, 0x103b68d50, {{0.0, 0.0}, {1920.0, 1080.0}}
+                  Other, 0x103b68e80, {{0.0, 0.0}, {1920.0, 1080.0}}
+                    Other, 0x103b68fb0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                      Other, 0x103b690e0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                        Other, 0x103b69210, {{0.0, 0.0}, {1920.0, 1080.0}}
+                          Other, 0x103b69340, {{0.0, 0.0}, {1920.0, 1080.0}}
+                            Other, 0x103b69470, {{0.0, 0.0}, {1920.0, 1080.0}}
+                              Other, 0x103b695a0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                Other, 0x103b696d0, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                  Other, 0x103b69800, {{0.0, 0.0}, {1920.0, 1080.0}}
+                                    Table, 0x103b69930, {{800.0, 0.0}, {1000.0, 1080.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x103b69a60, {{800.0, -2517.0}, {1000.0, 89.0}}
+                                        Other, 0x103b69b90, {{800.0, -2517.0}, {1000.0, 89.0}}
+                                      Cell, 0x103b69cc0, {{800.0, -3008.0}, {1000.0, 86.0}}, label: 'Me, Switch Profile'
+                                        Other, 0x103b69df0, {{800.0, -3097.0}, {1000.0, 86.0}}
+                                          Other, 0x103b69f20, {{800.0, -3097.0}, {1000.0, 86.0}}
+                                          Other, 0x103b6a050, {{800.0, -3097.0}, {1000.0, 86.0}}
+                                            Image, 0x103b6a180, {{800.0, -3097.0}, {1020.0, 106.0}}
+                                        Other, 0x103b6a2b0, {{800.0, -3097.0}, {1000.0, 86.0}}
+                                          Other, 0x103b6a3e0, {{800.0, -3097.0}, {1000.0, 86.0}}
+                                            Button, 0x103b6a510, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.switchProfile', label: 'Me, Switch Profile'
+                                              StaticText, 0x103b6a640, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Switch Profile'
+                                              StaticText, 0x103b6a770, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Me'
+                                              Image, 0x103b6a8a0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'person.fill', label: 'Person Silhouette, Filled'
+                                      Cell, 0x103b6a9d0, {{800.0, -2908.0}, {1000.0, 66.0}}, label: 'Manage Profiles'
+                                        Other, 0x103b6ab00, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b6ac30, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Image, 0x103b6ad60, {{800.0, -3097.0}, {1020.0, 86.0}}
+                                          Other, 0x103b6ae90, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                        Other, 0x103b6afc0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b6b0f0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Button, 0x103b6b220, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.manageProfiles', label: 'Manage Profiles'
+                                              Image, 0x103b6b350, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x103b6b480, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Manage Profiles'
+                                              Image, 0x103b6b5b0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Profiles'
+                                      Cell, 0x103b6b6e0, {{800.0, -2828.0}, {1000.0, 66.0}}, label: 'Default Reader Settings'
+                                        Other, 0x103b6b810, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b6b940, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Button, 0x103b6ba70, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.readerDefaults', label: 'Default Reader Settings'
+                                              Image, 0x103b6bba0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x103b6bcd0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Default Reader Settings'
+                                              Image, 0x103b6be00, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Reader'
+                                        Other, 0x103b6bf30, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b6c060, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Button, 0x10304e8f0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.readerDefaults', label: 'Default Reader Settings'
+                                              Image, 0x10304c7d0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x103b6c190, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Default Reader Settings'
+                                              Image, 0x103b6c2c0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Reader'
+                                      Cell, 0x103b6c3f0, {{800.0, -2748.0}, {1000.0, 66.0}}, label: 'Content & PIN'
+                                        Other, 0x103b83b20, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b83c50, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b83d80, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Image, 0x103b83eb0, {{800.0, -3097.0}, {1020.0, 86.0}}
+                                        Other, 0x103b83fe0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b84110, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Button, 0x103b84240, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.content', label: 'Content & PIN'
+                                              Image, 0x103b84370, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x103b844a0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Content & PIN'
+                                              Image, 0x103b845d0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Lock Open'
+                                      Cell, 0x103b84700, {{800.0, -2668.0}, {1000.0, 66.0}}, label: 'Customize Home'
+                                        Other, 0x103b84830, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b84960, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Button, 0x103b84a90, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.customizeHome', label: 'Customize Home'
+                                              Image, 0x103b84bc0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x103b84cf0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Customize Home'
+                                              Image, 0x103b84e20, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Rows'
+                                        Other, 0x103b84f50, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b85080, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Button, 0x103b851b0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.customizeHome', label: 'Customize Home'
+                                              Image, 0x103b852e0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x103b85410, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Customize Home'
+                                              Image, 0x103b85540, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Rows'
+                                      Cell, 0x103b85670, {{800.0, -2588.0}, {1000.0, 66.0}}, label: 'Library Defaults'
+                                        Other, 0x103b857a0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b858d0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b85a00, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Image, 0x103b85b30, {{800.0, -3097.0}, {1020.0, 86.0}}
+                                        Other, 0x103b85c60, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b85d90, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Button, 0x103b85ec0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.libraryDefaults', label: 'Library Defaults'
+                                              Image, 0x103b85ff0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x103b86120, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Library Defaults'
+                                              Image, 0x103b86250, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Grid'
+                                      Cell, 0x103b86380, {{800.0, -2508.0}, {1000.0, 66.0}}, label: 'Remote and Controller'
+                                        Other, 0x103b864b0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b865e0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Image, 0x103b86710, {{800.0, -3097.0}, {1020.0, 86.0}}
+                                          Other, 0x103b86840, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                        Other, 0x103b86970, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b86aa0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Button, 0x103b86bd0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.controls', label: 'Remote and Controller'
+                                              Image, 0x103b86d00, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x103b86e30, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Remote and Controller'
+                                              Image, 0x103b86f60, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'appletvremote.gen4', label: 'Apple Tv Remote'
+                                      Other, 0x103b87090, {{800.0, -2061.0}, {1000.0, 89.0}}
+                                        Other, 0x103b871c0, {{800.0, -2061.0}, {1000.0, 89.0}}
+                                      Cell, 0x103b872f0, {{800.0, -2332.0}, {1000.0, 86.0}}, label: 'Demo Kavita, Kavita · demo.invalid, Not signed in'
+                                        Other, 0x103b87420, {{800.0, -3097.0}, {1000.0, 86.0}}
+                                          Other, 0x103b87550, {{800.0, -3097.0}, {1000.0, 86.0}}
+                                            Button, 0x103b87680, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.server.Demo Kavita', label: 'Demo Kavita, Kavita · demo.invalid, Not signed in'
+                                              Image, 0x103b877b0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x103b878e0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.serverStatus.Demo Kavita', label: 'Not signed in'
+                                              StaticText, 0x103b87a10, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Kavita · demo.invalid'
+                                              StaticText, 0x103b87b40, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Demo Kavita'
+                                              Image, 0x103b87c70, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Library'
+                                        Other, 0x103b87da0, {{800.0, -3097.0}, {1000.0, 86.0}}
+                                          Other, 0x103b87ed0, {{800.0, -3097.0}, {1000.0, 86.0}}
+                                            Button, 0x103b88000, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.server.Demo Kavita', label: 'Demo Kavita, Kavita · demo.invalid, Not signed in'
+                                              Image, 0x103b88130, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x103b88260, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.serverStatus.Demo Kavita', label: 'Not signed in'
+                                              StaticText, 0x103b88390, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Kavita · demo.invalid'
+                                              StaticText, 0x103b884c0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Demo Kavita'
+                                              Image, 0x103b885f0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Library'
+                                      Cell, 0x103b88720, {{800.0, -2232.0}, {1000.0, 86.0}}, label: 'Demo Suwayomi, Suwayomi · demo.invalid'
+                                        Other, 0x103b89520, {{800.0, -3097.0}, {1000.0, 86.0}}
+                                          Other, 0x103b89650, {{800.0, -3097.0}, {1000.0, 86.0}}
+                                          Other, 0x103b89780, {{800.0, -3097.0}, {1000.0, 86.0}}
+                                            Image, 0x103b898b0, {{800.0, -3097.0}, {1020.0, 106.0}}
+                                        Other, 0x103b899e0, {{800.0, -3097.0}, {1000.0, 86.0}}
+                                          Other, 0x103b7ad30, {{800.0, -3097.0}, {1000.0, 86.0}}
+                                            Button, 0x103b7ae60, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.server.Demo Suwayomi', label: 'Demo Suwayomi, Suwayomi · demo.invalid'
+                                              Image, 0x103b7af90, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              Other, 0x103b7b0c0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.serverStatus.Demo Suwayomi'
+                                              StaticText, 0x103b7b1f0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Suwayomi · demo.invalid'
+                                              StaticText, 0x103b7b320, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Demo Suwayomi'
+                                              Image, 0x103b7b450, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Stack'
+                                      Cell, 0x103b7b580, {{800.0, -2132.0}, {1000.0, 66.0}}, label: 'Add Server'
+                                        Other, 0x103b7b6b0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b7b7e0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Button, 0x103b7b910, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.addServer', label: 'Add Server'
+                                              Image, 0x103b7ba40, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x103b7bb70, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Add Server'
+                                              Image, 0x103b7bca0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Plus'
+                                        Other, 0x103b7bdd0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b7bf00, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Button, 0x103b7c030, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.addServer', label: 'Add Server'
+                                              Image, 0x103b7c160, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x103b7c290, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Add Server'
+                                              Image, 0x103b7c3c0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Plus'
+                                      Cell, 0x103b7c4f0, {{800.0, -2052.0}, {1000.0, 66.0}}, label: 'Add the Free Library'
+                                        Other, 0x103b7c620, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b7c750, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b7c880, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Image, 0x103b7c9b0, {{800.0, -3097.0}, {1020.0, 86.0}}
+                                        Other, 0x103b7cae0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b7cc10, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Button, 0x103b7cd40, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.addFreeLibrary', label: 'Add the Free Library'
+                                              StaticText, 0x103b6cde0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Add the Free Library'
+                                              Image, 0x103b6cf10, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Free Library'
+                                      Other, 0x103b6d040, {{800.0, -1972.0}, {1000.0, 47.0}}
+                                        Other, 0x103b6d170, {{800.0, -1972.0}, {1000.0, 47.0}}
+                                      Other, 0x103b6d2a0, {{800.0, -1591.0}, {1000.0, 89.0}}
+                                        Other, 0x103b6d3d0, {{800.0, -1591.0}, {1000.0, 89.0}}
+                                      Cell, 0x103b6d500, {{800.0, -1822.0}, {1000.0, 66.0}}, label: 'Clear History & Stats'
+                                        Other, 0x103b6d630, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b6d760, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b6d890, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Image, 0x103b6d9c0, {{800.0, -3097.0}, {1020.0, 86.0}}
+                                        Other, 0x103b6daf0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b6dc20, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Button, 0x103b6dd50, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.clearHistory', label: 'Clear History & Stats'
+                                              Image, 0x103b6de80, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x103b6dfb0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Clear History & Stats'
+                                              Image, 0x103b6e0e0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'History'
+                                      Cell, 0x103b6e210, {{800.0, -1742.0}, {1000.0, 66.0}}, label: 'Reading Goals'
+                                        Other, 0x103b6e340, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b6e470, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b6e5a0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Image, 0x103b6e6d0, {{800.0, -3097.0}, {1020.0, 86.0}}
+                                        Other, 0x103b6e800, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b6e930, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Button, 0x103b6ea60, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.readingGoals', label: 'Reading Goals'
+                                              Image, 0x103b6eb90, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x103b6ecc0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Reading Goals'
+                                              Image, 0x103b6edf0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'target', label: 'Target With Concentric Rings'
+                                      Cell, 0x103b6ef20, {{800.0, -1662.0}, {1000.0, 66.0}}, label: 'Show Stats'
+                                        Other, 0x103b6f050, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b6f180, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Image, 0x103b6f2b0, {{800.0, -3097.0}, {1020.0, 86.0}}
+                                          Other, 0x103b6f3e0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                        Other, 0x103b6f510, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b6f640, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Switch, 0x103b6f770, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.keepRecentSearches', label: 'Keep Recent Searches', value: 1
+                                              StaticText, 0x103b6f8a0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Keep Recent Searches'
+                                              StaticText, 0x103b6f9d0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Keep Recent Searches'
+                                      Cell, 0x103b6fb00, {{800.0, -1582.0}, {1000.0, 66.0}}, label: 'Pause Stats'
+                                        Other, 0x103b6fc30, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b6fd60, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Image, 0x103b6fe90, {{800.0, -3097.0}, {1020.0, 86.0}}
+                                          Other, 0x103b6ffc0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                        Other, 0x103b700f0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b70220, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Button, 0x103b70350, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.searchResults', label: 'Results', value: By Server
+                                              Image, 0x103b70480, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.right', label: 'Forward'
+                                              StaticText, 0x103b705b0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'By Server'
+                                              StaticText, 0x103b706e0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Results'
+                                      Other, 0x103b70810, {{800.0, -1502.0}, {1000.0, 47.0}}
+                                        Other, 0x103b70940, {{800.0, -1502.0}, {1000.0, 47.0}}
+                                      Other, 0x103b70a70, {{800.0, -1281.0}, {1000.0, 89.0}}
+                                        Other, 0x103b70ba0, {{800.0, -1281.0}, {1000.0, 89.0}}
+                                      Cell, 0x103b70cd0, {{800.0, -1352.0}, {1000.0, 66.0}}, label: 'Results'
+                                        Other, 0x103b70e00, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b70f30, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Image, 0x103b71060, {{800.0, -3097.0}, {1020.0, 86.0}}
+                                          Other, 0x103b71190, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                        Other, 0x103b712c0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b713f0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Button, 0x103b71520, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.searchResults', label: 'Results', value: By Server
+                                              Image, 0x103b71650, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.right', label: 'Forward'
+                                              StaticText, 0x103b71780, {{0.0, 0.0}, {0.0, 0.0}}, label: 'By Server'
+                                              StaticText, 0x103b718b0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Results'
+                                      Cell, 0x103b719e0, {{800.0, -1272.0}, {1000.0, 66.0}}, label: 'Keep Recent Searches'
+                                        Other, 0x103b71b10, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b71c40, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Image, 0x103b71d70, {{800.0, -3097.0}, {1020.0, 86.0}}
+                                          Other, 0x103b71ea0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                        Other, 0x103b71fd0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b72100, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Switch, 0x103b72230, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.keepRecentSearches', label: 'Keep Recent Searches', value: 1
+                                              StaticText, 0x103b72360, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Keep Recent Searches'
+                                              StaticText, 0x103b72490, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Keep Recent Searches'
+                                      Other, 0x103b725c0, {{800.0, -1192.0}, {1000.0, 82.0}}
+                                        Other, 0x103b726f0, {{800.0, -1192.0}, {1000.0, 82.0}}
+                                      Other, 0x103b72820, {{800.0, -776.0}, {1000.0, 89.0}}
+                                        Other, 0x103b72950, {{800.0, -776.0}, {1000.0, 89.0}}
+                                      Cell, 0x103b72a80, {{800.0, -1007.0}, {1000.0, 66.0}}, label: 'Sort'
+                                        Other, 0x103b72bb0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b72ce0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Button, 0x103b72e10, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.lists.sort', label: 'Sort', value: Added to List
+                                              Image, 0x103b72f40, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.right', label: 'Forward'
+                                              StaticText, 0x103b73070, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Added to List'
+                                              StaticText, 0x103b731a0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Sort'
+                                        Other, 0x103b732d0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b73400, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Button, 0x103b73530, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.lists.sort', label: 'Sort', value: Added to List
+                                              Image, 0x103b73660, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.right', label: 'Forward'
+                                              StaticText, 0x103b73790, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Added to List'
+                                              StaticText, 0x103b738c0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Sort'
+                                      Cell, 0x103b739f0, {{800.0, -927.0}, {1000.0, 66.0}}, label: 'Order'
+                                        Other, 0x103b73b20, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b73c50, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b73d80, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Image, 0x103b73eb0, {{800.0, -3097.0}, {1020.0, 86.0}}
+                                        Other, 0x103b73fe0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b74110, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Button, 0x103b74240, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.lists.order', label: 'Order', value: Newest First
+                                              Image, 0x103b74370, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.right', label: 'Forward'
+                                              StaticText, 0x103b744a0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Newest First'
+                                              StaticText, 0x103b745d0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Order'
+                                      Cell, 0x103b74850, {{800.0, -847.0}, {1000.0, 66.0}}, label: 'Start Reading Skips Finished Series'
+                                        Other, 0x103b74980, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b74ab0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Switch, 0x103b74be0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.lists.skipsFinished', label: 'Start Reading Skips Finished Series', value: 1
+                                              StaticText, 0x103b74d10, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Start Reading Skips Finished Series'
+                                              StaticText, 0x103b74e40, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Start Reading Skips Finished Series'
+                                        Other, 0x103b74f70, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b750a0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Switch, 0x103b751d0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.lists.skipsFinished', label: 'Start Reading Skips Finished Series', value: 1
+                                              StaticText, 0x103b75300, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Start Reading Skips Finished Series'
+                                              StaticText, 0x103b75430, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Start Reading Skips Finished Series'
+                                      Cell, 0x103b75560, {{800.0, -767.0}, {1000.0, 66.0}}, label: 'Move to Next Series'
+                                        Other, 0x103b75690, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b757c0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Button, 0x103b758f0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.lists.moveOnAfter', label: 'Move to Next Series', value: After Last Chapter
+                                              Image, 0x103b75a20, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.right', label: 'Forward'
+                                              StaticText, 0x103b75b50, {{0.0, 0.0}, {0.0, 0.0}}, label: 'After Last Chapter'
+                                              StaticText, 0x103b75c80, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Move to Next Series'
+                                        Other, 0x103b75db0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b75ee0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Button, 0x103b76010, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.lists.moveOnAfter', label: 'Move to Next Series', value: After Last Chapter
+                                              Image, 0x103b76140, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.right', label: 'Forward'
+                                              StaticText, 0x103b76270, {{0.0, 0.0}, {0.0, 0.0}}, label: 'After Last Chapter'
+                                              StaticText, 0x103b763a0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Move to Next Series'
+                                      Other, 0x103b764d0, {{800.0, -687.0}, {1000.0, 82.0}}
+                                        Other, 0x103b76600, {{800.0, -687.0}, {1000.0, 82.0}}
+                                      Other, 0x103b76730, {{800.0, -511.0}, {1000.0, 89.0}}
+                                        Other, 0x103b76860, {{800.0, 674.0}, {1000.0, 82.0}}
+                                          Other, 0x103b76990, {{800.0, 674.0}, {1000.0, 82.0}}
+                                            StaticText, 0x103b76ac0, {{820.0, 680.0}, {882.0, 70.0}}, label: 'Home Loading lists how long each server and row took. Grid Focus records moves in poster grids.'
+                                      Cell, 0x103b76bf0, {{800.0, -502.0}, {1000.0, 66.0}}, label: 'Ask to Add to Favorites'
+                                        Other, 0x103b76d20, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b76e50, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b76f80, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Image, 0x103b770b0, {{800.0, -3097.0}, {1020.0, 86.0}}
+                                        Other, 0x103b771e0, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b77310, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Switch, 0x103b77440, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.lists.offersFavorites', label: 'Ask to Add to Favorites', value: 1
+                                              StaticText, 0x103b77570, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Ask to Add to Favorites'
+                                              StaticText, 0x103b776a0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Ask to Add to Favorites'
+                                      Other, 0x103b777d0, {{800.0, -422.0}, {1000.0, 47.0}}
+                                        Other, 0x103b77900, {{800.0, 770.0}, {1000.0, 89.0}}
+                                          Other, 0x103b77a30, {{800.0, 770.0}, {1000.0, 89.0}}
+                                            StaticText, 0x103b77b60, {{820.0, 800.0}, {88.0, 37.0}}, label: 'About'
+                                      Other, 0x103b77c90, {{800.0, -281.0}, {1000.0, 89.0}}
+                                        Other, 0x103b77dc0, {{800.0, -281.0}, {1000.0, 89.0}}
+                                      Cell, 0x103b77ef0, {{800.0, -272.0}, {1000.0, 66.0}}, label: 'Cloud Sync and Backup'
+                                        Other, 0x103b78020, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b78150, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Button, 0x103b78280, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.icloud', label: 'Cloud Sync and Backup'
+                                              Image, 0x103b783b0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x103b784e0, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Cloud Sync and Backup'
+                                              Image, 0x103b78610, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Sync'
+                                        Other, 0x103b78740, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                          Other, 0x103b78870, {{800.0, -3097.0}, {1000.0, 66.0}}
+                                            Button, 0x103b789a0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settings.icloud', label: 'Cloud Sync and Backup'
+                                              Image, 0x103b78ad0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'chevron.forward'
+                                              StaticText, 0x103b78c00, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Cloud Sync and Backup'
+                                              Image, 0x103b78d30, {{0.0, 0.0}, {0.0, 0.0}}, label: 'Sync'
+                                      Other, 0x103b78e60, {{800.0, -105.0}, {1000.0, 89.0}}
+                                        Other, 0x103b78f90, {{800.0, -105.0}, {1000.0, 89.0}}
+                                      Cell, 0x103b48270, {{800.0, -96.0}, {1000.0, 66.0}}, label: 'Read as Guest'
+                                        Other, 0x103b483a0, {{800.0, -96.0}, {1000.0, 66.0}}
+                                          Other, 0x103b484d0, {{800.0, -96.0}, {1000.0, 66.0}}
+                                            Button, 0x103b48600, {{832.0, -80.0}, {255.0, 35.0}}, identifier: 'settings.startGuest', label: 'Read as Guest'
+                                              StaticText, 0x103b48730, {{832.0, -80.0}, {255.0, 35.0}}, label: 'Read as Guest'
+                                              Image, 0x103b48860, {{832.0, -77.0}, {29.0, 29.0}}, identifier: 'person.crop.circle.dashed', label: 'Person Cropped In A Dashed Circle'
+                                        Other, 0x103b48990, {{800.0, -96.0}, {1000.0, 66.0}}
+                                          Other, 0x103b48ac0, {{800.0, -96.0}, {1000.0, 66.0}}
+                                            Button, 0x103b48bf0, {{832.0, -80.0}, {255.0, 35.0}}, identifier: 'settings.startGuest', label: 'Read as Guest'
+                                              StaticText, 0x103b48d20, {{832.0, -80.0}, {255.0, 35.0}}, label: 'Read as Guest'
+                                              Image, 0x103b48e50, {{832.0, -77.0}, {29.0, 29.0}}, identifier: 'person.crop.circle.dashed', label: 'Person Cropped In A Dashed Circle'
+                                      Other, 0x103b48f80, {{800.0, -16.0}, {1000.0, 82.0}}
+                                        Other, 0x103b490b0, {{800.0, -16.0}, {1000.0, 82.0}}
+                                          Other, 0x103b4f510, {{800.0, -16.0}, {1000.0, 82.0}}
+                                            StaticText, 0x103b4f640, {{820.0, -10.0}, {952.0, 70.0}}, label: 'Lets a visitor read without changing your progress, favorites or settings. Everything is cleared when the session ends.'
+                                      Other, 0x103b4f770, {{800.0, 157.0}, {1000.0, 89.0}}
+                                        Other, 0x103b4f8a0, {{800.0, 80.0}, {1000.0, 89.0}}
+                                          Other, 0x103b4f9d0, {{800.0, 80.0}, {1000.0, 89.0}}
+                                            StaticText, 0x103b4fb00, {{820.0, 110.0}, {106.0, 37.0}}, label: 'Display'
+                                      Cell, 0x103b4fc30, {{800.0, 169.0}, {1000.0, 66.0}}, label: 'Appearance'
+                                        Other, 0x103b4fd60, {{800.0, 169.0}, {1000.0, 66.0}}
+                                          Other, 0x103b4fe90, {{800.0, 169.0}, {1000.0, 66.0}}
+                                            Button, 0x103b4ffc0, {{820.0, 185.0}, {959.0, 35.0}}, identifier: 'settings.appearance', label: 'Appearance', value: Light
+                                              StaticText, 0x103b500f0, {{820.0, 185.0}, {161.0, 35.0}}, label: 'Appearance'
+                                              StaticText, 0x103b8b710, {{1680.0, 185.0}, {67.0, 35.0}}, label: 'Light'
+                                              Image, 0x103b8b840, {{1767.0, 192.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                        Other, 0x103b8b970, {{800.0, 169.0}, {1000.0, 66.0}}
+                                          Other, 0x103b8baa0, {{800.0, 169.0}, {1000.0, 66.0}}
+                                            Button, 0x103b8bbd0, {{820.0, 185.0}, {959.0, 35.0}}, identifier: 'settings.appearance', label: 'Appearance', value: Light
+                                              StaticText, 0x103b8bd00, {{820.0, 185.0}, {161.0, 35.0}}, label: 'Appearance'
+                                              StaticText, 0x103b8be30, {{1680.0, 185.0}, {67.0, 35.0}}, label: 'Light'
+                                              Image, 0x103b8bf60, {{1767.0, 192.0}, {12.0, 21.0}}, identifier: 'chevron.right', label: 'Forward'
+                                      Cell, 0x103b8c090, {{800.0, 249.0}, {1000.0, 66.0}}, label: 'Moving Backdrop'
+                                        Other, 0x103b8c1c0, {{800.0, 249.0}, {1000.0, 66.0}}
+                                          Other, 0x103b8c2f0, {{800.0, 249.0}, {1000.0, 66.0}}
+                                            Switch, 0x103b8c420, {{820.0, 265.0}, {960.0, 35.0}}, identifier: 'settings.backdropMotion', label: 'Moving Backdrop', value: 1
+                                              StaticText, 0x103b8c550, {{820.0, 265.0}, {960.0, 35.0}}, label: 'Moving Backdrop'
+                                              StaticText, 0x103b8c680, {{820.0, 265.0}, {230.0, 35.0}}, label: 'Moving Backdrop'
+                                        Other, 0x103b8c7b0, {{800.0, 249.0}, {1000.0, 66.0}}
+                                          Other, 0x103b8c8e0, {{800.0, 249.0}, {1000.0, 66.0}}
+                                            Switch, 0x103b8ca10, {{820.0, 265.0}, {960.0, 35.0}}, identifier: 'settings.backdropMotion', label: 'Moving Backdrop', value: 1
+                                              StaticText, 0x103b8cb40, {{820.0, 265.0}, {960.0, 35.0}}, label: 'Moving Backdrop'
+                                              StaticText, 0x103b8cc70, {{820.0, 265.0}, {230.0, 35.0}}, label: 'Moving Backdrop'
+                                      Other, 0x103b8cda0, {{800.0, 329.0}, {1000.0, 82.0}}
+                                        Other, 0x103b8ced0, {{800.0, 329.0}, {1000.0, 82.0}}
+                                      Other, 0x103b8d000, {{800.0, 425.0}, {1000.0, 89.0}}
+                                        Other, 0x103b8d130, {{800.0, 425.0}, {1000.0, 89.0}}
+                                      Cell, 0x103b74700, {{800.0, 514.0}, {1000.0, 66.0}}, label: 'Home Loading'
+                                        Other, 0x103b8d480, {{800.0, 514.0}, {1000.0, 66.0}}
+                                          Other, 0x103b8d5b0, {{800.0, 514.0}, {1000.0, 66.0}}
+                                            Button, 0x103b8d6e0, {{833.0, 530.0}, {946.0, 35.0}}, identifier: 'settings.homeLoading', label: 'Home Loading'
+                                              StaticText, 0x103b8d810, {{833.0, 530.0}, {946.0, 35.0}}, label: 'Home Loading'
+                                              Image, 0x103b8d940, {{833.0, 535.0}, {28.0, 24.0}}, label: 'List'
+                                              Image, 0x103b8da70, {{1767.0, 537.0}, {12.0, 21.0}}, identifier: 'chevron.forward'
+                                        Other, 0x103b8dba0, {{800.0, 514.0}, {1000.0, 66.0}}
+                                          Other, 0x103b8dcd0, {{800.0, 514.0}, {1000.0, 66.0}}
+                                            Button, 0x103b8de00, {{833.0, 530.0}, {946.0, 35.0}}, identifier: 'settings.homeLoading', label: 'Home Loading'
+                                              StaticText, 0x103b8df30, {{833.0, 530.0}, {946.0, 35.0}}, label: 'Home Loading'
+                                              Image, 0x103b8e060, {{833.0, 535.0}, {28.0, 24.0}}, label: 'List'
+                                              Image, 0x103b8e190, {{1767.0, 537.0}, {12.0, 21.0}}, identifier: 'chevron.forward'
+                                      Cell, 0x103b8e2c0, {{800.0, 594.0}, {1000.0, 66.0}}, label: 'Grid Focus'
+                                        Other, 0x103b8e3f0, {{800.0, 594.0}, {1000.0, 66.0}}
+                                          Other, 0x103b8e520, {{800.0, 594.0}, {1000.0, 66.0}}
+                                            Button, 0x103b8e650, {{833.0, 610.0}, {946.0, 35.0}}, identifier: 'settings.gridFocus', label: 'Grid Focus'
+                                              StaticText, 0x103b8e780, {{833.0, 610.0}, {946.0, 35.0}}, label: 'Grid Focus'
+                                              Image, 0x103b8e8b0, {{833.0, 615.0}, {28.0, 24.0}}, label: 'List'
+                                              Image, 0x103b8e9e0, {{1767.0, 617.0}, {12.0, 21.0}}, identifier: 'chevron.forward'
+                                        Other, 0x103b8eb10, {{800.0, 594.0}, {1000.0, 66.0}}
+                                          Other, 0x103b8ec40, {{800.0, 594.0}, {1000.0, 66.0}}
+                                            Button, 0x103b8ed70, {{833.0, 610.0}, {946.0, 35.0}}, identifier: 'settings.gridFocus', label: 'Grid Focus'
+                                              StaticText, 0x103b8eea0, {{833.0, 610.0}, {946.0, 35.0}}, label: 'Grid Focus'
+                                              Image, 0x103b8efd0, {{833.0, 615.0}, {28.0, 24.0}}, label: 'List'
+                                              Image, 0x103b8f100, {{1767.0, 617.0}, {12.0, 21.0}}, identifier: 'chevron.forward'
+                                      Other, 0x103b8f230, {{800.0, 674.0}, {1000.0, 82.0}}
+                                        Other, 0x103b8f360, {{800.0, 674.0}, {1000.0, 82.0}}
+                                      Other, 0x103b8f490, {{800.0, 770.0}, {1000.0, 89.0}}
+                                        Other, 0x1039b65a0, {{800.0, 770.0}, {1000.0, 89.0}}
+                                      Cell, 0x1039f6950, {{800.0, 859.0}, {1000.0, 66.0}}, label: 'Acknowledgements', Focused
+                                        Other, 0x1039e7e00, {{796.0, 858.7}, {1008.0, 66.5}}
+                                          Other, 0x1039e8440, {{796.0, 858.7}, {1008.0, 66.5}}
+                                            Button, 0x10440ede0, {{827.2, 874.9}, {955.6, 35.3}}, identifier: 'settings.acknowledgements', label: 'Acknowledgements'
+                                              StaticText, 0x104416dc0, {{827.2, 874.9}, {955.6, 35.3}}, label: 'Acknowledgements'
+                                              Image, 0x1039dda30, {{827.2, 876.9}, {30.2, 30.2}}, label: 'Info'
+                                              Image, 0x1039ddb60, {{1770.7, 881.9}, {12.1, 21.2}}, identifier: 'chevron.forward'
+                                        Other, 0x1039ddc90, {{796.0, 858.7}, {1008.0, 66.5}}
+                                          Other, 0x1039dddc0, {{796.0, 858.7}, {1008.0, 66.5}}
+                                            Button, 0x1039ddef0, {{827.2, 874.9}, {955.6, 35.3}}, identifier: 'settings.acknowledgements', label: 'Acknowledgements'
+                                              StaticText, 0x1039de020, {{827.2, 874.9}, {955.6, 35.3}}, label: 'Acknowledgements'
+                                              Image, 0x103b8f5c0, {{827.2, 876.9}, {30.2, 30.2}}, label: 'Info'
+                                              Image, 0x103b8f6f0, {{1770.7, 881.9}, {12.1, 21.2}}, identifier: 'chevron.forward'
+                                      Other, 0x103b8f820, {{800.0, 953.0}, {1000.0, 47.0}}
+                                        Other, 0x103b8f950, {{800.0, 953.0}, {1000.0, 47.0}}
+                                      Other, 0x103b8fa80, {{0.0, 0.0}, {0.0, 0.0}}, label: '0 pages', value: 0%
+                                        Other, 0x103b8fbb0, {{1794.0, 803.0}, {3.0, 214.0}}
+                                    Image, 0x103b8fce0, {{330.0, 450.0}, {180.0, 180.0}}, label: 'Settings'
+                                    StaticText, 0x103b8fe10, {{327.0, 670.0}, {186.0, 58.0}}, identifier: 'settingsPage.title', label: 'Settings'
+                Other, 0x103b8ff40, {{0.0, 46.0}, {1920.0, 68.0}}
+                  TabBar, 0x103b90070, {{0.0, 46.0}, {1920.0, 68.0}}, label: 'Menu'
+                    Other, 0x103b901a0, {{80.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x103b902d0, {{80.0, 46.0}, {200.0, 68.0}}
+                    Other, 0x103b90400, {{280.0, 46.0}, {1360.0, 68.0}}
+                      Other, 0x103b90530, {{1194.5, 54.5}, {162.0, 51.0}}
+                    Other, 0x103b90660, {{554.5, 46.0}, {811.0, 68.0}}
+                      ScrollView, 0x103b90790, {{554.5, 46.0}, {811.0, 68.0}}
+                        Button, 0x103b908c0, {{593.5, 65.0}, {74.0, 30.0}}, label: 'Home'
+                        Button, 0x103b909f0, {{732.5, 65.0}, {87.0, 30.0}}, label: 'Library'
+                        Button, 0x103b90b20, {{884.5, 65.0}, {123.0, 30.0}}, label: 'Collection'
+                        Button, 0x103b90c50, {{1072.5, 65.0}, {87.0, 30.0}}, label: 'Search'
+                        Button, 0x103b90d80, {{1224.5, 65.0}, {102.0, 30.0}}, label: 'Settings'
+                    Other, 0x103b90eb0, {{1640.0, 46.0}, {200.0, 68.0}}
+                      Other, 0x103b90fe0, {{1640.0, 46.0}, {200.0, 68.0}}
+              Other, 0x103b91110, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x103b91240, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x103b91370, {{80.0, 60.0}, {1760.0, 960.0}}
+              Other, 0x103b914a0, {{80.0, 60.0}, {1760.0, 960.0}}
+Path to element:
+ →Application, 0x103b7a930, pid: 28442, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x103b806c0, pid: 28442, label: 'Ato Reader'
+  }
+)
