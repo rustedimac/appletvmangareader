@@ -159,8 +159,9 @@ gives it.
   Cloud with this app's bundle ID. Put `GOOGLE_CLIENT_ID = <id>` in
   `~/.config/ato-reader/Local.xcconfig` once and run `xcodegen generate`: every
   build on that Mac has it from then on, from Xcode or a script, in every clone
-  (`App/Build.xcconfig`), except in CI, whose builds are public. `xcodebuild ... GOOGLE_CLIENT_ID=<id>` sets it for one
-  build. Without one, Google Drive isn't among the choices.
+  (`App/Build.xcconfig`), except in CI, whose builds are public.
+  `xcodebuild ... GOOGLE_CLIENT_ID=<id>` sets it for one build. Without one,
+  Google Drive isn't among the choices.
 - **One file per device**, `ato-sync-<device id>.json.gz`: gzipped JSON in the
   format of `Fixtures/AtoSync/README.md`. A device writes only its own file and
   reads everyone's. Its file holds everything it has merged, so there are no
