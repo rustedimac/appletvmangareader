@@ -167,7 +167,7 @@ struct IOSMainTabs: View {
     /// a ✕, as from Siri or a link. On the Mac it's the window's next page.
     private func openOnDeckSeries(_ entry: OnDeckEntry) {
         #if targetEnvironment(macCatalyst)
-        MacSeriesRequest.shared.series = model.onDeckSummary(entry)
+        MacSeriesRequest.shared.open(model.onDeckSummary(entry), profile: model.activeProfile.id)
         #else
         var route = DeepLinkRoute(link: .series(entry.series, profile: nil))
         route.seriesZoomSource = OnDeckZoom.source

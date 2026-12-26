@@ -164,7 +164,13 @@ struct RootView: View {
             #if targetEnvironment(macCatalyst)
             // Locked, or Switch Profile in the Settings window: a linked
             // page would hide "Who's reading?".
-            .onChange(of: model.isPickingProfile) { _, picking in if picking { link = nil } }
+            .onChange(of: model.isPickingProfile) { _, picking in
+                guard picking else { return }
+                link = nil
+                #if targetEnvironment(macCatalyst)
+                MacSeriesRequest.shared.clear()
+                #endif
+            }
             #endif
             .onChange(of: scenePhase) { _, phase in
                 // PINs are asked for again after the app has been away. The
@@ -220,7 +226,7 @@ struct RootView: View {
         if case .series(let ref, _)? = route?.link, route?.unlocking == nil, route?.confirming == nil,
            let series = model.state.knownSummary(ref, profile: model.activeProfile.id) {
             link = nil // a cover still up (a PIN, another link) would hide it
-            MacSeriesRequest.shared.series = series
+            MacSeriesRequest.shared.open(series, profile: model.activeProfile.id)
             return
         }
         #endif

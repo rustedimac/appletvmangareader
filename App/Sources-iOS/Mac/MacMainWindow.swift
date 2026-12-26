@@ -40,8 +40,17 @@ struct MacMainView<Page: View>: View {
     @ViewBuilder let page: (MacPlace, AnyView) -> Page
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
-    @State private var place: MacPlace? = .home
+    @State private var place: MacPlace?
     @State private var isWide = false
+
+    init(tab: Binding<String>, @ViewBuilder page: @escaping (MacPlace, AnyView) -> Page) {
+        _tab = tab
+        self.page = page
+        // The page open last from the first frame: Home would take a series
+        // that was asked for (`MacSeriesRequest`) and be replaced with it.
+        let last = MacPlace.last
+        _place = State(initialValue: last?.tab == tab.wrappedValue ? last : .home)
+    }
 
     var body: some View {
         NavigationSplitView {
@@ -211,7 +220,31 @@ struct MacMainView<Page: View>: View {
 @MainActor @Observable
 final class MacSeriesRequest {
     static let shared = MacSeriesRequest()
-    var series: SeriesSummary?
+    private(set) var asked: Asked?
+
+    /// For the profile it was asked in: never on another's page.
+    struct Asked: Equatable {
+        let series: SeriesSummary
+        let profile: Profile.ID
+    }
+
+    func open(_ series: SeriesSummary, profile: Profile.ID) { asked = Asked(series: series, profile: profile) }
+
+    /// Taken by the page that opens it, or let go.
+    func clear() { asked = nil }
+}
+
+struct OpensAskedSeries: ViewModifier {
+    @Binding var path: NavigationPath
+    @Environment(AppModel.self) private var model
+
+    func body(content: Content) -> some View {
+        content.onChange(of: MacSeriesRequest.shared.asked, initial: true) { _, asked in
+            guard let asked else { return }
+            MacSeriesRequest.shared.clear()
+            if asked.profile == model.activeProfile.id { path.append(asked.series) }
+        }
+    }
 }
 
 /// What a page's Search button does and how much room it has.
