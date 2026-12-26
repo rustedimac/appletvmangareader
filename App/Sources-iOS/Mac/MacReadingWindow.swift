@@ -122,11 +122,16 @@ final class MacReadingWindowModel {
     /// In the window's coordinates.
     @ObservationIgnored private(set) var pointer = CGPoint.zero
     @ObservationIgnored var showBars: ((Bool) -> Void)?
+    /// A book's text is there: a drag picks it.
+    @ObservationIgnored var isText: ((CGPoint) -> Bool)?
+    @ObservationIgnored private var pointsAtText = false
     @ObservationIgnored private var rest: Task<Void, Never>?
     @ObservationIgnored private var isPointedAt = false
 
     /// Settings > Reader > Hide Pointer While Reading.
     static let hidesPointerKey = "mac.hidesPointer"
+    /// Settings > Reader > Click to Turn Manga Pages.
+    static let clickTurnsKey = "mac.clickTurnsPages"
 
     /// The series, for the Window menu and Mission Control.
     @ObservationIgnored var title = "" {
@@ -142,10 +147,7 @@ final class MacReadingWindowModel {
     private(set) var isFullScreen = false
     /// The bars are rows beside the page (`readerBarsDocked`).
     var docksBars: Bool { !isFullScreen && !space.isWords }
-    /// In full screen a click on the page keeps the bars up until the next one.
-    @ObservationIgnored private var pinsBars = false
-    /// Where the pointer was when the bars last went.
-    @ObservationIgnored private var leftFrom = CGPoint.zero
+    @ObservationIgnored private var fullScreenBars = FullScreenBars(pointer: .zero)
 
     private var spaceKey: String { "mac.space.\(series)" }
 
@@ -230,8 +232,10 @@ final class MacReadingWindowModel {
     func pointerMoved(to point: CGPoint) {
         pointer = point
         isPointedAt = true
-        // The few points a hand moves while it clicks bring nothing.
-        if isFullScreen, hypot(point.x - leftFrom.x, point.y - leftFrom.y) > 6 { showBars?(true) }
+        let isOverText = !space.isWords && isText?(point) == true
+        if isOverText || pointsAtText { MacBridge.shared?.setTextPointer(isOverText) }
+        pointsAtText = isOverText
+        if isFullScreen { show(fullScreenBars.pointerMoved(to: point)) }
         restPointer()
     }
 
@@ -239,25 +243,24 @@ final class MacReadingWindowModel {
     func fullScreenChanged(_ window: Any?, to isFull: Bool) {
         guard let mine = self.window, mine === window as? NSObject else { return }
         isFullScreen = isFull
-        pinsBars = false
-        leftFrom = pointer
+        fullScreenBars = FullScreenBars(pointer: pointer)
         showBars?(!isFull)
     }
+
+    private func show(_ bars: Bool?) { if let bars { showBars?(bars) } }
 
     /// A click on the page that turns nothing. In a window the bars are
     /// always there.
     func clickedPage() {
-        guard isFullScreen else { return }
-        pinsBars.toggle()
-        leftFrom = pointer
-        showBars?(pinsBars)
+        if isFullScreen { show(fullScreenBars.clicked(at: pointer)) }
     }
+
+    /// Text was picked, which puts the bars away: its clicks don't keep them.
+    func pickedText() { fullScreenBars = FullScreenBars(pointer: pointer) }
 
     /// The page turned: only the page counts now.
     func turnedPage() {
-        guard isFullScreen, !pinsBars, !isOnBar else { return }
-        leftFrom = pointer
-        showBars?(false)
+        if isFullScreen { show(fullScreenBars.rested(at: pointer, onBar: isOnBar)) }
     }
 
     private func restPointer() {
@@ -268,10 +271,7 @@ final class MacReadingWindowModel {
             guard !Task.isCancelled, let self else { return }
             // The slider may be held: its bar can't go.
             if isOnBar { return }
-            if isFullScreen, !pinsBars {
-                leftFrom = pointer
-                showBars?(false)
-            }
+            if isFullScreen { show(fullScreenBars.rested(at: pointer, onBar: false)) }
             guard !space.isWords,
                   UserDefaults.standard.object(forKey: Self.hidesPointerKey) as? Bool != false else { return }
             MacBridge.shared?.hidePointer()
@@ -279,9 +279,18 @@ final class MacReadingWindowModel {
     }
 
     private var isOnBar: Bool {
+        isPointer(within: isFullScreen ? 2 * ReaderBarMetrics.height : ReaderBarMetrics.dockedHeight)
+    }
+
+    /// Full screen: a drag here is the slider's, not the text's under it.
+    var isOnBarOverPage: Bool {
+        isFullScreen && bars > 0 && isPointer(within: ReaderBarMetrics.height + Space.s)
+    }
+
+    /// Of the top, or of the bottom, where a small window has no bar.
+    private func isPointer(within edge: CGFloat) -> Bool {
         let height = scene?.keyWindow?.bounds.height ?? 0
-        let edge = isFullScreen ? 2 * ReaderBarMetrics.height : ReaderBarMetrics.dockedHeight
-        return pointer.y < edge || pointer.y > height - edge
+        return pointer.y < edge || (isFullScreen || !isSmall) && pointer.y > height - edge
     }
 
     func pointerLeft() {
@@ -293,7 +302,7 @@ final class MacReadingWindowModel {
     func empty() {
         rest?.cancel()
         reader = nil
-        (close, lookUp, readAloud, showBars) = (nil, nil, nil, nil)
+        (close, lookUp, readAloud, showBars, isText) = (nil, nil, nil, nil, nil)
     }
 
     private func applyButtons() {
@@ -473,6 +482,7 @@ struct MacSceneReader: UIViewRepresentable {
 
     func makeUIView(context: Context) -> Reader {
         let view = Reader()
+        view.isUserInteractionEnabled = false
         view.found = found
         return view
     }

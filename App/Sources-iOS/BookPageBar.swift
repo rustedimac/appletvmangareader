@@ -108,7 +108,7 @@ struct BookPageBar: View {
 
     private func turnButton(_ side: ScreenDirection) -> some View {
         let isNext = (side == .right) == (session.readingDirection != .rightToLeft)
-        return DockedTurnButton(symbol: side == .left ? "chevron.left" : "chevron.right",
+        return DockedTurnButton(symbol: side == .left ? "chevron.left" : "chevron.right", // row-ok: turns the page, not a list row
                                 label: isNext ? "Next Page" : "Previous Page") { Task { await session.turn(toward: side) } }
     }
 

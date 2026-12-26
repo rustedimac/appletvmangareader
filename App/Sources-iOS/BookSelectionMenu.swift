@@ -25,7 +25,8 @@ struct BookSelectionOverlay: View {
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
-            if !session.isSelectingText {
+            // On the Mac a right-click has these (`MacPageMenu`).
+            if !session.isSelectingText, !Platform.isMac {
                 menu
                     .fixedSize()
                     .onGeometryChange(for: CGFloat.self) { $0.size.width / 2 } action: { menuHalfWidth = $0 }

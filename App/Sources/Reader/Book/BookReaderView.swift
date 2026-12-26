@@ -76,7 +76,7 @@ struct BookReaderView: View {
         (hasBarRows || !showsWords(session) && !session.isPictureZoomed
             // Not over the picked text's menu: in full screen the bars come
             // with the pointer on its way there.
-            && (chromeVisible && session.textSelection == nil || session.isMenuPresented || session.panel != nil))
+            && (chromeVisible && (session.textSelection == nil || Platform.isMac) || session.isMenuPresented || session.panel != nil))
     }
 
     /// A single tap: a turn or the bars, by the Tap Zones. A tap on a
@@ -114,7 +114,7 @@ struct BookReaderView: View {
         }
         // Only where Double Tap to Zoom listens, as on a manga page: by
         // default a tap that turns never waits for a second one.
-        if ReaderTouch.doubleTapZooms(location, zones: reader.tapZones, invert: reader.tapZoneInvert,
+        if ReaderTouch.doubleTapZooms(location, zones: Platform.isMac ? .disabled : reader.tapZones, invert: reader.tapZoneInvert,
                                       direction: session.readingDirection, setting: reader.doubleTapZoom),
            let (web, picture) = session.picture(at: point, in: pictureViewer) {
             if let pending = pendingPictureTap, hypot(pending.point.x - point.x, pending.point.y - point.y) < 44 {
@@ -156,7 +156,8 @@ struct BookReaderView: View {
     private func act(on location: TapLocation, session: BookReaderSession) {
         // The profile's reader Tap Zones apply, mirrored for a right-to-left book.
         let reader = model.defaultReaderSettings
-        switch ReaderTouch.tap(location, zones: reader.tapZones, invert: reader.tapZoneInvert,
+        // The Mac's clicks are for text here: never a turn.
+        switch ReaderTouch.tap(location, zones: Platform.isMac ? .disabled : reader.tapZones, invert: reader.tapZoneInvert,
                                mode: .paged, direction: session.readingDirection) {
         case .turn(let side):
             // The bars stay as they are (docs/CONTROLS.md).
@@ -248,6 +249,10 @@ struct BookReaderView: View {
                     .contextMenu { if let window { MacPageMenu(window: window) } }
                     .onAppear {
                         window?.lookUp = { atPointer { await session.lookUpText(at: $0, in: pictureViewer) } }
+                        window?.isText = { [weak session, weak pictureViewer] in
+                            guard let session, let pictureViewer else { return false }
+                            return session.isText(at: pictureViewer.convert($0, from: nil), in: pictureViewer)
+                        }
                         window?.readAloud = { atPointer { await session.readAloud(from: $0, in: pictureViewer) } }
                     }
                     #endif
@@ -343,6 +348,9 @@ struct BookReaderView: View {
             if let session {
                 ReaderPanelSlot(panel: session.note.map { AnyView(BookNoteCard(session: session, note: $0)) })
                     .frame(maxHeight: .infinity, alignment: .bottom)
+                    #if os(iOS)
+                    .clearsDockedBars()
+                    #endif
             }
             if let session, session.openHighlight != nil {
                 // A tap anywhere else closes the card (the note is kept).
@@ -357,6 +365,9 @@ struct BookReaderView: View {
                     AnyView(BookHighlightCard(highlight: $0) { session.openHighlightID = nil }.id($0.id))
                 })
                 .frame(maxHeight: .infinity, alignment: .bottom)
+                    #if os(iOS)
+                    .clearsDockedBars()
+                    #endif
             }
             // The brightness level while a finger slides on a side edge.
             ReaderBrightnessIndicator()
@@ -381,7 +392,13 @@ struct BookReaderView: View {
         // A highlight added, recoloured, removed or put back: the marks follow.
         .onChange(of: session?.chapterHighlights) { _, _ in session?.paintHighlights() }
         // Picking text hides the bars, so its menu never sits under them.
-        .onChange(of: session?.textSelection != nil) { _, picked in if picked { chromeVisible = hasBarRows } }
+        .onChange(of: session?.textSelection != nil) { _, picked in
+            guard picked else { return }
+            chromeVisible = hasBarRows
+            #if targetEnvironment(macCatalyst)
+            window?.pickedText()
+            #endif
+        }
         // After following a link, the bars bring the way back (↩ above the bar).
         .onChange(of: session?.linkReturn) { _, back in if back != nil { chromeVisible = true } }
         .confirmationDialog("Open this link?",

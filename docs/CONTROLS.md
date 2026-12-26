@@ -432,17 +432,19 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 
 | Input | Page and book readers | Vertical reader |
 | --- | --- | --- |
-| Click | The click zones (Tap Zones on iPad) | Same |
+| Click | Nothing in a window; in full screen it keeps the bars up, or lets them go. With Click to Turn Manga Pages on (Settings > Reader, off at first) manga pages have their click zones | Same |
+| Drag over text | Books: picks it, from letter to letter; a double-click picks the word, a third click the paragraph; Escape or a click clears. PDFs: word by word, with its menu beside it | – |
 | Two-finger swipe left or right | The page follows the fingers and turns, like a one-finger swipe on iPad | – |
 | Two-finger scroll up or down | One page a scroll, down is forward; pans a page bigger than the window | Scrolls, and coasts |
 | Mouse wheel | One page a notch | Scrolls, no coasting |
 | Pinch, double-click | Zoom (pages) | Zoom |
-| Right-click | Bookmark, Share Page or Copy Text, Look Up, zoom or Read Word by Word and Read Aloud from Here, Reader Options, Close Window | Same, without zoom |
+| Right-click | On picked text: Look Up, Highlight, Copy, Read Aloud from Here. Else Bookmark, Share Page, Look Up, zoom or Read Word by Word and Read Aloud from Here, Reader Options, Close Window | Same, without zoom |
 
 | Keys | Do |
 | --- | --- |
 | ⌘] ⌘[ | Next, previous chapter |
 | ⌘+ ⌘− ⌘0 | Zoom in, out, fit; in a book, bigger or smaller text |
+| ⌘C | Copy the picked text |
 | ⌘D | Bookmark this page |
 | ⌃⌘D | Look Up at the pointer |
 | ⌘F | Find in the book or PDF; search all servers in the main window |

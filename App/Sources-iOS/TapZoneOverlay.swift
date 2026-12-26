@@ -96,6 +96,8 @@ struct TapZoneOverlayModifier: ViewModifier {
             }
             .onChange(of: session.map { Self.key($0.settings) }, initial: true) { old, new in
                 guard let new else { return }
+                // The Mac, where no click turns: nothing to show.
+                if Platform.isMac, session?.settings.activeTapZones == .disabled { return }
                 if old == nil || old == new {
                     // The reader just loaded (or was already loaded when
                     // this appeared: the initial call).
@@ -129,7 +131,7 @@ struct TapZoneOverlayModifier: ViewModifier {
     }
 
     static func grid(_ s: ReaderSettings) -> TapZoneGrid {
-        TapZoneGrid(zones: s.tapZones, mode: s.mode, direction: s.direction, invert: s.tapZoneInvert)
+        TapZoneGrid(zones: s.activeTapZones, mode: s.mode, direction: s.direction, invert: s.tapZoneInvert)
     }
 
     /// What the zones depend on.

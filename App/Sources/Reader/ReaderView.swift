@@ -131,7 +131,7 @@ struct ReaderView: View {
                     }
                     // Swipe down on a page closes the reader (PagedReaderView).
                     .environment(\.readerClose, closeReader)
-                    .environment(\.readerBarsAreUp, chromeVisible || session.isMenuPresented)
+                    .environment(\.readerBarsAreUp, !hasBarRows && (chromeVisible || session.isMenuPresented))
                     .readerPageMenu(session: session, annotations: annotations)
                     .environment(annotations)
                     .ignoresSafeArea()
@@ -616,7 +616,7 @@ struct ReaderView: View {
             session.lookup.dismiss()
             return
         }
-        let action = ReaderTouch.tap(location, zones: settings.tapZones, invert: settings.tapZoneInvert,
+        let action = ReaderTouch.tap(location, zones: settings.activeTapZones, invert: settings.tapZoneInvert,
                                      mode: settings.mode, direction: settings.direction, zoomed: session.isZoomed)
         switch action {
         case .toggleChrome:

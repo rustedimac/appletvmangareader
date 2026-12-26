@@ -130,9 +130,10 @@ public enum ReaderControls {
             Entry("⌘W", "Close the window"),
         ]),
         ("Trackpad and mouse", [
-            Entry("Click", "The page's click zones: turn, or show the controls"),
+            Entry("Click", "Full screen: keep the controls up, or let them go"),
+            Entry("Drag, double-click, triple-click", "Pick text in a book: letters, the word, the paragraph"),
             Entry("Two-finger swipe, wheel", "Turn pages, or scroll a vertical series"),
-            Entry("Pinch, double-click", "Zoom"),
+            Entry("Pinch, double-click", "Zoom a page"),
             Entry("Right-click", "Page actions"),
         ]),
         ("Library", [

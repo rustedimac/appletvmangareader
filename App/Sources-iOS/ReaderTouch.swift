@@ -885,7 +885,7 @@ struct ReaderPageBar: View {
     private func turnButton(back: Bool) -> some View {
         let isStrip = session.settings.mode == .webtoon
         let isNext = isStrip || session.settings.direction != .rightToLeft ? !back : back
-        return DockedTurnButton(symbol: isStrip ? (back ? "chevron.up" : "chevron.down") : (back ? "chevron.left" : "chevron.right"),
+        return DockedTurnButton(symbol: isStrip ? (back ? "chevron.up" : "chevron.down") : (back ? "chevron.left" : "chevron.right"), // row-ok: turns the page, not a list row
                                 label: isNext ? "Next Page" : "Previous Page") {
             if isStrip { session.scrollStep(forward: !back) } else { session.turn(back ? .left : .right) }
         }

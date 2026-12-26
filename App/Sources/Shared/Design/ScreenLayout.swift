@@ -337,8 +337,8 @@ private struct RuledMargins: ViewModifier {
         Layout.usesIPadShell(sizeClass: sizeClass) && room.width > 0 && room.width >= (pageWidth ?? wholeWindow) - 1
     }
 
-    /// A wide Settings window on the Mac: the cards sit in the middle, under
-    /// the page's title.
+    /// A wide settings page on the Mac (Add Server from Welcome): the cards sit
+    /// in the middle, under the page's title.
     private var settingsInset: CGFloat? {
         Platform.isMac ? Layout.centeredColumnInset(available: room.available, sizeClass: sizeClass) : nil
     }
