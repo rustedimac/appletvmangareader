@@ -1,0 +1,131 @@
+Optional(Attributes: Application, 0x114c46a80, pid: 29704, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x114c46a80, pid: 29704, label: 'Ato Reader'
+    Window (Main), 0x114c470c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x114c46e40, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x114c47ac0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x114c47980, {{-402.0, -874.0}, {1206.0, 2622.0}}
+          Other, 0x114c46bc0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x114c46d00, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x114c47d40, {{-1000.0, -938.0}, {2402.0, 2778.0}}
+              Other, 0x114c47c00, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x114c47200, {{0.0, 0.0}, {402.0, 871.0}}, identifier: 'reader.paged', Disabled
+                  Other, 0x114c47480, {{0.0, 0.0}, {402.0, 874.0}}, Disabled
+                  Other, 0x114c47e80, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'reader.slot.current', Disabled
+                  Other, 0x114c475c0, {{0.0, 0.0}, {402.0, 874.0}}, Disabled
+                  Other, 0x114c47840, {{134.0, 0.0}, {134.0, 874.0}}, Disabled
+                  Other, 0x114c47700, {{0.0, 135.7}, {402.0, 603.0}}, identifier: 'reader.page.0', label: 'Page 1', value: loaded, Disabled
+                  Image, 0x114c47340, {{0.0, 135.7}, {402.0, 603.0}}, Disabled
+                Other, 0x114c46f80, {{16.0, 66.0}, {370.0, 48.0}}, identifier: 'reader.chrome'
+                  Button, 0x106f4c000, {{18.0, 68.0}, {44.0, 44.0}}, identifier: 'reader.chrome.close', label: 'Close'
+                  Other, 0x106f4c140, {{90.0, 74.3}, {186.0, 31.3}}, identifier: 'reader.chrome.title'
+                    Button, 0x106f4c280, {{90.0, 61.3}, {88.0, 44.0}}, identifier: 'reader.chrome.titleButton', label: 'Demo Series'
+                    StaticText, 0x106f4c3c0, {{90.0, 74.3}, {88.0, 18.0}}, label: 'Demo Series'
+                    StaticText, 0x106f4c500, {{90.0, 92.3}, {47.3, 13.3}}, identifier: 'reader.chrome.subtitle', label: 'Chapter 1'
+                  Button, 0x106f4c640, {{308.0, 68.0}, {36.0, 44.0}}, identifier: 'reader.chrome.bookmark', label: 'Bookmark This Page'
+                  Button, 0x106f4c780, {{344.0, 68.0}, {36.0, 44.0}}, identifier: 'reader.chrome.annotate', label: 'Annotate'
+                Other, 0x106f4c8c0, {{200.7, 450.7}, {1.0, 1.0}}, identifier: 'reader.annotations.status', label: 'Annotations', value: layers 0, active n...
+                Button, 0x106f4ca00, {{22.0, 807.0}, {36.0, 44.0}}, identifier: 'reader.chrome.play', label: 'Page Timer'
+                Button, 0x106f4cb40, {{58.0, 807.0}, {36.0, 44.0}}, identifier: 'reader.chrome.pages', label: 'Pages'
+                Button, 0x106f4cc80, {{344.0, 807.0}, {36.0, 44.0}}, identifier: 'reader.chrome.options', label: 'Reader Options'
+                Slider, 0x106f4cdc0, {{94.0, 807.0}, {222.3, 44.0}}, identifier: 'reader.chrome.slider', value: Page 1 of 6
+                StaticText, 0x106f4cf00, {{320.3, 821.2}, {23.7, 15.7}}, identifier: 'reader.chrome.pageNumber', label: '1 / 6'
+              Other, 0x106f4d040, {{0.0, 62.0}, {402.0, 778.0}}
+              Other, 0x106f4d180, {{0.0, 62.0}, {402.0, 778.0}}
+              Other, 0x106f4d2c0, {{0.0, 62.0}, {402.0, 778.0}}
+              Other, 0x106f4d400, {{201.0, 451.0}, {0.0, 0.0}}
+              Other, 0x106f4d540, {{201.0, 451.0}, {0.0, 0.0}}
+              Other, 0x106f4d680, {{201.0, 451.0}, {0.0, 0.0}}
+              Other, 0x106f4d7c0, {{201.0, 451.0}, {0.0, 0.0}}
+              Other, 0x106f4d900, {{201.0, 451.0}, {0.0, 0.0}}
+              Other, 0x106f4da40, {{201.0, 451.0}, {0.0, 0.0}}
+              Other, 0x106f4db80, {{201.0, 451.0}, {0.0, 0.0}}
+      Other, 0x106f4dcc0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x106f4de00, {{-402.0, -874.0}, {1206.0, 2622.0}}
+        Other, 0x106f4df40, {{0.0, 62.0}, {402.0, 812.0}}
+          Button, 0x106f4e080, {{151.0, 58.0}, {100.0, 24.0}}, label: 'Sheet Grabber', value: Expanded
+          Other, 0x106f4e1c0, {{0.0, 62.0}, {402.0, 812.0}}
+            Other, 0x106f4e300, {{0.0, 62.0}, {402.0, 812.0}}
+              Other, 0x106f4e440, {{0.0, 62.0}, {402.0, 812.0}}
+                Other, 0x106f4e580, {{0.0, 70.0}, {402.0, 770.0}}, identifier: 'reader.options.panel', label: 'Reader Options'
+                Other, 0x106f4e6c0, {{0.0, 70.0}, {402.0, 804.0}}
+                  Other, 0x106f4e800, {{0.0, 70.0}, {402.0, 804.0}}
+                    Other, 0x106f4e940, {{0.0, 70.0}, {402.0, 804.0}}
+                      Other, 0x106f4ea80, {{0.0, 70.0}, {402.0, 804.0}}
+                        Other, 0x106f4ebc0, {{0.0, 70.0}, {402.0, 804.0}}
+                          ScrollView, 0x106f4ed00, {{0.0, 70.0}, {402.0, 804.0}}, identifier: 'reader.menu'
+                            Other, 0x106f4ee40, {{0.0, 86.0}, {402.0, 863.0}}
+                              StaticText, 0x106f4ef80, {{20.0, 98.0}, {99.7, 20.3}}, identifier: 'reader.menu.title', label: 'Demo Series'
+                              StaticText, 0x106f4f0c0, {{20.0, 126.3}, {69.0, 19.3}}, label: 'Chapter 1'
+                              StaticText, 0x106f4f200, {{105.0, 126.3}, {4.3, 19.3}}, label: '·'
+                              StaticText, 0x106f4f340, {{125.3, 126.3}, {80.0, 19.3}}, identifier: 'reader.menu.position', label: 'Page 1 of 6'
+                              Button, 0x106f4f480, {{338.0, 98.0}, {44.0, 44.0}}, identifier: 'reader.menu.share', label: 'Share Page'
+                              Other, 0x106f4f5c0, {{20.0, 161.7}, {322.7, 52.0}}, identifier: 'reader.menu.tabs'
+                                Button, 0x106f4f700, {{24.0, 165.7}, {94.0, 44.0}}, identifier: 'reader.menu.tab.settings', label: 'Settings', Selected
+                                Button, 0x106f4f840, {{122.0, 165.7}, {99.0, 44.0}}, identifier: 'reader.menu.tab.chapters', label: 'Chapters'
+                                Button, 0x106f4f980, {{225.0, 165.7}, {113.7, 44.0}}, identifier: 'reader.menu.tab.bookmarks', label: 'Bookmarks'
+                              StaticText, 0x106f4fac0, {{20.0, 233.7}, {64.0, 20.3}}, identifier: 'reader.menu.section.reading', label: 'Reading'
+                              StaticText, 0x106f4fc00, {{20.0, 273.8}, {109.7, 20.3}}, label: 'Reading Mode'
+                              Button, 0x106f4fd40, {{315.7, 262.0}, {66.3, 44.0}}, identifier: 'reader.menu.mode', label: 'Reading Mode', value: Paged
+                                Button, 0x106f4fe80, {{315.7, 262.0}, {66.3, 44.0}}
+                                  StaticText, 0x11102c000, {{315.7, 262.0}, {66.3, 44.0}}, label: 'Paged'
+                                  Image, 0x11102c140, {{370.0, 277.3}, {9.3, 13.3}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                              StaticText, 0x11102c280, {{20.0, 325.8}, {94.3, 20.3}}, label: 'Page Layout'
+                              Button, 0x11102c3c0, {{275.0, 314.0}, {107.0, 44.0}}, identifier: 'reader.menu.layout', label: 'Page Layout', value: Single Page
+                                Button, 0x11102c500, {{275.0, 314.0}, {107.0, 44.0}}
+                                  StaticText, 0x11102c640, {{275.0, 314.0}, {107.0, 44.0}}, label: 'Single Page'
+                                  Image, 0x11102c780, {{370.0, 329.3}, {9.3, 13.3}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                              StaticText, 0x11102c8c0, {{20.0, 377.8}, {68.0, 20.3}}, label: 'Direction'
+                              Button, 0x11102ca00, {{271.0, 366.0}, {111.0, 44.0}}, identifier: 'reader.menu.direction', label: 'Direction', value: Right to Left
+                                Button, 0x11102cb40, {{271.0, 366.0}, {111.0, 44.0}}
+                                  StaticText, 0x11102cc80, {{271.0, 366.0}, {111.0, 44.0}}, label: 'Right to Left'
+                                  Image, 0x11102cdc0, {{370.0, 381.3}, {9.3, 13.3}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                              StaticText, 0x11102cf00, {{20.0, 429.8}, {62.0, 20.3}}, label: 'Page Fit'
+                              Button, 0x11102d040, {{287.7, 418.0}, {94.3, 44.0}}, identifier: 'reader.menu.fit', label: 'Page Fit', value: Fit Screen
+                                Button, 0x11102d180, {{287.7, 418.0}, {94.3, 44.0}}
+                                  StaticText, 0x11102d2c0, {{287.7, 418.0}, {94.3, 44.0}}, label: 'Fit Screen'
+                                  Image, 0x11102d400, {{370.0, 433.3}, {9.3, 13.3}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                              Button, 0x11102d540, {{20.0, 494.3}, {362.0, 44.0}}, identifier: 'reader.menu.section.display', label: 'Page Display', value: Closed
+                                StaticText, 0x11102d680, {{20.0, 494.3}, {362.0, 44.0}}, label: 'Page Display'
+                                Image, 0x11102d7c0, {{23.0, 508.3}, {16.3, 16.3}}, label: 'Pages'
+                                Image, 0x11102d900, {{368.3, 513.0}, {12.0, 7.0}}, identifier: 'chevron.down', label: 'Go Down'
+                              Button, 0x11102da40, {{20.0, 546.3}, {362.0, 44.0}}, identifier: 'reader.menu.section.touch', label: 'Taps and Zoom', value: Closed
+                                StaticText, 0x11102db80, {{20.0, 546.3}, {362.0, 44.0}}, label: 'Taps and Zoom'
+                                Image, 0x11102dcc0, {{23.0, 559.3}, {16.0, 18.3}}, label: 'Tap'
+                                Image, 0x11102de00, {{368.3, 565.0}, {12.0, 7.0}}, identifier: 'chevron.down', label: 'Go Down'
+                              Button, 0x11102df40, {{20.0, 598.3}, {362.0, 44.0}}, identifier: 'reader.menu.annotations', label: 'Annotations', value: Closed
+                                StaticText, 0x11102e080, {{20.0, 598.3}, {362.0, 44.0}}, label: 'Annotations'
+                                Image, 0x11102e1c0, {{24.3, 613.3}, {14.0, 14.0}}, label: 'Pencil'
+                                Image, 0x11102e300, {{368.3, 616.7}, {12.0, 7.0}}, identifier: 'chevron.down', label: 'Go Down'
+                              Button, 0x11102e440, {{20.0, 650.3}, {362.0, 44.0}}, identifier: 'reader.menu.picture', label: 'Picture', value: Closed
+                                StaticText, 0x11102e580, {{20.0, 650.3}, {362.0, 44.0}}, label: 'Picture'
+                                Image, 0x11102e6c0, {{21.0, 663.3}, {20.0, 17.7}}, label: 'Image'
+                                Image, 0x11102e800, {{368.3, 668.7}, {12.0, 7.0}}, identifier: 'chevron.down', label: 'Go Down'
+                              StaticText, 0x11102e940, {{20.0, 726.7}, {356.3, 36.0}}, identifier: 'reader.menu.defaults.hint', label: 'Changes are saved for this series. Series you haven't changed use your default.'
+                              Button, 0x11102ea80, {{20.0, 780.7}, {100.0, 44.0}}, identifier: 'reader.menu.makeDefault', label: 'Set as Default', Disabled
+                              Button, 0x11102ebc0, {{140.0, 780.7}, {114.7, 44.0}}, identifier: 'reader.menu.resetToDefault', label: 'Reset to Default', Disabled
+                              StaticText, 0x11102ed00, {{20.0, 842.7}, {160.0, 18.0}}, identifier: 'reader.menu.isDefault', label: 'Same as your default'
+                                StaticText, 0x11102ee40, {{20.0, 842.7}, {141.3, 18.0}}, label: 'Same as your default'
+                                Image, 0x11102ef80, {{167.3, 845.3}, {12.7, 12.7}}, identifier: 'checkmark', label: 'Selected', Selected
+                              Button, 0x11102f0c0, {{20.0, 893.0}, {362.0, 44.0}}, identifier: 'reader.menu.controls', label: 'Controls', value: Closed
+                                StaticText, 0x11102f200, {{20.0, 893.0}, {362.0, 44.0}}, label: 'Controls'
+                                Image, 0x11102f340, {{19.0, 907.3}, {24.0, 15.3}}, identifier: 'gamecontroller', label: 'Game Controller'
+                                Image, 0x11102f480, {{368.3, 911.7}, {12.0, 7.0}}, identifier: 'chevron.down', label: 'Go Down'
+                            Other, 0x11102f5c0, {{369.0, 100.0}, {30.0, 712.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                              Other, 0x11102f700, {{396.0, 103.0}, {3.0, 188.7}}
+                            Other, 0x11102f840, {{369.0, 100.0}, {30.0, 712.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                              Other, 0x11102f980, {{396.0, 103.0}, {3.0, 188.7}}
+                  Toolbar, 0x11102fac0, {{0.0, 70.0}, {402.0, 804.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                    Other, 0x11102fc00, {{0.0, 70.0}, {402.0, 804.0}}
+                Button, 0x11102fd40, {{201.0, 451.0}, {0.0, 0.0}}, label: 'Close'
+    Window, 0x11102fe80, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x111424000, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x111424140, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x114c46a80, pid: 29704, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x111424280, pid: 29704, label: 'Ato Reader'
+  }
+)

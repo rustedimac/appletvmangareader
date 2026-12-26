@@ -1,0 +1,210 @@
+Optional(Attributes: Application, 0x102f4c280, pid: 57086, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x102f4c280, pid: 57086, label: 'Ato Reader'
+    Window (Main), 0x102f4e940, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x102f4de00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x102f4e440, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x102f4d040, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x102f4e580, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x102f4e080, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x102f4f980, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x102f4db80, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x102f4ea80, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x102f4e6c0, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x102f4dcc0, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x102f4f0c0, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x102f4fac0, {{0.0, 0.0}, {402.0, 874.0}}
+                            NavigationBar, 0x102f4da40, {{0.0, 62.0}, {402.0, 54.0}}, identifier: 'Settings'
+                              Other, 0x102f4d400, {{16.0, 62.0}, {123.0, 44.0}}
+                                Other, 0x102f4fe80, {{16.0, 62.0}, {123.0, 44.0}}
+                                  Other, 0x102f4ca00, {{16.0, 60.7}, {123.0, 46.7}}
+                                  StaticText, 0x102f4df40, {{16.0, 60.7}, {123.0, 46.7}}, identifier: 'browseBar.title', label: 'Settings'
+                            Other, 0x102f4fc00, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x102f4c8c0, {{0.0, 0.0}, {402.0, 874.0}}
+                                Other, 0x102f4e1c0, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x102f4ebc0, {{0.0, 0.0}, {402.0, 874.0}}
+                                    CollectionView, 0x102f4cdc0, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x102d9ebc0, {{-16.0, -99.0}, {434.0, 299.0}}
+                                      Cell, 0x102d9f480, {{16.0, -11.3}, {370.0, 52.0}}
+                                        Other, 0x102d9f340, {{16.0, -11.3}, {370.0, 52.0}}
+                                          Other, 0x102d9f200, {{16.0, -11.3}, {370.0, 52.0}}
+                                        Other, 0x11102c140, {{16.0, -11.3}, {370.0, 52.0}}
+                                          Other, 0x11102c000, {{16.0, -11.3}, {370.0, 52.0}}
+                                            Other, 0x11102d680, {{16.0, -11.3}, {370.0, 52.0}}
+                                              Switch, 0x11102d040, {{16.0, -11.3}, {370.0, 52.0}}, identifier: 'settings.backdropMotion', label: 'Moving Backdrop, Moving Backdrop', value: 1
+                                                StaticText, 0x11102d180, {{36.0, 4.5}, {132.3, 20.3}}, label: 'Moving Backdrop'
+                                                Switch, 0x11102cdc0, {{300.7, 0.7}, {63.0, 28.0}}, value: 1
+                                      Other, 0x11102cf00, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x11102c8c0, {{0.0, 0.0}, {402.0, 156.0}}
+                                        Other, 0x11102cc80, {{0.0, 741.0}, {402.0, 133.0}}
+                                      Other, 0x11102cb40, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x11102d2c0, {{0.0, 0.0}, {402.0, 156.0}}
+                                        Other, 0x11102d400, {{0.0, 741.0}, {402.0, 133.0}}
+                                      Cell, 0x11102d540, {{16.0, 40.7}, {370.0, 52.0}}
+                                        Other, 0x11102d900, {{16.0, 40.7}, {370.0, 52.0}}
+                                          Other, 0x11102e300, {{16.0, 40.7}, {370.0, 52.0}}
+                                        Other, 0x11102de00, {{16.0, 40.7}, {370.0, 52.0}}
+                                          Other, 0x11102e1c0, {{16.0, 40.7}, {370.0, 52.0}}
+                                            Other, 0x11102df40, {{16.0, 40.7}, {370.0, 52.0}}
+                                              Button, 0x11102ca00, {{16.0, 40.7}, {370.0, 52.0}}, identifier: 'settings.keepScreenOn', label: 'Keep Screen On', value: 10 Minutes
+                                                Button, 0x11102d7c0, {{36.0, 44.7}, {330.0, 44.0}}
+                                                  StaticText, 0x11102db80, {{36.0, 56.5}, {122.3, 20.3}}, label: 'Keep Screen On'
+                                                  StaticText, 0x11102e080, {{265.8, 56.5}, {82.7, 20.3}}, label: '10 Minutes'
+                                                  Image, 0x11102da40, {{354.0, 60.0}, {9.3, 13.3}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons'
+                                      Other, 0x11102dcc0, {{36.0, 39.7}, {330.0, 1.0}}
+                                      Cell, 0x11102c780, {{16.0, 92.7}, {370.0, 107.3}}
+                                        Other, 0x11102e580, {{16.0, 92.7}, {370.0, 107.3}}
+                                        Other, 0x11102ed00, {{16.0, 92.7}, {370.0, 107.3}}
+                                          Other, 0x11102ee40, {{16.0, 92.7}, {370.0, 107.3}}
+                                            Other, 0x11102e940, {{16.0, 92.7}, {370.0, 107.3}}
+                                              StaticText, 0x11102ea80, {{16.0, 92.7}, {370.0, 107.3}}, label: 'Automatic follows this iPhone's Light or Dark setting. Moving Backdrop drifts the cover behind a series page. Reduce Motion and Low Power Mode stop it. Keep Screen On: how long a reader keeps the screen from dimming after your last touch or page turn. Auto-scroll and Read Aloud keep it on while they play.'
+                                      Other, 0x11102e440, {{-16.0, 200.0}, {434.0, 133.0}}
+                                      Cell, 0x11102c640, {{16.0, 200.0}, {370.0, 35.7}}
+                                        Other, 0x11102c500, {{16.0, 200.0}, {370.0, 35.7}}
+                                        Other, 0x11102ebc0, {{16.0, 200.0}, {370.0, 35.7}}
+                                          Other, 0x11102e6c0, {{16.0, 200.0}, {370.0, 35.7}}
+                                            Other, 0x11102e800, {{16.0, 200.0}, {370.0, 35.7}}
+                                              StaticText, 0x11102ef80, {{16.0, 200.0}, {370.0, 35.7}}, label: 'Advanced'
+                                      Cell, 0x11102c3c0, {{16.0, 235.7}, {370.0, 52.0}}
+                                        Other, 0x11102c280, {{16.0, 235.7}, {370.0, 52.0}}
+                                          Other, 0x111424f00, {{16.0, 235.7}, {370.0, 52.0}}
+                                        Other, 0x111425040, {{16.0, 235.7}, {370.0, 52.0}}
+                                          Other, 0x1114252c0, {{16.0, 235.7}, {370.0, 52.0}}
+                                            Other, 0x111425400, {{16.0, 235.7}, {370.0, 52.0}}
+                                              Switch, 0x111425540, {{16.0, 235.7}, {370.0, 52.0}}, identifier: 'settings.sharedDevice', label: 'Shared Device, Shared Device', value: 0
+                                                StaticText, 0x111425680, {{34.3, 251.0}, {152.0, 21.3}}, label: 'Shared Device'
+                                                Image, 0x1114257c0, {{34.3, 251.0}, {27.7, 21.3}}, label: 'Profiles'
+                                                Switch, 0x111425900, {{300.7, 247.7}, {63.0, 28.0}}, value: 0
+                                      Cell, 0x111425a40, {{16.0, 287.7}, {370.0, 45.3}}
+                                        Other, 0x111425b80, {{16.0, 287.7}, {370.0, 45.3}}
+                                        Other, 0x111425cc0, {{16.0, 287.7}, {370.0, 45.3}}
+                                          Other, 0x111425e00, {{16.0, 287.7}, {370.0, 45.3}}
+                                            Other, 0x111425f40, {{16.0, 287.7}, {370.0, 45.3}}
+                                              StaticText, 0x1114266c0, {{16.0, 287.7}, {370.0, 45.3}}, label: 'Gives each person their own progress, favorites, settings and logins, and lets visitors read as a guest.'
+                                      Other, 0x111426800, {{-16.0, 333.0}, {434.0, 105.3}}
+                                      Cell, 0x111426940, {{16.0, 333.0}, {370.0, 35.7}}
+                                        Other, 0x111426a80, {{16.0, 333.0}, {370.0, 35.7}}
+                                        Other, 0x111426bc0, {{16.0, 333.0}, {370.0, 35.7}}
+                                          Other, 0x111427c00, {{16.0, 333.0}, {370.0, 35.7}}
+                                            Other, 0x111427e80, {{16.0, 333.0}, {370.0, 35.7}}
+                                              StaticText, 0x111427d40, {{16.0, 333.0}, {370.0, 35.7}}, label: 'Help'
+                                      Cell, 0x111426e40, {{16.0, 368.7}, {370.0, 52.0}}
+                                        Other, 0x111427200, {{16.0, 368.7}, {370.0, 52.0}}
+                                          Other, 0x111427340, {{16.0, 368.7}, {370.0, 52.0}}
+                                        Other, 0x111427480, {{16.0, 368.7}, {370.0, 52.0}}
+                                          Other, 0x1114275c0, {{16.0, 368.7}, {370.0, 52.0}}
+                                            Other, 0x111427ac0, {{16.0, 368.7}, {370.0, 52.0}}
+                                              Button, 0x111427980, {{16.0, 368.7}, {370.0, 52.0}}, identifier: 'settings.guides', label: 'Guides'
+                                                StaticText, 0x111427840, {{37.0, 383.7}, {92.3, 22.0}}, label: 'Guides'
+                                                Image, 0x111427700, {{37.0, 383.7}, {22.0, 22.0}}, label: 'Help'
+                                                Image, 0x111426f80, {{356.7, 388.7}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Other, 0x1114270c0, {{-16.0, 438.3}, {434.0, 200.3}}
+                                      Cell, 0x111426d00, {{16.0, 438.3}, {370.0, 35.7}}
+                                        Other, 0x111426080, {{16.0, 438.3}, {370.0, 35.7}}
+                                        Other, 0x1114261c0, {{16.0, 438.3}, {370.0, 35.7}}
+                                          Other, 0x111426300, {{16.0, 438.3}, {370.0, 35.7}}
+                                            Other, 0x111426580, {{16.0, 438.3}, {370.0, 35.7}}
+                                              StaticText, 0x111426440, {{16.0, 438.3}, {370.0, 35.7}}, label: 'Diagnostics'
+                                      Cell, 0x111425180, {{16.0, 474.0}, {370.0, 52.0}}
+                                        Other, 0x111024000, {{16.0, 474.0}, {370.0, 52.0}}
+                                          Other, 0x111024140, {{16.0, 474.0}, {370.0, 52.0}}
+                                        Other, 0x111024280, {{16.0, 474.0}, {370.0, 52.0}}
+                                          Other, 0x1110243c0, {{16.0, 474.0}, {370.0, 52.0}}
+                                            Other, 0x111024500, {{16.0, 474.0}, {370.0, 52.0}}
+                                              Switch, 0x111024640, {{16.0, 474.0}, {370.0, 52.0}}, identifier: 'settings.frameMeter', label: 'Frame Rate Meter, Frame Rate Meter', value: 0
+                                                Image, 0x111024780, {{37.7, 494.3}, {20.7, 11.3}}, label: 'Gauge'
+                                                StaticText, 0x1110248c0, {{37.7, 489.8}, {174.3, 20.3}}, label: 'Frame Rate Meter'
+                                                Switch, 0x111024a00, {{300.7, 486.0}, {63.0, 28.0}}, value: 0
+                                      Cell, 0x111024b40, {{16.0, 526.0}, {370.0, 52.0}}
+                                        Other, 0x111024c80, {{16.0, 526.0}, {370.0, 52.0}}
+                                          Other, 0x111024dc0, {{16.0, 526.0}, {370.0, 52.0}}
+                                        Other, 0x111024f00, {{16.0, 526.0}, {370.0, 52.0}}
+                                          Other, 0x111025040, {{16.0, 526.0}, {370.0, 52.0}}
+                                            Other, 0x111025180, {{16.0, 526.0}, {370.0, 52.0}}
+                                              Button, 0x1110252c0, {{16.0, 526.0}, {370.0, 52.0}}, identifier: 'settings.homeLoading', label: 'Home Loading'
+                                                StaticText, 0x111025400, {{38.3, 541.8}, {148.3, 20.3}}, label: 'Home Loading'
+                                                Image, 0x111025540, {{38.3, 543.0}, {20.7, 18.3}}, label: 'List'
+                                                Image, 0x111025680, {{356.7, 546.0}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Other, 0x1110257c0, {{76.0, 525.0}, {290.0, 1.0}}
+                                      Cell, 0x111025900, {{16.0, 578.0}, {370.0, 60.7}}
+                                        Other, 0x111025a40, {{16.0, 578.0}, {370.0, 60.7}}
+                                        Other, 0x111025b80, {{16.0, 578.0}, {370.0, 60.7}}
+                                          Other, 0x111025cc0, {{16.0, 578.0}, {370.0, 60.7}}
+                                            Other, 0x111025e00, {{16.0, 578.0}, {370.0, 60.7}}
+                                              StaticText, 0x111025f40, {{16.0, 578.0}, {370.0, 60.7}}, label: 'Frame Rate Meter shows at the top of the vertical reader. Home Loading lists how long each server and row took.'
+                                      Other, 0x111026080, {{-16.0, 638.7}, {434.0, 105.3}}
+                                      Cell, 0x1110261c0, {{16.0, 638.7}, {370.0, 35.7}}
+                                        Other, 0x111026300, {{16.0, 638.7}, {370.0, 35.7}}
+                                        Other, 0x111026440, {{16.0, 638.7}, {370.0, 35.7}}
+                                          Other, 0x111026580, {{16.0, 638.7}, {370.0, 35.7}}
+                                            Other, 0x1110266c0, {{16.0, 638.7}, {370.0, 35.7}}
+                                              StaticText, 0x111026800, {{16.0, 638.7}, {370.0, 35.7}}, label: 'About'
+                                      Cell, 0x111026940, {{16.0, 674.3}, {370.0, 52.0}}
+                                        Other, 0x111026a80, {{16.0, 674.3}, {370.0, 52.0}}
+                                          Other, 0x111026bc0, {{16.0, 674.3}, {370.0, 52.0}}
+                                        Other, 0x111026d00, {{16.0, 674.3}, {370.0, 52.0}}
+                                          Other, 0x111026e40, {{16.0, 674.3}, {370.0, 52.0}}
+                                            Other, 0x111026f80, {{16.0, 674.3}, {370.0, 52.0}}
+                                              Button, 0x1110270c0, {{16.0, 674.3}, {370.0, 52.0}}, identifier: 'settings.acknowledgements', label: 'Acknowledgements'
+                                                StaticText, 0x111027200, {{37.0, 689.3}, {189.3, 22.0}}, label: 'Acknowledgements'
+                                                Image, 0x111027340, {{37.0, 689.3}, {22.0, 22.0}}, label: 'Info'
+                                                Image, 0x111027480, {{356.7, 694.3}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Other, 0x1110275c0, {{-16.0, 743.7}, {434.0, 1795.3}}
+                                      Cell, 0x111027700, {{16.0, 761.3}, {370.0, 29.7}}
+                                        Other, 0x111027840, {{16.0, 761.3}, {370.0, 29.7}}
+                                        Other, 0x111027980, {{16.0, 761.3}, {370.0, 29.7}}
+                                          Other, 0x111027ac0, {{16.0, 761.3}, {370.0, 29.7}}
+                                            Other, 0x111027c00, {{16.0, 761.3}, {370.0, 29.7}}
+                                              StaticText, 0x111027d40, {{16.0, 761.3}, {370.0, 29.7}}, identifier: 'settings.version', label: 'Version 0.1.0 (1) · 30fbb60'
+                                      Other, 0x111027e80, {{369.0, 116.0}, {30.0, 675.0}}, label: 'Vertical scroll bar, 3 pages', value: 100%
+                                        Other, 0x106f4c000, {{396.0, 503.3}, {3.0, 284.7}}
+                                      Other, 0x106f4c140, {{369.0, 116.0}, {30.0, 675.0}}, label: 'Vertical scroll bar, 3 pages', value: 100%
+                                        Other, 0x106f4c280, {{396.0, 503.3}, {3.0, 284.7}}
+                                    Other, 0x106f4c3c0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form'
+                            Toolbar, 0x106f4c500, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x106f4c640, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x106f4c780, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x106f4c8c0, {{0.0, 791.0}, {402.0, 83.0}}
+                    Other, 0x106f4ca00, {{0.0, 0.0}, {402.0, 874.0}}
+                      TabBar, 0x106f4cb40, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar'
+                        Other, 0x106f4cc80, {{21.0, 791.0}, {360.0, 62.0}}
+                          Other, 0x106f4cdc0, {{21.0, 791.0}, {84.5, 54.0}}
+                          Other, 0x106f4cf00, {{21.0, 791.0}, {360.0, 62.0}}
+                            Button, 0x106f4d040, {{25.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.home', label: 'Home'
+                              Image, 0x106f4d180, {{54.0, 801.0}, {26.7, 27.7}}, identifier: 'panel.home'
+                            Button, 0x106f4d2c0, {{89.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.library', label: 'Library'
+                              Image, 0x106f4d400, {{115.8, 800.7}, {32.0, 29.3}}, identifier: 'panel.library'
+                            Button, 0x106f4d540, {{154.0, 795.0}, {94.0, 54.0}}, identifier: 'tab.collection', label: 'Collection'
+                              Image, 0x106f4d680, {{187.6, 802.3}, {26.7, 25.3}}, identifier: 'panel.collection'
+                            Button, 0x106f4d7c0, {{228.0, 795.0}, {84.5, 54.0}}, identifier: 'tab.settings', label: 'Settings', Selected
+                              Image, 0x106f4d900, {{257.0, 801.0}, {26.7, 28.0}}, identifier: 'panel.settings'
+                            Button, 0x106f4da40, {{292.5, 795.0}, {84.5, 54.0}}, identifier: 'tab.search', label: 'Search'
+                              Image, 0x106f4db80, {{321.5, 802.0}, {26.3, 27.7}}, identifier: 'panel.search'
+                          Other, 0x106f4dcc0, {{21.0, 791.0}, {360.0, 62.0}}
+                          Other, 0x106f4de00, {{228.0, 795.0}, {84.5, 54.0}}
+                            Other, 0x106f4df40, {{228.0, 795.0}, {84.3, 54.0}}
+                              Other, 0x106f4e080, {{228.0, 795.0}, {84.3, 54.0}}
+                              Other, 0x106f4e1c0, {{228.0, 795.0}, {84.3, 54.0}}
+                                Other, 0x106f4e300, {{228.0, 795.0}, {84.3, 54.0}}
+                                  Other, 0x106f4e440, {{228.0, 795.0}, {84.3, 54.0}}
+                                    Other, 0x106f4e580, {{228.0, 795.0}, {84.3, 54.0}}
+                                  Other, 0x106f4e6c0, {{228.0, 795.0}, {84.3, 54.0}}
+                                Other, 0x106f4e800, {{228.0, 795.0}, {84.3, 54.0}}
+                        Other, 0x106f4e940, {{326.0, 798.0}, {48.0, 48.0}}
+                    Other, 0x106f4ea80, {{0.0, 791.0}, {402.0, 83.0}}
+                      Other, 0x106f4ebc0, {{0.0, 791.0}, {402.0, 83.0}}
+                        Other, 0x106f4ed00, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x106f4ee40, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x106f4ef80, {{0.0, 791.0}, {402.0, 83.0}}
+                              Other, 0x106f4f0c0, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x106f4f200, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x106f4f340, {{0.0, 791.0}, {402.0, 83.0}}
+              Other, 0x106f4f480, {{0.0, 62.0}, {402.0, 778.0}}
+Path to element:
+ →Application, 0x102f4c280, pid: 57086, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x106f4f5c0, pid: 57086, label: 'Ato Reader'
+  }
+)

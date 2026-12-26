@@ -1,0 +1,141 @@
+Optional(Attributes: Application, 0x11102f340, pid: 68888, label: 'Ato Reader'
+Element subtree:
+ →Application, 0x11102f340, pid: 68888, label: 'Ato Reader'
+    Window (Main), 0x11102c280, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11102c3c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11102c500, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11102c640, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x11102c780, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x11102c8c0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11102ca00, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x11102cb40, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x11102cc80, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x11102cdc0, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x11102cf00, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x11102d040, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x11102d180, {{0.0, 0.0}, {402.0, 874.0}}
+                            NavigationBar, 0x11102d2c0, {{0.0, 62.0}, {402.0, 54.0}}, identifier: 'History and Privacy'
+                              Button, 0x11102d400, {{16.0, 62.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Settings'
+                              StaticText, 0x11102d540, {{123.7, 73.7}, {154.7, 20.7}}, label: 'History and Privacy'
+                            Other, 0x11102d680, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x11102d7c0, {{0.0, 0.0}, {402.0, 874.0}}
+                                Other, 0x11102d900, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x11102da40, {{0.0, 0.0}, {402.0, 874.0}}
+                                    CollectionView, 0x11102db80, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'settingsPage.form'
+                                      Other, 0x11102dcc0, {{-16.0, -1632.0}, {434.0, 3889.0}}
+                                      Other, 0x11102f200, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x11102fac0, {{0.0, 0.0}, {402.0, 156.0}}
+                                        Other, 0x11102fc00, {{0.0, 748.0}, {402.0, 126.0}}
+                                      Other, 0x11102fd40, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Cell, 0x11102fe80, {{16.0, 116.0}, {370.0, 35.7}}
+                                        Other, 0x102f4e440, {{16.0, 116.0}, {370.0, 35.7}}
+                                        Other, 0x102f4cdc0, {{16.0, 116.0}, {370.0, 35.7}}
+                                          Other, 0x102f4e6c0, {{16.0, 116.0}, {370.0, 35.7}}
+                                            Other, 0x102f4e080, {{16.0, 116.0}, {370.0, 35.7}}
+                                              StaticText, 0x102f4de00, {{16.0, 116.0}, {370.0, 35.7}}, label: 'History and Stats'
+                                      Cell, 0x102f4fe80, {{16.0, 151.7}, {370.0, 52.0}}
+                                        Other, 0x102f4da40, {{16.0, 151.7}, {370.0, 52.0}}
+                                          Other, 0x102f4c8c0, {{16.0, 151.7}, {370.0, 52.0}}
+                                        Other, 0x102f4f980, {{16.0, 151.7}, {370.0, 52.0}}
+                                          Other, 0x102f4ca00, {{16.0, 151.7}, {370.0, 52.0}}
+                                            Other, 0x102f4df40, {{16.0, 151.7}, {370.0, 52.0}}
+                                              Button, 0x102f4ebc0, {{16.0, 151.7}, {370.0, 52.0}}, identifier: 'settings.clearHistory', label: 'Clear History & Stats'
+                                                Image, 0x102f4ea80, {{37.0, 166.7}, {22.0, 22.0}}, label: 'History'
+                                                StaticText, 0x102f4fac0, {{37.0, 166.7}, {196.3, 22.0}}, label: 'Clear History & Stats'
+                                                Image, 0x102f4e940, {{356.7, 171.7}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Cell, 0x102f4e580, {{16.0, 203.7}, {370.0, 52.0}}
+                                        Other, 0x102f4c280, {{16.0, 203.7}, {370.0, 52.0}}
+                                          Other, 0x102f4f0c0, {{16.0, 203.7}, {370.0, 52.0}}
+                                        Other, 0x102f4dcc0, {{16.0, 203.7}, {370.0, 52.0}}
+                                          Other, 0x102f4d040, {{16.0, 203.7}, {370.0, 52.0}}
+                                            Other, 0x102f4db80, {{16.0, 203.7}, {370.0, 52.0}}
+                                              Button, 0x102f4d400, {{16.0, 203.7}, {370.0, 52.0}}, identifier: 'settings.readingGoals', label: 'Reading Goals'
+                                                StaticText, 0x11171c000, {{37.3, 219.0}, {147.7, 21.7}}, label: 'Reading Goals'
+                                                Image, 0x11171c140, {{37.3, 219.0}, {21.7, 21.7}}, identifier: 'target', label: 'Target With Concentric Rings'
+                                                Image, 0x11171c280, {{356.7, 223.7}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                                      Other, 0x11171c3c0, {{76.0, 202.7}, {290.0, 1.0}}
+                                      Cell, 0x11171c500, {{16.0, 255.7}, {370.0, 52.0}}
+                                        Other, 0x11171c640, {{16.0, 255.7}, {370.0, 52.0}}
+                                          Other, 0x11171c780, {{16.0, 255.7}, {370.0, 52.0}}
+                                        Other, 0x11171c8c0, {{16.0, 255.7}, {370.0, 52.0}}
+                                          Other, 0x11171ca00, {{16.0, 255.7}, {370.0, 52.0}}
+                                            Other, 0x11171cb40, {{16.0, 255.7}, {370.0, 52.0}}
+                                              Button, 0x11171cc80, {{16.0, 255.7}, {370.0, 52.0}}, identifier: 'settings.exportReadingLog', label: 'Export Reading Log'
+                                                Image, 0x11171cdc0, {{38.7, 269.0}, {19.0, 25.7}}, identifier: 'square.and.arrow.up', label: 'Share'
+                                                StaticText, 0x11171cf00, {{38.7, 269.0}, {186.7, 25.7}}, label: 'Export Reading Log'
+                                      Other, 0x11171d040, {{76.0, 254.7}, {290.0, 1.0}}
+                                      Cell, 0x11171d180, {{16.0, 307.7}, {370.0, 52.0}}
+                                        Other, 0x11171d2c0, {{16.0, 307.7}, {370.0, 52.0}}
+                                          Other, 0x11171d400, {{16.0, 307.7}, {370.0, 52.0}}
+                                        Other, 0x11171d540, {{16.0, 307.7}, {370.0, 52.0}}
+                                          Other, 0x11171d680, {{16.0, 307.7}, {370.0, 52.0}}
+                                            Other, 0x11171d7c0, {{16.0, 307.7}, {370.0, 52.0}}
+                                              Button, 0x11171d900, {{16.0, 307.7}, {370.0, 52.0}}, identifier: 'settings.exportFinishedBooks', label: 'Export Finished Books'
+                                                Image, 0x11171da40, {{38.7, 321.0}, {19.0, 25.7}}, identifier: 'square.and.arrow.up', label: 'Share'
+                                                StaticText, 0x11171db80, {{38.7, 321.0}, {207.0, 25.7}}, label: 'Export Finished Books'
+                                      Other, 0x11171dcc0, {{76.0, 306.7}, {290.0, 1.0}}
+                                      Cell, 0x11171de00, {{16.0, 359.7}, {370.0, 52.0}}
+                                        Other, 0x11171df40, {{16.0, 359.7}, {370.0, 52.0}}
+                                          Other, 0x11171e080, {{16.0, 359.7}, {370.0, 52.0}}
+                                        Other, 0x11171e1c0, {{16.0, 359.7}, {370.0, 52.0}}
+                                          Other, 0x11171e300, {{16.0, 359.7}, {370.0, 52.0}}
+                                            Other, 0x11171e440, {{16.0, 359.7}, {370.0, 52.0}}
+                                              Switch, 0x11171e580, {{16.0, 359.7}, {370.0, 52.0}}, identifier: 'settings.showStats', label: 'Show Stats, Show Stats', value: 1
+                                                StaticText, 0x11171e6c0, {{36.0, 375.5}, {86.0, 20.3}}, label: 'Show Stats'
+                                                Switch, 0x11171e800, {{300.7, 371.7}, {63.0, 28.0}}, value: 1
+                                      Other, 0x11171e940, {{76.0, 358.7}, {290.0, 1.0}}
+                                      Cell, 0x11171ea80, {{16.0, 411.7}, {370.0, 52.0}}
+                                        Other, 0x11171ebc0, {{16.0, 411.7}, {370.0, 52.0}}
+                                          Other, 0x11171ed00, {{16.0, 411.7}, {370.0, 52.0}}
+                                        Other, 0x11171ee40, {{16.0, 411.7}, {370.0, 52.0}}
+                                          Other, 0x11171ef80, {{16.0, 411.7}, {370.0, 52.0}}
+                                            Other, 0x11171f0c0, {{16.0, 411.7}, {370.0, 52.0}}
+                                              Switch, 0x11171f200, {{16.0, 411.7}, {370.0, 52.0}}, identifier: 'settings.pauseStats', label: 'Pause Stats, Pause Stats', value: 0
+                                                StaticText, 0x11171f340, {{36.0, 427.5}, {90.3, 20.3}}, label: 'Pause Stats'
+                                                Switch, 0x11171f480, {{300.7, 423.7}, {63.0, 28.0}}, value: 0
+                                      Other, 0x11171f5c0, {{36.0, 410.7}, {330.0, 1.0}}
+                                      Cell, 0x11171f700, {{16.0, 463.7}, {370.0, 45.3}}
+                                        Other, 0x11171f840, {{16.0, 463.7}, {370.0, 45.3}}
+                                        Other, 0x11171f980, {{16.0, 463.7}, {370.0, 45.3}}
+                                          Other, 0x11171fac0, {{16.0, 463.7}, {370.0, 45.3}}
+                                            Other, 0x11171fc00, {{16.0, 463.7}, {370.0, 45.3}}
+                                              StaticText, 0x11171fd40, {{16.0, 463.7}, {370.0, 45.3}}, label: 'Pause Stats still keeps your place. StoryGraph can import Finished Books.'
+                                      Other, 0x11171fe80, {{369.0, 116.0}, {30.0, 675.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                        Other, 0x111424000, {{396.0, 781.0}, {3.0, 7.0}}
+                                      Other, 0x111424140, {{369.0, 116.0}, {30.0, 675.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                                        Other, 0x111424280, {{396.0, 781.0}, {3.0, 7.0}}
+                                    Other, 0x1114243c0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'settingsPage.form'
+                            Toolbar, 0x111424500, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar'
+                              Other, 0x111424640, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x111424780, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x1114248c0, {{0.0, 798.0}, {402.0, 76.0}}
+                    Other, 0x111424a00, {{0.0, 0.0}, {402.0, 874.0}}
+                      TabBar, 0x111424b40, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar'
+                        Other, 0x111424c80, {{28.0, 798.0}, {48.0, 48.0}}
+                          Other, 0x111424dc0, {{28.0, 798.0}, {48.0, 48.0}}
+                            Button, 0x111424f00, {{28.0, 798.0}, {48.0, 48.0}}, label: 'Settings', value: Collapsed, Selected
+                              Image, 0x111425040, {{38.7, 808.0}, {26.7, 28.0}}, identifier: 'panel.settings'
+                          Other, 0x111425180, {{28.0, 798.0}, {48.0, 48.0}}
+                        Other, 0x1114252c0, {{326.0, 798.0}, {48.0, 48.0}}
+                          Other, 0x111425400, {{326.0, 798.0}, {48.0, 48.0}}
+                            Other, 0x111425540, {{326.0, 798.0}, {48.0, 48.0}}
+                              Button, 0x111425680, {{326.0, 798.0}, {48.0, 48.0}}, label: 'Search'
+                                Image, 0x1114257c0, {{337.0, 809.0}, {26.3, 27.7}}, identifier: 'panel.search'
+                            Other, 0x111425900, {{326.0, 798.0}, {48.0, 48.0}}
+                    Other, 0x111425a40, {{0.0, 798.0}, {402.0, 76.0}}
+                      Other, 0x111425b80, {{0.0, 798.0}, {402.0, 76.0}}
+                        Other, 0x111425cc0, {{0.0, 798.0}, {402.0, 76.0}}
+                          Other, 0x111425e00, {{0.0, 798.0}, {402.0, 76.0}}
+                            Other, 0x111425f40, {{0.0, 798.0}, {402.0, 76.0}}
+                              Other, 0x111426080, {{0.0, 798.0}, {402.0, 83.0}}
+                          Other, 0x1114261c0, {{0.0, 798.0}, {402.0, 76.0}}
+                            Other, 0x111426300, {{0.0, 798.0}, {402.0, 83.0}}
+              Other, 0x111426440, {{0.0, 62.0}, {402.0, 778.0}}
+Path to element:
+ →Application, 0x11102f340, pid: 68888, label: 'Ato Reader'
+Query chain:
+ →Find: Target Application 'com.rustedimac.MangaReader'
+  Output: {
+    Application, 0x111426580, pid: 68888, label: 'Ato Reader'
+  }
+)
