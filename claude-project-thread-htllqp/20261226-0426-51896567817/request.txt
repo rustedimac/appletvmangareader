@@ -1,0 +1,5 @@
+Device: iPhone
+Tests: LookupUITests/testFuriganaMendsAWordAndUnknownWordsAreChips ReaderOptionsLayoutUITests/testPanelByPanelPillAndSwitch LookupUITests/testRaisedPageKeepsItsBackground LookupUITests/testHoldThenDragMovesTheSelection ReaderTouchUITests/testPinchPastTheLimitsSettlesBack
+Commit: 793ad1338f0ba8a2e0390031655560dde60d1458
+Run: https://github.com/rustedimac/appletvmangareader/actions/runs/51896567817
+Tests passed: yes
