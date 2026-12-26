@@ -124,6 +124,16 @@ import AppKit
 
     func setTextPointer(_ isOverText: Bool) { (isOverText ? NSCursor.iBeam : .arrow).set() }
 
+    func onSecondaryPress(_ action: @escaping (String, CGPoint) -> Void) {
+        NSEvent.addLocalMonitorForEvents(matching: [.rightMouseDown, .leftMouseDown]) { event in
+            if let window = event.window, window.styleMask.contains(.titled),
+               event.type == .rightMouseDown || event.modifierFlags.contains(.control) {
+                action(window.title, CGPoint(x: event.locationInWindow.x, y: window.frame.height - event.locationInWindow.y))
+            }
+            return event
+        }
+    }
+
     func toggleFullScreen(_ window: NSObject) {
         (window as? NSWindow)?.toggleFullScreen(nil)
     }

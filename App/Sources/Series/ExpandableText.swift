@@ -37,10 +37,32 @@ struct ExpandableText: View {
     var body: some View {
         #if os(tvOS)
         tvBody
+        #elseif targetEnvironment(macCatalyst)
+        macBody
         #else
         touchBody
         #endif
     }
+
+    #if targetEnvironment(macCatalyst)
+    /// Ends on a whole line, with More under it: a click on the text selects.
+    private var macBody: some View {
+        VStack(alignment: .leading, spacing: Space.xxs) {
+            SelectableText(text: text, font: uiFont, color: uiColor, onTap: nil)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: truncates && !expanded ? collapsedHeight : nil, alignment: .top)
+                .clipped()
+                .background { measurements }
+                .accessibilityIdentifier(identifier)
+            if truncates {
+                Button(expanded ? "Less" : "More", action: toggle)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.tint)
+                    .accessibilityIdentifier("\(identifier).more")
+            }
+        }
+    }
+    #endif
 
     #if os(tvOS)
     /// tvOS: the whole block is one focusable button (text can't take focus

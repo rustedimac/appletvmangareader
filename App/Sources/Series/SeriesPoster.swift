@@ -64,6 +64,9 @@ struct SeriesPoster: View {
     @Environment(\.hidesFavoriteMark) private var hidesFavoriteMark
     /// The Library grid's selection; nil where the page offers no Select.
     @Environment(\.seriesSelection) private var selection
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.macSeriesPage) private var macPage
+    #endif
     let series: SeriesSummary
     var showsServer = false
     /// Home: a line under the title says where the series lives, the
@@ -147,6 +150,9 @@ struct SeriesPoster: View {
             .contentShape(.contextMenuPreview, TopRect())
         }
         .selectionRing(selection?.isSelected(series.id) == true)
+        #if targetEnvironment(macCatalyst)
+        .macSelectable(series)
+        #endif
         #endif
     }
 
@@ -160,11 +166,16 @@ struct SeriesPoster: View {
     /// is the same height, so titles line up; the author follows its title.
     @ViewBuilder
     private var captionBlock: some View {
-        if showsAuthorLine || Platform.isMac {
+        if Platform.isMac {
+            // One line each, centered, so the plate of a selected cover ends as
+            // far under them as beside the cover.
+            captionLines(reservesTitleLines: false)
+                .frame(maxWidth: .infinity)
+                .help(series.title)
+        } else if showsAuthorLine {
             // The author sits right under the title, also a one-line one
-            // (John, 2026-12-02); on the Mac so does the server line. A hidden
-            // copy that reserves two title lines keeps every poster in the row
-            // the same height.
+            // (John, 2026-12-02). A hidden copy that reserves two title lines
+            // keeps every poster in the row the same height.
             ZStack(alignment: .topLeading) {
                 captionLines(reservesTitleLines: true)
                     .hidden()
@@ -179,16 +190,19 @@ struct SeriesPoster: View {
     @ViewBuilder
     private func captionLines(reservesTitleLines: Bool) -> some View {
         let id = series.ref.seriesID
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: Platform.isMac ? .center : .leading, spacing: 2) {
             Text(series.title)
                 .textStyle(PosterMetrics.titleRole(forWidth: width ?? PosterMetrics.width))
                 // Plain text color even inside the button (iPhone, iPad).
                 .foregroundStyle(.primary)
-                // full-text: long-press menu; Apple TV: opens the series page
-                .lineLimit(2, reservesSpace: reservesTitleLines)
+                // full-text: long-press menu; Apple TV: opens the series page; Mac: tooltip
+                .lineLimit(Platform.isMac ? 1 : 2, reservesSpace: reservesTitleLines)
                 // Take the height two lines need; without it a shelf can
                 // squeeze a long title onto one truncated line.
                 .fixedSize(horizontal: false, vertical: true)
+                #if targetEnvironment(macCatalyst)
+                .macSelectedName(series.ref)
+                #endif
                 .accessibilityIdentifier("poster.title.\(id)")
             if let captionOverride {
                 // Home's Downloaded row: its own line in the place line's spot.
@@ -359,11 +373,22 @@ struct SeriesPoster: View {
         return lines.isEmpty ? nil : lines.joined(separator: ", ")
     }
 
+    /// The Mac: a click selects (`macSelectable`).
+    private var selectsOnly: Bool {
+        #if targetEnvironment(macCatalyst)
+        macPage != nil
+        #else
+        false
+        #endif
+    }
+
     /// A link to the series, or a button that opens it where a link
     /// can't reach the stack (`openSeriesFromPoster`).
     @ViewBuilder
     private func opener<Content: View>(@ViewBuilder label: () -> Content) -> some View {
-        if let openSeries {
+        if selectsOnly {
+            label().accessibilityElement(children: .ignore)
+        } else if let openSeries {
             Button(action: { openSeries(series) }, label: label)
         } else {
             NavigationLink(value: series, label: label)
@@ -630,6 +655,21 @@ struct TitleProgressBar: View {
     }
 }
 
+/// A page's rows of covers, drawn as they come on screen. On the Mac all at
+/// once: a row scrolled away keeps its covers selected.
+struct ShelfStack<Content: View>: View {
+    let spacing: CGFloat
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        #if targetEnvironment(macCatalyst)
+        VStack(alignment: .leading, spacing: spacing) { content }
+        #else
+        LazyVStack(alignment: .leading, spacing: spacing) { content }
+        #endif
+    }
+}
+
 /// A titled horizontal row of posters (Home rows, search results).
 struct SeriesShelf: View {
     @Environment(AppModel.self) private var model
@@ -699,6 +739,9 @@ struct SeriesShelf: View {
                 // Lazy stacks can keep cells at their old size; rebuild.
                 .id("\(density)|\(width)")
                 .environment(\.posterWidth, Platform.isMac ? nil : width)
+                #if targetEnvironment(macCatalyst)
+                .macBlock(series, isShelf: true)
+                #endif
                 .padding(.vertical, platformValue(tv: 30, touch: Space.s))
             }
             .scrollIndicators(.never)
@@ -912,6 +955,10 @@ struct SeriesGrid: View {
     /// whole library before every page has come (`PosterSlot`). `onShow`
     /// gets their places too, counted on from the last series.
     var reservedSlots = 0
+    /// The Mac's line under the covers: how many there are with the ones still
+    /// to load, or only that there are more.
+    var total: Int?
+    var hasMore = false
     var onShow: (Int) -> Void = { _ in }
     /// The width the grid has, measured; 0 until the first layout, and on the Mac.
     @State private var available: CGFloat = 0
@@ -929,7 +976,7 @@ struct SeriesGrid: View {
         let density = display ?? model.gridDensity
         if density.isList {
             SeriesList(series: series, showsServer: showsServer, rightToLeft: rightToLeft, focus: focus,
-                       onShow: onShow)
+                       total: total, hasMore: hasMore, onShow: onShow)
         } else {
             grid(density.fitting(textSize))
         }
@@ -981,6 +1028,9 @@ struct SeriesGrid: View {
         .id(density)
         .environment(\.posterWidth, Platform.isMac ? nil : fit.posterWidth)
         .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
+        #if targetEnvironment(macCatalyst)
+        .macBlock(series, total: total, hasMore: hasMore, isRightToLeft: rightToLeft)
+        #endif
         .padding(.vertical, platformValue(tv: 30, touch: Space.s))
         .tvFocusSection()
         #if os(tvOS)
@@ -1034,7 +1084,7 @@ struct PosterSlot: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(" ")
                     .textStyle(PosterMetrics.titleRole(forWidth: width ?? PosterMetrics.width))
-                    .lineLimit(2, reservesSpace: true) // full-text: hidden spacer, no text
+                    .lineLimit(Platform.isMac ? 1 : 2, reservesSpace: true) // full-text: hidden spacer, no text
                     .fixedSize(horizontal: false, vertical: true)
                 if showsAuthor {
                     Text(" ").textStyle(.badge).lineLimit(1) // full-text: hidden spacer, no text

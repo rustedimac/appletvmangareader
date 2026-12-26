@@ -134,29 +134,49 @@ extension View {
     /// Registers series detail and a series page's tag and search results
     /// as value destinations of the NavigationStack on `path`. Put it on
     /// the stack's root view.
-    func seriesNavigation(path: Binding<NavigationPath>) -> some View {
+    /// `keepsDetails`: on the Mac the details stay beside its covers with none
+    /// selected too.
+    func seriesNavigation(path: Binding<NavigationPath>, keepsDetails: Bool = false) -> some View {
         let open: (SeriesQuery) -> Void = { path.wrappedValue.append($0) }
         let openLibrary: (ServerLibraryRoute) -> Void = { path.wrappedValue.append($0) }
         // Set on each destination too: a pushed page doesn't always get
         // the environment of the root it was registered on.
         return navigationDestination(for: SeriesSummary.self) {
             SeriesDetailView(series: $0)
+                #if targetEnvironment(macCatalyst)
+                // Not the covers' page it came from.
+                .environment(\.macSeriesPage, nil)
+                #endif
                 .environment(\.openSeriesQuery, open)
                 .environment(\.openServerLibrary, openLibrary)
         }
         .navigationDestination(for: SeriesQuery.self) {
             SeriesQueryView(query: $0)
+                #if targetEnvironment(macCatalyst)
+                .macSeriesPage()
+                #endif
                 .environment(\.openSeriesQuery, open)
                 .environment(\.openServerLibrary, openLibrary)
         }
         .navigationDestination(for: ServerLibraryRoute.self) {
             ServerLibraryRoutePage(route: $0)
+                #if targetEnvironment(macCatalyst)
+                .macSeriesPage()
+                #endif
                 .environment(\.openSeriesQuery, open)
                 .environment(\.openServerLibrary, openLibrary)
         }
         .navigationDestination(for: BrowsePage.self) {
-            BrowseListView(page: $0).environment(\.openSeriesQuery, open)
+            BrowseListView(page: $0)
+                #if targetEnvironment(macCatalyst)
+                .environment(\.macSeriesPage, nil)
+                .environment(\.macDetails, nil)
+                #endif
+                .environment(\.openSeriesQuery, open)
         }
+        #if targetEnvironment(macCatalyst)
+        .macSeriesPage(keepsDetails: keepsDetails)
+        #endif
         .environment(\.openSeriesQuery, open)
         .environment(\.openServerLibrary, openLibrary)
         #if targetEnvironment(macCatalyst)
@@ -198,7 +218,7 @@ struct SeriesQueryView: View {
 
     var body: some View {
         ScrollView(.vertical) {
-            LazyVStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
+            ShelfStack(spacing: platformValue(tv: 40, touch: Space.xl)) {
                 #if os(tvOS)
                 // tvOS pushed pages have no navigation title.
                 Text(heading)

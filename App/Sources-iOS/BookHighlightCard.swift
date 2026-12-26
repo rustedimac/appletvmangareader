@@ -44,6 +44,11 @@ struct BookHighlightCard: View {
                 .focused($editing)
                 .characterLimit(.bookmarkNote, text: $note, identifier: "book.highlight.note")
                 .onSubmit { save() }
+                // While it's typed in, the reader doesn't get the key.
+                .onKeyPress(.escape) {
+                    close()
+                    return .handled
+                }
                 .accessibilityIdentifier("book.highlight.note")
         }
         .padding(.horizontal, Space.l)

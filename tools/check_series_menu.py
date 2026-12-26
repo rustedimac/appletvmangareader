@@ -23,6 +23,8 @@ import sys
 REPO = pathlib.Path(__file__).resolve().parent.parent
 ROOTS = [REPO / "App" / "Sources", REPO / "App" / "Sources-iOS"]
 ALLOWED = {"SeriesMenu.swift", "ListMenus.swift"}
+# A chapter's menu is `ChapterMenuItems`, on the series page and beside the Mac's covers.
+CHAPTER = re.compile(r'"Mark Previous as Read"')
 PATTERN = re.compile(r'CollectionMenuItems\(|AddToListMenu\(|"Mark Series as (Read|Unread)"')
 
 errors = []
@@ -33,6 +35,9 @@ for root in ROOTS:
         for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if "series-menu-ok:" in line or line.strip().startswith("//"):
                 continue
+            if CHAPTER.search(line) and path.name != "SeriesDetailView.swift":
+                errors.append(f"{path.relative_to(REPO)}:{n}: chapter menu built outside "
+                              f"ChapterMenuItems; use it")
             if PATTERN.search(line):
                 errors.append(f"{path.relative_to(REPO)}:{n}: series menu built outside "
                               f"SeriesMenu.swift; use .seriesMenu(...)")

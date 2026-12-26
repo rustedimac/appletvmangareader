@@ -152,10 +152,13 @@ struct CollectionView: View {
             #else
             .browseBar("Collection")
             #endif
-            .seriesNavigation(path: $path)
+            .seriesNavigation(path: $path, keepsDetails: only == .favorites)
             #if os(iOS)
             .navigationDestination(for: ReadingListRoute.self) { route in
                 ListPage(id: route.id, path: $path, starting: $starting)
+                    #if targetEnvironment(macCatalyst)
+                    .macSeriesPage()
+                    #endif
                     .onAppear { listIsOpen = true; pickedList = route.id }
                     .onDisappear { listIsOpen = false }
             }
@@ -352,7 +355,7 @@ struct CollectionView: View {
                 }
             }
             #if targetEnvironment(macCatalyst)
-            .macPageValue(\.macRefresh, s == .favorites || s == .updates ? macRefresh : nil)
+            .macPage(s == .favorites || s == .updates ? macRefresh : nil)
             .onAppear { macRefresh.run = { Task { await model.refreshStaleFavorites(maxAge: 0) } } }
             #endif
             // iPad: the reading column, centered (the look update's iPad

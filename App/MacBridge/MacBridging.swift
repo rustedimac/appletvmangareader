@@ -33,6 +33,11 @@ import Foundation
 
     func toggleFullScreen(_ window: NSObject)
 
+    /// Tells of each right-click (or ⌃-click) in a window with a title bar
+    /// before the app gets it: UIKit gives that button to no gesture. The
+    /// window's title, and the place from its top left.
+    func onSecondaryPress(_ action: @escaping (String, CGPoint) -> Void)
+
     /// Until it moves.
     func hidePointer()
 }

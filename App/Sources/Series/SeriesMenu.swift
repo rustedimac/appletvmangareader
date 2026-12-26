@@ -18,6 +18,9 @@ import MangaCore
 //    Unread Chapters, All Chapters, then Delete Downloads, which is only
 //    enabled once the series has downloaded chapters.
 //
+// On the Mac Read and Show Details come first, and on one of several selected
+// covers the menu acts on all of them (`SelectedSeriesMenuItems`).
+//
 // `tools/check_series_menu.py` fails when a series menu is built anywhere
 // else. Chapter menus stay separate (no whole-series marks there).
 
@@ -40,6 +43,10 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
     let select: (() -> Void)?
     let externalPrompt: Binding<ListNamePrompt?>?
     let extras: Extras
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.macSeriesPage) private var page
+    @Environment(\.macBlock) private var block
+    #endif
     @State private var ownPrompt: ListNamePrompt?
     /// Apple TV: the whole-series mark waiting for OK.
     @State private var confirmsMark: Bool?
@@ -79,6 +86,25 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
 
     @ViewBuilder
     private var items: some View {
+        #if targetEnvironment(macCatalyst)
+        if let page, case let several = page.targets(block.map { MacSlot(block: $0, ref: series.ref) }, series), several.count > 1 {
+            SelectedSeriesMenuItems(page: page, series: several)
+        } else {
+            // Rows that can't be selected (History, Updates) have their own.
+            if let page, block != nil {
+                Button { page.read(series) } label: { Label("Read", panelImage: "book") }
+                Button { page.showDetails(series) } label: { Label("Show Details", panelImage: "info.circle") }
+                Divider()
+            }
+            ownItems
+        }
+        #else
+        ownItems
+        #endif
+    }
+
+    @ViewBuilder
+    private var ownItems: some View {
         FullTextSection(lines: title)
         if let select {
             SelectMenuItem(identifier: "poster.menu.select", select: select)
@@ -186,33 +212,120 @@ extension AppModel {
     /// hand: loads the series, marks every chapter, and offers Undo on
     /// iPhone and iPad, which puts the read marks and place back exactly.
     func markWholeSeries(_ series: SeriesSummary, read: Bool) async throws {
-        let ref = series.ref
+        if let failed = await markWholeSeries([series], read: read).first { throw failed.error }
+    }
+
+    /// Several (the Mac's selected covers), with one Undo for all. Returns the
+    /// ones that couldn't be marked; they don't stop the rest.
+    func markWholeSeries(_ series: [SeriesSummary], read: Bool) async -> [(title: String, error: Error)] {
         let profile = activeProfile.id
-        let detail: SeriesDetail
-        do {
-            detail = try await seriesDetail(ref)
-        } catch where !read && activeProfile.id == profile && ProgressSync.waits(after: error) {
-            // Queued without the chapters, which Undo would need.
-            return try await markSeriesUnread(ref)
-        }
-        let changed = read ? detail.chapters.filter { !$0.isRead }
-            : detail.chapters.filter { $0.isRead || $0.lastPageRead > 0 }
-        guard !changed.isEmpty else { return }
-        let libraryID = series.libraryID ?? detail.summary.libraryID
-        let snapshot = progressSnapshot(ref)
-        // Marked on this device first: Undo is offered even when only the
-        // server call fails.
-        var serverError: Error?
-        do {
-            if read { try await markRead(changed, in: ref, libraryID: libraryID) } else { try await markSeriesUnread(ref) }
-        } catch {
-            serverError = error
+        var marked: [(before: ProgressSnapshot, changed: [Chapter], libraryID: String?)] = []
+        var failed: [(title: String, error: Error)] = []
+        for item in series {
+            // Someone else is reading now.
+            guard activeProfile.id == profile else { return failed }
+            let ref = item.ref
+            let detail: SeriesDetail
+            do {
+                detail = try await seriesDetail(ref)
+            } catch {
+                // Queued without the chapters, which Undo would need: not for
+                // several at once.
+                if !read, series.count == 1, activeProfile.id == profile, ProgressSync.waits(after: error) {
+                    do { try await markSeriesUnread(ref) } catch { failed.append((item.title, error)) }
+                } else {
+                    failed.append((item.title, error))
+                }
+                continue
+            }
+            let changed = read ? detail.chapters.filter { !$0.isRead }
+                : detail.chapters.filter { $0.isRead || $0.lastPageRead > 0 }
+            guard !changed.isEmpty else { continue }
+            let libraryID = item.libraryID ?? detail.summary.libraryID
+            // Marked on this device first: Undo is offered even when only the
+            // server call fails.
+            marked.append((progressSnapshot(ref), changed, libraryID))
+            do {
+                if read { try await markRead(changed, in: ref, libraryID: libraryID) } else { try await markSeriesUnread(ref) }
+            } catch {
+                failed.append((item.title, error))
+            }
         }
         // Someone else is reading now: the notice would show to them.
-        guard activeProfile.id == snapshot.profile else { return }
-        offerUndo(read ? "Marked the series read" : "Marked the series unread") { [weak self] in
-            Task { await self?.restoreReadState(snapshot, chapters: changed, libraryID: libraryID) }
+        guard !marked.isEmpty, activeProfile.id == profile else { return failed }
+        let what = marked.count == 1 ? "the series" : "\(marked.count) series"
+        offerUndo("Marked \(what) \(read ? "read" : "unread")") { [weak self] in
+            Task {
+                for one in marked { await self?.restoreReadState(one.before, chapters: one.changed, libraryID: one.libraryID) }
+            }
         }
-        if let serverError { throw serverError }
+        return failed
     }
 }
+
+#if targetEnvironment(macCatalyst)
+/// The menu on one of several selected covers: what the menu does, for all.
+private struct SelectedSeriesMenuItems: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.currentReadingList) private var currentList
+    let page: MacSeriesPage
+    let series: [SeriesSummary]
+
+    var body: some View {
+        let unfavorites = series.allSatisfy { model.isFavorite($0.ref) }
+        Button { model.setFavorites(series, !unfavorites) } label: {
+            Label(unfavorites ? "Unfavorite" : "Favorite", panelImage: unfavorites ? "heart.slash" : "heart")
+        }
+        Menu {
+            AddSeriesToListItems(page: page, series: series)
+        } label: {
+            Label("Add to List", panelImage: "text.badge.plus")
+        }
+        if let currentList, model.readingList(currentList)?.isSmart == false {
+            Button(role: .destructive) {
+                model.removeSeries(series, fromList: currentList)
+            } label: {
+                Label("Remove from List", panelImage: "minus.circle")
+            }
+        }
+        Divider()
+        Button { page.mark(series, read: true, model) } label: {
+            Label("Mark \(series.count) Series as Read", panelImage: "checkmark.circle")
+        }
+        Button { page.mark(series, read: false, model) } label: {
+            Label("Mark \(series.count) Series as Unread", panelImage: "circle")
+        }
+        if let downloads = model.downloads, downloads.canDownload,
+           series.contains(where: { !BooksLibrary.isBooks($0.ref.serverID) }) {
+            Menu {
+                ForEach(DownloadChoice.menu, id: \.self) { choice in
+                    Button { page.download(choice, of: series, model) } label: {
+                        Label(choice.title, panelImage: "arrow.down.circle")
+                    }
+                }
+            } label: {
+                Label("Download", panelImage: "arrow.down.circle")
+            }
+        }
+        if let downloads = model.downloads, series.contains(where: { !downloads.entries(of: $0.ref).isEmpty }) {
+            Button(role: .destructive) { page.deleteDownloads(of: series, model) } label: {
+                Label("Delete Downloads", panelImage: "trash")
+            }
+        }
+    }
+}
+
+/// Every list, and a new one, to add several series to.
+struct AddSeriesToListItems: View {
+    @Environment(AppModel.self) private var model
+    let page: MacSeriesPage
+    let series: [SeriesSummary]
+
+    var body: some View {
+        ForEach(model.readingLists.filter { !$0.isSmart }) { list in
+            Button(list.name) { model.addSeries(series, toList: list.id) }
+        }
+        Button { page.asksListName = .new(adding: nil) } label: { Label("New List…", panelImage: "plus") }
+    }
+}
+#endif

@@ -155,15 +155,24 @@ public enum ReaderControls {
             Entry("⌘← / ⌘[", "Back"),
             Entry("⌘F", "Search all servers"),
             Entry("⌘R", "Refresh a library, Favorites or Updates"),
-            Entry("⌘N", "New list"),
+            Entry("⌘N", "New list, with the selected covers"),
             Entry("⌘Z", "Undo, while it's offered"),
             Entry("⌃⌘S", "Show or hide the sidebar"),
             Entry("⌘,", "Settings"),
         ]),
-        ("Series page", [
+        ("Covers", [
+            Entry("Click / ⌘-click / ⇧-click", "Select one, add or remove one, select the run up to it"),
+            Entry("Drag from empty space", "Select what the box touches; with ⌘ as well as the rest"),
+            Entry("← → ↑ ↓", "Move the selection; with ⇧ extend it"),
+            Entry("Return, double-click", "Read"),
+            Entry("⌘A / Esc", "Select all, or none"),
+            Entry("⌘I", "Show or hide the details beside the covers"),
+        ]),
+        ("Selected covers, series page", [
             Entry("⌘L", "Add to Favorites, or remove"),
-            Entry("⇧⌘U", "Mark the series as read or unread"),
-            Entry("⇧⌘D", "Download the next 5 unread chapters"),
+            Entry("⇧⌘U", "Mark as read or unread"),
+            Entry("⇧⌘D", "Download the next 5 unread chapters of each"),
+            Entry("Right-click", "Everything else"),
         ]),
     ]
 

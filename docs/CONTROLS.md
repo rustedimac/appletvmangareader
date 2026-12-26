@@ -466,10 +466,22 @@ Everything in "Keyboards and page turners" works on the Mac too, and:
 | ⌘4 to ⌘9 | The sidebar's Collection rows, from the top |
 | ⌘← or ⌘[ | Back a page (⌘[ is Previous Chapter in a reading window) |
 | ⌘R | Refresh a library, Favorites or Updates |
-| ⌘N | New List |
+| ⌘N | New List, with the selected covers |
+| Arrows, ⇧ with an arrow | Move the selection by cover and by row, extend it; they work as soon as a page opens |
+| Return | Read the selected series, or the chapter selected beside the covers |
+| ⌘A, Esc | Select all covers, none |
+| ⌘I | Show or hide the details beside the covers; without room for them, the series page |
 | ⌘Z | Undo, while the notice at the bottom offers it; typed text first |
-| ⌘L, ⇧⌘U, ⇧⌘D | On a series page: Favorite, Mark Series as Read or Unread, Download Next 5 Unread |
+| ⌘L, ⇧⌘U, ⇧⌘D | The selected covers, or a series page: Favorite, Mark as Read or Unread, Download Next 5 Unread of each (more than 25 chapters ask first) |
 | ⌘, ⌃⌘S | Settings; the sidebar |
+
+**Covers on the Mac.** A click selects one, ⌘-click adds or removes one, ⇧-click
+takes the run from the last clicked one, and a box dragged from empty space
+selects what it touches. A double-click reads. A right-click on a cover beside
+the selection selects it first; on a selected one the menu acts on all of them.
+The chapters beside the covers work the same way. There is no Select mode, and
+a click doesn't open the series page: the details beside the covers have
+**Open Series Page**.
 
 Two-finger swipes turning pages has a switch, Settings > Reader > Two-Finger
 Swipe Turns Pages.

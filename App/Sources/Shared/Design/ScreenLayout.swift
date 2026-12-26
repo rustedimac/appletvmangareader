@@ -320,7 +320,7 @@ private struct RuledMargins: ViewModifier {
         case .readingScroll(let elsewhere, let columnMax):
             // One view at every width: a branch would rebuild the page, back
             // at its top, when a phone unfolds or turns or a window resizes.
-            let side = onIPadColumn ? Layout.iPadColumnInset(available: room.available, columnMax: columnMax) : nil
+            let side = onIPadColumn ? scrollInset(columnMax, margin: margin) : nil
             content
                 .pageScrollIndicatorHidden()
                 .safeAreaPadding(.leading, side ?? margin + mirrored)
@@ -335,6 +335,13 @@ private struct RuledMargins: ViewModifier {
     /// insets).
     private var onIPadColumn: Bool {
         Layout.usesIPadShell(sizeClass: sizeClass) && room.width > 0 && room.width >= (pageWidth ?? wholeWindow) - 1
+    }
+
+    /// The reading column's side; on the Mac it's no narrower than it has to
+    /// be, so the page starts under its title.
+    private func scrollInset(_ columnMax: CGFloat, margin: CGFloat) -> CGFloat {
+        Platform.isMac ? max(margin, ((room.available - columnMax) / 2).rounded(.down))
+            : Layout.iPadColumnInset(available: room.available, columnMax: columnMax)
     }
 
     /// A wide settings page on the Mac (Add Server from Welcome): the cards sit
@@ -353,7 +360,7 @@ private struct RuledMargins: ViewModifier {
         case .readingForm:
             onIPadColumn ? Layout.iPadColumnInset(available: room.available) : settingsInset ?? margin + mirrored
         case .readingScroll(_, let columnMax):
-            onIPadColumn ? Layout.iPadColumnInset(available: room.available, columnMax: columnMax) : margin + mirrored
+            onIPadColumn ? scrollInset(columnMax, margin: margin) : margin + mirrored
         default:
             margin + mirrored
         }

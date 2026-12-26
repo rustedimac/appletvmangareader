@@ -20,6 +20,9 @@ struct SeriesList: View {
     var rightToLeft = false
     /// Lets the library move focus to a row (A–Z jump).
     var focus: FocusState<SeriesRef?>.Binding? = nil
+    /// See `SeriesGrid`.
+    var total: Int?
+    var hasMore = false
     var onShow: (Int) -> Void = { _ in }
     #if os(iOS)
     @Environment(\.openSeriesSwipe) private var openSwipe
@@ -54,6 +57,9 @@ struct SeriesList: View {
                     .onAppear { onShow(index) }
             }
         }
+        #if targetEnvironment(macCatalyst)
+        .macBlock(series, total: total, hasMore: hasMore)
+        #endif
         .padding(.vertical, Space.s)
         .accessibilityIdentifier("series.list")
         #endif
@@ -114,6 +120,9 @@ struct SeriesListRow: View {
     /// The Library list's selection; nil where the page offers no Select.
     @Environment(\.seriesSelection) private var selection
     @Environment(\.hidesFavoriteMark) private var hidesFavoriteMark
+    #endif
+    #if targetEnvironment(macCatalyst)
+    @Environment(\.macSeriesPage) private var macPage
     #endif
 
     /// The cover is 1.5× as tall. Apple TV: 60 × 90, which sets the row's
@@ -203,12 +212,26 @@ struct SeriesListRow: View {
     #endif
 
     #if os(iOS)
+    /// On the Mac a click selects (`macSelectable`).
+    @ViewBuilder
+    private func opener<Content: View>(@ViewBuilder label: () -> Content) -> some View {
+        #if targetEnvironment(macCatalyst)
+        if macPage != nil {
+            label().accessibilityElement(children: .ignore)
+        } else {
+            NavigationLink(value: series, label: label)
+        }
+        #else
+        NavigationLink(value: series, label: label)
+        #endif
+    }
+
     private var touchRow: some View {
         let style = PosterCaption.chapters
         let shown = badgeSeries
         let badges = PosterBadges(series: shown, caption: style)
         let blurred = model.isBlurred(series)
-        return NavigationLink(value: series) {
+        return opener {
             HStack(spacing: Space.m) {
                 // While selecting, the checkbox leads the row (John,
                 // 2026-12-14).
@@ -224,6 +247,9 @@ struct SeriesListRow: View {
                     Text(series.title)
                         .foregroundStyle(.primary)
                         .lineLimit(2) // full-text: long-press menu
+                        #if targetEnvironment(macCatalyst)
+                        .macSelectedName(series.ref)
+                        #endif
                         .accessibilityIdentifier("poster.title.\(series.ref.seriesID)")
                     if let detail = detail(badges) {
                         Text(detail)
@@ -258,6 +284,9 @@ struct SeriesListRow: View {
         .selectableIdentifier("poster.\(series.ref.seriesID)", selecting: selection?.isActive == true)
         // The shared series menu, titled with the whole title and detail line.
         .seriesMenu(series, title: [series.title, detail(badges)], select: selection?.menuSelect(series))
+        #if targetEnvironment(macCatalyst)
+        .macSelectable(series, isRow: true)
+        #endif
         // While selecting, a tap picks the series (`selectable`).
         .selectable(in: selection, item: series, label: serverName.map { "\(series.title), \($0)" } ?? series.title,
                     identifier: "poster.\(series.ref.seriesID)")
