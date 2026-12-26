@@ -13,6 +13,8 @@ public enum HiddenStat: String, CaseIterable, Identifiable, Sendable {
     case bingeDay
     /// Time read on Apple TV (sittings logged by this Apple TV).
     case couchTime
+    /// Metres scrolled in the vertical (webtoon) reader.
+    case webtoonDistance
 
     public var id: String { rawValue }
 
@@ -23,10 +25,12 @@ public enum HiddenStat: String, CaseIterable, Identifiable, Sendable {
         case .marathon: return "Marathon"
         case .bingeDay: return "Binge Day"
         case .couchTime: return "Couch Time"
+        case .webtoonDistance: return "Webtoon Distance"
         }
     }
 
-    /// What unlocks it: seconds, or chapters for `bingeDay`.
+    /// What unlocks it: seconds, chapters for `bingeDay`, metres for
+    /// `webtoonDistance`.
     public var milestone: Double {
         switch self {
         case .nightOwl: return 5 * 3600
@@ -34,6 +38,7 @@ public enum HiddenStat: String, CaseIterable, Identifiable, Sendable {
         case .marathon: return 2 * 3600
         case .bingeDay: return 20
         case .couchTime: return 10 * 3600
+        case .webtoonDistance: return 1000
         }
     }
 }
@@ -41,7 +46,7 @@ public enum HiddenStat: String, CaseIterable, Identifiable, Sendable {
 /// How far the reading log is toward one hidden stat.
 public struct HiddenStatProgress: Hashable, Identifiable, Sendable {
     public var stat: HiddenStat
-    /// Seconds, or chapters for `bingeDay`.
+    /// Seconds, chapters for `bingeDay`, metres for `webtoonDistance`.
     public var value: Double
 
     public var id: String { stat.rawValue }
@@ -54,7 +59,7 @@ public extension ReadingActivity {
     /// log's device is an Apple TV, so its own sittings are couch time
     /// (elsewhere Couch Time stays at zero).
     func hiddenStats(onTV: Bool = false, counts: (String) -> Bool) -> [HiddenStatProgress] {
-        var night = 0.0, early = 0.0, longest = 0.0, mostChapters = 0, couch = 0.0
+        var night = 0.0, early = 0.0, longest = 0.0, mostChapters = 0, couch = 0.0, metres = 0.0
         for day in sessions.keys {
             var chapters = 0
             if onTV {
@@ -66,6 +71,7 @@ public extension ReadingActivity {
             for sitting in sessions(on: day) {
                 guard let key = seriesKey(of: sitting), counts(key) else { continue }
                 chapters += sitting.chapters
+                metres += sitting.metres
                 longest = max(longest, sitting.seconds)
                 if DayPart(minuteOfDay: sitting.start) == .night {
                     night += sitting.seconds
@@ -76,7 +82,8 @@ public extension ReadingActivity {
             mostChapters = max(mostChapters, chapters)
         }
         let values: [HiddenStat: Double] = [.nightOwl: night, .earlyBird: early, .marathon: longest,
-                                            .bingeDay: Double(mostChapters), .couchTime: couch]
+                                            .bingeDay: Double(mostChapters), .couchTime: couch,
+                                            .webtoonDistance: metres]
         return HiddenStat.allCases.map { HiddenStatProgress(stat: $0, value: values[$0] ?? 0) }
     }
 }

@@ -340,6 +340,55 @@ final class BookPageBarUITests: XCTestCase {
         wait(element("reader.chrome.pageNumber"), "label == '1 / 6'")
     }
 
+    /// PDF-10: Highlight in a PDF pick's menu marks the words (yellow at
+    /// first) and opens the highlight card; a colour applies at once; a tap
+    /// off the card closes it and the mark stays; a hold on the same words
+    /// offers Edit Highlight, which opens its card again; Remove takes it
+    /// away, and the words offer Highlight again.
+    func testPDFHighlight() { pdfHighlight(appearance: "light") }
+
+    func testPDFHighlightDarkLandscape() { pdfHighlight(appearance: "dark", landscape: true) }
+
+    private func pdfHighlight(appearance: String, landscape: Bool = false) {
+        launchPDF(["-uiTestingAppearance", appearance])
+        if landscape { XCUIDevice.shared.orientation = .landscapeLeft }
+        defer { XCUIDevice.shared.orientation = .portrait }
+        wait(element("reader.chrome.pageNumber"), "label == '1 / 6'")
+        let pdfPage = element("reader.page.0")
+        XCTAssertTrue(pdfPage.waitForExistence(slow: 10), "No page 0:\n\(app.debugDescription)")
+        let word = pdfPage.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.09))
+        let menu = element("pdf.selection.menu"), highlight = element("pdf.selection.highlight")
+        word.press(forDuration: 0.9, thenDragTo: word.withOffset(CGVector(dx: 60, dy: 0)),
+                   withVelocity: .slow, thenHoldForDuration: 0.2)
+        XCTAssertTrue(menu.waitForExistence(slow: 5), "No menu after a hold:\n\(app.debugDescription)")
+        XCTAssertEqual(highlight.label, "Highlight")
+        highlight.tap()
+        let card = element("book.highlight")
+        XCTAssertTrue(card.waitForExistence(slow: 5), "No highlight card:\n\(app.debugDescription)")
+        XCTAssertTrue(element("book.highlight.color.yellow").isSelected)
+        element("book.highlight.color.green").tap()
+        wait(element("book.highlight.color.green"), "isSelected == true")
+        shot("pdf-highlight-card-\(appearance)")
+        // High on the page: on a landscape iPhone the card covers its lower half.
+        pdfPage.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+        wait(card, "exists == false")
+        wait(element("reader.chrome.pageNumber"), "label == '1 / 6'")
+        shot("pdf-highlight-mark-\(appearance)")
+
+        word.press(forDuration: 0.9)
+        XCTAssertTrue(menu.waitForExistence(slow: 5))
+        XCTAssertEqual(highlight.label, "Edit Highlight")
+        highlight.tap()
+        XCTAssertTrue(card.waitForExistence(slow: 5))
+        XCTAssertTrue(element("book.highlight.color.green").isSelected)
+        element("book.highlight.remove").tap()
+        wait(card, "exists == false")
+
+        word.press(forDuration: 0.9)
+        XCTAssertTrue(menu.waitForExistence(slow: 5))
+        XCTAssertEqual(highlight.label, "Highlight")
+    }
+
     private func shot(_ name: String) {
         let orientation = XCUIDevice.shared.orientation.isLandscape ? "landscape" : "portrait"
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())

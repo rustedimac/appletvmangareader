@@ -13,6 +13,17 @@ public enum ContentFormat: String, Codable, CaseIterable, Sendable, Hashable {
     /// Plain text, read as reflowable text.
     case text
 
+    /// Kavita's `MangaFormat` values (Image, Archive; Epub; Pdf). Kavita has
+    /// no plain text.
+    public var kavitaValues: [Int] {
+        switch self {
+        case .images: return [0, 1]
+        case .epub: return [3]
+        case .pdf: return [4]
+        case .text: return []
+        }
+    }
+
     /// Opens in the book reader rather than the image readers.
     public var isText: Bool { self == .epub || self == .text }
 

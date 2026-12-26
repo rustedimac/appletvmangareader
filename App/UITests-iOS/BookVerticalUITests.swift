@@ -78,6 +78,19 @@ final class BookVerticalUITests: XCTestCase {
         }
     }
 
+    /// iPad landscape: the demo's opening fits one screen, so the next
+    /// page is the next chapter (no blank page after it).
+    func testOpeningFitsOneLandscapePage() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        open("light")
+        sleep(2)
+        wait("value == '1.1'", "The book didn't open on its first page")
+        tap(0.1)
+        wait("value BEGINSWITH '2.'", "A blank second page came before the next chapter")
+    }
+
     /// The reader's Writing row: Default follows Book Writing; Horizontal
     /// sets this series across, and Default goes back.
     func testWritingRowPerSeries() {

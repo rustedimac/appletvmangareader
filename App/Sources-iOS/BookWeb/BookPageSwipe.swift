@@ -71,7 +71,7 @@ extension BookReaderSession {
     /// shortcut: assumes paged columns, one screen wide; a continuous
     /// scroll would need its own clamp.
     func slidePage(by dx: CGFloat) {
-        guard slidesWithFinger, let web = currentWebSection, web.pageCount > 0 else { return }
+        guard slidesWithFinger, let web = currentWebSection, web.fixed == nil, web.pageCount > 0 else { return }
         let width = web.viewport.width
         let page = CGFloat(min(cursor.page, web.pageCount - 1))
         let shift = -dx
@@ -89,7 +89,7 @@ extension BookReaderSession {
     /// slides back.
     func endSlide(_ turn: ScreenDirection?) async {
         let forward = turn.map { $0 == ReaderTouch.forwardScreenDirection(readingDirection) }
-        if slidesWithFinger, let web = currentWebSection, web.pageCount > 0 {
+        if slidesWithFinger, let web = currentWebSection, web.fixed == nil, web.pageCount > 0 {
             let page = min(cursor.page, web.pageCount - 1)
             let target = forward.map { page + ($0 ? 1 : -1) } ?? page
             let stop = (0..<web.pageCount).contains(target) ? target : page

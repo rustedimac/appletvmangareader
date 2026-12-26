@@ -169,6 +169,47 @@ final class ReaderPictureScrubberUITests: XCTestCase {
         wait(element("reader.page.0"), "value == 'loaded'")
     }
 
+    /// Live preview (John 2026-12-20): the highlighted choice shows on the
+    /// page, Menu puts back the value the list opened with, and a preset
+    /// copies its picture settings.
+    func testPicturePreviewAndPresets() {
+        for appearance in ["dark", "light"] {
+            checkPreviewAndPresets(appearance)
+            app.terminate()
+        }
+    }
+
+    private func checkPreviewAndPresets(_ appearance: String) {
+        launch(["-uiTestingAppearance", appearance])
+        openMenu()
+        let page = element("reader.page.0")
+        wait(page, "value == 'loaded'")
+        menu.expectValue("picture.preset", "Custom")
+        menu.press("picture.color")
+        XCTAssertTrue(menuItem("picture.color.grayscale").waitForExistence(timeout: 5))
+        menu.moveFocus(to: "picture.color.grayscale")
+        wait(page, "value == 'loaded, adjusted'")
+        attach("tv-preview-grayscale-\(appearance)")
+        remote.press(.menu)
+        wait(menuItem("picture.color"), "hasFocus == true")
+        wait(page, "value == 'loaded'")
+        menu.expectValue("picture.color", "Normal")
+
+        menu.pick("picture.preset.builtin-night")
+        menu.expectValue("picture.preset", "Night")
+        menu.expectValue("picture.color", "Night (Invert)")
+        menu.expectValue("picture.tint", "Warm")
+        wait(page, "value == 'loaded, adjusted'")
+        attach("tv-preset-night-\(appearance)")
+    }
+
+    private func attach(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     func testVerticalReaderOffersColorButNotSharpen() {
         launchVertical()
         remote.holdPlayPause()

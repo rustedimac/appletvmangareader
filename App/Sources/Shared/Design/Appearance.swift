@@ -107,6 +107,12 @@ private struct AppAppearanceModifier: ViewModifier {
             .font(AppFont.ui(.body))
             #if os(tvOS)
             .background { AppColor.background.ignoresSafeArea() }
+            #else
+            // The violet tint, set here and on the window: the catalog's
+            // global AccentColor never reached the iPhone/iPad app (buttons,
+            // tabs and menus drew system blue, seen in every screenshot
+            // through 2026-12-21).
+            .tint(Color("AccentColor"))
             #endif
             .background(WindowStyleSetter(style: appearance.interfaceStyle))
     }
@@ -147,6 +153,10 @@ private struct WindowStyleSetter: UIViewRepresentable {
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
+            #if os(iOS)
+            // UIKit's menus, alerts and system sheets take the window's tint.
+            window?.tintColor = UIColor(named: "AccentColor")
+            #endif
             apply()
         }
 

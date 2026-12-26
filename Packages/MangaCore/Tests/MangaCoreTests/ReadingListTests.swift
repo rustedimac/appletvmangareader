@@ -286,6 +286,42 @@ final class ReadingListTests: XCTestCase {
                                           list: all, profile: me)?.series.title, "Paper Comet")
     }
 
+    /// After a series' last chapter, Start Reading moves on to the next
+    /// series in the order it saw, passing over finished ones when the list
+    /// skips them, and stops after the last.
+    func testStartReadingMovesOnToTheNextSeries() {
+        var (s, me, _, series) = fixture()
+        var done = series
+        done[1].unreadChapters = 0
+        done[1].chapterCount = 3
+        let queue = done.map { ListedSeries(series: $0, addedAt: t0, unreadChapters: $0.unreadChapters) }
+        func next(after i: Int, skips: Bool, isFinished: (ListedSeries) -> Bool = { $0.isFinished }) -> SeriesRef? {
+            AppState.readingListNext(queue, after: queue[i].series.ref, skipsFinished: skips,
+                                     isFinished: isFinished)?.series.ref
+        }
+        XCTAssertEqual(next(after: 0, skips: true), queue[2].series.ref, "passes over the finished one")
+        XCTAssertEqual(next(after: 0, skips: false), queue[1].series.ref, "Include Finished Series")
+        XCTAssertEqual(next(after: 2, skips: true), queue[3].series.ref)
+        XCTAssertNil(next(after: 3, skips: true), "nothing after the last; it doesn't go round")
+        // Reading done since the list saved its counts decides, as the app
+        // passes (the poster's check).
+        XCTAssertEqual(next(after: 0, skips: true, isFinished: { $0.series.ref == queue[2].series.ref }),
+                       queue[1].series.ref)
+        XCTAssertNil(AppState.readingListNext(queue, after: SeriesRef(serverID: UUID(), seriesID: "gone"),
+                                              skipsFinished: true))
+        // Start Reading takes the same answer about finished series: one
+        // the list still counts as unread, but read since, is passed over.
+        let list = s.createReadingList(named: "Mine", profile: me, now: t0)!.id
+        for one in done { s.setSeries(one, inReadingList: list, true, profile: me, now: t0) }
+        s.setReadingListSort(ReadingListSort(key: .title, ascending: true), list: list, profile: me)
+        let sorted = s.sorted(s.visibleReadingListEntries(list, profile: me), list: list, profile: me)
+        // A to Z: Amber Tide, Paper Comet (finished), Quiet Orchard, Star Harbor.
+        XCTAssertEqual(s.readingListStart(sorted, list: list, profile: me)?.series.title, "Amber Tide")
+        XCTAssertEqual(s.readingListStart(sorted, list: list, profile: me,
+                                          isFinished: { $0.isFinished || $0.series.title == "Amber Tide" })?.series.title,
+                       "Quiet Orchard")
+    }
+
     func testShuffleKeepsItsOrderUntilReshuffled() {
         var (s, me, server, _) = fixture()
         let list = s.createReadingList(named: "Big", profile: me, now: t0)!.id

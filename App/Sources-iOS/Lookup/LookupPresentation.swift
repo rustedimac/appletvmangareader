@@ -202,7 +202,7 @@ private struct ReaderLookupPresentation: ViewModifier {
             .frame(maxWidth: .infinity)
             .frame(height: (size.height * LookupPanelMetrics.sheetFraction).rounded())
             .background {
-                UnevenRoundedRectangle(topLeadingRadius: Radius.panel, topTrailingRadius: Radius.panel)
+                UnevenRoundedRectangle(topLeadingRadius: Radius.sheet, topTrailingRadius: Radius.sheet, style: .continuous)
                     .fill(Color(.systemGroupedBackground))
                     .shadow(color: .black.opacity(0.18), radius: 12, y: -2)
                     .ignoresSafeArea(edges: .bottom)

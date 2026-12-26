@@ -1,4 +1,5 @@
 import SwiftUI
+import Charts
 import MangaCore
 
 extension AppModel {
@@ -48,14 +49,8 @@ struct StatsGoals: View {
 
     private func dailyCard(_ day: DailyGoalProgress) -> some View {
         HStack(spacing: StatsMetrics.tilePadding) {
-            ZStack {
-                Circle().stroke(Color.primary.opacity(0.15), lineWidth: GoalMetrics.ringWidth)
-                Circle().trim(from: 0, to: day.fraction)
-                    .stroke(.tint, style: StrokeStyle(lineWidth: GoalMetrics.ringWidth, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-            }
-            .frame(width: GoalMetrics.ring, height: GoalMetrics.ring)
-            .accessibilityHidden(true)
+            ProgressRing(fraction: day.fraction, diameter: GoalMetrics.ring,
+                         lineWidth: GoalMetrics.ringWidth, closesWithDot: true)
             text(value: "\(day.minutes) of \(day.goal) min", label: day.isMet ? "Today's Goal, Reached" : "Today's Goal")
         }
         .card(identifier: "stats.goals.daily")
@@ -66,16 +61,15 @@ struct StatsGoals: View {
             text(value: "\(year.chapters.formatted()) of \(year.goal.formatted())", label: Self.paceLabel(year))
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.primary.opacity(0.15))
-                    Capsule().fill(.tint).frame(width: geo.size.width * year.fraction)
+                    TitleProgressBar(fraction: year.fraction)
                     // Where reading the same every day would be today.
                     Rectangle().fill(Color.primary)
-                        .frame(width: GoalMetrics.paceMark, height: GoalMetrics.bar + GoalMetrics.paceMark * 2)
+                        .frame(width: GoalMetrics.paceMark, height: GoalMetrics.paceHeight)
                         .offset(x: (geo.size.width - GoalMetrics.paceMark) * year.paceFraction)
                 }
                 .frame(height: geo.size.height)
             }
-            .frame(height: GoalMetrics.bar + GoalMetrics.paceMark * 2)
+            .frame(height: GoalMetrics.paceHeight)
             .accessibilityHidden(true)
         }
         .card(identifier: "stats.goals.yearly")
@@ -118,8 +112,78 @@ private extension View {
 private enum GoalMetrics {
     static let ring: CGFloat = platformValue(tv: 72, touch: 44)
     static let ringWidth: CGFloat = platformValue(tv: 10, touch: 6)
-    static let bar: CGFloat = platformValue(tv: 10, touch: 6)
     static let paceMark: CGFloat = platformValue(tv: 4, touch: 2)
+    /// The pace mark stands out past the bar on both sides.
+    static let paceHeight: CGFloat = ProgressBarStyle.height + paceMark * 3
+}
+
+/// Stats > More Stats > Goals, under the cards: this year's chapters as a
+/// line against an even pace up to the goal, and how many days of each of
+/// the last eight weeks reached the daily goal. Plain: nothing here takes
+/// focus on Apple TV.
+struct StatsGoalCharts: View {
+    let path: YearlyGoalPath?
+    let weeks: [DailyGoalWeek]?
+
+    var body: some View {
+        if let path { pathChart(path) }
+        if let weeks { weekChart(weeks) }
+    }
+
+    private func pathChart(_ path: YearlyGoalPath) -> some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            Text("Chapters This Year")
+                .font(AppFont.ui(.callout, weight: .semibold))
+                .foregroundStyle(.secondary)
+            Chart {
+                // The even pace: nothing on the first day, the goal on the last.
+                ForEach([(path.year.start, 0), (path.year.end, path.goal)], id: \.0) { pace in
+                    LineMark(x: .value("Day", pace.0), y: .value("Chapters", pace.1),
+                             series: .value("Line", "Even Pace"))
+                        .foregroundStyle(Color.secondary)
+                        .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
+                }
+                ForEach(path.points, id: \.day) { point in
+                    LineMark(x: .value("Day", point.day), y: .value("Chapters", point.chapters),
+                             series: .value("Line", "Read"))
+                        .foregroundStyle(.tint)
+                }
+            }
+            .chartXScale(domain: path.year.start...path.year.end)
+            .chartXAxis {
+                AxisMarks(values: .stride(by: .month, count: 2)) { _ in
+                    AxisGridLine()
+                    AxisValueLabel(format: .dateTime.month(.abbreviated), anchor: .topLeading)
+                }
+            }
+            .frame(height: StatsMetrics.chartHeight)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Chapters this year: \(path.points.last?.chapters ?? 0) of \(path.goal)")
+            .accessibilityIdentifier("stats.goals.path")
+        }
+    }
+
+    private func weekChart(_ weeks: [DailyGoalWeek]) -> some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            Text("Days at Your Daily Goal, by Week")
+                .font(AppFont.ui(.callout, weight: .semibold))
+                .foregroundStyle(.secondary)
+            Chart(weeks, id: \.start) { week in
+                BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("Days", week.daysMet))
+            }
+            .chartYScale(domain: 0...7)
+            .chartYAxis { AxisMarks(values: [0, 7]) }
+            .chartXAxis {
+                AxisMarks(values: weeks.map(\.start)) { _ in
+                    AxisValueLabel(format: .dateTime.month(.abbreviated).day(), anchor: .topLeading)
+                }
+            }
+            .frame(height: StatsMetrics.chartHeight * 0.7)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Days at your daily goal this week: \(weeks.last?.daysMet ?? 0) of 7")
+            .accessibilityIdentifier("stats.goals.weeks")
+        }
+    }
 }
 
 /// Settings > History and Stats > Reading Goals: minutes a day and

@@ -12,7 +12,7 @@ extension KavitaClient {
     }
 
     /// Kavita filters on the server too (FilterV2 statements, combined with And).
-    public var libraryFilterSupport: LibraryFilterSupport { .all }
+    public var libraryFilterSupport: LibraryFilterSupport { LibraryFilterSupport.all.union([.publishers, .formats]) }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort,
                        filter libraryFilter: LibraryFilter) async throws -> Paged<SeriesSummary> {
@@ -36,7 +36,14 @@ extension KavitaClient {
             // None of the picked names is in this library: nothing matches.
             if genreIDs.isEmpty && tagIDs.isEmpty { return Paged(items: [], hasMore: false) }
         }
-        filter.statements += Self.statements(for: wanted, genreIDs: genreIDs, tagIDs: tagIDs)
+        var publisherIDs: [Int] = []
+        if !wanted.publishers.isEmpty {
+            let names = Set(wanted.publishers.map(LibraryFilter.fold))
+            publisherIDs = try await publisherRefs(libraryIDs: Int(category.id).map { [$0] })
+                .filter { names.contains(LibraryFilter.fold($0.name)) }.map(\.id).sorted()
+            if publisherIDs.isEmpty { return Paged(items: [], hasMore: false) }
+        }
+        filter.statements += Self.statements(for: wanted, genreIDs: genreIDs, tagIDs: tagIDs, publisherIDs: publisherIDs)
         filter.sortOptions = Self.sortOptions(sort)
         let items: [KavitaSeriesDTO] = try await withAuth {
             try await $0.post("api/Series/v2",
@@ -68,7 +75,8 @@ extension KavitaClient {
     /// FilterV2 statements for a library filter. Contains is an Or within
     /// one statement; statements are combined with And. ReadProgress is
     /// the percentage of pages read (0...100).
-    static func statements(for filter: LibraryFilter, genreIDs: [Int], tagIDs: [Int] = []) -> [KavitaFilterV2.Statement] {
+    static func statements(for filter: LibraryFilter, genreIDs: [Int], tagIDs: [Int] = [],
+                           publisherIDs: [Int] = []) -> [KavitaFilterV2.Statement] {
         typealias F = KavitaFilterV2.Field
         typealias C = KavitaFilterV2.Comparison
         var out: [KavitaFilterV2.Statement] = []
@@ -93,6 +101,14 @@ extension KavitaClient {
         if !tagIDs.isEmpty {
             out.append(.init(comparison: C.contains, field: F.tags,
                              value: tagIDs.map(String.init).joined(separator: ",")))
+        }
+        if !publisherIDs.isEmpty {
+            out.append(.init(comparison: C.contains, field: F.publisher,
+                             value: publisherIDs.map(String.init).joined(separator: ",")))
+        }
+        let formats = filter.formats.flatMap(\.kavitaValues).sorted()
+        if !formats.isEmpty {
+            out.append(.init(comparison: C.contains, field: F.formats, value: formats.map(String.init).joined(separator: ",")))
         }
         return out
     }

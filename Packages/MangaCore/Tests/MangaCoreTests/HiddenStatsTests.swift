@@ -26,11 +26,11 @@ final class HiddenStatsTests: XCTestCase {
 
         let all = log.hiddenStats { $0 != "hidden" }
         XCTAssertEqual(all.map(\.stat), HiddenStat.allCases)
-        XCTAssertEqual(all.map(\.value), [5 * 3600, 3600, 3 * 3600, 21, 0] as [Double])
-        XCTAssertEqual(all.map(\.isUnlocked), [true, false, true, true, false])
+        XCTAssertEqual(all.map(\.value), [5 * 3600, 3600, 3 * 3600, 21, 0, 0] as [Double])
+        XCTAssertEqual(all.map(\.isUnlocked), [true, false, true, true, false, false])
 
         XCTAssertEqual(ReadingActivity(deviceID: "tv").hiddenStats { _ in true }.map(\.isUnlocked),
-                       [false, false, false, false, false])
+                       [false, false, false, false, false, false])
     }
 
     /// Couch Time counts this Apple TV's own sittings, only on Apple TV.
@@ -46,5 +46,30 @@ final class HiddenStatsTests: XCTestCase {
         XCTAssertTrue(couch(true).isUnlocked)
         XCTAssertEqual(couch(false).value, 0)
         XCTAssertEqual(log.hiddenStats(onTV: true) { $0 != "a" }.first { $0.stat == .couchTime }!.value, 0)
+    }
+
+    /// Webtoon Distance: metres scrolled stay on the sitting, survive a
+    /// save (as centimetres) and a log saved by an older build, and only
+    /// count for series the profile may see.
+    func testWebtoonDistanceIsKeptOnSittings() throws {
+        var log = ReadingActivity(deviceID: "phone")
+        log.add(ReadingDay(seconds: 60, pages: 3), series: "a", at: date(7, 20), calendar: calendar, metres: 600.25)
+        // Scrolling with no page turn yet: the sitting still grows.
+        log.add(.zero, series: "a", at: date(7, 20), calendar: calendar, metres: 450)
+        log.add(ReadingDay(seconds: 60, pages: 3), series: "hidden", at: date(8, 20), calendar: calendar, metres: 5000)
+        let distance = { (log: ReadingActivity) in
+            log.hiddenStats { $0 != "hidden" }.first { $0.stat == .webtoonDistance }!
+        }
+        XCTAssertEqual(distance(log).value, 1050.25, accuracy: 0.001)
+        XCTAssertTrue(distance(log).isUnlocked)
+
+        let saved = try JSONDecoder().decode(ReadingActivity.self, from: JSONEncoder().encode(log))
+        XCTAssertEqual(distance(saved).value, 1050.25, accuracy: 0.001)
+
+        // A sitting saved before the 7th element existed reads as 0 m, and
+        // one without distance saves as six elements, as before.
+        let old = try JSONDecoder().decode(ReadingSession.self, from: Data("[0,600,610,60,3,0]".utf8))
+        XCTAssertEqual(old.metres, 0)
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(old), as: UTF8.self), "[0,600,610,60,3,0]")
     }
 }

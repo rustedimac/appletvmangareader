@@ -161,6 +161,7 @@ struct SalvagedProfileData: Decodable {
         d.goals = c.lossy(ReadingGoals.self, "goals")
         d.stats = c.lossy(StatsPreferences.self, "stats")
         d.bookHighlights = c.lossyArray(BookHighlight.self, "bookHighlights")
+        d.picturePresets = c.lossyArray(PicturePreset.self, "picturePresets")
         data = d
     }
 }

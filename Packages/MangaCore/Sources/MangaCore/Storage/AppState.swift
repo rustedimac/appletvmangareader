@@ -165,6 +165,9 @@ public struct ProfileData: Codable, Hashable, Sendable {
     public var stats: StatsPreferences? = nil
     /// Passages marked in books, with notes (`BookHighlight`).
     public var bookHighlights: [BookHighlight] = []
+    /// Picture Presets the profile saved (`PicturePreset`); the built-in
+    /// starters aren't saved.
+    public var picturePresets: [PicturePreset] = []
 
     public init(serverSettings: [String: ProfileServerSettings] = [:],
                 favorites: [Favorite] = [],
@@ -195,7 +198,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case serverSettings, favorites, progress, defaultReaderSettings, readerOverrides, bookSettings, bookmarks, favoritesSort, webtoonAutoScrollLevel, recentSeries, browse, welcomeCompleted,
              contentFilter, requiresPINToOpen, downloads, activity, releases, search, readingLists, goals, stats,
-             bookHighlights
+             bookHighlights, picturePresets
     }
 
     // State saved by older versions lacks the newer fields.
@@ -233,6 +236,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
         stats = c.tolerant(.stats)
         // A highlight this build can't read costs that highlight only.
         bookHighlights = c.tolerantArray(.bookHighlights)
+        // A preset this build can't read costs that preset only.
+        picturePresets = c.tolerantArray(.picturePresets)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -259,6 +264,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
         try c.encodeIfPresent(goals, forKey: .goals)
         try c.encodeIfPresent(stats, forKey: .stats)
         if !bookHighlights.isEmpty { try c.encode(bookHighlights, forKey: .bookHighlights) }
+        if !picturePresets.isEmpty { try c.encode(picturePresets, forKey: .picturePresets) }
     }
 }
 
@@ -300,10 +306,15 @@ public struct AppState: Codable, Hashable, Sendable {
     /// (`ReadingFacets.swift`). A cache for the Stats tally, refilled
     /// whenever a series page loads; stays on this device. Nil while empty.
     public var seriesFacets: [String: [String]]?
+    /// The language of series someone here has read, as their server last
+    /// gave it ("ja", "pt-BR"), keyed like `seriesFacets`: a cache for
+    /// Stats' Languages split (`noteLanguage`), on this device only. Nil
+    /// while empty.
+    public var seriesLanguages: [String: String]?
 
     private enum CodingKeys: String, CodingKey {
         case version, profiles, activeProfileID, servers, profileData, rememberedProfileID, freeLibraryRemoved,
-             contentRules, seriesFacets
+             contentRules, seriesFacets, seriesLanguages
     }
 
     /// Missing fields get defaults. Only the profile list is required:
@@ -321,6 +332,8 @@ public struct AppState: Codable, Hashable, Sendable {
         freeLibraryRemoved = c.tolerant(.freeLibraryRemoved)
         let facets: [String: [String]] = c.tolerantDictionary(.seriesFacets)
         seriesFacets = facets.isEmpty ? nil : facets
+        let languages: [String: String] = c.tolerantDictionary(.seriesLanguages)
+        seriesLanguages = languages.isEmpty ? nil : languages
         if c.contains(.contentRules) {
             // Damaged rules fall back to the strictest of the profiles'
             // own filters rather than to "everything shown".
@@ -437,6 +450,9 @@ public struct AppState: Codable, Hashable, Sendable {
         let prefix = id.uuidString + "|"
         if let facets = seriesFacets?.filter({ !$0.key.hasPrefix(prefix) }) {
             seriesFacets = facets.isEmpty ? nil : facets
+        }
+        if let languages = seriesLanguages?.filter({ !$0.key.hasPrefix(prefix) }) {
+            seriesLanguages = languages.isEmpty ? nil : languages
         }
         for key in Array(profileData.keys) {
             guard var data = profileData[key] else { continue }

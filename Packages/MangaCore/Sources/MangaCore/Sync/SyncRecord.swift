@@ -60,6 +60,8 @@ public struct SyncKind: RawRepresentable, Hashable, Codable, Sendable, CustomStr
     /// One Word List entry, keyed `<profile>/<entry id>`. In JSON backups
     /// only, not iCloud sync (the lists live outside `AppState`).
     public static let wordListEntry = SyncKind("wordListEntry")
+    /// A Word List playlist, keyed by profile and playlist id; backups only.
+    public static let wordPlaylist = SyncKind("wordPlaylist")
 }
 
 /// One synced piece of state, e.g. one favorite or one series' progress.

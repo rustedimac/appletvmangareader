@@ -2,7 +2,8 @@ import SwiftUI
 import MangaCore
 
 /// Home rows in the profile's order (`HomeLayout`): Continue Reading,
-/// Favorites, Recently Updated, Newly Added and Up to Date by default.
+/// At a Glance, Favorites, Pick Up Again, Recently Updated, Newly Added and
+/// Up to Date by default.
 /// Server feeds are merged into one row each across servers (`HomeMerge`),
 /// or get one row per server if the profile picked that (Recently Updated
 /// and Newly Added only: Continue Reading is always one row). Home appears
@@ -182,6 +183,8 @@ struct HomeView: View {
     @ViewBuilder
     private func rows(for kind: HomeRowKind) -> some View {
         switch kind {
+        case .atAGlance:
+            HomeGlanceRow()
         case .favorites:
             // Only Visible favorites: the rest stay in the Favorites tab.
             // In the profile's Favorites sort, as in Collection.
@@ -315,6 +318,9 @@ struct HomeView: View {
     private var hasAnyRow: Bool {
         model.homeLayout.visibleRows.contains { kind in
             switch kind {
+            // A line about reading, not series: "Nothing here yet" still
+            // explains an empty Home.
+            case .atAGlance: return false
             case .favorites: return !model.favorites.isEmpty
             case .pickUpAgain: return !model.pickUpAgainSeries.isEmpty
             case .caughtUp: return !model.caughtUpSeries.isEmpty

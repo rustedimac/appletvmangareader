@@ -127,6 +127,49 @@ final class MultiSelectUITests: XCTestCase {
         }
     }
 
+    /// The bar while selecting: Select All leads, the count sits between,
+    /// Done trails, none touching (John, 2026-12-20: the three were
+    /// cramped together on the right). Grid of chapters, started from the
+    /// menu, both ways up, Light and Dark; the first shot is taken as the
+    /// menu closes, where the picked cover's ring was cut.
+    func testSelectBarStandsApartOnChapterGrid() {
+        for appearance in ["light", "dark"] {
+            launchSeries(["-uiTestingAppearance", appearance])
+            let layout = app.buttons["series.chapterLayout"]
+            XCTAssertTrue(layout.waitForExistence(slow: 10), "No Chapter Layout button")
+            if layout.value as? String != "Grid" { layout.tap() }
+            let first = chaptersOnScreen()
+            first.press(forDuration: 1.0)
+            let select = app.buttons["chapter.menu.select"]
+            XCTAssertTrue(select.waitForExistence(slow: 5), "No Select in the menu")
+            select.tap()
+            snapshot("chapter-grid-menu-closing-\(appearance)")
+            XCTAssertTrue(app.buttons["select.done"].waitForExistence(slow: 5), "Select didn't start selecting")
+            expectValue(first, "Selected")
+            for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+                XCUIDevice.shared.orientation = orientation
+                sleep(1)
+                assertBarStandsApart()
+                snapshot("chapter-grid-selecting-\(appearance)-\(orientation == .portrait ? "portrait" : "landscape")")
+            }
+            XCUIDevice.shared.orientation = .portrait
+            app.terminate()
+        }
+    }
+
+    /// The library's bar while selecting, both ways up.
+    func testSelectBarStandsApartInLibrary() {
+        launchLibrary(["-uiTestingAppearance", "dark"])
+        startSelecting(app.buttons["poster.1"], menuItem: "poster.menu.select")
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            sleep(1)
+            assertBarStandsApart()
+            snapshot("library-selecting-dark-\(orientation == .portrait ? "portrait" : "landscape")")
+        }
+        XCUIDevice.shared.orientation = .portrait
+    }
+
     /// Up or down along the checkboxes picks every row the finger passes.
     func testSlideDownTheCheckboxesPicksRows() {
         launchSeries()
@@ -182,6 +225,20 @@ final class MultiSelectUITests: XCTestCase {
         select.tap()
         XCTAssertTrue(app.buttons["select.done"].waitForExistence(slow: 5), "Select didn't start selecting",
                       file: file, line: line)
+    }
+
+    /// Select All, the count and Done on one line, left to right, with
+    /// clear space between them, and no back button or ✕.
+    private func assertBarStandsApart(file: StaticString = #filePath, line: UInt = #line) {
+        let all = app.buttons["select.all"].frame, title = app.staticTexts["select.title"].frame,
+            done = app.buttons["select.done"].frame
+        XCTAssertGreaterThanOrEqual(title.minX - all.maxX, 8, "Select All runs into the count", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(done.minX - title.maxX, 8, "The count runs into Done", file: file, line: line)
+        XCTAssertEqual(all.midY, done.midY, accuracy: 2, "Select All and Done aren't on one line", file: file, line: line)
+        XCTAssertFalse(app.navigationBars.buttons["BackButton"].exists, "The back button stayed beside Select All",
+                       file: file, line: line)
+        XCTAssertFalse(app.buttons["deepLink.close"].exists, "A linked page's ✕ stayed beside Select All",
+                       file: file, line: line)
     }
 
     private func expectValue(_ item: XCUIElement, _ value: String, file: StaticString = #filePath, line: UInt = #line) {

@@ -10,9 +10,9 @@ import UIKit
 //
 // - iPhone and iPad: long press. A row, card, poster or label whose text
 //   can be cut has a long-press menu whose title is the whole text, with
-//   Copy under it. A view that already has a long-press menu puts
-//   `FullTextSection` first in it; one that has none gets
-//   `.fullTextMenu(...)`.
+//   Copy Text under it, which copies only the first line (the name). A
+//   view that already has a long-press menu puts `FullTextSection` first
+//   in it; one that has none gets `.fullTextMenu(...)`.
 // - Apple TV: focus. Text inside something focusable uses
 //   `.fullTextOnFocus(n)` in place of `.lineLimit(n)`: cut to n lines,
 //   whole while it has focus. Information text isn't focusable on tvOS
@@ -26,28 +26,36 @@ import UIKit
 // it relies on, with a `// full-text:` note on the line or the one above.
 
 /// The whole text, as the first section of a long-press menu (iPhone and
-/// iPad): its title is the text, wrapped, and Copy copies it. Nothing on
-/// Apple TV, where focus shows the text instead.
+/// iPad): its title is the text, wrapped, and Copy Text copies its first
+/// line. Nothing on Apple TV, where focus shows the text instead.
 struct FullTextSection: View {
     let text: String
+    private var copy: String?
 
     /// Empty and nil parts are left out; the rest go on their own lines.
-    init(_ parts: String?...) {
+    /// `copy` is what Copy Text copies, when not the first line.
+    init(_ parts: String?..., copy: String? = nil) {
         text = FullText.join(parts)
+        self.copy = copy
     }
 
     init(lines: [String?]) {
         text = FullText.join(lines)
     }
 
+    /// Only the first line, the name: never the detail lines under it
+    /// (server, place, status). John, 2026-12-20.
+    private var copied: String { copy ?? String(text.prefix { $0 != "\n" }) }
+
     var body: some View {
         #if os(iOS)
         if !text.isEmpty {
             Section(text) {
                 Button {
-                    UIPasteboard.general.string = text
+                    UIPasteboard.general.string = copied
                 } label: {
-                    Label("Copy", panelImage: "doc.on.doc")
+                    // "Copy Text", not "Copy": iOS 27 adds Ask Siri to menus with a plain Copy.
+                    Label("Copy Text", panelImage: "doc.on.doc")
                 }
                 .accessibilityIdentifier("fullText.copy")
             }

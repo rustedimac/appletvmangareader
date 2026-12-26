@@ -1,7 +1,7 @@
 import XCTest
 
 /// A short pass for a real iPhone or iPad (tools/ios_device_uitest.sh,
-/// docs/IOS_DEVICE_TESTING.md): the app opens, the demo reader shows a page
+/// docs/IOS_DEVICE.md): the app opens, the demo reader shows a page
 /// and turns it. Screenshots are kept in the result bundle so a person can
 /// look at the run afterwards. Runs on the simulator too.
 final class DeviceSmokeUITests: XCTestCase {

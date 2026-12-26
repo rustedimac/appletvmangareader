@@ -56,6 +56,10 @@ public final class StateStore: @unchecked Sendable {
     let backing: KeyValueStore
     /// How the last `load()` went: nil for a fresh install.
     public private(set) var lastLoad: LoadResult?
+    /// Called on the save queue when a save didn't stick: the state didn't
+    /// encode, or the store dropped it (UserDefaults drops a value over the
+    /// platform's size limit without an error). Set once, before saving.
+    public var onSaveFailure: (@Sendable () -> Void)?
 
     public enum LoadResult: Equatable, Sendable {
         case decoded
@@ -127,8 +131,9 @@ public final class StateStore: @unchecked Sendable {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.sortedKeys]
             // A failed encode must not erase what's saved.
-            guard let data = try? encoder.encode(state) else { return }
+            guard let data = try? encoder.encode(state) else { onSaveFailure?(); return }
             backing.set(data, forKey: Self.key)
+            if backing.data(forKey: Self.key) != data { onSaveFailure?() }
         }
     }
 

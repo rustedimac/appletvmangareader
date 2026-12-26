@@ -38,6 +38,8 @@ import MangaCore
 /// - `-readerDemoPageFiles "<path>,<path>"`: chapter 1 shows these image
 ///   files instead (simulator screenshots of real, freely licensed pages)
 /// - `-readerDemoLatency <ms>`: page lists and pages arrive after this delay
+/// - `-readerDemoUpNext <title>`: as a list's Start Reading, a series by
+///   that name comes after the last chapter (`ReaderUpNext`)
 /// - `-readerDemoCover` presents the reader in a full-screen cover, as the
 ///   app does, over an "Open Reader" button
 /// - `-readerDemoDownload <seconds>`: chapter 1 is a PDF whose 120 MB file
@@ -80,6 +82,17 @@ enum ReaderDemo {
         @Environment(AppModel.self) private var model
         @State private var ready = false
         @State private var coverOpen = false
+        /// `-readerDemoUpNext <title>`: the series opened after the last
+        /// chapter, as a list's Start Reading does.
+        @State private var upNextOpened: SeriesSummary?
+
+        private var upNext: ReaderUpNext? {
+            guard let title = UserDefaults.standard.string(forKey: "readerDemoUpNext") else { return nil }
+            var next = DemoMangaServer.series
+            next.ref = SeriesRef(serverID: next.ref.serverID, seriesID: next.ref.seriesID + "-next")
+            next.title = title
+            return ReaderUpNext(next: { next }, open: { upNextOpened = $0 })
+        }
 
         private static var inCover: Bool { ProcessInfo.processInfo.arguments.contains("-readerDemoCover") }
 
@@ -93,9 +106,17 @@ enum ReaderDemo {
                 let n = max(1, min(chapters.count, defaults.integer(forKey: "readerStartChapter")))
                 let startPage = defaults.object(forKey: "readerStartPage") as? Int
                     ?? Int(defaults.string(forKey: "readerStartPage") ?? "")
-                ReaderView(series: DemoMangaServer.series, chapters: chapters, start: chapters[n - 1],
-                           startPage: startPage ?? 0, server: ReaderDemo.server)
-                    .environment(\.imagePipeline, ReaderDemo.pipeline)
+                if let next = upNextOpened {
+                    // The list's next series, opened at its first chapter.
+                    ReaderView(series: next, chapters: chapters, start: chapters[0],
+                               startPage: 0, server: ReaderDemo.server)
+                        .environment(\.imagePipeline, ReaderDemo.pipeline)
+                } else {
+                    ReaderView(series: DemoMangaServer.series, chapters: chapters, start: chapters[n - 1],
+                               startPage: startPage ?? 0, server: ReaderDemo.server)
+                        .environment(\.imagePipeline, ReaderDemo.pipeline)
+                        .environment(\.readerUpNext, upNext)
+                }
             }
         }
 

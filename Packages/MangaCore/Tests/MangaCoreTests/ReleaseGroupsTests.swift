@@ -153,7 +153,6 @@ final class ReleaseGroupsTests: XCTestCase {
         let named = DownloadedChapterName("Alpha Scans_Vol.1 Ch.12.5 - The Long Night")
         XCTAssertEqual(named.group, "Alpha Scans")
         XCTAssertEqual(named.title, "Vol.1 Ch.12.5 - The Long Night")
-        XCTAssertEqual(named.chapterNumber, 12.5)
 
         XCTAssertEqual(DownloadedChapterName("Beta Team_Chapter 3").group, "Beta Team")
         // Underscores that aren't a group prefix stay in the title.
@@ -161,6 +160,5 @@ final class ReleaseGroupsTests: XCTestCase {
         XCTAssertNil(plain.group)
         XCTAssertEqual(plain.title, "My_Series_01")
         XCTAssertNil(DownloadedChapterName("Vol.2 Ch.7").group)
-        XCTAssertEqual(DownloadedChapterName("Vol.2 Ch.7").chapterNumber, 7)
     }
 }

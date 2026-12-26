@@ -100,7 +100,7 @@ struct LookupStrokeOrderView: View {
         let style = StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
         return ZStack(alignment: .topLeading) {
             // The square the character sits in, with KanjiVG's centre lines.
-            RoundedRectangle(cornerRadius: Radius.card)
+            RoundedRectangle(cornerRadius: Radius.inner)
                 .strokeBorder(Color.secondary.opacity(0.35), lineWidth: 1)
             GuideLines()
                 .stroke(Color.secondary.opacity(0.25), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))

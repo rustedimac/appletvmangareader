@@ -16,6 +16,12 @@ struct BrowseSettingsView: View {
         #endif
     }
 
+    /// A row's name in Home Rows. At a Glance says when it can't show:
+    /// Home leaves it out while Show Stats is off.
+    private func rowTitle(_ kind: HomeRowKind) -> String {
+        kind == .atAGlance && model.statsPreferences.hidesSection ? "\(kind.title) (needs Show Stats)" : kind.title
+    }
+
     #if os(iOS)
     /// iPhone/iPad: a normal inset-grouped form (the tvOS layout below uses
     /// fixed 560 pt rows and ran off both sides of an iPhone, John
@@ -25,7 +31,7 @@ struct BrowseSettingsView: View {
         return Form {
             Section {
                 ForEach(layout.rows) { kind in
-                    Toggle(kind.title, isOn: Binding(
+                    Toggle(rowTitle(kind), isOn: Binding(
                         get: { !model.homeLayout.isHidden(kind) },
                         set: { shown in model.updateBrowse { $0.home.setHidden(kind, !shown) } }))
                         .accessibilityIdentifier("homeLayout.toggle.\(kind.rawValue)")
@@ -182,7 +188,7 @@ struct BrowseSettingsView: View {
                     .padding(.horizontal, RowMetrics.textLeading)
                     .accessibilityIdentifier("homeLayout.hint")
                 ForEach(layout.rows) { kind in
-                    HomeRowEditor(kind: kind, layout: layout) { change in
+                    HomeRowEditor(kind: kind, title: rowTitle(kind), layout: layout) { change in
                         model.updateBrowse { change(&$0.home) }
                     }
                 }
@@ -334,6 +340,7 @@ struct BrowseSettingsView: View {
 /// One Home row: a show/hide button and up/down arrows.
 private struct HomeRowEditor: View {
     let kind: HomeRowKind
+    let title: String
     let layout: HomeLayout
     let change: ((inout HomeLayout) -> Void) -> Void
 
@@ -346,7 +353,7 @@ private struct HomeRowEditor: View {
                 HStack(spacing: 20) {
                     Image(panelName: hidden ? "eye.slash" : "eye")
                         .frame(width: 44)
-                    Text(kind.title)
+                    Text(title)
                         .lineLimit(1) // full-text: fixed label
                         .foregroundStyle(hidden ? Color.secondary : Color.primary)
                     Spacer(minLength: Space.m)

@@ -42,6 +42,7 @@ struct ChapterTile: View {
     /// The series page's selection (iPhone and iPad; nil on Apple TV).
     @Environment(\.chapterSelection) private var selection
     let chapter: Chapter
+    let seriesTitle: String
     let server: MangaServer?
     /// The series' content level blurs its covers (`ContentLevel.blursCover`).
     let blurred: Bool
@@ -75,6 +76,7 @@ struct ChapterTile: View {
         }
         .disabled(!isAvailable)
         .opacity(isAvailable ? 1 : 0.45)
+        .selectionRing(selection?.isSelected(chapter.id) == true, coverHeight: width * 1.5)
         #endif
     }
 
@@ -90,7 +92,7 @@ struct ChapterTile: View {
             // Apple TV: Play/Pause opens the chapter too, like Select.
             .onPlayButton(perform: open)
             .contextMenu {
-                FullTextSection(chapter.title, chapter.detailLine(group: nil))
+                FullTextSection(chapter.title, chapter.detailLine(group: nil), copy: "\(seriesTitle) \(chapter.title)")
                 menu
             }
     }
@@ -118,8 +120,7 @@ struct ChapterTile: View {
                     .padding(.horizontal, PosterTagStyle.inset)
                     .padding(.bottom, PosterTagStyle.inset + (fraction == nil ? 0 : ProgressBadge.height))
             }
-            .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
-            .selectionRing(selection?.isSelected(chapter.id) == true)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
     }
 
     /// Two lines tall whatever the title, so every row of tiles lines up.

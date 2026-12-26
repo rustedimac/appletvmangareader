@@ -215,14 +215,15 @@ extension View {
     /// mockup's tab rule, the top row never repeats the tab's name); tab
     /// roots only, it ignores `titled`'s small-title style.
     @ViewBuilder func browseBar<Actions: View>(_ title: String, titled: Bool = false, actionCount: Int = 0,
-                                               showsActions: Bool = true, showsMark: Bool = false,
+                                               showsTitle: Bool = true, showsActions: Bool = true,
+                                               showsMark: Bool = false,
                                                @ViewBuilder actions: () -> Actions) -> some View {
         #if os(tvOS)
         self
         #else
         modifier(BrowseBar(title: title, alwaysTitled: titled, actionCount: actionCount,
                            showsActions: showsActions, actions: actions(), center: Optional<EmptyView>.none,
-                           showsMark: showsMark))
+                           showsTitle: showsTitle, showsMark: showsMark))
         #endif
     }
 
@@ -266,6 +267,9 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     let actions: Actions
     /// In the middle of the bar's row, or nil.
     let center: Center?
+    /// Off while the page selects: its own principal item (the count,
+    /// `selectionTopBar`) takes the title's place.
+    var showsTitle = true
     var showsMark = false
     /// The screen's width, which the bar spans.
     @State private var barWidth: CGFloat = 0
@@ -302,13 +306,13 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                 .navigationBarTitleDisplayMode(.inline)
                 // A center item takes the system title's place itself;
                 // removing the title removed the center item with it.
-                .modifier(RemovesSystemTitle(active: center == nil))
+                .modifier(RemovesSystemTitle(active: center == nil && showsTitle))
                 .toolbar {
                     // iPad shell: a screen with its sections in the bar
                     // (Collection) draws no title; the sections and the
                     // highlighted tab in the menu name it (the mockup's
                     // tab rule: the top row never repeats the tab's name).
-                    if center == nil || !Layout.usesIPadShell(sizeClass: sizeClass) {
+                    if showsTitle, center == nil || !Layout.usesIPadShell(sizeClass: sizeClass) {
                         BarTitle(title: title, isLarge: !alwaysTitled, room: room, showsMark: showsMark)
                     }
                     if let center {
@@ -323,16 +327,13 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     }
 }
 
-/// `.toolbar(removing: .title)` when `active`.
+/// `.toolbar(removing: .title)` when `active`. One view either way, so a
+/// page that turns it off (selecting) keeps its state and scroll.
 private struct RemovesSystemTitle: ViewModifier {
     let active: Bool
 
     func body(content: Content) -> some View {
-        if active {
-            content.toolbar(removing: .title)
-        } else {
-            content
-        }
+        content.toolbar(removing: active ? .title : nil)
     }
 }
 

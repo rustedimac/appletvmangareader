@@ -42,6 +42,10 @@ Rules for App/Sources and App/Sources-iOS (see docs/DESIGN_GUIDE.md and docs/CON
    Apple's status colours (`.green`, `.red`, `.yellow`) and neutrals
    (`.black`, `.white`, `Color(white:)`) are fine. `// color-ok: <reason>`
    allows one line (page themes, code-drawn test patterns).
+10. chrome-shape: glass chrome is a `Capsule()` or a `Circle()`; a floating
+   panel is `RoundedRectangle(cornerRadius: Radius.group)` (`Radius.panel`
+   in code Apple TV shares). Nothing else goes in `glassChrome(in:)`
+   (DESIGN_GUIDE §5 "Shapes and corner radii", shape audit S10).
 
 To allow one line anyway, end it with `// design-ok: <reason>`.
 
@@ -88,6 +92,9 @@ RULES = {
                           r"|\.borderedProminent\b"
                           r"|\.tint\(\s*(Color\.)?(purple|indigo|pink|teal|cyan|mint|brown)\b"),
                "literal or off-brand colour; use AppColor (tokens.json), .tint, or filledButtonStyle()"),
+    "chrome-shape": (re.compile(r"glassChrome\(in:(?!\s*(Capsule\(\)|Circle\(\)"
+                                r"|RoundedRectangle\(cornerRadius:\s*Radius\.(group|panel)\b))"),
+                     "glass chrome is Capsule() or Circle(); a floating panel is RoundedRectangle(cornerRadius: Radius.group)"),
 }
 # Rules with their own allow comment, and the folders they skip.
 RULE_ALLOW = {"screen-margin": "margin-ok:", "row-list": "row-ok:", "colour": "color-ok:"}

@@ -27,6 +27,9 @@ public struct ReadingStats: Hashable, Sendable {
     public var seriesCaughtUp: Int
     public var favorites: Int
     public var bookmarks: Int
+    /// This calendar week from its first day (the calendar's
+    /// `firstWeekday`): what was read each day, nil for days still to come.
+    public var thisWeek: [ReadingDay?] = []
 
     public static let recentDayCount = 30
 }
@@ -137,7 +140,17 @@ public extension AppState {
             seriesStarted: entries.count,
             seriesCaughtUp: entries.filter { $0.chaptersRead > 0 && $0.series.unreadChapters == 0 }.count,
             favorites: favorites,
-            bookmarks: bookmarks)
+            bookmarks: bookmarks,
+            thisWeek: Self.week(of: today, in: activity, calendar: calendar))
+    }
+
+    static func week(of today: Date, in activity: ReadingActivity, calendar: Calendar) -> [ReadingDay?] {
+        let now = calendar.startOfDay(for: today)
+        let start = calendar.dateInterval(of: .weekOfYear, for: today)?.start ?? now
+        return (0..<7).map { offset in
+            guard let day = calendar.date(byAdding: .day, value: offset, to: start), day <= now else { return nil }
+            return activity.day(ReadingActivity.dayKey(for: day, calendar: calendar))
+        }
     }
 
     // MARK: Per-series log

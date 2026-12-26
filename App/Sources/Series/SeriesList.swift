@@ -44,12 +44,8 @@ struct SeriesList: View {
         #else
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(Array(series.enumerated()), id: \.element.id) { index, item in
-                // `cardRow` insets the row (John 2026-11-30: a second inset
-                // here pushed the covers and counts in by twice the margin,
-                // off the separator line).
                 SeriesListRow(series: item, showsServer: showsServer)
-                    .cardRow(first: index == 0, last: index == series.count - 1,
-                             separatorLeading: SeriesListRow.coverWidth + Space.m)
+                    .cardRow(last: index == series.count - 1, separatorLeading: SeriesListRow.coverWidth + Space.m)
                     .id(item.ref)
                     .onAppear { onShow(index) }
             }
@@ -84,13 +80,6 @@ struct SeriesListRow: View {
     var showsServer = false
     /// Lets the library move focus to this row (A–Z jump).
     var focus: FocusState<SeriesRef?>.Binding? = nil
-    #if os(tvOS)
-    @State private var markError: String?
-    /// Mark Series as Unread waits for OK (`ConfirmSeriesUnread`).
-    @State private var confirmsSeriesUnread = false
-    #endif
-    /// Asks for a new list's name (Add to List > New List).
-    @State private var listPrompt: ListNamePrompt?
     #if os(iOS)
     /// The Library list's selection; nil where the page offers no Select.
     @Environment(\.seriesSelection) private var selection
@@ -139,7 +128,7 @@ struct SeriesListRow: View {
                 // title is right beside it.
                 PosterImage(url: series.coverURL, server: model.client(for: series.ref), blurred: blurred)
                     .frame(width: Self.coverWidth, height: Self.coverWidth * 1.5)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.small))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(series.title)
                         .fullTextOnFocus(1)
@@ -165,30 +154,7 @@ struct SeriesListRow: View {
         .accessibilityIdentifier("poster.\(series.ref.seriesID)")
         // Play/Pause opens the reader, Select the series page.
         .playOpensReader(series)
-        .contextMenu {
-            CollectionMenuItems(series: series, prompt: $listPrompt)
-            Button {
-                confirmsSeriesUnread = true
-            } label: {
-                Label("Mark Series as Unread", panelImage: "circle")
-            }
-            .accessibilityIdentifier("poster.menu.seriesUnread")
-        }
-        .listNamePrompt($listPrompt)
-        .alert("Couldn't mark as unread", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(markError ?? "")
-        }
-        .modifier(ConfirmSeriesUnread(isPresented: $confirmsSeriesUnread) {
-            Task {
-                do {
-                    try await model.markSeriesUnread(series.ref)
-                } catch {
-                    markError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-                }
-            }
-        })
+        .seriesMenu(series, title: [series.title])
         .onAppear { requestCountIfNeeded(style) }
         .onDisappear { model.seriesCounts.cancel(series.ref) }
     }
@@ -222,7 +188,7 @@ struct SeriesListRow: View {
                 // title is right beside it.
                 PosterImage(url: series.coverURL, server: model.client(for: series.ref), blurred: blurred)
                     .frame(width: Self.coverWidth, height: Self.coverWidth * 1.5)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.small))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(series.title)
                         .foregroundStyle(.primary)
@@ -253,19 +219,11 @@ struct SeriesListRow: View {
         .accessibilityValue([model.blurNote(series), badges.accessibilityValue]
             .filter { !$0.isEmpty }.joined(separator: ", "))
         .selectableIdentifier("poster.\(series.ref.seriesID)", selecting: selection?.isActive == true)
-        // The whole title and detail line, then Favorite, Add to List and,
-        // on a list's page, Remove from List.
-        .contextMenu {
-            FullTextSection(series.title, detail(badges))
-            if let selection, !selection.isActive {
-                SelectMenuItem(identifier: "poster.menu.select") { selection.begin(with: series.id) }
-            }
-            CollectionMenuItems(series: series, prompt: $listPrompt)
-        }
+        // The shared series menu, titled with the whole title and detail line.
+        .seriesMenu(series, title: [series.title, detail(badges)], select: selection?.menuSelect(series))
         // While selecting, a tap picks the series (`selectable`).
         .selectable(in: selection, item: series, label: serverName.map { "\(series.title), \($0)" } ?? series.title,
                     identifier: "poster.\(series.ref.seriesID)")
-        .listNamePrompt($listPrompt)
         .onAppear { requestCountIfNeeded(style) }
         .onDisappear { model.seriesCounts.cancel(series.ref) }
     }

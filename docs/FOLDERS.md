@@ -94,6 +94,10 @@ folders of John's library:
 - The chapter number becomes `Chapter.chapterNumber`, which release groups
   match on and trackers fall back to when a title has no number. A special
   has none, so it's never taken for another release of a chapter.
+- The same parser reads every server's chapter titles for trackers, On
+  Deck and the reader's progress strip (`trailingNumber: false`): there a
+  number at the end after other words ("Level 99") isn't a chapter, but a
+  title that is only a number ("12") is.
 - Order inside each group (volumes, loose chapters, extras): chapters with
   a volume number first (a loose `Vol 1.cbz` reads with the volume
   folders), then by volume and chapter number, a special right after the

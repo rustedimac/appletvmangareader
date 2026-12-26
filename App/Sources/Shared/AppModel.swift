@@ -50,6 +50,10 @@ final class AppModel {
     /// back from that screen even if a saved server or a restore means
     /// Home has something now.
     var isBusyInWelcome = false
+    /// A save didn't stick (`StateStore.onSaveFailure`): RootView says so,
+    /// once per launch.
+    var showsSaveFailure = false
+    @ObservationIgnored private var warnedSaveFailure = false
     /// Builds server clients, limited to a set of library/category ids (nil
     /// for all). UI tests swap in `SampleLibraryServer` (see
     /// `AppModel+Demo.swift`).
@@ -92,6 +96,9 @@ final class AppModel {
     /// Offline downloads (docs/DOWNLOADS.md). Set up by `live()`; nil in
     /// previews. iPhone and iPad only.
     @ObservationIgnored var downloads: DownloadManager?
+    /// A new favorite asks "Download new chapters of your favorites
+    /// automatically?" (`AutoDownloadOfferSheet`).
+    var offersAutoDownload = false
     #endif
     /// A guest's book positions, in memory only.
     @ObservationIgnored var guestBookPositions = BookPositionStore(backing: InMemoryKeyValueStore())
@@ -126,6 +133,13 @@ final class AppModel {
         adoptLegacyPINs()
         // A profile that asks for the PIN never opens straight away.
         if needsPINToOpen(activeProfile.id) { isPickingProfile = true }
+        stateStore.onSaveFailure = { [weak self] in
+            Task { @MainActor in
+                guard let self, !self.warnedSaveFailure else { return }
+                self.warnedSaveFailure = true
+                self.showsSaveFailure = true
+            }
+        }
     }
 
     static func live() -> AppModel {
@@ -566,7 +580,12 @@ final class AppModel {
         #if os(iOS)
         // A new favorite records its chapters now (when it auto-downloads),
         // so the next ones download; an old one forgets them.
-        if favorite { Task { await checkFavoritesForNewChapters() } } else { forgetAutoDownload(series.ref) }
+        if favorite {
+            offerAutoDownloadIfDue()
+            Task { await checkFavoritesForNewChapters() }
+        } else {
+            forgetAutoDownload(series.ref)
+        }
         NewChaptersRefresh.schedule(model: self)
         #endif
     }
@@ -598,11 +617,15 @@ final class AppModel {
         // Pages shown while the strip moved (`notePageShown`) count too.
         var reading = pendingReading + readingClock.pageShown(chapterID: chapter.id, page: page, at: now)
         pendingReading = .zero
+        let metres = pendingMetres
+        pendingMetres = 0
         if completed, !state.hasRead(chapter.seriesRef, chapterID: chapter.id, profile: profile) { reading.chapters += 1 }
         update {
             $0.recordProgress(chapter.seriesRef, chapterID: chapter.id, page: page, completed: completed,
                               profile: profile, now: now, series: series)
-            if !untracked { $0.recordReading(reading, series: chapter.seriesRef, profile: profile, at: now) }
+            if !untracked {
+                $0.recordReading(reading, series: chapter.seriesRef, profile: profile, at: now, metres: metres)
+            }
         }
         readingClockSeries = chapter.seriesRef
         readingClockUntracked = untracked
@@ -632,10 +655,19 @@ final class AppModel {
     func stopReadingClock() {
         let reading = pendingReading + readingClock.stop()
         pendingReading = .zero
-        guard !reading.isEmpty, !readingClockUntracked else { return }
+        let metres = pendingMetres
+        pendingMetres = 0
+        guard !reading.isEmpty || metres > 0, !readingClockUntracked else { return }
         let profile = activeProfile.id
         let series = readingClockSeries
-        update { $0.recordReading(reading, series: series, profile: profile) }
+        update { $0.recordReading(reading, series: series, profile: profile, metres: metres) }
+    }
+
+    /// The vertical strip moved by `metres` (Webtoon Distance). Kept with
+    /// the next save of the reading log, and dropped there for a Not
+    /// Tracked series.
+    func noteScrolled(metres: Double) {
+        pendingMetres += metres
     }
 
     /// The page to open `chapter` at when none was asked for.
@@ -736,6 +768,8 @@ final class AppModel {
     @ObservationIgnored var readingClockUntracked = false
     /// Reading timed by `notePageShown`, not saved yet.
     @ObservationIgnored var pendingReading = ReadingDay.zero
+    /// Metres scrolled in the vertical strip, not saved yet.
+    @ObservationIgnored var pendingMetres = 0.0
 
     /// Consecutive failed attempts to push queued progress.
     @ObservationIgnored private var pushFailures = 0
@@ -954,12 +988,15 @@ final class AppModel {
         return detail
     }
 
-    /// Keeps the genres and tags of a series someone has read, for the
-    /// Stats tally (`AppState.noteFacets`). Saves only when they changed.
+    /// Keeps the genres, tags and language of a series someone has read,
+    /// for Stats (`AppState.noteFacets`, `noteLanguage`). Saves only when
+    /// they changed.
     func noteFacets(of detail: SeriesDetail, for ref: SeriesRef) {
         guard guestSession == nil else { return }
         var next = state
-        guard next.noteFacets(detail.genres, for: ref) else { return }
+        let facets = next.noteFacets(detail.genres, for: ref)
+        let language = next.noteLanguage(detail.language, for: ref)
+        guard facets || language else { return }
         update { $0 = next }
     }
 

@@ -150,6 +150,24 @@ final class AppStateTests: XCTestCase {
         XCTAssertEqual(store.load(), s)
     }
 
+    /// UserDefaults drops a value over the size limit without an error.
+    func testStateStoreReportsADroppedSave() {
+        final class Dropping: KeyValueStore, @unchecked Sendable {
+            func data(forKey key: String) -> Data? { nil }
+            func set(_ data: Data?, forKey key: String) {}
+        }
+        final class Count: @unchecked Sendable { var value = 0 }
+        let failures = Count()
+        let ok = StateStore(backing: InMemoryKeyValueStore())
+        ok.onSaveFailure = { failures.value += 1 }
+        ok.save(.initial())
+        XCTAssertEqual(failures.value, 0)
+        let dropping = StateStore(backing: Dropping())
+        dropping.onSaveFailure = { failures.value += 1 }
+        dropping.save(.initial())
+        XCTAssertEqual(failures.value, 1)
+    }
+
     func testSecretStoreIsPerProfile() {
         let secrets = InMemorySecretStore()
         let a = UUID(), b = UUID()

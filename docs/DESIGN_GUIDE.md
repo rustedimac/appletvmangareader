@@ -71,6 +71,10 @@ on iOS 27 (70 pt from the window edge on an iPhone 17 Pro), 16 pt on iOS 26
 (78 pt); before iOS 26 system forms keep 20 pt there, and so does content. An
 iPhone SE in landscape has no side safe area and keeps 20 pt.
 
+Every main tab has its name in the bar row, drawn by `browseBar` (Home has
+the ato。 mark there, and Collection on iPad its sections instead); no tab
+hides its bar (John 2026-12-20: every tab has a header title or none does).
+
 `browseBar` draws a tab root's title on the content line
 (`Layout.contentLine(in:)`: the leading edge and safe-area inset of the
 navigation bar it sits in, plus this margin, so a form sheet on iPad uses
@@ -85,13 +89,13 @@ literal number to line them up; both come from this rule.
 | Screen | Modifier |
 | --- | --- |
 | Browse screens, poster grids, series page, collections, profile picker | `screenMargins()`: safe-area padding, so shelves and chip strips still scroll to the window edge. No vertical scroll indicator (UIKit would inset it by the margin, over the posters) |
-| `Form` (Settings and its pages via `SettingsPage`, Customize Home, Back Up and Restore) | `iPadReadingFormColumn()`: on iPhone and compact iPad windows `readableFormColumn()`, whose cards always start at the system inset, under the title, at most `Size.formColumn` (700 pt) wide with the spare width on the trailing side; on iPad the shell's centered reading column (below), with the title on the column's edge. Content margins, so the scroll indicator stays at the window edge Settings has no large title to line up with: the tab root has none and every page pushed from it has the small title in the bar beside Back (John 2026-12-08). |
+| `Form` (Settings and its pages via `SettingsPage`, Customize Home, Back Up and Restore) | `iPadReadingFormColumn()`: on iPhone and compact iPad windows `readableFormColumn()`, whose cards always start at the system inset, under the title, at most `Size.formColumn` (700 pt) wide with the spare width on the trailing side; on iPad the shell's centered reading column (below), with the title on the column's edge. Content margins, so the scroll indicator stays at the window edge Settings' root has its title in the bar row like every tab, and every page pushed from it has the small title in the bar beside Back (John 2026-12-08). |
 | A `Form` with no navigation title to line up with (the first-run Welcome) | `centeredFormColumn()`: the same 700 pt column, centered with equal space on both sides once the window is wide enough (13-inch iPad, iPad mini landscape); narrower windows keep the plain insets. A leading column there left a third of a 13-inch iPad empty (John, 2026-11-29) |
 | Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same leading-aligned column for a non-form scroll view (use it instead of `screenMargins()`, not with it). No vertical scroll indicator either |
-| The series page (iPhone and iPad) | An inset-grouped `List` on `iPadReadingScrollColumn()`, its side content margins the List's whole side safe area, so the chapter cards sit on the page margin with the list's own corners and separators (on iPad the reading column keeps them at most 700 pt); header, bookmarks and Chapters line are clear rows |
+| The series page (iPhone and iPad) | A plain `ScrollView` on `iPadReadingScrollColumn()`, never a system `List` (in one, iOS 27 adds Ask Siri to every long-press menu and lifts the whole cell, so a chapter grid shrank; John 2026-12-20): chapter rows on the page margin with `cardRow` separators and no card (on iPad the reading column keeps them at most 700 pt), their full swipe to mark read from `rowSwipe` |
 
 The A–Z index is an overlay in the trailing margin, like the system section
-index, so a grid keeps equal margins on both sides. Its letters are a 12 pt
+index, so a grid keeps equal margins on both sides. Its letters are a 12 pt tinted
 column at the screen edge, leaving a gap before the grid; its touch area is
 44 pt wide, reaching into the content's edge. Touch it and slide: the grid
 or list jumps to each letter as the finger reaches it, with a selection
@@ -111,14 +115,17 @@ screen code; padding inside a small control (a badge) ends with
 `// margin-ok: <reason>`. The reader's own chrome (App/Sources/Reader) isn't
 checked.
 
-**Rows.** Lists of rows look like iOS Settings: inset-grouped cards on the
-grouped background, a separator between rows that starts at the row text,
-the system row inset inside the card.
+**Rows.** Settings stay in a `Form` (inset-grouped cards, the system's
+look). Every other list of rows on iPhone and iPad (chapters, history,
+bookmarks, lists, the series list, the word list, the Library's servers)
+sits straight on the page like Apple Music's track lists (John,
+2026-12-20): no card, the row text on the page margin, a thin separator
+between rows that starts at the row text and runs to the margin.
 
-- In a `Form` the system does this. Elsewhere use `RowCard` (short lists),
-  `cardRow(first:last:)` (long lazy lists such as chapters), `RowCardHeader`
-  for the header above a card, and `groupedPageBackground()` for a page that
-  is only rows.
+- Use `RowCard` (short lists), `cardRow(last:)` (long lazy lists),
+  `RowCardHeader` for the header above a list. In a `List`, clear row
+  backgrounds and `listSectionMargins(.horizontal, 0)` (the series page).
+  `groupedPageBackground()` is only for pages of cards (stat tiles).
 - Rows aren't tinted wholesale. A row that opens something has a primary
   title, a secondary subtitle, an accent-tinted icon in the `Size.icon`
   column and a trailing chevron (`rowChevron()`; forms draw their own). Row
@@ -399,7 +406,7 @@ title 1.
 | Font | Used for | Call |
 | --- | --- | --- |
 | Pretendard (Regular, Medium, SemiBold, Bold) | All UI text, Latin and Korean | `AppFont.ui(.body)`, `AppFont.ui(.callout, weight: .semibold)`; UIKit labels and text measuring: `AppFont.uiFont(.headline)` |
-| Zen Kaku Gothic New (Regular, Medium, Bold) | All UI text when the app runs in Japanese (`AppFont.uiFamily`), so kanji take Japanese forms | the same calls |
+| Zen Kaku Gothic New (Regular, Medium, Bold) | All UI text when the app runs in Japanese (`AppFont.uiFamily`), so kanji take Japanese forms; and Japanese text in every language, in Look Up and the Word List (`AppFont.ui(_:family: .zenKakuGothicNew)`): Pretendard has kana but no kanji, so a word would draw in two fonts | the same calls |
 | DM Serif Display (Regular) | Page and section titles, Latin only | `TextStyle.pageTitle`, `AppFont.title(.largeTitle, for: text)` |
 | SF (system) | Numbers that change in place, the tab bar's labels, the A-Z index | `AppFont.numbers(.footnote)`, `TextStyle.indexLetter(weight:)` |
 
@@ -527,29 +534,25 @@ Tokens (`Radius`, `Shared/Design/DesignTokens.swift`):
 
 | Token | iPhone/iPad | Apple TV | Use for |
 | --- | --- | --- | --- |
-| `Capsule()` / `Circle()` | half the height | — | All chrome; text pills; progress bars and slider tracks |
+| `Capsule()` / `Circle()` | half the height | — | All chrome; text pills; slider tracks. Progress bars are square: `TitleProgressBar`, 4 pt (6 on Apple TV), orange on a grey track |
 | `Radius.sheet` | 38 | — | Our own bottom sheets, matching the system sheet |
 | `Radius.group` | 22 | 20 (`card`) | Cards, card groups, floating panels |
 | `Radius.inner` | 14 | — | Tiles, keys and shapes inside a card |
 | `Radius.cover` | 6 | 12 (`poster`) | Cover art and page thumbnails |
 | `Radius.small` | 6 | 8 | Corner tags on covers, a focused jump-bar letter |
 
-Today the touch `Radius` enum still holds `small` 4, `poster` 8, `card` 12
-and `panel` 20, and the shapes below break the table. New code follows the
-table: `Capsule()` / `Circle()` for chrome, and until `sheet`, `group`,
-`inner` and `cover` exist in the enum, the nearest existing token.
+`Radius.card` and `Radius.panel` are the names code shared with Apple TV
+uses; on iPhone and iPad both equal `Radius.group`. Write `Radius.group` in
+iOS-only code. `tools/check_design_tokens.py` (rule chrome-shape) fails any
+`glassChrome(in:)` that isn't a `Capsule()`, a `Circle()` or a
+`Radius.group` panel.
 
 Known exceptions in main, to be fixed (ids from the 2026-12-06 shape audit):
 
 | Id | Where | Now | Should be |
 | --- | --- | --- | --- |
-| S1 | `IPadTabMenu` group and selection platter | Rounded rectangles, 22 and 18 pt | `Capsule()` both |
 | S2 | iPhone tab bar symbols | Filled by the system | Outline, like the iPad menu (`symbolVariants .none`, then the Panel icons) |
-| S3 | Covers | 0 (grid posters), 4, 6, 8 by screen | `Radius.cover` everywhere |
-| S4 | Cards | 12 (`RowCard`, `cardButtonStyle`, Look Up, stat tiles) and 20 (Continue Reading) | `Radius.group` |
-| S5 | Floating panels, Look Up sheet | `Radius.panel` (20) | `Radius.group`; Look Up sheet `Radius.sheet` |
 | S6 | `ModalCloseButton`, `ReaderAnnotationsToggle`, `AlphabetJumpBubble`; reader notices (`ReaderBookmarkOverlay`, `ReaderNoticeBanner`, `ReaderControlsHint`) | System materials | `glassChrome`; notices `infoPlate(in: Capsule())` |
-| S7 | `PINPadView` / `BlindPINPadView` keys | 12 pt rectangles / system capsules | `Radius.inner` both |
 
 ## 6. Sizes
 
@@ -984,7 +987,7 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
 - **Small trailing controls in a row** (a chapter's download control, a
   reading-list entry's "…") on iPhone and iPad: the glyph stays where it is, but the touch target
   is the row's full height and `RowCardMetrics.trailingTarget` wide (64 pt
-  compact, 88 pt regular), out to the card's edge, never just the glyph. An
+  compact, 88 pt regular), out to the row's edge, never just the glyph. An
   icon button with `.buttonStyle(.plain)` takes taps only on its pixels, so
   give its framed label `.contentShape(Rectangle())`.
 - **Chapter rows** (series page, iPhone and iPad): no "…"; every chapter
@@ -1051,7 +1054,8 @@ per platform:
 
 - **iPhone and iPad: long press.** A row, card, poster or label whose text
   can be cut has a long-press menu whose title is the whole text, with Copy
-  under it. A view with a long-press menu of its own puts
+  Text under it, which copies only the name (a chapter: series title and
+  chapter; never the date, pages, server or detail lines; plain "Copy" makes iOS 27 add Ask Siri). A view with a long-press menu of its own puts
   `FullTextSection(title, detail, ...)` first in it; one with none gets
   `.fullTextMenu(title, detail, ...)`. Chapter rows, History, posters,
   bookmarks, Continue Reading and the reader's lists all work this way.
@@ -1442,7 +1446,7 @@ is the App Color System and the Panel icon set; the protections stay:
 Dynamic Type, bold text, minimum sizes, VoiceOver labels, contrast, Reduce
 Transparency, Increase Contrast and Reduce Motion.
 
-- **Icons: Panel.** Our own icon set, 97 glyphs (24 grid, 1.75 pt stroke,
+- **Icons: Panel.** Our own icon set, 98 glyphs (24 grid, 1.75 pt stroke,
   square ends, mitred joins, true circles; the 45° panel cut only on the
   outer frame of single-shape glyphs). They ship as SF Symbols custom
   templates in `App/Resources/PanelIcons.xcassets`, so they follow Dynamic

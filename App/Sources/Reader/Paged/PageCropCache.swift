@@ -28,6 +28,22 @@ final class PageCropCache: @unchecked Sendable {
         return insets
     }
 
+    private var koma: [String: [CropInsets]] = [:]
+
+    /// The 4-koma panel pairs of a page, cached like the margins.
+    func komaPairs(for url: URL, image: CGImage, direction: ReadingDirection) async -> [CropInsets] {
+        let key = "\(direction)|\(url.absoluteString)"
+        if let hit = lock.withLock({ koma[key] }) { return hit }
+        let pairs = await Task.detached(priority: .userInitiated) {
+            Signposts.interval("4-koma panels") { KomaStripDetector.pairs(in: image, direction: direction) }
+        }.value
+        lock.withLock {
+            if koma.count >= limit { koma.removeAll() }
+            koma[key] = pairs
+        }
+        return pairs
+    }
+
     private func store(_ insets: PageMargins, for url: URL) {
         lock.lock(); defer { lock.unlock() }
         if entries.updateValue(insets, forKey: url) == nil {

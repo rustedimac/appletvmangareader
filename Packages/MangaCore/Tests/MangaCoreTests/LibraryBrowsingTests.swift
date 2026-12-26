@@ -392,7 +392,7 @@ final class HomeLayoutTests: XCTestCase {
         layout.move(.caughtUp, by: -10)
         XCTAssertEqual(layout.rows.first, .caughtUp)
         layout.move(.favorites, by: 1)
-        XCTAssertEqual(layout.rows, [.caughtUp, .continueReading, .pickUpAgain, .favorites, .recentlyUpdated, .newlyAdded])
+        XCTAssertEqual(layout.rows, [.caughtUp, .continueReading, .atAGlance, .pickUpAgain, .favorites, .recentlyUpdated, .newlyAdded])
         layout.move(.favorites, by: 99)
         XCTAssertEqual(layout.rows.last, .favorites)
         XCTAssertFalse(layout.canMove(.favorites, by: 1))
@@ -403,10 +403,12 @@ final class HomeLayoutTests: XCTestCase {
         // kind from the future.
         let json = #"{"order":["newlyAdded","futureRow","continueReading","favorites","recentlyUpdated"],"hidden":["favorites","futureRow"]}"#
         let layout = try JSONDecoder().decode(HomeLayout.self, from: Data(json.utf8))
-        XCTAssertEqual(layout.rows, [.newlyAdded, .caughtUp, .continueReading, .favorites, .pickUpAgain, .recentlyUpdated],
-                       "Up to Date goes back after New, Pick Up Again after Favorites, which precede them by default")
+        XCTAssertEqual(layout.rows, [.newlyAdded, .caughtUp, .continueReading, .atAGlance, .favorites, .pickUpAgain,
+                                     .recentlyUpdated],
+                       "Up to Date goes back after New, At a Glance after Continue Reading, Pick Up Again after Favorites, which precede them by default")
         XCTAssertEqual(layout.hidden, [.favorites])
-        XCTAssertEqual(layout.visibleRows, [.newlyAdded, .caughtUp, .continueReading, .pickUpAgain, .recentlyUpdated])
+        XCTAssertEqual(layout.visibleRows, [.newlyAdded, .caughtUp, .continueReading, .atAGlance, .pickUpAgain,
+                                            .recentlyUpdated])
     }
 }
 

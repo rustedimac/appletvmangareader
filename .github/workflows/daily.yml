@@ -23,7 +23,8 @@ name: Daily full run
 on:
   schedule:
     # 1 PM in New York is 17:00 UTC in summer and 18:00 UTC in winter; the
-    # plan job runs only the one that is 1 PM there.
+    # plan job goes only for the line that is 1 PM there, however late
+    # GitHub starts it.
     - cron: "5 17 * * *"
     - cron: "5 18 * * *"
   workflow_dispatch:
@@ -56,15 +57,37 @@ jobs:
       tvos: ${{ steps.pieces.outputs.tvos }}
       ios: ${{ steps.pieces.outputs.ios }}
     steps:
+      # GitHub starts scheduled runs late, often by 3 to 7 hours, so this goes
+      # by the schedule line that fired, not the clock: until 2026-12-21 it
+      # wanted the clock to read 1 PM and skipped every run for a week. A
+      # scheduled run also skips when a daily run already passed on this
+      # commit (main hasn't changed since); a red or cancelled one doesn't
+      # count.
       - id: when
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          h=$(TZ=America/New_York date +%H)
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$h" != "13" ]; then
-            echo "It's ${h}:00 in New York; the other schedule line is the 1 PM one."
-            echo "go=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "go=true" >> "$GITHUB_OUTPUT"
+          go=true
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            want="5 18 * * *"
+            [ "$(TZ=America/New_York date +%z)" = "-0400" ] && want="5 17 * * *"
+            if [ "${{ github.event.schedule }}" != "$want" ]; then
+              echo "This is the other schedule line; \"$want\" is 1 PM in New York today."
+              go=false
+            else
+              runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/daily.yml/runs?event=schedule&head_sha=$GITHUB_SHA&per_page=20" \
+                --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID and .conclusion == \"success\") | .id")
+              for id in $runs; do
+                if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" \
+                    --jq '.jobs[] | select(.name | startswith("Build the")) | .conclusion' | grep -qvx skipped; then
+                  echo "Run $id already tested $GITHUB_SHA; main hasn't changed."
+                  go=false
+                  break
+                fi
+              done
+            fi
           fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         if: steps.when.outputs.go == 'true'
       - id: route
@@ -296,7 +319,8 @@ jobs:
   # The apps need iOS/tvOS 26 but every other job runs 27.2 simulators, so
   # this one runs both smoke sets on a 26.x simulator (John 2026-12-06,
   # docs/CI.md "Minimum OS vs tested OS"). Same builds as the full suites.
-  # No 26 runtime on the runner = red, with what to install.
+  # On GitHub the 26 runtime is downloaded first; no 26 runtime on the
+  # runner after that = red, with what to install.
   compat:
     name: Minimum OS (26) smoke tests, ${{ matrix.platform == 'tvos' && 'Apple TV' || 'iPhone' }}
     needs: [plan, build]
@@ -319,6 +343,16 @@ jobs:
           x=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -viE "beta|release_candidate" | sort -V | tail -1)
           if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
           xcodebuild -version
+          # GitHub's xcode-27 image has no 26.x runtimes (first seen
+          # 2026-12-21, when the daily run ran again): download the newest
+          # 26 one Apple offers. The Mac has its own.
+          plat=${{ matrix.platform == 'tvos' && 'tvOS' || 'iOS' }}
+          if ! xcrun simctl list runtimes | grep -qE "^$plat 26"; then
+            for v in 26.5 26.4 26.3 26.2 26.1 26.0; do
+              echo "Downloading the $plat $v simulator runtime"
+              xcodebuild -downloadPlatform "$plat" -buildVersion "$v" && break
+            done
+          fi
           xcrun simctl list runtimes | grep -E "OS 26" || true
       - name: Test
         env:

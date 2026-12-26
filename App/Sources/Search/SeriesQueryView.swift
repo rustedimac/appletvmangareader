@@ -14,17 +14,40 @@ enum SeriesQuery: Hashable, Identifiable {
     /// Every server's series with this genre or tag, a shelf per server
     /// (a genre or tag picked from Search's suggestions).
     case tag(String)
-    /// Every server's series with this publication status, a shelf per
-    /// server (Browse > Status).
+    /// Every server's series with this publication status, publisher or
+    /// format, a shelf per server (Browse > Status, Publishers, Format).
     case status(PublicationStatus)
+    case publisher(String)
+    case format(ContentFormat)
 
     var id: Self { self }
+
+    /// The library filter a Status, Publisher or Format page asks each
+    /// server for, the support it needs, and what it's called in "Your
+    /// servers can't filter by …". Only servers with that support are
+    /// asked: one without would list everything.
+    var serverFilter: (filter: LibraryFilter, needs: LibraryFilterSupport, noun: String)? {
+        var filter = LibraryFilter()
+        switch self {
+        case .status(let status):
+            filter.statuses = [status]
+            return (filter, .status, "status")
+        case .publisher(let name):
+            filter.publishers = [name]
+            return (filter, .publishers, "publisher")
+        case .format(let format):
+            filter.formats = [format]
+            return (filter, .formats, "format")
+        case .genre, .search, .tag:
+            return nil
+        }
+    }
 
     /// A genre or tag page: it has Sort and Filter (`FacetOptionsBar`).
     var isFacet: Bool {
         switch self {
         case .genre, .tag: return true
-        case .search, .status: return false
+        case .search, .status, .publisher, .format: return false
         }
     }
 
@@ -32,7 +55,7 @@ enum SeriesQuery: Hashable, Identifiable {
     var isShelvedByServer: Bool {
         switch self {
         case .genre: return false
-        case .search, .tag, .status: return true
+        case .search, .tag, .status, .publisher, .format: return true
         }
     }
 
@@ -40,6 +63,8 @@ enum SeriesQuery: Hashable, Identifiable {
         switch self {
         case .genre(let text, _), .tag(let text): return text
         case .status(let status): return status.title
+        case .publisher(let name): return name
+        case .format(let format): return format.browseTitle
         #if os(iOS)
         // In quotes, so a title search's bar doesn't read as the series
         // page itself (the series name alone did, 2026-12-04).
@@ -140,8 +165,9 @@ struct SeriesQueryView: View {
     @State private var savedList: String?
     @State private var saveFailed = false
     @State private var narrowCache = GenreRefCache()
-    /// Servers a Status page asked (those that can filter by status).
-    @State private var statusServerCount: Int?
+    /// Servers a Status, Publisher or Format page asked (those that can
+    /// filter by it).
+    @State private var filterServerCount: Int?
     #if os(tvOS)
     /// The first result takes focus once the results are in, so Back goes
     /// back a page instead of leaving the app from the tab bar (John,
@@ -152,44 +178,48 @@ struct SeriesQueryView: View {
     #endif
 
     var body: some View {
-        ScrollView(.vertical) {
-            LazyVStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
-                #if os(tvOS)
-                // tvOS pushed pages have no navigation title.
-                Text(heading)
-                    .font(AppFont.ui(.title3, weight: .bold))
-                    .fullTextWraps(2)
-                    .accessibilityIdentifier("seriesQuery.title")
-                #endif
-                if query.isFacet {
-                    FacetOptionsBar(sort: Binding(get: { pageSort }, set: { sort = $0 }),
-                                    filter: Binding(get: { pageFilter }, set: { filter = $0 }),
-                                    defaults: facetDefaults, also: $also, without: $without,
-                                    genres: genreChoices.filter { $0 != query.title },
-                                    saveAsSmartList: { listName = query.title; namesList = true })
-                    if results.contains(where: \.narrowedPartly) {
-                        Text("Also Has and Without used the first \(GenreSearch.narrowLimit) series of each genre.")
-                            .font(TextStyle.detail)
-                            .foregroundStyle(.secondary)
-                            .accessibilityIdentifier("facet.narrowedPartly")
+        // The proxy lets an Up or Down press keep the grid's next rows
+        // built (`GridFocusFollower`).
+        ScrollViewReader { proxy in
+            ScrollView(.vertical) {
+                LazyVStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
+                    #if os(tvOS)
+                    // tvOS pushed pages have no navigation title.
+                    Text(heading)
+                        .font(AppFont.ui(.title3, weight: .bold))
+                        .fullTextWraps(2)
+                        .accessibilityIdentifier("seriesQuery.title")
+                    #endif
+                    if query.isFacet {
+                        FacetOptionsBar(sort: Binding(get: { pageSort }, set: { sort = $0 }),
+                                        filter: Binding(get: { pageFilter }, set: { filter = $0 }),
+                                        defaults: facetDefaults, also: $also, without: $without,
+                                        genres: genreChoices.filter { $0 != query.title },
+                                        saveAsSmartList: { listName = query.title; namesList = true })
+                        if results.contains(where: \.narrowedPartly) {
+                            Text("Also Has and Without used the first \(GenreSearch.narrowLimit) series of each genre.")
+                                .font(TextStyle.detail)
+                                .foregroundStyle(.secondary)
+                                .accessibilityIdentifier("facet.narrowedPartly")
+                        }
+                        if saveFailed {
+                            Text("Couldn't save the list. Try another name.")
+                                .font(TextStyle.detail)
+                                .foregroundStyle(.secondary)
+                                .accessibilityIdentifier("facet.saveFailed")
+                        }
+                        if let savedList {
+                            Text("Saved “\(savedList)” in Collection > Lists. It shows your Favorites that match.")
+                                .font(TextStyle.detail)
+                                .foregroundStyle(.secondary)
+                                .accessibilityIdentifier("facet.saved")
+                        }
                     }
-                    if saveFailed {
-                        Text("Couldn't save the list. Try another name.")
-                            .font(TextStyle.detail)
-                            .foregroundStyle(.secondary)
-                            .accessibilityIdentifier("facet.saveFailed")
-                    }
-                    if let savedList {
-                        Text("Saved “\(savedList)” in Collection > Lists. It shows your Favorites that match.")
-                            .font(TextStyle.detail)
-                            .foregroundStyle(.secondary)
-                            .accessibilityIdentifier("facet.saved")
-                    }
+                    content(proxy)
                 }
-                content
+                .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
+                .backScrollsToTop()
             }
-            .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
-            .backScrollsToTop()
         }
         .screenMargins()
         .browseBar(query.title, titled: true)
@@ -215,7 +245,7 @@ struct SeriesQueryView: View {
     }
 
     @ViewBuilder
-    private var content: some View {
+    private func content(_ proxy: ScrollViewProxy) -> some View {
         if !loaded {
             ProgressView().frame(maxWidth: .infinity).padding(80)
                 .emptyStateFocus()
@@ -231,17 +261,19 @@ struct SeriesQueryView: View {
                 case .search:
                     BrowseMessage(title: "No results", message: "Nothing matched “\(query.title)” on your servers.",
                                   systemImage: "magnifyingglass")
-                case .status:
+                case .status, .publisher, .format:
                     BrowseMessage(title: "No series",
-                                  message: statusServerCount == 0 ? "Your servers can't filter by status."
-                                      : "Nothing on your servers is “\(query.title)”.",
+                                  message: filterServerCount == 0
+                                      ? "Your servers can't filter by \(query.serverFilter?.noun ?? "this")."
+                                      : "Nothing on your servers matches “\(query.title)”.",
                                   systemImage: "magnifyingglass")
                 }
             }
             .emptyStateFocus()
         } else if query.isFacet && model.searchPreferences.mergesServers && results.count > 1 {
             // Settings > Search > Results: Merged, one grid in the page's order.
-            SeriesGrid(series: pageSort.ordered(results.flatMap(\.series)), showsServer: true, focus: resultFocus)
+            SeriesGrid(series: pageSort.ordered(results.flatMap(\.series)), showsServer: true, focus: resultFocus,
+                       scrollProxy: proxy)
                 .accessibilityIdentifier("search.merged")
             ForEach(results.filter { $0.errorMessage != nil }) { group in
                 Text("\(group.server.name): \(group.errorMessage ?? "")").font(AppFont.ui(.callout)).foregroundStyle(.secondary)
@@ -264,7 +296,7 @@ struct SeriesQueryView: View {
                     BrowseMessage(title: "Couldn't load \(group.server.name)", message: error,
                                   systemImage: "exclamationmark.triangle")
                 } else {
-                    SeriesGrid(series: group.series, focus: resultFocus)
+                    SeriesGrid(series: group.series, focus: resultFocus, scrollProxy: proxy)
                 }
             }
         }
@@ -318,8 +350,8 @@ struct SeriesQueryView: View {
             return "Results for “\(text)”"
         case .tag(let name):
             return name
-        case .status(let status):
-            return status.title
+        case .status, .publisher, .format:
+            return query.title
         }
     }
     #endif
@@ -364,14 +396,14 @@ struct SeriesQueryView: View {
             }
             guard !Task.isCancelled else { return }
             results = found.filter { !$0.series.isEmpty || $0.errorMessage != nil }
-        case .status(let status):
-            // Only servers that can filter by status: a server that can't
-            // would list everything.
-            let clients = model.servers.map { model.client(for: $0) }.filter { $0.libraryFilterSupport.contains(.status) }
-            statusServerCount = clients.count
+        case .status, .publisher, .format:
+            guard let asked = query.serverFilter else { return }
+            let filter = asked.filter
+            let clients = model.servers.map { model.client(for: $0) }.filter { $0.libraryFilterSupport.contains(asked.needs) }
+            filterServerCount = clients.count
             let found = await withTaskGroup(of: (Int, ServerSearchResults).self) { group in
                 for (index, client) in clients.enumerated() {
-                    group.addTask { (index, await GenreSearch.run(filter: LibraryFilter(statuses: [status]), on: client)) }
+                    group.addTask { (index, await GenreSearch.run(filter: filter, on: client)) }
                 }
                 var out: [(Int, ServerSearchResults)] = []
                 for await item in group { out.append(item) }

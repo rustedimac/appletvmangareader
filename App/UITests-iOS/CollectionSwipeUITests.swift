@@ -57,6 +57,20 @@ final class CollectionSwipeUITests: XCTestCase {
         }
     }
 
+    /// A launch in landscape on Lists shows Lists' page, not Favorites'
+    /// (the rotation at launch kept page 1's portrait offset).
+    func testLandscapeLaunchShowsTheOpenSection() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites", "-demoLists", "-uiTestingTab", "lists"]
+        app.launch()
+        let newList = app.descendants(matching: .any)["lists.new"].firstMatch
+        XCTAssertTrue(newList.waitForExistence(slow: 15), "No Lists page:\n\(app.debugDescription)")
+        sleep(2)
+        XCTAssertLessThan(newList.frame.minX, pages.frame.maxX, "Lists' page isn't in view: \(newList.frame) in \(pages.frame)")
+    }
+
     private func shot(_ name: String) {
         Thread.sleep(forTimeInterval: 0.6)
         let attachment = XCTAttachment(screenshot: app.screenshot())

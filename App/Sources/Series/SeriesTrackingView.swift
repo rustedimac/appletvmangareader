@@ -170,7 +170,7 @@ private struct TrackerMediaRow: View {
         HStack(spacing: Space.m) {
             RemoteImage(url: media.coverURL, server: nil, contentMode: .fill)
                 .frame(width: Size.icon * 1.4, height: Size.icon * 2.1)
-                .clipShape(RoundedRectangle(cornerRadius: Radius.small))
+                .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Space.xxs) {
                 #if os(tvOS)

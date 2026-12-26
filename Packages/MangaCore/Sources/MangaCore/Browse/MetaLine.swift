@@ -5,7 +5,7 @@ import Foundation
 /// marked whole, and a dot never starts a line (John, 2026-11-29: "17 of"
 /// was left on one line and "1242 read" on the next).
 public enum MetaLine {
-    static let noBreakSpace = "\u{00A0}"
+    public static let noBreakSpace = "\u{00A0}"
     /// What `join` puts between parts.
     public static let separator = noBreakSpace + "· "
 

@@ -108,14 +108,14 @@ final class OnDeckUITests: XCTestCase {
 
     /// The second line starts with where the reader stopped (John,
     /// 2026-12-13), and holding the bar opens its menu: Go to Series,
-    /// Favorite, Add to List, Download and Mark as Read.
+    /// Favorite, Add to List, Download and Mark Chapter as Read.
     func testHoldMenuAndChapterFirst() {
         launch(["-demoOnDeck"])
         XCTAssertTrue(bar.waitForExistence(slow: 15), "No seeded On Deck bar")
         let value = String(describing: bar.value ?? "")
         XCTAssertTrue(value.hasPrefix("Chapter 3"), "The chapter isn't first: \(value)")
         bar.press(forDuration: 1.0)
-        for id in ["onDeck.menu.openSeries", "poster.menu.favorite", "listMenu", "onDeck.menu.download",
+        for id in ["onDeck.menu.openSeries", "poster.menu.favorite", "listMenu", "poster.menu.download",
                    "onDeck.menu.markRead"] {
             let item = id == "listMenu" ? app.buttons["Add to List"] : element(id)
             XCTAssertTrue(item.waitForExistence(slow: 5), "No \(id) in the hold menu:\n\(app.debugDescription)")
@@ -123,6 +123,15 @@ final class OnDeckUITests: XCTestCase {
         element("onDeck.menu.openSeries").tap()
         XCTAssertTrue(element("deepLink.close").waitForExistence(slow: 15),
                       "Go to Series didn't open the series page:\n\(app.debugDescription)")
+        // It zoomed out of the bar, so a swipe down closes it, not only
+        // its ✕ (John, 2026-12-20).
+        let window = app.windows.firstMatch
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)),
+                   withVelocity: .fast, thenHoldForDuration: 0)
+        XCTAssertTrue(element("deepLink.close").waitForNonExistence(timeout: 5 * ciSlow),
+                      "A swipe down didn't close the series page:\n\(app.debugDescription)")
+        XCTAssertTrue(bar.waitForExistence(slow: 5), "The bar didn't come back")
     }
 
     /// Add to List > New List…: the name prompt's keyboard hides the bar,
@@ -252,6 +261,21 @@ final class OnDeckUITests: XCTestCase {
                                  "The last posters end at \(lowest), under the bar at \(barFrame.minY)")
     }
 
+    /// Collection's pages start right under the section pills with On Deck
+    /// showing at launch: the bar's room went under the pills too and pushed
+    /// the pages down by 88 pt (John, 2026-12-20).
+    func testCollectionPagesStartUnderThePills() throws {
+        try XCTSkipIf(isPad, "iPad puts the sections in the bar")
+        launch(["-demoOnDeck", "-uiTestingTab", "history"])
+        XCTAssertTrue(bar.waitForExistence(slow: 15), "No seeded On Deck bar")
+        let pills = element("collection.sections")
+        let pages = element("collection.pages")
+        XCTAssertTrue(pages.waitForExistence(slow: 10), "No Collection pages")
+        sleep(1)
+        XCTAssertEqual(pages.frame.minY, pills.frame.maxY, accuracy: 12,
+                       "The pages start at \(pages.frame.minY), the pills end at \(pills.frame.maxY)")
+    }
+
     func testCustomizeHomeTurnsItOff() {
         launch(["-demoOnDeck", "-uiTestingTab", "settings"])
         XCTAssertTrue(bar.waitForExistence(timeout: 15), "No seeded On Deck bar")
@@ -288,9 +312,10 @@ final class OnDeckUITests: XCTestCase {
         XCTAssertEqual(app.buttons["onDeck.readAloud.play"].label, "Pause")
     }
 
-    func testNoReadAloudControlsWithoutReadAloud() {
-        launch(["-demoOnDeck", "epub"])
+    /// Read Aloud is always installed on iOS, but reads only EPUBs: manga on deck has no controls.
+    func testMangaHasNoReadAloudControls() {
+        launch(["-demoOnDeck"])
         XCTAssertTrue(bar.waitForExistence(timeout: 15), "No seeded On Deck bar")
-        XCTAssertFalse(app.buttons["onDeck.readAloud.play"].exists, "Controls show without a Read Aloud player")
+        XCTAssertFalse(app.buttons["onDeck.readAloud.play"].waitForExistence(timeout: 2), "Read Aloud controls on a manga")
     }
 }

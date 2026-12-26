@@ -183,6 +183,18 @@ public extension AppState {
         mutateDownloads(profile) { $0.autoDownloadNewOverrides[ref.storageKey] = on }
     }
 
+    /// Whether a new favorite should ask "Download new chapters of your
+    /// favorites automatically?": once per profile, and only while
+    /// Auto-Download is off.
+    func offersAutoDownload(profile: UUID) -> Bool {
+        let prefs = profileData[profile.uuidString]?.downloads
+        return prefs?.autoDownloadOffered != true && prefs?.autoDownloadNew != true
+    }
+
+    mutating func markAutoDownloadOffered(profile: UUID) {
+        mutateDownloads(profile) { $0.autoDownloadOffered = true }
+    }
+
     /// The profile's favorites that auto-download new chapters.
     func autoDownloadFavorites(profile: UUID) -> [SeriesRef] {
         visibleFavorites(profile: profile).map(\.series.ref)

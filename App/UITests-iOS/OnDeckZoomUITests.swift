@@ -39,7 +39,7 @@ final class OnDeckZoomUITests: XCTestCase {
     }
 
     /// Opens Home's first poster and reads from Continue, then closes the
-    /// reader (at normal speed) so the series is On Deck.
+    /// reader so the series is On Deck.
     private func putASeriesOnDeck() {
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home:\n\(app.debugDescription)")
@@ -50,17 +50,20 @@ final class OnDeckZoomUITests: XCTestCase {
         XCTAssertTrue(reader.waitForExistence(slow: 15), "Reader didn't open")
         tapClose()
         XCTAssertTrue(bar.waitForExistence(slow: 10), "No On Deck bar:\n\(app.debugDescription)")
-        // The bar now sits over the series page, as Music's sits over a page.
-        sleep(2)
+        // The bar now sits over the series page, as Music's sits over a page;
+        // the slowed card lands on it about 5.5 s after the Close.
+        sleep(8)
     }
 
-    private func tapClose() {
+    /// Taps Close, bringing the bars up first if they're hidden; with
+    /// `tapping` false only brings them up.
+    private func tapClose(tapping: Bool = true) {
         let close = element("reader.chrome.close")
         if !close.waitForExistence(slow: 3) {
             app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         }
         XCTAssertTrue(close.waitForExistence(slow: 5), "No Close button")
-        close.tap()
+        if tapping { close.tap() }
     }
 
     /// Screenshots every 0.3 s through the pause and the slowed card (about
@@ -127,6 +130,48 @@ final class OnDeckZoomUITests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
         keepFrames("\(name), close")
         checkClosedIntoTheBar()
+    }
+
+    /// A reader opened from the series page, not the bar, shrinks into the
+    /// bar as the same card (John, 2026-12-19), also from a swipe and while
+    /// annotating (the page's ground stays under the ink until the card
+    /// takes over). The frames are for a look by eye.
+    func testReaderOpenedElsewhereClosesIntoTheBar() {
+        launch()
+        putASeriesOnDeck()
+        for way in ["Close", "swipe down", "annotating"] {
+            let name = "On Deck zoom, \(device) from the series page, \(way)"
+            let read = element("series.continue")
+            XCTAssertTrue(read.waitForExistence(slow: 10), "No Continue button:\n\(app.debugDescription)")
+            read.tap()
+            XCTAssertTrue(reader.waitForExistence(slow: 15), "Reader didn't open")
+            sleep(3)
+            switch way {
+            case "swipe down":
+                let start = reader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+                let end = start.withOffset(CGVector(dx: 0, dy: app.windows.firstMatch.frame.height * 0.4))
+                start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
+            case "annotating":
+                tapClose(tapping: false)
+                let annotate = element("reader.chrome.annotate")
+                XCTAssertTrue(annotate.waitForExistence(slow: 5), "No Annotate button")
+                annotate.tap()
+                // A stroke on the page, then Annotate off (Close is off the
+                // bar while annotating): the ink stays over the page's ground.
+                let from = reader.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+                from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 120, dy: 40)))
+                annotate.tap()
+                sleep(1)
+                tapClose()
+            default:
+                tapClose()
+            }
+            XCTAssertTrue(element("onDeck.closing").waitForExistence(slow: 5),
+                          "The reader didn't shrink into the bar (\(way))")
+            keepFrames(name)
+            XCTAssertTrue(reader.waitForNonExistence(timeout: 20), "The reader is still open")
+            XCTAssertTrue(bar.waitForExistence(slow: 5), "No On Deck bar after the card")
+        }
     }
 
     /// A pinch on the page zooms the page, never closes the reader.

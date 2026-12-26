@@ -19,6 +19,17 @@ struct BookWebLink: Hashable {
     var label: String
     /// Its place among the page's pictures, links and text (VoiceOver).
     var order = 0
+    /// The section it's on, and how far right its web view sits on screen
+    /// (the right page of a fixed-layout spread); set when shown.
+    var section = -1
+    var stageX: CGFloat = 0
+
+    func shown(in web: BookWebSection) -> BookWebLink {
+        var link = self
+        link.section = web.section
+        link.stageX = web.webView.frame.minX
+        return link
+    }
 
     init?(_ info: [String: Any]) {
         func number(_ box: [String: Any], _ key: String) -> CGFloat {
@@ -48,17 +59,20 @@ extension BookReaderSession {
     /// The link under a point in `view`'s coordinates on the page in view,
     /// and where it goes (`BookLink.tapped`).
     func link(at point: CGPoint, in view: UIView) -> (BookWebLink, BookLink)? {
-        guard let web = currentWebSection else { return nil }
-        let local = view.convert(point, to: web.webView)
-        for found in webLinks where found.contains(local) {
-            if let goal = target(of: found) { return (found, goal) }
+        // Both pages of a fixed-layout spread.
+        for web in shownWebSections {
+            let local = view.convert(point, to: web.webView)
+            for found in web.links where found.contains(local) {
+                if let goal = target(of: found, in: web) { return (found, goal) }
+            }
         }
         return nil
     }
 
-    /// Where a link on the page in view goes, if anywhere the reader can follow.
-    func target(of link: BookWebLink) -> BookLink? {
-        guard let web = currentWebSection else { return nil }
+    /// Where a link on the page in view (or on `web`) goes, if anywhere
+    /// the reader can follow.
+    func target(of link: BookWebLink, in web: BookWebSection? = nil) -> BookLink? {
+        guard let web = web ?? shownWebSection(link.section) else { return nil }
         return BookLink.tapped(href: link.href, address: link.address, kavitaPage: link.kavitaPage,
                                kavitaPart: link.kavitaPart, isNote: link.isNote, section: web.section,
                                sectionPaths: manifest?.sectionPaths ?? [])

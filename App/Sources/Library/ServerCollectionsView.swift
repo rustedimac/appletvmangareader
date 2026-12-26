@@ -134,7 +134,7 @@ private struct CollectionPoster: View {
             }
         }
         .frame(width: width, height: width * 1.5)
-        .clipped()
+        .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
     }
 
     private var caption: some View {
@@ -173,7 +173,8 @@ private struct CollectionHeader: View {
                 .foregroundStyle(.secondary)
                 .fullTextWraps(1)
             if let summary = collection.summary.map(SeriesDetailView.plainText), !summary.isEmpty {
-                ExpandableText(text: summary, collapsedLines: 3, identifier: "collection.summary")
+                // Callout, as ExpandableText's default `uiFont` (its text view).
+                ExpandableText(text: summary, collapsedLines: 3, identifier: "collection.summary", uiColor: .secondaryLabel)
                     .font(AppFont.ui(.callout))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: Size.readableText, alignment: .leading)
@@ -397,7 +398,7 @@ struct ReadingListView: View {
                 var series = entry.seriesSummary
                 series.coverURL = detail.summary.coverURL
                 series.title = detail.summary.title.isEmpty ? series.title : detail.summary.title
-                reader = ReaderRoute(series: series, chapters: detail.chapters, start: chapter)
+                reader = ReaderRoute(series: series, chapters: detail.chapters, start: chapter, tags: detail.genres + (detail.tags ?? []))
             } catch {
                 openError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             }

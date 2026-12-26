@@ -16,6 +16,8 @@ import MangaCore
 ///   a button (John: the old Next button "doesn't really serve a purpose");
 ///   a swipe or a tap zone turns onto it, as from any page. VoiceOver can
 ///   open it from the row.
+/// - After a series' last chapter in a list's Start Reading: "Next Series"
+///   and the list's next series, turned onto the same way.
 /// - Nothing on the other side: "No more chapters" or "This is the first
 ///   chapter", and Close Reader. After the last chapter the ring ends in
 ///   eight ticks instead of dots.
@@ -34,6 +36,9 @@ struct ReaderChapterCard: View {
 
     var body: some View {
         let other = session.chapter(across: edge)
+        // After a series' last chapter in a list's Start Reading: the list's
+        // next series, turned onto like a chapter.
+        let nextSeries = edge == .end && other == nil ? session.upNextSeries : nil
         VStack(spacing: 0) {
             if edge == .end {
                 CompletionRing(kind: other == nil ? .series : .chapter, isActive: isOnScreen)
@@ -66,6 +71,8 @@ struct ReaderChapterCard: View {
                 .padding(.top, Space.l)
             if let other {
                 neighbor(other)
+            } else if let nextSeries {
+                neighbor(name: "Next Series", title: nextSeries.title, edge: .end)
             } else {
                 Text(edge == .end ? "No more chapters" : "This is the first chapter")
                     .font(TextStyle.fineDetail)
@@ -104,14 +111,17 @@ struct ReaderChapterCard: View {
     /// "Next  Chapter 12" with an arrow on the side the chapter lies on.
     /// Not a button: turning the page opens it.
     private func neighbor(_ other: Chapter) -> some View {
+        neighbor(name: edge == .end ? "Next" : "Previous", title: other.title, edge: edge)
+    }
+
+    private func neighbor(name: String, title: String, edge: ChapterEdge) -> some View {
         let side = session.settings.direction.screenSide(across: edge)
-        let name = edge == .end ? "Next" : "Previous"
         return HStack(spacing: Space.s) {
             if side == .left { arrow(side) }
             Text(name)
                 .font(TextStyle.fineDetail)
                 .foregroundStyle(ReaderChapterCardMetrics.secondary)
-            Text(other.title)
+            Text(title)
                 .font(TextStyle.detail(weight: .semibold))
                 .foregroundStyle(.white)
                 .lineLimit(1) // full-text: turning onto it opens that chapter, whose title the top bar's popover shows whole
@@ -121,7 +131,7 @@ struct ReaderChapterCard: View {
         .frame(maxWidth: .infinity, minHeight: Size.minTarget)
         .padding(.bottom, ReaderChapterCardMetrics.rowBottom)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name): \(other.title)")
+        .accessibilityLabel("\(name): \(title)")
         .accessibilityHint(side == .left ? "Turn the page to the left to open it."
                                          : "Turn the page to the right to open it.")
         .accessibilityAction(named: "Open") { open(edge) }

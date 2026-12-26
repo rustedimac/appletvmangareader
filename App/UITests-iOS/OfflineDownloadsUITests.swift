@@ -27,6 +27,14 @@ final class OfflineDownloadsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["series.title"].waitForExistence(slow: 10), "No series page")
     }
 
+    /// iPhone tab bar or the iPad menu's button.
+    private func tab(_ title: String) {
+        let inBar = app.tabBars.buttons[title]
+        let button = app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
+        _ = inBar.waitForExistence(slow: 5) || button.exists
+        if inBar.exists { inBar.tap() } else { button.tap() }
+    }
+
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
 
     /// A menu item by identifier, or by title: iOS 27 menus don't always
@@ -151,6 +159,48 @@ final class OfflineDownloadsUITests: XCTestCase {
         XCTAssertTrue(pickerItem("series.download.removeAfterReading", "Remove After Reading").waitForExistence(slow: 5),
                       "No Remove After Reading under Download Settings:\n\(app.debugDescription)")
         XCTAssertEqual(downloadControls.matching(started).count, 0, "Opening the settings started a download")
+    }
+
+    /// The first favorite asks to auto-download new chapters (once): Turn On
+    /// sets the profile's switch, and a favorite's Download menu shows
+    /// Auto-Download New Chapters in view, not in Download Settings.
+    func testFirstFavoriteOffersAutoDownloadOnce() {
+        // UI_APPEARANCE=dark (TEST_RUNNER_UI_APPEARANCE) for the Dark look.
+        let appearance = ProcessInfo.processInfo.environment["UI_APPEARANCE"]
+        launch(["-uiTestingAutoDownloadOffer"] + (appearance.map { ["-uiTestingAppearance", $0] } ?? []))
+        // Visit another tab and come back (the series page stays): the
+        // sheet has one presenter for every tab.
+        tab("Collection")
+        tab("Home")
+        let favorite = app.buttons["series.favorite"]
+        XCTAssertTrue(favorite.waitForExistence(slow: 10))
+        favorite.tap()
+        let turnOn = app.buttons["autoDownloadOffer.turnOn"]
+        XCTAssertTrue(turnOn.waitForExistence(slow: 5), "No offer after the first favorite")
+        XCTAssertTrue(app.buttons["autoDownloadOffer.notNow"].isHittable, "Not Now is cut off")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "auto-download-offer"
+        shot.lifetime = .keepAlways
+        add(shot)
+        turnOn.tap()
+        XCTAssertFalse(turnOn.waitForExistence(timeout: 2), "The offer stayed after Turn On")
+
+        app.openDownloadMenu()
+        let autoNew = pickerItem("series.download.autoNew", "Auto-Download New Chapters")
+        XCTAssertTrue(autoNew.waitForExistence(slow: 5), "No Auto-Download New Chapters in the favorite's menu")
+        expectLabel(containing: "Default (On)", autoNew)
+        let menu = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        menu.name = "auto-download-menu"
+        menu.lifetime = .keepAlways
+        add(menu)
+        // Left edge: on iPhone landscape the menu covers the right side.
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
+        XCTAssertTrue(autoNew.waitForNonExistence(timeout: 5), "The menu stayed open")
+
+        // Asked once: favoriting again doesn't ask.
+        favorite.tap()
+        favorite.tap()
+        XCTAssertFalse(turnOn.waitForExistence(timeout: 3), "The offer came back")
     }
 
     /// The series page's download button: Next 5 Unread queues five chapters;

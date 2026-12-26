@@ -33,6 +33,26 @@ public enum GatedFeature: String, CaseIterable, Sendable {
     /// highlights, bookmarks and notes as Markdown. The marks themselves
     /// aren't gated.
     case bookNotesExport
+    /// Word List organizing: status, tags and the tag filter, sorts and
+    /// lookup signals. Entries keep their status and tags either way.
+    case studyOrganize
+    /// Word List, Send to Anki: one entry to AnkiMobile as a note.
+    case studyAnki
+    /// Word List playlists: making, changing and opening them. Saved
+    /// playlists stay in the file either way.
+    case studyPlaylists
+    /// Collection > Stats, Year in Review: one calendar year's numbers and
+    /// most read series, offered in December and January.
+    case statsYearInReview
+    /// Collection > Stats, Monthly Recap: the month just ended, the same
+    /// page as Year in Review, offered in the first week of the next month.
+    case statsMonthlyRecap
+    /// Collection > Stats > More Stats > Achievements: all-time ladders
+    /// with the day each step was reached, and the hidden stats reached.
+    case statsAchievements
+    /// Picture Presets: applying, saving and deleting them (Default Reader
+    /// Settings and the reader's Picture group). Built-in starters included.
+    case picturePresets
 }
 
 /// Answers whether a gated feature can be used. Views get it from their

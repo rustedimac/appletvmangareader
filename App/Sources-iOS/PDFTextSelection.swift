@@ -35,6 +35,10 @@ final class PDFTextSelection {
     struct Picked {
         var text: String
         var rects: [CGRect]
+        /// The PDF page it's on, and its characters in the page's text
+        /// (`PDFPage.string`): a highlight's `section` and `start..<end`.
+        var page: Int
+        var range: Range<Int>
         var bounds: CGRect { rects.dropFirst().reduce(rects.first ?? .zero) { $0.union($1) } }
     }
 
@@ -114,16 +118,39 @@ final class PDFTextSelection {
     }
 
     private func show(_ selection: PDFSelection, page: PDFPage, spot: LookupSession.Spot) {
-        let size = Self.displaySize(of: page)
-        guard size.width > 0, size.height > 0, let text = selection.string, !text.isEmpty else { return }
+        guard let text = selection.string, !text.isEmpty, let index = document?.index(for: page) else { return }
+        let ranges = (0..<selection.numberOfTextRanges(on: page)).map { selection.range(at: $0, on: page) }
+            .filter { $0.location != NSNotFound && $0.length > 0 }
+        guard let start = ranges.map(\.location).min(), let end = ranges.map(NSMaxRange).max() else { return }
+        let rects = Self.lineBoxes(selection, on: page).map(spot.toScreen)
+        picked = Picked(text: text, rects: rects, page: index, range: start..<end)
+    }
+
+    /// A selection's lines on its page, in page fractions (top-left origin, as drawn).
+    private static func lineBoxes(_ selection: PDFSelection, on page: PDFPage) -> [TextBox] {
+        let size = displaySize(of: page)
+        guard size.width > 0, size.height > 0 else { return [] }
         let transform = page.transform(for: .cropBox)
-        let rects = selection.selectionsByLine().map { line -> CGRect in
+        return selection.selectionsByLine().map { line in
             let r = line.bounds(for: page).applying(transform).standardized
             // PDF space runs up from the bottom; page fractions run down from the top.
-            return spot.toScreen(TextBox(x: r.minX / size.width, y: 1 - r.maxY / size.height,
-                                         width: r.width / size.width, height: r.height / size.height))
+            return TextBox(x: r.minX / size.width, y: 1 - r.maxY / size.height,
+                           width: r.width / size.width, height: r.height / size.height)
         }
-        picked = Picked(text: text, rects: rects)
+    }
+
+    /// Where a chapter's highlights are drawn, by page address, once its
+    /// PDF is open (`LookupSession.pdfMarks`).
+    func marks(_ highlights: [BookHighlight], in session: ReaderSession) -> [String: [PDFHighlightMark]] {
+        guard opened == session.chapter.id, let document else { return [:] }
+        var marks: [String: [PDFHighlightMark]] = [:]
+        for h in highlights where h.isPlaced {
+            guard let address = session.pages.first(where: { $0.index == h.section })?.url.absoluteString,
+                  let page = document.page(at: h.section),
+                  let selection = page.selection(for: NSRange(location: h.start, length: h.end - h.start)) else { continue }
+            marks[address, default: []].append(PDFHighlightMark(color: h.color, boxes: Self.lineBoxes(selection, on: page)))
+        }
+        return marks
     }
 
     /// The PDF behind the open chapter, opened once it's whole on the
@@ -161,12 +188,23 @@ final class PDFTextSelection {
     }
 }
 
+/// A saved highlight's lines on a PDF page, in page fractions.
+struct PDFHighlightMark: Equatable {
+    var color: BookHighlightColor
+    var boxes: [TextBox]
+}
+
 /// The pick on screen: its lines tinted and, once the finger lifts, a
-/// small glass menu above them (below near the top): Copy, Look Up and
-/// Share, as on book text (`BookSelectionOverlay`).
+/// small glass menu above them (below near the top): Copy, Highlight (Edit
+/// Highlight on words already in one), Look Up and Share, as on book text
+/// (`BookSelectionOverlay`).
 struct PDFSelectionOverlay: View {
     let selection: PDFTextSelection
+    /// "Highlight", or "Edit Highlight" when the pick is inside one.
+    let highlightTitle: String
+    let onHighlight: (PDFTextSelection.Picked) -> Void
     @State private var lookUp: String?
+    @State private var menuWidth: CGFloat = 320
 
     var body: some View {
         GeometryReader { geo in
@@ -190,8 +228,9 @@ struct PDFSelectionOverlay: View {
                             .contentShape(Rectangle())
                             .gesture(DragGesture(minimumDistance: 0).onChanged { _ in selection.clear() })
                             .accessibilityHidden(true)
-                        menu(picked.text)
+                        menu(picked)
                             .fixedSize()
+                            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { menuWidth = $0 }
                             .position(menuCenter(picked.bounds.offsetBy(dx: -origin.x, dy: -origin.y), size: geo.size))
                             .transition(.opacity)
                     }
@@ -206,11 +245,17 @@ struct PDFSelectionOverlay: View {
         }
     }
 
-    private func menu(_ text: String) -> some View {
-        HStack(spacing: 0) {
+    private func menu(_ picked: PDFTextSelection.Picked) -> some View {
+        let text = picked.text
+        return HStack(spacing: 0) {
             button("Copy", id: "pdf.selection.copy") {
                 UIPasteboard.general.string = text
                 selection.clear()
+            }
+            Divider().frame(height: Size.minTarget / 2)
+            button(highlightTitle, id: "pdf.selection.highlight") {
+                selection.clear()
+                onHighlight(picked)
             }
             Divider().frame(height: Size.minTarget / 2)
             button("Look Up", id: "pdf.selection.lookUp") { lookUp = text }
@@ -247,7 +292,8 @@ struct PDFSelectionOverlay: View {
         let top = selection.safeArea.top + bar, bottom = size.height - selection.safeArea.bottom - bar
         let above = bounds.minY - gap
         let y = above - half > top ? above : bounds.maxY + gap
-        let x = min(max(bounds.midX, 120), max(120, size.width - 120))
+        let side = menuWidth / 2 + Space.s
+        let x = min(max(bounds.midX, side), max(side, size.width - side))
         return CGPoint(x: x, y: min(y, bottom - half))
     }
 }

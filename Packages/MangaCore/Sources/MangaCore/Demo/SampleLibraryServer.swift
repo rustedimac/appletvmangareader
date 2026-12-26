@@ -376,14 +376,28 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     public func seriesDetail(_ seriesID: String) async throws -> SeriesDetail {
         try await wait()
         let n = try number(seriesID)
-        return SeriesDetail(summary: summary(n),
+        var detail = SeriesDetail(summary: summary(n),
                             synopsis: "A generated demo series used to try out the app without a server. Number \(n) of \(seriesCount). "
                                 + "Each one has a few short chapters of drawn test pages, so the paged and vertical readers, "
                                 + "bookmarks, reading progress and the library's sort and filter options can all be tried "
                                 + "before a real server is set up.",
                             authors: Self.authors(for: n), genres: Self.genres(for: n),
                             status: Self.status(for: n).title, chapters: chapters(n))
+        // With varied authors, some series name an artist: another person,
+        // or the writer again ("Writer & Artist").
+        let writers = Self.authors(for: n)
+        if variedAuthorsArtist(n), !writers.isEmpty {
+            detail.writers = writers
+            detail.artists = n % 3 == 1 ? [Self.artistNames[n % Self.artistNames.count]] : writers
+        }
+        return detail
     }
+
+    private func variedAuthorsArtist(_ n: Int) -> Bool { Self.variedAuthors && n % 3 != 0 }
+
+    /// Made-up artists, long and CJK ones included, for the series page's
+    /// Writer / Artist line.
+    static let artistNames = ["Hoshino Kaede", "한서윤", "小森灯子", "Bartholomew Featherstonehaugh-Quill"]
 
     /// The first page when a real server serves the pages (`pageBase`);
     /// otherwise none, so tiles show their titles rather than a failed

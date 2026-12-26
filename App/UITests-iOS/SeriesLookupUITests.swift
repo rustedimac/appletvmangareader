@@ -99,7 +99,9 @@ final class SeriesLookupUITests: XCTestCase {
         // always expose links inside Text, so tap where the name is.
         let meta = app.staticTexts["series.meta"]
         XCTAssertTrue(meta.waitForExistence(slow: 10), "No meta line")
-        meta.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: 12, dy: 0)).tap()
+        // On the first line: the line wraps in full now, so its middle can
+        // be the second line.
+        meta.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 12, dy: 10)).tap()
         assertChoicesPopover(under: meta.frame)
         app.buttons["Search in App"].tap()
         // Titles never contain "Demo Author": these are the author's series.

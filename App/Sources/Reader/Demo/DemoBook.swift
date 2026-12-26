@@ -27,6 +27,10 @@ import MangaCore
 /// and Aozora's colophon line has its two-digit numbers set upright
 /// (`text-combine-upright`, tate-chu-yoko). Like a Kavita book it declares
 /// no page direction: Book Writing's Automatic finds the vertical style.
+///
+/// `-readerBookFixed` makes Part One a fixed-layout book: each section is
+/// one 600 × 800 page, the first a right-hand cover that stands alone,
+/// so in landscape sections 2 and 3 show side by side as a spread.
 struct DemoBookServer: MangaServer, BookProviding {
     let config = ServerConfig(id: UUID(uuidString: "00000000-0000-0000-0000-00000000B00C")!,
                               kind: .kavita, name: "Demo Books", baseURL: URL(string: "demo://books")!)
@@ -120,14 +124,20 @@ struct DemoBookServer: MangaServer, BookProviding {
     func markSeriesUnread(_ seriesID: String) async throws {}
     func authorize(_ request: URLRequest) -> URLRequest { request }
 
+    static var isFixed: Bool { ProcessInfo.processInfo.arguments.contains("-readerBookFixed") }
+
     func bookManifest(for chapter: Chapter) async throws -> BookManifest {
         if chapter.id == "alice-2" { return BookManifest(title: "Part Two", sectionCount: 1) }
-        return BookManifest(title: "Alice's Adventures in Wonderland", sectionCount: Self.sections.count, toc: [
+        var manifest = BookManifest(title: "Alice's Adventures in Wonderland", sectionCount: Self.sections.count, toc: [
             BookTOCEntry(title: "Down the Rabbit-Hole", section: 0, anchor: "ch1"),
             BookTOCEntry(title: "The Pool of Tears", section: 1, anchor: "ch2",
                          children: [BookTOCEntry(title: "Nine Feet High", section: 1, anchor: "tears")]),
             BookTOCEntry(title: "A Caucus-Race", section: 2, anchor: "ch3"),
         ], pageProgression: Self.japanese && !Self.vertical ? .rightToLeft : nil)
+        if Self.isFixed {
+            manifest.fixedPages = Self.sections.indices.map { BookFixedLayout.Page(width: 600, height: 800, side: $0 == 0 ? .right : nil) }
+        }
+        return manifest
     }
 
     static var hasNarration: Bool { ProcessInfo.processInfo.arguments.contains("-readerBookNarration") }
@@ -205,7 +215,13 @@ struct DemoBookServer: MangaServer, BookProviding {
                 pictures += "<p><img src=\"DemoBookPlates/\(url.lastPathComponent)\" alt=\"\(alt ?? "")\"/></p>\n"
             }
         }
-        let html = """
+        let html = Self.isFixed ? """
+        <!DOCTYPE html>
+        <html><head><meta charset="utf-8"/><meta name="viewport" content="width=600, height=800"/><title>Alice</title>
+        <style>body { width: 600px; height: 800px; margin: 0; font: 22px Georgia, serif; color: #222; }
+        .body { padding: 40px; }</style></head><body>
+        \(Self.sections[index])</body></html>
+        """ : """
         <!DOCTYPE html>
         <html><head><meta charset="utf-8"/><title>Alice</title>\(Self.vertical ? Self.verticalStyle : "")</head><body>
         \(Self.vertical ? Self.verticalSection : Self.japanese ? Self.japaneseSection : Self.html(index))

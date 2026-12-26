@@ -526,9 +526,24 @@ public extension AppState {
     /// The series Start Reading opens from `sorted` (the list's series in
     /// its sort): the first one, passing over finished series when the list
     /// skips them, unless every one is finished.
-    func readingListStart(_ sorted: [ListedSeries], list id: UUID, profile: UUID) -> ListedSeries? {
+    /// `isFinished` defaults to what the list saved; the app passes one
+    /// that also knows the reading done since (the posters' check).
+    func readingListStart(_ sorted: [ListedSeries], list id: UUID, profile: UUID,
+                          isFinished: (ListedSeries) -> Bool = { $0.isFinished }) -> ListedSeries? {
         guard readingListSkipsFinished(id, profile: profile) else { return sorted.first }
-        return sorted.first { !$0.isFinished } ?? sorted.first
+        return sorted.first { !isFinished($0) } ?? sorted.first
+    }
+
+    /// The series reading moves on to after the last chapter of `ref`, in a
+    /// list Start Reading opened: the next one in `queue` (the list's series
+    /// in the order Start Reading saw), passing over finished series when
+    /// the list skips them. Nil after the last one; it never goes round
+    /// again to the start.
+    static func readingListNext(_ queue: [ListedSeries], after ref: SeriesRef, skipsFinished: Bool,
+                                isFinished: (ListedSeries) -> Bool = { $0.isFinished }) -> ListedSeries? {
+        guard let i = queue.firstIndex(where: { $0.series.ref == ref }) else { return nil }
+        let rest = queue[(i + 1)...].filter { $0.series.ref != ref }
+        return skipsFinished ? rest.first { !isFinished($0) } : rest.first
     }
 
     /// The sort a list uses: its own, else the profile's default. A smart

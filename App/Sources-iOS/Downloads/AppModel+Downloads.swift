@@ -185,6 +185,26 @@ extension AppModel {
         NewChaptersRefresh.schedule(model: self)
     }
 
+    /// After favoriting: asks once per profile while Auto-Download is off.
+    /// UI tests see it only with `-uiTestingAutoDownloadOffer`, so the
+    /// tests that favorite aren't covered by it.
+    func offerAutoDownloadIfDue() {
+        guard guestSession == nil, state.offersAutoDownload(profile: activeProfile.id),
+              !UITestingSeed.isUITesting || UITestingSeed.arguments.contains("-uiTestingAutoDownloadOffer")
+        else { return }
+        offersAutoDownload = true
+    }
+
+    /// Turn On sets the profile's switch; either answer (or swiping the
+    /// sheet away) is final.
+    func answerAutoDownloadOffer(turnOn: Bool) {
+        guard offersAutoDownload else { return }
+        offersAutoDownload = false
+        let profile = activeProfile.id
+        update { $0.markAutoDownloadOffered(profile: profile) }
+        if turnOn { setAutoDownloadNewDefault(true) }
+    }
+
     func autoDownloadNew(for ref: SeriesRef) -> AutoDownloadChoice {
         state.autoDownloadNew(for: ref, profile: activeProfile.id)
     }

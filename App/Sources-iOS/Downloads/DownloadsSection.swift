@@ -53,77 +53,45 @@ extension AppModel {
     }
 }
 
-/// Downloads (docs/DOWNLOADS.md §1), opened from the Collection bar: how
-/// much room downloads take, the queue (pause, resume, cancel, retry) and
-/// the downloaded series, newest first. Swipe a series
-/// to delete it; Edit deletes several. iPhone and iPad only.
-struct DownloadsView: View {
-    /// The sheet's large-title inset.
-    static let sheetMargin: CGFloat = 16
-
+/// Collection > Downloads (docs/DOWNLOADS.md §1): how much room downloads
+/// take, the queue (pause, resume, cancel, retry) and the downloaded
+/// series, newest first. Swipe a series to delete it; Edit, on the
+/// Downloaded header, deletes several. iPhone and iPad only; series open on
+/// Collection's own stack.
+struct DownloadsSection: View {
     @Environment(AppModel.self) private var model
     @State private var editMode: EditMode = .inactive
     @State private var selection: Set<SeriesRef> = []
     /// Delete (n) asks first: downloads can't be put back without
     /// downloading them again.
     @State private var confirmsDelete = false
-    @State private var insets = EdgeInsets()
-    @State private var path = NavigationPath()
 
     var body: some View {
         let queue = model.visibleDownloadQueue
         let series = model.downloadedSeriesItems
-        NavigationStack(path: $path) {
-            Group {
-                if queue.isEmpty && series.isEmpty {
-                    ScrollView(.vertical) {
-                        BrowseMessage(title: "No downloads",
-                                      message: "Open a series and tap the download button next to a chapter, or choose Download at the top of the page. Downloaded chapters open with no network.",
-                                      systemImage: "arrow.down.circle")
-                            .accessibilityIdentifier("downloads.empty")
-                    }
-                    .screenMargins()
-                } else {
-                    list(queue: queue, series: series)
+        Group {
+            if queue.isEmpty && series.isEmpty {
+                ScrollView(.vertical) {
+                    BrowseMessage(title: "No downloads",
+                                  message: "Open a series and tap the download button next to a chapter, or choose Download at the top of the page. Downloaded chapters open with no network.",
+                                  systemImage: "arrow.down.circle")
+                        .accessibilityIdentifier("downloads.empty")
                 }
+                .iPadReadingScrollColumn()
+            } else {
+                list(queue: queue, series: series)
+                    .iPadReadingFormColumn()
             }
-            .browseBar("Downloads", showsActions: !series.isEmpty) {
-                if !series.isEmpty {
-                    Button(editMode.isEditing ? "Done" : "Edit") { // save-button-ok: ends Edit (selection), not the sheet
-                        withAnimation {
-                            editMode = editMode.isEditing ? .inactive : .active
-                            selection = []
-                        }
-                    }
-                    .fontWeight(editMode.isEditing ? .semibold : .regular)
-                    .accessibilityIdentifier("downloads.edit")
-                }
-            }
-            .toolbar {
-                if editMode.isEditing {
-                    ToolbarItem(placement: .bottomBar) {
-                        Button(role: .destructive) {
-                            confirmsDelete = true
-                        } label: {
-                            Text(selection.isEmpty ? "Delete" : "Delete (\(selection.count))")
-                        }
-                        .disabled(selection.isEmpty)
-                        .accessibilityIdentifier("downloads.deleteSelected")
-                    }
-                }
-            }
-            .confirmDestructive(selection.count == 1 ? "Delete this series' downloads?"
-                                                     : "Delete the downloads of \(selection.count) series?",
-                                isPresented: $confirmsDelete, action: "Delete",
-                                actionID: "downloads.deleteSelected.confirm",
-                                message: "They can be downloaded again.") {
-                model.downloads?.delete(keys: keys(of: selection))
-                selection = []
-                editMode = .inactive
-            }
-            .seriesNavigation(path: $path)
         }
-        .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
+        .confirmDestructive(selection.count == 1 ? "Delete this series' downloads?"
+                                                 : "Delete the downloads of \(selection.count) series?",
+                            isPresented: $confirmsDelete, action: "Delete",
+                            actionID: "downloads.deleteSelected.confirm",
+                            message: "They can be downloaded again.") {
+            model.downloads?.delete(keys: keys(of: selection))
+            selection = []
+            editMode = .inactive
+        }
         .onChange(of: series.isEmpty) { _, empty in if empty { editMode = .inactive } }
     }
 
@@ -132,19 +100,26 @@ struct DownloadsView: View {
             if !editMode.isEditing {
                 Section {
                     DownloadsStorageBar()
+                        .pageListRow(first: true, last: true)
                 }
+                .pageListSection()
                 if !queue.isEmpty {
                     Section {
-                        ForEach(queue) { DownloadQueueRow(entry: $0) }
+                        ForEach(queue) { entry in
+                            DownloadQueueRow(entry: entry)
+                                .pageListRow(first: entry.id == queue.first?.id, last: entry.id == queue.last?.id)
+                        }
                     } header: {
                         queueHeader(queue)
                     }
+                    .pageListSection()
                 }
             }
             if !series.isEmpty {
                 Section {
                     ForEach(series) { item in
                         DownloadedSeriesRow(item: item)
+                            .pageListRow(first: item.id == series.first?.id, last: item.id == series.last?.id)
                             .tag(item.id)
                             // Edit picks rows with check circles; Delete
                             // is at the bottom (no red minus as well).
@@ -154,19 +129,42 @@ struct DownloadsView: View {
                         model.downloads?.delete(keys: keys(of: Set(offsets.map { series[$0].id })))
                     }
                 } header: {
-                    SettingsHeader("Downloaded")
+                    downloadedHeader
                 }
+                .pageListSection()
             }
         }
         .listStyle(.insetGrouped)
+        // Rows on the sheet, no cards (`pageListRow`).
+        .scrollContentBackground(.hidden)
         .environment(\.editMode, $editMode)
-        // Always a sheet: its large title sits about 16 pt in, where the
-        // List's own inset put the cards 26 pt in on iPad. Plus the safe
-        // area (iPhone landscape), which these margins replace.
-        .contentMargins(.leading, DownloadsView.sheetMargin + insets.leading, for: .scrollContent) // margin-ok: lines the cards up with the sheet's large title
-        .contentMargins(.trailing, DownloadsView.sheetMargin + insets.trailing, for: .scrollContent) // margin-ok: as above
-        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
         .accessibilityIdentifier("downloads.list")
+    }
+
+    /// Edit, and while editing Delete (n) and Done: on the header, as the
+    /// queue's Pause All is (a bottom bar would sit under the tab bar).
+    private var downloadedHeader: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Space.l) {
+            SettingsHeader("Downloaded")
+            Spacer(minLength: Space.m)
+            if editMode.isEditing {
+                Button(selection.isEmpty ? "Delete" : "Delete (\(selection.count))", role: .destructive) {
+                    confirmsDelete = true
+                }
+                .disabled(selection.isEmpty)
+                .accessibilityIdentifier("downloads.deleteSelected")
+            }
+            Button(editMode.isEditing ? "Done" : "Edit") { // save-button-ok: ends Edit (selection), not a sheet
+                withAnimation {
+                    editMode = editMode.isEditing ? .inactive : .active
+                    selection = []
+                }
+            }
+            .fontWeight(editMode.isEditing ? .semibold : .regular)
+            .accessibilityIdentifier("downloads.edit")
+        }
+        .font(AppFont.ui(.callout))
+        .textCase(nil)
     }
 
     private func queueHeader(_ queue: [DownloadEntry]) -> some View {
@@ -206,7 +204,7 @@ private struct DownloadedSeriesRow: View {
             HStack(spacing: Space.m) {
                 PosterImage(url: item.series.coverURL, server: model.client(for: item.series.ref), blurred: item.isBlurred)
                     .frame(width: Self.coverWidth, height: Self.coverWidth * 1.5)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.small))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(item.series.title)
                         .lineLimit(2) // full-text: long-press menu
@@ -215,6 +213,7 @@ private struct DownloadedSeriesRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1) // full-text: long-press menu
                 }
+                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             }
         }
         .accessibilityElement(children: .combine)
@@ -273,7 +272,8 @@ private struct DownloadQueueRow: View {
             }
         }
         .contextMenu {
-            FullTextSection(entry.chapterTitle.isEmpty ? "Chapter" : entry.chapterTitle, entry.seriesTitle, status)
+            FullTextSection(entry.chapterTitle.isEmpty ? "Chapter" : entry.chapterTitle, entry.seriesTitle, status,
+                            copy: "\(entry.seriesTitle) \(entry.chapterTitle)")
             if entry.state == .paused || entry.state == .failed {
                 Button { resume() } label: { Label(entry.state == .failed ? "Retry" : "Resume", panelImage: "arrow.clockwise") }
             } else {

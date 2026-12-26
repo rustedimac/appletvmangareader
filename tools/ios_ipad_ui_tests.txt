@@ -15,4 +15,5 @@ BookPictureZoomUITests
 BookLinksUITests
 BookVerticalUITests
 BookVoiceOverUITests
+BookFixedLayoutUITests
 MultiSelectUITests

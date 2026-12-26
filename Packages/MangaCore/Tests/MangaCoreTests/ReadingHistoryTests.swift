@@ -92,5 +92,11 @@ final class ReadingHistoryTests: XCTestCase {
         XCTAssertEqual(stats.recentDays.last?.pages, 10)
         XCTAssertEqual(stats.favorites, 2)
         XCTAssertEqual(stats.bookmarks, 5)
+        // 2025-11-30 is a Sunday: the first day of a Sunday week, the last of a Monday one.
+        XCTAssertEqual(stats.thisWeek.map { $0?.pages }, [10, nil, nil, nil, nil, nil, nil])
+        calendar.firstWeekday = 2
+        let monday = state.readingStats(profile: me, gates: [:], favorites: 0, bookmarks: 0,
+                                        today: today, calendar: calendar)
+        XCTAssertEqual(monday.thisWeek.map { $0?.pages }, [0, 0, 0, 4, 0, 0, 10])
     }
 }

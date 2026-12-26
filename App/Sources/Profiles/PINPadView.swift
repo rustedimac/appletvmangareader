@@ -224,8 +224,8 @@ struct PINPadView: View {
         symbol()
             .foregroundStyle(.primary)
             .frame(width: metrics.key.width, height: metrics.key.height)
-            .background(Color.primary.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .background(Color.primary.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.inner, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Radius.inner, style: .continuous))
         #endif
     }
 

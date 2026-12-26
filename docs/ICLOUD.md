@@ -83,7 +83,8 @@ version 1) with the same records as iCloud. Restoring merges: favorites and
 servers are added, the furthest reading position and every read chapter are
 kept, settings take the backup's values, and nothing is deleted. An iPhone
 or Mac version can read the same file. A backup made on iPhone or iPad also
-holds each profile's Word List (`wordListEntry` records, docs/WORD_LIST.md),
+holds each profile's Word List (`wordListEntry` and `wordPlaylist`
+records, docs/WORD_LIST.md),
 which iCloud doesn't sync; the Apple TV has none to add.
 
 An upload is applied only after the Apple TV asks "Restore from This

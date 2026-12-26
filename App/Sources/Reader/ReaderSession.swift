@@ -8,6 +8,8 @@ import MangaCore
 enum ReaderMenuPicker: Hashable {
     case setting(ReaderMenuItem)
     case picture(PictureMenuItem)
+    /// Picture Presets (`PicturePreset`).
+    case picturePreset
 }
 
 enum ReaderOverlay: Equatable {
@@ -80,6 +82,9 @@ final class ReaderSession {
     /// Detected page margins by page index (paged reader, Crop Borders).
     private(set) var crops: [Int: CropInsets] = [:]
     private(set) var blankSides: [Int: PageSides] = [:]
+    /// 4-koma panel pairs by page index, as crops (`KomaStripDetector`);
+    /// empty for a page that isn't 4-koma.
+    private(set) var komaPairs: [Int: [CropInsets]] = [:]
     private(set) var settings: ReaderSettings
     private(set) var navigator: ReaderNavigator
     private(set) var loadState: LoadState = .loading
@@ -124,6 +129,22 @@ final class ReaderSession {
     /// The reader menu row whose choices are open in the drawer, if any.
     /// Menu (Back) closes it before it closes the drawer.
     var menuPicker: ReaderMenuPicker?
+    /// Apple TV: the picture settings of the choice highlighted in an open
+    /// list of picture choices, shown on the page without saving them.
+    var previewedPicture: PictureSettings?
+    /// iPhone and iPad: Hold to Compare is held, so pages show without
+    /// picture changes.
+    var comparesOriginal = false
+
+    /// The picture settings pages are drawn with: none while comparing, a
+    /// previewed choice while its list is open, otherwise the saved ones.
+    /// A preview left behind when the list closes (Menu, a pick, the
+    /// options closing) is ignored, so the page shows the saved value.
+    var shownPicture: PictureSettings {
+        if comparesOriginal { return .default }
+        if let previewedPicture, isMenuPresented, menuPicker != nil { return previewedPicture }
+        return settings.picture
+    }
     /// What shows while `isMenuPresented` is true. Resets to the menu when
     /// it closes, so every way of opening the menu opens the menu.
     private(set) var overlay: ReaderOverlay = .menu
@@ -455,6 +476,34 @@ final class ReaderSession {
         edge == .end ? nextChapterInList : previousChapterInList
     }
 
+    /// The series reading moves on to after the last chapter, when the
+    /// reader plays a list (`ReaderUpNext`).
+    @ObservationIgnored var upNext: ReaderUpNext?
+
+    /// The series after this one in the list being played, once its last
+    /// chapter is open: the end card names it and turning past the card
+    /// opens it.
+    var upNextSeries: SeriesSummary? {
+        guard nextChapterInList == nil, let upNext else { return nil }
+        return upNext.next()
+    }
+
+    /// Something to turn onto past this edge: a chapter, or after the last
+    /// one the list's next series.
+    func canLeave(across edge: ChapterEdge) -> Bool {
+        chapter(across: edge) != nil || (edge == .end && upNextSeries != nil)
+    }
+
+    /// Closes this series (saving where reading got to) and opens the
+    /// list's next one at its Continue chapter.
+    @discardableResult
+    func openUpNext() -> Bool {
+        guard let upNext, let next = upNextSeries else { return false }
+        close()
+        upNext.open(next)
+        return true
+    }
+
     func size(ofPage index: Int) -> PageSize? { sizes[index] }
 
     func page(_ index: Int) -> PageDescriptor? {
@@ -490,6 +539,7 @@ final class ReaderSession {
         sizes = [:]
         crops = [:]
         blankSides = [:]
+        komaPairs = [:]
         pageFailures = [:]
         navigator = ReaderNavigator(pageCount: 0, settings: layoutSettings)
         lastSaved = nil
@@ -608,6 +658,7 @@ final class ReaderSession {
         sizes = known
         crops = [:]
         blankSides = [:]
+        komaPairs = [:]
         pageFailures = [:]
         let sizeList: [PageSize?] = (0..<ordered.count).map { known[$0] }
         navigator = ReaderNavigator(sizes: sizeList, settings: layoutSettings, startPage: page)
@@ -622,7 +673,9 @@ final class ReaderSession {
     /// Moves to the next chapter in reading order. Returns false at the end.
     @discardableResult
     func nextChapter() async -> Bool {
-        guard let next = nextChapterInList else { return false }
+        // After the last chapter of a series in a list Start Reading
+        // opened: on to the list's next series (John, 2026-12-15).
+        guard let next = nextChapterInList else { return openUpNext() }
         await load(chapter: next, startPage: 0)
         return true
     }
@@ -709,16 +762,31 @@ final class ReaderSession {
     /// the first press past an edge shows the transition card, the second
     /// opens the next (or previous) chapter.
     @discardableResult
-    func turn(_ direction: ScreenDirection) -> PageTurnResult {
+    func turn(_ direction: ScreenDirection, stepsKoma: Bool = true) -> PageTurnResult {
         hideDirectionCue()
         guard loadState == .loaded, !pageTurnsLocked else { return .none }
+        // A tap or key on a 4-koma page moves to its next panel pair first.
+        if stepsKoma, komaStep?(direction) == true {
+            // A step is a turn for the page timer and a held key.
+            restartAutoTurnInterval()
+            return .moved
+        }
         let result = navigator.turn(direction)
         handle(result)
         return result
     }
 
-    func forward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked else { return }; handle(navigator.forward()) }
-    func backward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked else { return }; handle(navigator.backward()) }
+    func forward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked, !stepKoma(forward: true) else { return }; handle(navigator.forward()) }
+    func backward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked, !stepKoma(forward: false) else { return }; handle(navigator.backward()) }
+
+    /// The page timer (and anything else that reads on) steps through a
+    /// 4-koma page's pairs before the page turns.
+    private func stepKoma(forward: Bool) -> Bool {
+        let side: ScreenDirection = forward == (settings.direction == .leftToRight) ? .right : .left
+        guard komaStep?(side) == true else { return false }
+        restartAutoTurnInterval()
+        return true
+    }
 
     private func handle(_ result: PageTurnResult) {
         switch result {
@@ -731,7 +799,7 @@ final class ReaderSession {
             pausedAutoTurn = nil
             restartAutoTurnInterval()
         case .leaveChapter(let edge):
-            guard chapter(across: edge) != nil else { return }
+            guard canLeave(across: edge) else { return }
             Task {
                 if edge == .end { await nextChapter() } else { await previousChapter() }
             }
@@ -811,6 +879,32 @@ final class ReaderSession {
         if blankSides[page] != margins.blank { blankSides[page] = margins.blank }
     }
 
+    /// 4-koma (John, 2026-12-19): read 4-koma pages two panels at a time,
+    /// per the 4-Koma Panels setting. Single Page layout in the paged
+    /// reader, every device. `-reader4koma 1` turns it on everywhere.
+    var detectsKoma: Bool {
+        komaIsOn && settings.mode == .paged && layoutSettings.layout == .single
+    }
+    var komaIsOn: Bool { komaSwitch || settings.fourKoma.isOn(tagged: seriesHasKomaTag) }
+    /// The series has a 4-Koma genre or tag on its server (`FourKoma.isTag`).
+    private(set) var seriesHasKomaTag = false
+    func noteSeriesTags(_ names: [String]) { seriesHasKomaTag = FourKoma.isTag(names) }
+    /// The paged reader's step to the next or previous pair on a 4-koma
+    /// page, or (iOS) its slide to the other half of a split wide page;
+    /// false when there's none that way and the page turns at once.
+    @ObservationIgnored var komaStep: ((ScreenDirection) -> Bool)?
+    private let komaSwitch = UserDefaults.standard.bool(forKey: "reader4koma")
+
+    func komaPairs(ofPage index: Int) -> [CropInsets]? { komaPairs[index] }
+
+    /// Records a page's panel pairs, found for `direction`; a page with
+    /// none stays whole. Pairs found before the direction changed are turned around.
+    func reportKomaPairs(_ pairs: [CropInsets], forPage page: Int, direction: ReadingDirection) {
+        let pairs = direction == settings.direction ? pairs : KomaStripDetector.flipped(pairs)
+        guard pages.indices.contains(page), komaPairs[page] != pairs else { return }
+        komaPairs[page] = pairs
+    }
+
     // MARK: Settings
 
     /// Applies settings live and saves what changed for this series (only
@@ -819,6 +913,9 @@ final class ReaderSession {
         guard newSettings != settings else { return }
         let old = settings
         settings = newSettings
+        // Panel views are kept in reading order; the visible page isn't
+        // detected again, so turn them around here.
+        if old.direction != newSettings.direction { komaPairs = komaPairs.mapValues(KomaStripDetector.flipped) }
         // The vertical reader has no page timer: a paused one would linger.
         if newSettings.mode != .paged { stopAutoTurn() }
         navigator.updateSettings(layoutSettings)
@@ -1220,6 +1317,19 @@ final class ReaderSession {
         guard !isTutorial, let progress = pendingProgress else { return }
         visitedPages[progress.chapterID] = progress.page
         model.notePageShown(chapter: chapter, series: series, page: progress.page)
+    }
+
+    /// The vertical strip moved by `points` (Webtoon Distance). A point is
+    /// about 0.17 mm on iPhone and iPad and about 0.6 mm on a living-room
+    /// TV, so the distance is roughly what the eye followed.
+    func noteScrolled(points: CGFloat) {
+        guard !isTutorial else { return }
+        #if os(tvOS)
+        let metresPerPoint = 0.0006
+        #else
+        let metresPerPoint = 0.00017
+        #endif
+        model.noteScrolled(metres: Double(points) * metresPerPoint)
     }
 
     /// Whether a save that's due should wait for the strip to rest.

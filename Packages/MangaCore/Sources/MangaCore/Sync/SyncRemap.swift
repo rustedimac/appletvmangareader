@@ -181,6 +181,9 @@ public struct SyncRemap: Sendable, Equatable {
                 for h in d.bookHighlights where !existing.bookHighlights.contains(where: { $0.id == h.id }) {
                     existing.bookHighlights.append(h)
                 }
+                for p in d.picturePresets where !existing.picturePresets.contains(where: { $0.id == p.id }) {
+                    existing.picturePresets.append(p)
+                }
                 if existing.browse == nil { existing.browse = d.browse }
                 existing.activity = ReadingActivity.merged(existing.activity, d.activity)
                 if let more = d.readingLists {

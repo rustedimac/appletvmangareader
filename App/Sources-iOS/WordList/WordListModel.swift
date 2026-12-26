@@ -18,7 +18,9 @@ final class WordListModel {
     /// Recently Looked Up: words shown on a page's Look Up card, saved or
     /// not, each with how often (`timesSeen`), newest first, at most
     /// `WordList.recentLimit`.
-    private(set) var recent = WordList()
+    private(set) var recent = WordList() { didSet { lookupTable = Self.counts(recent) } }
+    /// `recent`'s counts by entry id, built once per change for sorts and tags.
+    @ObservationIgnored private var lookupTable: [String: WordLookups] = [:]
 
     @ObservationIgnored private var owner: Owner?
     @ObservationIgnored private var store: (any WordListStoring)?
@@ -74,6 +76,43 @@ final class WordListModel {
         persist()
     }
 
+    // MARK: Organize (gate studyOrganize)
+
+    func setStatus(_ status: WordStatus, for id: String) {
+        list.setStatus(status, for: id)
+        persist()
+    }
+
+    func setTag(_ key: String, on: Bool, automatic: Bool, for id: String) {
+        list.setTag(key, on: on, automatic: automatic, for: id)
+        persist()
+    }
+
+    func renameTag(_ tag: WordTag, to name: String) {
+        list.renameTag(tag, to: name)
+        persist()
+    }
+
+    /// Playlist changes (gate studyPlaylists), saved at once.
+    func change(_ edit: (inout WordList) -> Void) {
+        edit(&list)
+        persist()
+    }
+
+    /// Undo for a rename or a status change: the whole list as it was.
+    func setList(_ old: WordList) {
+        list = old
+        persist()
+    }
+
+    /// How often Recently Looked Up says a word was looked up.
+    func lookups(_ entry: WordListEntry) -> WordLookups { lookupTable[entry.id] ?? WordLookups() }
+
+    private static func counts(_ recent: WordList) -> [String: WordLookups] {
+        Dictionary(recent.entries.map { ($0.id, WordLookups(count: $0.timesSeen, last: $0.updatedAt)) },
+                   uniquingKeysWith: { a, _ in a })
+    }
+
     /// Undo for Remove.
     func restore(_ entry: WordListEntry) {
         list.restore(entry)
@@ -91,7 +130,7 @@ final class WordListModel {
     /// Merges a restored backup's lists into each profile's (after
     /// `applySync`, so `remap` has already renamed profiles and servers).
     /// Returns how many entries changed.
-    func restore(_ lists: [UUID: [WordListEntry]], remap: SyncRemap, model: AppModel) -> Int {
+    func restore(_ lists: [UUID: WordList], remap: SyncRemap, model: AppModel) -> Int {
         guard let store = Self.store(for: model, file: Self.fileStore, test: Self.testStore) else { return 0 }
         var changed = 0
         for profile in model.state.profiles.map(\.id) {
@@ -99,9 +138,14 @@ final class WordListModel {
             // A profile here renamed to the backup's: its list moves with it
             // (the old file goes only once the merged one is saved).
             let moved = remap.profiles.filter { $0.value == profile }.map(\.key)
-            for old in moved { list.merge(store.load(profile: old).entries) }
+            for old in moved {
+                let moving = store.load(profile: old)
+                list.merge(moving.entries)
+                list.mergePlaylists(moving.playlists ?? [])
+            }
             list.renameServers(remap.servers)
-            changed += list.merge(lists[profile] ?? [])
+            changed += list.merge(lists[profile]?.entries ?? [])
+            changed += list.mergePlaylists(lists[profile]?.playlists ?? [])
             store.save(list, profile: profile)
             for old in moved { store.removeProfile(old) }
         }
@@ -122,6 +166,10 @@ final class WordListModel {
         guard LookupRecents.isOn, let owner else { return }
         recent.save(entry, at: appearance)
         recent.keepNewest(WordList.recentLimit)
+        if list.entry(entry.id)?.status == .known {
+            list.lookedUpAgain(entry.id)
+            persist()
+        }
         recentStore?.save(recent, profile: owner.profile)
     }
 

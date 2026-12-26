@@ -82,12 +82,37 @@ extension AppModel {
         }
     }
 
-    /// The series Start Reading opens: the first one in the list's sort,
-    /// passing over finished series when the list skips them.
-    func listStartSeries(_ id: UUID) -> SeriesSummary? {
+    /// What Start Reading plays: the list's series in its sort, and the one
+    /// it opens first: the first in the sort, passing over finished series
+    /// when the list skips them. Reading moves on through it after
+    /// each series' last chapter (`listPlayNext`).
+    func listPlayQueue(_ id: UUID) -> ListPlayQueue? {
         let profile = activeProfile.id
         let entries = state.visibleReadingListEntries(id, profile: profile, gates: contentGates)
-        return state.readingListStart(state.sorted(entries, list: id, profile: profile), list: id, profile: profile)?.series
+        let sorted = state.sorted(entries, list: id, profile: profile)
+        guard let first = state.readingListStart(sorted, list: id, profile: profile,
+                                                 isFinished: listSeriesIsFinished) else { return nil }
+        return ListPlayQueue(list: id, series: sorted, first: first.series)
+    }
+
+    /// The series to read after the last chapter of `ref` in a list's
+    /// Start Reading, or nil at the end of the list.
+    func listPlayNext(_ queue: ListPlayQueue, after ref: SeriesRef) -> SeriesSummary? {
+        let skips = state.readingListSkipsFinished(queue.list, profile: activeProfile.id)
+        return AppState.readingListNext(queue.series, after: ref, skipsFinished: skips,
+                                        isFinished: listSeriesIsFinished)?.series
+    }
+
+    /// Finished as its poster shows it: the list's saved counts can predate
+    /// the reading just done (a series finished a minute ago still said one
+    /// unread chapter, so Start Reading opened it again, John 2026-12-15).
+    func listSeriesIsFinished(_ listed: ListedSeries) -> Bool {
+        let saved = listed.series.withCount(seriesCounts.count(for: listed.series.ref))
+        let current = withCurrentProgress(saved)
+        if PosterBadges(series: current).corner == .finished || current.isFinished { return true }
+        // Reading since the list saved its counts: go by that, not by them.
+        guard current == saved else { return false }
+        return listed.isFinished
     }
 
     /// The list's own Start Reading choice: nil follows Settings > Lists.
@@ -256,4 +281,13 @@ extension AppModel {
         while state.isReadingListNameTaken("\(name) \(n)", except: id, profile: profile) { n += 1 }
         return "\(name) \(n)"
     }
+}
+
+/// A list's Start Reading: its series in the order Start Reading saw them
+/// (kept for the whole session, so a sort by Last Read or Unread doesn't
+/// reshuffle under the reader), and the one it opened first.
+struct ListPlayQueue: Hashable {
+    let list: UUID
+    let series: [ListedSeries]
+    let first: SeriesSummary
 }

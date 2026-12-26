@@ -119,15 +119,22 @@ struct DownloadSettingsSection: View {
                     KeepNextUnread.title($0)
                 }
                 .accessibilityIdentifier("settings.downloads.keepNextUnread")
+            } header: {
+                SettingsHeader("For New Downloads")
+            } footer: {
+                SettingsFooter("This profile's defaults; a series can set its own in its Download menu. Keep Next Chapters Downloaded keeps that many unread chapters downloaded for series you've downloaded from.")
+            }
+
+            Section {
                 Toggle(isOn: Binding(get: { model.autoDownloadNewDefault },
                                      set: { model.setAutoDownloadNewDefault($0) })) {
                     Text("Auto-Download New Chapters")
                 }
                 .accessibilityIdentifier("settings.downloads.autoNew")
             } header: {
-                SettingsHeader("For New Downloads")
+                SettingsHeader("Favorites")
             } footer: {
-                SettingsFooter("This profile's defaults; a series can set its own in its Download menu. Keep Next Chapters Downloaded keeps that many unread chapters downloaded for series you've downloaded from. Auto-Download gets new chapters of your favorites.")
+                SettingsFooter("New chapters of your favorites download as they come out; a favorite can set its own.")
             }
         }
     }

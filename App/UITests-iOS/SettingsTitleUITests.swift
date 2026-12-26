@@ -1,6 +1,6 @@
 import XCTest
 
-/// The Look update's titles: pages pushed from Settings have the small title in the bar beside Back, never a large title under it, and it stays put through a scroll (John 2026-12-08); the Settings tab has no title of its own (the profile card is the top of the screen) but VoiceOver still has a "Settings" heading; Add Server's Server Type picker has no card behind it. TESTING_GUIDE IOS-52.
+/// The Look update's titles: pages pushed from Settings have the small title in the bar beside Back, never a large title under it, and it stays put through a scroll (John 2026-12-08); the Settings tab has its name in the bar row like every other tab (John 2026-12-20); Add Server's Server Type picker has no card behind it. TESTING_GUIDE IOS-52.
 final class SettingsTitleUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -34,25 +34,38 @@ final class SettingsTitleUITests: XCTestCase {
         goBack()
     }
 
-    // MARK: Settings' root: no title, a heading for VoiceOver
+    // MARK: Settings' root: its name in the bar, like the other tabs
 
-    /// The Settings tab draws no title and no bar: the profile card is the
-    /// first thing under the status bar. The screen still has a "Settings"
-    /// heading for VoiceOver.
-    func testSettingsRootHasNoTitleButAHeading() {
+    /// Every main tab has its name in the bar row (John 2026-12-20), so
+    /// Settings' title is level with Library's, the profile card starts
+    /// under the bar, and a pull down at the top leaves it there.
+    func testSettingsRootTitleIsLevelWithTheOtherTabs() {
+        open("Library")
+        let libraryTitle = barTitle("Library")
+        XCTAssertTrue(libraryTitle.waitForExistence(slow: 10), "No Library title:\n\(app.debugDescription)")
+        let libraryFrame: CGRect = libraryTitle.frame
+
         open("Settings")
+        let title = barTitle("Settings")
+        XCTAssertTrue(title.waitForExistence(slow: 10), "No Settings title in the bar:\n\(app.debugDescription)")
         let card = app.descendants(matching: .any)["settings.profileCard"]
         XCTAssertTrue(card.waitForExistence(slow: 10), "No profile card:\n\(app.debugDescription)")
         for _ in 0..<4 { formElement().swipeDown() }
         sleep(1)
-        XCTAssertFalse(app.navigationBars.staticTexts["Settings"].exists,
-                       "Settings draws a title in its bar:\n\(app.debugDescription)")
-        let window = app.windows.firstMatch.frame
-        XCTAssertLessThan(card.frame.minY, window.minY + 140,
-                          "The profile card starts \(card.frame.minY) pt down, not right under the status bar")
-        let heading = app.descendants(matching: .any)["tabScreen.heading"]
-        XCTAssertTrue(heading.exists, "No VoiceOver heading on Settings")
-        XCTAssertEqual(heading.label, "Settings")
+        let titleFrame: CGRect = title.frame
+        XCTAssertEqual(titleFrame.midY, libraryFrame.midY, accuracy: Self.jumpTolerance,
+                       "Settings' title at \(titleFrame.midY), Library's at \(libraryFrame.midY)")
+        // iPad puts Settings' title on its centered column instead.
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            XCTAssertEqual(titleFrame.minX, libraryFrame.minX, accuracy: Self.jumpTolerance,
+                           "Settings' title starts at \(titleFrame.minX), Library's at \(libraryFrame.minX)")
+        }
+        let cardFrame: CGRect = card.frame
+        XCTAssertGreaterThan(cardFrame.minY, titleFrame.maxY,
+                             "The profile card (\(cardFrame.minY)) starts above the title's bottom (\(titleFrame.maxY))")
+        // Not a grouped list's extra space lower (47 pt before, Library's first row 32).
+        XCTAssertLessThan(cardFrame.minY - titleFrame.maxY, 34,
+                          "The profile card starts \(cardFrame.minY - titleFrame.maxY) pt under the title")
     }
 
     // MARK: Server Type picker
@@ -139,6 +152,12 @@ final class SettingsTitleUITests: XCTestCase {
         XCTAssertEqual(afterFrame.minY, before.minY, accuracy: Self.jumpTolerance,
                        "\(title): title moved from \(before.minY) to \(afterFrame.minY) after scrolling back",
                        file: file, line: line)
+    }
+
+    /// A tab root's own bar title (`browseBar`).
+    private func barTitle(_ label: String) -> XCUIElement {
+        app.navigationBars.staticTexts
+            .matching(NSPredicate(format: "label == %@ AND identifier == 'browseBar.title'", label)).firstMatch
     }
 
     private func formElement() -> XCUIElement {

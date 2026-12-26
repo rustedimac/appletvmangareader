@@ -58,7 +58,7 @@ struct BookTVPictureZoom {
 
 extension BookReaderSession {
     /// The TextKit page in view (Apple TV), when one is.
-    private var currentTextPage: (layout: BookSectionLayout, page: Int)? {
+    var currentTextPage: (layout: BookSectionLayout, page: Int)? {
         guard edge == nil, loadState == .loaded, let layout = currentLayout as? BookSectionLayout else { return nil }
         return (layout, min(cursor.page, max(0, layout.pageCount - 1)))
     }

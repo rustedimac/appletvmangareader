@@ -291,4 +291,101 @@ final class BookReaderUITests: XCTestCase {
         remote.press(.up)
         wait(ribbon, "exists == false")
     }
+
+    // MARK: Highlights (BOK-34)
+
+    private var hint: XCUIElement { element("book.highlight.hint") }
+    private var hintValue: String { (hint.value as? String) ?? "" }
+
+    private func waitHint(changedFrom old: String, file: StaticString = #filePath, line: UInt = #line) {
+        let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", old), object: hint)
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed, "The mark stayed on \(old)",
+                       file: file, line: line)
+    }
+
+    private func shot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    /// BOK-34: a click of Select marks the page's first sentence; Right
+    /// moves to the next, Down takes in one more and Up lets it go; Select
+    /// highlights it and opens its panel, where a colour applies at once;
+    /// Back closes it. Select on the same words opens it again, and Remove
+    /// takes it away. Back while marking drops the mark, never the book.
+    func testSelectHighlightsSentences() {
+        launch()
+        remote.press(.right)
+        expectPage("1.2")
+        remote.press(.select)
+        XCTAssertTrue(hint.waitForExistence(timeout: 5), "Select didn't mark a sentence")
+        let first = hintValue
+        XCTAssertFalse(first.isEmpty)
+        remote.press(.menu)
+        wait(hint, "exists == false")
+        XCTAssertTrue(page.exists, "Back closed the book")
+
+        remote.press(.select)
+        XCTAssertTrue(hint.waitForExistence(timeout: 5))
+        remote.press(.right)
+        waitHint(changedFrom: first)
+        let second = hintValue
+        remote.press(.down)
+        waitHint(changedFrom: second)
+        XCTAssertTrue(hintValue.hasPrefix(second) && hintValue.count > second.count, hintValue)
+        shot("highlight-pick")
+        remote.press(.up)
+        let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", second), object: hint)
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed, "Up didn't let the last sentence go")
+        expectPage("1.2")
+
+        // Select highlights it in yellow (the first colour) and opens its panel.
+        remote.press(.select)
+        let panel = element("book.highlight")
+        XCTAssertTrue(panel.waitForExistence(timeout: 5), "No highlight panel")
+        XCTAssertFalse(hint.exists)
+        XCTAssertTrue(element("book.highlight.text").label.contains(String(second.prefix(20))),
+                      element("book.highlight.text").label)
+        let yellow = element("book.highlight.color.yellow"), green = element("book.highlight.color.green")
+        wait(yellow, "hasFocus == true")
+        XCTAssertTrue(yellow.isSelected)
+        remote.press(.down)
+        wait(green, "hasFocus == true")
+        remote.press(.select)
+        wait(green, "isSelected == true")
+        shot("highlight-panel")
+        remote.press(.menu)
+        wait(panel, "exists == false")
+        expectPage("1.2")
+        shot("highlight-page")
+
+        // The same words open the same highlight, still green; Remove takes it.
+        remote.press(.select)
+        XCTAssertTrue(hint.waitForExistence(timeout: 5))
+        remote.press(.right)
+        waitHint(changedFrom: first)
+        remote.press(.select)
+        XCTAssertTrue(panel.waitForExistence(timeout: 5))
+        wait(green, "isSelected == true")
+        moveFocus(to: "book.highlight.remove")
+        remote.press(.select)
+        wait(panel, "exists == false")
+        expectPage("1.2")
+    }
+
+    /// BOK-34 in Dark: the mark and the panel read on the dark page.
+    func testHighlightPickInDark() {
+        launch(["-uiTestingAppearance", "dark"])
+        remote.press(.right)
+        expectPage("1.2")
+        remote.press(.select)
+        XCTAssertTrue(hint.waitForExistence(timeout: 5))
+        remote.press(.down)
+        shot("highlight-pick-dark")
+        remote.press(.select)
+        XCTAssertTrue(element("book.highlight").waitForExistence(timeout: 5))
+        shot("highlight-panel-dark")
+    }
 }

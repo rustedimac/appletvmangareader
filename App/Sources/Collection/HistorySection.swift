@@ -84,7 +84,7 @@ struct HistorySection: View {
                 PosterImage(url: entry.series.coverURL, server: model.client(for: entry.series.ref),
                             title: entry.series.title, blurred: model.isBlurred(entry.series))
                     .frame(width: HistoryMetrics.coverWidth, height: HistoryMetrics.coverWidth * 1.5)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.small))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.cover))
                     .accessibilityHidden(true)
                 // Title and detail wrap on narrow phones rather than lose
                 // the series name or server to the date column.
@@ -110,8 +110,7 @@ struct HistorySection: View {
         .accessibilityIdentifier("history.\(entry.series.ref.seriesID)")
         // Apple TV: Play/Pause opens the reader, Select the series page.
         .playOpensReader(entry.series)
-        .contextMenu {
-            FullTextSection(entry.series.title, detail(entry))
+        .seriesMenu(entry.series, title: [entry.series.title, detail(entry)]) {
             Button("Go to Series") { path.append(entry.series) }
             Button("Remove from History", role: .destructive) {
                 if Platform.isTV { confirmsRemove = entry } else { model.hideFromHistory(entry.series.ref) }
