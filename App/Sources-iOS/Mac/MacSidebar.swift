@@ -129,11 +129,14 @@ struct MacSidebar: View {
         // The click that opens the rows is the one that opens the page; only
         // the arrow closes them.
         .onChange(of: place) { _, new in
-            if case .server(let id) = new { open(id) }
+            switch new {
+            case .server(let id), .library(let id, _): open(id)
+            default: break
+            }
             UIResponder.endTyping() // a name being typed is done
         }
         // The counts of the smart lists.
-        .task(id: model.contentKey) {
+        .task(id: [model.contentKey] + model.readingLists.filter(\.isSmart).map(\.id.uuidString)) {
             for list in model.readingLists { await model.loadSmartList(list.id, recounts: false) }
         }
     }
@@ -343,19 +346,20 @@ extension AppModel {
 
     func loadMacLibraries(_ server: ServerConfig) async {
         let key = contentKey(for: server)
-        // Until it answers or counts as down (`ServerHealth`).
-        while true {
+        // Home's checks decide whether it's down (`ServerHealth`): two in a row,
+        // so they're asked for here too. Then the row's task runs again.
+        for _ in 0..<5 {
             do {
                 let list = try await client(for: server).categories().sorted { ($0.order, $0.name) < ($1.order, $1.name) }
                 libraryNames.keep(list, of: server.id, key: key)
-                noteServerAnswered(server.id)
                 return refreshLibraryStats(for: server, categories: list)
             } catch {
                 guard !Task.isCancelled else { return }
                 let issue = ServerIssue(error: error)
                 libraryNames.failed(server.id, issue)
-                guard case .recheck(let delay) = serverHealth.noteFailure(server.id, issue: issue, at: Date()) else { return }
-                try? await Task.sleep(for: .seconds(delay))
+                guard issue.kind == .connection, !serverHealth.isConfirmedDown(server.id) else { return }
+                scheduleServerRecheck(server.id, after: 0)
+                try? await Task.sleep(for: .seconds(ServerHealth.recheckDelay))
             }
         }
     }

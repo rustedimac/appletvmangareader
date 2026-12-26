@@ -40,4 +40,8 @@ import Foundation
 
     /// Until it moves.
     func hidePointer()
+
+    /// The last key or click was the up arrow. Kept: by the time a page
+    /// changes, the press is over.
+    var cameByUpArrow: Bool { get }
 }

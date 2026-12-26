@@ -20,6 +20,10 @@ enum MacPlace: Hashable {
         if case .library(let server, _) = self { .server(server) } else { self }
     }
 
+    var library: MangaCategory.ID? {
+        if case .library(_, let id) = self { id } else { nil }
+    }
+
     /// The place's tab in `RootView`.
     var tab: String {
         switch self {
@@ -133,7 +137,9 @@ struct MacMainView<Page: View>: View {
         }
         // A server with several libraries opens on one of them. Both: a click
         // on the open library's server changes only the first.
-        .onChange(of: [place, settled], initial: true) { _, now in if now[0] != now[1] { place = now[1] } }
+        .onChange(of: [place, settled], initial: true) { old, now in
+            if now[0] != now[1] { place = above(now[0], from: old[0]) ?? now[1] }
+        }
         // The list open was deleted: on to the next one.
         .onChange(of: model.readingLists.map(\.id)) { old, new in
             guard case .list(let id) = place, !new.contains(id) else { return }
@@ -193,6 +199,17 @@ struct MacMainView<Page: View>: View {
         return .library(id, (libraries.first { $0.id == last } ?? libraries[0]).id)
     }
 
+    /// Up arrow from a server's first library: past the server's own row, which
+    /// would lead back down.
+    private func above(_ place: MacPlace?, from old: MacPlace?) -> MacPlace? {
+        guard case .server(let id) = place, let at = model.servers.firstIndex(where: { $0.id == id }),
+              let first = model.macLibraries(model.servers[at]).first, old == .library(id, first.id),
+              MacBridge.shared?.cameByUpArrow == true else { return nil }
+        guard at > 0 else { return .home }
+        let server = model.servers[at - 1], libraries = model.macLibraries(server)
+        return libraries.count > 1 ? .library(server.id, libraries[libraries.count - 1].id) : server.macPlace
+    }
+
     /// A section asked for, or Favorites when this profile doesn't show it.
     /// Lists has no page here: the first one.
     private func open(_ section: CollectionSection) {
@@ -209,8 +226,8 @@ struct MacMainView<Page: View>: View {
     private func view(_ place: MacPlace) -> some View {
         switch place {
         case .home: HomeView()
-        case .server(let id): LibraryView(serverID: id)
-        case .library(let id, let library): LibraryView(serverID: id, category: library)
+        // One case, so one page: a click on the open library's server keeps it.
+        case .server(let id), .library(let id, _): LibraryView(serverID: id, category: place.library)
         case .collection(let section): CollectionView(only: section)
         case .list(let id): MacListPage(id: id)
         case .search: SearchView()
