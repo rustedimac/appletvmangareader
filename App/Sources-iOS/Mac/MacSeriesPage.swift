@@ -33,6 +33,10 @@ final class MacSeriesPage {
     private(set) var total = 0
     private(set) var hasMore = false
     @ObservationIgnored private var shown: [String: Block] = [:]
+    /// Under a pushed page every block goes and comes back: what's selected
+    /// stays, so letting go of what's no longer there waits a moment.
+    @ObservationIgnored var isOnScreen = false
+    @ObservationIgnored private var letsGo: Task<Void, Never>?
     /// Where each block starts, for their order.
     @ObservationIgnored var tops: [String: CGFloat] = [:]
     /// Goes up when the covers should have the keys again.
@@ -72,7 +76,12 @@ final class MacSeriesPage {
         if now != total { total = now }
         let more = shown.values.contains { $0.hasMore }
         if more != hasMore { hasMore = more }
-        selection.keepShown()
+        letsGo?.cancel()
+        letsGo = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(100))
+            guard !Task.isCancelled, let self, isOnScreen else { return }
+            selection.keepShown()
+        }
     }
 
     private var ordered: [(id: String, block: Block)] {
@@ -172,9 +181,10 @@ final class MacSeriesPage {
 
     func mark(_ series: [SeriesSummary], read: Bool, _ model: AppModel) {
         Task {
-            do { try await model.markWholeSeries(series, read: read) } catch {
-                failure = SelectionFailure(title: "Couldn't mark \(SelectionFailure.names(series.map(\.title)))",
-                                           message: SelectionFailure.text(error))
+            let failed = await model.markWholeSeries(series, read: read)
+            if let first = failed.first {
+                failure = SelectionFailure(title: "Couldn't mark \(SelectionFailure.names(failed.map(\.title)))",
+                                           message: SelectionFailure.text(first.error))
             }
         }
     }
@@ -359,7 +369,9 @@ struct MacSeriesPageHost: ViewModifier {
                             selectAll: page.selectAll, secondary: page.secondary, turns: page.keyTurns)
                     .accessibilityHidden(true)
             }
+            .onDisappear { page.isOnScreen = false }
             .onAppear {
+                page.isOnScreen = true
                 page.openPage = { MacSeriesRequest.shared.open($0, profile: model.activeProfile.id) }
                 page.selection.tookKeys()
             }

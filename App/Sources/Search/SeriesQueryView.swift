@@ -218,7 +218,7 @@ struct SeriesQueryView: View {
 
     var body: some View {
         ScrollView(.vertical) {
-            LazyVStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
+            ShelfStack(spacing: platformValue(tv: 40, touch: Space.xl)) {
                 #if os(tvOS)
                 // tvOS pushed pages have no navigation title.
                 Text(heading)

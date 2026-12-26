@@ -1082,7 +1082,7 @@ struct SeriesDetailContent: View {
     #endif
 
     /// Status, format and how much is read, each kept whole when wrapping.
-    func metaDetails(_ detail: SeriesDetail) -> [String] {
+    private func metaDetails(_ detail: SeriesDetail) -> [String] {
         var parts: [String] = []
         if let status = detail.status, !status.isEmpty { parts.append(MetaLine.whole(status)) }
         if let format = (detail.summary.format ?? series.format), format != .images { parts.append(MetaLine.whole(format.displayName)) }
@@ -2050,7 +2050,7 @@ struct SeriesDetailContent: View {
     /// One chapter's Mark as Read / Unread: done at once, with Undo on
     /// iPhone and iPad (Mark as Unread clears a half-read chapter's page,
     /// which Undo puts back).
-    func markOne(_ chapter: Chapter, read: Bool) {
+    private func markOne(_ chapter: Chapter, read: Bool) {
         let snapshot = model.progressSnapshot(series.ref)
         if read { markRead([chapter]) } else { markUnread([chapter]) }
         let libraryID = summary.libraryID
@@ -2118,7 +2118,8 @@ struct SeriesDetailContent: View {
             await model.didLoadSeriesDetail(loaded)
         } catch {
             if detail == nil {
-                errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                errorMessage = isPanel && error is URLError ? PageLoadFailure.message(for: error)
+                    : (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             }
         }
     }

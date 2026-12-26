@@ -90,7 +90,8 @@ private struct SeriesMenu<Extras: View>: ViewModifier {
         if let page, case let several = page.targets(block.map { MacSlot(block: $0, ref: series.ref) }, series), several.count > 1 {
             SelectedSeriesMenuItems(page: page, series: several)
         } else {
-            if let page {
+            // Rows that can't be selected (History, Updates) have their own.
+            if let page, block != nil {
                 Button { page.read(series) } label: { Label("Read", panelImage: "book") }
                 Button { page.showDetails(series) } label: { Label("Show Details", panelImage: "info.circle") }
                 Divider()
@@ -211,18 +212,18 @@ extension AppModel {
     /// hand: loads the series, marks every chapter, and offers Undo on
     /// iPhone and iPad, which puts the read marks and place back exactly.
     func markWholeSeries(_ series: SeriesSummary, read: Bool) async throws {
-        try await markWholeSeries([series], read: read)
+        if let failed = await markWholeSeries([series], read: read).first { throw failed.error }
     }
 
-    /// Several (the Mac's selected covers), with one Undo for all. One that
-    /// can't be marked doesn't stop the rest; its error is thrown at the end.
-    func markWholeSeries(_ series: [SeriesSummary], read: Bool) async throws {
+    /// Several (the Mac's selected covers), with one Undo for all. Returns the
+    /// ones that couldn't be marked; they don't stop the rest.
+    func markWholeSeries(_ series: [SeriesSummary], read: Bool) async -> [(title: String, error: Error)] {
         let profile = activeProfile.id
         var marked: [(before: ProgressSnapshot, changed: [Chapter], libraryID: String?)] = []
-        var failure: Error?
+        var failed: [(title: String, error: Error)] = []
         for item in series {
             // Someone else is reading now.
-            guard activeProfile.id == profile else { return }
+            guard activeProfile.id == profile else { return failed }
             let ref = item.ref
             let detail: SeriesDetail
             do {
@@ -230,9 +231,9 @@ extension AppModel {
             } catch {
                 if !read, activeProfile.id == profile, ProgressSync.waits(after: error) {
                     // Queued without the chapters, which Undo would need.
-                    do { try await markSeriesUnread(ref) } catch { failure = failure ?? error }
+                    do { try await markSeriesUnread(ref) } catch { failed.append((item.title, error)) }
                 } else {
-                    failure = failure ?? error
+                    failed.append((item.title, error))
                 }
                 continue
             }
@@ -246,21 +247,18 @@ extension AppModel {
             do {
                 if read { try await markRead(changed, in: ref, libraryID: libraryID) } else { try await markSeriesUnread(ref) }
             } catch {
-                failure = failure ?? error
+                failed.append((item.title, error))
             }
         }
         // Someone else is reading now: the notice would show to them.
-        guard !marked.isEmpty, activeProfile.id == profile else {
-            if let failure { throw failure }
-            return
-        }
+        guard !marked.isEmpty, activeProfile.id == profile else { return failed }
         let what = marked.count == 1 ? "the series" : "\(marked.count) series"
         offerUndo("Marked \(what) \(read ? "read" : "unread")") { [weak self] in
             Task {
                 for one in marked { await self?.restoreReadState(one.before, chapters: one.changed, libraryID: one.libraryID) }
             }
         }
-        if let failure { throw failure }
+        return failed
     }
 }
 

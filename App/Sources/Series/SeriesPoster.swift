@@ -655,6 +655,21 @@ struct TitleProgressBar: View {
     }
 }
 
+/// A page's rows of covers, drawn as they come on screen. On the Mac all at
+/// once: a row scrolled away keeps its covers selected.
+struct ShelfStack<Content: View>: View {
+    let spacing: CGFloat
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        #if targetEnvironment(macCatalyst)
+        VStack(alignment: .leading, spacing: spacing) { content }
+        #else
+        LazyVStack(alignment: .leading, spacing: spacing) { content }
+        #endif
+    }
+}
+
 /// A titled horizontal row of posters (Home rows, search results).
 struct SeriesShelf: View {
     @Environment(AppModel.self) private var model

@@ -382,7 +382,7 @@ private struct HomeRowStack<Content: View>: View {
         #if os(tvOS)
         VStack(alignment: .leading, spacing: 40) { content }
         #else
-        LazyVStack(alignment: .leading, spacing: Space.xl) { content }
+        ShelfStack(spacing: Space.xl) { content }
         #endif
     }
 }
