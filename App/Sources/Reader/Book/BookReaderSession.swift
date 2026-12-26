@@ -59,7 +59,10 @@ final class BookReaderSession {
             guard cursor != oldValue else { return }
             turning = nil
             noteScreenShown()
-            if !keepsTextAnchor { textAnchor = nil }
+            if !keepsTextAnchor {
+                textAnchor = nil
+                moves += 1
+            }
             #if os(iOS)
             showWebPage()
             #endif
@@ -275,6 +278,9 @@ final class BookReaderSession {
     /// The page turn under way: no other starts until it ends, or until
     /// the page changes some other way (a jump while the turn waits).
     @ObservationIgnored private var turning: UUID?
+    /// How often the reader went to another page (a new layout of the same
+    /// text doesn't count): a jump and a turn can end on the page they left.
+    @ObservationIgnored private var moves = 0
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var started = false
     @ObservationIgnored private var lastSaved: Saved?
@@ -1035,11 +1041,11 @@ final class BookReaderSession {
     /// moved on meanwhile: what waited would undo that.
     private func loadForReader(_ index: Int) async -> Bool {
         let chapterID = chapter.id
-        let place = cursor, count = pageCount
+        let section = cursor.section, count = pageCount, moved = moves
         let loaded = await ensureLayout(index)
-        // A new screen or text size changes the page number and the count, a jump the number alone.
-        guard chapter.id == chapterID, !refreshedOnClose, cursor.section == place.section,
-              cursor.page == place.page || pageCount != count else { return false }
+        // A new screen or text size changes the page count, a jump doesn't.
+        guard chapter.id == chapterID, !refreshedOnClose, cursor.section == section,
+              moves == moved || pageCount != count else { return false }
         if !loaded { showPartNotLoaded() }
         return loaded
     }
